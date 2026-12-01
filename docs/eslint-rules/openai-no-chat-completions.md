@@ -159,6 +159,8 @@ getter, so that read stays unknown. An earlier spread still loses to a later
 own property. A spread of an arrow that returns an object uses that object, so
 `...(() => ({ client: new OpenAI() }))()` is the SDK. Any other call spread,
 and a spread from a value this file cannot see, is unknown.
+`...(flag ? { client: new OpenAI() } : {})` is one of those spreads.
+A primitive spread such as `...1` does not replace an earlier property.
 A constructor that returns an object is that object, so `return new OpenAI()`
 is the SDK. The class binding itself is not that instance.
 `class Factory { constructor() { return new OpenAI(); } static chat = {} }`

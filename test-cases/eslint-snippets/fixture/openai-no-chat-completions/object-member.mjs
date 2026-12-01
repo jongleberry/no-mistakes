@@ -186,3 +186,39 @@ function hiddenClient() {
 }
 const hiddenSpread = { client: {}, ...hiddenClient() };
 hiddenSpread.client.chat.completions.create({});
+
+let flag = true;
+const conditionalSpread = {
+  client: {},
+  ...(flag ? { client: new OpenAI() } : {}),
+};
+conditionalSpread.client.chat.completions.create({});
+
+const one = 1;
+const primitiveSpread = { client: new OpenAI(), ...one };
+primitiveSpread.client.chat.completions.create({});
+
+const inlinePrimitive = { client: new OpenAI(), ...1 };
+inlinePrimitive.client.chat.completions.create({});
+
+const nothing = null;
+const nullSpread = { client: new OpenAI(), ...nothing };
+nullSpread.client.chat.completions.create({});
+
+const pattern = /a/;
+const regexSpread = { client: new OpenAI(), ...pattern };
+regexSpread.client.chat.completions.create({});
+
+class SpreadClass {
+  static client = new OpenAI();
+}
+const fromClass = { client: {}, ...SpreadClass };
+fromClass.client.chat.completions.create({});
+
+const fromFree = { client: new OpenAI(), ...notDeclared };
+fromFree.client.chat.completions.create({});
+
+const left = right;
+const right = left;
+const cyclicSpread = { client: new OpenAI(), ...left };
+cyclicSpread.client.chat.completions.create({});

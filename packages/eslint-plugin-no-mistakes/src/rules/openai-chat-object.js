@@ -48,8 +48,22 @@ function arrowObject(node, context, seen) {
   return objectExpression(callee.body, context, seen);
 }
 
+function spreadIsPrimitive(node, context, seen) {
+  node = unwrap(node);
+  if (!node) return false;
+  if (seen.has(node)) return false;
+  if (node.type === "Literal") return node.value === null || typeof node.value !== "object";
+  if (node.type !== "Identifier") return false;
+  const variable = resolveVariable(node, context);
+  if (!variable) return false;
+  if (isReassigned(node, context)) return false;
+  const def = variable.defs[0];
+  if (def.type !== "Variable") return false;
+  return spreadIsPrimitive(def.node.init, context, new Set(seen).add(node));
+}
+
 // A later data property wins. A getter, a setter, a write, or an unseen spread does not.
-function lookup(found, name, context, modules, seen, classify) {
+function lookup(found, name, context, seen) {
   const objectNode = found.object;
   const path = found.base.concat(name);
   if (propertyBlocked(found.variable, path, context)) return undefined;
@@ -64,7 +78,7 @@ function lookup(found, name, context, modules, seen, classify) {
       if (inner) {
         if (next.has(inner.object)) blocked = true;
         else {
-          const nested = lookup(inner, name, context, modules, next, classify);
+          const nested = lookup(inner, name, context, next);
           if (nested === undefined) blocked = true;
           else if (nested) {
             value = nested;
@@ -73,12 +87,7 @@ function lookup(found, name, context, modules, seen, classify) {
         }
         continue;
       }
-      if (unwrap(prop.argument)?.type === "CallExpression") {
-        blocked = true;
-        continue;
-      }
-      const origin = classify(prop.argument, context, modules, next);
-      if (origin.status !== OTHER) blocked = true;
+      if (!spreadIsPrimitive(prop.argument, context, next)) blocked = true;
       continue;
     }
     const key = staticKey(prop);
@@ -129,7 +138,7 @@ function read(node, segments, index, context, modules, seen, classify, binding) 
   next.add(found.object);
   const segment = segments[index];
   if (segment == null) return unresolved(segments);
-  const value = lookup(found, segment, context, modules, next, classify);
+  const value = lookup(found, segment, context, next);
   if (value === undefined) return unresolved(segments);
   if (value === null) return other();
   return read(unwrap(value), segments, index + 1, context, modules, next, classify, {
@@ -138,12 +147,12 @@ function read(node, segments, index, context, modules, seen, classify, binding) 
   });
 }
 
-function propertyValue(root, name, context, modules, classify) {
+function propertyValue(root, name, context) {
   if (!root) return null;
   if (typeof name !== "string") return null;
   const found = objectExpression(root, context, new Set());
   if (!found) return null;
-  const value = lookup(found, name, context, modules, new Set(), classify);
+  const value = lookup(found, name, context, new Set());
   if (value === undefined) return "unresolved";
   if (!value) return "missing";
   return value;
@@ -151,7 +160,7 @@ function propertyValue(root, name, context, modules, classify) {
 
 function tracedProperty(source, name, segments, status, tools) {
   const next = segments.concat(name);
-  const property = propertyValue(source, name, tools.context, tools.modules, tools.classify);
+  const property = propertyValue(source, name, tools.context);
   if (property === "missing") return null;
   if (property === "unresolved") return { segments: next, status: UNKNOWN, source: null };
   if (!property) return { segments: next, status, source: null };

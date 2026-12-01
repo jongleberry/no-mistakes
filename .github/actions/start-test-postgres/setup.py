@@ -16,6 +16,7 @@ APT_SOURCES = Path("/etc/apt")
 PGDG_KEY = "https://www.postgresql.org/media/keys/ACCC4CF8.asc"
 PGDG_FINGERPRINT = "B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8"
 PACKAGE_BUDGET_SECONDS = 220
+VERSION_PROBE_TIMEOUTS = (5, 30)
 AZURE_DNS_ERROR = re.compile(
     r"(?:Could not resolve|Temporary failure resolving|Name or service not known)[^\n]*"
     r"azure\.archive\.ubuntu\.com",
@@ -61,7 +62,18 @@ def installed(root: Path = Path("/usr"), run: Callable[..., subprocess.Completed
     required += [extension_dir / f"{name}.control" for name in ("citext", "pg_stat_statements")]
     if not all(path.is_file() and (not path.name in {"postgres", "initdb", "pg_ctl"} or os.access(path, os.X_OK)) for path in required):
         return False
-    result = run([str(pg_bin / "postgres"), "--version"], capture_output=True, text=True, timeout=5)
+    command = [str(pg_bin / "postgres"), "--version"]
+    for timeout in VERSION_PROBE_TIMEOUTS:
+        try:
+            result = run(command, capture_output=True, text=True, timeout=timeout)
+            break
+        except subprocess.TimeoutExpired:
+            print(f"{' '.join(command)} exceeded {timeout}s", flush=True)
+    else:
+        raise RuntimeError(
+            "PostgreSQL 18 is present but `postgres --version` did not respond within "
+            f"{sum(VERSION_PROBE_TIMEOUTS)}s; the runner is overloaded, so re-run the job"
+        )
     return result.returncode == 0 and re.search(r"^postgres \(PostgreSQL\) 18\.", result.stdout, re.MULTILINE) is not None
 
 

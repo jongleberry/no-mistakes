@@ -70,8 +70,18 @@ Changed files may also be passed as positional arguments.
   trailing arguments; `fileArgs: none` runs the command once. An `always: true`
   command runs even when no files changed and must use `fileArgs: none` without
   include/exclude globs.
-- Commands are deduped and sorted. If the test-plan engine triggers a
-  full-suite fallback (e.g. a global config change), `fallback_triggered` is set.
+- Commands are deduped and sorted. If the test-plan engine triggers a fallback
+  (such as a global config change, an unresolved Vitest setup/`extends`
+  declaration, or a fallback Playwright matcher), `fallback_triggered` is set
+  and human/markdown output includes `note: full-suite fallback triggered`.
+- `impacted-checks` (and Node `impactedChecks()`) inherit
+  [`testPlan.unresolvedConfig`](../configuration/test-plan.md#unresolved-runner-config)
+  from configuration with no per-call override. Under the default `warn`, the
+  report succeeds with `test-config-fallback` in `warnings` and
+  `fallback_triggered: true`. Under `error`, the command exits non-zero (and
+  `impactedChecks()` rejects) with the unresolved-config diagnostic instead of
+  writing a report; pass `--generic-only` (`genericOnly: true`) to bypass
+  test-framework planning and run only `checks.commands`.
 
 When a successful report contains no checks, JSON/YAML include an `empty_result`
 object with a stable `code` (`no-changed-files` or `no-impacted-checks`) and

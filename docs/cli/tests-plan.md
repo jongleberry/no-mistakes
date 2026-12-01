@@ -153,8 +153,13 @@ When an unresolved Vitest setup or config `extends` declaration causes a
 fallback, or the plan selects tests using fallback Playwright matchers, the
 planner prints a warning to stderr. The warning names the file, line, and
 expression and suggests a static rewrite. JSON on stdout retains its existing
-fields and includes a `test-config-fallback` entry in `warnings`.
-`--format explain` shows the same diagnostic in the plan.
+schema, includes a `test-config-fallback` entry in `warnings`, and sets
+`fallback_triggered: true` with the corresponding `fallback_reason` (for
+Playwright matcher fallbacks,
+`"Playwright test matchers could not be resolved statically"`). Under the
+default `warn` policy, downstream consumers that read `fallback_triggered`
+(such as [`impacted-checks`](impacted-checks.md) and `tests comment`) reflect
+that fallback state. `--format explain` shows the same diagnostic in the plan.
 
 Set [`testPlan.unresolvedConfig`](../configuration/test-plan.md#unresolved-runner-config)
 to `error` in CI for a non-zero exit and an empty stdout. Pass

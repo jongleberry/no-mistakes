@@ -27,7 +27,10 @@ fn vitest_unresolved_config_warns_outside_json_by_default() {
     assert!(output.status.success(), "{stderr}");
     let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
     assert_eq!(report["fallback_triggered"], true);
-    assert_eq!(report["selected_tests"][0]["test_file"], "unit/example.test.ts");
+    assert_eq!(
+        report["selected_tests"][0]["test_file"],
+        "unit/example.test.ts"
+    );
     assert!(stderr.contains("Warning: vitest.config.ts:14:"), "{stderr}");
     assert!(stderr.contains("readSetupFiles()"), "{stderr}");
     assert!(stderr.contains("Use a literal array"), "{stderr}");
@@ -56,12 +59,40 @@ fn vitest_unresolved_config_errors_from_yaml_and_cli_can_override() {
 #[test]
 fn vitest_unresolved_config_is_visible_in_explain() {
     let output = plan("vitest", "unit/setup.ts", &["--format", "explain"]);
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     insta::assert_snapshot!("vitest_unresolved_config_explain", stdout(&output));
 }
 
 #[test]
-fn playwright_unresolved_config_errors_for_selected_project() {
+fn playwright_unresolved_config_warns_and_errors_for_selected_project() {
+    let output = plan(
+        "playwright",
+        "browser/example.spec.ts",
+        &["--format", "json"],
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{stderr}");
+    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(report["fallback_triggered"], true);
+    assert_eq!(
+        report["fallback_reason"],
+        "Playwright test matchers could not be resolved statically"
+    );
+    assert!(report["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|warning| warning["type"] == "test-config-fallback"));
+    assert!(
+        stderr.contains("Warning: playwright.config.ts:9:"),
+        "{stderr}"
+    );
+    assert!(stderr.contains("readMatchers()"), "{stderr}");
+
     let output = plan(
         "playwright",
         "browser/example.spec.ts",
@@ -83,5 +114,77 @@ fn playwright_unresolved_config_errors_for_selected_project() {
     assert!(output.status.success(), "{stderr}");
     let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
     assert_eq!(report["fallback_triggered"], false);
-    assert_eq!(report["selected_tests"][0]["test_file"], "safe/example.spec.ts");
+    assert_eq!(
+        report["selected_tests"][0]["test_file"],
+        "safe/example.spec.ts"
+    );
+}
+
+#[test]
+fn impacted_checks_inherits_unresolved_config_policy() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/unresolved-config");
+    let root_str = root.to_str().unwrap();
+
+    let warn = run(&[
+        "--jobs",
+        "1",
+        "impacted-checks",
+        "--root",
+        root_str,
+        "--changed-file",
+        "unit/setup.ts",
+        "--json",
+    ]);
+    assert!(
+        warn.status.success(),
+        "{}",
+        String::from_utf8_lossy(&warn.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_str(&stdout(&warn)).unwrap();
+    assert_eq!(report["fallback_triggered"], true);
+    assert!(report["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|warning| warning["type"] == "test-config-fallback"));
+
+    let strict = run(&[
+        "--jobs",
+        "1",
+        "impacted-checks",
+        "--root",
+        root_str,
+        "--config",
+        "strict.yml",
+        "--changed-file",
+        "unit/setup.ts",
+        "--json",
+    ]);
+    let stderr = String::from_utf8_lossy(&strict.stderr);
+    assert!(!strict.status.success(), "{stderr}");
+    assert!(strict.stdout.is_empty());
+    assert!(stderr.contains("vitest.config.ts:14:"), "{stderr}");
+    assert!(stderr.contains("readSetupFiles()"), "{stderr}");
+
+    let generic_only = run(&[
+        "--jobs",
+        "1",
+        "impacted-checks",
+        "--root",
+        root_str,
+        "--config",
+        "strict.yml",
+        "--changed-file",
+        "unit/setup.ts",
+        "--generic-only",
+        "--json",
+    ]);
+    assert!(
+        generic_only.status.success(),
+        "{}",
+        String::from_utf8_lossy(&generic_only.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_str(&stdout(&generic_only)).unwrap();
+    assert_eq!(report["fallback_triggered"], false);
 }

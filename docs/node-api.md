@@ -1399,8 +1399,11 @@ rejects with the config file, line, expression, and suggested rewrite if an
 unresolved runner config causes fallback. The exported `UnresolvedTestConfig`
 type is `"warn" | "error"`. Omit the option to use
 [`testPlan.unresolvedConfig`](configuration/test-plan.md#unresolved-runner-config),
-which defaults to `"warn"` and returns the plan with a structured
-`test-config-fallback` warning.
+which defaults to `"warn"` and returns the plan with `fallback_triggered: true`,
+`fallback_reason` (including for Playwright matcher fallbacks), and a structured
+`test-config-fallback` warning. `impactedChecks()` inherits
+`testPlan.unresolvedConfig` from configuration with no per-call override and
+rejects under `"error"` unless `genericOnly: true` is set.
 
 
 ## Categorized local changes

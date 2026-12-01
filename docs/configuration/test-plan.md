@@ -54,16 +54,22 @@ testPlan:
   unresolvedConfig: error
 ```
 
-The default `warn` keeps the conservative plan and prints the declaration,
-its location, and a static rewrite. Choose `error` to fail CI when an
-unresolved runner setting causes fallback. This covers relevant Vitest setup
-and config `extends` declarations, and unsupported Playwright `testMatch`
-or `testIgnore` expressions for projects represented in the plan. An explicit
-Playwright include policy supplies its own matchers.
+The default `warn` keeps the conservative plan, sets `fallback_triggered: true`
+and `fallback_reason` (including for Playwright matcher fallbacks), records a
+`test-config-fallback` warning, and prints the declaration, its location, and a
+static rewrite. Choose `error` to fail CI when an unresolved runner setting
+causes fallback. This covers relevant Vitest setup and config `extends`
+declarations, and unsupported Playwright `testMatch` or `testIgnore`
+expressions for projects represented in the plan. An explicit Playwright
+include policy supplies its own matchers.
 
-Override the policy for one run with `--unresolved-config warn|error` or the
-Node `unresolvedConfig` option. `globalConfigFallback` controls broader
-full-suite triggers independently.
+Override the policy for one `tests plan` run with `--unresolved-config warn|error`
+or the Node `unresolvedConfig` option. [`impacted-checks`](../cli/impacted-checks.md)
+(and Node `impactedChecks()`) also inherit `testPlan.unresolvedConfig` from
+configuration with no per-call override flag, so `error` fails those commands
+too unless `--generic-only` (`genericOnly: true`) bypasses test-framework
+planning. `globalConfigFallback` controls broader full-suite triggers
+independently.
 
 ## Named triggers
 

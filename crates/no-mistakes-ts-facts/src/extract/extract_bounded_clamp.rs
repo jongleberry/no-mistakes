@@ -25,6 +25,10 @@ impl ImportCollector {
 
     fn clamp_call(&self, call: &CallExpression<'_>) -> Option<(f64, Vec<String>)> {
         if !self.builtin_bounded_math()
+            || !matches!(
+                crate::syntax_helpers::unwrap_ts_wrappers(&call.callee),
+                Expression::StaticMemberExpression(_)
+            )
             || simple_callee_name(&call.callee).as_deref() != Some("Math.min")
             || call.arguments.len() < 2
         {

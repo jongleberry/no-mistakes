@@ -111,6 +111,11 @@ export async function controlClampInfinityNamedOperand(ids: string[], inf: numbe
     await read(ids.slice(i, i + Math.min(inf, MAX_CHUNK)));
   }
 }
+export async function controlClampSequenceCallee(ids: string[], size: number) {
+  for (let i = 0; i < ids.length; i += (size = 1, Math.min)(size, MAX_CHUNK)) {
+    await read(ids.slice(i, i + (size = 1, Math.min)(size, MAX_CHUNK)));
+  }
+}
 export async function controlClampSequenceOperand(ids: string[], size: number) {
   for (let i = 0; i < ids.length; i += Math.min((size = 1, size), MAX_CHUNK)) {
     await read(ids.slice(i, i + Math.min(size, MAX_CHUNK)));

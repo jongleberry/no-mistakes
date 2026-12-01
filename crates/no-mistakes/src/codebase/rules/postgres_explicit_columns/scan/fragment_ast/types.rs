@@ -23,4 +23,5 @@ pub(in crate::codebase::rules::postgres_explicit_columns::scan) struct Rel {
 pub(in crate::codebase::rules::postgres_explicit_columns::scan) struct Scope<'a> {
     pub(in crate::codebase::rules::postgres_explicit_columns::scan) ctes: &'a [String],
     pub(in crate::codebase::rules::postgres_explicit_columns::scan) outer_rels: &'a [Rel],
+    pub(in crate::codebase::rules::postgres_explicit_columns::scan) narrow: bool,
 }

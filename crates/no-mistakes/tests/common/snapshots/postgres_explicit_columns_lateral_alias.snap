@@ -1,0 +1,91 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "lateral_alias": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/unresolved-relations.ts",
+          "line": 11,
+          "message": "src/unresolved-relations.ts:11: postgres-explicit-columns has unresolved SQL for select-star: unresolved interpolated relation for SELECT * in SQL fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(`SELECT * FROM ${table}`);",
+          "target": "select-star"
+        },
+        {
+          "file": "src/unresolved-relations.ts",
+          "line": 5,
+          "message": "src/unresolved-relations.ts:5: postgres-explicit-columns has unresolved SQL for select-star: unresolved relation `view_missing` for SELECT * in SQL fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT * FROM view_missing WHERE`;",
+          "target": "select-star"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/open-clause.ts",
+          "line": 20,
+          "message": "src/open-clause.ts:20: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM users WHERE id = o.user_id) u ON`;",
+          "target": "users"
+        },
+        {
+          "file": "src/open-clause.ts",
+          "line": 31,
+          "message": "src/open-clause.ts:31: SELECT * reads every column of orders, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(`SELECT * FROM orders o",
+          "target": "orders"
+        },
+        {
+          "file": "src/open-clause.ts",
+          "line": 32,
+          "message": "src/open-clause.ts:32: SELECT * reads every column of posts, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM posts WHERE user_id = o.user_id ${filter}) p ON TRUE`);",
+          "target": "posts"
+        },
+        {
+          "file": "src/split-pieces.ts",
+          "line": 14,
+          "message": "src/split-pieces.ts:14: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`SELECT * FROM users u WHERE u.id = o.user_id`);",
+          "target": "users"
+        },
+        {
+          "file": "src/whole-statement.ts",
+          "line": 21,
+          "message": "src/whole-statement.ts:21: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM users WHERE id = o.user_id) u ON TRUE`.append(extra));",
+          "target": "users"
+        },
+        {
+          "file": "src/whole-statement.ts",
+          "line": 25,
+          "message": "src/whole-statement.ts:25: SELECT * reads every column of orders, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(sql`SELECT * FROM orders o",
+          "target": "orders"
+        },
+        {
+          "file": "src/whole-statement.ts",
+          "line": 26,
+          "message": "src/whole-statement.ts:26: SELECT * reads every column of posts, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM posts WHERE user_id = o.user_id) p ON TRUE`.append(extra));",
+          "target": "posts"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

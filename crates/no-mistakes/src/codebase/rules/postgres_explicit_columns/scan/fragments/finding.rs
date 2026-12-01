@@ -1,5 +1,5 @@
 use super::advisory::{is_placeholder_relation, record_advisory, resolved_relations};
-use super::FileScanner;
+use super::{FileScanner, JoinedPieces};
 use crate::codebase::rules::postgres_explicit_columns::scan::{
     finding::{relation_message, sql_finding},
     fragment_ast::FragmentStar,
@@ -11,6 +11,7 @@ impl FileScanner<'_> {
         &mut self,
         star: &FragmentStar,
         ctx: &FragmentContext,
+        pieces: &JoinedPieces,
         line: usize,
         origin: u32,
     ) {
@@ -21,6 +22,9 @@ impl FileScanner<'_> {
         };
         let candidates = resolved_relations(star, ctx);
         if candidates.is_empty() {
+            if star.qualifier.as_deref().is_some_and(|q| pieces.declares(q)) {
+                return;
+            }
             let detail = match &star.qualifier {
                 Some(q) => format!("unresolved relation `{q}` for {kind} in SQL fragment"),
                 None => format!("unresolved relation for {kind} in SQL fragment"),
@@ -38,8 +42,10 @@ impl FileScanner<'_> {
             if !is_physical_target
                 && no_mistakes_postgres_sql::idents::relation_suffix_key(&relation) == relation
                 && (ctx.ctes.iter().any(|cte| cte == &relation)
+                    || pieces.declares_cte(&relation)
                     || star.relation.is_none()
-                        && ctx.derived_aliases.iter().any(|a| a == &relation))
+                        && (pieces.declares(&relation)
+                            || ctx.derived_aliases.iter().any(|a| a == &relation)))
             {
                 continue;
             }

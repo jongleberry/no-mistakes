@@ -1,0 +1,27 @@
+import { query } from "@example/db";
+import sql, { SQLStatement } from "sql-template-strings";
+
+export function aliasIsBaseName(extra: SQLStatement) {
+  return query(sql`SELECT posts.id, posts.title FROM orders
+    CROSS JOIN LATERAL (SELECT posts.* FROM posts WHERE posts.user_id = orders.user_id LIMIT 1) posts`.append(extra));
+}
+
+export function aliasIsInnerAlias(extra: SQLStatement) {
+  return query(sql`SELECT u.id, u.name FROM orders o
+    JOIN LATERAL (SELECT u.* FROM users u WHERE u.id = o.user_id) u ON TRUE`.append(extra));
+}
+
+export function aliasIsInnerAliasPlain() {
+  return query(`SELECT u.id, u.name FROM orders o
+    JOIN LATERAL (SELECT u.* FROM users u WHERE u.id = o.user_id) u ON TRUE`);
+}
+
+export function outerWholeRow(extra: SQLStatement) {
+  return query(sql`SELECT u.* FROM orders o
+    JOIN LATERAL (SELECT * FROM users WHERE id = o.user_id) u ON TRUE`.append(extra));
+}
+
+export function outerStar(extra: SQLStatement) {
+  return query(sql`SELECT * FROM orders o
+    JOIN LATERAL (SELECT * FROM posts WHERE user_id = o.user_id) p ON TRUE`.append(extra));
+}

@@ -23,9 +23,19 @@ pub(super) fn collect_statements(
     in_exists: bool,
     out: &mut Vec<FragmentStar>,
 ) {
+    collect_statements_with(statements, in_exists, true, out);
+}
+
+pub(super) fn collect_statements_with(
+    statements: &[Statement],
+    in_exists: bool,
+    narrow: bool,
+    out: &mut Vec<FragmentStar>,
+) {
     let scope = Scope {
         ctes: &[],
         outer_rels: &[],
+        narrow,
     };
     for statement in statements {
         collect_statement(statement, scope, in_exists, out);
@@ -72,11 +82,15 @@ fn collect_query_projection(
                 ctes.push(ident_ref(&cte.alias.name));
             }
         }
-        let narrowed_ctes = narrowed_ctes(query);
+        let narrowed_ctes = if scope.narrow {
+            narrowed_ctes(query)
+        } else {
+            Default::default()
+        };
         for cte in &with.cte_tables {
             let cte_scope = Scope {
                 ctes: &ctes,
-                outer_rels: scope.outer_rels,
+                ..scope
             };
             collect_query_projection(
                 &cte.query,
@@ -93,7 +107,7 @@ fn collect_query_projection(
     }
     let body_scope = Scope {
         ctes: &ctes,
-        outer_rels: scope.outer_rels,
+        ..scope
     };
     let order = query_order(query);
     let merged: Vec<OrderByExpr> = order.iter().chain(outer_order).cloned().collect();
@@ -165,8 +179,8 @@ fn collect_select(
     }
     let child_outer = extend_outer(&rels, scope.outer_rels);
     let child_scope = Scope {
-        ctes: scope.ctes,
         outer_rels: &child_outer,
+        ..scope
     };
     for expr in select
         .selection

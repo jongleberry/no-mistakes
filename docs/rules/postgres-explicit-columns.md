@@ -115,6 +115,14 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
   the schema catalog and visible CTEs), the rule emits a non-failing advisory
   in `advisories` rather than skipping it silently. Catalog views not listed in
   `relations` and CTEs remain allowed.
+- **Split statements** — the pieces of one builder are also read joined in
+  order. A star the whole statement narrows (for example a `LATERAL` derived
+  table re-aliased to the base table's own name whose outer query projects
+  explicit columns) is not reported, and a `WITH` CTE or derived alias declared
+  in a sibling piece resolves. An inner `alias.*` or whole-row use that shares
+  its name with the outer derived alias does not count as the outer query
+  returning the row. Where the consumer lives only in a fragment that cannot be
+  parsed, the star is judged as before.
 
 ## Options and defaults
 

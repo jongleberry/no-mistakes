@@ -6,6 +6,7 @@ use sqlparser::ast::{
 };
 use std::ops::ControlFlow;
 
+mod shadow;
 mod whole_row;
 pub use whole_row::WholeRowUses;
 

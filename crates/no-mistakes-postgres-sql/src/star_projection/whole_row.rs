@@ -13,6 +13,7 @@ pub struct WholeRowUses {
     names: FxHashSet<String>,
     depth: usize,
     field_roots: Vec<*const Expr>,
+    shadows: Vec<FxHashSet<String>>,
 }
 
 impl WholeRowUses {
@@ -97,9 +98,15 @@ impl WholeRowUses {
         match item {
             SelectItem::Wildcard(_) if self.depth == 0 => self.all = true,
             SelectItem::QualifiedWildcard(SelectItemQualifiedWildcardKind::ObjectName(name), _) => {
-                self.names.insert(object_name_key(name));
+                self.note(object_name_key(name));
             }
             _ => {}
+        }
+    }
+
+    fn note(&mut self, name: String) {
+        if !self.shadows.iter().any(|local| local.contains(&name)) {
+            self.names.insert(name);
         }
     }
 }
@@ -132,9 +139,15 @@ impl Visitor for WholeRowUses {
     }
 
     fn pre_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
+        self.shadows.push(super::shadow::local_names(&select.from));
         for item in &select.projection {
             self.record_projection(item);
         }
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_select(&mut self, _: &Select) -> ControlFlow<()> {
+        self.shadows.pop();
         ControlFlow::Continue(())
     }
 
@@ -142,7 +155,7 @@ impl Visitor for WholeRowUses {
         match expr {
             Expr::Identifier(name) => {
                 if !self.field_roots.contains(&(expr as *const Expr)) {
-                    self.names.insert(ident_key(name));
+                    self.note(ident_key(name));
                 }
             }
             Expr::CompoundFieldAccess { root, access_chain }
@@ -154,9 +167,7 @@ impl Visitor for WholeRowUses {
                 }
                 self.field_roots.push(root);
             }
-            Expr::QualifiedWildcard(name, _) => {
-                self.names.insert(object_name_key(name));
-            }
+            Expr::QualifiedWildcard(name, _) => self.note(object_name_key(name)),
             Expr::Wildcard(_) if self.depth == 0 => self.all = true,
             Expr::Function(func) => {
                 if let FunctionArguments::List(args) = &func.args {
@@ -166,7 +177,7 @@ impl Visitor for WholeRowUses {
                             | FunctionArg::Named { arg, .. }
                             | FunctionArg::ExprNamed { arg, .. } => arg,
                         } {
-                            self.names.insert(object_name_key(name));
+                            self.note(object_name_key(name));
                         }
                     }
                 }

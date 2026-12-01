@@ -118,3 +118,36 @@ fn returning_stars_follow_the_target_table() {
         vec![("orders".to_string(), true, Some("row_to_json".to_string()))]
     );
 }
+
+#[test]
+fn lateral_body_names_do_not_count_as_uses_of_the_outer_alias() {
+    assert!(stars(
+        "SELECT posts.id FROM orders CROSS JOIN LATERAL \
+         (SELECT posts.* FROM posts WHERE posts.user_id = orders.user_id) posts"
+    )
+    .is_empty());
+    assert!(stars(
+        "SELECT u.id FROM orders o JOIN LATERAL \
+         (SELECT u.* FROM users u WHERE u.id = o.user_id) u ON TRUE"
+    )
+    .is_empty());
+    assert!(stars(
+        "SELECT u.id FROM orders o JOIN LATERAL \
+         (SELECT row_to_json(u) FROM users u WHERE u.id = o.user_id) u ON TRUE"
+    )
+    .is_empty());
+    assert_eq!(
+        stars(
+            "SELECT u.* FROM orders o JOIN LATERAL \
+             (SELECT * FROM users u WHERE u.id = o.user_id) u ON TRUE"
+        ),
+        vec![("users".to_string(), false, None, 1)]
+    );
+    assert_eq!(
+        stars(
+            "SELECT u.id FROM orders o JOIN LATERAL \
+             (SELECT * FROM users x WHERE row_to_json(u) IS NOT NULL) u ON TRUE"
+        ),
+        vec![("users".to_string(), false, None, 1)]
+    );
+}

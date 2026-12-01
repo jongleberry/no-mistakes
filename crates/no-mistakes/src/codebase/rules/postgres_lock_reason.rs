@@ -13,6 +13,8 @@ mod comments_index;
 mod embedded;
 mod findings;
 mod options;
+#[cfg(test)]
+mod configuration_tests;
 mod ratchet;
 mod scan;
 #[cfg(test)]

@@ -5,7 +5,6 @@ use crate::codebase::analysis_session::AnalysisSession;
 use crate::config::v2::schema::RuleSeverity;
 
 mod edge_cases;
-mod options;
 
 fn parse_ts_index(source: &str) -> CommentIndex {
     use crate::codebase::postgres::check_analysis::file::LockReasonSyntax;
@@ -25,7 +24,7 @@ fn parse_ts_index(source: &str) -> CommentIndex {
     .unwrap()
 }
 
-fn fixture(scenario: &str) -> PathBuf {
+pub(super) fn fixture(scenario: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/postgres-lock-reason/fixture")
         .join(scenario)
@@ -232,7 +231,7 @@ fn co_demand_does_not_repeat_prepared_sql_projections() {
     assert_eq!(both, only);
 }
 
-fn rule_config(options: serde_json::Value) -> NoMistakesConfig {
+pub(super) fn rule_config(options: serde_json::Value) -> NoMistakesConfig {
     serde_json::from_value(serde_json::json!({
         "rules": [{
             "rule": RULE_ID,

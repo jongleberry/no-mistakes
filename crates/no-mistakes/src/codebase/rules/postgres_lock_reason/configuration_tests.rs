@@ -1,4 +1,8 @@
+use super::comment::ReasonStatus;
+use super::comments_index::CommentIndex;
+use super::tests::{fixture, rule_config};
 use super::*;
+use crate::codebase::analysis_session::AnalysisSession;
 
 #[test]
 fn findings_and_options_cover_undeclared_executors_legacy_policy_and_unreadable_sql() {

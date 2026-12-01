@@ -40,7 +40,7 @@ pub(super) fn record(
         }
     }
     let mut calls: Vec<_> = embedded.calls.iter().enumerate().collect();
-    calls.sort_by_key(|(_, call)| call.execution_range.0);
+    calls.sort_by_key(|(_, call)| (call.execution_range.1, call.execution_range.0));
     let mut previous_insert = BTreeMap::new();
     for (index, call) in calls {
         if call.execution_scope == 0 {

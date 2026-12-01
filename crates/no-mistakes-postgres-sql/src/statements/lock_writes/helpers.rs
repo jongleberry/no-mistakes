@@ -1,5 +1,7 @@
 use super::*;
-use crate::idents::{ident_key, relation_part_key};
+use crate::idents::ident_key;
+mod wide;
+use wide::{bare_name, wide_column};
 
 #[derive(Default)]
 struct Keys {
@@ -13,6 +15,21 @@ pub(super) fn access(
     predicate: Option<&Expr>,
     positions: PlaceholderPositions<'_>,
 ) -> RowAccess {
+    access_with(table, predicate, positions, false)
+}
+pub(super) fn lookup_access(
+    table: &TableFactor,
+    predicate: Option<&Expr>,
+    positions: PlaceholderPositions<'_>,
+) -> RowAccess {
+    access_with(table, predicate, positions, true)
+}
+fn access_with(
+    table: &TableFactor,
+    predicate: Option<&Expr>,
+    positions: PlaceholderPositions<'_>,
+    wide: bool,
+) -> RowAccess {
     match table {
         TableFactor::Table {
             name,
@@ -23,12 +40,13 @@ pub(super) fn access(
         } => {
             let keys = predicate
                 .and_then(|expr| {
-                    let bare = alias.is_none().then(|| bare_name(name)).flatten();
+                    let bare = (wide && alias.is_none()).then(|| bare_name(name)).flatten();
                     equality(
                         expr,
                         qualifier(table).as_deref(),
                         bare.as_deref(),
                         positions,
+                        wide,
                     )
                 })
                 .unwrap_or_default();
@@ -72,17 +90,12 @@ pub(super) fn qualifier(table: &TableFactor) -> Option<String> {
         _ => None,
     }
 }
-fn bare_name(name: &sqlparser::ast::ObjectName) -> Option<String> {
-    match name.0.as_slice() {
-        [_, .., last] => last.as_ident().map(ident_key),
-        _ => None,
-    }
-}
 fn equality(
     expr: &Expr,
     qualifier: Option<&str>,
     bare: Option<&str>,
     positions: PlaceholderPositions<'_>,
+    wide: bool,
 ) -> Option<Keys> {
     let Expr::BinaryOp {
         left,
@@ -93,8 +106,9 @@ fn equality(
         return None;
     };
     let binding = |column_expr, value_expr| {
-        let column = column(column_expr, qualifier, positions)
-            .or_else(|| bare.and_then(|bare| column(column_expr, Some(bare), positions)))?;
+        let pick = if wide { wide_column } else { column };
+        let column = pick(column_expr, qualifier, positions)
+            .or_else(|| bare.and_then(|bare| pick(column_expr, Some(bare), positions)))?;
         let (value, origin) = bound(value_expr, positions)?;
         let recovered_key = origin.map(|at| (column.clone(), at));
         let key = value.map(|value| (column, value));
@@ -114,21 +128,11 @@ pub(super) fn column(
     match unwrap_expr(expr) {
         Expr::Identifier(id) if !generated(id, positions) => Some(ident_key(id)),
         Expr::CompoundIdentifier(ids)
-            if ids.len() >= 2
+            if ids.len() == 2
                 && !ids.iter().any(|id| generated(id, positions))
-                && qualifier.is_some_and(|qualifier| {
-                    let prefix = &ids[..ids.len() - 1];
-                    let join = |key: fn(&str) -> String| {
-                        prefix
-                            .iter()
-                            .map(|id| key(&ident_key(id)))
-                            .collect::<Vec<_>>()
-                            .join(".")
-                    };
-                    join(str::to_string) == qualifier || join(relation_part_key) == qualifier
-                }) =>
+                && Some(ident_key(&ids[0]).as_str()) == qualifier =>
         {
-            ids.last().map(ident_key)
+            Some(ident_key(&ids[1]))
         }
         _ => None,
     }

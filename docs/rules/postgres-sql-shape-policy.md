@@ -428,8 +428,10 @@ The check flags an awaited singleton
 `INSERT ... ON CONFLICT (key) DO NOTHING RETURNING id` when the next SQL call
 in the same TypeScript function is an awaited `SELECT id` that filters on the
 same stable key. The read must be the very next SQL call and use the same
-executor. A read on a different executor, or after an intervening SQL call, is
-not matched. The read may end in `LIMIT 1`, which does not change a singleton
+callee name. The rule does not track receiver bindings: two executors that
+share a callee name (for example `primary.query` and `replica.query` with an
+empty `importSpecifier`) can match. A read after an intervening SQL call,
+including one that wraps the insert in its bind array, is not matched. The read may end in `LIMIT 1`, which does not change a singleton
 lookup; any other limit, an offset, `FETCH`, a join, or a lock clause is not
 matched. A key is stable when it is a literal, an unmodified parameter, or an
 object member that is not assigned, updated, or deleted between the two calls.

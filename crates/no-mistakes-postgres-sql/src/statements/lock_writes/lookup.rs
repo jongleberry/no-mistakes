@@ -116,7 +116,7 @@ fn read(query: &Query, positions: PlaceholderPositions<'_>) -> Option<LookupStep
     {
         return None;
     }
-    let row = helpers::access(&table.relation, select.selection.as_ref(), positions);
+    let row = helpers::lookup_access(&table.relation, select.selection.as_ref(), positions);
     (row.relation.is_some()
         && !row.key_identity_unproven
         && !row.only

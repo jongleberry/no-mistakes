@@ -8,8 +8,12 @@ ctor::declarative::ctor! {
     // SAFETY: Registration stores a reference to an immutable static table.
     #[ctor(unsafe)]
     fn register_postgres_analysis() {
-        postgres_analysis::register(&HOOKS);
+        register();
     }
+}
+
+fn register() {
+    postgres_analysis::register(&HOOKS);
 }
 
 static HOOKS: Hooks = Hooks {

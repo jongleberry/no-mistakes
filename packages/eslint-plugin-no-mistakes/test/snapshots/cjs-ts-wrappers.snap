@@ -785,6 +785,17 @@
           "messageId": "unanalyzable",
           "ruleId": "no-mistakes/no-vitest-sequential",
           "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 24,
+          "endLine": 28,
+          "file": "extended-require.test.ts",
+          "line": 28,
+          "message": "Cannot tell whether this call runs tests sequentially. Use a static vitest import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
         }
       ],
       "kind": "invalid",
@@ -4790,6 +4801,28 @@
           "messageId": "unanalyzable",
           "ruleId": "no-mistakes/test-no-typed-enqueue-fake",
           "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 38,
+          "endLine": 19,
+          "file": "let-type-query.test.ts",
+          "line": 19,
+          "message": "Cannot tell whether this enqueue fake is an enqueue export. Use a static import or require.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-typed-enqueue-fake",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 34,
+          "endLine": 20,
+          "file": "let-type-query.test.ts",
+          "line": 20,
+          "message": "Cannot tell whether this enqueue fake is an enqueue export. Use a static import or require.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-typed-enqueue-fake",
+          "severity": 2
         }
       ],
       "kind": "invalid",
@@ -4874,6 +4907,17 @@
           "endLine": 6,
           "file": "dynamic.test.ts",
           "line": 6,
+          "message": "Cannot tell whether this enqueue fake is an enqueue export. Use a static import or require.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-typed-enqueue-fake",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 41,
+          "endLine": 11,
+          "file": "dynamic.test.ts",
+          "line": 11,
           "message": "Cannot tell whether this enqueue fake is an enqueue export. Use a static import or require.",
           "messageId": "unanalyzable",
           "ruleId": "no-mistakes/test-no-typed-enqueue-fake",

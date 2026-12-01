@@ -9,6 +9,7 @@ const { reportUnanalyzable, UNANALYZABLE_SCHEMA } = require("./rule-unanalyzable
 const { memberPropertyName } = require("./logical-call");
 const {
   isNestedTarget,
+  isUnsupportedMember,
   opaqueFrameworkReceiver,
   stableLetLoad,
 } = require("./test-no-typed-enqueue-fake-opaque");
@@ -101,11 +102,7 @@ module.exports = rule(
     }
 
     function excludedExport(expr) {
-      if (
-        expr?.type === "MemberExpression" &&
-        (expr.computed || unwrapExpression(expr.object)?.type === "MemberExpression")
-      )
-        return true;
+      if (isUnsupportedMember(expr)) return true;
       if (expr?.type === "TSQualifiedName" && expr.left?.type !== "Identifier") return true;
       const name = knownExportName(expr);
       return Boolean(exportMatcher && name && !exportMatcher.test(name));

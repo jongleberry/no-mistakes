@@ -23,3 +23,14 @@ const { default: directDefault } = require(source);
 directDefault.test.sequential("opaque direct default", () => {});
 const { default: knownDefault } = (0, require("vitest"));
 knownDefault.test.sequential("static wrapped default", () => {});
+
+const { suite: customRunner } = (0, require(source));
+customRunner.sequential("opaque wrapped custom export", () => {});
+const { suite: staticSuite } = (0, require("vitest"));
+staticSuite.sequential("static non-runner", () => {});
+const { group: { suite: nestedSuite } } = (0, require(source));
+nestedSuite.sequential("nested destructure", () => {});
+function localRegistration() {
+  const { suite: localSuite } = (0, require(source));
+  localSuite.sequential("function-local destructure", () => {});
+}

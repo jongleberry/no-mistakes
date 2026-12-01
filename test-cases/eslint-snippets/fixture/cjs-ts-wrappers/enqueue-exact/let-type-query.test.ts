@@ -14,3 +14,7 @@ let replaced = require(jobsName);
 const replacedAlias = replaced;
 replaced = {};
 vi.fn<typeof replacedAlias.enqueue>();
+const { ...restNamespace } = require(jobsName);
+const restAlias = restNamespace;
+vi.fn<typeof restNamespace.enqueue>();
+vi.fn<typeof restAlias.enqueue>();

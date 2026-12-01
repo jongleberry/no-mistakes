@@ -40,14 +40,36 @@ function isNestedTarget(node, context) {
     const def = variable.defs.length === 1 ? variable.defs[0] : null;
     if (def?.type !== "Variable") return false;
     if (def.node.id.type !== "Identifier") {
+      const pattern = def.node.id;
+      const restNamespace =
+        pattern.type === "ObjectPattern" &&
+        pattern.properties.some(
+          (property) =>
+            property.type === "RestElement" &&
+            property.argument.type === "Identifier" &&
+            property.argument.name === target.name,
+        );
       return (
-        def.parent?.kind !== "const" || patternExportName(def.node.id, target.name) !== "default"
+        def.parent?.kind !== "const" ||
+        (!restNamespace && patternExportName(pattern, target.name) !== "default")
       );
     }
     if (def.parent?.kind !== "const") return false;
     target = unwrapExpression(def.node.init);
   }
   return false;
+}
+
+function isUnsupportedMember(expr) {
+  if (expr?.type !== "MemberExpression") return false;
+  if (expr.computed) return true;
+  const owner = unwrapExpression(expr.object);
+  return (
+    owner?.type === "MemberExpression" &&
+    (owner.computed ||
+      memberPropertyName(owner) !== "default" ||
+      unwrapExpression(owner.object)?.type === "MemberExpression")
+  );
 }
 
 function unresolvedRequire(node, context) {
@@ -97,4 +119,4 @@ function opaqueFrameworkReceiver(receiver, sourceCode) {
   );
 }
 
-module.exports = { isNestedTarget, opaqueFrameworkReceiver, stableLetLoad };
+module.exports = { isNestedTarget, isUnsupportedMember, opaqueFrameworkReceiver, stableLetLoad };

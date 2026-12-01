@@ -8,7 +8,6 @@ const {
   constInit,
   hasLocalMemberInitializer,
   isModuleExecutionScope,
-  patternTests,
 } = require("./no-vitest-sequential-ast");
 const { resolveVariable } = require("./test-no-shared-state-aliases");
 
@@ -21,8 +20,7 @@ function constDestructureInitializer(node, context, seen) {
     def?.type !== "Variable" ||
     def.node?.id?.type !== "ObjectPattern" ||
     def.node.parent?.kind !== "const" ||
-    (patternExport(def.node.id, node.name) !== "default" &&
-      !patternTests(def.node.id).some((entry) => entry.local.name === node.name))
+    patternExport(def.node.id, node.name) === undefined
   )
     return null;
   seen.add(variable);

@@ -121,6 +121,14 @@ Unique shorter indexes remain meaningful and are not flagged.
 
 ## Options and defaults
 
+Set `detectRepeatedDefinitions: true` to review repeated top-level index
+or function definitions across selected migration files. The check compares
+index names and function signatures in migration order. An explicit drop
+allows a later definition. Review an intentional `CREATE OR REPLACE` and
+record the reason next to its disable directive. Files that change
+`search_path` or contain unrecognized schema statements interrupt the
+comparison because object identity may have changed.
+
 `sqlInclude` defaults to `**/*.sql`; `allowDirective` defaults to
 `redundant-index-allow`; `allowedIndexes` defaults to an empty list. Entries use
 `table.index`, including schema qualifiers; stale entries are findings.

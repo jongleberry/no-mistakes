@@ -5,6 +5,8 @@ pub use schema_file::{
     SqlColumnMetadata, SqlCreateTableMetadata, SqlDeclaredIdentifier, SqlSchemaFileFacts,
     SqlUnanalyzableStatement,
 };
+#[doc(hidden)]
+pub use schema_file::{SqlMigrationDefinition, SqlMigrationDefinitionEvent};
 
 use std::fmt;
 use std::path::{Path, PathBuf};

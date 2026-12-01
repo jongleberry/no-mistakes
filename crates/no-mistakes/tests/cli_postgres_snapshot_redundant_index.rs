@@ -3,6 +3,19 @@ use super::check_json_snapshot::{assert_saved_fixture, rules_path};
 use super::saved_fixture;
 
 #[test]
+fn postgres_redundant_index_repeated_definitions_check_json_snapshot() {
+    let rule = "postgres-redundant-index";
+    assert_saved_fixture(
+        "postgres_redundant_index_repeated_definitions",
+        &[(
+            "repeated_definitions",
+            rules_path(rule, "fixture", "repeated-definitions"),
+            rules_path(rule, "configs", "repeated-definitions.yml"),
+        )],
+    );
+}
+
+#[test]
 fn postgres_redundant_index_check_json_snapshot() {
     let rule = "postgres-redundant-index";
     let fixture = |name: &str| rules_path(rule, "fixture", name);

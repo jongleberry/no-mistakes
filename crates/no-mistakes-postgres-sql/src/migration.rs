@@ -1,7 +1,8 @@
-use super::schema::{index_column_name, relation_name};
+use super::schema::relation_name;
 use super::types::SqlSchemaFileFacts;
 use sqlparser::ast::{ObjectName, ObjectNamePart, ObjectType, Statement};
 mod constraints;
+mod definitions;
 mod dynamic;
 mod dynamic_merge;
 mod identifiers;
@@ -97,6 +98,9 @@ fn extract_parsed_migration_facts(
                 .copied(),
         );
         statements::record(line, statement, tokens, procedural_body, &mut facts);
+        if !procedural_body {
+            definitions::record(statement, line, &mut facts.definition_events);
+        }
         table_events::record(statement, &mut table_positions, &mut facts.table_events);
         match statement {
             Statement::CreateIndex(index) => {
@@ -164,10 +168,6 @@ pub(super) fn qualified_relation(name: &ObjectName) -> String {
         })
         .collect::<Vec<_>>()
         .join(".")
-}
-
-pub(super) fn leading_index_column(column: &sqlparser::ast::IndexColumn) -> Option<String> {
-    index_column_name(column)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

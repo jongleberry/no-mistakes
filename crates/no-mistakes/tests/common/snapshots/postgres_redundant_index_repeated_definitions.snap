@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "repeated_definitions": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0002.sql",
+          "line": 1,
+          "message": "index \"same_creator_idx\" was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS same_creator_idx ON events (creator_id);",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0002.sql",
+          "line": 5,
+          "message": "function \"lookup_event\"(INTEGER) was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE OR REPLACE FUNCTION lookup_event(integer) RETURNS integer LANGUAGE sql AS $$ SELECT $1 + 1 $$;",
+          "target": "repeated-migration-definition"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

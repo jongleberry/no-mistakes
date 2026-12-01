@@ -32,6 +32,28 @@ pub struct SqlDeclaredIdentifier {
     pub line: usize,
 }
 
+#[doc(hidden)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct SqlMigrationDefinition {
+    pub name: Vec<String>,
+    pub argument_types: Option<Vec<String>>,
+}
+
+#[doc(hidden)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SqlMigrationDefinitionEvent {
+    Create {
+        definition: SqlMigrationDefinition,
+        index_table: Option<Vec<String>>,
+        line: usize,
+    },
+    Drop(SqlMigrationDefinition),
+    DropIndex(Vec<String>),
+    DropFunction(Vec<String>),
+    DropTable(Vec<String>),
+    Reset,
+}
+
 /// One SQL chunk that lenient parsing recovered partially or could not recover.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlUnanalyzableStatement {
@@ -87,6 +109,8 @@ pub struct SqlSchemaFileFacts {
     pub not_valid_constraints: Vec<SqlNamedConstraint>,
     pub validated_constraints: Vec<SqlNamedConstraint>,
     pub declared_identifiers: Vec<SqlDeclaredIdentifier>,
+    #[doc(hidden)]
+    pub definition_events: Vec<SqlMigrationDefinitionEvent>,
 }
 
 impl SqlSchemaFileFacts {

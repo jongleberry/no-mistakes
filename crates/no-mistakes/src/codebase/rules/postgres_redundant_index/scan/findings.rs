@@ -21,7 +21,12 @@ pub(super) fn stale_allowlist(
         .collect()
 }
 
-pub(super) fn finding(file: &str, line: usize, message: String, target: &str) -> RuleFinding {
+pub(in crate::codebase::rules::postgres_redundant_index) fn finding(
+    file: &str,
+    line: usize,
+    message: String,
+    target: &str,
+) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
         rule: RULE_ID.to_string(),

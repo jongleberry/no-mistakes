@@ -487,11 +487,11 @@ test("declared config exports its unused allow-entry policy", () => {
   );
   assert.match(
     declarations,
-    /export interface DeclaredRule extends DeclaredConfigObject \{[\s\S]*?reportUnusedAllowEntries\?: UnusedAllowEntryPolicy;/,
+    /export interface DeclaredRule extends DeclaredConfigObject \{[^}]*?reportUnusedAllowEntries\?: UnusedAllowEntryPolicy;/,
   );
   assert.match(
     declarations,
-    /export interface DeclaredConfig extends DeclaredConfigObject \{[\s\S]*?reportUnusedAllowEntries\?: UnusedAllowEntryPolicy;/,
+    /export interface DeclaredConfig extends DeclaredConfigObject \{[^}]*?reportUnusedAllowEntries\?: UnusedAllowEntryPolicy;/,
   );
   assert.match(
     readFileSync(join(packageRoot, "types.d.ts"), "utf8"),

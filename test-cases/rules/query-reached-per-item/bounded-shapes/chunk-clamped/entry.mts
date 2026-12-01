@@ -92,6 +92,19 @@ export async function controlClampLiteralEnd(ids: string[]) {
     await read(ids.slice(i, i + MAX_CHUNK));
   }
 }
+declare function shrink(target: { chunkSize: number }): void;
+export async function controlClampOperandEscaped(ids: string[]) {
+  for (let i = 0; i < ids.length; i += Math.min(config.chunkSize, MAX_CHUNK)) {
+    shrink(config);
+    await read(ids.slice(i, i + Math.min(config.chunkSize, MAX_CHUNK)));
+  }
+}
+export async function controlClampConstantShadowed(ids: string[]) {
+  for (let i = 0; i < ids.length; i += Math.min(config.chunkSize, MAX_CHUNK)) {
+    const MAX_CHUNK = 1;
+    await read(ids.slice(i, i + Math.min(config.chunkSize, MAX_CHUNK)));
+  }
+}
 export async function controlClampSequenceOperand(ids: string[], size: number) {
   for (let i = 0; i < ids.length; i += Math.min((size = 1, size), MAX_CHUNK)) {
     await read(ids.slice(i, i + Math.min(size, MAX_CHUNK)));

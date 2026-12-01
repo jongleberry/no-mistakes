@@ -36,7 +36,9 @@ impl ImportCollector {
             let expression = argument.as_expression()?;
             if let Some(number) = self.bounded_number(expression) {
                 cap = Some(cap.map_or(number, |current| current.min(number)));
-                operands.push(number.to_string());
+                operands.push(
+                    stable_operand_name(expression).unwrap_or_else(|| number.to_string()),
+                );
             } else {
                 operands.push(stable_operand_name(expression)?);
             }
@@ -49,19 +51,29 @@ impl ImportCollector {
             .or_else(|| self.clamp_cap(expression))
     }
 
-    fn chunk_step_roots(&self, step: ChunkStep<'_>) -> Vec<String> {
-        let names = match crate::syntax_helpers::unwrap_ts_wrappers(step.expr) {
+    fn chunk_step_names(&self, step: ChunkStep<'_>) -> Vec<String> {
+        match crate::syntax_helpers::unwrap_ts_wrappers(step.expr) {
             Expression::Identifier(id) => vec![id.name.to_string()],
             Expression::CallExpression(call) => self
                 .clamp_call(call)
                 .map(|(_, operands)| ["Math".to_string()].into_iter().chain(operands).collect())
                 .unwrap_or_default(),
             _ => Vec::new(),
-        };
-        names
+        }
+    }
+
+    fn chunk_step_roots(&self, step: ChunkStep<'_>) -> Vec<String> {
+        self.chunk_step_names(step)
             .into_iter()
             .filter(|name| name.parse::<f64>().is_err())
             .map(|name| name.split('.').next().unwrap_or_default().to_string())
+            .collect()
+    }
+
+    fn chunk_step_member_roots(&self, step: ChunkStep<'_>) -> Vec<String> {
+        self.chunk_step_names(step)
+            .into_iter()
+            .filter_map(|name| name.split_once('.').map(|(root, _)| root.to_string()))
             .collect()
     }
 

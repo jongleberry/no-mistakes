@@ -26,6 +26,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "entry.mts",
           "import": "read",
+          "line": 105,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlClampConstantShadowed → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + Math.min(config.chunkSize, MAX_CHUNK)));",
+          "target": "postgres: controlClampConstantShadowed → read"
+        },
+        {
+          "file": "entry.mts",
+          "import": "read",
+          "line": 110,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlClampSequenceOperand → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + Math.min(size, MAX_CHUNK)));",
+          "target": "postgres: controlClampSequenceOperand → read"
+        },
+        {
+          "file": "entry.mts",
+          "import": "read",
           "line": 23,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlPerItem → read",
           "rule": "query-reached-per-item",
@@ -179,11 +197,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "entry.mts",
           "import": "read",
-          "line": 97,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlClampSequenceOperand → read",
+          "line": 99,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlClampOperandEscaped → read",
           "rule": "query-reached-per-item",
-          "sourceLine": "await read(ids.slice(i, i + Math.min(size, MAX_CHUNK)));",
-          "target": "postgres: controlClampSequenceOperand → read"
+          "sourceLine": "await read(ids.slice(i, i + Math.min(config.chunkSize, MAX_CHUNK)));",
+          "target": "postgres: controlClampOperandEscaped → read"
         },
         {
           "file": "math-patched.mts",

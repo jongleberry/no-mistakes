@@ -237,7 +237,8 @@ The rule treats the cap as the chunk bound. It does not prove the runtime value 
 above one, so keep the cap and the configured size meaningful. An unclamped runtime
 size (`i += size`), a `let` binding, `Math.max`, a cap of one or less, a shadowed
 `Math`, a write to `Math` earlier in the file or in the loop, a sequence or call operand,
-and an operand the loop reassigns keep the call reported.
+and an operand the loop reassigns, rebinds, or passes to another call keep the call
+reported.
 
 A `while (cursor)` keyset loop exempts only a direct awaited page call followed
 immediately by `cursor = rows.at(-1)?.id`. The cursor must be an outer `let` /

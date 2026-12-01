@@ -13,6 +13,10 @@ impl ImportCollector {
             || guards.bindings.contains(counter)
             || guards.writes.contains_key(array)
             || guards.bindings.contains(array)
+            || self
+                .chunk_step_member_roots(step)
+                .iter()
+                .any(|root| guards.escaped.contains(root))
             || self.chunk_step_roots(step).iter().any(|root| {
                 guards.bindings.contains(root)
                     || guards

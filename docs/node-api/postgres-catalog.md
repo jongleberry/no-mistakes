@@ -82,7 +82,8 @@ string constants are joined while source spans retain their original spelling.
 
 `generatePostgresCatalog({ connectionEnv, schema, coverage, searchPathSchemas, currentDatabase, output })` asynchronously
 returns the schema catalog that `schemaCatalogPath` reads, generated from a live
-PostgreSQL schema. `coverage` is `"complete"` (the default; every catalog rule
+PostgreSQL schema. Catalog expressions render `timestamptz` literals in UTC.
+`coverage` is `"complete"` (the default; every catalog rule
 accepts it) or `"ordering"` (only conflict and lock ordering accept it). It requires
 `psql` and keeps connection secrets in the named environment variable. With
 `output: "catalog.json"`, the function atomically replaces that path and returns the

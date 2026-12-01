@@ -57,22 +57,12 @@ impl<'a> Layout<'a> {
     }
 
     pub(super) fn handles(&self, path: &Path) -> bool {
+        let name = path.file_name().and_then(|name| name.to_str()).unwrap_or_default();
         let extension = path.extension().and_then(|extension| extension.to_str());
-        extension.is_some_and(|extension| self.extensions.contains(&extension))
-            && !path.file_name().and_then(|name| name.to_str()).is_some_and(|name| {
-                self.options.language.bootstrap_files().contains(&name)
-                    && (name != "__init__.py" || self.in_test_directory(path))
-            })
-            && !(self.options.language == Language::TypeScript
-                && path.file_name().and_then(|name| name.to_str()).is_some_and(|name| {
-                    [".d.ts", ".d.mts", ".d.cts"].iter().any(|suffix| name.ends_with(suffix))
-                }))
-    }
-
-    fn in_test_directory(&self, path: &Path) -> bool {
-        path.components().any(|component| {
-            self.directories.iter().any(|dir| component.as_os_str() == *dir)
-        })
+        let bootstrap = self.options.language.bootstrap_files().contains(&name)
+            && (name != "__init__.py" || path.components().any(|part| self.directories.iter().any(|dir| part.as_os_str() == *dir)));
+        let declaration = self.options.language == Language::TypeScript && [".d.ts", ".d.mts", ".d.cts"].iter().any(|suffix| name.ends_with(suffix));
+        extension.is_some_and(|extension| self.extensions.contains(&extension)) && !bootstrap && !declaration
     }
 
     pub(super) fn test_location(&self, file: &Path, package: &Path, explicit_test: bool, project_source: Option<&Path>) -> Option<TestLocation> {

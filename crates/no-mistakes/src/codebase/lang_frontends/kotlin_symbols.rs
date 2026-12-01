@@ -4,7 +4,10 @@ use tree_sitter::{Node, Parser};
 
 #[path = "kotlin_bindings.rs"]
 mod bindings;
+#[path = "kotlin_declarations.rs"]
+mod declaration_facts;
 use bindings::{own_namespace_type, record_binding, Bindings};
+use declaration_facts::declarations;
 
 pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
     let mut parser = Parser::new();
@@ -119,64 +122,6 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
             .map(|(_, name)| name.to_owned()),
     );
     Some(symbols)
-}
-
-fn declarations(root: Node<'_>, source: &str, symbols: &mut KotlinSymbols) -> Option<()> {
-    for child in named_children(root) {
-        match child.kind() {
-            "package_header" => {
-                if let Some(namespace) = named_children(child).into_iter().next() {
-                    symbols.namespace = qualified_name(namespace, source)?;
-                }
-            }
-            "import" if !has_token(child, "*") => {
-                let children = named_children(child);
-                if let Some((path, alias)) = children.split_first() {
-                    let qualified = qualified_name(*path, source)?;
-                    let (namespace, symbol) =
-                        qualified.rsplit_once('.').unwrap_or(("", &qualified));
-                    let binding = alias
-                        .first()
-                        .and_then(|node| text(*node, source))
-                        .unwrap_or(symbol);
-                    symbols.imports.insert(
-                        binding.to_owned(),
-                        (namespace.to_owned(), symbol.to_owned()),
-                    );
-                }
-            }
-            "import" => {
-                if let Some(path) = named_children(child).first() {
-                    if let Some(namespace) = qualified_name(*path, source) {
-                        symbols.star_imports.insert(namespace);
-                    }
-                }
-            }
-            "function_declaration" => {
-                if let Some(name) = function_name(child, source) {
-                    symbols.functions.insert(name.to_owned());
-                }
-            }
-            _ => {}
-        }
-    }
-    Some(())
-}
-
-fn function_name<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> {
-    let name = node.child_by_field_name("name")?;
-    let mut cursor = node.walk();
-    let exported = node
-        .children(&mut cursor)
-        .take_while(|child| child.start_byte() < name.start_byte())
-        .all(|child| {
-            child.kind() != "."
-                && !(child.kind() == "modifiers"
-                    && text(child, source).is_some_and(|value| {
-                        value.split_whitespace().any(|word| word == "private")
-                    }))
-        });
-    exported.then(|| text(name, source)).flatten()
 }
 
 fn identifier_child<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> {

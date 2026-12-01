@@ -33,8 +33,17 @@ strings, so no repository is named in the source. An empty or malformed
 variable, or a repository that is not public, fails the workflow instead of
 passing with fewer consumers.
 
-It builds the CLI once, checks every consumer in parallel, and reports one
-summary status. Each run logs the consumer commit it checked. Every push to
+It builds the CLI once with the unoptimized `dev` profile, because the check
+judges rule output rather than runtime speed and the release profile's fat LTO
+did not finish in the job's bound on a cold cache. The check therefore does not
+cover differences that only appear in optimized code. The build is the one the
+`Test CI` Linux CLI job makes, with the same `RUSTFLAGS` and toolchain, and it
+restores the caches that job saves on `main` pushes without saving its own, so
+it rebuilds only the changed crates. A `source_ref` whose commit predates a
+dependency or toolchain change falls back to a colder build. The build is not
+reused from `Test CI` because that workflow skips superseded `main` runs, and
+the check runs for every `main` commit. It checks every consumer in
+parallel, and reports one summary status. Each run logs the consumer commit it checked. Every push to
 `main` gets its own run of the pushed tip, and nothing cancels it; the merge
 queue pushes one squashed commit at a time. See the workflow file for the job
 layout.

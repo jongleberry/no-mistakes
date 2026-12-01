@@ -4,6 +4,7 @@ use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::fx::{fx_map, FxHashMap, FxHashSet};
 use anyhow::{Context, Result};
 use no_mistakes_rule_kernel::rule_ids::UNUSED_ALLOW_ENTRY;
+use serde_json::value::RawValue;
 use std::collections::hash_map::Entry;
 use std::path::{Path, PathBuf};
 
@@ -124,17 +125,22 @@ fn read(sources: &SourceStore, path: &Path) -> Result<FxHashMap<String, Vec<Row>
     let source = sources
         .read_path(path)
         .with_context(|| format!("read test correspondence baseline {}", path.display()))?;
-    let recorded: Vec<(String, String, Option<String>)> = serde_json::from_str(&source)
+    let recorded: Vec<&RawValue> = serde_json::from_str(&source)
         .with_context(|| format!("parse test correspondence baseline {}", path.display()))?;
-    let lines = row_lines(&source)
-        .with_context(|| format!("locate test correspondence baseline {}", path.display()))?;
-    anyhow::ensure!(
-        recorded.len() == lines.len(),
-        "could not locate each test correspondence baseline row in {}",
-        path.display()
-    );
+    let newlines: Vec<_> = source.match_indices('\n').map(|(offset, _)| offset).collect();
     let mut rows = fx_map();
-    for ((file, message, target), line) in recorded.into_iter().zip(lines) {
+    for raw in recorded {
+        let row = raw.get();
+        // Borrowed RawValue rows retain their original offset in the input buffer.
+        let offset = row.as_ptr().addr() - source.as_ptr().addr();
+        let line = newlines.partition_point(|&newline| newline < offset) + 1;
+        let (file, message, target): (String, String, Option<String>) =
+            serde_json::from_str(row).with_context(|| {
+                format!(
+                    "parse test correspondence baseline {} (row starts at line {line})",
+                    path.display()
+                )
+            })?;
         rows.entry(file).or_insert_with(Vec::new).push(Row {
             message,
             target,
@@ -142,28 +148,6 @@ fn read(sources: &SourceStore, path: &Path) -> Result<FxHashMap<String, Vec<Row>
         });
     }
     Ok(rows)
-}
-
-fn row_lines(source: &str) -> Result<Vec<usize>> {
-    use jsonc_parser::{ast::Value, common::Ranged};
-    let options = jsonc_parser::ParseOptions {
-        allow_comments: false,
-        allow_trailing_commas: false,
-        ..crate::config::jsonc_parse_options()
-    };
-    let parsed = jsonc_parser::parse_to_ast(source, &Default::default(), &options)?;
-    let Some(Value::Array(array)) = parsed.value else {
-        anyhow::bail!("baseline must be an array");
-    };
-    let newlines: Vec<_> = source
-        .match_indices('\n')
-        .map(|(offset, _)| offset)
-        .collect();
-    Ok(array
-        .elements
-        .iter()
-        .map(|row| newlines.partition_point(|&newline| newline < row.start()) + 1)
-        .collect())
 }
 
 fn row_coverage(file: &str, row: &Row) -> u8 {

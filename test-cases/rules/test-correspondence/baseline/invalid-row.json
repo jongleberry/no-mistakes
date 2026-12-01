@@ -1,0 +1,4 @@
+[
+  ["gone.ts", "valid", null],
+  ["invalid.ts", 42, null]
+]

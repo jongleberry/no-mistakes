@@ -460,11 +460,18 @@ fn test_correspondence_baseline_respects_enabled_checks_and_repaired_manifests()
 fn test_correspondence_baseline_locates_each_row_in_mixed_json() {
     let report = assert_saved_fixture_report(
         "test_correspondence_baseline_mixed_lines",
-        &[case(
-            "mixed",
-            "test-cases/rules/test-correspondence/baseline",
-            "mixed-lines.yml",
-        )],
+        &[
+            case(
+                "mixed",
+                "test-cases/rules/test-correspondence/baseline",
+                "mixed-lines.yml",
+            ),
+            case(
+                "invalid",
+                "test-cases/rules/test-correspondence/baseline",
+                "invalid-row.yml",
+            ),
+        ],
         &[],
         &[],
     );
@@ -491,4 +498,8 @@ fn test_correspondence_baseline_locates_each_row_in_mixed_json() {
         ]),
         "{result}"
     );
+    let invalid = &report["invalid"];
+    assert_eq!(invalid["exitCode"], 1, "{invalid}");
+    let message = &invalid["report"]["incomplete"][0]["message"];
+    assert!(message.as_str().unwrap().contains("row starts at line 3"));
 }

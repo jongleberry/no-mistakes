@@ -2,6 +2,24 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "invalid": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-correspondence",
+          "message": "parse test correspondence baseline invalid-row.json (row starts at line 3): invalid type: integer `42`, expected a string at line 1 column 17"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "mixed": {
     "exitCode": 1,
     "report": {

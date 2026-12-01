@@ -425,6 +425,11 @@ fn test_correspondence_baseline_respects_enabled_checks_and_repaired_manifests()
                 "test-cases/rules/test-correspondence/baseline-filter",
                 "overlap.yml",
             ),
+            case(
+                "external-owner",
+                "test-cases/rules/test-correspondence/baseline-external-owner",
+                ".no-mistakes.yml",
+            ),
         ],
         &[],
         &[],
@@ -446,4 +451,44 @@ fn test_correspondence_baseline_respects_enabled_checks_and_repaired_manifests()
         };
         assert_eq!(lines, expected, "{result}");
     }
+    let external = &report["external-owner"]["report"]["advisories"];
+    assert_eq!(external.as_array().unwrap().len(), 1, "{external}");
+    assert_eq!(external[0]["target"], "crate/Cargo.toml", "{external}");
+}
+
+#[test]
+fn test_correspondence_baseline_locates_each_row_in_mixed_json() {
+    let report = assert_saved_fixture_report(
+        "test_correspondence_baseline_mixed_lines",
+        &[case(
+            "mixed",
+            "test-cases/rules/test-correspondence/baseline",
+            "mixed-lines.yml",
+        )],
+        &[],
+        &[],
+    );
+    let result = &report["mixed"];
+    let lines: std::collections::BTreeMap<_, _> = result["report"]["advisories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|finding| finding["rule"] == "unused-allow-entry")
+        .map(|finding| {
+            (
+                finding["target"].as_str().unwrap(),
+                finding["line"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        lines,
+        std::collections::BTreeMap::from([
+            ("gone1.ts", 2),
+            ("gone2.ts", 2),
+            ("gone3.ts", 3),
+            ("gone4.ts", 4),
+        ]),
+        "{result}"
+    );
 }

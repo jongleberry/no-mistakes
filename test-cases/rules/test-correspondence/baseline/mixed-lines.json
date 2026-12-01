@@ -1,0 +1,5 @@
+[
+  ["gone1.ts", "escaped \"[\" in a string", null], ["gone2.ts", "two", null],
+  ["gone3.ts", "three", null],
+  ["gone4.ts", "four", null]
+]

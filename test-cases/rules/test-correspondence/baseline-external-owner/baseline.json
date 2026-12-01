@@ -1,0 +1,7 @@
+[
+  [
+    "crate/Cargo.toml",
+    "crate/Cargo.toml: could not parse Cargo.toml, so its crate is not checked",
+    "unanalyzable"
+  ]
+]

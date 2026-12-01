@@ -126,11 +126,15 @@ fn read(sources: &SourceStore, path: &Path) -> Result<FxHashMap<String, Vec<Row>
         .with_context(|| format!("read test correspondence baseline {}", path.display()))?;
     let recorded: Vec<(String, String, Option<String>)> = serde_json::from_str(&source)
         .with_context(|| format!("parse test correspondence baseline {}", path.display()))?;
-    let lines = row_lines(&source);
-    let located = lines.len() == recorded.len();
+    let lines = row_lines(&source)
+        .with_context(|| format!("locate test correspondence baseline {}", path.display()))?;
+    anyhow::ensure!(
+        recorded.len() == lines.len(),
+        "could not locate each test correspondence baseline row in {}",
+        path.display()
+    );
     let mut rows = fx_map();
-    for (index, (file, message, target)) in recorded.into_iter().enumerate() {
-        let line = if located { lines[index] } else { 1 };
+    for ((file, message, target), line) in recorded.into_iter().zip(lines) {
         rows.entry(file).or_insert_with(Vec::new).push(Row {
             message,
             target,
@@ -140,18 +144,32 @@ fn read(sources: &SourceStore, path: &Path) -> Result<FxHashMap<String, Vec<Row>
     Ok(rows)
 }
 
-fn row_lines(source: &str) -> Vec<usize> {
-    source
-        .lines()
-        .enumerate()
-        .skip(1)
-        .filter(|(_, line)| line.trim_start().starts_with('['))
-        .map(|(index, _)| index + 1)
-        .collect()
+fn row_lines(source: &str) -> Result<Vec<usize>> {
+    use jsonc_parser::{ast::Value, common::Ranged};
+    let options = jsonc_parser::ParseOptions {
+        allow_comments: false,
+        allow_trailing_commas: false,
+        ..crate::config::jsonc_parse_options()
+    };
+    let parsed = jsonc_parser::parse_to_ast(source, &Default::default(), &options)?;
+    let Some(Value::Array(array)) = parsed.value else {
+        anyhow::bail!("baseline must be an array");
+    };
+    let newlines: Vec<_> = source
+        .match_indices('\n')
+        .map(|(offset, _)| offset)
+        .collect();
+    Ok(array
+        .elements
+        .iter()
+        .map(|row| newlines.partition_point(|&newline| newline < row.start()) + 1)
+        .collect())
 }
 
 fn row_coverage(file: &str, row: &Row) -> u8 {
-    use super::baseline_audit::{EXISTING_SOURCE, MANIFEST, SOURCE_LOCATION, SUBJECT, TEST_LOCATION};
+    use super::baseline_audit::{
+        EXISTING_SOURCE, MANIFEST, SOURCE_LOCATION, SUBJECT, TEST_LOCATION,
+    };
     use super::messages;
     let Some(message) = row
         .message
@@ -165,9 +183,7 @@ fn row_coverage(file: &str, row: &Row) -> u8 {
         message if message.starts_with(messages::FOREIGN_SUBJECT) => SUBJECT,
         messages::TEST_LOCATION => TEST_LOCATION,
         messages::SOURCE_LOCATION => SOURCE_LOCATION,
-        messages::MANIFEST_PARSE_FAILURE
-            if row.target.as_deref() == Some("unanalyzable") =>
-        {
+        messages::MANIFEST_PARSE_FAILURE if row.target.as_deref() == Some("unanalyzable") => {
             MANIFEST
         }
         _ => EXISTING_SOURCE,

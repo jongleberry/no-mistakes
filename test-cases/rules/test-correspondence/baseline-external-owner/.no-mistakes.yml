@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: [shared/tool.rs]
+    options:
+      language: rust
+      checks: [location]
+      direction: test-to-source
+      baselineFile: baseline.json

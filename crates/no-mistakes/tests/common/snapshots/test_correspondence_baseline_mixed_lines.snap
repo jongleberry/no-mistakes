@@ -1,0 +1,62 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "mixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "mixed-lines.json",
+          "import": "test-correspondence",
+          "line": 2,
+          "message": "mixed-lines.json: unused test-correspondence baselineFile row `escaped \"[\" in a string` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[\"gone1.ts\", \"escaped \\\"[\\\" in a string\", null], [\"gone2.ts\", \"two\", null],",
+          "target": "gone1.ts"
+        },
+        {
+          "file": "mixed-lines.json",
+          "import": "test-correspondence",
+          "line": 2,
+          "message": "mixed-lines.json: unused test-correspondence baselineFile row `two` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[\"gone1.ts\", \"escaped \\\"[\\\" in a string\", null], [\"gone2.ts\", \"two\", null],",
+          "target": "gone2.ts"
+        },
+        {
+          "file": "mixed-lines.json",
+          "import": "test-correspondence",
+          "line": 3,
+          "message": "mixed-lines.json: unused test-correspondence baselineFile row `three` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[\"gone3.ts\", \"three\", null],",
+          "target": "gone3.ts"
+        },
+        {
+          "file": "mixed-lines.json",
+          "import": "test-correspondence",
+          "line": 4,
+          "message": "mixed-lines.json: unused test-correspondence baselineFile row `four` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[\"gone4.ts\", \"four\", null]",
+          "target": "gone4.ts"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "existing.test.ts",
+          "line": 1,
+          "message": "existing.test.ts: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "export {};"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -222,10 +222,10 @@ all scopes that share the file. The key tolerates line edits and leaves added
 findings visible. Remove rows as the corresponding tests are fixed.
 
 A row that no longer matches a finding is reported as an `unused-allow-entry`
-diagnostic at its line in the baseline file. A stale row could otherwise
-suppress a new finding that has the same file and message. The rows of one
-baseline are consumed by every rule application that names it, so a row counts
-as used when any of them reports the finding. A row for an existing file stays
+diagnostic where the JSON row starts, including when several rows share a line.
+A stale row could otherwise suppress a new finding with the same file and
+message. Every rule application that names the baseline can consume its rows,
+so a row counts as used when any of them reports the finding. A row for an existing file stays
 silent when no application checks it, including
 when a layout filter excludes it or its analysis is unavailable. No row is
 reported when an application failed, because that application could not consume

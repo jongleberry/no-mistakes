@@ -51,7 +51,11 @@ pub(super) fn classify(analysis: &Application<'_>, raw: &[RuleFinding]) -> Audit
         let package = analysis.package(file);
         if analysis.layout.options.language == Language::Rust {
             let prepared = &analysis.graph.rust_test_facts.parsed_manifest_dirs;
-            manifests.extend(file.ancestors().filter(|dir| prepared.contains(*dir)));
+            manifests.extend(
+                file.ancestors()
+                    .chain(package)
+                    .filter(|dir| prepared.contains(*dir)),
+            );
         }
         if package.is_none()
             || failed.contains(display.as_str())

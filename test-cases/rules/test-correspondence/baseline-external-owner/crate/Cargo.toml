@@ -1,0 +1,10 @@
+[package]
+name = "external_owner"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "tool"
+path = "../shared/tool.rs"
+
+[workspace]

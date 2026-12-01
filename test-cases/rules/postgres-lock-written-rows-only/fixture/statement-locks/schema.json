@@ -12,6 +12,7 @@
     "scores": {
       "columns": {
         "id": { "dataType": "integer", "nullable": true },
+        "ID": { "dataType": "integer", "nullable": false },
         "score": { "dataType": "integer", "nullable": false },
         "status": { "dataType": "text", "nullable": true }
       },

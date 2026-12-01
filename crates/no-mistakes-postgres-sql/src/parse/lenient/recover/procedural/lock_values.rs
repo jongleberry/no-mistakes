@@ -167,7 +167,11 @@ fn raise_arguments(code: &[&Token], offset: usize) -> Vec<Range<usize>> {
     let offset = offset + usize::from(level);
     if !matches!(
         code.first(),
-        Some(Token::SingleQuotedString(_) | Token::EscapedStringLiteral(_))
+        Some(
+            Token::SingleQuotedString(_)
+                | Token::EscapedStringLiteral(_)
+                | Token::DollarQuotedString(_)
+        )
     ) {
         return Vec::new();
     }

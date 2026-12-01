@@ -6,16 +6,15 @@ use crate::codebase::{
         statements::lock_writes::{is_advisory_lock_name, LockWriteFacts, StatementLockCheck},
         CatalogCoverage, EmbeddedSqlCall, SchemaCatalog, SqlStatementFileFacts,
     },
-    ts_source::{relative_slash_path, SourceStore},
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::Path,
 };
 
-use super::super::{
-    CompiledOptions, ANNOTATION_LOCK, GUARD_EXISTS, PRIOR_VALUE, REDUNDANT_SUBQUERY, TRIGGER_LOCK,
-};
+use super::super::{ANNOTATION_LOCK, GUARD_EXISTS, PRIOR_VALUE, REDUNDANT_SUBQUERY};
+
+const GUARD_MESSAGE: &str = "a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row";
 
 pub(super) fn emit(
     out: &mut Output<'_>,
@@ -26,25 +25,46 @@ pub(super) fn emit(
 ) {
     for check in &access.statement_checks {
         let (id, relation, message) = match check {
-            StatementLockCheck::RedundantSubquery { relation, non_null_column }
-                if non_null_column.as_ref().is_none_or(|column| {
+            StatementLockCheck::RedundantSubquery {
+                relation,
+                non_null_column,
+                from_guard,
+            } => {
+                let proven = non_null_column.as_ref().is_none_or(|column| {
                     CatalogInvalidations::for_lock(catalog, site.call, Some(relation), unresolved)
                         .is_some_and(|catalog| {
                             catalog.coverage() == CatalogCoverage::Complete
                                 && catalog.column_is_not_null(relation, column)
                         })
-                }) => (
-                REDUNDANT_SUBQUERY,
-                Some(relation.as_str()),
-                "the key subquery locks rows that the same write already locks; remove the explicit row lock",
-            ),
-            StatementLockCheck::PriorValue { relation, column, only, requires_non_null, unqualified_outputs } => {
-                let Some(catalog) = CatalogInvalidations::for_lock(catalog, site.call, Some(relation), unresolved) else {
+                });
+                if proven && out.mode(REDUNDANT_SUBQUERY) != super::super::policy::Mode::Ignore {
+                    (
+                        REDUNDANT_SUBQUERY,
+                        Some(relation.as_str()),
+                        "the key subquery locks rows that the same write already locks; move its filter onto the outer write or remove the explicit row lock when concurrent updates and row-level security cannot change matched rows",
+                    )
+                } else if *from_guard {
+                    (GUARD_EXISTS, None, GUARD_MESSAGE)
+                } else {
+                    continue;
+                }
+            }
+            StatementLockCheck::PriorValue {
+                relation,
+                column,
+                only,
+                requires_non_null,
+                unqualified_outputs,
+            } => {
+                let Some(catalog) =
+                    CatalogInvalidations::for_lock(catalog, site.call, Some(relation), unresolved)
+                else {
                     continue;
                 };
+                let quoted = format!("\"{}\"", column.replace('"', "\"\""));
                 if catalog.coverage() != CatalogCoverage::Complete
                     || !rows::upsert_lock_scope(*only, Some(catalog), relation)
-                    || !catalog.columns_pin_one_row(relation, std::slice::from_ref(column))
+                    || !catalog.columns_pin_one_row(relation, std::slice::from_ref(&quoted))
                     || !proves_returning(catalog, relation, unqualified_outputs)
                     || (*requires_non_null && !catalog.column_is_not_null(relation, column))
                 {
@@ -52,12 +72,7 @@ pub(super) fn emit(
                 }
                 (PRIOR_VALUE, Some(relation.as_str()), "the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable")
             }
-
-            StatementLockCheck::Guard | StatementLockCheck::RedundantSubquery { .. } => (
-                GUARD_EXISTS,
-                None,
-                "a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
-            ),
+            StatementLockCheck::Guard => (GUARD_EXISTS, None, GUARD_MESSAGE),
         };
         out.emit(site, id, relation, None, message);
     }
@@ -123,35 +138,6 @@ fn claims_lock_name(name: &str) -> bool {
                 .is_none_or(|next| !next.is_ascii_lowercase());
             begins_word && ends_word
         })
-}
-
-pub(super) fn trigger_file(
-    root: &Path,
-    options: &CompiledOptions,
-    path: &Path,
-    sources: &SourceStore,
-    facts: &dyn SqlFactContext,
-) -> anyhow::Result<crate::codebase::rules::PostgresFindings> {
-    let mut out = Output::new(options, facts);
-    let Some(schema) = facts.prepared().postgres_readable_schema(path)? else {
-        return Ok(out.into_findings());
-    };
-    let file = relative_slash_path(root, path);
-    options.checked_files.insert(file.clone());
-    let source = sources.read_source_path(path)?;
-    for &line in &schema.trigger_row_lock_lines {
-        let call = EmbeddedSqlCall {
-            line: line as u32,
-            ..Default::default()
-        };
-        let site = Site {
-            file: &file,
-            source: &source,
-            call: &call,
-        };
-        out.emit(&site, TRIGGER_LOCK, None, None, "a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path");
-    }
-    Ok(out.into_findings())
 }
 
 pub(super) fn named_callers(

@@ -11,10 +11,11 @@ pub(super) fn matches(code: &[&Token]) -> bool {
     if tail.first().is_some_and(|token| word(token, "ALIAS")) {
         return tail.len() == 3 && word(tail[1], "FOR") && matches!(tail[2], Token::Placeholder(_));
     }
-    if let Some(cursor_at) = tail.iter().position(|token| word(token, "CURSOR")) {
+    let default = initializer(tail);
+    let prefix = default.map_or(tail, |at| &tail[..at]);
+    if let Some(cursor_at) = prefix.iter().position(|token| word(token, "CURSOR")) {
         return cursor(tail, cursor_at);
     }
-    let default = initializer(tail);
     let (datatype, initializer) = match default {
         Some(at) => (&tail[..at], Some(&tail[at + 1..])),
         None => (tail, None),

@@ -68,7 +68,7 @@ impl<'a> CatalogInvalidations<'a> {
         for (index, call) in calls.iter().enumerate() {
             let versions = grouped.get(&index).map(Vec::as_slice).unwrap_or_default();
             if call.is_unanalyzable()
-                || versions.len() != 1
+                || versions.is_empty()
                 || versions.iter().any(|facts| {
                     facts.parse_failed
                         || facts.lock_writes.relation_identity_changed

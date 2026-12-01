@@ -107,3 +107,48 @@ fn prelock_edges_reject_non_plain_targets_and_record_reversed_and_keys() {
         }
     }
 }
+
+#[test]
+fn statement_lock_checks_cover_joins_order_by_schema_targets_and_aliases() {
+    let statements = statements("lock-statement-checks-coverage.sql");
+    let checks: Vec<_> = statements
+        .iter()
+        .map(|statement| {
+            collect::<true>(std::slice::from_ref(statement), None, false, None, &[])
+                .statement_checks
+        })
+        .collect();
+    assert!(checks[0].is_empty());
+    assert!(checks[1].is_empty());
+    assert!(checks[2].is_empty());
+    assert_eq!(checks[3], [super::StatementLockCheck::Guard]);
+    assert!(checks[4].is_empty());
+    assert_eq!(checks[5], [super::StatementLockCheck::Guard]);
+    assert_eq!(checks[6], [super::StatementLockCheck::Guard]);
+    assert_eq!(checks[7], [super::StatementLockCheck::Guard]);
+    assert!(checks[8].is_empty());
+    assert!(checks[9].is_empty());
+    assert!(checks[10].is_empty());
+    assert!(matches!(
+        checks[11].as_slice(),
+        [super::StatementLockCheck::PriorValue { .. }]
+    ));
+    assert!(matches!(
+        checks[12].as_slice(),
+        [super::StatementLockCheck::PriorValue { .. }]
+    ));
+    assert!(matches!(
+        checks[13].as_slice(),
+        [super::StatementLockCheck::PriorValue { .. }]
+    ));
+    assert!(checks[14].is_empty());
+    assert_eq!(
+        checks[15],
+        [super::StatementLockCheck::RedundantSubquery {
+            relation: "links".into(),
+            non_null_column: None,
+            from_guard: true,
+        }]
+    );
+    assert_eq!(checks[16], [super::StatementLockCheck::Guard]);
+}

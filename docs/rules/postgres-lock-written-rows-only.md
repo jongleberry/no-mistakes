@@ -57,9 +57,14 @@ A `SKIP LOCKED` claim is exempt from the subquery and guard checks. A lock
 with `NOWAIT` or a row selection with `OFFSET` can still appear as a guard
 finding. An explicit `FOR UPDATE` in an update subquery can be stronger
 than the row lock taken by the write, so the redundancy check requires a
-compatible lock mode. Verify that any `RETURNING old.column` rewrite
-retains the required lock strength. Ordered key-only subqueries retain
-their lock ordering.
+compatible lock mode. Under `READ COMMITTED`, a filtered key subquery with
+`FOR UPDATE` re-evaluates its filter on concurrently updated rows; fold the
+filter into the outer `UPDATE` or `DELETE` when mutable columns can change
+between snapshot and lock acquisition. Row-level security policies are not
+modeled in `schemaCatalogPath`, so verify that `UPDATE` and `SELECT`/`DELETE`
+policies agree before removing `FOR UPDATE` on an RLS-protected table. Verify
+that any `RETURNING old.column` rewrite retains the required lock strength.
+Ordered key-only subqueries retain their lock ordering.
 
 ## Ban advisory locks
 

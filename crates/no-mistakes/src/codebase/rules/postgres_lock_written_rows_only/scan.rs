@@ -48,17 +48,22 @@ pub(super) fn scan(
     let all: anyhow::Result<Vec<_>> = files
         .par_iter()
         .filter_map(|path| {
-            if embedded_enabled && crate::codebase::dependencies::extract::is_indexable(path) {
-                Some(file::scan_file(
-                    root, options, path, sources, facts, &triggers, catalog,
-                ))
+            if crate::codebase::dependencies::extract::is_indexable(path) {
+                if embedded_enabled {
+                    Some(file::scan_file(
+                        root, options, path, sources, facts, &triggers, catalog,
+                    ))
+                } else {
+                    options.checked_files.insert(relative_slash_path(root, path));
+                    None
+                }
             } else if path.extension().is_some_and(|ext| ext == "sql")
                 && options.mode(super::TRIGGER_LOCK) != Mode::Ignore
                 && path
                     .strip_prefix(root)
                     .is_ok_and(|relative| options.trigger_sql.is_match(relative))
             {
-                Some(statement_checks::trigger_file(
+                Some(triggers::trigger_file(
                     root, options, path, sources, facts,
                 ))
             } else {

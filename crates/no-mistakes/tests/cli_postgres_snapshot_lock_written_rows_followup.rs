@@ -99,15 +99,36 @@ fn postgres_caller_options_binding_parity_check_json_snapshot() {
 
 #[test]
 fn issue_4768_check_json_snapshot() {
-    let rule_cases = [
-        (RULE, "statement-locks"),
-        (RULE, "trigger-only"),
-        ("postgres-lock-inventory", "reason-marker"),
+    let statement_root = rules_path(RULE, "fixture", "statement-locks");
+    let trigger_root = rules_path(RULE, "fixture", "trigger-only");
+    let reason_root = rules_path("postgres-lock-inventory", "fixture", "reason-marker");
+    let cases = [
+        (
+            "statement-locks",
+            statement_root.clone(),
+            statement_root.join(".no-mistakes.yml"),
+        ),
+        (
+            "guard-only",
+            statement_root.clone(),
+            statement_root.join("guard-only.yml"),
+        ),
+        (
+            "trigger-only",
+            trigger_root.clone(),
+            trigger_root.join(".no-mistakes.yml"),
+        ),
+        (
+            "trigger-only-stale-allow",
+            trigger_root.clone(),
+            trigger_root.join("stale-allow.yml"),
+        ),
+        (
+            "reason-marker",
+            reason_root.clone(),
+            reason_root.join(".no-mistakes.yml"),
+        ),
     ];
-    let cases = rule_cases.map(|(rule, name)| {
-        let root = rules_path(rule, "fixture", name);
-        (name, root.clone(), root.join(".no-mistakes.yml"))
-    });
     let reports = assert_saved_fixture_report("postgres_lock_checks_4768", &cases, &[], &[]);
     let inventory = reports["reason-marker"]["report"]["rules"]
         .as_array()
@@ -119,6 +140,41 @@ fn issue_4768_check_json_snapshot() {
             .count(),
         4,
         "{inventory:?}"
+    );
+    let guard_findings = reports["guard-only"]["report"]["rules"].as_array().unwrap();
+    assert!(
+        guard_findings
+            .iter()
+            .any(|finding| finding["file"] == "src/query.ts"
+                && finding["line"] == 4
+                && finding["target"] == "guard-exists-lock"),
+        "expected guard-exists-lock when redundant-subquery-lock is ignored: {guard_findings:?}"
+    );
+    assert!(
+        !guard_findings
+            .iter()
+            .any(|finding| finding["file"] == "src/query.ts"
+                && finding["line"] == 92
+                && finding["target"] == "guard-exists-lock"),
+        "DELETE USING must not fall back to guard-exists-lock: {guard_findings:?}"
+    );
+    let trigger_advisories = reports["trigger-only-stale-allow"]["report"]["advisories"]
+        .as_array()
+        .unwrap();
+    assert!(
+        trigger_advisories
+            .iter()
+            .any(|finding| finding["rule"] == "unused-allow-entry"),
+        "expected stale allow entry audit in trigger-only mode: {trigger_advisories:?}"
+    );
+    let trigger_findings = reports["trigger-only-stale-allow"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert!(
+        !trigger_findings
+            .iter()
+            .any(|finding| finding["target"] == "unanalyzable"),
+        "trigger-only mode must not emit unanalyzable SQL findings: {trigger_findings:?}"
     );
 }
 

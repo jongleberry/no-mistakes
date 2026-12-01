@@ -5,6 +5,7 @@ use crate::idents::{ident_key, unwrap_expr};
 use sqlparser::ast::{BinaryOperator, Expr, SelectItem, SetExpr, Update, UpdateTableFromKind};
 use std::collections::BTreeMap;
 
+mod order;
 mod returning;
 
 pub(super) fn classify(
@@ -55,7 +56,7 @@ pub(super) fn classify(
     };
     let join = |left: &Expr, right: &Expr| {
         Some((
-            qualified_column(left, &target)?,
+            target_column(left, &update.table.relation, &target)?,
             qualified_column(right, &alias)?,
         ))
     };
@@ -78,7 +79,17 @@ pub(super) fn classify(
         return (select.projection.len() == 1
             && query.order_by.is_none()
             && lock_clause::replaceable(query, false))
-        .then(|| super::key_proof::redundancy(query, relation, target_key));
+        .then(|| super::key_proof::redundancy(query, relation, target_key, false));
+    }
+    if order::uses_prior(
+        query,
+        &select.projection,
+        qualifier.as_deref(),
+        &target_key,
+        &cte_key,
+        positions,
+    ) {
+        return None;
     }
     let unqualified_outputs = returning::prior_reads(update, &alias, &prior)?;
     Some(StatementLockCheck::PriorValue {
@@ -117,6 +128,31 @@ fn prior_outputs(
         return None;
     }
     Some(prior)
+}
+
+fn target_column(expr: &Expr, table: &sqlparser::ast::TableFactor, alias: &str) -> Option<String> {
+    if let Some(col) = qualified_column(expr, alias) {
+        return Some(col);
+    }
+    let sqlparser::ast::TableFactor::Table {
+        name, alias: None, ..
+    } = table
+    else {
+        return None;
+    };
+    let Expr::CompoundIdentifier(parts) = unwrap_expr(expr) else {
+        return None;
+    };
+    let ([schema, rel, column], [s_part, r_part]) = (parts.as_slice(), name.0.as_slice()) else {
+        return None;
+    };
+    (s_part
+        .as_ident()
+        .is_some_and(|s| ident_key(s) == ident_key(schema))
+        && r_part
+            .as_ident()
+            .is_some_and(|r| ident_key(r) == ident_key(rel)))
+    .then(|| ident_key(column))
 }
 
 fn qualified_column(expr: &Expr, alias: &str) -> Option<String> {

@@ -17,6 +17,7 @@ pub enum StatementLockCheck {
     RedundantSubquery {
         relation: String,
         non_null_column: Option<String>,
+        from_guard: bool,
     },
     PriorValue {
         relation: String,
@@ -49,6 +50,7 @@ pub(super) fn collect(
                 out.push(StatementLockCheck::RedundantSubquery {
                     relation,
                     non_null_column,
+                    from_guard: false,
                 });
             }
         }
@@ -85,6 +87,7 @@ fn check_write(
         }
         _ => return membership::check_upsert(statement, ctes, out),
     };
+    membership::check_write_joins(statement, ctes, out);
     let (Some(target), Some(predicate)) = (target.filter(|t| t.joins.is_empty()), predicate) else {
         return;
     };
@@ -130,7 +133,7 @@ fn check_write(
                 continue;
             }
         };
-        let cte = cte_projection(query, ctes, positions);
+        let cte = key_proof::cte_projection(query, ctes, positions);
         let locked = cte.map_or(query, |cte| cte.query);
         if !cte.map_or_else(
             || membership::contains_guard(query, ctes),
@@ -168,7 +171,7 @@ fn check_write(
             .zip(key)
             .filter(|_| same_keys && lock_clause::replaceable(locked, is_delete));
         out.push(check.map_or(StatementLockCheck::Guard, |(relation, key)| {
-            key_proof::redundancy(locked, relation, key)
+            key_proof::redundancy(locked, relation, key, true)
         }));
     }
 }
@@ -183,17 +186,4 @@ fn simple_select_table(query: &Query) -> Option<&TableWithJoins> {
         return None;
     };
     single(&select.from)
-}
-
-fn cte_projection<'a>(
-    query: &Query,
-    ctes: &BTreeMap<String, VisibleCte<'a>>,
-    positions: PlaceholderPositions<'_>,
-) -> Option<VisibleCte<'a>> {
-    if query.with.is_some() || !query.locks.is_empty() {
-        return None;
-    }
-    let table = simple_select_table(query)?;
-    let relation = helpers::access(&table.relation, None, positions).relation?;
-    ctes.get(&relation).copied()
 }

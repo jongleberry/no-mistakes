@@ -199,3 +199,12 @@ await query("WITH p AS (SELECT id, score AS previous FROM ONLY scores WHERE id =
 await query("WITH p AS (SELECT id, score AS previous FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM p WHERE s.id = p.id RETURNING (SELECT previous FROM (SELECT score AS previous FROM archived_scores) archive LIMIT 1)");
 await query("UPDATE links SET parent_id = NULL WHERE EXISTS ((SELECT a.id FROM jobs a FOR UPDATE OF a) FOR UPDATE OF a SKIP LOCKED)");
 await query("UPDATE links SET parent_id = NULL WHERE EXISTS ((SELECT a.id FROM jobs a CROSS JOIN guards b FOR UPDATE) FOR UPDATE OF a SKIP LOCKED)");
+await query('WITH prior AS (SELECT "ID", score FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s."ID" = p."ID" RETURNING p.score');
+await query("WITH prior AS (SELECT id, score AS previous FROM ONLY scores WHERE id IS NOT NULL ORDER BY previous DESC LIMIT 1 FOR SHARE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING p.previous");
+await query("WITH prior AS (SELECT id, score AS previous FROM ONLY scores WHERE id IS NOT NULL ORDER BY 2 DESC LIMIT 1 FOR SHARE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING p.previous");
+await query("WITH prior AS (SELECT id, score AS previous FROM ONLY scores WHERE id IS NOT NULL ORDER BY id LIMIT 1 FOR SHARE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING p.previous");
+await query("WITH prior AS (SELECT id, score FROM ONLY public.scores WHERE id = $1 FOR UPDATE) UPDATE ONLY public.scores SET score = 0 FROM prior AS p WHERE public.scores.id = p.id RETURNING p.score");
+await query("UPDATE links AS a SET parent_id = NULL FROM gates AS g JOIN gates AS h ON EXISTS (SELECT 1 FROM guards FOR UPDATE) WHERE a.id = g.id");
+await query("DELETE FROM links USING gates AS g JOIN gates AS h ON EXISTS (SELECT 1 FROM guards FOR UPDATE)");
+await query("DELETE FROM links WHERE id IN (SELECT id + 1 AS key FROM links FOR UPDATE)");
+await query(process.env.UPDATED ? "WITH p AS (SELECT id, score FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM p WHERE s.id = p.id RETURNING p.score" : "WITH p AS (SELECT id, score FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 1 FROM p WHERE s.id = p.id RETURNING p.score");

@@ -231,3 +231,12 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE FUNCTION locking_trigger_cursor_column_and_dollar_raise() RETURNS trigger LANGUAGE plpgsql AS $fn$
+DECLARE
+  n integer := (SELECT j.cursor FROM jobs j WHERE j.id = NEW.id FOR UPDATE);
+BEGIN
+  RAISE NOTICE $$job %$$, (SELECT id FROM jobs WHERE id = NEW.id FOR UPDATE);
+  RETURN NEW;
+END;
+$fn$;

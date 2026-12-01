@@ -12,7 +12,7 @@ use std::{
 
 mod discarded;
 mod upsert;
-pub(super) use upsert::check_upsert;
+pub(super) use upsert::{check_upsert, check_write_joins};
 
 pub(super) fn membership_query(expr: &Expr) -> Option<&Query> {
     match unwrap_expr(expr) {

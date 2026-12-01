@@ -3,10 +3,16 @@ use crate::idents::ident_key;
 use sqlparser::ast::{Expr, Query, SelectItem, SetExpr, TableFactor, Visit, Visitor};
 use std::ops::ControlFlow;
 
-pub(super) fn redundancy(query: &Query, relation: &str, column: String) -> StatementLockCheck {
+pub(super) fn redundancy(
+    query: &Query,
+    relation: &str,
+    column: String,
+    from_guard: bool,
+) -> StatementLockCheck {
     StatementLockCheck::RedundantSubquery {
         relation: relation.to_owned(),
         non_null_column: (!explicit_non_null(query, &column)).then_some(column),
+        from_guard,
     }
 }
 
@@ -67,10 +73,25 @@ pub(super) fn projects_only(query: &Query, key: &str, positions: PlaceholderPosi
     let SetExpr::Select(select) = query.body.as_ref() else {
         return false;
     };
-    let [SelectItem::UnnamedExpr(expr)] = select.projection.as_slice() else {
+    let [SelectItem::UnnamedExpr(expr) | SelectItem::ExprWithAlias { expr, .. }] =
+        select.projection.as_slice()
+    else {
         return false;
     };
     let qualifier =
         simple_select_table(query).and_then(|table| helpers::qualifier(&table.relation));
     helpers::column(expr, qualifier.as_deref(), positions).as_deref() == Some(key)
+}
+
+pub(super) fn cte_projection<'a>(
+    query: &Query,
+    ctes: &std::collections::BTreeMap<String, super::VisibleCte<'a>>,
+    positions: PlaceholderPositions<'_>,
+) -> Option<super::VisibleCte<'a>> {
+    if query.with.is_some() || !query.locks.is_empty() {
+        return None;
+    }
+    let table = simple_select_table(query)?;
+    let relation = helpers::access(&table.relation, None, positions).relation?;
+    ctes.get(&relation).copied()
 }

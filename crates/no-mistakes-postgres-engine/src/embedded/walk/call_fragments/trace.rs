@@ -1,5 +1,7 @@
 use super::MAX_PREFIX_BYTES;
-use crate::embedded::{CallSqlFragment, CallSqlFragmentAssembly, MAX_EMBEDDED_SQL_VARIANTS};
+use crate::embedded::{
+    placeholders, CallSqlFragment, CallSqlFragmentAssembly, MAX_EMBEDDED_SQL_VARIANTS,
+};
 
 #[derive(Clone, Default)]
 pub(super) struct BuilderTrace {
@@ -150,4 +152,13 @@ pub(super) fn extend_prefix(
     }
     trace.prefix = None;
     trace.alt_prefixes = next;
+}
+
+pub(crate) fn publish_call_fragments(fragments: &mut [CallSqlFragment]) {
+    for fragment in fragments {
+        fragment.sql = placeholders::publish_placeholders(std::mem::take(&mut fragment.sql));
+        if let Some(context) = fragment.context_sql.take() {
+            fragment.context_sql = Some(placeholders::publish_placeholders(context));
+        }
+    }
 }

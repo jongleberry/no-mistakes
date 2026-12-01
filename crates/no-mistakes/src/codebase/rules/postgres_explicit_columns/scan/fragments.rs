@@ -57,7 +57,7 @@ pub(super) fn scan_embedded_fragments(
         };
         for span in &file.call_spans {
             if let Some(fragments) = file.call_fragments.get(span) {
-                let pieces = JoinedPieces::new(fragments, source.as_deref());
+                let pieces = JoinedPieces::new(fragments);
                 for (index, fragment) in fragments.iter().enumerate() {
                     scanner.scan_fragment(fragment, &pieces, index);
                 }

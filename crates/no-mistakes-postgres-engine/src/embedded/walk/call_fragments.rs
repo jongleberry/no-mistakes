@@ -13,7 +13,7 @@ mod runtime_loop;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
 mod trace;
-pub(crate) use inline_append::publish_call_fragments;
+pub(crate) use trace::publish_call_fragments;
 use trace::BuilderTrace;
 
 const MAX_PREFIX_BYTES: usize = 4096;
@@ -170,6 +170,19 @@ impl ScopeVisitor<'_> {
         }
         let runtime_append = self.runtime_loop_append(&key, receiver, decl_depth, param_builder);
         if !runtime_loop::keep_unknown(self, call, &mut added, runtime_append) {
+            if binding.initialized && !deferred {
+                let line = no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line(
+                    self.source,
+                    call.span.start as usize,
+                );
+                let trace = self.call_fragment_state.builders.entry(key).or_default();
+                if trace.prefix.is_none() {
+                    trace.prefix = context;
+                }
+                trace
+                    .fragments
+                    .push(CallSqlFragment::opaque_marker(line, call.span.start));
+            }
             return;
         }
         if runtime_append {

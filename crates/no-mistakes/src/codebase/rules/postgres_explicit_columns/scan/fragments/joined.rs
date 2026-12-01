@@ -14,7 +14,7 @@ pub(super) struct JoinedPieces {
 }
 
 impl JoinedPieces {
-    pub(super) fn new(fragments: &[CallSqlFragment], source: Option<&str>) -> Self {
+    pub(super) fn new(fragments: &[CallSqlFragment]) -> Self {
         let mut text = String::new();
         let mut starts = Vec::with_capacity(fragments.len());
         let mut line = 1;
@@ -24,7 +24,7 @@ impl JoinedPieces {
             text.push_str(&fragment.sql);
             text.push('\n');
         }
-        let narrowed = if super::opaque::blocks_narrowing(fragments, source, &text) {
+        let narrowed = if super::opaque::blocks_narrowing(fragments, &text) {
             None
         } else {
             fragment_parse::narrowed_stars(&text)
@@ -65,11 +65,15 @@ impl JoinedPieces {
         }
     }
 
-    /// A CTE declared in another piece. A piece that declares the name itself
-    /// is resolved by its own parse, where `WITH users AS (SELECT * FROM users)`
-    /// still reads the physical table.
+    /// A CTE declared in an earlier piece. A CTE only scopes text after its
+    /// `WITH`, so a later piece never hides a physical read, and a piece that
+    /// declares the name itself is resolved by its own parse, where
+    /// `WITH users AS (SELECT * FROM users)` still reads the physical table.
     pub(super) fn declares_cte(&self, index: usize, name: &str) -> bool {
-        self.context.ctes.iter().any(|declared| declared == name)
+        self.own_ctes
+            .iter()
+            .take(index)
+            .any(|own| own.iter().any(|declared| declared == name))
             && !self
                 .own_ctes
                 .get(index)

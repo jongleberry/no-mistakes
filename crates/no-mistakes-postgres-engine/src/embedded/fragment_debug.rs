@@ -36,6 +36,25 @@ pub enum CallSqlFragmentAssembly {
     Whole,
     OpaqueConcatenation,
     TrailingPiece,
+    /// Marks an `append` whose argument cannot be recovered. It carries no
+    /// SQL (`sql` is empty) and sits at the append's position in the list.
+    Opaque,
+}
+
+impl CallSqlFragment {
+    pub fn opaque_marker(line: u32, site: u32) -> Self {
+        Self {
+            sql: String::new(),
+            line,
+            span: (site, site),
+            context_sql: None,
+            append_site: Some(site),
+            deferred_append: false,
+            assembly: CallSqlFragmentAssembly::Opaque,
+            source_origins: Default::default(),
+            preceding_tokens: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

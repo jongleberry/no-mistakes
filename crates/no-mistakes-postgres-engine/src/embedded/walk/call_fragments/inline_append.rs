@@ -4,7 +4,7 @@ use super::partial::closed_relation_names;
 use super::trace::relation_prefixes;
 use super::BuilderTrace;
 use crate::embedded::helpers::sentinel;
-use crate::embedded::{first_call_argument, placeholders, CallSqlFragment};
+use crate::embedded::{first_call_argument, CallSqlFragment};
 use crate::fx::FxHashSet;
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{CallExpression, Expression};
@@ -92,6 +92,10 @@ pub(super) fn inline_append_fragments(
             link.span.start,
             true,
         );
+        if added.is_empty() {
+            let line = byte_offset_to_line(visitor.source, link.span.start as usize);
+            out.push(CallSqlFragment::opaque_marker(line, link.span.start));
+        }
         super::trace::extend_prefix(&mut state, &added, true);
         out.extend(added);
     }
@@ -185,15 +189,6 @@ impl ScopeVisitor<'_> {
         }
         if let Some(scope_index) = self.lookup_scope(name) {
             try_copy_builder_init(self, scope_index, name, init);
-        }
-    }
-}
-
-pub(crate) fn publish_call_fragments(fragments: &mut [CallSqlFragment]) {
-    for fragment in fragments {
-        fragment.sql = placeholders::publish_placeholders(std::mem::take(&mut fragment.sql));
-        if let Some(context) = fragment.context_sql.take() {
-            fragment.context_sql = Some(placeholders::publish_placeholders(context));
         }
     }
 }

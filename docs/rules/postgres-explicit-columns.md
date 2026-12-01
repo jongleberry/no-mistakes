@@ -119,9 +119,12 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
   order. A star the whole statement narrows (for example a `LATERAL` derived
   table re-aliased to the base table's own name whose outer query projects
   explicit columns) is not reported, and a `WITH` CTE or derived alias declared
-  in a sibling piece resolves. An inner `alias.*` or whole-row use that shares
-  its name with the outer derived alias does not count as the outer query
-  returning the row. Where the consumer lives only in a fragment that cannot be
+  in a sibling piece resolves. A local alias hides an outer name only where that alias is
+  in scope: in the select's own projection and predicates, or inside a FROM
+  item's body for the aliases of preceding items. An item's own alias, a later
+  item's alias, and the components of an aliased JOIN group do not hide the
+  outer name there, so an inner `x.*` still counts as the outer `x` returning
+  the row. Where the consumer lives only in a fragment that cannot be
   parsed, the star is judged as before.
 
 ## Options and defaults

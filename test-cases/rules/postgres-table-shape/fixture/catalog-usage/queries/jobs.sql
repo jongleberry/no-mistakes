@@ -17,3 +17,4 @@ TRUNCATE public.cached_jobs;
 SELECT 1 FROM job_links AS id;
 LOCK TABLE public.locked_jobs IN SHARE MODE;
 SELECT j.id FROM jobs AS j CROSS JOIN job_links AS id;
+INSERT INTO jobs (id) VALUES (1) ON CONFLICT ((public.conflict_key(id::text))) DO NOTHING;

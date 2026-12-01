@@ -143,6 +143,19 @@ impl SqlCatalogUsage {
         }
     }
 
+    /// Record calls the policy parser keeps outside the statement AST, such as ON CONFLICT
+    /// expressions, with the same name normalization as ordinary calls.
+    pub fn record_function_calls(&mut self, calls: &[crate::SqlFunctionCallFact]) {
+        for call in calls {
+            let parts: Vec<_> = call
+                .name_parts
+                .iter()
+                .map(|part| crate::idents::relation_part_key(part))
+                .collect();
+            self.functions.insert(parts.join("."));
+        }
+    }
+
     fn data_type(&mut self, kind: &DataType) {
         self.enums.extend(details::type_reference(kind));
     }

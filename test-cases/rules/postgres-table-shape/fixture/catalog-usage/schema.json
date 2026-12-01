@@ -42,6 +42,9 @@
     "live_rows()": {
       "definition": "CREATE FUNCTION public.live_rows() RETURNS SETOF integer LANGUAGE sql AS $$ SELECT 1 $$"
     },
+    "public.conflict_key(text)": {
+      "definition": "CREATE FUNCTION public.conflict_key(text) RETURNS text LANGUAGE sql AS $$ SELECT $1 $$"
+    },
     "public.retired_name()": {
       "definition": "CREATE FUNCTION public.retired_name() RETURNS text LANGUAGE sql AS $$ SELECT 'retired' $$"
     }

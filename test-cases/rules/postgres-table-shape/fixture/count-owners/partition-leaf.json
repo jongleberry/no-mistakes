@@ -1,0 +1,179 @@
+{
+  "formatVersion": 2,
+  "schema": "public",
+  "coverage": "complete",
+  "tables": {
+    "projects": {
+      "relationKind": "partitioned table",
+      "physicalPartition": { "key": "RANGE (id)" },
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "note": { "dataType": "text" },
+        "qualified_leaf_count": { "dataType": "integer" },
+        "unqualified_leaf_count": { "dataType": "integer" },
+        "nested_leaf_count": { "dataType": "integer" },
+        "preserved_count": { "dataType": "integer" },
+        "parent_written_leaf_count": { "dataType": "integer" }
+      }
+    },
+    "projects_p1": {
+      "relationKind": "table",
+      "partitionOf": "public.projects",
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "note": { "dataType": "text" },
+        "qualified_leaf_count": { "dataType": "integer" },
+        "unqualified_leaf_count": { "dataType": "integer" },
+        "nested_leaf_count": { "dataType": "integer" },
+        "preserved_count": { "dataType": "integer" },
+        "parent_written_leaf_count": { "dataType": "integer" }
+      }
+    },
+    "projects_p2": {
+      "relationKind": "table",
+      "partitionOf": "public.projects",
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "note": { "dataType": "text" },
+        "qualified_leaf_count": { "dataType": "integer" },
+        "unqualified_leaf_count": { "dataType": "integer" },
+        "nested_leaf_count": { "dataType": "integer" },
+        "preserved_count": { "dataType": "integer" },
+        "parent_written_leaf_count": { "dataType": "integer" }
+      }
+    },
+    "projects_mid": {
+      "relationKind": "partitioned table",
+      "partitionOf": "public.projects",
+      "physicalPartition": { "key": "RANGE (id)" },
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "note": { "dataType": "text" },
+        "qualified_leaf_count": { "dataType": "integer" },
+        "unqualified_leaf_count": { "dataType": "integer" },
+        "nested_leaf_count": { "dataType": "integer" },
+        "preserved_count": { "dataType": "integer" },
+        "parent_written_leaf_count": { "dataType": "integer" }
+      }
+    },
+    "projects_sub": {
+      "relationKind": "table",
+      "partitionOf": "public.projects_mid",
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "note": { "dataType": "text" },
+        "qualified_leaf_count": { "dataType": "integer" },
+        "unqualified_leaf_count": { "dataType": "integer" },
+        "nested_leaf_count": { "dataType": "integer" },
+        "preserved_count": { "dataType": "integer" },
+        "parent_written_leaf_count": { "dataType": "integer" }
+      }
+    },
+    "tasks": {
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "project_id": { "dataType": "uuid" }
+      },
+      "foreignKeys": {
+        "tasks_project_id_fkey": {
+          "columns": ["project_id"],
+          "referencedColumns": ["id"],
+          "referencedTable": "public.projects",
+          "onDelete": "RESTRICT",
+          "onUpdate": "RESTRICT",
+          "validated": true
+        }
+      },
+      "triggers": {
+        "inc_qualified_leaf": {
+          "definition": "CREATE TRIGGER inc_qualified_leaf AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.inc_qualified_leaf()"
+        },
+        "inc_unqualified_leaf": {
+          "definition": "CREATE TRIGGER inc_unqualified_leaf AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.inc_unqualified_leaf()"
+        },
+        "inc_nested_leaf": {
+          "definition": "CREATE TRIGGER inc_nested_leaf AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.inc_nested_leaf()"
+        },
+        "inc_preserved": {
+          "definition": "CREATE TRIGGER inc_preserved AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.inc_preserved()"
+        },
+        "dec_qualified_leaf": {
+          "definition": "CREATE TRIGGER dec_qualified_leaf AFTER DELETE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.dec_qualified_leaf()"
+        },
+        "dec_unqualified_leaf": {
+          "definition": "CREATE TRIGGER dec_unqualified_leaf AFTER DELETE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.dec_unqualified_leaf()"
+        },
+        "dec_nested_leaf": {
+          "definition": "CREATE TRIGGER dec_nested_leaf AFTER DELETE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.dec_nested_leaf()"
+        },
+        "write_leaf_note": {
+          "definition": "CREATE TRIGGER write_leaf_note AFTER UPDATE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.write_leaf_note()"
+        }
+      }
+    },
+    "leaf_tasks": {
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "project_id": { "dataType": "uuid" }
+      },
+      "foreignKeys": {
+        "leaf_tasks_project_id_fkey": {
+          "columns": ["project_id"],
+          "referencedColumns": ["id"],
+          "referencedTable": "public.projects_p1",
+          "onDelete": "RESTRICT",
+          "onUpdate": "RESTRICT",
+          "validated": true
+        }
+      },
+      "triggers": {
+        "inc_leaf_counter": {
+          "definition": "CREATE TRIGGER inc_leaf_counter AFTER INSERT ON public.leaf_tasks FOR EACH ROW EXECUTE FUNCTION public.inc_leaf_counter()"
+        },
+        "dec_via_parent": {
+          "definition": "CREATE TRIGGER dec_via_parent AFTER DELETE ON public.leaf_tasks FOR EACH ROW EXECUTE FUNCTION public.dec_via_parent()"
+        }
+      }
+    }
+  },
+  "functions": {
+    "inc_qualified_leaf()": {
+      "definition": "CREATE FUNCTION public.inc_qualified_leaf() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET qualified_leaf_count = p.qualified_leaf_count + 1 WHERE p.id = NEW.project_id; RETURN NEW; END$$"
+    },
+    "inc_unqualified_leaf()": {
+      "definition": "CREATE FUNCTION public.inc_unqualified_leaf() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET unqualified_leaf_count = p.unqualified_leaf_count + 1 WHERE p.id = NEW.project_id; RETURN NEW; END$$"
+    },
+    "inc_nested_leaf()": {
+      "definition": "CREATE FUNCTION public.inc_nested_leaf() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET nested_leaf_count = p.nested_leaf_count + 1 WHERE p.id = NEW.project_id; RETURN NEW; END$$"
+    },
+    "inc_preserved()": {
+      "definition": "CREATE FUNCTION public.inc_preserved() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET preserved_count = p.preserved_count + 1 WHERE p.id = NEW.project_id; RETURN NEW; END$$"
+    },
+    "dec_qualified_leaf()": {
+      "definition": "CREATE FUNCTION public.dec_qualified_leaf() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects_p1 SET qualified_leaf_count = qualified_leaf_count - 1 WHERE id = OLD.project_id; RETURN OLD; END$$"
+    },
+    "dec_unqualified_leaf()": {
+      "definition": "CREATE FUNCTION public.dec_unqualified_leaf() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE projects_p2 SET unqualified_leaf_count = unqualified_leaf_count - 1 WHERE id = OLD.project_id; RETURN OLD; END$$"
+    },
+    "dec_nested_leaf()": {
+      "definition": "CREATE FUNCTION public.dec_nested_leaf() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects_sub SET nested_leaf_count = nested_leaf_count - 1 WHERE id = OLD.project_id; RETURN OLD; END$$"
+    },
+    "write_leaf_note()": {
+      "definition": "CREATE FUNCTION public.write_leaf_note() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects_p1 SET note = 'changed' WHERE id = NEW.project_id; RETURN NEW; END$$"
+    },
+    "inc_leaf_counter()": {
+      "definition": "CREATE FUNCTION public.inc_leaf_counter() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects_p1 p SET parent_written_leaf_count = p.parent_written_leaf_count + 1 WHERE p.id = NEW.project_id; RETURN NEW; END$$"
+    },
+    "dec_via_parent()": {
+      "definition": "CREATE FUNCTION public.dec_via_parent() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects SET parent_written_leaf_count = parent_written_leaf_count - 1 WHERE id = OLD.project_id; RETURN OLD; END$$"
+    }
+  },
+  "views": {
+    "task_totals": {
+      "definition": "SELECT t.project_id, count(*) AS total FROM tasks t GROUP BY t.project_id;"
+    },
+    "leaf_task_totals": {
+      "definition": "SELECT t.project_id, count(*) AS total FROM leaf_tasks t GROUP BY t.project_id;"
+    }
+  }
+}

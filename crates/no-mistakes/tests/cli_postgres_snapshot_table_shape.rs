@@ -200,6 +200,26 @@ fn postgres_table_shape_duplicate_count_owners_check_json_snapshot() {
                 root.clone(),
                 root.join("unknown-writer.yml"),
             ),
+            (
+                "updatable-view",
+                root.clone(),
+                root.join("updatable-view.yml"),
+            ),
+            (
+                "partition-leaf",
+                root.clone(),
+                root.join("partition-leaf.yml"),
+            ),
+            (
+                "ancestor-update",
+                root.clone(),
+                root.join("ancestor-update.yml"),
+            ),
+            (
+                "callable-table-source",
+                root.clone(),
+                root.join("callable-table-source.yml"),
+            ),
         ],
         &[],
         &[],
@@ -216,31 +236,72 @@ fn postgres_table_shape_duplicate_count_owners_check_json_snapshot() {
         .as_str()
         .unwrap()
         .contains("deletes and key changes can make these counts diverge"));
+    let targets_of = |key: &str| -> std::collections::BTreeSet<&str> {
+        report[key]["report"]["advisories"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|advisory| advisory["target"].as_str().unwrap())
+            .collect()
+    };
     let diagnostics = report["unknown-writer"]["report"]["advisories"]
         .as_array()
         .unwrap();
-    let targets: std::collections::BTreeSet<_> = diagnostics
-        .iter()
-        .map(|advisory| {
-            assert!(advisory["message"]
-                .as_str()
-                .unwrap()
-                .contains("is unanalyzable"));
-            advisory["target"].as_str().unwrap()
-        })
-        .collect();
+    for advisory in diagnostics {
+        assert!(advisory["message"]
+            .as_str()
+            .unwrap()
+            .contains("is unanalyzable"));
+    }
     assert_eq!(
-        targets,
+        targets_of("unknown-writer"),
         std::collections::BTreeSet::from([
+            "trigger:issues.computed_view_writer",
             "trigger:issues.declared_writer",
             "trigger:issues.exception_writer",
             "trigger:issues.foreign_writer",
             "trigger:issues.function_writer",
+            "trigger:issues.materialized_view_writer",
             "trigger:issues.opaque_writer",
             "trigger:issues.qualified_view_writer",
             "trigger:issues.unqualified_view_writer",
+            "trigger:issues.unresolved_target_writer",
             "trigger:issues.unresolved_writer",
             "view:broken_totals",
+        ])
+    );
+    assert_eq!(
+        targets_of("updatable-view"),
+        std::collections::BTreeSet::from(["column:projects.preserved_count"])
+    );
+    assert_eq!(
+        targets_of("partition-leaf"),
+        std::collections::BTreeSet::from(["column:projects.preserved_count"])
+    );
+    assert_eq!(
+        targets_of("ancestor-update"),
+        std::collections::BTreeSet::from([
+            "column:child_projects.only_count",
+            "column:child_projects.preserved_count",
+        ])
+    );
+    for advisory in report["callable-table-source"]["report"]["advisories"]
+        .as_array()
+        .unwrap()
+    {
+        assert!(advisory["message"]
+            .as_str()
+            .unwrap()
+            .contains("is unanalyzable"));
+    }
+    assert_eq!(
+        targets_of("callable-table-source"),
+        std::collections::BTreeSet::from([
+            "trigger:tasks.delete_using_table_fn",
+            "trigger:tasks.from_table_fn",
+            "trigger:tasks.lateral_table_fn",
+            "trigger:tasks.sql_table_fn",
+            "trigger:tasks.update_from_table_fn",
         ])
     );
 }

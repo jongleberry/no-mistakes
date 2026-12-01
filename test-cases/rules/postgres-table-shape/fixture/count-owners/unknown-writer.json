@@ -93,6 +93,15 @@
         "unqualified_view_writer": {
           "definition": "CREATE TRIGGER unqualified_view_writer AFTER UPDATE ON public.issues FOR EACH ROW EXECUTE FUNCTION public.unqualified_view_writer()"
         },
+        "computed_view_writer": {
+          "definition": "CREATE TRIGGER computed_view_writer AFTER UPDATE ON public.issues FOR EACH ROW EXECUTE FUNCTION public.computed_view_writer()"
+        },
+        "materialized_view_writer": {
+          "definition": "CREATE TRIGGER materialized_view_writer AFTER UPDATE ON public.issues FOR EACH ROW EXECUTE FUNCTION public.materialized_view_writer()"
+        },
+        "unresolved_target_writer": {
+          "definition": "CREATE TRIGGER unresolved_target_writer AFTER UPDATE ON public.issues FOR EACH ROW EXECUTE FUNCTION public.unresolved_target_writer()"
+        },
         "declared_writer": {
           "definition": "CREATE TRIGGER declared_writer AFTER UPDATE ON public.issues FOR EACH ROW EXECUTE FUNCTION public.declared_writer()"
         }
@@ -116,10 +125,19 @@
       "definition": "CREATE FUNCTION public.function_writer() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN SELECT public.change_counter(); RETURN NEW; END$$"
     },
     "qualified_view_writer()": {
-      "definition": "CREATE FUNCTION public.qualified_view_writer() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.counter_view SET live_count = 0; RETURN NEW; END$$"
+      "definition": "CREATE FUNCTION public.qualified_view_writer() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.joined_counter_view SET live_count = 0; RETURN NEW; END$$"
     },
     "unqualified_view_writer()": {
-      "definition": "CREATE FUNCTION public.unqualified_view_writer() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE counter_view SET live_count = 0; RETURN NEW; END$$"
+      "definition": "CREATE FUNCTION public.unqualified_view_writer() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE joined_counter_view SET live_count = 0; RETURN NEW; END$$"
+    },
+    "computed_view_writer()": {
+      "definition": "CREATE FUNCTION public.computed_view_writer() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.computed_counter_view SET next_count = 0; RETURN NEW; END$$"
+    },
+    "materialized_view_writer()": {
+      "definition": "CREATE FUNCTION public.materialized_view_writer() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.mat_counter_view SET live_count = 0; RETURN NEW; END$$"
+    },
+    "unresolved_target_writer()": {
+      "definition": "CREATE FUNCTION public.unresolved_target_writer() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.omitted_projects_leaf SET live_count = 0; RETURN NEW; END$$"
     },
     "declared_writer()": {
       "definition": "CREATE FUNCTION public.declared_writer() RETURNS trigger LANGUAGE plpgsql AS $$DECLARE reset_to integer := 0; BEGIN UPDATE public.projects SET live_count = reset_to; RETURN NEW; END$$"
@@ -132,8 +150,15 @@
     "broken_totals": {
       "definition": "SELECT FROM"
     },
-    "counter_view": {
-      "definition": "SELECT id, live_count FROM projects"
+    "joined_counter_view": {
+      "definition": "SELECT p.id, p.live_count FROM projects p JOIN issues i ON i.project_id = p.id"
+    },
+    "computed_counter_view": {
+      "definition": "SELECT id, live_count + 1 AS next_count FROM projects"
+    },
+    "mat_counter_view": {
+      "definition": "SELECT id, live_count FROM projects",
+      "materialized": true
     }
   }
 }

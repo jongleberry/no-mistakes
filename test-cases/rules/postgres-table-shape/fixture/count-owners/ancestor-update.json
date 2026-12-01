@@ -1,0 +1,164 @@
+{
+  "formatVersion": 2,
+  "schema": "public",
+  "coverage": "complete",
+  "tables": {
+    "grandparent": {
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "note": { "dataType": "text" },
+        "ancestor_count": { "dataType": "integer" },
+        "grandparent_count": { "dataType": "integer" },
+        "only_count": { "dataType": "integer" },
+        "preserved_count": { "dataType": "integer" }
+      }
+    },
+    "parent_base": {
+      "inheritedFrom": ["public.grandparent"],
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "note": { "dataType": "text" },
+        "ancestor_count": { "dataType": "integer" },
+        "grandparent_count": { "dataType": "integer" },
+        "only_count": { "dataType": "integer" },
+        "preserved_count": { "dataType": "integer" }
+      }
+    },
+    "child_projects": {
+      "inheritedFrom": ["public.parent_base"],
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "note": { "dataType": "text" },
+        "ancestor_count": { "dataType": "integer" },
+        "grandparent_count": { "dataType": "integer" },
+        "only_count": { "dataType": "integer" },
+        "preserved_count": { "dataType": "integer" }
+      }
+    },
+    "deleted_base": {
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "deleted_count": { "dataType": "integer" }
+      }
+    },
+    "deleted_child": {
+      "inheritedFrom": ["public.deleted_base"],
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "deleted_count": { "dataType": "integer" }
+      }
+    },
+    "tasks": {
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "project_id": { "dataType": "uuid" }
+      },
+      "foreignKeys": {
+        "tasks_project_id_fkey": {
+          "columns": ["project_id"],
+          "referencedColumns": ["id"],
+          "referencedTable": "public.child_projects",
+          "onDelete": "RESTRICT",
+          "onUpdate": "RESTRICT",
+          "validated": true
+        }
+      },
+      "triggers": {
+        "inc_ancestor": {
+          "definition": "CREATE TRIGGER inc_ancestor AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.inc_ancestor()"
+        },
+        "inc_grandparent": {
+          "definition": "CREATE TRIGGER inc_grandparent AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.inc_grandparent()"
+        },
+        "inc_only": {
+          "definition": "CREATE TRIGGER inc_only AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.inc_only()"
+        },
+        "inc_preserved": {
+          "definition": "CREATE TRIGGER inc_preserved AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.inc_preserved()"
+        },
+        "dec_ancestor": {
+          "definition": "CREATE TRIGGER dec_ancestor AFTER DELETE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.dec_ancestor()"
+        },
+        "dec_grandparent": {
+          "definition": "CREATE TRIGGER dec_grandparent AFTER DELETE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.dec_grandparent()"
+        },
+        "write_only_ancestor": {
+          "definition": "CREATE TRIGGER write_only_ancestor AFTER DELETE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.write_only_ancestor()"
+        },
+        "insert_ancestor": {
+          "definition": "CREATE TRIGGER insert_ancestor AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.insert_ancestor()"
+        },
+        "write_ancestor_note": {
+          "definition": "CREATE TRIGGER write_ancestor_note AFTER UPDATE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.write_ancestor_note()"
+        }
+      }
+    },
+    "deleted_tasks": {
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "project_id": { "dataType": "uuid" }
+      },
+      "foreignKeys": {
+        "deleted_tasks_project_id_fkey": {
+          "columns": ["project_id"],
+          "referencedColumns": ["id"],
+          "referencedTable": "public.deleted_child",
+          "onDelete": "RESTRICT",
+          "onUpdate": "RESTRICT",
+          "validated": true
+        }
+      },
+      "triggers": {
+        "inc_deleted_child": {
+          "definition": "CREATE TRIGGER inc_deleted_child AFTER INSERT ON public.deleted_tasks FOR EACH ROW EXECUTE FUNCTION public.inc_deleted_child()"
+        },
+        "del_ancestor": {
+          "definition": "CREATE TRIGGER del_ancestor AFTER DELETE ON public.deleted_tasks FOR EACH ROW EXECUTE FUNCTION public.del_ancestor()"
+        }
+      }
+    }
+  },
+  "functions": {
+    "inc_ancestor()": {
+      "definition": "CREATE FUNCTION public.inc_ancestor() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.child_projects p SET ancestor_count = p.ancestor_count + 1 WHERE p.id = NEW.project_id; RETURN NEW; END$$"
+    },
+    "inc_grandparent()": {
+      "definition": "CREATE FUNCTION public.inc_grandparent() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.child_projects p SET grandparent_count = p.grandparent_count + 1 WHERE p.id = NEW.project_id; RETURN NEW; END$$"
+    },
+    "inc_only()": {
+      "definition": "CREATE FUNCTION public.inc_only() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.child_projects p SET only_count = p.only_count + 1 WHERE p.id = NEW.project_id; RETURN NEW; END$$"
+    },
+    "inc_preserved()": {
+      "definition": "CREATE FUNCTION public.inc_preserved() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.child_projects p SET preserved_count = p.preserved_count + 1 WHERE p.id = NEW.project_id; RETURN NEW; END$$"
+    },
+    "dec_ancestor()": {
+      "definition": "CREATE FUNCTION public.dec_ancestor() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.parent_base SET ancestor_count = ancestor_count - 1 WHERE id = OLD.project_id; RETURN OLD; END$$"
+    },
+    "dec_grandparent()": {
+      "definition": "CREATE FUNCTION public.dec_grandparent() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.grandparent SET grandparent_count = grandparent_count - 1 WHERE id = OLD.project_id; RETURN OLD; END$$"
+    },
+    "write_only_ancestor()": {
+      "definition": "CREATE FUNCTION public.write_only_ancestor() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE ONLY public.parent_base SET only_count = only_count - 1 WHERE id = OLD.project_id; RETURN OLD; END$$"
+    },
+    "insert_ancestor()": {
+      "definition": "CREATE FUNCTION public.insert_ancestor() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN INSERT INTO public.parent_base (id, preserved_count) VALUES (NEW.project_id, 0); RETURN NEW; END$$"
+    },
+    "write_ancestor_note()": {
+      "definition": "CREATE FUNCTION public.write_ancestor_note() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.parent_base SET note = 'changed' WHERE id = NEW.project_id; RETURN NEW; END$$"
+    },
+    "inc_deleted_child()": {
+      "definition": "CREATE FUNCTION public.inc_deleted_child() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.deleted_child p SET deleted_count = p.deleted_count + 1 WHERE p.id = NEW.project_id; RETURN NEW; END$$"
+    },
+    "del_ancestor()": {
+      "definition": "CREATE FUNCTION public.del_ancestor() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN DELETE FROM public.deleted_base WHERE id = OLD.project_id; RETURN OLD; END$$"
+    }
+  },
+  "views": {
+    "task_totals": {
+      "definition": "SELECT t.project_id, count(*) AS total FROM tasks t GROUP BY t.project_id;"
+    },
+    "deleted_task_totals": {
+      "definition": "SELECT t.project_id, count(*) AS total FROM deleted_tasks t GROUP BY t.project_id;"
+    }
+  }
+}

@@ -59,6 +59,18 @@ fn effects_report_why_a_trigger_function_cannot_be_analyzed() {
         reason(Some("sql"), Some("SELECT now()")),
         "trigger function calls may have indirect effects"
     );
+    for body in [
+        "SELECT * FROM public.change_counter()",
+        "UPDATE public.audit_log SET task_id = src.id FROM public.change_counter() AS src",
+        "SELECT * FROM LATERAL public.change_counter()",
+        "SELECT * FROM TABLE(public.change_counter())",
+    ] {
+        assert_eq!(
+            reason(Some("sql"), Some(body)),
+            "trigger table function calls may have indirect effects",
+            "{body}"
+        );
+    }
 }
 
 #[test]
@@ -67,7 +79,52 @@ fn effects_collect_writes_and_the_counter_increment() {
     let found = effects(&function(Some("plpgsql"), Some(body))).unwrap();
     assert!(found.increment.is_some());
     assert_eq!(found.writes.len(), 1);
+    assert!(!found.writes[0].only);
     let sql = effects(&function(Some("sql"), Some("DELETE FROM public.p"))).unwrap();
     assert!(sql.increment.is_none());
     assert_eq!(sql.writes.len(), 1);
+    assert!(!sql.writes[0].only);
+    let only_update = effects(&function(
+        Some("sql"),
+        Some("UPDATE ONLY public.p SET n = 0"),
+    ))
+    .unwrap();
+    assert!(only_update.writes[0].only);
+    let only_delete = effects(&function(
+        Some("sql"),
+        Some("DELETE FROM ONLY public.p WHERE id = 1"),
+    ))
+    .unwrap();
+    assert!(only_delete.writes[0].only);
+    let upsert = effects(&function(
+        Some("sql"),
+        Some("INSERT INTO public.p (id, n) VALUES (1, 0) ON CONFLICT (id) DO UPDATE SET n = 1"),
+    ))
+    .unwrap();
+    assert_eq!(upsert.writes.len(), 2);
+    let merge = effects(&function(
+        Some("sql"),
+        Some(
+            "MERGE INTO ONLY public.p USING public.s ON p.id = s.id \
+             WHEN MATCHED AND s.id = 1 THEN UPDATE SET n = 0 \
+             WHEN MATCHED AND s.id = 2 THEN DELETE \
+             WHEN MATCHED THEN DO NOTHING \
+             WHEN NOT MATCHED THEN INSERT (id) VALUES (s.id)",
+        ),
+    ))
+    .unwrap();
+    assert_eq!(merge.writes.len(), 3);
+    assert!(merge.writes[0].only);
+    assert!(merge.writes[1].only);
+    assert!(!merge.writes[2].only);
+    let pure_factors = effects(&function(
+        Some("sql"),
+        Some(
+            "SELECT * FROM (SELECT id FROM public.p) sub \
+             JOIN (public.p AS a JOIN public.p AS b ON a.id = b.id) ON sub.id = a.id \
+             CROSS JOIN UNNEST(ARRAY[1, 2])",
+        ),
+    ))
+    .unwrap();
+    assert!(pure_factors.writes.is_empty());
 }

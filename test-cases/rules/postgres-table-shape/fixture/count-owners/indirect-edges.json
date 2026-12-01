@@ -1,0 +1,123 @@
+{
+  "formatVersion": 2,
+  "schema": "public",
+  "coverage": "complete",
+  "tables": {
+    "projects": {
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "note": { "dataType": "text" },
+        "live_count": { "dataType": "integer" }
+      }
+    },
+    "parent_base": {
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "live_count": { "dataType": "integer" }
+      }
+    },
+    "child_a": {
+      "inheritedFrom": ["public.parent_base"],
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "live_count": { "dataType": "integer" }
+      }
+    },
+    "child_b": {
+      "inheritedFrom": ["public.parent_base"],
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "live_count": { "dataType": "integer" }
+      }
+    },
+    "diamond_leaf": {
+      "inheritedFrom": ["public.child_a", "public.child_b"],
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "live_count": { "dataType": "integer" }
+      }
+    },
+    "orphan_leaf": {
+      "partitionOf": "public.missing_parent",
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "live_count": { "dataType": "integer" }
+      }
+    },
+    "orphan_child": {
+      "inheritedFrom": ["public.missing_base"],
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "live_count": { "dataType": "integer" }
+      }
+    },
+    "guarded_part": {
+      "relationKind": "partitioned table",
+      "physicalPartition": { "key": "RANGE (id)" },
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "live_count": { "dataType": "integer" }
+      }
+    },
+    "guarded_part_p1": {
+      "partitionOf": "public.guarded_part",
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "live_count": { "dataType": "integer" }
+      },
+      "triggers": {
+        "cancel_leaf": {
+          "definition": "CREATE TRIGGER cancel_leaf BEFORE UPDATE ON public.guarded_part_p1 FOR EACH ROW EXECUTE FUNCTION public.noop()"
+        }
+      }
+    },
+    "guarded_parent": {
+      "relationKind": "partitioned table",
+      "physicalPartition": { "key": "RANGE (id)" },
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "live_count": { "dataType": "integer" }
+      },
+      "triggers": {
+        "cancel_parent": {
+          "definition": "CREATE TRIGGER cancel_parent BEFORE UPDATE ON public.guarded_parent FOR EACH ROW EXECUTE FUNCTION public.noop()"
+        }
+      }
+    },
+    "guarded_parent_p1": {
+      "partitionOf": "public.guarded_parent",
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "live_count": { "dataType": "integer" }
+      }
+    }
+  },
+  "functions": {
+    "noop()": {
+      "definition": "CREATE FUNCTION public.noop() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NEW; END$$"
+    }
+  },
+  "views": {
+    "cycle_a": { "definition": "SELECT id, live_count FROM public.cycle_b" },
+    "cycle_b": { "definition": "SELECT id, live_count FROM public.cycle_a" },
+    "alias_star": { "definition": "SELECT p.* FROM public.projects p" },
+    "qualified_star": { "definition": "SELECT public.projects.* FROM public.projects" },
+    "three_part_col": { "definition": "SELECT public.projects.live_count FROM public.projects" },
+    "only_base_view": { "definition": "SELECT id, live_count FROM ONLY public.parent_base" },
+    "dup_col_view": { "definition": "SELECT live_count AS dup, note AS dup FROM public.projects" },
+    "missing_col_view": { "definition": "SELECT id FROM public.projects" },
+    "bad_star_view": { "definition": "SELECT other.* FROM public.projects" },
+    "union_view": { "definition": "SELECT id, live_count FROM public.projects UNION ALL SELECT id, live_count FROM public.projects" },
+    "distinct_view": { "definition": "SELECT DISTINCT id, live_count FROM public.projects" },
+    "grouped_view": { "definition": "SELECT id, live_count FROM public.projects GROUP BY id, live_count" },
+    "limited_view": { "definition": "SELECT id, live_count FROM public.projects LIMIT 10" },
+    "cte_view": { "definition": "WITH p AS (SELECT id, live_count FROM public.projects) SELECT id, live_count FROM p" },
+    "derived_view": { "definition": "SELECT id, live_count FROM (SELECT id, live_count FROM public.projects) sub" },
+    "sampled_view": { "definition": "SELECT id, live_count FROM public.projects TABLESAMPLE SYSTEM (10)" },
+    "renamed_alias_view": { "definition": "SELECT a, b FROM public.projects AS p(a, b)" },
+    "fn_where_view": { "definition": "SELECT id, live_count FROM public.projects WHERE public.is_open(id)" },
+    "table_fn_where_view": { "definition": "SELECT id, live_count FROM public.projects WHERE EXISTS (SELECT 1 FROM public.open_ids())" },
+    "broken_view": { "definition": "SELECT FROM" },
+    "no_from_view": { "definition": "SELECT 1 AS live_count" }
+  }
+}

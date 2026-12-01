@@ -1,0 +1,79 @@
+{
+  "formatVersion": 2,
+  "schema": "public",
+  "coverage": "complete",
+  "tables": {
+    "projects": {
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "live_count": { "dataType": "integer" }
+      }
+    },
+    "audit_log": {
+      "columns": {
+        "task_id": { "dataType": "uuid" }
+      }
+    },
+    "tasks": {
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "project_id": { "dataType": "uuid" }
+      },
+      "foreignKeys": {
+        "tasks_project_id_fkey": {
+          "columns": ["project_id"],
+          "referencedColumns": ["id"],
+          "referencedTable": "public.projects",
+          "onDelete": "RESTRICT",
+          "onUpdate": "RESTRICT",
+          "validated": true
+        }
+      },
+      "triggers": {
+        "live_count_task": {
+          "definition": "CREATE TRIGGER live_count_task AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.increment_live()"
+        },
+        "from_table_fn": {
+          "definition": "CREATE TRIGGER from_table_fn AFTER DELETE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.from_table_fn()"
+        },
+        "update_from_table_fn": {
+          "definition": "CREATE TRIGGER update_from_table_fn AFTER UPDATE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.update_from_table_fn()"
+        },
+        "lateral_table_fn": {
+          "definition": "CREATE TRIGGER lateral_table_fn AFTER DELETE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.lateral_table_fn()"
+        },
+        "delete_using_table_fn": {
+          "definition": "CREATE TRIGGER delete_using_table_fn AFTER DELETE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.delete_using_table_fn()"
+        },
+        "sql_table_fn": {
+          "definition": "CREATE TRIGGER sql_table_fn AFTER DELETE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.sql_table_fn()"
+        }
+      }
+    }
+  },
+  "functions": {
+    "increment_live()": {
+      "definition": "CREATE FUNCTION public.increment_live() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET live_count = p.live_count + 1 WHERE NEW.project_id = p.id; RETURN NEW; END$$"
+    },
+    "from_table_fn()": {
+      "definition": "CREATE FUNCTION public.from_table_fn() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN SELECT * FROM public.change_counter(); RETURN OLD; END$$"
+    },
+    "update_from_table_fn()": {
+      "definition": "CREATE FUNCTION public.update_from_table_fn() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.audit_log SET task_id = src.id FROM public.change_counter() AS src; RETURN NEW; END$$"
+    },
+    "lateral_table_fn()": {
+      "definition": "CREATE FUNCTION public.lateral_table_fn() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN SELECT * FROM LATERAL public.change_counter(); RETURN OLD; END$$"
+    },
+    "delete_using_table_fn()": {
+      "definition": "CREATE FUNCTION public.delete_using_table_fn() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN DELETE FROM public.audit_log USING public.change_counter() AS src WHERE audit_log.task_id = src.id; RETURN OLD; END$$"
+    },
+    "sql_table_fn()": {
+      "definition": "CREATE FUNCTION public.sql_table_fn() RETURNS trigger LANGUAGE sql AS $$SELECT * FROM public.change_counter()$$"
+    }
+  },
+  "views": {
+    "task_totals": {
+      "definition": "SELECT t.project_id, count(*) AS total FROM tasks t GROUP BY t.project_id;"
+    }
+  }
+}

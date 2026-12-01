@@ -2,6 +2,88 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "ancestor-update": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "ancestor-update.json",
+          "line": 1,
+          "message": "ancestor-update.json: column:child_projects.only_count: trigger inc_only on tasks increments this column on insert, grouped by project_id; view task_totals counts current rows for the same key. Review the overlap: deletes and key changes can make these counts diverge",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "column:child_projects.only_count"
+        },
+        {
+          "file": "ancestor-update.json",
+          "line": 1,
+          "message": "ancestor-update.json: column:child_projects.preserved_count: trigger inc_preserved on tasks increments this column on insert, grouped by project_id; view task_totals counts current rows for the same key. Review the overlap: deletes and key changes can make these counts diverge",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "column:child_projects.preserved_count"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "callable-table-source": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "callable-table-source.json",
+          "line": 1,
+          "message": "callable-table-source.json: trigger:tasks.delete_using_table_fn: count ownership is unanalyzable: trigger function delete_using_table_fn(): trigger table function calls may have indirect effects",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "trigger:tasks.delete_using_table_fn"
+        },
+        {
+          "file": "callable-table-source.json",
+          "line": 1,
+          "message": "callable-table-source.json: trigger:tasks.from_table_fn: count ownership is unanalyzable: trigger function from_table_fn(): trigger table function calls may have indirect effects",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "trigger:tasks.from_table_fn"
+        },
+        {
+          "file": "callable-table-source.json",
+          "line": 1,
+          "message": "callable-table-source.json: trigger:tasks.lateral_table_fn: count ownership is unanalyzable: trigger function lateral_table_fn(): trigger table function calls may have indirect effects",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "trigger:tasks.lateral_table_fn"
+        },
+        {
+          "file": "callable-table-source.json",
+          "line": 1,
+          "message": "callable-table-source.json: trigger:tasks.sql_table_fn: count ownership is unanalyzable: trigger function sql_table_fn(): trigger table function calls may have indirect effects",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "trigger:tasks.sql_table_fn"
+        },
+        {
+          "file": "callable-table-source.json",
+          "line": 1,
+          "message": "callable-table-source.json: trigger:tasks.update_from_table_fn: count ownership is unanalyzable: trigger function update_from_table_fn(): trigger table function calls may have indirect effects",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "trigger:tasks.update_from_table_fn"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "counts": {
     "exitCode": 0,
     "report": {
@@ -23,10 +105,39 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "partition-leaf": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "partition-leaf.json",
+          "line": 1,
+          "message": "partition-leaf.json: column:projects.preserved_count: trigger inc_preserved on tasks increments this column on insert, grouped by project_id; view task_totals counts current rows for the same key. Review the overlap: deletes and key changes can make these counts diverge",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "column:projects.preserved_count"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "unknown-writer": {
     "exitCode": 0,
     "report": {
       "advisories": [
+        {
+          "file": "unknown-writer.json",
+          "line": 1,
+          "message": "unknown-writer.json: trigger:issues.computed_view_writer: count ownership is unanalyzable: trigger function computed_view_writer() writes through view public.computed_counter_view",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "trigger:issues.computed_view_writer"
+        },
         {
           "file": "unknown-writer.json",
           "line": 1,
@@ -62,6 +173,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "unknown-writer.json",
           "line": 1,
+          "message": "unknown-writer.json: trigger:issues.materialized_view_writer: count ownership is unanalyzable: trigger function materialized_view_writer() writes through view public.mat_counter_view",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "trigger:issues.materialized_view_writer"
+        },
+        {
+          "file": "unknown-writer.json",
+          "line": 1,
           "message": "unknown-writer.json: trigger:issues.opaque_writer: count ownership is unanalyzable: trigger function opaque_writer(): trigger statement effects are unknown",
           "rule": "postgres-table-shape",
           "sourceLine": "{",
@@ -70,7 +189,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "unknown-writer.json",
           "line": 1,
-          "message": "unknown-writer.json: trigger:issues.qualified_view_writer: count ownership is unanalyzable: trigger function qualified_view_writer() writes through view public.counter_view",
+          "message": "unknown-writer.json: trigger:issues.qualified_view_writer: count ownership is unanalyzable: trigger function qualified_view_writer() writes through view public.joined_counter_view",
           "rule": "postgres-table-shape",
           "sourceLine": "{",
           "target": "trigger:issues.qualified_view_writer"
@@ -78,10 +197,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "unknown-writer.json",
           "line": 1,
-          "message": "unknown-writer.json: trigger:issues.unqualified_view_writer: count ownership is unanalyzable: trigger function unqualified_view_writer() writes through view counter_view",
+          "message": "unknown-writer.json: trigger:issues.unqualified_view_writer: count ownership is unanalyzable: trigger function unqualified_view_writer() writes through view joined_counter_view",
           "rule": "postgres-table-shape",
           "sourceLine": "{",
           "target": "trigger:issues.unqualified_view_writer"
+        },
+        {
+          "file": "unknown-writer.json",
+          "line": 1,
+          "message": "unknown-writer.json: trigger:issues.unresolved_target_writer: count ownership is unanalyzable: trigger function unresolved_target_writer() writes to unresolved relation public.omitted_projects_leaf",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "trigger:issues.unresolved_target_writer"
         },
         {
           "file": "unknown-writer.json",
@@ -98,6 +225,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-table-shape",
           "sourceLine": "{",
           "target": "view:broken_totals"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "updatable-view": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "updatable-view.json",
+          "line": 1,
+          "message": "updatable-view.json: column:projects.preserved_count: trigger inc_preserved on tasks increments this column on insert, grouped by project_id; view task_totals counts current rows for the same key. Review the overlap: deletes and key changes can make these counts diverge",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "column:projects.preserved_count"
         }
       ],
       "codebase": [],

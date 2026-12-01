@@ -96,10 +96,12 @@ Every other case matched its 2026-11-26 count.
 without arm fell to 6/9 on one case, widening the gap. `queue` loaded 10/15
 (9/15 before) and passed 12/15 (11/15 before) against 6/15 without; the
 three with-arm failures are the two receipt attempts that never loaded the
-skill and the cap-too-large sweep, none of which a #5094 edit caused. No
-existing case exercises the new lease rule, the timeout rule or the other
-rules #5094 added, so this run cannot show those rules change an answer; it
-shows they did not break the cases that load the edited skills. The controls
+skill and the cap-too-large sweep. That sweep case fell from 3/3 to 2/3 while
+loaded; its failure does not test the new rules, but three attempts cannot
+rule out an indirect effect of the edited skill. No existing case exercises
+the new lease rule, the timeout rule or the other rules #5094 added, so this
+run cannot show those rules change an answer; it reports the observed counts
+on the cases that load the edited skills. The controls
 moved within the three-attempt noise recorded on 2026-11-26 (the advisory-lock
 and parent-key cases swung by two again), and the T1 description now loads
 `testing-rules` on both coverage-floor cases 3/3. `infra-rules`,

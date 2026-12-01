@@ -133,8 +133,10 @@ skill does no harm; `postgresql-write-advisory-lock` and
 `queue-rules` bodies. Rerun on its merge commit, the `github-actions` with arm
 passed 9/9 (loaded 9/9) against 6/9 without, and the `queue` with arm passed
 12/15 (loaded 10/15) against 6/15 without. No targeted case scored below its
-without arm. No case exercises the new lease or timeout text, so this is a
-no-harm result for that text, not evidence it works. The `infra-rules`,
+without arm. The loaded cap-too-large sweep case fell from 3/3 to 2/3; its failure does not
+test the new text, but three attempts cannot rule out an indirect effect of the
+edited skill. No case exercises the new lease or timeout text, so these counts
+are not evidence it works or that it does no harm. The `infra-rules`,
 `observability-rules` and `typescript-rules` edits have no cases here.
 
 The `testing-rules` description named test runner config for this run (T1,

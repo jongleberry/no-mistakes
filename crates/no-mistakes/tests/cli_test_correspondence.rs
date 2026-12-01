@@ -297,34 +297,15 @@ fn test_correspondence_python_source_root_wins_over_an_indexed_root_module() {
 
 #[test]
 fn test_correspondence_baseline_reports_new_findings() {
+    let root = "test-cases/rules/test-correspondence/baseline";
     let report = assert_saved_fixture_report(
         "test_correspondence_baseline",
         &[
-            case(
-                "baseline",
-                "test-cases/rules/test-correspondence/baseline",
-                ".no-mistakes.yml",
-            ),
-            case(
-                "overlap",
-                "test-cases/rules/test-correspondence/baseline",
-                "overlapping.yml",
-            ),
-            case(
-                "stale",
-                "test-cases/rules/test-correspondence/baseline",
-                "stale.yml",
-            ),
-            case(
-                "compact",
-                "test-cases/rules/test-correspondence/baseline",
-                "compact.yml",
-            ),
-            case(
-                "invalid-path",
-                "test-cases/rules/test-correspondence/baseline",
-                "invalid-baseline-path.yml",
-            ),
+            case("baseline", root, ".no-mistakes.yml"),
+            case("overlap", root, "overlapping.yml"),
+            case("stale", root, "stale.yml"),
+            case("compact", root, "compact.yml"),
+            case("invalid-path", root, "invalid-baseline-path.yml"),
         ],
         &[],
         &[],

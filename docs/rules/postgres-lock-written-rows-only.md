@@ -552,7 +552,7 @@ used only when it covers an otherwise-unwritten row lock.
 ### Analysis and unresolved SQL
 
 Runs at `max` only. Configuring `effort: low` is accepted: `check` warns `requested effort low; effective effort max because this rule has no low implementation` and still runs at `max`. The rule checks configured TS/JS executor calls and
-transaction-local write sets. Standalone SQL files are outside this rule’s scope.
+transaction-local write sets. Standalone SQL files are outside this rule’s scope except for `row-lock-in-trigger-function`, which checks SQL files matched by `sqlInclude`.
 SQL or transaction membership that cannot be resolved follows the shared
 unanalyzable policy: `unanalyzable: report` (default) fails, `advise` adds a
 non-failing advisory, and `ignore` omits the diagnostic. The legacy

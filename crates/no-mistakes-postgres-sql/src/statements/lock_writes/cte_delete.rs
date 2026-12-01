@@ -1,6 +1,6 @@
 use super::helpers::{generated_name, qualifier};
 use super::PlaceholderPositions;
-use crate::idents::{ident_key, object_name_identity, unwrap_expr};
+use crate::idents::{ident_key, object_name_identity, relation_part_key, unwrap_expr};
 use sqlparser::ast::{
     BinaryOperator, Expr, FromTable, LimitClause, SelectItem, SetExpr, Statement, TableFactor,
     TableWithJoins,
@@ -51,7 +51,7 @@ pub(super) fn linked(
         || !cte.alias.columns.is_empty()
         || delete.limit.is_some()
         || target.0 != locked.0
-        || using.0 != ident_key(&cte.alias.name)
+        || using.0 != relation_part_key(&ident_key(&cte.alias.name))
         || using.1 == target.1
     {
         return None;

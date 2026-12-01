@@ -37,7 +37,11 @@ pub(super) fn emit(
                                 && catalog.column_is_not_null(relation, column)
                         })
                 });
-                if proven && out.mode(REDUNDANT_SUBQUERY) != super::super::policy::Mode::Ignore {
+                let red_mode = out.mode(REDUNDANT_SUBQUERY);
+                let guard_wins = *from_guard
+                    && out.mode(GUARD_EXISTS) == super::super::policy::Mode::Fail
+                    && red_mode != super::super::policy::Mode::Fail;
+                if proven && red_mode != super::super::policy::Mode::Ignore && !guard_wins {
                     (
                         REDUNDANT_SUBQUERY,
                         Some(relation.as_str()),
@@ -132,7 +136,9 @@ fn claims_lock_name(name: &str) -> bool {
         .any(|(start, _)| {
             let begins_word = start == 0
                 || !bytes[start - 1].is_ascii_alphabetic()
-                || (bytes[start].is_ascii_uppercase() && bytes[start - 1].is_ascii_lowercase());
+                || (bytes[start].is_ascii_uppercase()
+                    && (bytes[start - 1].is_ascii_lowercase()
+                        || bytes.get(start + 1).is_some_and(u8::is_ascii_lowercase)));
             let ends_word = bytes
                 .get(start + 4)
                 .is_none_or(|next| !next.is_ascii_lowercase());

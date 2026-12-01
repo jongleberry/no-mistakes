@@ -208,3 +208,5 @@ await query("UPDATE links AS a SET parent_id = NULL FROM gates AS g JOIN gates A
 await query("DELETE FROM links USING gates AS g JOIN gates AS h ON EXISTS (SELECT 1 FROM guards FOR UPDATE)");
 await query("DELETE FROM links WHERE id IN (SELECT id + 1 AS key FROM links FOR UPDATE)");
 await query(process.env.UPDATED ? "WITH p AS (SELECT id, score FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM p WHERE s.id = p.id RETURNING p.score" : "WITH p AS (SELECT id, score FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 1 FROM p WHERE s.id = p.id RETURNING p.score");
+await query("/* SQLLockProject */ SELECT 1");
+await query('WITH "p.q" AS (SELECT id FROM links WHERE id IS NOT NULL FOR UPDATE) DELETE FROM links USING "p.q" WHERE links.id = "p.q".id');

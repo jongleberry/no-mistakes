@@ -49,14 +49,13 @@ fn access_with(
         } => {
             let keys = predicate
                 .and_then(|expr| {
+                    let qual = if wide && alias.is_none() {
+                        Some(object_name_identity(name))
+                    } else {
+                        qualifier(table)
+                    };
                     let bare = (wide && alias.is_none()).then(|| bare_name(name)).flatten();
-                    equality(
-                        expr,
-                        qualifier(table).as_deref(),
-                        bare.as_deref(),
-                        positions,
-                        wide,
-                    )
+                    equality(expr, qual.as_deref(), bare.as_deref(), positions, wide)
                 })
                 .unwrap_or_default();
             RowAccess {

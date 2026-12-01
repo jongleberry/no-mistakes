@@ -1407,6 +1407,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/query.ts",
+          "line": 211,
+          "message": "src/query.ts:211: annotation-claims-lock: the query name claims a lock but the statement does not take one; rename the query or its annotation",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"/* SQLLockProject */ SELECT 1\");",
+          "target": "annotation-claims-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 212,
+          "message": "src/query.ts:212: redundant-subquery-lock: the key subquery locks rows that the same write already locks; move its filter onto the outer write or remove the explicit row lock when concurrent updates and row-level security cannot change matched rows",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query('WITH \"p.q\" AS (SELECT id FROM links WHERE id IS NOT NULL FOR UPDATE) DELETE FROM links USING \"p.q\" WHERE links.id = \"p.q\".id');",
+          "target": "redundant-subquery-lock"
+        },
+        {
+          "file": "src/query.ts",
           "line": 28,
           "message": "src/query.ts:28: redundant-subquery-lock: the key subquery locks rows that the same write already locks; move its filter onto the outer write or remove the explicit row lock when concurrent updates and row-level security cannot change matched rows",
           "rule": "postgres-lock-written-rows-only",

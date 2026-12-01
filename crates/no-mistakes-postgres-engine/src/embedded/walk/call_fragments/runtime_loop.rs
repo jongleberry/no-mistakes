@@ -103,8 +103,9 @@ pub(super) fn blank_expr(visitor: &ScopeVisitor<'_>, arg: &Expression<'_>) -> bo
 
 fn blank_template(template: &oxc_ast::ast::TemplateLiteral<'_>) -> bool {
     template.expressions.is_empty()
-        && template
-            .quasis
-            .iter()
-            .all(|part| part.value.raw.trim().is_empty())
+        && template.quasis.iter().all(|part| {
+            crate::embedded::tags::quasi_text(part, false)
+                .trim()
+                .is_empty()
+        })
 }

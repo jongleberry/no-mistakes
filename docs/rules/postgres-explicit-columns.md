@@ -121,7 +121,8 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
     projects explicit columns.
   - A `WITH` CTE or derived alias declared in an earlier piece resolves. A CTE
     hides a name only for the pieces after the one that declares it, and only
-    until the `)` that closes the derived table holding its `WITH`. A qualified
+    until the `)` that closes the derived table holding its `WITH`, or the `;`
+    that ends its statement. A qualified
     star (`x.*` for `FROM users x`) reads the table its alias binds to, so a
     derived alias that merely shares the table's name does not hide it.
   - An alias hides an outer name only where it is in scope. An inner `x.*` inside
@@ -143,7 +144,8 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
   - A blank literal append (``q.append(sql``)``, `q.append("  ")`) adds no SQL
     and does not stop narrowing. Neither do `null`, a boolean, or the global
     `undefined`, inside or outside a loop; a local binding named `undefined` is
-    an ordinary value and stops narrowing.
+    an ordinary value and stops narrowing. `q += false` and `q += null` are not
+    blank: `+=` appends their text (`false`, `null`), so they stop narrowing.
   - A `TABLESAMPLE` argument cannot see the other items of its own FROM clause
     (PostgreSQL does not make it LATERAL), so a name in it is the outer row.
   - When the consumer lives only in a fragment that cannot be parsed, the star is

@@ -69,6 +69,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "users"
         },
         {
+          "file": "src/covered-opaque-arm.ts",
+          "line": 17,
+          "message": "src/covered-opaque-arm.ts:17: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`SELECT * FROM users u WHERE u.id = o.user_id`);",
+          "target": "users"
+        },
+        {
+          "file": "src/covered-opaque-arm.ts",
+          "line": 25,
+          "message": "src/covered-opaque-arm.ts:25: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`SELECT * FROM users u WHERE u.id = o.user_id`);",
+          "target": "users"
+        },
+        {
+          "file": "src/covered-opaque-arm.ts",
+          "line": 9,
+          "message": "src/covered-opaque-arm.ts:9: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`SELECT * FROM users u WHERE u.id = o.user_id`);",
+          "target": "users"
+        },
+        {
           "file": "src/cte-scope.ts",
           "line": 8,
           "message": "src/cte-scope.ts:8: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
@@ -235,6 +259,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "JOIN LATERAL (SELECT * FROM users u WHERE u.id = o.user_id) u ON`;",
           "target": "users"
+        },
+        {
+          "file": "src/plus-equals-primitive.ts",
+          "line": 4,
+          "message": "src/plus-equals-primitive.ts:4: SELECT * reads every column of posts, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "let q = \"SELECT falsenull.id FROM LATERAL (SELECT * FROM posts) AS falsenull WHERE \";",
+          "target": "posts"
         },
         {
           "file": "src/raw-text-append.ts",

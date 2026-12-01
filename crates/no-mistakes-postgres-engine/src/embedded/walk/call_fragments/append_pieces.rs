@@ -22,6 +22,7 @@ pub(super) fn append_pieces(
     site: u32,
     arg: Option<&Expression<'_>>,
     mut recovered: Vec<CallSqlFragment>,
+    inert_primitives: bool,
 ) -> AppendPieces {
     let marker = || {
         let line = byte_offset_to_line(visitor.source, site as usize);
@@ -32,31 +33,31 @@ pub(super) fn append_pieces(
         .any(|f| f.assembly == CallSqlFragmentAssembly::Opaque);
     if recovered.is_empty() {
         return match arg {
-            Some(arg) if runtime_loop::blank_expr(visitor, arg) => {
+            Some(arg) if runtime_loop::blank_expr(visitor, arg, inert_primitives) => {
                 AppendPieces::Recovered(recovered)
             }
             _ => AppendPieces::Opaque(marker()),
         };
     }
-    if !known_gap && arg.is_some_and(|arg| has_gap(visitor, arg)) {
+    if !known_gap && arg.is_some_and(|arg| has_gap(visitor, arg, inert_primitives)) {
         recovered.push(marker());
     }
     AppendPieces::Recovered(recovered)
 }
 
-fn has_gap(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> bool {
+fn has_gap(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>, inert: bool) -> bool {
     match unwrap_ts_wrappers(expr) {
         Expression::ConditionalExpression(cond) => {
-            has_gap(visitor, &cond.consequent) || has_gap(visitor, &cond.alternate)
+            has_gap(visitor, &cond.consequent, inert) || has_gap(visitor, &cond.alternate, inert)
         }
         Expression::LogicalExpression(logic) if logic.operator == LogicalOperator::And => {
-            has_gap(visitor, &logic.right)
+            has_gap(visitor, &logic.right, inert)
         }
         Expression::LogicalExpression(logic) => {
-            has_gap(visitor, &logic.left) || has_gap(visitor, &logic.right)
+            has_gap(visitor, &logic.left, inert) || has_gap(visitor, &logic.right, inert)
         }
         leaf => {
-            !runtime_loop::blank_expr(visitor, leaf)
+            !runtime_loop::blank_expr(visitor, leaf, inert)
                 && partial::expr_fragments(visitor, leaf, None, None).is_empty()
         }
     }

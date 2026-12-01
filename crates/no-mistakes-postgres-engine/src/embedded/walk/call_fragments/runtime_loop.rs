@@ -62,26 +62,34 @@ fn blank_argument(visitor: &ScopeVisitor<'_>, call: &CallExpression<'_>) -> bool
     let Some(arg) = crate::embedded::first_call_argument(call) else {
         return false;
     };
-    blank_expr(visitor, arg)
+    blank_expr(visitor, arg, true)
 }
 
 /// The one test for an append that adds no SQL: a blank literal, `null`, the
 /// unshadowed global `undefined`, a boolean, or a conditional or logical
-/// expression whose parts are all such values.
-pub(super) fn blank_expr(visitor: &ScopeVisitor<'_>, arg: &Expression<'_>) -> bool {
+/// expression whose parts are all such values. `inert_primitives` is false for
+/// `+=`, which appends `null`, `false` and `undefined` as text.
+pub(super) fn blank_expr(
+    visitor: &ScopeVisitor<'_>,
+    arg: &Expression<'_>,
+    inert_primitives: bool,
+) -> bool {
     match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(arg) {
         Expression::ConditionalExpression(cond) => {
-            blank_expr(visitor, &cond.consequent) && blank_expr(visitor, &cond.alternate)
+            blank_expr(visitor, &cond.consequent, inert_primitives)
+                && blank_expr(visitor, &cond.alternate, inert_primitives)
         }
         Expression::LogicalExpression(logic) if logic.operator == LogicalOperator::And => {
-            blank_expr(visitor, &logic.right)
+            blank_expr(visitor, &logic.right, inert_primitives)
         }
         Expression::LogicalExpression(logic) => {
-            blank_expr(visitor, &logic.left) && blank_expr(visitor, &logic.right)
+            blank_expr(visitor, &logic.left, inert_primitives)
+                && blank_expr(visitor, &logic.right, inert_primitives)
         }
-        Expression::NullLiteral(_) | Expression::BooleanLiteral(_) => true,
+        Expression::NullLiteral(_) | Expression::BooleanLiteral(_) => inert_primitives,
         Expression::Identifier(id) => {
-            id.name == "undefined"
+            inert_primitives
+                && id.name == "undefined"
                 && !super::super::resolve::compose::tag_shadowed("undefined", visitor)
         }
         Expression::StringLiteral(text) => text

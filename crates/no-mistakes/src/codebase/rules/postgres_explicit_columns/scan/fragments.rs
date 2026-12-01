@@ -19,6 +19,10 @@ mod tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "fragments/review_tests.rs"]
 mod review_tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "fragments/scope_tests.rs"]
+mod scope_tests;
 pub(super) use advisory::{check_executed_unresolved_star, ExecutedStarContext};
 
 pub(super) fn scan_embedded_fragments(

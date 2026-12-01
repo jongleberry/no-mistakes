@@ -160,7 +160,7 @@ impl ScopeVisitor<'_> {
         }
         let runtime_append = self.runtime_loop_append(&key, receiver, decl_depth, param_builder);
         runtime_loop::keep_unknown(self, call, &mut recovered, runtime_append);
-        let added = match append_pieces(self, call.span.start, arg, recovered) {
+        let added = match append_pieces(self, call.span.start, arg, recovered, true) {
             AppendPieces::Opaque(marker) => {
                 if binding.initialized {
                     let prefix = (!deferred).then_some(context).flatten();

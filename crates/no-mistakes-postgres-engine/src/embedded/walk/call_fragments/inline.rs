@@ -109,7 +109,7 @@ impl ScopeVisitor<'_> {
                 fragment.deferred_append = true;
             }
         }
-        let added = match append_pieces(self, site, Some(rhs), added) {
+        let added = match append_pieces(self, site, Some(rhs), added, false) {
             AppendPieces::Opaque(marker) => {
                 if self.call_fragment_state.builders.contains_key(&key) {
                     self.push_opaque_marker(key, marker, None);

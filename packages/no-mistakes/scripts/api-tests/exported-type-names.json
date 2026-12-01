@@ -633,6 +633,7 @@
   "UnanalyzedLockSite",
   "UndeclaredExecutorTypeSummary",
   "UniqueExportFinding",
+  "UnprovenMemberQuerySite",
   "UnresolvedExecutorReceiverSummary",
   "UnsupportedApiCall",
   "UnusedAllowEntryPolicy",

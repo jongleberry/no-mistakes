@@ -124,3 +124,40 @@ both.client.chat.completions.create({});
 const count = 1;
 const countAlias = count.chat;
 countAlias.completions.create({});
+
+const rebound = { client: {} };
+({ client: rebound.client } = { client: new OpenAI() });
+rebound.client.chat.completions.create({});
+
+const slots = { client: {} };
+[slots.client] = [new OpenAI()];
+slots.client.chat.completions.create({});
+
+const keyed = { client: new OpenAI() };
+let renamed;
+({ [keyed.client]: renamed } = { [keyed.client]: 1 });
+keyed.client.chat.completions.create({});
+
+const overwritten = { client: {} };
+({ client: overwritten.client = new OpenAI() } = {});
+overwritten.client.chat.completions.create({});
+
+const source = { client: new OpenAI() };
+const target = {};
+({ client: target.renamed = source.client } = {});
+source.client.chat.completions.create({});
+
+const restBox = { client: {} };
+({ ...restBox.client } = { client: new OpenAI() });
+restBox.client.chat.completions.create({});
+
+const looped = { client: {} };
+for ({ client: looped.client } of [{ client: new OpenAI() }]) {
+  looped.client.chat.completions.create({});
+}
+
+const iterated = { client: new OpenAI() };
+for (const item of iterated.client) {
+  void item;
+}
+iterated.client.chat.completions.create({});

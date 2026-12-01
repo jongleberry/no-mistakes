@@ -143,9 +143,10 @@ property of a fresh object is that property's value, so
 Nested destructuring reads that property, so
 `const { client: { chat: { completions } } } = { client: new OpenAI() }` is
 the SDK. A nested local object stays quiet.
-A later assignment to that property, a getter, or a later spread this file
-cannot see makes it unknown. An earlier spread still loses to a later own
-property. A spread from a value this file cannot see is unknown.
+A later assignment to that property, including a destructuring target such as
+`({ client: holder.client } = { client: new OpenAI() })`, a getter, or a later
+spread this file cannot see makes it unknown. An earlier spread still loses to
+a later own property. A spread from a value this file cannot see is unknown.
 A constructor that returns an object is that object, so `return new OpenAI()`
 is the SDK. A
 class that extends a function uses the object that function returns, so

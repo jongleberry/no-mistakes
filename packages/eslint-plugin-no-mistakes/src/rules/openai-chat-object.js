@@ -1,68 +1,13 @@
 "use strict";
 
-const { unwrapExpression, unwrapSequence, unwrapTransparentParent } = require("./async-ast");
+const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const { literalString } = require("./ast-property-name");
-const {
-  OTHER,
-  SDK,
-  UNKNOWN,
-  constString,
-  sdk,
-  other,
-  unknown,
-  pathOf,
-} = require("./openai-chat-path");
+const { propertyBlocked } = require("./openai-chat-writes");
+const { OTHER, SDK, UNKNOWN, sdk, other, unknown, pathOf } = require("./openai-chat-path");
 
 function unwrap(node) {
   return unwrapSequence(unwrapExpression(node));
-}
-
-function propertyName(member, context) {
-  if (!member.computed) return member.property.name;
-  return literalString(unwrap(member.property)) ?? constString(member.property, context);
-}
-
-function isAssigned(node) {
-  const current = unwrapTransparentParent(node);
-  const parent = current.parent;
-  if (parent?.type === "AssignmentExpression" && parent.left === current) return true;
-  if (parent?.type === "MemberExpression" && unwrapTransparentParent(parent.object) === current) {
-    return isAssigned(parent);
-  }
-  return false;
-}
-
-// A write to this name, or to a property under it, means the initializer is stale.
-function writtenPath(identifier, context) {
-  const names = [];
-  let current = unwrapTransparentParent(identifier);
-  while (
-    current.parent?.type === "MemberExpression" &&
-    unwrapTransparentParent(current.parent.object) === current
-  ) {
-    const name = propertyName(current.parent, context);
-    if (name == null) return isAssigned(current.parent) ? names : null;
-    names.push(name);
-    current = unwrapTransparentParent(current.parent);
-  }
-  return isAssigned(current) ? names : null;
-}
-
-function blocksProperty(write, path) {
-  const limit = Math.min(write.length, path.length);
-  for (let index = 0; index < limit; index += 1) {
-    if (write[index] !== path[index]) return false;
-  }
-  return true;
-}
-
-function propertyBlocked(variable, path, context) {
-  if (!variable) return false;
-  return variable.references.some((reference) => {
-    const written = writtenPath(reference.identifier, context);
-    return written != null && blocksProperty(written, path);
-  });
 }
 
 function objectExpression(node, context, seen, variable = null, base = []) {

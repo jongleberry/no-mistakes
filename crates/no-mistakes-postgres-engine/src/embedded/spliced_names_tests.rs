@@ -1,4 +1,4 @@
-use crate::embedded::{extract_embedded_sql_from_source, EmbeddedSqlOptions, TrustedSqlTag};
+use super::{extract_embedded_sql_from_source, EmbeddedSqlOptions, TrustedSqlTag};
 use std::path::Path;
 
 #[test]

@@ -2,6 +2,7 @@ struct RouteGraphResolution<'a> {
     tsconfig: &'a TsConfig,
     tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
     session: &'a crate::codebase::analysis_session::AnalysisSession,
+    plan: GraphBuildPlan,
 }
 
 fn collect_route_edges_with_graph_files(
@@ -30,7 +31,28 @@ fn collect_route_edges_with_graph_files(
         return vec![];
     }
 
-    let mut all_defs: Vec<(PathBuf, String)> = Vec::new();
+    let project_routes = project_route_globset.map_or_else(Vec::new, |route_globset| {
+        collect_project_server_routes(ProjectRouteDefInputs {
+            root,
+            all_files: graph_files.all(),
+            tsconfig: resolution.tsconfig,
+            tsconfig_catalog: resolution.tsconfig_catalog,
+            route_globset,
+            facts,
+            test_filter: config_options.test_filter.as_ref(),
+            session: resolution.session,
+        })
+    });
+    let mut edges = if project_http_calls_configured(resolution.plan, config_options) {
+        collect_project_http_edges(root, graph_files.indexable(), facts, &project_routes, interner)
+    } else {
+        Vec::new()
+    };
+    if !resolution.plan.routes {
+        return edges;
+    }
+
+    let mut all_defs = project_server_route_defs(root, project_routes);
     let backend_defs =
         if !opts.backend_pattern.is_empty() && !opts.backend_register_object.is_empty() {
             match GlobBuilder::new(&opts.backend_pattern)
@@ -58,18 +80,6 @@ fn collect_route_edges_with_graph_files(
             Vec::new()
         };
     all_defs.extend(backend_defs);
-    if has_project_routes {
-        all_defs.extend(collect_project_server_route_defs(ProjectRouteDefInputs {
-            root,
-            all_files: graph_files.all(),
-            tsconfig: resolution.tsconfig,
-            tsconfig_catalog: resolution.tsconfig_catalog,
-            route_globset: project_route_globset.expect("project route globset checked above"),
-            facts,
-            test_filter: config_options.test_filter.as_ref(),
-            session: resolution.session,
-        }));
-    }
     if !opts.frontend_root.is_empty() {
         let frontend_abs = root.join(&opts.frontend_root);
         all_defs.extend(defs_frontend::collect_frontend_routes_from_files(
@@ -85,7 +95,7 @@ fn collect_route_edges_with_graph_files(
     all_defs.sort();
     all_defs.dedup();
     if all_defs.is_empty() {
-        return vec![];
+        return edges;
     }
 
     let mut pattern_to_files: HashMap<String, Vec<PathBuf>> = HashMap::new();
@@ -129,7 +139,7 @@ fn collect_route_edges_with_graph_files(
         .cloned()
         .collect();
 
-    let mut edges: Vec<_> = scan_files
+    edges.par_extend(scan_files
         .into_par_iter()
         .flat_map_iter(|path| {
             let mut edges = Vec::new();
@@ -172,8 +182,7 @@ fn collect_route_edges_with_graph_files(
                 push_edges_for_refs(helper_patterns.iter().map(String::as_str).collect());
             }
             edges
-        })
-        .collect();
+        }));
     edges.sort();
     edges.dedup();
     edges

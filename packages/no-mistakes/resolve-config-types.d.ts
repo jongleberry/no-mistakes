@@ -17,6 +17,7 @@ export interface ResolvedFrontendApp {
 }
 
 export interface ResolvedPlaywright {
+  httpClientHelpers?: HttpClientHelper[];
   routeCoverageSources?: RouteCoverageSource[];
   coverageRoutes: boolean;
   coverageSelectors: boolean;
@@ -41,6 +42,17 @@ export interface ResolvedRewrite {
 }
 
 export type RouteCoverageFramework = "vitest";
+
+export interface HttpClientHelper {
+  /** Exact import specifier. */
+  module: string;
+  /** Use `default` for a default import. */
+  export: string;
+  /** Exact client member name; uppercased to obtain the HTTP method. */
+  method: string;
+  /** Zero-based URL argument index, defaulting to zero. */
+  urlArgument?: number;
+}
 
 export interface RouteCoverageHelper {
   /** Exact repository-relative helper module or import-resolvable specifier. */

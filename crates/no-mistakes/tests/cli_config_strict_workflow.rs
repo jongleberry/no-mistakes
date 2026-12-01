@@ -128,6 +128,10 @@ fn invalid_runner_infra_and_changes_configuration_exits_two_at_load() {
             "route-coverage-empty-method.yml",
             "tests.playwright.routeCoverageSources[0].helpers[1].method must not be empty",
         ),
+        (
+            "http-client-helper-empty-module.yml",
+            "tests.playwright.httpClientHelpers[0].module must not be empty",
+        ),
         ("4483.yml", "infra.terraform.test.testGlobs[0]"),
         ("4484.yml", "infra.terraform.test.match"),
         ("4484-shared-module.yml", "infra.terraform.test.testRoot"),

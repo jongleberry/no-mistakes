@@ -38,8 +38,8 @@ pub use queues::{
     ProjectWaitScopes, QueueFactoryRoles, QueueNameFactory, QueueWaitPatterns, WorkerFactory,
 };
 pub use tests_config::{
-    DartConfig, DotnetConfig, DotnetProjectConfig, ElixirConfig, GoConfig, ImpactConfig,
-    JavaConfig, JestConfig, KotlinConfig, PhpConfig, PlaywrightAppBinding,
+    DartConfig, DotnetConfig, DotnetProjectConfig, ElixirConfig, GoConfig, HttpClientHelper,
+    ImpactConfig, JavaConfig, JestConfig, KotlinConfig, PhpConfig, PlaywrightAppBinding,
     PlaywrightCoverageConfig, PlaywrightSelectorWrapper, PlaywrightSelectors, PlaywrightTestConfig,
     PythonConfig, RailsConfig, RouteCoverageFramework, RouteCoverageHelper, RouteCoverageSource,
     RustLangConfig, StorybookConfig, SwiftConfig, TestProjectPolicy, Tests, VitestConfig,

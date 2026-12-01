@@ -95,52 +95,14 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
                     node_chain.push(slash_node_name(parent, root));
                     reverse_details.push(resource_edge_detail(graph, &curr, parent, *kind, root));
 
-                    match kind {
-                        EdgeKind::DynamicImport | EdgeKind::ConditionalDynamicImport => {
-                            let warn = Warning {
-                                r#type: "dynamic-import".to_string(),
-                                message: format!(
-                                    "Dynamic import in `{}` might not be fully resolved.",
-                                    slash_node_name(&curr, root)
-                                ),
-                                file: slash_node_name(&curr, root),
-                                line: None,
-                            };
-                            if warnings_seen.insert(warning_key(&warn)) {
-                                warnings.push(warn);
-                            }
-                        }
-                        EdgeKind::HttpCall => {
-                            let warn = Warning {
-                                r#type: "http-call".to_string(),
-                                message: format!(
-                                    "Dynamic HTTP call in `{}` to backend `{}`.",
-                                    slash_node_name(&curr, root),
-                                    slash_node_name(parent, root)
-                                ),
-                                file: slash_node_name(&curr, root),
-                                line: None,
-                            };
-                            if warnings_seen.insert(warning_key(&warn)) {
-                                warnings.push(warn);
-                            }
-                        }
-                        EdgeKind::ProcessSpawn => {
-                            let warn = Warning {
-                                r#type: "process-spawn".to_string(),
-                                message: format!(
-                                    "Process spawned in `{}`.",
-                                    slash_node_name(&curr, root)
-                                ),
-                                file: slash_node_name(&curr, root),
-                                line: None,
-                            };
-                            if warnings_seen.insert(warning_key(&warn)) {
-                                warnings.push(warn);
-                            }
-                        }
-                        _ => {}
-                    }
+                    crate::tests::push_edge_warning(
+                        root,
+                        &curr,
+                        parent,
+                        *kind,
+                        warnings,
+                        warnings_seen,
+                    );
                     curr = parent.clone();
                 }
                 if let Some(file) = curr.as_file() {

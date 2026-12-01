@@ -37,6 +37,7 @@ fn effective_fact_plan_skips_config_dependent_domains_without_required_config() 
         http_route: crate::codebase::config::HttpRouteOptions::default(),
         http_call: crate::codebase::config::HttpCallOptions::default(),
         project_route_globset: None,
+        http_client_helpers: Default::default(),
         test_filter: None,
         rewrites: vec![],
         queue_project_factory_names: vec!["createQueue".to_string()],

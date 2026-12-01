@@ -46,6 +46,7 @@ fn all_ts_and_primary_check_families_keep_full_integration_findings() {
             queue_factory: true,
             queue_project: true,
             http_calls: true,
+            project_http_calls: true,
             process_spawns: true,
             server_routes: true,
             react: true,

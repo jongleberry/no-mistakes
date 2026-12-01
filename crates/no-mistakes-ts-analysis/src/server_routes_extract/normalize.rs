@@ -13,6 +13,14 @@ pub fn join_paths(prefix: &str, path: &str) -> String {
 }
 
 pub fn normalize_route(path: &str) -> String {
+    normalize_route_inner(path, false)
+}
+
+pub fn normalize_route_for_matching(path: &str) -> String {
+    normalize_route_inner(path, true)
+}
+
+fn normalize_route_inner(path: &str, preserve_params: bool) -> String {
     let clean = clean_path(path);
     let mut out = Vec::new();
     let mut in_braced_wildcard = false;
@@ -31,7 +39,13 @@ pub fn normalize_route(path: &str) -> String {
             out.push("**".to_string());
         } else if segment.contains('*') && segment.starts_with('{') {
             out.push("**".to_string());
-        } else if segment == "*" || segment.starts_with(':') {
+        } else if segment.starts_with(':') {
+            out.push(if preserve_params {
+                segment.to_string()
+            } else {
+                "*".to_string()
+            });
+        } else if segment == "*" {
             out.push("*".to_string());
         } else {
             out.push(segment.to_string());

@@ -1,0 +1,29 @@
+type ResourceEdgeBatch = (Vec<Edge>, ResourceEdgeDetails, Vec<ResourceGraphDiagnostic>);
+
+fn collect_resource_edges_for_plan(
+    edge_inputs: &GraphEdgeBuildInputs<'_>,
+    facts: Option<&dyn TsFactLookup>,
+) -> Result<Option<ResourceEdgeBatch>> {
+    if !edge_inputs.plan.resources {
+        return Ok(None);
+    }
+    let Some(facts) = facts else {
+        anyhow::bail!("TS resource facts are required when resource edges are requested");
+    };
+    Ok(Some(collect_resource_edges(
+        edge_inputs.root,
+        edge_inputs.graph_files.indexable(),
+        facts,
+        edge_inputs.graph_files.resource_candidates(),
+        &edge_inputs.interner,
+    )))
+}
+
+fn merge_resource_edge_details(into: &mut ResourceEdgeDetails, source: ResourceEdgeDetails) {
+    for (edge, mut sites) in source {
+        let entry = into.entry(edge).or_default();
+        entry.append(&mut sites);
+        entry.sort();
+        entry.dedup();
+    }
+}

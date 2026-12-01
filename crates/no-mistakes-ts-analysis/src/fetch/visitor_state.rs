@@ -1,5 +1,6 @@
 use crate::fetch::types::{CacheKind, FetchOccurrence};
 use oxc_span::Span;
+use oxc_syntax::reference::ReferenceId;
 use std::collections::HashSet;
 
 pub struct FetchVisitor<'a> {
@@ -19,6 +20,8 @@ pub struct FetchVisitor<'a> {
     pub try_depth: u32,
     pub pending_var_name: Option<String>,
     pub fetch_spans: Vec<Span>,
+    pub helpers_only: bool,
+    pub(crate) helper_references: rustc_hash::FxHashMap<ReferenceId, Vec<(String, usize)>>,
 }
 
 #[derive(Default)]
@@ -49,7 +52,13 @@ impl<'a> FetchVisitor<'a> {
             try_depth: 0,
             pending_var_name: None,
             fetch_spans: Vec::new(),
+            helpers_only: false,
+            helper_references: rustc_hash::FxHashMap::default(),
         }
+    }
+
+    pub fn has_helper_references(&self) -> bool {
+        !self.helper_references.is_empty()
     }
 
     pub fn current_function_name(&self) -> Option<String> {

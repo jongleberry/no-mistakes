@@ -111,7 +111,12 @@ test("resolveConfig declarations expose additive per-framework triggers", () => 
 
 test("route coverage declarations expose integration ownership and helper arguments", () => {
   const declarations = readFileSync(join(packageRoot, "resolve-config-types.d.ts"), "utf8");
-  for (const name of ["RouteCoverageHelper", "RouteCoverageSource", "RouteCoverageAttribution"]) {
+  for (const name of [
+    "HttpClientHelper",
+    "RouteCoverageHelper",
+    "RouteCoverageSource",
+    "RouteCoverageAttribution",
+  ]) {
     assert.match(declarations, new RegExp(`export interface ${name} \\{`));
   }
   assert.match(declarations, /export type RouteCoverageFramework = "vitest";/);
@@ -120,6 +125,8 @@ test("route coverage declarations expose integration ownership and helper argume
     2,
   );
   assert.match(declarations, /urlArgument: number;/);
+  assert.match(declarations, /httpClientHelpers\?: HttpClientHelper\[\];/);
+  assert.match(declarations, /urlArgument\?: number;/);
 });
 
 test("Vitest project policy declarations expose repository-relative setup files", () => {

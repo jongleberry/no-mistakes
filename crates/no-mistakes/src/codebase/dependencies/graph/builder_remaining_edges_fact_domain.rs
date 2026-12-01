@@ -124,7 +124,11 @@ fn collect_route_edges_for_plan(
     resolver: &dyn ImportResolution,
     session: &crate::codebase::analysis_session::AnalysisSession,
 ) -> Vec<Edge> {
-    if !edge_inputs.plan.routes {
+    if !edge_inputs.plan.routes
+        && !edge_inputs.config_options.is_some_and(|options| {
+            project_http_calls_configured(edge_inputs.plan, options)
+        })
+    {
         return Vec::new();
     }
     collect_route_edges_with_graph_files(
@@ -133,6 +137,7 @@ fn collect_route_edges_for_plan(
             tsconfig: edge_inputs.tsconfig,
             tsconfig_catalog: edge_inputs.tsconfig_catalog,
             session,
+            plan: edge_inputs.plan,
         },
         resolver,
         edge_inputs.graph_files,
@@ -175,32 +180,4 @@ fn collect_react_edges_for_plan(
     )
 }
 
-type ResourceEdgeBatch = (Vec<Edge>, ResourceEdgeDetails, Vec<ResourceGraphDiagnostic>);
-
-fn collect_resource_edges_for_plan(
-    edge_inputs: &GraphEdgeBuildInputs<'_>,
-    facts: Option<&dyn TsFactLookup>,
-) -> Result<Option<ResourceEdgeBatch>> {
-    if !edge_inputs.plan.resources {
-        return Ok(None);
-    }
-    let Some(facts) = facts else {
-        anyhow::bail!("TS resource facts are required when resource edges are requested");
-    };
-    Ok(Some(collect_resource_edges(
-        edge_inputs.root,
-        edge_inputs.graph_files.indexable(),
-        facts,
-        edge_inputs.graph_files.resource_candidates(),
-        &edge_inputs.interner,
-    )))
-}
-
-fn merge_resource_edge_details(into: &mut ResourceEdgeDetails, source: ResourceEdgeDetails) {
-    for (edge, mut sites) in source {
-        let entry = into.entry(edge).or_default();
-        entry.append(&mut sites);
-        entry.sort();
-        entry.dedup();
-    }
-}
+include!("builder_resource_edges.rs");

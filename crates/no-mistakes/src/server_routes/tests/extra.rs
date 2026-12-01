@@ -111,3 +111,43 @@ fn shared_fact_compatibility_preparation_matches_session_preparation() {
         session_indexed.related(&roots, RelatedDirection::Both)
     );
 }
+
+#[test]
+fn route_defs_from_prepared_facts_projects_sorted_unique_routes() {
+    let root = fixture("express").canonicalize().unwrap();
+    let source_files = crate::codebase::ts_source::discover_files(&root, &[]);
+    let tsconfig = crate::codebase::ts_resolver::TsConfig {
+        dir: root.clone(),
+        paths_dir: root.clone(),
+        paths: Vec::new(),
+        base_url: None,
+    };
+    let config = crate::config::v2::NoMistakesConfig::default();
+    let mut graph_context = crate::codebase::ts_source::facts::TsFactContext::new(&root);
+    crate::server_routes::configure_fact_context(&mut graph_context, &root, &config);
+    let shared = crate::codebase::check_facts::collect_check_facts(
+        &root,
+        source_files.clone(),
+        crate::codebase::check_facts::CheckFactPlan {
+            graph: crate::codebase::ts_source::facts::TsFactPlan {
+                server_routes: true,
+                ..Default::default()
+            },
+            graph_context,
+            ..Default::default()
+        },
+    );
+    let session = crate::codebase::analysis_session::AnalysisSession::disabled();
+    let defs = crate::server_routes::route_defs_from_prepared_facts_with_catalog(
+        &root,
+        &tsconfig,
+        None,
+        &source_files,
+        &shared,
+        &session,
+    );
+    assert!(defs.contains(&(
+        root.join("backend/api/users.ts"),
+        "/api/v1/users/*".to_string()
+    )));
+}

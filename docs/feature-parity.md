@@ -101,6 +101,10 @@ Playwright config `testMatch` / `testIgnore` accept static string globs, RegExp
 literals, and mixed arrays in both CLI and Node analysis. Unsupported matchers
 produce scoped aggregate-check warnings; see
 [matcher recovery](configuration/tests.md#playwright-file-matchers).
+Playwright plans can trace static calls on
+[configured HTTP client imports](configuration/tests.md#http-client-helpers)
+from Next.js pages to TypeScript or JavaScript server routes and their
+imported services.
 
 The ESLint plugin provides opt-in, file-local test hygiene checks for
 [config-mirror assertions](eslint-rules/test-no-config-mirror-assertion.md),

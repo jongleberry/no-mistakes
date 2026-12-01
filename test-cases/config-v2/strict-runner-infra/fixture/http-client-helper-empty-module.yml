@@ -1,0 +1,4 @@
+tests:
+  playwright:
+    httpClientHelpers:
+      - {module: "", export: serverApi, method: get}

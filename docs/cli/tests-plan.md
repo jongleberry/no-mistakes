@@ -386,6 +386,19 @@ Configured package scopes still apply to the declaring packages; external
 entries do not make neighboring helpers or other packages eligible.
 
 
+### Backend changes in Playwright plans
+
+A [configured HTTP client call](../configuration/tests.md#http-client-helpers)
+can connect a spec's page to a server route handler. Changes to the handler
+or an imported service then select the spec through the coverage group.
+
+`playwright-backend-unreachable` means a changed file under a configured
+server project root has no path to a discovered spec. A plan can still return
+sampled specs alongside this warning. `playwright-app-binding-ambiguous`
+means the repository has multiple Next.js apps and a discovered Playwright
+project needs an [app binding](../configuration/tests.md#multiple-frontend-apps).
+These warnings leave the plan's exit status unchanged.
+
 ## Semantic change reports
 
 Use `--changes <file.json>` to consume a schemaVersion 1 report from

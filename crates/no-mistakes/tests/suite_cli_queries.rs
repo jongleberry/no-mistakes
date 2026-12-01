@@ -73,6 +73,8 @@ mod cli_fetches;
 mod cli_fetches2;
 #[path = "cli_gitignore_tsconfig.rs"]
 mod cli_gitignore_tsconfig;
+#[path = "cli_test_plan_playwright_http_wrappers.rs"]
+mod cli_test_plan_playwright_http_wrappers;
 #[path = "cli_workspace_tsconfig.rs"]
 mod cli_workspace_tsconfig;
 

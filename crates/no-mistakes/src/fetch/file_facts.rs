@@ -22,9 +22,19 @@ pub struct ParsedFileFacts {
 #[derive(Default)]
 pub struct ParsedFileCache {
     files: HashMap<PathBuf, Result<ParsedFileFacts, String>>,
+    helpers: Vec<crate::fetch::helpers::HttpClientHelper>,
 }
 
 impl ParsedFileCache {
+    pub fn with_http_client_helpers(
+        helpers: &[crate::config::v2::schema::HttpClientHelper],
+    ) -> Self {
+        Self {
+            files: HashMap::new(),
+            helpers: crate::fetch::configured_http_client_helpers(helpers),
+        }
+    }
+
     pub(crate) fn load_with_session(
         &mut self,
         session: &crate::codebase::analysis_session::AnalysisSession,
@@ -43,13 +53,14 @@ impl ParsedFileCache {
                 .read_source(&abs_path)
                 .map_err(|error| anyhow::anyhow!(error.to_string()))?;
             session.with_program(&abs_path, &source, |program, _| {
-                ParsedFileFacts::from_program(
+                ParsedFileFacts::from_program_with_helpers(
                     &abs_path,
                     root,
                     &source,
                     program,
                     import_cache,
                     visible_files,
+                    &self.helpers,
                 )
             })
         })();
@@ -76,6 +87,26 @@ impl ParsedFileFacts {
         import_cache: &mut HashMap<PathBuf, Vec<PathBuf>>,
         visible_files: &crate::fx::PathSet,
     ) -> Self {
+        Self::from_program_with_helpers(
+            path,
+            root,
+            source,
+            program,
+            import_cache,
+            visible_files,
+            &[],
+        )
+    }
+
+    pub(crate) fn from_program_with_helpers(
+        path: &Path,
+        root: &Path,
+        source: &str,
+        program: &oxc_ast::ast::Program<'_>,
+        import_cache: &mut HashMap<PathBuf, Vec<PathBuf>>,
+        visible_files: &crate::fx::PathSet,
+        helpers: &[crate::fetch::helpers::HttpClientHelper],
+    ) -> Self {
         let referenced_identifiers = collect_identifier_references(program);
         let used_imports = collect_runtime_imports_from_program_from_visible(
             path,
@@ -86,6 +117,7 @@ impl ParsedFileFacts {
         let imports =
             collect_imports_from_program_from_visible(path, program, import_cache, visible_files);
         let mut visitor = FetchVisitor::new(source, &relative_string(root, path), false, false);
+        visitor.configure_helpers(program, helpers);
         visitor.visit_program(program);
         Self {
             has_use_client_directive: program

@@ -22,6 +22,7 @@ impl TsFactPlan {
         self.queue_factory |= other.queue_factory;
         self.queue_project |= other.queue_project;
         self.http_calls |= other.http_calls;
+        self.project_http_calls |= other.project_http_calls;
         self.process_spawns |= other.process_spawns;
         self.server_routes |= other.server_routes;
         self.react |= other.react;
@@ -82,6 +83,7 @@ impl TsFactPlan {
             && !self.queue_factory
             && !self.queue_project
             && !self.http_calls
+            && !self.project_http_calls
             && !self.process_spawns
             && !self.server_routes
             && !self.react
@@ -98,6 +100,7 @@ impl TsFactPlan {
             || self.queue_factory
             || self.queue_project
             || self.http_calls
+            || self.project_http_calls
             || self.process_spawns
             || self.server_routes
             || self.rsc_environment
@@ -139,6 +142,7 @@ impl TsFactPlan {
 
     fn covers_runtime_facts(self, required: Self) -> bool {
         (!required.http_calls || self.http_calls)
+            && (!required.project_http_calls || self.project_http_calls)
             && (!required.process_spawns || self.process_spawns)
             && (!required.react || self.react)
             && (!required.effect_calls || self.effect_calls)

@@ -208,3 +208,5 @@ Playwright `testMatch` / `testIgnore` accept static string globs, RegExp literal
 and mixed arrays. Regexes match absolute paths within `testDir`. Inspect aggregate
 `check` warnings for unsupported matchers: they name the config and property line,
 and coverage remains uncertain until those matchers use supported literals.
+
+Configure static client calls with [HTTP client helpers](https://github.com/jongleberry/no-mistakes/blob/main/docs/configuration/tests.md#http-client-helpers) so Playwright impact can follow backend route dependencies.

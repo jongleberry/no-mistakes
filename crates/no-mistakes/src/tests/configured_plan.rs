@@ -5,6 +5,7 @@ use super::{
     push_resource_diagnostics, warning_key, PlanArgs, SelectedTest, TestFramework, TestPlan,
     TestPlanGroupResult, Warning, WarningKey,
 };
+use crate::playwright::coverage_warnings as playwright_coverage_warnings;
 use anyhow::Result;
 use no_mistakes::codebase::test_discovery::DiscoveredTests;
 use no_mistakes::codebase::workspaces::WorkspaceMap;

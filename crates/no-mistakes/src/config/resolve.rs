@@ -34,6 +34,8 @@ pub struct ResolvedFrontendApp {
 #[serde(rename_all = "camelCase")]
 pub struct ResolvedPlaywright {
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub http_client_helpers: Vec<super::v2::schema::HttpClientHelper>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub route_coverage_sources: Vec<super::v2::schema::RouteCoverageSource>,
     pub coverage_routes: bool,
     pub coverage_selectors: bool,
@@ -103,6 +105,7 @@ fn resolved_app(app: FrontendApp) -> ResolvedFrontendApp {
 fn resolved_playwright(config: &NoMistakesConfig, apps: &[FrontendApp]) -> ResolvedPlaywright {
     let playwright = &config.tests.playwright;
     ResolvedPlaywright {
+        http_client_helpers: playwright.http_client_helpers.clone(),
         route_coverage_sources: playwright.route_coverage_sources.clone(),
         coverage_routes: playwright.coverage.routes,
         coverage_selectors: playwright.coverage.selectors,

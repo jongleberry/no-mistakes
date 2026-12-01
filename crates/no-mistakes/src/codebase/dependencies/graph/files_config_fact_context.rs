@@ -25,6 +25,9 @@ fn ts_fact_context_from_options(
         );
         context.http_prefixes = resolved_backend_prefixes(options);
     }
+    if project_http_calls_configured(plan, options) {
+        context.http_client_helpers = Arc::clone(&options.http_client_helpers);
+    }
     if plan.queues
         && !options.queue.factory_specifier.is_empty()
         && !options.queue.factory_function.is_empty()
@@ -60,6 +63,10 @@ fn http_facts_configured(options: &GraphConfigOptions) -> bool {
     let has_valid_glob = pattern.as_deref().and_then(compile_graph_glob).is_some();
     let has_next_route_handlers = !options.route.frontend_root.is_empty();
     has_prefixes && ((has_register_object && has_valid_glob) || has_next_route_handlers)
+}
+
+fn project_http_calls_configured(plan: GraphBuildPlan, options: &GraphConfigOptions) -> bool {
+    plan.http && options.project_route_globset.is_some() && !options.http_client_helpers.is_empty()
 }
 
 fn queue_facts_configured(options: &GraphConfigOptions) -> bool {

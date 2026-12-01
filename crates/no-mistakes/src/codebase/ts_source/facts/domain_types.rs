@@ -14,6 +14,7 @@ pub struct TsFactContext {
     pub queue_project_factory_names: Vec<String>,
     pub queue_factory_roles: crate::config::v2::schema::QueueFactoryRoles,
     pub http_prefixes: Vec<String>,
+    pub(crate) http_client_helpers: Arc<Vec<crate::fetch::helpers::HttpClientHelper>>,
     pub effect_functions: HashMap<String, Option<String>>,
     pub visible_files: Option<Arc<crate::fx::PathSet>>,
     pub(crate) server_route_filter: Option<ServerRouteFactFilter>,
@@ -113,6 +114,9 @@ impl TsFactContext {
             merged.is_ok(),
             "conflicting queue factory roles: {merged:?}"
         );
+        if self.http_client_helpers.is_empty() {
+            self.http_client_helpers = other.http_client_helpers;
+        }
         self.http_prefixes.extend(other.http_prefixes);
         self.http_prefixes.sort();
         self.http_prefixes.dedup();
@@ -173,6 +177,7 @@ impl Default for TsFactContext {
             queue_project_factory_names: Vec::new(),
             queue_factory_roles: crate::config::v2::schema::QueueFactoryRoles::default(),
             http_prefixes: Vec::new(),
+            http_client_helpers: Arc::default(),
             effect_functions: HashMap::new(),
             visible_files: None,
             server_route_filter: None,

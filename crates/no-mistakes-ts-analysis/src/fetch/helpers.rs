@@ -1,0 +1,75 @@
+use crate::fetch::visitor::FetchVisitor;
+use oxc_ast::ast::{ImportDeclarationSpecifier, ImportOrExportKind, Program, Statement};
+use oxc_semantic::{Scoping, SemanticBuilder};
+
+#[derive(Clone, Debug)]
+pub struct HttpClientHelper {
+    pub module: String,
+    pub export: String,
+    pub method: String,
+    pub url_argument: usize,
+}
+
+impl FetchVisitor<'_> {
+    pub fn configure_helpers(&mut self, program: &Program<'_>, helpers: &[HttpClientHelper]) {
+        if !program.body.iter().any(|statement| {
+            matches!(statement, Statement::ImportDeclaration(import)
+                if import.import_kind != ImportOrExportKind::Type
+                    && helpers.iter().any(|helper| import.source.value.as_str() == Some(helper.module.as_str())))
+        }) {
+            return;
+        }
+        let built = SemanticBuilder::new().build(program);
+        self.configure_helpers_with_scoping(program, helpers, built.semantic.scoping());
+    }
+
+    pub fn configure_helpers_with_scoping(
+        &mut self,
+        program: &Program<'_>,
+        helpers: &[HttpClientHelper],
+        scoping: &Scoping,
+    ) {
+        self.helper_references.clear();
+        for statement in &program.body {
+            let Statement::ImportDeclaration(import) = statement else {
+                continue;
+            };
+            if import.import_kind == ImportOrExportKind::Type {
+                continue;
+            }
+            let Some(specifiers) = &import.specifiers else {
+                continue;
+            };
+            for specifier in specifiers {
+                let (export, local) = match specifier {
+                    ImportDeclarationSpecifier::ImportDefaultSpecifier(specifier) => {
+                        ("default", &specifier.local)
+                    }
+                    ImportDeclarationSpecifier::ImportSpecifier(specifier)
+                        if specifier.import_kind != ImportOrExportKind::Type =>
+                    {
+                        (specifier.imported.name().as_str(), &specifier.local)
+                    }
+                    _ => continue,
+                };
+                let Some(symbol) = local.symbol_id.get() else {
+                    continue;
+                };
+                for helper in helpers.iter().filter(|helper| {
+                    helper.module == import.source.value.as_str().unwrap_or("")
+                        && helper.export == export
+                }) {
+                    for reference in scoping.get_resolved_reference_ids(symbol) {
+                        self.helper_references
+                            .entry(*reference)
+                            .or_default()
+                            .push((helper.method.clone(), helper.url_argument));
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod tests;

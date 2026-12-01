@@ -85,7 +85,7 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
                     }
                 }
             }
-            "catch_block" => {
+            "catch_block" | "setter" => {
                 if let Some((parameter, name)) = named_children(node)
                     .into_iter()
                     .find(|child| child.kind() == "identifier")

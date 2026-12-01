@@ -108,7 +108,7 @@ Enum members are in scope throughout their enum body. A catch parameter
 shadows a receiver within its catch clause.
 Declarations in a `do` body are visible in the trailing `while` condition.
 Private top-level functions bind within their file. Parameters of anonymous
-functions and secondary constructors bind inside their own declarations.
+functions, secondary constructors, and setters bind inside their declarations.
 Ordinary primary constructor parameters bind during class initialization.
 Property parameters also bind in members. Local and nested classes can shadow
 unqualified types. Package-qualified types bypass local classifier bindings.

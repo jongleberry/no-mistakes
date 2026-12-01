@@ -135,6 +135,17 @@ fn secondary_constructor_parameters_do_not_hide_calls_in_other_members() {
 }
 
 #[test]
+fn kotlin_setter_parameters_bind_only_inside_their_setters() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/test-correspondence/kotlin-scope-regressions/setter_scope.kt"
+    ));
+    let symbols = collect(source).expect("symbols");
+    assert!(!symbols.calls.contains("setterOnly"));
+    assert!(symbols.calls.contains("setterReach"));
+}
+
+#[test]
 fn ordinary_primary_constructor_parameters_are_bound_only_during_initialization() {
     let symbols = collect(CALL_SCOPES).expect("symbols");
     assert!(!symbols.calls.contains("initializeOnly"));

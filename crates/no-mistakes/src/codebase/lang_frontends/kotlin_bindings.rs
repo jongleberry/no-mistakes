@@ -115,6 +115,7 @@ fn regular_binding_scope(node: Node<'_>) -> Option<(Node<'_>, usize)> {
                 | "lambda_literal"
                 | "anonymous_function"
                 | "secondary_constructor"
+                | "setter"
                 | "for_statement"
                 | "catch_block"
         )

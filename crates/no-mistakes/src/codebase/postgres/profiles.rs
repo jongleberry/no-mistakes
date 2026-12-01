@@ -23,6 +23,7 @@ pub const SCHEMA_CATALOG_RULE_IDS: &[&str] = &[
     "postgres-lock-ordering",
     "postgres-required-comments",
     "postgres-materialized-view-shape",
+    "postgres-redundant-index",
     "postgres-duplicate-function-body",
     "postgres-table-shape",
     "postgres-status-with-lifecycle-timestamps",
@@ -68,6 +69,7 @@ struct EmbeddedSqlRuleOptions {
 #[serde(default, rename_all = "camelCase")]
 struct CatalogRuleOptions {
     schema_catalog_path: String,
+    use_schema_catalog: bool,
 }
 
 pub(crate) fn validate_embedded_sql_rule_options(rule: &RuleDef) -> Result<()> {
@@ -112,7 +114,8 @@ pub fn configured_schema_catalog_paths(
     for rule_id in rule_ids {
         for rule in config.rule_applications(rule_id) {
             let options: CatalogRuleOptions = rule.try_rule_options()?;
-            if !options.schema_catalog_path.is_empty() {
+            let opted_out = *rule_id == "postgres-redundant-index" && !options.use_schema_catalog;
+            if !opted_out && !options.schema_catalog_path.is_empty() {
                 paths.push(
                     super::catalog::normalize_catalog_path(&options.schema_catalog_path)?
                         .to_string_lossy()

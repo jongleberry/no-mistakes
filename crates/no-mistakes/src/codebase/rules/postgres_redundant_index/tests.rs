@@ -291,3 +291,18 @@ fn missing_overlay_source_is_unanalyzable() {
         "{findings:?}"
     );
 }
+
+#[test]
+fn catalog_scan_requires_complete_coverage() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-redundant-index/fixture/catalog-ordering-only");
+    let sources = SourceStore::new(std::sync::Arc::new(
+        crate::codebase::ts_source::FileInventory::from_paths(&[]),
+    ));
+    let schema = crate::codebase::postgres::SchemaCatalog::load(&root, "schema.json", &sources)
+        .expect("load saved ordering catalog");
+    let error = catalog::scan(&schema)
+        .err()
+        .expect("reject ordering-only catalog");
+    assert!(error.to_string().contains("requires a complete catalog"));
+}

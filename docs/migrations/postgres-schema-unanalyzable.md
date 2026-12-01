@@ -11,6 +11,9 @@ produce findings at their source lines. Explicit `options.unanalyzable: report`
 produces findings for these cases within each rule's analysis scope.
 This includes rejected syntax such as `CREATE RECURSIVE VIEW` without its
 required explicit column list, which could previously disappear from analysis.
+`postgres-redundant-index` is the exception when `useSchemaCatalog: true`: it
+reads the catalog instead of the SQL files, so it reports no SQL parse
+diagnostics in that mode.
 
 - [`postgres-constraint-validate`](../rules/postgres-constraint-validate.md)
 - [`postgres-fk-index`](../rules/postgres-fk-index.md)

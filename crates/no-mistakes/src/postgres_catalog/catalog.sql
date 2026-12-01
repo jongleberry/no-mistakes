@@ -2,7 +2,7 @@
 -- __COVERAGE__ (a string literal) and __COMPLETE__ (true or false). Facts that only a complete
 -- catalog carries sit behind CASE WHEN __COMPLETE__, so the two coverages cannot diverge: they
 -- run the same relation selection and the same expressions for every shared field.
-WITH selected AS (
+WITH RECURSIVE selected AS (
   SELECT oid FROM pg_namespace WHERE nspname = __SCHEMA__
 ), extension_members AS (
   SELECT classid, objid FROM pg_depend WHERE deptype = 'e'
@@ -31,6 +31,20 @@ WITH selected AS (
         AND local_key.contype IN ('p', 'f')))
     AND NOT EXISTS (SELECT 1 FROM extension_members e
                     WHERE e.classid = 'pg_class'::regclass AND e.objid = c.oid)
+), omitted_partition_nodes AS (
+  SELECT parent.oid AS parent_oid, child.oid, child.relkind
+  FROM relations parent
+  JOIN pg_inherits inheritance ON inheritance.inhparent = parent.oid
+  JOIN pg_class child ON child.oid = inheritance.inhrelid
+  WHERE parent.relkind = 'p' AND child.relispartition
+    AND NOT EXISTS (SELECT 1 FROM relations retained WHERE retained.oid = child.oid)
+  UNION ALL
+  SELECT parent.parent_oid, child.oid, child.relkind
+  FROM omitted_partition_nodes parent
+  JOIN pg_inherits inheritance ON inheritance.inhparent = parent.oid
+  JOIN pg_class child ON child.oid = inheritance.inhrelid
+  WHERE parent.relkind = 'p' AND child.relispartition
+    AND NOT EXISTS (SELECT 1 FROM relations retained WHERE retained.oid = child.oid)
 ), constraints AS (
   -- conparentid = 0 drops per-partition clones on ordinary leaves. Keep clones on nested
   -- partitioned parents so their own keys remain visible to catalog rules. contype 'n'
@@ -84,14 +98,19 @@ WITH selected AS (
         JOIN pg_namespace opns ON opns.oid = op.opcnamespace
         LEFT JOIN pg_collation co ON co.oid = i.indcollation[k.n - 1]
         LEFT JOIN pg_namespace cons ON cons.oid = co.collnamespace)
-    )) FROM pg_index i JOIN pg_class ic ON ic.oid = i.indexrelid JOIN pg_am am ON am.oid = ic.relam
+    ) || CASE WHEN r.partition_of IS NULL THEN '{}'::jsonb
+         ELSE jsonb_build_object('attachedPartition', ic.relispartition) END)
+      FROM pg_index i JOIN pg_class ic ON ic.oid = i.indexrelid JOIN pg_am am ON am.oid = ic.relam
        WHERE i.indrelid = r.oid), '{}'::jsonb) AS value
   FROM relations r
 ), tables AS (
   SELECT quote_ident(r.relname) AS name, jsonb_build_object(
     'relationKind', CASE r.relkind WHEN 'p' THEN 'partitioned table' ELSE 'table' END,
     'columns', COALESCE((SELECT jsonb_object_agg(a.attname, jsonb_build_object(
-      'dataType', format_type(a.atttypid, a.atttypmod), 'nullable', NOT a.attnotnull,
+      'dataType', format_type(a.atttypid, a.atttypmod),
+      'nullable', NOT a.attnotnull OR EXISTS (SELECT 1 FROM pg_constraint nn
+        WHERE nn.conrelid = a.attrelid AND nn.contype = 'n'
+          AND nn.conkey = ARRAY[a.attnum] AND NOT nn.convalidated),
       'ordinalPosition', a.position,
       'defaultExpression', CASE WHEN a.attgenerated = '' THEN pg_get_expr(d.adbin, d.adrelid) END,
       'generated', CASE a.attgenerated WHEN 's' THEN 'stored' WHEN 'v' THEN 'virtual' END,
@@ -137,7 +156,11 @@ WITH selected AS (
     'triggers', COALESCE((SELECT jsonb_object_agg(quote_ident(t.tgname),
       jsonb_build_object('definition', pg_get_triggerdef(t.oid))) FROM pg_trigger t
       WHERE t.tgrelid = r.oid AND NOT t.tgisinternal AND t.tgenabled IN ('O', 'A')), '{}'::jsonb)
-  ) || CASE WHEN r.partition_of IS NULL THEN '{}'::jsonb
+  ) || CASE WHEN r.relkind = 'p' THEN jsonb_build_object(
+    'omittedPartitionLeaves', (SELECT count(*) FROM omitted_partition_nodes leaf
+      WHERE leaf.parent_oid = r.oid AND leaf.relkind = 'r')
+  ) ELSE '{}'::jsonb END
+    || CASE WHEN r.partition_of IS NULL THEN '{}'::jsonb
        ELSE jsonb_build_object('partitionOf', r.partition_of) END
     || CASE WHEN cardinality(r.inherited_from) = 0 THEN '{}'::jsonb
        ELSE jsonb_build_object('inheritedFrom', r.inherited_from) END

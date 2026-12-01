@@ -1,9 +1,15 @@
+use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::PostgresSchemaOptions;
-use crate::codebase::ts_source::relative_slash_path;
+use crate::codebase::ts_source::{relative_slash_path, SourceStore};
+use crate::config::v2::NoMistakesConfig;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::collections::BTreeSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
+mod catalog;
+#[path = "postgres_redundant_index/scan/findings.rs"]
+mod findings;
 mod order;
 mod redundancy;
 mod scan;
@@ -14,6 +20,8 @@ const DEFAULT_ALLOW_DIRECTIVE: &str = "redundant-index-allow";
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 pub(crate) struct Options {
+    pub(crate) schema_catalog_path: String,
+    pub(crate) use_schema_catalog: bool,
     pub(crate) sql_include: Vec<String>,
     #[serde(default)]
     pub(crate) sql_include_locked: bool,
@@ -29,7 +37,39 @@ struct CompiledOptions {
 
 super::prepared_rule_entrypoints!(super::check_prepared_sql_rule);
 
-super::prepared_file_rule_facts!();
+pub(crate) fn check_with_files_sources_and_facts(
+    root: &Path,
+    config: &NoMistakesConfig,
+    all_files: &[PathBuf],
+    sources: &SourceStore,
+    facts: &CheckFactMap,
+) -> anyhow::Result<Vec<RuleFinding>> {
+    let mut catalog_findings = std::collections::BTreeMap::new();
+    super::run_rule_applications(config, RULE_ID, |rule| {
+        let options: Options = rule.try_rule_options()?;
+        let compiled = compile_options(&options);
+        let path = &options.schema_catalog_path;
+        anyhow::ensure!(
+            !options.use_schema_catalog || !path.is_empty(),
+            "{RULE_ID}: useSchemaCatalog requires schemaCatalogPath"
+        );
+        if !options.use_schema_catalog {
+            let files =
+                super::selected_rule_files_with_sources(root, config, rule, all_files, sources)?;
+            return scan::scan(root, &compiled, &files, sources, facts);
+        }
+        let Some(schema) = super::selected_schema_catalog(root, config, rule, facts, path)? else {
+            return Ok(Vec::new());
+        };
+        let redundant = match catalog_findings.entry(path.clone()) {
+            std::collections::btree_map::Entry::Occupied(entry) => entry.into_mut(),
+            std::collections::btree_map::Entry::Vacant(entry) => {
+                entry.insert(catalog::scan(schema)?)
+            }
+        };
+        Ok(catalog::findings(path, redundant, &compiled))
+    })
+}
 
 fn compile_options(opts: &Options) -> CompiledOptions {
     CompiledOptions {

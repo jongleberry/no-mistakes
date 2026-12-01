@@ -1,0 +1,779 @@
+{
+  "coverage": "complete",
+  "currentDatabase": "postgres",
+  "enums": {},
+  "formatVersion": 2,
+  "functions": {},
+  "schema": "public",
+  "tables": {
+    "cross_schema_events": {
+      "checkConstraints": {},
+      "columns": {
+        "code": {
+          "comment": null,
+          "dataType": "text",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 2
+        },
+        "owner_id": {
+          "comment": null,
+          "dataType": "integer",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "foreignKeys": {},
+      "hasDescendants": true,
+      "indexes": {},
+      "omittedPartitionLeaves": 1,
+      "physicalPartition": {
+        "defaultOnly": false,
+        "key": "RANGE (owner_id)"
+      },
+      "primaryKey": null,
+      "relationKind": "partitioned table",
+      "triggers": {},
+      "uniqueConstraints": {}
+    },
+    "events": {
+      "checkConstraints": {},
+      "columns": {
+        "code": {
+          "comment": null,
+          "dataType": "text",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 2
+        },
+        "owner_id": {
+          "comment": null,
+          "dataType": "integer",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "payload": {
+          "comment": null,
+          "dataType": "text",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 3
+        }
+      },
+      "comment": null,
+      "foreignKeys": {},
+      "hasDescendants": true,
+      "indexes": {
+        "events_code_idx": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX events_code_idx ON ONLY public.events USING btree (code) WHERE (code IS NOT NULL)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": "code",
+              "descending": false,
+              "expression": "code",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(code IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        }
+      },
+      "omittedPartitionLeaves": 1,
+      "physicalPartition": {
+        "defaultOnly": false,
+        "key": "RANGE (owner_id)"
+      },
+      "primaryKey": null,
+      "relationKind": "partitioned table",
+      "triggers": {},
+      "uniqueConstraints": {}
+    },
+    "events_visible": {
+      "checkConstraints": {},
+      "columns": {
+        "code": {
+          "comment": null,
+          "dataType": "text",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 2
+        },
+        "legacy_type": {
+          "comment": null,
+          "dataType": "bad \"type",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 4
+        },
+        "owner_id": {
+          "comment": null,
+          "dataType": "integer",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "payload": {
+          "comment": null,
+          "dataType": "text",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 3
+        }
+      },
+      "comment": null,
+      "foreignKeys": {
+        "events_visible_owner_id_fkey": {
+          "columns": [
+            "owner_id"
+          ],
+          "deferrable": false,
+          "onDelete": "NO ACTION",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": [
+            "id"
+          ],
+          "referencedTable": "owners",
+          "validated": true
+        }
+      },
+      "hasDescendants": false,
+      "indexes": {
+        "events_visible_code_idx": {
+          "accessMethod": "btree",
+          "attachedPartition": true,
+          "constraintBacked": false,
+          "definition": "CREATE INDEX events_visible_code_idx ON public.events_visible USING btree (code) WHERE (code IS NOT NULL)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": "code",
+              "descending": false,
+              "expression": "code",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(code IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "events_visible_code_payload_idx": {
+          "accessMethod": "btree",
+          "attachedPartition": false,
+          "constraintBacked": false,
+          "definition": "CREATE INDEX events_visible_code_payload_idx ON public.events_visible USING btree (code, payload)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": "code",
+              "descending": false,
+              "expression": "code",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": "payload",
+              "descending": false,
+              "expression": "payload",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "events_visible_expression_idx": {
+          "accessMethod": "btree",
+          "attachedPartition": false,
+          "constraintBacked": false,
+          "definition": "CREATE INDEX events_visible_expression_idx ON public.events_visible USING btree (lower(code))",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": null,
+              "descending": false,
+              "expression": "lower(code)",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "events_visible_gin_idx": {
+          "accessMethod": "gin",
+          "attachedPartition": false,
+          "constraintBacked": false,
+          "definition": "CREATE INDEX events_visible_gin_idx ON public.events_visible USING gin (to_tsvector('simple'::regconfig, payload)) WHERE (payload <> ''::text)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": null,
+              "descending": false,
+              "expression": "to_tsvector('simple'::regconfig, payload)",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.tsvector_ops",
+              "orderingSupported": false
+            }
+          ],
+          "live": true,
+          "predicate": "(payload <> ''::text) AND (",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "events_visible_not_null_expression_idx": {
+          "accessMethod": "btree",
+          "attachedPartition": false,
+          "constraintBacked": false,
+          "definition": "CREATE INDEX events_visible_not_null_expression_idx ON public.events_visible USING btree (owner_id) WHERE (length(code) IS NOT NULL)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "owner_id",
+              "descending": false,
+              "expression": "owner_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int4_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(length(code) IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "events_visible_owner_code_idx": {
+          "accessMethod": "btree",
+          "attachedPartition": false,
+          "constraintBacked": false,
+          "definition": "CREATE INDEX events_visible_owner_code_idx ON public.events_visible USING btree (owner_id, code)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "owner_id",
+              "descending": false,
+              "expression": "owner_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int4_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": "code",
+              "descending": false,
+              "expression": "code",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "events_visible_owner_idx": {
+          "accessMethod": "btree",
+          "attachedPartition": false,
+          "constraintBacked": false,
+          "definition": "CREATE INDEX events_visible_owner_idx ON public.events_visible USING btree (owner_id)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "owner_id",
+              "descending": false,
+              "expression": "owner_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int4_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "events_visible_payload_idx": {
+          "accessMethod": "btree",
+          "attachedPartition": false,
+          "constraintBacked": false,
+          "definition": "CREATE INDEX events_visible_payload_idx ON public.events_visible USING btree (payload)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": "payload",
+              "descending": false,
+              "expression": "payload",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "events_visible_payload_owner_idx": {
+          "accessMethod": "btree",
+          "attachedPartition": false,
+          "constraintBacked": false,
+          "definition": "CREATE INDEX events_visible_payload_owner_idx ON public.events_visible USING btree (payload, owner_id)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": "payload",
+              "descending": false,
+              "expression": "payload",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "owner_id",
+              "descending": false,
+              "expression": "owner_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int4_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        }
+      },
+      "partitionOf": "events",
+      "physicalPartition": null,
+      "primaryKey": null,
+      "relationKind": "table",
+      "triggers": {},
+      "uniqueConstraints": {}
+    },
+    "legacy_empty_events": {
+      "checkConstraints": {},
+      "columns": {
+        "owner_id": {
+          "comment": null,
+          "dataType": "integer",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "foreignKeys": {},
+      "hasDescendants": false,
+      "indexes": {},
+      "physicalPartition": {
+        "defaultOnly": false,
+        "key": "RANGE (owner_id)"
+      },
+      "primaryKey": null,
+      "relationKind": "partitioned table",
+      "triggers": {},
+      "uniqueConstraints": {}
+    },
+    "legacy_events": {
+      "checkConstraints": {},
+      "columns": {
+        "code": {
+          "comment": null,
+          "dataType": "text",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 2
+        },
+        "owner_id": {
+          "comment": null,
+          "dataType": "integer",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "foreignKeys": {},
+      "hasDescendants": true,
+      "indexes": {
+        "legacy_events_pkey": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX legacy_events_pkey ON ONLY public.legacy_events USING btree (owner_id)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "owner_id",
+              "descending": false,
+              "expression": "owner_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int4_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        }
+      },
+      "physicalPartition": {
+        "defaultOnly": false,
+        "key": "RANGE (owner_id)"
+      },
+      "primaryKey": {
+        "columns": [
+          "owner_id"
+        ]
+      },
+      "relationKind": "partitioned table",
+      "triggers": {},
+      "uniqueConstraints": {}
+    },
+    "legacy_events_visible": {
+      "checkConstraints": {},
+      "columns": {
+        "code": {
+          "comment": null,
+          "dataType": "text",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 2
+        },
+        "owner_id": {
+          "comment": null,
+          "dataType": "integer",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "foreignKeys": {
+        "legacy_events_visible_owner_id_fkey": {
+          "columns": [
+            "owner_id"
+          ],
+          "deferrable": false,
+          "onDelete": "NO ACTION",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": [
+            "id"
+          ],
+          "referencedTable": "owners",
+          "validated": true
+        }
+      },
+      "hasDescendants": false,
+      "indexes": {
+        "legacy_code_idx": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX legacy_code_idx ON public.legacy_events_visible USING btree (code)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": "code",
+              "descending": false,
+              "expression": "code",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "legacy_code_owner_idx": {
+          "accessMethod": "btree",
+          "attachedPartition": false,
+          "constraintBacked": false,
+          "definition": "CREATE INDEX legacy_code_owner_idx ON public.legacy_events_visible USING btree (code, owner_id)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": "code",
+              "descending": false,
+              "expression": "code",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "owner_id",
+              "descending": false,
+              "expression": "owner_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int4_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "legacy_events_visible_pkey": {
+          "accessMethod": "btree",
+          "attachedPartition": true,
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX legacy_events_visible_pkey ON public.legacy_events_visible USING btree (owner_id)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "owner_id",
+              "descending": false,
+              "expression": "owner_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int4_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        }
+      },
+      "partitionOf": "legacy_events",
+      "physicalPartition": null,
+      "primaryKey": null,
+      "relationKind": "table",
+      "triggers": {},
+      "uniqueConstraints": {}
+    },
+    "owners": {
+      "checkConstraints": {},
+      "columns": {
+        "id": {
+          "comment": null,
+          "dataType": "integer",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "foreignKeys": {},
+      "hasDescendants": false,
+      "indexes": {
+        "missing_index_keys": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX owners_pkey ON public.owners USING btree (id)",
+          "immediate": true,
+          "keys": [],
+          "live": true,
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        },
+        "non_index_definition": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "SELECT 1",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int4_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        },
+        "owners_pkey": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX owners_pkey ON public.owners USING btree (id)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int4_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        },
+        "unsupported_ordering": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX owners_pkey ON public.owners USING btree (id)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int4_ops",
+              "orderingSupported": false
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        }
+      },
+      "physicalPartition": null,
+      "primaryKey": {
+        "columns": [
+          "id"
+        ]
+      },
+      "relationKind": "table",
+      "triggers": {},
+      "uniqueConstraints": {}
+    }
+  },
+  "views": {
+    "known_empty_index_inventory": {
+      "comment": null,
+      "definition": " SELECT id\n   FROM owners;",
+      "indexes": {},
+      "materialized": true
+    },
+    "missing_index_inventory": {
+      "comment": null,
+      "definition": " SELECT id\n   FROM owners;",
+      "materialized": true
+    }
+  }
+}

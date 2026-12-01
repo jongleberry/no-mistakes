@@ -71,3 +71,116 @@ fn postgres_redundant_index_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn postgres_redundant_index_catalog_check_json_snapshot() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/catalog-generation/all-rules");
+    let config = rules_path("postgres-redundant-index", "configs", "catalog.yml");
+    assert_saved_fixture(
+        "postgres_redundant_index_catalog",
+        &[
+            ("complete", root, config.clone()),
+            (
+                "view_without_tables_and_legacy_collation_keys",
+                rules_path(
+                    "postgres-redundant-index",
+                    "fixture",
+                    "catalog-view-locations",
+                ),
+                config,
+            ),
+            (
+                "partition_indexes_and_unparseable_predicate",
+                rules_path(
+                    "postgres-redundant-index",
+                    "fixture",
+                    "catalog-partition-indexes",
+                ),
+                rules_path(
+                    "postgres-redundant-index",
+                    "configs",
+                    "catalog-partition-indexes.yml",
+                ),
+            ),
+            (
+                "allowed_attachment_status_diagnostic",
+                rules_path(
+                    "postgres-redundant-index",
+                    "fixture",
+                    "catalog-partition-indexes",
+                ),
+                rules_path(
+                    "postgres-redundant-index",
+                    "configs",
+                    "catalog-partition-indexes-allowed-attachment.yml",
+                ),
+            ),
+            (
+                "scalar_modifier",
+                rules_path(
+                    "postgres-redundant-index",
+                    "fixture",
+                    "catalog-scalar-modifier",
+                ),
+                rules_path(
+                    "postgres-redundant-index",
+                    "configs",
+                    "catalog-with-unparseable-migration.yml",
+                ),
+            ),
+        ],
+    );
+}
+
+#[test]
+fn postgres_redundant_index_catalog_application_check_json_snapshot() {
+    let rule = "postgres-redundant-index";
+    let scalar = rules_path(rule, "fixture", "catalog-scalar-modifier");
+    assert_saved_fixture(
+        "postgres_redundant_index_catalog_applications",
+        &[
+            (
+                "excluded",
+                scalar.clone(),
+                rules_path(rule, "configs", "catalog-excluded.yml"),
+            ),
+            (
+                "reused",
+                scalar,
+                rules_path(rule, "configs", "catalog-reused.yml"),
+            ),
+            (
+                "ordering_only",
+                rules_path(rule, "fixture", "catalog-ordering-only"),
+                rules_path(rule, "configs", "catalog.yml"),
+            ),
+        ],
+    );
+}
+
+#[test]
+fn postgres_redundant_index_catalog_opt_in_check_json_snapshot() {
+    let rule = "postgres-redundant-index";
+    let fixture = rules_path(rule, "fixture", "project-catalog");
+    assert_saved_fixture(
+        "postgres_redundant_index_catalog_opt_in",
+        &[
+            (
+                "project_catalog_without_opt_in",
+                fixture.clone(),
+                rules_path(rule, "configs", "project-catalog.yml"),
+            ),
+            (
+                "project_catalog_with_opt_in",
+                fixture,
+                rules_path(rule, "configs", "project-catalog-opt-in.yml"),
+            ),
+            (
+                "sql_file_mode_ignores_stale_catalog_path",
+                rules_path(rule, "fixture", "stale-catalog-path"),
+                rules_path(rule, "configs", "project-stale-catalog-path.yml"),
+            ),
+        ],
+    );
+}

@@ -1,6 +1,11 @@
 use super::{names, SchemaCatalog};
 
 impl SchemaCatalog {
+    /// The line of a view's key in the catalog source.
+    pub fn view_line(&self, view: &str) -> usize {
+        self.locations.views.get(view).copied().unwrap_or(1)
+    }
+
     pub fn has_descendants(&self, relation: &str) -> Option<bool> {
         let table = self
             .relation(relation)

@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Default)]
 pub(super) struct CatalogLocations {
+    pub(super) views: BTreeMap<String, usize>,
     pub(super) tables: BTreeMap<String, usize>,
     pub(super) columns: BTreeMap<(String, String), usize>,
 }
@@ -10,12 +11,11 @@ pub(super) fn catalog_locations(
     value: &jsonc_parser::ast::Value<'_>,
     source: &str,
 ) -> CatalogLocations {
-    let Some(tables) = value
-        .as_object()
-        .and_then(|snapshot| snapshot.get("tables"))
-        .and_then(|tables| tables.value.as_object())
-    else {
-        return CatalogLocations::default();
+    let object = |key| {
+        value
+            .as_object()
+            .and_then(|snapshot| snapshot.get(key))
+            .and_then(|property| property.value.as_object())
     };
     let line_starts = source
         .bytes()
@@ -23,7 +23,10 @@ pub(super) fn catalog_locations(
         .filter_map(|(index, byte)| (byte == b'\n').then_some(index + 1))
         .collect::<Vec<_>>();
     let mut locations = CatalogLocations::default();
-    for table in &tables.properties {
+    for table in object("tables")
+        .into_iter()
+        .flat_map(|tables| &tables.properties)
+    {
         let table_name = table.name.as_str().to_string();
         let table_line = line_starts.partition_point(|start| *start <= table.range.start) + 1;
         locations.tables.insert(table_name.clone(), table_line);
@@ -40,6 +43,12 @@ pub(super) fn catalog_locations(
             locations
                 .columns
                 .insert((table_name.clone(), column.name.as_str().to_string()), line);
+        }
+    }
+    if let Some(views) = object("views") {
+        for view in &views.properties {
+            let line = line_starts.partition_point(|start| *start <= view.range.start) + 1;
+            locations.views.insert(view.name.as_str().to_string(), line);
         }
     }
     locations

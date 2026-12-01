@@ -15,22 +15,33 @@ pub(super) fn is_redundant_prefix(shorter: &LiveIndex<'_>, longer: &LiveIndex<'_
     {
         return false;
     }
-    let (shorter, longer) = (shorter.index, longer.index);
+    covers(shorter.index, longer.index, false)
+}
+
+/// The one redundancy comparison shared by SQL-file and catalog mode. `same_key_covered`
+/// lets a single-key index be covered by an equal-width single-key constraint-backed index.
+pub(super) fn covers(
+    shorter: &SqlCreateIndexMetadata,
+    longer: &SqlCreateIndexMetadata,
+    same_key_covered: bool,
+) -> bool {
     !shorter.unique
         && shorter.table_name == longer.table_name
         && shorter.access_method == "btree"
         && longer.access_method == "btree"
         && shorter.predicate_key == longer.predicate_key
         && included_columns_subsumed(shorter, longer)
-        && is_strict_column_prefix(shorter, longer)
+        && is_strict_column_prefix(shorter, longer, same_key_covered)
 }
 
 fn is_strict_column_prefix(
     shorter: &SqlCreateIndexMetadata,
     longer: &SqlCreateIndexMetadata,
+    same_key_covered: bool,
 ) -> bool {
     !shorter.columns.is_empty()
-        && shorter.columns.len() < longer.columns.len()
+        && (shorter.columns.len() < longer.columns.len()
+            || (same_key_covered && shorter.columns.len() == 1 && longer.columns.len() == 1))
         && shorter
             .columns
             .iter()

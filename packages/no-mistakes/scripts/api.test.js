@@ -740,6 +740,17 @@ test("catalog views expose indexes with the same named contract as tables", () =
   );
 });
 
+test("catalog exports partition index and omitted leaf evidence", () => {
+  const types = readFileSync(join(packageRoot, "postgres-catalog-types.d.ts"), "utf8");
+  assert.match(types, /export interface PostgresCatalogIndex \{[^}]*attachedPartition\?: boolean;/);
+  assert.match(
+    types,
+    /export interface PostgresCompleteCatalogTable [^{]*\{[^}]*omittedPartitionLeaves\?: number;/,
+  );
+  const exports = readFileSync(join(packageRoot, "types.d.ts"), "utf8");
+  assert.ok(exports.includes('export * from "./postgres-catalog-types";'));
+});
+
 test("queue wait finding kinds are public without narrowing other queue findings", () => {
   const declarations = readFileSync(join(packageRoot, "queue-report-types.d.ts"), "utf8");
   assert.match(

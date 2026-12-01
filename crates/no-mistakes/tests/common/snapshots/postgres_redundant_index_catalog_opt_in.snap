@@ -1,0 +1,108 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "project_catalog_with_opt_in": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 183,
+          "message": "order_totals.order_totals_id_amount_idx: cannot verify postgres-redundant-index because the catalog index definition could not be parsed; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"order_totals\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "orders.orders_amount_idx: vacuous-partial-predicate — amount is NOT NULL; remove its IS NOT NULL conjunct from the index predicate",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"orders\": {",
+          "target": "orders.orders_amount_idx"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "orders.tag_bpchar_amount_idx: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"orders\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "orders.tag_present_idx: vacuous-partial-predicate — tag is NOT NULL; remove its IS NOT NULL conjunct from the index predicate",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"orders\": {",
+          "target": "orders.tag_present_idx"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "orders.unparseable_index: cannot verify postgres-redundant-index because the catalog index definition could not be parsed; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"orders\": {",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "project_catalog_without_opt_in": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/002.sql",
+          "line": 7,
+          "message": "items.idx_items__owner_id: redundant index — its columns are a strict prefix of idx_items__owner_id__created_at with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX idx_items__owner_id ON items (owner_id);",
+          "target": "items.idx_items__owner_id"
+        },
+        {
+          "file": "migrations/003.sql",
+          "line": 1,
+          "message": "migrations/003.sql:1: SQL statement `CREATE INDEX` could not be analyzed for postgres-redundant-index (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-redundant-index: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX ;",
+          "target": "CREATE INDEX"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "sql_file_mode_ignores_stale_catalog_path": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001.sql",
+          "line": 7,
+          "message": "events.idx_events__topic_id: redundant index — its columns are a strict prefix of idx_events__topic_id__created_at with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX idx_events__topic_id ON events (topic_id);",
+          "target": "events.idx_events__topic_id"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

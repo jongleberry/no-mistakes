@@ -22,7 +22,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 ## Reliability
 
 - SHOULD NOT leave jobs without `timeout-minutes`, or set one at or above the platform cap.
-- MUST NOT give a step or job a timeout shorter than a waiter it runs when later code in that step handles the waiter's timeout (cleanup, rollback, or recovery). Size the outer cap from the waiter's budget plus that handling; otherwise the cap kills the step first and recovery never starts.
+- MUST NOT give a step or job a timeout shorter than a waiter it runs when later code in that step or a later step handles the waiter's timeout (cleanup, rollback, or recovery). Size the step and job caps from the waiter's budget plus that handling; otherwise the cap kills the job first and recovery never starts.
 - MUST NOT path-filter a required check; skipped jobs look missing. Use an always-reporting gate.
 - MUST NOT report a required check as successful when its required validation failed or did not run.
 - SHOULD NOT make a third-party reporting service's status (such as Codecov) a required check; it can fail or never report for reasons the change did not cause. Enforce the threshold in a CI job of your own, make that job required, then remove the third-party requirement.
@@ -32,8 +32,8 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - MUST NOT assume runner-local state survives on ephemeral runners; use keyed caches.
 - SHOULD NOT publish container ports to fixed host ports on a runner shared by concurrent jobs. Use dynamically allocated ports to avoid collisions.
 - SHOULD NOT use `continue-on-error` on a reporter whose output is the job's only result (such as a plan comment); fail loudly when it cannot publish, and skip reporters on cancelled runs. Otherwise reviewers never see the result, or a cancelled run posts a false failure. A soft-fail is fine where the token cannot post, such as a pull request from a fork.
-- MUST NOT hold a mutation lease, lock, or concurrency group across a step that can fail unless the lease is always released or expires after a failure (for example, an expiry plus an owner-checked release in an `always()` step); one early failure otherwise strands it, and later runs are refused or stay pending.
-- SHOULD NOT make one component's deploy wait for, share a lease or concurrency group with, or require the result of another component's deploy. Scope every lock to its component, and give a deliberately global operation its own path that blocks no component deploy; otherwise unrelated components serialize and one stuck run blocks them all.
+- MUST NOT hold a mutation lease, lock, or concurrency group across a step that can fail unless the lease is always released or expires after a failure (for example, an expiry renewed while the mutation runs, plus an owner-checked release in an `always()` step); one early failure otherwise strands it, and later runs are refused or stay pending.
+- SHOULD NOT make one component's deploy wait for, share a lease or concurrency group with, or require the result of another component's deploy. Scope every lock to its component, and give a deliberately global operation its own path that excludes only the deploys it conflicts with; otherwise unrelated components serialize and one stuck run blocks them all.
 - SHOULD NOT make a deploy require that another infrastructure root was applied first; a fresh environment or a skipped apply then fails the deploy with an error that does not name the missing step. When the dependency is unavoidable, check for it first and fail with a message that names the root to apply.
 - MUST NOT hide stderr, quiet output, or add retries that mask a root cause.
 - SHOULD NOT rerun a flaky job without first checking the failure for a cause. A platform outage or job that never started may warrant a rerun.

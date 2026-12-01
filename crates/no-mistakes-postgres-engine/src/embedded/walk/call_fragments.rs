@@ -170,13 +170,13 @@ impl ScopeVisitor<'_> {
         }
         let runtime_append = self.runtime_loop_append(&key, receiver, decl_depth, param_builder);
         if !runtime_loop::keep_unknown(self, call, &mut added, runtime_append) {
-            if binding.initialized && !deferred {
+            if binding.initialized {
                 let line = no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line(
                     self.source,
                     call.span.start as usize,
                 );
                 let trace = self.call_fragment_state.builders.entry(key).or_default();
-                if trace.prefix.is_none() {
+                if !deferred && trace.prefix.is_none() {
                     trace.prefix = context;
                 }
                 trace

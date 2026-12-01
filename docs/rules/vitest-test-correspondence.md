@@ -104,3 +104,5 @@ That file is not reported when it has no sibling test.
 [`vitest-project-mapping`](vitest-project-mapping.md) ensures each test has one
 owner; [`require-test-per-subdir`](require-test-per-subdir.md) enforces a
 coarser directory-level test presence policy.
+
+For Rust and TS/JS profiles with subject checks, see the separate [`test-correspondence`](test-correspondence.md) rule.

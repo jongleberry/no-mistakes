@@ -1,0 +1,18 @@
+[package]
+name = "example_custom"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+path = "source/engine.rs"
+
+[[test]]
+name = "smoke"
+path = "spec/integration/smoke.rs"
+
+[[test]]
+name = "wrong"
+path = "spec/integration/wrong.rs"
+
+[dependencies]
+example_other = { path = "../other" }

@@ -1,0 +1,8 @@
+[package]
+name = "cyclic-layout"
+version = "0.1.0"
+edition = "2021"
+
+[[test]]
+name = "cyclic_target"
+path = "integration/cyclic_target.rs"

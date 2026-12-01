@@ -155,3 +155,38 @@ fn graph_absent_with_partial_checks_off_reports_prerequisite_failure_and_skips_r
         .expect("none session must propagate gaps rather than dropping them");
     assert!(err.to_string().contains("no recorded specifier"), "{err:#}");
 }
+
+#[test]
+fn test_correspondence_ignores_unrelated_value_flow_exhaustion() {
+    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases");
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &fixtures.join("codebase-analysis/foreign-receiver-work-budget/fixture"),
+    );
+    let mut config =
+        crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
+    let correspondence = crate::config::v2::load_v2_config(
+        &root,
+        Some(&fixtures.join("rules/test-correspondence/configs/rust.yml")),
+    )
+    .unwrap();
+    config.rules.extend(correspondence.rules);
+    let shared = crate::codebase::check_facts::collect_check_facts(
+        &root,
+        vec![root.join("src/shared-2048.mts")],
+        crate::codebase::check_facts::CheckFactPlan {
+            graph: crate::codebase::ts_source::facts::TsFactPlan {
+                imports: true,
+                value_flow: true,
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+    );
+    let session = AnalysisSession::disabled();
+    register_value_flow_failures(&config, &shared, &session);
+    assert!(!session.check_consumer_ready(UNCONSTRUCTED_ERROR_CLASS));
+    assert!(session.check_consumer_ready(crate::codebase::rules::TEST_CORRESPONDENCE));
+    let session = AnalysisSession::disabled();
+    graph_failed(&config, &session, &anyhow::anyhow!("graph failed"));
+    assert!(!session.check_consumer_ready(crate::codebase::rules::TEST_CORRESPONDENCE));
+}

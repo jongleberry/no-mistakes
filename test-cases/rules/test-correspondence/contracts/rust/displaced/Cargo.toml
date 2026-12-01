@@ -1,0 +1,8 @@
+[package]
+name = "displaced"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "helper"
+path = "tool.rs"

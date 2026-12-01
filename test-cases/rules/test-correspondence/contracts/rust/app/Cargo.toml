@@ -1,0 +1,13 @@
+[package]
+name = "example_contracts"
+version = "0.1.0"
+edition = "2021"
+autobins = false
+
+[[test]]
+name = "only_helper"
+path = "spec/only_helper.rs"
+
+[[test]]
+name = "shared_helper"
+path = "spec/shared_helper.rs"

@@ -1,0 +1,40 @@
+version: 2
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ["ts/**"]
+    options:
+      language: typescript
+      stemSuffixesToStrip: [".unit"]
+      direction: both
+  - rule: test-correspondence
+    scope: repository
+    include: ["rust/**"]
+    options:
+      language: rust
+      direction: both
+  - rule: test-correspondence
+    scope: repository
+    include: ["custom/**"]
+    options:
+      language: typescript
+      testNamePatterns: ["spec-*.mjs"]
+      testDirectories: [specifications]
+      stemSuffixesToStrip: [".edge"]
+      direction: test-to-source
+      checks: [location]
+
+  - rule: test-correspondence
+    scope: repository
+    include: ["narrow/*.test.ts"]
+    options:
+      direction: test-to-source
+
+  - rule: test-correspondence
+    scope: repository
+    include: ["markers/**"]
+    options:
+      language: typescript
+      direction: test-to-source
+      checks: [location]
+      testDirectories: [tests, tests/unit]

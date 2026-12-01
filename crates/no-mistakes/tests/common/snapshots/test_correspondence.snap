@@ -1,0 +1,223 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "layouts": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "rust/app/src/block_scope.rs",
+          "line": 3,
+          "message": "rust/app/src/block_scope.rs: inline test module must use its parent module",
+          "rule": "test-correspondence",
+          "sourceLine": "#[cfg(test)]"
+        },
+        {
+          "file": "rust/app/src/broken.rs",
+          "line": 1,
+          "message": "rust/app/src/broken.rs: could not parse Rust test correspondence source",
+          "rule": "test-correspondence",
+          "sourceLine": "fn intentionally_incomplete(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rust/app/src/double_super_tests.rs",
+          "line": 1,
+          "message": "rust/app/src/double_super_tests.rs: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "use super::super::ROOT;",
+          "target": "rust/app/src/double_super.rs"
+        },
+        {
+          "file": "rust/app/src/inline_self.rs",
+          "line": 1,
+          "message": "rust/app/src/inline_self.rs: inline test module must use its parent module",
+          "rule": "test-correspondence",
+          "sourceLine": "#[cfg(test)]"
+        },
+        {
+          "file": "rust/app/src/nested_wrong_tests.rs",
+          "line": 1,
+          "message": "rust/app/src/nested_wrong_tests.rs: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "const LOCAL: u8 = 1;",
+          "target": "rust/app/src/nested_wrong.rs"
+        },
+        {
+          "file": "rust/app/src/opaque_macros.rs",
+          "line": 3,
+          "message": "rust/app/src/opaque_macros.rs: inline test module must use its parent module",
+          "rule": "test-correspondence",
+          "sourceLine": "#[cfg(test)]"
+        },
+        {
+          "file": "rust/app/src/orphan_tests.rs",
+          "line": 1,
+          "message": "rust/app/src/orphan_tests.rs: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "#[test]"
+        },
+        {
+          "file": "rust/app/src/uncovered.rs",
+          "line": 1,
+          "message": "rust/app/src/uncovered.rs: source has no corresponding test",
+          "rule": "test-correspondence",
+          "sourceLine": "pub const VALUE: u8 = 1;"
+        },
+        {
+          "file": "rust/app/src/wrong_tests.rs",
+          "line": 1,
+          "message": "rust/app/src/wrong_tests.rs: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "use crate::sibling::VALUE;",
+          "target": "rust/app/src/wrong.rs"
+        },
+        {
+          "file": "rust/app/tests/foreign.rs",
+          "line": 1,
+          "message": "rust/app/tests/foreign.rs: test subject lives in another package; move the test to rust/other",
+          "rule": "test-correspondence",
+          "sourceLine": "use example_other::VALUE;",
+          "target": "rust/other/src/lib.rs"
+        },
+        {
+          "file": "rust/app/tests/helper_only.rs",
+          "line": 1,
+          "message": "rust/app/tests/helper_only.rs: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "mod common;"
+        },
+        {
+          "file": "rust/app/tests/scenario.rs",
+          "line": 1,
+          "message": "rust/app/tests/scenario.rs: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "use example_app::sibling::VALUE;",
+          "target": "rust/app/src/scenario.rs"
+        },
+        {
+          "file": "rust/cfg-alias/src/lib.rs",
+          "line": 1,
+          "message": "rust/cfg-alias/src/lib.rs: inline test module must use its parent module",
+          "rule": "test-correspondence",
+          "sourceLine": "#[cfg(test)]"
+        },
+        {
+          "file": "rust/custom/spec/integration/wrong.rs",
+          "line": 1,
+          "message": "rust/custom/spec/integration/wrong.rs: test subject lives in another package; move the test to rust/other",
+          "rule": "test-correspondence",
+          "sourceLine": "use example_other::VALUE;",
+          "target": "rust/other/src/lib.rs"
+        },
+        {
+          "file": "rust/external-targets/ambiguous-left/tests/public_api.rs",
+          "line": 1,
+          "message": "rust/external-targets/ambiguous-left/tests/public_api.rs: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "#[test]"
+        },
+        {
+          "file": "rust/generic-shadow/src/lib.rs",
+          "line": 1,
+          "message": "rust/generic-shadow/src/lib.rs: inline test module must use its parent module",
+          "rule": "test-correspondence",
+          "sourceLine": "#[cfg(test)]"
+        },
+        {
+          "file": "rust/inferred-helper/tests/smoke.rs",
+          "line": 1,
+          "message": "rust/inferred-helper/tests/smoke.rs: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "#[path = \"../support/helpers.rs\"]"
+        },
+        {
+          "file": "rust/lexical-module/src/lib.rs",
+          "line": 1,
+          "message": "rust/lexical-module/src/lib.rs: inline test module must use its parent module",
+          "rule": "test-correspondence",
+          "sourceLine": "#[cfg(test)]"
+        },
+        {
+          "file": "rust/lexical-shadow/src/lib.rs",
+          "line": 3,
+          "message": "rust/lexical-shadow/src/lib.rs: inline test module must use its parent module",
+          "rule": "test-correspondence",
+          "sourceLine": "#[cfg(test)]"
+        },
+        {
+          "file": "rust/lexical-type/src/lib.rs",
+          "line": 1,
+          "message": "rust/lexical-type/src/lib.rs: inline test module must use its parent module",
+          "rule": "test-correspondence",
+          "sourceLine": "#[cfg(test)]"
+        },
+        {
+          "file": "rust/other/src/lib.rs",
+          "line": 1,
+          "message": "rust/other/src/lib.rs: source has no corresponding test",
+          "rule": "test-correspondence",
+          "sourceLine": "pub const VALUE: u8 = 1;"
+        },
+        {
+          "file": "rust/shadow/src/lib.rs",
+          "line": 3,
+          "message": "rust/shadow/src/lib.rs: inline test module must use its parent module",
+          "rule": "test-correspondence",
+          "sourceLine": "#[cfg(test)]"
+        },
+        {
+          "file": "ts/app/src/foreign.test.ts",
+          "line": 1,
+          "message": "ts/app/src/foreign.test.ts: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "import { foreign } from \"../../other/foreign\";"
+        },
+        {
+          "file": "ts/app/src/foreign.test.ts",
+          "line": 1,
+          "message": "ts/app/src/foreign.test.ts: test subject lives in another package; move the test to ts/other",
+          "rule": "test-correspondence",
+          "sourceLine": "import { foreign } from \"../../other/foreign\";",
+          "target": "ts/other/foreign.ts"
+        },
+        {
+          "file": "ts/app/src/orphan.test.ts",
+          "line": 1,
+          "message": "ts/app/src/orphan.test.ts: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "export {};"
+        },
+        {
+          "file": "ts/app/src/uncovered.ts",
+          "line": 1,
+          "message": "ts/app/src/uncovered.ts: source has no corresponding test",
+          "rule": "test-correspondence",
+          "sourceLine": "export const uncovered = 1;"
+        },
+        {
+          "file": "ts/app/src/wrong.test.ts",
+          "line": 1,
+          "message": "ts/app/src/wrong.test.ts: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "import { input } from \"./input\";",
+          "target": "ts/app/src/wrong.ts"
+        },
+        {
+          "file": "ts/other/foreign.ts",
+          "line": 1,
+          "message": "ts/other/foreign.ts: source has no corresponding test",
+          "rule": "test-correspondence",
+          "sourceLine": "export const foreign = 1;"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

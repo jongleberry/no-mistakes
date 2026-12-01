@@ -66,8 +66,19 @@
             ))
         });
         let call_sites_by_file = index_sorted_call_sites_by_file(&resolved_call_sites);
+        let rust_test_facts = if plan.rust_test_facts {
+            let sources = graph_edge_sources(&session, &edge_inputs);
+            let (facts, edges) = rust_test_facts::collect(
+                graph_files.all(), &sources, &edge_inputs.interner,
+            );
+            merge_edges(&mut forward, &mut reverse, edges);
+            facts
+        } else {
+            Default::default()
+        };
         let mut graph = Self {
             root: root.to_path_buf(),
+            rust_test_facts,
             edges: edge_index_from_maps(forward, reverse),
             callable_nodes_by_file,
             callable_export_resolutions,

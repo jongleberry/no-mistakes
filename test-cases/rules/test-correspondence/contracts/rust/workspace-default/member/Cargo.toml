@@ -1,0 +1,3 @@
+[package]
+name = "workspace-default"
+version.workspace = true

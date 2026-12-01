@@ -9,6 +9,7 @@ pub(super) const GRAPH_CONSUMERS: &[&str] = &[
     FORBIDDEN_DEPENDENCIES,
     REQUIRED_ENTRYPOINT_REACHABILITY,
     crate::codebase::rules::NO_CROSS_PACKAGE_RELATIVE_IMPORTS,
+    crate::codebase::rules::TEST_CORRESPONDENCE,
     UNCONSTRUCTED_ERROR_CLASS,
     "production-exports-only-used-by-tests",
     "coverage-producer-assertion-owner",
@@ -156,6 +157,7 @@ fn register_value_flow_failures(
         let consumers = consumers.get_or_insert_with(|| {
             configured_graph_consumers(config)
                 .filter(|consumer| *consumer != FORBIDDEN_DEPENDENCIES || !complete_imports)
+                .filter(|consumer| *consumer != crate::codebase::rules::TEST_CORRESPONDENCE)
                 .collect::<Vec<_>>()
         });
         for &consumer in consumers.iter() {

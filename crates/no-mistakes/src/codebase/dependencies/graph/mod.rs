@@ -19,6 +19,8 @@ use crate::codebase::package_analysis::load_indexed_from_files;
 use crate::edge_index::{CanonicalEdge, EdgeIndex};
 use crate::fx::{fx_map, fx_set, FxHashMap, FxHashSet};
 
+mod rust_test_facts;
+
 include!("types.rs");
 include!("build_plan.rs");
 include!("build_plan_facts.rs");

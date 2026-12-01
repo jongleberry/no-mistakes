@@ -1,0 +1,143 @@
+# `test-correspondence`
+
+Keep tests with their source module and within the source module's crate or package. The location check maps test names and directories to source paths. The subject check uses resolved dependencies and Rust syntax facts to verify that a test actually references its corresponding module.
+
+```yaml
+version: 2
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ["packages/ui/**"]
+    options:
+      language: typescript
+  - rule: test-correspondence
+    scope: repository
+    include: ["crates/widget/**"]
+    options:
+      language: rust
+      direction: test-to-source
+```
+
+## Why and when
+
+Use this rule when test placement should keep the tests that exercise a module
+with the code and build boundary that own it.
+
+## What it catches
+
+The location check reports tests without a matching source and can also report
+sources without tests. The subject check reports tests that reference a
+different module or only reference sources in another crate or package.
+
+## Layouts
+
+| Language | Default layouts |
+| --- | --- |
+| TypeScript and JavaScript | `foo.test.ts` and `foo.spec.ts` next to `foo.ts`, or under a mirrored `__tests__/` directory. The same suffixes apply to TS and JS module extensions. |
+| Rust | Inline `#[cfg(test)] mod tests`, a declared `foo_tests.rs` sibling, a declared `foo/tests.rs` or `foo/tests/mod.rs` child, or a declared `foo/<scenario>_tests.rs` child. Crate-root `tests/` integration files receive the subject check. |
+
+A Rust scenario test counts toward its parent module. An inline module also
+qualifies when its compound `cfg` predicate requires `test`. Cargo package manifests
+identify crate boundaries and explicitly configured target paths. For implicit
+edition-2015 binary and benchmark paths, the rule follows Cargo's fallback
+order when conventional paths are missing or ambiguous.
+Integration helpers such as `tests/common/mod.rs` belong to their integration entrypoints.
+This also applies to modules declared by explicitly configured Cargo test targets.
+A module loaded through `#[path]` can live outside the package directory when
+the declaring crate owns that module unambiguously.
+The Rust profile checks files with a unique owning Cargo package. Files without
+an owner or with ambiguous ownership are skipped.
+Rust subject resolution understands direct module paths, named imports and
+re-exports, root extern crate aliases, and common assertion macros. Imports in a
+block apply within that block. Cargo target editions determine how Rust resolves
+imports. Use a direct module path or named
+import when a glob re-export hides the subject of an associated path. References to another package whose library
+name is shared by multiple packages require an unambiguous path.
+A Vitest test that calls `vi.importActual` or `vi.importMock` must also
+have a static `import` of the subject; the dynamic call alone does not count.
+The nearest `package.json` identifies TS/JS package
+boundaries. For TS/JS files outside a package, the analysis root acts as the
+package boundary.
+In mirrored test directories, only names that match a test pattern count as
+tests. Unmatched helpers are excluded from both directions and subject matching.
+
+## Valid example
+
+`src/button.test.ts` sits next to `src/button.ts` and imports it.
+
+```ts
+// packages/ui/src/button.ts
+export function renderButton(label: string) {
+  return label;
+}
+// packages/ui/src/button.test.ts
+import { renderButton } from "./button";
+import { expect, test } from "vitest";
+
+test("renders the label", () => {
+  expect(renderButton("Save")).toContain("Save");
+});
+```
+
+## Counterexample
+
+`src/button.test.ts` imports `./card` and exercises the card. Even with a
+`src/button.ts` file beside it, the subject check reports the test. A test whose
+only resolved source lives in another package receives a finding that names
+that package.
+
+```ts
+// packages/ui/src/button.ts
+export const button = "Save";
+// packages/ui/src/card.ts
+export const card = "Summary";
+// packages/ui/src/button.test.ts
+import { card } from "./card";
+import { expect, test } from "vitest";
+
+test("shows the summary", () => {
+  expect(card).toBe("Summary");
+});
+```
+
+## Fix
+
+Import and exercise the module named by the test. If the card is the intended
+subject, rename the test to `card.test.ts` and move it into the card's package.
+For a Rust sibling test, attach it to the source with `#[cfg(test)]` and
+`#[path = "foo_tests.rs"] mod tests;`, then use the parent module from the test.
+
+## Options
+
+Configure each language and scope in a separate rule application. Use the
+standard `include`, `exclude`, `projects`, and `scope` selectors to choose files.
+A selected test can match a visible source in its package even when the source
+is outside that rule application’s selection. The source-to-test direction
+requires the test and source to be selected by the same application.
+
+| Option | Meaning |
+| --- | --- |
+| `language` | `typescript` (default), `javascript` (same profile), or `rust`. |
+| `testNamePatterns` | Replaces the profile's filename patterns. Each pattern has one `*` that captures a candidate source stem. Every matching pattern contributes candidates. |
+| `testDirectories` | Replaces the profile's test-directory markers. Each matching marker contributes mirrored source candidates, including TypeScript candidates under `src/`. |
+| `stemSuffixesToStrip` | Tries source stems with each listed trailing qualifier removed. |
+| `integrationDirectories` | Replaces the package-relative directories that get subject checking with a location exemption. |
+| `inlineTestModules` | Replaces the Rust inline module names. The default is `[tests]`. |
+| `direction` | `both` (default), `test-to-source`, or `source-to-test` for location. |
+| `checks` | Chooses `location`, `subject`, or both. Both are enabled by default. |
+| `unanalyzable` | Reports files with unavailable syntax facts, and a Rust `Cargo.toml` that cannot be parsed so its crate is not checked, by default. Set `advise` to show advisories or `ignore` for an intentionally unsupported input. |
+
+[`vitest-test-correspondence`](vitest-test-correspondence.md) runs separately
+with its own options and findings.
+
+## Suppression
+
+Use `// no-mistakes-disable-file test-correspondence` for an intentional
+file-level exception or `// no-mistakes-disable-next-line test-correspondence`
+immediately before the reported line.
+
+## Related rules
+
+[`require-test-per-subdir`](require-test-per-subdir.md) checks test presence at
+the directory level. [`vitest-test-correspondence`](vitest-test-correspondence.md)
+retains the original Vitest configuration and findings.

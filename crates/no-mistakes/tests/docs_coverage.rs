@@ -437,3 +437,27 @@ fn lint_rule_enforcement_has_public_documentation() {
         assert!(page.contains(option), "{option}");
     }
 }
+
+#[test]
+fn test_correspondence_documents_configuration_and_check_surfaces() {
+    let root = repo_root();
+    let rule = no_mistakes::codebase::rules::TEST_CORRESPONDENCE;
+    assert!(rule_ids_from_source(&root).contains(rule));
+    let page = read(&root.join(format!("docs/rules/{rule}.md")));
+    for section in [
+        "## Valid example",
+        "## Counterexample",
+        "## Fix",
+        "## Options",
+        "## Suppression",
+    ] {
+        assert!(page.contains(section), "{section}");
+    }
+    for doc in [
+        "docs/cli/check.md",
+        "docs/configuration/rules.md",
+        "docs/node-api.md",
+    ] {
+        assert!(read(&root.join(doc)).contains(rule), "{doc}");
+    }
+}

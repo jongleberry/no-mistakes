@@ -216,6 +216,7 @@ explains which checks compose well and which one owns an overlapping concern.
 | [`swift-no-unguarded-darwin-import`](swift-no-unguarded-darwin-import.md)       | Gate Apple-only imports in portable Swift test sources.                            |
 | [`swift-viewmodel-main-actor`](swift-viewmodel-main-actor.md)                 | Require @MainActor on Swift classes whose names end with ViewModel.             |
 | [`terraform-iam-no-undocumented-wildcards`](terraform-iam-no-undocumented-wildcards.md) | Explain literal wildcard resource grants in Terraform IAM policy statements. |
+| [`test-correspondence`](test-correspondence.md) | Check test location and subject within a package or crate. |
 | [`test-email-domain-policy`](test-email-domain-policy.md)                     | Ban configured email domains in tracked fixtures and docs.                      |
 | [`test-fixture-size-cap`](test-fixture-size-cap.md)                           | Cap literal fixture cardinalities in configured test and helper files.          |
 | [`test-no-dependency-pins`](test-no-dependency-pins.md)                       | Ban exact dependency, image, runtime, and runner version pins in tests.         |

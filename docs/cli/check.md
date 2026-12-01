@@ -505,3 +505,5 @@ Use [`lint-rule-enforcement`](../rules/lint-rule-enforcement.md) to verify
 error-level lint prerequisites for the selected JavaScript and TypeScript
 files. The JSON finding includes the lint rule in `target` and configuration
 path in `import`.
+
+Configure [`test-correspondence`](../rules/test-correspondence.md) to check test location and the test's resolved subject within a package or crate.

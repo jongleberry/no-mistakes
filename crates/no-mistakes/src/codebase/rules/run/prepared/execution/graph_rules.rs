@@ -119,6 +119,23 @@ fn collect_application(
     rate_limit_delay::collect(request, session, findings, advisories)?;
     queue_transaction::collect(request, session, findings, advisories)?;
     relative_imports::collect(request, session, findings, advisories)?;
+    use crate::codebase::rules::test_correspondence;
+    collect_diagnostics_rule(
+        request,
+        session,
+        test_correspondence::RULE_ID,
+        "analysis.rules.test-correspondence",
+        |graph| {
+            test_correspondence::check(
+                request.root,
+                request.config,
+                graph,
+                request.shared.graph_file_universe(),
+            )
+        },
+        findings,
+        advisories,
+    )?;
     coverage::collect(request, session, findings, advisories)
 }
 

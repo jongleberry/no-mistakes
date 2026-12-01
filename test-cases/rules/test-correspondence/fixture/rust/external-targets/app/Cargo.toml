@@ -1,0 +1,8 @@
+[package]
+name = "external-target"
+version = "0.0.0"
+edition = "2024"
+autolib = false
+
+[lib]
+path = "../shared/library.rs"

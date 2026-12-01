@@ -1,0 +1,146 @@
+use crate::check_json_case::case;
+use crate::check_json_snapshot::assert_saved_fixture_report;
+
+#[test]
+fn test_correspondence_check_json_snapshot() {
+    let report = assert_saved_fixture_report(
+        "test_correspondence",
+        &[case(
+            "layouts",
+            "test-cases/rules/test-correspondence/fixture",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &[],
+    );
+    assert_eq!(report["layouts"]["exitCode"], 1, "{report}");
+    let findings = report["layouts"]["report"]["rules"].as_array().unwrap();
+    for file in [
+        "rust/app/src/broken.rs",
+        "rust/app/src/block_scope.rs",
+        "rust/inferred-helper/tests/smoke.rs",
+        "rust/lexical-shadow/src/lib.rs",
+        "rust/app/src/inline_self.rs",
+        "rust/shadow/src/lib.rs",
+        "rust/app/src/double_super_tests.rs",
+        "rust/app/src/nested_wrong_tests.rs",
+        "rust/app/src/opaque_macros.rs",
+        "rust/cfg-alias/src/lib.rs",
+        "rust/generic-shadow/src/lib.rs",
+        "rust/lexical-module/src/lib.rs",
+        "rust/lexical-type/src/lib.rs",
+        "rust/app/src/orphan_tests.rs",
+        "rust/app/src/wrong_tests.rs",
+        "rust/app/tests/foreign.rs",
+        "rust/app/tests/helper_only.rs",
+        "rust/app/tests/scenario.rs",
+        "rust/custom/spec/integration/wrong.rs",
+        "rust/external-targets/ambiguous-left/tests/public_api.rs",
+        "ts/app/src/foreign.test.ts",
+        "ts/app/src/orphan.test.ts",
+        "ts/app/src/wrong.test.ts",
+    ] {
+        assert!(
+            findings.iter().any(|finding| finding["file"] == file),
+            "{file}: {report}"
+        );
+    }
+    for file in [
+        "custom/specifications/spec-grid.edge.mjs",
+        "rust/app/src/child/tests.rs",
+        "rust/app/src/directory_widget/tests/mod.rs",
+        "rust/app/src/implementation_tests.rs",
+        "rust/external-targets/app/tests/public_api.rs",
+        "rust/external-targets/app/tests/api.rs",
+        "rust/external-targets/internal-path/tests/public_api.rs",
+        "rust/external-targets/shared/library.rs",
+        "rust/external-targets/shared/api.rs",
+        "rust/external-targets/shared/ambiguous_api.rs",
+        "rust/inferred-helper/support/helpers.rs",
+        "markers/tests/unit/value.test.ts",
+        "rust/legacy-fallback/src/main.rs",
+        "rust/legacy-fallback/src/bench.rs",
+        "rust/legacy-library/src/legacy_api.rs",
+        "rust/lexical-imports/src/lib.rs",
+        "rust/target-edition/src/main.rs",
+        "rust/no-autolib/src/lib.rs",
+        "rust/no-autolib/src/lib/tests.rs",
+        "rust/no-autolib/src/main.rs",
+        "rust/app/src/inline.rs",
+        "rust/app/src/inline_qualified.rs",
+        "rust/app/src/lib_tests.rs",
+        "rust/app/src/inline_struct.rs",
+        "rust/app/src/inline_matches.rs",
+        "rust/app/src/inline_matches_guard.rs",
+        "rust/app/src/alias.rs",
+        "rust/app/src/inline_override/inline_override_tests.rs",
+        "narrow/source.test.ts",
+        "ts/app/src/lazy.test.tsx",
+        "ts/app/src/shape.test.ts",
+        "rust/app/src/widget_tests.rs",
+        "rust/binary/src/bin/worker/tests.rs",
+        "rust/binary/examples/demo_tests.rs",
+        "rust/binary/benches/timed/tests.rs",
+        "rust/binary/src/lib.rs",
+        "rust/binary/src/tests.rs",
+        "rust/app/src/scenario/boundary_tests.rs",
+        "rust/app/src/sibling_tests.rs",
+        "rust/app/tests/public_api.rs",
+        "rust/app/tests/common/mod.rs",
+        "rust/custom/source/engine.rs",
+        "rust/custom/source/engine_tests.rs",
+        "rust/custom/spec/integration/smoke.rs",
+        "rust/shadow/tests/absolute.rs",
+        "ts/app/__tests__/helpers.ts",
+        "ts/app/__tests__/panel.unit.test.ts",
+        "ts/app/src/button.test.ts",
+        "ts/app/src/input.spec.ts",
+        "ts/app/src/suppressed.test.ts",
+    ] {
+        assert!(
+            findings.iter().all(|finding| finding["file"] != file),
+            "{file}: {report}"
+        );
+    }
+}
+
+#[test]
+fn test_correspondence_reports_invalid_options_and_unresolved_subjects() {
+    let root = "test-cases/rules/test-correspondence/contracts";
+    let report = assert_saved_fixture_report(
+        "test_correspondence_contracts",
+        &[
+            case("analysis", root, ".no-mistakes.yml"),
+            case("invalid-pattern", root, "invalid-pattern.yml"),
+            case("invalid-directory", root, "invalid-directory.yml"),
+        ],
+        &[],
+        &[],
+    );
+    assert_eq!(report["invalid-pattern"]["exitCode"], 2, "{report}");
+    assert_eq!(report["invalid-directory"]["exitCode"], 2, "{report}");
+    let analysis = &report["analysis"];
+    assert_eq!(analysis["exitCode"], 1, "{analysis}");
+    let findings = analysis["report"]["rules"].as_array().unwrap();
+    let files: std::collections::BTreeSet<_> = findings
+        .iter()
+        .filter_map(|finding| finding["file"].as_str())
+        .collect();
+    assert_eq!(
+        files,
+        std::collections::BTreeSet::from([
+            "rust/app/integration/missing.rs",
+            "rust/app/spec/only_helper.rs",
+            "rust/app/spec/shared_helper.rs",
+            "rust/app/src/compound_invalid.rs",
+            "rust/app/src/feature_api_tests.rs",
+            "rust/conflicting-layout/integration/ambiguous_subject.rs",
+            "rust/cyclic-layout/integration/cyclic_target.rs",
+            "rust/invalid/Cargo.toml",
+            "rust/missing-target/integration/missing_subject.rs",
+            "rust/shared-module/src/shared.rs",
+            "ts/ready.test.ts",
+        ]),
+        "{analysis}",
+    );
+}

@@ -25,6 +25,9 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     ),
     (rules::github_actions_pinned_hash::RULE_ID, pinned_hash),
     (rules::github_actions_step_timeouts::RULE_ID, step_timeouts),
+    (rules::test_correspondence::RULE_ID, |rule, _| {
+        rules::test_correspondence::validate(rule)
+    }),
     (
         rules::vitest_ci_path_coverage::RULE_ID,
         decode::<rules::vitest_ci_path_coverage::Options>,

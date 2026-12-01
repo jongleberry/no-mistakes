@@ -1549,3 +1549,5 @@ catalogs. Unsafe report input selects the full test suite.
 The [`lint-rule-enforcement`](rules/lint-rule-enforcement.md) check verifies
 error-level lint prerequisites for JavaScript and TypeScript. CLI and Node
 check reports share the same static Oxlint and ESLint configuration support.
+
+[`test-correspondence`](rules/test-correspondence.md) checks Rust and TS/JS test location and subject through CLI and asynchronous Node check reports.

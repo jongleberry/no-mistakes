@@ -1229,3 +1229,5 @@ Opt in once per lint scope with
 `oxlint` or `eslint`, `configFile` to the repository-relative config path, and
 `requiredRules` to the rule IDs to verify. The application include and exclude
 filters select the files over which the guarantee is checked.
+
+Use separate [`test-correspondence`](../rules/test-correspondence.md) applications to select a language profile, scope, test naming patterns, and enabled checks.

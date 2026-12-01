@@ -1246,8 +1246,8 @@ everything. The jobs that still run on a push to main are `changes`,
 `quality-source` (pnpm and wheel caches), `quality-rust` (Clippy and check
 caches, except the `default-feature Clippy` and PostgreSQL source identities
 entries, which save no cache), `linux-runtime`, `ast-analysis` (ast-grep release
-zip), `docs-tests` (builds the doctest dependencies with `rust-validation.sh
-doc-build` and runs no doctests, so `rust-doctests-v1` stays fresh),
+zip), `docs-tests` (builds the documentation-test dependencies with `rust-validation.sh
+doc-build` and runs no documentation tests, so that cache stays fresh),
 `native-test-build`, `native-rust-tests-macos`, `native-api-tests`,
 `native-api-tests-macos`, `standalone-build`, `rust-coverage-build`, and
 `retain-caches`; each runs only its build and cache steps.

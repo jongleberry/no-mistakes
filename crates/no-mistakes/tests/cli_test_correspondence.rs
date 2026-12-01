@@ -121,13 +121,29 @@ fn test_correspondence_reports_invalid_options_and_unresolved_subjects() {
     assert_eq!(report["invalid-pattern"]["exitCode"], 2, "{report}");
     assert_eq!(report["invalid-directory"]["exitCode"], 2, "{report}");
     assert_eq!(report["missing-roots"]["exitCode"], 1, "{report}");
-    assert!(
-        report["missing-roots"]["report"]["incomplete"][0]["message"]
-            .as_str()
-            .unwrap()
-            .contains("tests.python.packages"),
-        "{report}"
-    );
+    let incomplete = report["missing-roots"]["report"]["incomplete"].to_string();
+    for key in [
+        "tests.python.packages",
+        "tests.go.modules",
+        "tests.rails.apps",
+        "tests.php.apps",
+        "tests.java.packages",
+        "tests.kotlin.packages",
+        "tests.elixir.apps",
+        "tests.dart.packages",
+        "tests.swift.packages",
+        "tests.dotnet.solutions or tests.dotnet.projects",
+    ] {
+        assert!(incomplete.contains(key), "{key}: {report}");
+    }
+    for language in [
+        "python", "go", "ruby", "php", "java", "kotlin", "elixir", "dart", "swift", "csharp",
+    ] {
+        assert!(
+            incomplete.contains(&format!("language `{language}`")),
+            "{language}: {report}"
+        );
+    }
     let analysis = &report["analysis"];
     assert_eq!(analysis["exitCode"], 1, "{analysis}");
     let findings = analysis["report"]["rules"].as_array().unwrap();

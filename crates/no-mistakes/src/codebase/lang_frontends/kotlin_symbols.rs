@@ -14,44 +14,7 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
     let tree = parser.parse(source, None)?;
     let root = tree.root_node();
     let mut symbols = KotlinSymbols::default();
-    for child in named_children(root) {
-        match child.kind() {
-            "package_header" => {
-                if let Some(namespace) = named_children(child).into_iter().next() {
-                    symbols.namespace = qualified_name(namespace, source)?;
-                }
-            }
-            "import" if !has_token(child, "*") => {
-                let children = named_children(child);
-                if let Some((path, alias)) = children.split_first() {
-                    let qualified = qualified_name(*path, source)?;
-                    let (namespace, symbol) =
-                        qualified.rsplit_once('.').unwrap_or(("", &qualified));
-                    let binding = alias
-                        .first()
-                        .and_then(|node| text(*node, source))
-                        .unwrap_or(symbol);
-                    symbols.imports.insert(
-                        binding.to_owned(),
-                        (namespace.to_owned(), symbol.to_owned()),
-                    );
-                }
-            }
-            "import" => {
-                if let Some(path) = named_children(child).first() {
-                    if let Some(namespace) = qualified_name(*path, source) {
-                        symbols.star_imports.insert(namespace);
-                    }
-                }
-            }
-            "function_declaration" => {
-                if let Some(name) = function_name(child, source) {
-                    symbols.functions.insert(name.to_owned());
-                }
-            }
-            _ => {}
-        }
-    }
+    declarations(root, source, &mut symbols)?;
     let mut local_bindings: Bindings = BTreeMap::new();
     let mut calls = Vec::new();
     let mut nodes = vec![root];
@@ -122,6 +85,48 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
             .map(|(_, name)| name.to_owned()),
     );
     Some(symbols)
+}
+
+fn declarations(root: Node<'_>, source: &str, symbols: &mut KotlinSymbols) -> Option<()> {
+    for child in named_children(root) {
+        match child.kind() {
+            "package_header" => {
+                if let Some(namespace) = named_children(child).into_iter().next() {
+                    symbols.namespace = qualified_name(namespace, source)?;
+                }
+            }
+            "import" if !has_token(child, "*") => {
+                let children = named_children(child);
+                if let Some((path, alias)) = children.split_first() {
+                    let qualified = qualified_name(*path, source)?;
+                    let (namespace, symbol) =
+                        qualified.rsplit_once('.').unwrap_or(("", &qualified));
+                    let binding = alias
+                        .first()
+                        .and_then(|node| text(*node, source))
+                        .unwrap_or(symbol);
+                    symbols.imports.insert(
+                        binding.to_owned(),
+                        (namespace.to_owned(), symbol.to_owned()),
+                    );
+                }
+            }
+            "import" => {
+                if let Some(path) = named_children(child).first() {
+                    if let Some(namespace) = qualified_name(*path, source) {
+                        symbols.star_imports.insert(namespace);
+                    }
+                }
+            }
+            "function_declaration" => {
+                if let Some(name) = function_name(child, source) {
+                    symbols.functions.insert(name.to_owned());
+                }
+            }
+            _ => {}
+        }
+    }
+    Some(())
 }
 
 fn function_name<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> {

@@ -32,17 +32,10 @@ pre-release validation. The consumer repositories are listed in the
 no repository is named in the source. An empty or malformed variable fails the
 workflow instead of passing with no consumers.
 
-The workflow fans out and back in:
-
-1. `setup` validates `CONSUMER_REPOS` and emits the matrix.
-2. `build` compiles the release CLI once (`--locked`) and uploads it.
-3. `check` runs one matrix leg per consumer in parallel (`fail-fast: false`, no
-   `max-parallel`). Each leg shallow-clones the consumer's default branch,
-   prints its commit SHA, and runs `no-mistakes check` from the clone root with
-   the downloaded binary. No secrets are passed and nothing else from the
-   consumer runs.
-4. `summary` runs with `if: always()` and fails unless `setup`, `build`, and
-   every `check` leg succeeded, so one status says whether all consumers passed.
+It builds the CLI once, checks every consumer in parallel, and reports one
+summary status. Each run logs the consumer commit it checked, and every `main`
+commit gets its own run; nothing cancels it. See the workflow file for the job
+layout.
 
 The consumers require `no-mistakes check` to pass before merging, so a red leg
 means `main` has a regression a consumer would hit. The workflow is advisory:

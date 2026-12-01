@@ -12,9 +12,10 @@ on:
 permissions:
   contents: read
 
-# Every main commit finishes, so each commit has a recorded consumer result.
+# One group per commit: a shared group keeps only one pending run and cancels it
+# when a newer one queues, so a burst of merges would skip commits.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.sha }}
   cancel-in-progress: false
 
 env:

@@ -55,6 +55,16 @@ impl SqlCatalogUsage {
                     usage.merge(&cursor);
                 }
             }
+            let created = match statement {
+                Statement::CreateView(view) => Some(view.query.as_ref()),
+                Statement::CreateTable(table) => table.query.as_deref(),
+                _ => None,
+            };
+            if let Some(query) = created {
+                let mut reads = Self::default();
+                let _ = query.visit(&mut reads);
+                usage.merge(&reads);
+            }
             if matches!(
                 statement,
                 Statement::Query(_)
@@ -157,6 +167,11 @@ impl SqlCatalogUsage {
     }
 
     fn data_type(&mut self, kind: &DataType) {
+        if let DataType::Table(Some(columns)) = kind {
+            for column in columns {
+                self.data_type(&column.data_type);
+            }
+        }
         self.enums.extend(details::type_reference(kind));
     }
 }

@@ -339,3 +339,18 @@ fn a_parenthesized_order_by_output_alias_is_not_a_column_read() {
     assert!(usage.columns.contains("id"));
     assert!(!usage.columns.contains("payload"));
 }
+
+#[test]
+fn create_as_select_reads_and_returns_table_enums_count_as_usage() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-table-shape/fixture/catalog-usage/usage-create-as-select-and-returns-table.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let usage = SqlCatalogUsage::collect_with_routines(&statements).unwrap();
+    assert!(usage.columns.contains("created_view_column"));
+    assert!(usage.columns.contains("snapshot_column"));
+    assert!(usage.relations.contains("public.view_source_jobs"));
+    assert!(usage.relations.contains("public.snapshot_source_jobs"));
+    assert!(usage.enums.contains("public.table_state"));
+}

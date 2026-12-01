@@ -126,7 +126,7 @@ jobs:
         run: |
           set -euo pipefail
           cd consumer
-          "$RUNNER_TEMP/cli/no-mistakes" --timeout 0 --lock-timeout 0 --root . check
+          "$RUNNER_TEMP/cli/no-mistakes" --timeout 0 --lock-timeout 0 check --root .
 
   summary:
     name: Consumer check summary

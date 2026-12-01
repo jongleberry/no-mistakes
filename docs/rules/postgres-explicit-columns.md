@@ -131,7 +131,13 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
   FROM users) v` still reports the kept `v` star. Which of two stars with the
   same line and relation is the narrowed one is not tracked, so the report
   names the line, not the alias. Where the consumer lives only in a fragment that cannot be
-  parsed, the star is judged as before.
+  parsed, the star is judged as before. An `append` whose argument cannot be
+  recovered (`q.append(columns)`) is invisible to the joined text, and it may
+  add columns, tables or aliases. When one sits before the last recovered piece,
+  or after it while the text is still inside parentheses or at `ORDER BY` /
+  `GROUP BY`, nothing is narrowed and each piece's stars are reported as on a
+  lone fragment. An opaque `append` after the last recovered piece, outside
+  parentheses (a trailing filter such as `q.append(extra)`), keeps the narrowing.
 
 ## Options and defaults
 

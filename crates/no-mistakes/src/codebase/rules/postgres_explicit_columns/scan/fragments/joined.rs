@@ -14,7 +14,7 @@ pub(super) struct JoinedPieces {
 }
 
 impl JoinedPieces {
-    pub(super) fn new(fragments: &[CallSqlFragment]) -> Self {
+    pub(super) fn new(fragments: &[CallSqlFragment], source: Option<&str>) -> Self {
         let mut text = String::new();
         let mut starts = Vec::with_capacity(fragments.len());
         let mut line = 1;
@@ -24,9 +24,14 @@ impl JoinedPieces {
             text.push_str(&fragment.sql);
             text.push('\n');
         }
+        let narrowed = if super::opaque::blocks_narrowing(fragments, source, &text) {
+            None
+        } else {
+            fragment_parse::narrowed_stars(&text)
+        };
         Self {
             starts,
-            survivors: RefCell::new(fragment_parse::narrowed_stars(&text).unwrap_or_default()),
+            survivors: RefCell::new(narrowed.unwrap_or_default()),
             context: fragment_parse::parse_context(&text),
             own_ctes: fragments
                 .iter()

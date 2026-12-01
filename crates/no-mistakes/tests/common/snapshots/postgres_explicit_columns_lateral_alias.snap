@@ -77,6 +77,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "posts"
         },
         {
+          "file": "src/split-pieces.ts",
+          "line": 48,
+          "message": "src/split-pieces.ts:48: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`SELECT * FROM users WHERE id = o.user_id`);",
+          "target": "users"
+        },
+        {
           "file": "src/whole-statement.ts",
           "line": 21,
           "message": "src/whole-statement.ts:21: SELECT * reads every column of users, including columns added later; list the columns the caller uses",

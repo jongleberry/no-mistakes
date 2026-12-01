@@ -41,6 +41,15 @@ export function narrowedStarSharesLineWithOtherPiece(extra: SQLStatement) {
   return query(q);
 }
 
+export function opaqueAppendInProjection(columns: SQLStatement) {
+  const q = sql`SELECT o.id`;
+  q.append(columns);
+  q.append(sql` FROM orders o JOIN LATERAL (`);
+  q.append(sql`SELECT * FROM users WHERE id = o.user_id`);
+  q.append(") u ON TRUE");
+  return query(q);
+}
+
 export function catalogView(extra: SQLStatement) {
   const q = sql`SELECT v.* FROM public.view_users_public v WHERE`;
   q.append(extra);

@@ -10,6 +10,7 @@ use std::path::Path;
 mod advisory;
 mod finding;
 mod joined;
+mod opaque;
 use joined::JoinedPieces;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
@@ -56,7 +57,7 @@ pub(super) fn scan_embedded_fragments(
         };
         for span in &file.call_spans {
             if let Some(fragments) = file.call_fragments.get(span) {
-                let pieces = JoinedPieces::new(fragments);
+                let pieces = JoinedPieces::new(fragments, source.as_deref());
                 for (index, fragment) in fragments.iter().enumerate() {
                     scanner.scan_fragment(fragment, &pieces, index);
                 }

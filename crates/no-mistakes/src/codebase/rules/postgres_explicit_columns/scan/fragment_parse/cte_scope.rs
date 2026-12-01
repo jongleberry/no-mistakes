@@ -49,8 +49,12 @@ impl CteScopeTracker {
     }
 
     fn clear_nested_ctes(&mut self) {
-        for frame in self.frames.iter_mut().skip(1) {
-            frame.ctes_in_scope.clear();
+        for (depth, frame) in self.frames.iter_mut().enumerate().skip(1) {
+            let top_level_cte = (depth == 1).then(|| frame.completing_cte.take()).flatten();
+            *frame = CteFrame {
+                completing_cte: top_level_cte,
+                ..Default::default()
+            };
         }
     }
 

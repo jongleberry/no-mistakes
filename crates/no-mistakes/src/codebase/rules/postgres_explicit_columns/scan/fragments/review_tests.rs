@@ -128,4 +128,44 @@ fn non_recursive_cte_body_does_not_hide_same_named_physical_table() {
     assert_eq!(closed_body.len(), 1, "{closed_body:?}");
     assert_eq!(closed_body[0].relation.as_deref(), Some("users"));
     assert_eq!((closed_body[0].line, closed_body[0].column), (1, 23));
+
+    let star = super::super::fragment_ast::FragmentStar {
+        returning: false,
+        physical_target: false,
+        qualifier: None,
+        relation: Some("users".to_string()),
+        within_function: None,
+        line: 1,
+        column: 10,
+    };
+    let empty: Vec<String> = Vec::new();
+    // Unfinished nested CTE definitions are invalidated across opaque appends and raw holes.
+    assert_eq!(
+        super::super::fragment_parse::visible_ctes_for_stars(
+            "SELECT id FROM (WITH users AS (SELECT id FROM users",
+            ") SELECT * FROM users",
+            std::slice::from_ref(&star),
+            true,
+        ),
+        vec![empty.clone()]
+    );
+    assert_eq!(
+        super::super::fragment_parse::visible_ctes_for_stars(
+            "SELECT id FROM (WITH users AS (SELECT id FROM users WHERE TRUE sql_placeholder_1",
+            ") SELECT * FROM users",
+            std::slice::from_ref(&star),
+            false,
+        ),
+        vec![empty]
+    );
+    // Top-level CTE definitions remain active across an opaque append inside their body.
+    assert_eq!(
+        super::super::fragment_parse::visible_ctes_for_stars(
+            "WITH users AS (SELECT id FROM users",
+            ") SELECT * FROM users",
+            std::slice::from_ref(&star),
+            true,
+        ),
+        vec![vec!["users".to_string()]]
+    );
 }

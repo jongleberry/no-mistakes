@@ -58,6 +58,8 @@ fn views_resolve_wildcards_three_part_columns_and_only() {
         ("public.alias_star", "live_count"),
         ("public.qualified_star", "live_count"),
         ("public.three_part_col", "live_count"),
+        ("public.via_pure_gate_view", "live_count"),
+        ("public.via_mat_gate_view", "live_count"),
     ] {
         let mut counts = WriterCounts {
             exact: Default::default(),
@@ -94,6 +96,24 @@ fn diamond_inheritance_counts_one_write_per_statement() {
     )
     .is_ok());
     assert!(counts.has_one("diamond_leaf", "live_count"));
+    let mut cross = WriterCounts {
+        exact: Default::default(),
+        entire_table: Default::default(),
+    };
+    assert!(record(
+        &catalog,
+        &mut cross,
+        &update_effect("public.child_b", &["live_count"], false),
+    )
+    .is_ok());
+    assert!(cross.has_one("child_b", "live_count"));
+    assert!(record(
+        &catalog,
+        &mut cross,
+        &update_effect("public.child_a", &["live_count"], false),
+    )
+    .is_ok());
+    assert!(!cross.has_one("child_b", "live_count"));
 }
 
 #[test]
@@ -170,6 +190,9 @@ fn unprovable_views_and_unresolved_targets_report_errors() {
         ("public.renamed_alias_view", "a"),
         ("public.fn_where_view", "live_count"),
         ("public.table_fn_where_view", "live_count"),
+        ("public.via_gate_view", "live_count"),
+        ("public.via_cycle_gate_view", "live_count"),
+        ("public.via_unknown_read_view", "live_count"),
         ("public.broken_view", "live_count"),
         ("public.no_from_view", "live_count"),
     ] {

@@ -126,21 +126,21 @@ fn record_table(
     only: bool,
     recorded: &mut Recorded,
 ) -> Result<(), String> {
-    let mut affected = BTreeSet::from([table.name.clone()]);
-    for parent in hierarchy::partition_ancestors(catalog, table)? {
-        affected.insert(parent.name.clone());
-    }
-    for parent in hierarchy::inheritance_ancestors(catalog, table)? {
-        affected.insert(parent.name.clone());
-    }
+    let mut direct = vec![table];
     if !only || event == TriggerEvent::Insert {
-        for descendant in hierarchy::partition_descendants(catalog, &table.name) {
-            affected.insert(descendant.name.clone());
-        }
+        direct.extend(hierarchy::partition_descendants(catalog, &table.name));
     }
     if !only && event != TriggerEvent::Insert {
-        for descendant in hierarchy::inheritance_descendants(catalog, &table.name) {
-            affected.insert(descendant.name.clone());
+        direct.extend(hierarchy::inheritance_descendants(catalog, &table.name));
+    }
+    let mut affected = BTreeSet::new();
+    for target in direct {
+        affected.insert(target.name.clone());
+        for parent in hierarchy::partition_ancestors(catalog, target)? {
+            affected.insert(parent.name.clone());
+        }
+        for parent in hierarchy::inheritance_ancestors(catalog, target)? {
+            affected.insert(parent.name.clone());
         }
     }
     for relation in affected {

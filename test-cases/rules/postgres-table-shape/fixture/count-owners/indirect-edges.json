@@ -117,6 +117,14 @@
     "renamed_alias_view": { "definition": "SELECT a, b FROM public.projects AS p(a, b)" },
     "fn_where_view": { "definition": "SELECT id, live_count FROM public.projects WHERE public.is_open(id)" },
     "table_fn_where_view": { "definition": "SELECT id, live_count FROM public.projects WHERE EXISTS (SELECT 1 FROM public.open_ids())" },
+    "gate_fn_view": { "definition": "SELECT public.reset_counts() AS ok" },
+    "via_gate_view": { "definition": "SELECT id, live_count FROM public.projects WHERE (SELECT ok FROM public.gate_fn_view)" },
+    "pure_gate_view": { "definition": "SELECT id FROM public.projects" },
+    "via_pure_gate_view": { "definition": "SELECT id, live_count FROM public.projects WHERE EXISTS (SELECT 1 FROM pure_gate_view)" },
+    "mat_gate_view": { "definition": "SELECT id FROM public.projects", "materialized": true },
+    "via_mat_gate_view": { "definition": "SELECT id, live_count FROM public.projects WHERE EXISTS (SELECT 1 FROM public.mat_gate_view)" },
+    "via_cycle_gate_view": { "definition": "SELECT id, live_count FROM public.projects WHERE EXISTS (SELECT 1 FROM public.cycle_a)" },
+    "via_unknown_read_view": { "definition": "SELECT id, live_count FROM public.projects WHERE EXISTS (SELECT 1 FROM public.missing_gate)" },
     "broken_view": { "definition": "SELECT FROM" },
     "no_from_view": { "definition": "SELECT 1 AS live_count" }
   }

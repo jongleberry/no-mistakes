@@ -127,3 +127,11 @@ export function blankAppends(ids: string[]) {
   }
   return query(statement)
 }
+
+export function partiallyRecoveredLoopAppend(ids: string[], flag: boolean, extra: SQLStatement) {
+  const statement = sql`SELECT owner_id FROM tasks WHERE false`
+  for (const id of ids) {
+    statement.append(flag ? sql` UNION ALL (SELECT owner_id FROM tasks WHERE owner_id = ${id})` : extra)
+  }
+  return query(statement)
+}

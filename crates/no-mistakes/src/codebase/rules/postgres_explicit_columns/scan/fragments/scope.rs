@@ -14,6 +14,16 @@ pub(super) struct PieceDepth {
 }
 
 impl PieceDepth {
+    /// A piece the analysis could not recover may close any scope.
+    pub(super) fn unknown() -> Self {
+        Self {
+            min: i64::MIN / 2,
+            end: 0,
+            terminates: true,
+            ends_terminated: true,
+        }
+    }
+
     pub(super) fn of(sql: &str) -> Self {
         let Ok(tokens) = Tokenizer::new(&PostgreSqlDialect {}, sql).tokenize() else {
             return Self {
@@ -50,8 +60,9 @@ impl PieceDepth {
 
 /// Whether a CTE declared at the top level of piece `from` is still in scope
 /// when piece `to` starts: its scope ends when the `)` that closes the derived
-/// table or subquery holding its `WITH` arrives.
-pub(super) fn cte_reaches(depths: &[PieceDepth], from: usize, to: usize) -> bool {
+/// table or subquery holding its `WITH` arrives. `head` is the part of piece
+/// `to` up to the star's line, since the `)` can sit in the star's own piece.
+pub(super) fn cte_reaches(depths: &[PieceDepth], from: usize, to: usize, head: PieceDepth) -> bool {
     let Some(declaring) = depths.get(from) else {
         return false;
     };
@@ -65,5 +76,5 @@ pub(super) fn cte_reaches(depths: &[PieceDepth], from: usize, to: usize) -> bool
         }
         open += piece.end;
     }
-    true
+    !head.terminates && open + head.min >= 0
 }

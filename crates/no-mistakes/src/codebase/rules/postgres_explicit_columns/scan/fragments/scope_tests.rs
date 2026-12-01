@@ -2,7 +2,27 @@ use super::scope::{cte_reaches, PieceDepth};
 
 fn reaches(pieces: &[&str], from: usize, to: usize) -> bool {
     let depths: Vec<PieceDepth> = pieces.iter().map(|sql| PieceDepth::of(sql)).collect();
-    cte_reaches(&depths, from, to)
+    cte_reaches(&depths, from, to, PieceDepth::of(""))
+}
+
+#[test]
+fn closing_parenthesis_in_the_stars_own_piece_ends_the_scope() {
+    let depths = [
+        PieceDepth::of("WITH users AS (SELECT id FROM users) SELECT id FROM users"),
+        PieceDepth::of(") t UNION ALL SELECT * FROM users"),
+    ];
+    assert!(!cte_reaches(&depths, 0, 1, PieceDepth::of(") t UNION ALL SELECT * FROM users")));
+    assert!(cte_reaches(&depths, 0, 1, PieceDepth::of("SELECT * FROM users")));
+}
+
+#[test]
+fn an_unrecovered_piece_may_close_the_scope() {
+    let depths = [
+        PieceDepth::of("WITH users AS (SELECT id FROM users) SELECT id FROM ("),
+        PieceDepth::unknown(),
+        PieceDepth::of("SELECT * FROM users"),
+    ];
+    assert!(!cte_reaches(&depths, 0, 2, PieceDepth::of("SELECT * FROM users")));
 }
 
 #[test]

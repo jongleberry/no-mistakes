@@ -160,6 +160,7 @@ impl ScopeVisitor<'_> {
         }
         let runtime_append = self.runtime_loop_append(&key, receiver, decl_depth, param_builder);
         runtime_loop::keep_unknown(self, call, &mut recovered, runtime_append);
+        let runtime_pieces = runtime_append.then(|| recovered.clone());
         let added = match append_pieces(self, call.span.start, arg, recovered, true) {
             AppendPieces::Opaque(marker) => {
                 if binding.initialized {
@@ -170,10 +171,8 @@ impl ScopeVisitor<'_> {
             }
             AppendPieces::Recovered(added) => added,
         };
-        if runtime_append {
-            self.call_fragment_state
-                .runtime_loop_appends
-                .extend(added.iter().cloned());
+        if let Some(pieces) = runtime_pieces {
+            self.call_fragment_state.runtime_loop_appends.extend(pieces);
         }
         if !binding.initialized {
             if runtime_append {

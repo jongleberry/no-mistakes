@@ -18,3 +18,21 @@ export function cteStillInScopeInsideOpenDerivedTable(filter: SQLStatement) {
   q.append(filter);
   return query(q);
 }
+
+export function cteScopeEndsInsideTheStarsOwnPiece(filter: SQLStatement) {
+  const q = sql`SELECT id, name FROM (`;
+  q.append(sql`WITH users AS (SELECT id, name FROM users)
+  SELECT id, name FROM users`);
+  q.append(sql`) t UNION ALL SELECT * FROM users`);
+  q.append(filter);
+  return query(q);
+}
+
+export function opaquePieceMayCloseTheScope(filter: SQLStatement) {
+  const q = sql`SELECT id, name FROM (`;
+  q.append(sql`WITH users AS (SELECT id, name FROM users)
+  SELECT id, name FROM users`);
+  q.append(filter);
+  q.append(sql`SELECT * FROM users`);
+  return query(q);
+}

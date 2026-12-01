@@ -43,7 +43,7 @@ impl FileScanner<'_> {
             if !is_physical_target
                 && no_mistakes_postgres_sql::idents::relation_suffix_key(&relation) == relation
                 && (ctx.ctes.iter().any(|cte| cte == &relation)
-                    || pieces.declares_cte(index, &relation)
+                    || pieces.declares_cte(index, star.line, &relation)
                     || star.relation.is_none()
                         && (pieces.declares_named(star, &relation)
                             || ctx.derived_aliases.iter().any(|a| a == &relation)))

@@ -221,6 +221,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/queries.ts",
+          "line": 134,
+          "message": "src/queries.ts:134: A loop adds one UNION ALL arm per item. Use = ANY($1) when duplicates do not matter, or preserve duplicate inputs with unnest($1) and CROSS JOIN LATERAL.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "statement.append(flag ? sql` UNION ALL (SELECT owner_id FROM tasks WHERE owner_id = ${id})` : extra)",
+          "target": "union-arm-per-item"
+        },
+        {
+          "file": "src/queries.ts",
           "line": 61,
           "message": "src/queries.ts:61: A loop adds one UNION ALL arm per item. Use = ANY($1) when duplicates do not matter, or preserve duplicate inputs with unnest($1) and CROSS JOIN LATERAL.",
           "rule": "postgres-sql-shape-policy",

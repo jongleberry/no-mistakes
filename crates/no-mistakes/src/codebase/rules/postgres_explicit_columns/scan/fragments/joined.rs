@@ -1,6 +1,6 @@
 use super::super::fragment_ast::FragmentStar;
 use super::super::fragment_parse::{self, FragmentContext, StarKey};
-use crate::codebase::postgres::embedded::CallSqlFragment;
+use crate::codebase::postgres::embedded::{CallSqlFragment, CallSqlFragmentAssembly};
 use crate::fx::FxHashMap;
 use std::cell::RefCell;
 
@@ -12,6 +12,7 @@ pub(super) struct JoinedPieces {
     context: FragmentContext,
     own_ctes: Vec<Vec<String>>,
     depths: Vec<super::scope::PieceDepth>,
+    texts: Vec<String>,
 }
 
 impl JoinedPieces {
@@ -40,7 +41,17 @@ impl JoinedPieces {
                 .collect(),
             depths: fragments
                 .iter()
-                .map(|fragment| super::scope::PieceDepth::of(&fragment.sql))
+                .map(|fragment| {
+                    if fragment.assembly == CallSqlFragmentAssembly::Opaque {
+                        super::scope::PieceDepth::unknown()
+                    } else {
+                        super::scope::PieceDepth::of(&fragment.sql)
+                    }
+                })
+                .collect(),
+            texts: fragments
+                .iter()
+                .map(|fragment| fragment.sql.clone())
                 .collect(),
         }
     }
@@ -52,6 +63,7 @@ impl JoinedPieces {
             context: FragmentContext::default(),
             own_ctes: Vec::new(),
             depths: Vec::new(),
+            texts: Vec::new(),
         }
     }
 
@@ -75,19 +87,29 @@ impl JoinedPieces {
     /// `WITH`, so a later piece never hides a physical read, and a piece that
     /// declares the name itself is resolved by its own parse, where
     /// `WITH users AS (SELECT * FROM users)` still reads the physical table.
-    pub(super) fn declares_cte(&self, index: usize, name: &str) -> bool {
+    pub(super) fn declares_cte(&self, index: usize, line: usize, name: &str) -> bool {
+        let head = self.head_depth(index, line);
         self.own_ctes
             .iter()
             .take(index)
             .enumerate()
             .any(|(from, own)| {
                 own.iter().any(|declared| declared == name)
-                    && super::scope::cte_reaches(&self.depths, from, index)
+                    && super::scope::cte_reaches(&self.depths, from, index, head)
             })
             && !self
                 .own_ctes
                 .get(index)
                 .is_some_and(|own| own.iter().any(|declared| declared == name))
+    }
+
+    fn head_depth(&self, index: usize, line: usize) -> super::scope::PieceDepth {
+        let text = self.texts.get(index).map_or("", String::as_str);
+        let end = text
+            .match_indices('\n')
+            .nth(line.saturating_sub(1))
+            .map_or(text.len(), |(at, _)| at);
+        super::scope::PieceDepth::of(&text[..end])
     }
 
     /// `name`, the relation a star resolved to, is declared in the joined text.

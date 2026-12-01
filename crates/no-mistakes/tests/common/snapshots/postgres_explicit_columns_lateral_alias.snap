@@ -7,6 +7,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": "src/split-pieces.ts",
+          "line": 25,
+          "message": "src/split-pieces.ts:25: postgres-explicit-columns has unresolved SQL for select-star: unresolved relation `loaded` for SELECT * in SQL fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(sql`WITH loaded AS (`.append(inner).append(sql`) SELECT loaded.* FROM loaded`));",
+          "target": "select-star"
+        },
+        {
+          "file": "src/split-pieces.ts",
+          "line": 29,
+          "message": "src/split-pieces.ts:29: postgres-explicit-columns has unresolved SQL for select-star: unresolved relation `ranked` for SELECT * in SQL fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(sql`WITH ranked AS (`.append(inner).append(sql`) SELECT * FROM ranked`));",
+          "target": "select-star"
+        },
+        {
           "file": "src/unresolved-relations.ts",
           "line": 11,
           "message": "src/unresolved-relations.ts:11: postgres-explicit-columns has unresolved SQL for select-star: unresolved interpolated relation for SELECT * in SQL fragment",
@@ -90,6 +106,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/covered-opaque-arm.ts:9: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
           "sourceLine": "q.append(sql`SELECT * FROM users u WHERE u.id = o.user_id`);",
+          "target": "users"
+        },
+        {
+          "file": "src/cte-scope.ts",
+          "line": 26,
+          "message": "src/cte-scope.ts:26: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`) t UNION ALL SELECT * FROM users`);",
+          "target": "users"
+        },
+        {
+          "file": "src/cte-scope.ts",
+          "line": 36,
+          "message": "src/cte-scope.ts:36: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`SELECT * FROM users`);",
           "target": "users"
         },
         {

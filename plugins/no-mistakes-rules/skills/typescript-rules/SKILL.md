@@ -17,6 +17,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - SHOULD NOT fan out with unbounded `Promise.all` over input-sized lists; bound concurrency or batch.
 - MUST NOT call network, DNS, or model clients without an explicit timeout or abort signal.
 - MUST NOT display stale async results; abort superseded requests or compare tokens.
+- SHOULD NOT put a fixed `sleep` or delay before acting in a handler; see the fixed-wait rule in infra-rules.
 - SHOULD NOT issue consecutive independent awaited reads; batch the key set into one call.
 
 ## Values and errors

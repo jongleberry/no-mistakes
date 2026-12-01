@@ -19,6 +19,16 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-01 — #5094 rules skill edits: not re-measured
+
+**No run.** #5094 edited the bodies of `github-actions-rules` (a lease rule),
+`queue-rules` (one rule reworded), `infra-rules`, `observability-rules` and
+`typescript-rules`. No eval case was rerun. The `github-actions` and `queue`
+cases are not comparable with the 2026-11-26 rules run for the edited text, and
+the README marks those rows "not re-measured". `infra-rules`,
+`observability-rules` and `typescript-rules` have no cases in this suite, so
+there are no rows to mark.
+
 ## 2026-11-29 — compare the parent-lock and queue-overlap rule text
 
 **Run.** Current plugin and saved cases at `48888ca1a7`. The baseline used

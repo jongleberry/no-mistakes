@@ -15,10 +15,10 @@ and loads only when that topic comes up.
 | `typescript-rules` | Async, errors, mutation, dead paths, Node IO, Redis, packages |
 | `react-rules` | React and Next.js |
 | `rust-rules` | Lints, tests, parallelism, hot loops, builds |
-| `github-actions-rules` | Pinning, permissions, timeouts, polling, required checks |
+| `github-actions-rules` | Pinning, permissions, timeouts, polling, required checks, leases, deploy coupling |
 | `dependency-rules` | Manifests, lockfiles, publishing, Dependabot |
 | `security-rules` | Secrets, auth, SSRF, injection, API shape |
-| `infra-rules` | Infrastructure as code, runtime, ops scripts, shell |
+| `infra-rules` | Infrastructure as code, apply and rollback, runtime, fixed waits, ops scripts, shell |
 | `integrations-rules` | Third-party APIs, webhooks, retries, payload mapping |
 | `rollout-rules` | Feature flags, deploy order, API and message compatibility, tables, services and write paths no entry point reaches |
 | `observability-rules` | Logs, metrics, alerts, context binding, evidence for claims |

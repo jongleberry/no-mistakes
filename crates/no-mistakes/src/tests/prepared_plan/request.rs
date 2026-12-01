@@ -123,6 +123,13 @@ impl PreparedTestPlanRequest {
         self.graph_builds.load(Ordering::Relaxed)
     }
 
+    pub(crate) fn playwright_projects(
+        &self,
+    ) -> Option<&[no_mistakes::integration_tests::types::ConfigProject]> {
+        self.prepared_test_projects
+            .prepared_projects(TestRunner::Playwright)
+    }
+
     /// Parsed Vitest project metadata from the request's single runner-config
     /// pass. Callers use this for conservative setup diagnostics and must not
     /// reparse configuration when Vitest was not requested.

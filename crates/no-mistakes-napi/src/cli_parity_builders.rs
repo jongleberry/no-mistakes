@@ -25,6 +25,9 @@ pub(crate) fn build_plan_args(options: TestsPlanOptions) -> AnyhowResult<no_mist
         );
     }
 
+    if options.direct_test_owner && options.unresolved_config.is_some() {
+        bail!("directTestOwner conflicts with unresolvedConfig");
+    }
     if options.direct_test_owner && options.changes.is_some() {
         bail!("directTestOwner conflicts with changes");
     }
@@ -57,6 +60,7 @@ pub(crate) fn build_plan_args(options: TestsPlanOptions) -> AnyhowResult<no_mist
         limit_percent: options.limit_percent,
         limit_files: options.limit_files,
         global_config_fallback: options.global_config_fallback,
+        unresolved_config: options.unresolved_config,
         direct_test_owner: options.direct_test_owner,
         format: Some(no_mistakes::tests::PlanFormat::Json),
         json: true,

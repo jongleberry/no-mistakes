@@ -1,5 +1,5 @@
 use crate::integration_tests::types::ConfigProject;
-use crate::tests::{SelectedTest, TestFramework, TestPlanGroupResult};
+use crate::tests::{SelectedTest, TestFramework, TestPlanGroupResult, Warning};
 use no_mistakes::codebase::test_discovery::DiscoveredTests;
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -25,6 +25,7 @@ pub(super) struct VitestSetupSelection<'a> {
 pub(super) struct VitestSetupFallback<'a> {
     inputs: VitestSetupFallbackInputs<'a>,
     checked_dependency_group: bool,
+    pub(super) diagnostics: Vec<Warning>,
 }
 
 impl<'a> VitestSetupFallback<'a> {
@@ -32,6 +33,7 @@ impl<'a> VitestSetupFallback<'a> {
         Self {
             inputs,
             checked_dependency_group: false,
+            diagnostics: Vec::new(),
         }
     }
 
@@ -56,7 +58,7 @@ impl<'a> VitestSetupFallback<'a> {
     }
 
     pub(super) fn apply_without_dependency_group(
-        &self,
+        &mut self,
         selection: VitestSetupSelection<'_>,
         remaining_global: usize,
     ) {
@@ -64,7 +66,7 @@ impl<'a> VitestSetupFallback<'a> {
     }
 
     fn apply(
-        &self,
+        &mut self,
         selection: VitestSetupSelection<'_>,
         dependency_group: Option<(usize, usize)>,
         remaining_global: usize,
@@ -86,6 +88,7 @@ impl<'a> VitestSetupFallback<'a> {
             selected_map,
             group_results,
             fallback_reasons,
+            &mut self.diagnostics,
             dependency_group,
             remaining_global,
             self.inputs.has_global_limit,

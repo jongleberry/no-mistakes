@@ -216,6 +216,12 @@ edits and deletions as owner triggers. Static CommonJS bindings support direct
 members, destructured aliases, and named `module.exports = { ... }` values;
 computed or non-literal forms are not followed.
 
+For `tests plan`, a fallback caused by an unresolved runner declaration prints
+its location, expression, and a static rewrite on stderr and in
+`--format explain`. Set `testPlan.unresolvedConfig: error` in config or pass
+`--unresolved-config error` to fail the plan. The default `warn` returns the
+conservative plan.
+
 For `tests impact`, a malformed or unavailable optional Vitest config does not
 block unrelated native test impact. A successfully prepared Vitest config is
 still strict: discovery errors such as invalid include patterns are returned.

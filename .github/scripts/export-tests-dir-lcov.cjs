@@ -35,6 +35,10 @@ function resolveLlvmCov(env) {
   return candidate;
 }
 
+function escapeRegex(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function validateObject(file, canonicalTarget) {
   if (typeof file !== "string" || !isAbsolute(file) || /[\x00-\x1f\x7f]/.test(file)) {
     throw new Error(`coverage object must have an absolute regular path: ${file}`);
@@ -96,6 +100,11 @@ function exportTestsDirLcov(
     ),
   ];
 
+  const includePrefixes = [...new Set([sourceDir, realpathSync(sourceDir)])].map((dir) =>
+    escapeRegex(`${dir}${sep}`),
+  );
+  const includeFilenameRegex = `^(${includePrefixes.join("|")})`;
+
   const llvmCov = resolveLlvmCov(env);
   const resolvedOutput = resolve(outputPath);
   mkdirSync(dirname(resolvedOutput), { recursive: true });
@@ -109,10 +118,9 @@ function exportTestsDirLcov(
         "export",
         "--format=lcov",
         `--instr-profile=${mergedProfile}`,
+        `--include-filename-regex=${includeFilenameRegex}`,
         objects[0],
         ...objects.slice(1).map((file) => `-object=${file}`),
-        "--",
-        sourceDir,
       ],
       { env, stdio: ["ignore", fd, "pipe"], encoding: "utf8" },
     );

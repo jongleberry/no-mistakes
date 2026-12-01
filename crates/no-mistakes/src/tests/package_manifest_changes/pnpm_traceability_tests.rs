@@ -35,6 +35,7 @@ fn untraceable_lockfile_dependency_falls_back_even_when_another_dependency_is_re
         limit_percent: None,
         limit_files: None,
         global_config_fallback: Some(true),
+        unresolved_config: None,
         direct_test_owner: false,
         format: None,
         json: false,

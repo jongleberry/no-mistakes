@@ -32,3 +32,21 @@ fn impact_reason_resource_details_round_trip_and_legacy_details_are_optional() {
         .unwrap()
         .contains("via_details"));
 }
+
+#[test]
+fn confidence_display_and_resource_call_site_ordering_are_stable() {
+    assert_eq!(Confidence::Low.display_emoji(), "🔴 Low");
+    assert_eq!(Confidence::Medium.display_emoji(), "🟡 Medium");
+    assert_eq!(Confidence::High.display_emoji(), "🟢 High");
+
+    let first = ResourceCallSite {
+        call_kind: "read-file".to_string(),
+        line: 4,
+    };
+    let second = ResourceCallSite {
+        call_kind: "read-file".to_string(),
+        line: 8,
+    };
+    assert_eq!(first.partial_cmp(&second), Some(std::cmp::Ordering::Less));
+    assert!(first < second);
+}

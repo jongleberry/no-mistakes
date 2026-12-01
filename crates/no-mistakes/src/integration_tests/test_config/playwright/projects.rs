@@ -23,7 +23,7 @@ impl ParsedPlaywrightConfig {
                     .warnings
                     .iter()
                     .chain(project.test_ignore.warnings.iter())
-                    .map(|warning| warning.render(root))
+                    .cloned()
                     .collect();
                 ConfigProject {
                     config: Some(config.to_string()),

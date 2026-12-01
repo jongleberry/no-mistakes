@@ -38,7 +38,7 @@ pub fn prepare_playwright_project_catalog(
         config_projects.clone().unwrap_or_default(),
         explicit_projects.clone(),
     );
-    let matcher_warnings = matcher_warnings::selected(config, &effective_projects);
+    let matcher_warnings = matcher_warnings::selected(root, config, &effective_projects);
     PreparedPlaywrightProjectCatalog {
         config_projects,
         explicit_projects,

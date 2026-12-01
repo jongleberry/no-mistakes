@@ -25,6 +25,7 @@ impl VitestSetupField {
 pub(crate) struct VitestSetupDependency {
     pub(crate) field: VitestSetupField,
     pub(crate) specifier: Option<String>,
+    pub(crate) dynamic_expression: Option<String>,
     /// An imported setup helper could not resolve through the preliminary
     /// catalog, but its bare specifier may resolve through a package catalog
     /// discovered from runner project roots.

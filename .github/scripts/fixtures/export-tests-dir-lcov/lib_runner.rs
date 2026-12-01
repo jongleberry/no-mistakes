@@ -4,5 +4,5 @@ mod plan;
 mod util;
 
 fn main() {
-    let _ = plan::selected_line() + util::unrelated();
+    let _ = plan::selected_line() + plan::impacted_checks_args::plan_arg() + util::unrelated();
 }

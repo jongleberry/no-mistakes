@@ -35,7 +35,7 @@ pub(in crate::integration_tests) fn selected_matcher_warnings(
                 exact_project(framework, name, &projects)?
                     .matcher_warnings
                     .iter()
-                    .cloned(),
+                    .map(|warning| warning.render(root)),
             );
         }
     }

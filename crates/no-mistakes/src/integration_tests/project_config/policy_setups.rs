@@ -31,6 +31,7 @@ pub(crate) fn dependencies(root: &Path, policy: &TestProjectPolicy) -> Vec<Vites
             VitestSetupDependency {
                 field: VitestSetupField::SetupFiles,
                 specifier: Some(specifier),
+                dynamic_expression: None,
                 needs_final_catalog_reparse: false,
                 unresolved_config_extends: None,
                 config_extends_provenance: false,

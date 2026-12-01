@@ -2,6 +2,7 @@
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use ::regex::Regex;
 use oxc_ast::ast::{ArrayExpressionElement, Expression};
+use oxc_span::GetSpan;
 
 mod regex;
 use std::path::{Path, PathBuf};
@@ -31,6 +32,7 @@ impl Patterns {
             path: path.to_path_buf(),
             line,
             property: name.to_string(),
+            expression: expression.span().source_text(source).to_string(),
         };
         let mut result = Self::default();
         let expression = unwrap_ts_wrappers(expression);
@@ -101,9 +103,10 @@ pub(crate) struct PatternOptions {
 
 #[derive(Clone, Debug)]
 pub(crate) struct PatternWarning {
-    path: PathBuf,
-    line: usize,
-    property: String,
+    pub(crate) path: PathBuf,
+    pub(crate) line: usize,
+    pub(crate) property: String,
+    pub(crate) expression: String,
 }
 
 impl PatternWarning {

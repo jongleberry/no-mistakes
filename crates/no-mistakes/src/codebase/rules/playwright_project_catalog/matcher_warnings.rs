@@ -4,7 +4,11 @@ use std::collections::BTreeSet;
 
 /// Warnings belong to the same effective projects selected by forbidden-call
 /// roots or integration suites. An explicit policy include replaces an uncertain matcher.
-pub(super) fn selected(config: &NoMistakesConfig, projects: &[ConfigProject]) -> Vec<String> {
+pub(super) fn selected(
+    root: &std::path::Path,
+    config: &NoMistakesConfig,
+    projects: &[ConfigProject],
+) -> Vec<String> {
     let selectors = config
         .rule_applications(super::super::call_policy::FORBIDDEN_CALLS_RULE_ID)
         .into_iter()
@@ -45,7 +49,12 @@ pub(super) fn selected(config: &NoMistakesConfig, projects: &[ConfigProject]) ->
                 .as_deref()
                 .is_some_and(|name| names.contains(name))
         })
-        .flat_map(|project| project.matcher_warnings.iter().cloned())
+        .flat_map(|project| {
+            project
+                .matcher_warnings
+                .iter()
+                .map(|warning| warning.render(root))
+        })
         .collect::<Vec<_>>();
     warnings.sort();
     warnings.dedup();

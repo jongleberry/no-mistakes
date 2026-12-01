@@ -636,6 +636,7 @@
   "UniqueExportFinding",
   "UnprovenMemberQuerySite",
   "UnresolvedExecutorReceiverSummary",
+  "UnresolvedTestConfig",
   "UnsupportedApiCall",
   "UnusedAllowEntryPolicy",
   "VerboseDiagnostics",

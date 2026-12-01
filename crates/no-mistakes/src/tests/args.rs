@@ -117,6 +117,10 @@ pub struct PlanArgs {
     #[arg(long = "global-config-fallback")]
     pub global_config_fallback: Option<bool>,
 
+    /// Warn or fail when an unresolved runner config affects selection.
+    #[arg(long, value_enum, conflicts_with = "direct_test_owner")]
+    pub unresolved_config: Option<crate::config::v2::schema::UnresolvedTestConfig>,
+
     /// Select changed framework-owned tests plus tests one reverse graph edge away.
     ///
     /// This intentionally bypasses configured test-plan groups, limits, sampling,

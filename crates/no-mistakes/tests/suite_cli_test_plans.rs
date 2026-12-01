@@ -28,6 +28,8 @@ mod cli_test_plan_swift_native_fallback;
 mod cli_test_plan_swift_native_source;
 #[path = "cli_test_plan_targeted_triggers.rs"]
 mod cli_test_plan_targeted_triggers;
+#[path = "cli_test_plan_unresolved_config.rs"]
+mod cli_test_plan_unresolved_config;
 #[path = "cli_tests_impact.rs"]
 mod cli_tests_impact;
 #[path = "cli_tests_impact_diff.rs"]

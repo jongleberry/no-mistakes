@@ -29,6 +29,9 @@ export type TestPlanFramework =
 /** Git comparison input. A head revision is meaningful only with a base. */
 export type GitDiffRevisions = { base?: string; head?: never } | { base: string; head: string };
 
+/** How test planning handles a fallback caused by an unresolved runner config. */
+export type UnresolvedTestConfig = "warn" | "error";
+
 /** Shared option bag for `testsPlan()`. Direct-owner plans omit incompatible fields via `TestsPlanOptions`. */
 export interface TestsPlanOptionsBase {
   framework?: TestPlanFramework;
@@ -56,6 +59,8 @@ export interface TestsPlanOptionsBase {
   environment?: string;
   limitPercent?: number;
   limitFiles?: number;
+  /** Override testPlan.unresolvedConfig, which defaults to "warn". */
+  unresolvedConfig?: UnresolvedTestConfig;
   globalConfigFallback?: boolean;
   /** Include the markdown PR comment as `comment` on the returned plan. */
   includeComment?: boolean;
@@ -71,7 +76,12 @@ export type TestsPlanOptions = GitDiffRevisions &
   (
     | (Omit<
         TestsPlanOptionsBase,
-        "framework" | "limitPercent" | "limitFiles" | "globalConfigFallback" | "changes"
+        | "framework"
+        | "limitPercent"
+        | "limitFiles"
+        | "globalConfigFallback"
+        | "unresolvedConfig"
+        | "changes"
       > & {
         /** Select changed framework-owned tests plus tests one reverse graph edge away. */
         directTestOwner: true;
@@ -81,6 +91,7 @@ export type TestsPlanOptions = GitDiffRevisions &
         limitPercent?: never;
         limitFiles?: never;
         globalConfigFallback?: never;
+        unresolvedConfig?: never;
         changes?: never;
       })
     | (TestsPlanOptionsBase & { directTestOwner?: false })

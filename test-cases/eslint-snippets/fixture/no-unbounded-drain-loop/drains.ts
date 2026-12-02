@@ -358,3 +358,26 @@ async function issue5145FollowUps(deadline: number, skip: boolean) {
     }
   }
 }
+
+async function negatedFinalizerGuards(deadline: number) {
+  for (;;) {
+    const { rowCount } = await execute(jobBatch);
+    if (!rowCount) break;
+    const active = Date.now() < deadline;
+    try {
+      if (!active) break;
+    } finally {
+      if (!active) continue;
+    }
+  }
+  for (;;) {
+    const { rowCount } = await execute(jobBatch);
+    if (!rowCount) break;
+    const active = Date.now() < deadline;
+    try {
+      if (!active) break;
+    } finally {
+      if (active) continue;
+    }
+  }
+}

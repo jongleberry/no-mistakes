@@ -418,6 +418,7 @@ ESLint 276:3 no-mistakes/no-unbounded-drain-loop (unboundedDrain) This database 
 ESLint 282:3 no-mistakes/no-unbounded-drain-loop (unboundedDrain) This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.
 ESLint 299:10 no-mistakes/no-unbounded-drain-loop (unboundedDrain) This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.
 ESLint 304:5 no-mistakes/no-unbounded-drain-loop (unboundedDrain) This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.
+ESLint 363:3 no-mistakes/no-unbounded-drain-loop (unboundedDrain) This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.
 Oxlint 5:3 no-mistakes(no-unbounded-drain-loop) This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.
 Oxlint 9:3 no-mistakes(no-unbounded-drain-loop) This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.
 Oxlint 15:3 no-mistakes(no-unbounded-drain-loop) This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.
@@ -437,6 +438,7 @@ Oxlint 276:3 no-mistakes(no-unbounded-drain-loop) This database drain loop stops
 Oxlint 282:3 no-mistakes(no-unbounded-drain-loop) This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.
 Oxlint 299:10 no-mistakes(no-unbounded-drain-loop) This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.
 Oxlint 304:5 no-mistakes(no-unbounded-drain-loop) This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.
+Oxlint 363:3 no-mistakes(no-unbounded-drain-loop) This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.
 
 ## no-vitest-sequential
 eslint-snippets/fixture/no-vitest-sequential/typed-wrappers.test.ts

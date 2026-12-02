@@ -2,7 +2,7 @@ use super::{lateral::RowDependencies, Scope};
 use crate::fx::FxHashSet;
 use crate::idents::relation_suffix_key;
 use crate::statement_facts::{
-    SqlSchemaQualifiedViewRead, SqlViewKeyCondition, SqlViewKeyDependencies,
+    SqlSchemaQualifiedViewRead, SqlViewKeyCondition, SqlViewKeyDependencies, SqlViewValuesWidth,
 };
 use sqlparser::ast::JoinOperator;
 
@@ -99,7 +99,11 @@ pub(super) struct NullableJoinOutput {
 }
 
 impl NullableJoinOutput {
-    pub(super) fn from_scope(scope: &Scope, renamed: bool) -> Option<Self> {
+    pub(super) fn from_scope(
+        scope: &Scope,
+        renamed: bool,
+        width: &SqlViewValuesWidth,
+    ) -> Option<Self> {
         let nested = scope
             .join_outputs
             .values()
@@ -114,14 +118,7 @@ impl NullableJoinOutput {
         if scope.null_extended.is_empty() && nested.count() == 0 {
             return None;
         }
-        let mut preserved = FxHashSet::default();
-        if !renamed && !scope.merged_column_layout && scope.inputs == scope.derived_columns.len() {
-            for (qualifier, columns) in &scope.derived_columns {
-                if !scope.null_extended.contains(qualifier) {
-                    preserved.extend(columns.iter().cloned());
-                }
-            }
-        }
+        let preserved = preserved_columns(scope, renamed, width);
         Some(Self {
             preserved,
             dependencies,
@@ -131,6 +128,36 @@ impl NullableJoinOutput {
     fn affects(&self, column: Option<&str>) -> bool {
         column.is_none_or(|column| !self.preserved.contains(column))
     }
+}
+
+fn preserved_columns(
+    scope: &Scope,
+    renamed: bool,
+    width: &SqlViewValuesWidth,
+) -> FxHashSet<String> {
+    if renamed
+        || width.unknown
+        || !width.relations.is_empty()
+        || scope.join_outputs.values().any(|output| output.renamed)
+    {
+        return FxHashSet::default();
+    }
+    let derived = scope
+        .derived_columns
+        .iter()
+        .filter(|(qualifier, _)| !scope.null_extended.contains(*qualifier))
+        .flat_map(|(_, columns)| columns);
+    let joined = scope
+        .join_outputs
+        .iter()
+        .filter(|(qualifier, _)| !scope.null_extended.contains(*qualifier))
+        .flat_map(|(_, output)| {
+            output
+                .nullable
+                .as_ref()
+                .map_or(&output.known_columns, |nullable| &nullable.preserved)
+        });
+    derived.chain(joined).cloned().collect()
 }
 
 impl Scope {

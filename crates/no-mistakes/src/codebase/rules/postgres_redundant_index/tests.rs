@@ -151,3 +151,19 @@ fn detect_repeated_definitions_rejects_schema_catalog_mode() {
         "{error:#}"
     );
 }
+
+#[test]
+fn complete_catalog_findings_report_stale_allowed_indexes() {
+    let opts = compile_options(&Options {
+        allowed_indexes: vec!["events.idx_stale".to_string()],
+        ..Options::default()
+    });
+    let findings = catalog::findings("schema.json", &[], &opts);
+    assert_eq!(findings.len(), 1, "{findings:#?}");
+    assert!(
+        findings[0]
+            .message
+            .contains("stale postgres-redundant-index allowedIndexes entry: events.idx_stale"),
+        "{findings:#?}"
+    );
+}

@@ -67,3 +67,32 @@ jobs:
       - run: example-tool first-field --option ""
       - run: example-tool gate-only "$MODE" --marker --danger
       - run: example-tool gate-only --marker --danger
+      - run: |
+          example-tool gate "$(
+            # comment )
+            echo ok
+          )"
+      - run: |
+          example-tool gate "$(cat <<'EOF'
+          (
+          # )
+          EOF
+          )suffix"
+      - run: example-tool literal-dollar --mode "$MODE"
+      - run: example-tool literal-dollar --mode '$MODE'
+      - run: example-tool literal-dollar --mode="$MODE"
+      - run: example-tool literal-dollar --mode='$MODE'
+      - run: example-tool literal-short -m"$MODE"
+      - run: example-tool literal-short -m'$MODE'
+      - run: example-tool literal-single "$FLAG"
+      - run: example-tool literal-single '$FLAG'
+      - run: example-tool literal-dollar-tail --mode '$MODE'$
+      - run: example-tool literal-dollar-tail --mode '$MODE$'
+      - run: example-tool literal-dollar-tail --mode $MODE$
+      - run: example-tool write --option $1 --dry-run
+      - run: example-tool write --option $@ --dry-run
+      - run: example-tool literal-special --mode "$?"
+      - run: example-tool literal-special --mode="$?"
+      - run: example-tool literal-special --mode '$?'
+      - run: example-tool literal-special --mode='$?'
+      - run: example-tool literal-special --mode "`echo $?`"

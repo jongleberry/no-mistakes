@@ -1,0 +1,32 @@
+name: Expansion and heredoc edge cases
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo \$'text\' && curl https://downloads.example.invalid/after-escaped-ansi-c.tgz
+      - run: |
+          echo "$(echo \$'text\' )"
+          curl https://downloads.example.invalid/after-sub-escaped-ansi-c.tgz
+      - run: |
+          echo "$(cat <<EOF; echo $(
+            echo inner
+          )
+          don't break
+          EOF
+          )"
+          curl https://downloads.example.invalid/after-nested-heredoc.tgz
+      - run: |
+          echo "$((1 << SHIFT
+          ))"
+          curl https://downloads.example.invalid/after-arith-shift.tgz
+      - run: |
+          echo "$(cat <<EOF-JSON
+          EOF
+          don't break
+          EOF-JSON
+          )"
+          curl https://downloads.example.invalid/after-hyphen-heredoc.tgz
+      - run: |
+          echo $$'text\' && curl https://downloads.example.invalid/after-pid-single-quote.tgz

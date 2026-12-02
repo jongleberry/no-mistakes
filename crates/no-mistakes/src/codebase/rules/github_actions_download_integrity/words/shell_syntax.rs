@@ -1,3 +1,5 @@
+use crate::codebase::command_lex::heredoc::char_delimiter_quoted;
+
 /// Shell syntax inside `$(...)` where an apostrophe is literal text.
 ///
 /// Comments, here-document bodies and `$'...'` strings never open a quote
@@ -5,6 +7,62 @@
 pub(super) struct Heredoc {
     delimiter: String,
     strip_tabs: bool,
+}
+
+pub(super) fn is_escaped(chars: &[char], index: usize) -> bool {
+    chars[..index]
+        .iter()
+        .rev()
+        .take_while(|character| **character == '\\')
+        .count()
+        % 2
+        != 0
+}
+
+pub(super) fn is_special_parameter(next: Option<&char>) -> bool {
+    matches!(next, Some(&('@' | '*' | '#' | '?' | '-' | '$' | '!')))
+}
+
+pub(super) fn quoted_special_len(
+    quoting: Option<char>,
+    ch: char,
+    next: Option<&char>,
+) -> Option<usize> {
+    if quoting != Some('"') {
+        return None;
+    }
+    if ch == '$' && is_special_parameter(next) {
+        return Some(2);
+    }
+    (ch == '`').then_some(1)
+}
+
+pub(super) fn is_dollar_expansion_starter(next: Option<&char>) -> bool {
+    next.is_some_and(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '{' | '('))
+        || is_special_parameter(next)
+}
+
+pub(super) fn quoted_reference_len(after_dollar: &[char]) -> Option<usize> {
+    let braced = after_dollar.first() == Some(&'{');
+    let name = &after_dollar[usize::from(braced)..];
+    let len = name
+        .iter()
+        .take_while(|character| character.is_ascii_alphanumeric() || **character == '_')
+        .count();
+    if len == 0 || (braced && name.get(len) != Some(&'}')) {
+        return None;
+    }
+    Some(len + if braced { 3 } else { 1 })
+}
+
+pub(super) fn is_ansi_c_start(chars: &[char], index: usize) -> bool {
+    let mut run = 0;
+    let mut at = index;
+    while at > 0 && chars[at - 1] == '$' && !is_escaped(chars, at - 1) {
+        run += 1;
+        at -= 1;
+    }
+    run % 2 == 1
 }
 
 pub(super) fn is_comment_start(chars: &[char], index: usize) -> bool {
@@ -37,26 +95,11 @@ pub(super) fn take_heredoc_start(
     if strip_tabs {
         at += 1;
     }
-    while matches!(chars.get(at), Some(' ' | '\t')) {
-        at += 1;
-    }
-    let quote = chars.get(at).copied().filter(|ch| matches!(ch, '\'' | '"'));
-    let start = at + usize::from(quote.is_some());
-    let first = *chars.get(start)?;
-    if !(first.is_ascii_alphabetic() || first == '_') {
+    let (delimiter, width, quoted) = char_delimiter_quoted(&chars[at..]);
+    if delimiter.is_empty() && !quoted {
         return None;
     }
-    let mut end = start;
-    while end < chars.len()
-        && match quote {
-            Some(q) => chars[end] != q,
-            None => chars[end].is_ascii_alphanumeric() || chars[end] == '_',
-        }
-    {
-        end += 1;
-    }
-    let delimiter: String = chars[start..end].iter().collect();
-    let stop = end + usize::from(quote.is_some() && end < chars.len());
+    let stop = at + width;
     word.extend(&chars[*index..stop]);
     *index = stop;
     Some(Heredoc {

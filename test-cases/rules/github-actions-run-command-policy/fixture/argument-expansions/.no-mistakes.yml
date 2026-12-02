@@ -52,3 +52,21 @@ rules:
           forbidArgPatterns:
             - pattern: "^--danger$"
               scope: any
+        - command: [example-tool, literal-dollar]
+          valueFlags: [--mode, -m]
+          requireArgs:
+            - [--mode, "$MODE"]
+        - command: [example-tool, literal-short]
+          valueFlags: [-m]
+          requireArgs:
+            - [-m, "$MODE"]
+        - command: [example-tool, literal-single]
+          requireArgs: ["$FLAG"]
+        - command: [example-tool, literal-dollar-tail]
+          valueFlags: [--mode]
+          requireArgs:
+            - [--mode, "$MODE$"]
+        - command: [example-tool, literal-special]
+          valueFlags: [--mode]
+          requireArgs:
+            - [--mode, "$?"]

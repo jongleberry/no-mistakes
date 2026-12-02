@@ -332,3 +332,43 @@ fn shell_source_membership_ignores_unnormalized_file_spellings() {
         Path::new("/repo/scripts/other.sh")
     ));
 }
+
+#[test]
+fn word_scanner_handles_escaped_ansi_c_nested_heredocs_and_arithmetic_shift() {
+    let escaped = super::words::parse("echo \\$'a\\' && echo ok\n");
+    assert!(!escaped.unterminated_quote);
+    assert_eq!(escaped.commands.len(), 2);
+
+    let even_slashes = super::words::parse("echo \\\\$'a\\'b' && echo ok\n");
+    assert!(!even_slashes.unterminated_quote);
+    assert_eq!(even_slashes.commands.len(), 2);
+
+    let nested = super::words::parse(
+        "echo \"$(cat <<EOF; echo $(\n  echo inner\n)\ndon't break\nEOF\n)\"\necho ok\n",
+    );
+    assert!(!nested.unterminated_substitution);
+    assert_eq!(nested.commands.len(), 2);
+
+    let subshell_heredoc = super::words::parse(
+        "echo \"$( ( cat <<EOF )\ndon't break\nEOF\n)\"\necho ok\n",
+    );
+    assert!(!subshell_heredoc.unterminated_substitution);
+    assert_eq!(subshell_heredoc.commands.len(), 2);
+
+    let arith = super::words::parse(
+        "echo \"$(( (1 << SHIFT\n) + $(cat <<EOF-JSON\nEOF\ndon't\nEOF-JSON\n) ))\"\necho ok\n",
+    );
+    assert!(!arith.unterminated_substitution);
+    assert_eq!(arith.commands.len(), 2);
+
+    let empty_delim = super::words::parse("echo \"$(cat << ; echo hi)\"\n");
+    assert!(!empty_delim.unterminated_substitution);
+
+    let quoted_empty = super::words::parse("echo \"$(cat <<''\ndon't break\n\n)\"\necho ok\n");
+    assert!(!quoted_empty.unterminated_substitution);
+    assert_eq!(quoted_empty.commands.len(), 2);
+
+    let pid_quote = super::words::parse("echo $$'a\\' && echo ok\n");
+    assert!(!pid_quote.unterminated_quote);
+    assert_eq!(pid_quote.commands.len(), 2);
+}

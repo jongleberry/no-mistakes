@@ -241,6 +241,12 @@ fn github_actions_download_integrity_syntax_regressions_match_snapshot() {
             (".github/workflows/backticks.yml", 11),
             (".github/workflows/backticks.yml", 15),
             (".github/workflows/crlf.yml", 7),
+            (".github/workflows/expansion-edges.yml", 8),
+            (".github/workflows/expansion-edges.yml", 11),
+            (".github/workflows/expansion-edges.yml", 19),
+            (".github/workflows/expansion-edges.yml", 23),
+            (".github/workflows/expansion-edges.yml", 30),
+            (".github/workflows/expansion-edges.yml", 32),
             (".github/workflows/heredoc.yml", 15),
         ],
     );

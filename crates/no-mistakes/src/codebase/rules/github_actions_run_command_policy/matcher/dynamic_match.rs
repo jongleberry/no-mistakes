@@ -17,6 +17,12 @@ pub(super) fn is_expanded_word(word: &Word) -> bool {
     word.bare_expansion.is_some() || word.quoted_expansion.is_some() || word.expansion_may_split
 }
 
+pub(super) fn literal_equals(slice: &str, word: &Word, expected: &str) -> bool {
+    slice == expected
+        && !slice.contains("${{")
+        && (!is_expanded_word(word) || split_dynamic_segments(slice).len() <= 1)
+}
+
 pub(super) fn possible_terminator(word: &Word, command_dynamic: bool) -> Option<(String, usize)> {
     (word.expansion_may_split || dynamic_word_could_match_literal(word, command_dynamic, "--"))
         .then(|| (word.text.clone(), word.line))

@@ -333,6 +333,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/expand.yml",
+          "line": 71,
+          "message": ".github/workflows/expand.yml:71: job `check` step 64 passes dynamic expansion `$(\n  # comment )\n  echo ok\n)` to `example-tool gate`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "example-tool gate \"$(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
           "line": 8,
           "message": ".github/workflows/expand.yml:8: job `check` step 3 passes dynamic expansion `--${name}` to `example-tool check`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
           "rule": "github-actions-run-command-policy",
@@ -341,10 +349,90 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/expand.yml",
+          "line": 81,
+          "message": ".github/workflows/expand.yml:81: job `check` step 66 passes dynamic expansion `$MODE` to `example-tool literal-dollar`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool literal-dollar --mode \"$MODE\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 83,
+          "message": ".github/workflows/expand.yml:83: job `check` step 68 passes dynamic expansion `--mode=$MODE` to `example-tool literal-dollar`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool literal-dollar --mode=\"$MODE\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 85,
+          "message": ".github/workflows/expand.yml:85: job `check` step 70 passes dynamic expansion `-m$MODE` to `example-tool literal-short`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool literal-short -m\"$MODE\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 87,
+          "message": ".github/workflows/expand.yml:87: job `check` step 72 passes dynamic expansion `$FLAG` to `example-tool literal-single`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool literal-single \"$FLAG\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
           "line": 9,
           "message": ".github/workflows/expand.yml:9: job `check` step 4 passes dynamic expansion `${flag}=safe` to `example-tool check`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "- run: example-tool check \"${flag}=safe\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 91,
+          "message": ".github/workflows/expand.yml:91: job `check` step 76 passes dynamic expansion `$MODE$` to `example-tool literal-dollar-tail`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool literal-dollar-tail --mode $MODE$",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 92,
+          "message": ".github/workflows/expand.yml:92: job `check` step 77 passes dynamic expansion `$1` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool write --option $1 --dry-run",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 93,
+          "message": ".github/workflows/expand.yml:93: job `check` step 78 passes dynamic expansion `$@` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool write --option $@ --dry-run",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 94,
+          "message": ".github/workflows/expand.yml:94: job `check` step 79 passes dynamic expansion `$?` to `example-tool literal-special`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool literal-special --mode \"$?\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 95,
+          "message": ".github/workflows/expand.yml:95: job `check` step 80 passes dynamic expansion `--mode=$?` to `example-tool literal-special`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool literal-special --mode=\"$?\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 98,
+          "message": ".github/workflows/expand.yml:98: job `check` step 83 passes dynamic expansion ``echo $?`` to `example-tool literal-special`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool literal-special --mode \"`echo $?`\"",
           "target": "unanalyzable"
         }
       ],

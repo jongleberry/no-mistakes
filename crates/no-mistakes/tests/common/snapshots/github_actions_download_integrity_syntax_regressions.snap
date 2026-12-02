@@ -52,6 +52,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "build"
         },
         {
+          "file": ".github/workflows/expansion-edges.yml",
+          "line": 11,
+          "message": ".github/workflows/expansion-edges.yml:11: job `build` step 2 downloads `https://downloads.example.invalid/after-sub-escaped-ansi-c.tgz` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://downloads.example.invalid/after-sub-escaped-ansi-c.tgz",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/expansion-edges.yml",
+          "line": 19,
+          "message": ".github/workflows/expansion-edges.yml:19: job `build` step 3 downloads `https://downloads.example.invalid/after-nested-heredoc.tgz` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://downloads.example.invalid/after-nested-heredoc.tgz",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/expansion-edges.yml",
+          "line": 23,
+          "message": ".github/workflows/expansion-edges.yml:23: job `build` step 4 downloads `https://downloads.example.invalid/after-arith-shift.tgz` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://downloads.example.invalid/after-arith-shift.tgz",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/expansion-edges.yml",
+          "line": 30,
+          "message": ".github/workflows/expansion-edges.yml:30: job `build` step 5 downloads `https://downloads.example.invalid/after-hyphen-heredoc.tgz` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://downloads.example.invalid/after-hyphen-heredoc.tgz",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/expansion-edges.yml",
+          "line": 32,
+          "message": ".github/workflows/expansion-edges.yml:32: job `build` step 6 downloads `https://downloads.example.invalid/after-pid-single-quote.tgz` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "echo $$'text\\' && curl https://downloads.example.invalid/after-pid-single-quote.tgz",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/expansion-edges.yml",
+          "line": 8,
+          "message": ".github/workflows/expansion-edges.yml:8: job `build` step 1 downloads `https://downloads.example.invalid/after-escaped-ansi-c.tgz` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "echo \\$'text\\' && curl https://downloads.example.invalid/after-escaped-ansi-c.tgz",
+          "target": "build"
+        },
+        {
           "file": ".github/workflows/heredoc.yml",
           "line": 15,
           "message": ".github/workflows/heredoc.yml:15: job `build` step 1 downloads `https://downloads.example.invalid/outside.tgz` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",

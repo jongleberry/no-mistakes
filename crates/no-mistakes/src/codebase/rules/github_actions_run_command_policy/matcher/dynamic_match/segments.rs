@@ -1,9 +1,12 @@
+use crate::codebase::rules::github_actions_download_integrity::words::expansion_char_end;
+
 pub(super) fn split_dynamic_segments(text: &str) -> Vec<&str> {
     let mut parts = Vec::new();
+    let mut chars_cache = None;
     let mut seg_start = 0;
     let mut i = 0;
     while i < text.len() {
-        if let Some(end) = dynamic_span_end(text, i) {
+        if let Some(end) = dynamic_span_end(text, i, &mut chars_cache) {
             parts.push(&text[seg_start..i]);
             i = end;
             seg_start = i;
@@ -15,80 +18,11 @@ pub(super) fn split_dynamic_segments(text: &str) -> Vec<&str> {
     parts
 }
 
-fn delimited_end(bytes: &[u8], mut index: usize, close: u8) -> usize {
-    let mut frames = vec![(close, 0u8)];
-    while index < bytes.len() && !frames.is_empty() {
-        let byte = bytes[index];
-        let (frame_close, quote) = frames[frames.len() - 1];
-        if quote != 0 {
-            if quote == b'"' && byte == b'\\' && index + 1 < bytes.len() {
-                index += 2;
-                continue;
-            }
-            if quote == b'"' {
-                if let Some(nested) = substitution_close(bytes, index) {
-                    frames.push((nested, 0));
-                    index += 2;
-                    continue;
-                }
-            }
-            if byte == quote {
-                let last = frames.len() - 1;
-                frames[last].1 = 0;
-            }
-            index += 1;
-            continue;
-        }
-        if byte == b'\\' && index + 1 < bytes.len() {
-            index += 2;
-            continue;
-        }
-        if byte == b'\'' || byte == b'"' {
-            let last = frames.len() - 1;
-            frames[last].1 = byte;
-            index += 1;
-            continue;
-        }
-        if let Some(nested) = substitution_close(bytes, index) {
-            frames.push((nested, 0));
-            index += 2;
-            continue;
-        }
-        if byte == frame_close {
-            frames.pop();
-            index += 1;
-            continue;
-        }
-        if byte == opener_for(frame_close) {
-            frames.push((frame_close, 0));
-            index += 1;
-            continue;
-        }
-        index += 1;
-    }
-    index
-}
-
-fn substitution_close(bytes: &[u8], index: usize) -> Option<u8> {
-    if bytes.get(index) != Some(&b'$') {
-        return None;
-    }
-    match bytes.get(index + 1) {
-        Some(b'(') => Some(b')'),
-        Some(b'{') => Some(b'}'),
-        _ => None,
-    }
-}
-
-fn opener_for(close: u8) -> u8 {
-    if close == b')' {
-        b'('
-    } else {
-        b'{'
-    }
-}
-
-fn dynamic_span_end(text: &str, start: usize) -> Option<usize> {
+fn dynamic_span_end(
+    text: &str,
+    start: usize,
+    chars_cache: &mut Option<(Vec<char>, Vec<usize>)>,
+) -> Option<usize> {
     let bytes = text.as_bytes();
     if bytes[start] == b'`' {
         return Some(
@@ -110,8 +44,7 @@ fn dynamic_span_end(text: &str, start: usize) -> Option<usize> {
         );
     }
     if next == b'{' || next == b'(' {
-        let close = if next == b'{' { b'}' } else { b')' };
-        return Some(delimited_end(bytes, start + 2, close));
+        return Some(expansion_end_in(text, start, chars_cache));
     }
     if next.is_ascii_digit() {
         return Some(start + 2);
@@ -124,4 +57,24 @@ fn dynamic_span_end(text: &str, start: usize) -> Option<usize> {
         return Some(start + 2 + len);
     }
     matches!(next, b'@' | b'*' | b'#' | b'?' | b'-' | b'$' | b'!').then_some(start + 2)
+}
+
+fn expansion_end_in(
+    text: &str,
+    start: usize,
+    chars_cache: &mut Option<(Vec<char>, Vec<usize>)>,
+) -> usize {
+    let (chars, offsets) = chars_cache.get_or_insert_with(|| {
+        let mut chars = Vec::new();
+        let mut offsets = Vec::new();
+        for (byte_idx, ch) in text.char_indices() {
+            offsets.push(byte_idx);
+            chars.push(ch);
+        }
+        offsets.push(text.len());
+        (chars, offsets)
+    });
+    let char_start = offsets.partition_point(|&offset| offset < start);
+    let char_end = expansion_char_end(chars, char_start);
+    offsets[char_end.min(chars.len())]
 }

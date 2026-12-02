@@ -344,6 +344,62 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "malformed.sql",
+          "line": 30,
+          "message": "malformed.sql:30: postgres-sql-shape-policy application #0 has unresolved SQL for native-sql-parse: SQL could not be analyzed",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "VACUUM (VERBOSE 'tr' /* separator */",
+          "target": "native-sql-parse"
+        },
+        {
+          "file": "malformed.sql",
+          "line": 32,
+          "message": "malformed.sql:32: postgres-sql-shape-policy application #0 has unresolved SQL for native-sql-parse: SQL could not be analyzed",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "DO $$BEGIN DECLARE n int; END$$;",
+          "target": "native-sql-parse"
+        },
+        {
+          "file": "malformed.sql",
+          "line": 33,
+          "message": "malformed.sql:33: postgres-sql-shape-policy application #0 has unresolved SQL for native-sql-parse: SQL could not be analyzed",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "DO $$DECLARE a int; DECLARE b int; BEGIN NULL; END$$;",
+          "target": "native-sql-parse"
+        },
+        {
+          "file": "malformed.sql",
+          "line": 34,
+          "message": "malformed.sql:34: postgres-sql-shape-policy application #0 has unresolved SQL for native-sql-parse: SQL could not be analyzed",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "DO $$BEGIN ELSIF true THEN NULL; END$$;",
+          "target": "native-sql-parse"
+        },
+        {
+          "file": "malformed.sql",
+          "line": 35,
+          "message": "malformed.sql:35: postgres-sql-shape-policy application #0 has unresolved SQL for native-sql-parse: SQL could not be analyzed",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "DO $$BEGIN WHEN true THEN NULL; END$$;",
+          "target": "native-sql-parse"
+        },
+        {
+          "file": "malformed.sql",
+          "line": 36,
+          "message": "malformed.sql:36: postgres-sql-shape-policy application #0 has unresolved SQL for native-sql-parse: SQL could not be analyzed",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "DO $$BEGIN NULL; EXCEPTION NULL; END$$;",
+          "target": "native-sql-parse"
+        },
+        {
+          "file": "malformed.sql",
+          "line": 37,
+          "message": "malformed.sql:37: postgres-sql-shape-policy application #0 has unresolved SQL for native-sql-parse: SQL could not be analyzed",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "DO $$BEGIN IF true THEN EXCEPTION WHEN OTHERS THEN NULL; END IF; END$$;",
+          "target": "native-sql-parse"
+        },
+        {
+          "file": "malformed.sql",
           "line": 4,
           "message": "malformed.sql:4: postgres-sql-shape-policy application #0 has unresolved SQL for native-sql-parse: SQL could not be analyzed",
           "rule": "postgres-sql-shape-policy",
@@ -463,6 +519,78 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-shape-policy",
           "span": [
+            1069,
+            1106
+          ],
+          "status": "abstain",
+          "subcheck": "native-sql-parse"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "malformed.sql",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [],
+            "executorTypeNames": [],
+            "importSpecifier": "",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "SQL could not be analyzed"
+          ],
+          "rule": "postgres-sql-shape-policy",
+          "span": [
+            1120,
+            1153
+          ],
+          "status": "abstain",
+          "subcheck": "native-sql-parse"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "malformed.sql",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [],
+            "executorTypeNames": [],
+            "importSpecifier": "",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "SQL could not be analyzed"
+          ],
+          "rule": "postgres-sql-shape-policy",
+          "span": [
+            1153,
+            1207
+          ],
+          "status": "abstain",
+          "subcheck": "native-sql-parse"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "malformed.sql",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [],
+            "executorTypeNames": [],
+            "importSpecifier": "",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "SQL could not be analyzed"
+          ],
+          "rule": "postgres-sql-shape-policy",
+          "span": [
             119,
             150
           ],
@@ -489,6 +617,102 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             119,
             89
+          ],
+          "status": "abstain",
+          "subcheck": "native-sql-parse"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "malformed.sql",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [],
+            "executorTypeNames": [],
+            "importSpecifier": "",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "SQL could not be analyzed"
+          ],
+          "rule": "postgres-sql-shape-policy",
+          "span": [
+            1207,
+            1247
+          ],
+          "status": "abstain",
+          "subcheck": "native-sql-parse"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "malformed.sql",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [],
+            "executorTypeNames": [],
+            "importSpecifier": "",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "SQL could not be analyzed"
+          ],
+          "rule": "postgres-sql-shape-policy",
+          "span": [
+            1247,
+            1286
+          ],
+          "status": "abstain",
+          "subcheck": "native-sql-parse"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "malformed.sql",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [],
+            "executorTypeNames": [],
+            "importSpecifier": "",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "SQL could not be analyzed"
+          ],
+          "rule": "postgres-sql-shape-policy",
+          "span": [
+            1286,
+            1326
+          ],
+          "status": "abstain",
+          "subcheck": "native-sql-parse"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "malformed.sql",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [],
+            "executorTypeNames": [],
+            "importSpecifier": "",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "SQL could not be analyzed"
+          ],
+          "rule": "postgres-sql-shape-policy",
+          "span": [
+            1326,
+            1398
           ],
           "status": "abstain",
           "subcheck": "native-sql-parse"

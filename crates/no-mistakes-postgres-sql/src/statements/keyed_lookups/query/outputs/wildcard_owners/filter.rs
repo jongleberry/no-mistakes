@@ -67,7 +67,8 @@ impl Visitor for FilterReferences<'_> {
                 let column = ident_key(name);
                 !self.nested.contains_column(&column)
                     && (self.owners.contains_column(&column)
-                        || self.reads_local(&relation_part_key(&column)))
+                        || self.reads_local(&relation_part_key(&column))
+                        || self.owners.has_unknown_columns())
             }
             Expr::QualifiedWildcard(name, _) => self.reads_local(&local_relation_key(name)),
             Expr::CompoundIdentifier(parts) if parts.len() >= 2 => self.reads_local(
@@ -134,21 +135,27 @@ mod tests {
             "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-aggregate-demand/bare-aggregate-ownership.sql"
         ));
         let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
-        let [Statement::Query(query)] = statements.as_slice() else {
-            panic!("expected one saved SELECT");
+        let [known, table, aliased_table] = statements.as_slice() else {
+            panic!("expected three saved SELECTs");
         };
-        let outer = query.body.as_select().unwrap();
-        let TableFactor::Derived { subquery, .. } = &outer.from[0].joins[0].relation else {
-            panic!("expected a lateral query");
-        };
-        let local = subquery.body.as_select().unwrap();
-        let mut owners = WildcardOwners::default();
-        owners.enter_select(local);
-        for item in &local.projection {
-            let SelectItem::UnnamedExpr(Expr::Function(function)) = item else {
-                panic!("expected an aggregate call");
+        for (statement, unknown_columns) in [(known, false), (table, true), (aliased_table, true)] {
+            let Statement::Query(query) = statement else {
+                panic!("expected a saved SELECT");
             };
-            assert_eq!(owners.uses_outside_wildcard(function), Some(false));
+            let outer = query.body.as_select().unwrap();
+            let TableFactor::Derived { subquery, .. } = &outer.from[0].joins[0].relation else {
+                panic!("expected a lateral query");
+            };
+            let local = subquery.body.as_select().unwrap();
+            let mut owners = WildcardOwners::default();
+            owners.enter_select(local);
+            assert_eq!(owners.has_unknown_columns(), unknown_columns);
+            for item in &local.projection {
+                let SelectItem::UnnamedExpr(Expr::Function(function)) = item else {
+                    panic!("expected an aggregate call");
+                };
+                assert_eq!(owners.uses_outside_wildcard(function), Some(false));
+            }
         }
     }
 }

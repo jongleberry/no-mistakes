@@ -73,6 +73,10 @@ fn scalar_and_conditional_output_labels_preserve_only_known_postgresql_names() {
             Some("interval".into()),
             Some("text".into()),
             Some("regclass".into()),
+            Some("tsvector".into()),
+            Some("tsquery".into()),
+            Some("point".into()),
+            Some("lseg".into()),
         ]
     );
 }

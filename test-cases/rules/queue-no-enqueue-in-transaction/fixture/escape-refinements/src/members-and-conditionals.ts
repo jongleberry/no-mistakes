@@ -206,7 +206,34 @@ export async function destructuredInCallbackTransaction(items: Job[], flag: bool
     items.forEach(cleanConditional)
     const { send: cleanPlain } = { send: formatReceipt }
     items.forEach(cleanPlain)
+    const { send: defaultedSend = formatReceipt } = { send: flag ? enqueue : formatReceipt }
+    items.forEach(defaultedSend)
+    const { send: absentDefault = flag ? enqueue : formatReceipt } = {} as { send?: typeof enqueue }
+    items.forEach(absentDefault)
+    const { send: cleanDefault = formatReceipt } = { send: flag ? formatReceipt : () => {} }
+    items.forEach(cleanDefault)
   })
+}
+
+function shadowedOpenObjectSiblingCleanHelper(flag: boolean) {
+  const box = { send: enqueue, ...(flag ? { other: formatReceipt } : {}) }
+  consume(box.other)
+}
+
+function shadowedOpenObjectMatchingKeyHelper(flag: boolean) {
+  const box = { send: enqueue, ...(flag ? { other: formatReceipt } : {}) }
+  consume(box.send)
+}
+
+function openObjectDynamicComputedKeyHelper(key: string) {
+  const box = { [key]: { send: enqueue } } as { other?: unknown }
+  consume(box.other)
+}
+
+function openObjectKnownSpreadCleanHelper(items: Job[]) {
+  const base = { send: formatReceipt }
+  const box = { ...base }
+  Array.from(items, box.send)
 }
 
 export async function memberAndConditionalHelpers(
@@ -243,6 +270,10 @@ export async function memberAndConditionalHelpers(
   conditionalResolvedMemberCleanHelper(items, flag)
   aliasedUnresolvedMemberHelper(items, callbacks, flag)
   await awaitedUnresolvedMemberHelper(items, callbacks)
+  shadowedOpenObjectSiblingCleanHelper(flag)
+  shadowedOpenObjectMatchingKeyHelper(flag)
+  openObjectDynamicComputedKeyHelper(key)
+  openObjectKnownSpreadCleanHelper(items)
   await tx.commit()
 }
 

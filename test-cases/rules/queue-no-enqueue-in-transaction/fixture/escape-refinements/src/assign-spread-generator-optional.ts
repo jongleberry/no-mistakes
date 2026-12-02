@@ -107,6 +107,10 @@ function discardedGeneratorReturnedVoidSequence(job: Job) {
   return void (publishLater(job), 0)
 }
 
+function discardedGeneratorInConditionalSequence(job: Job, flag: boolean) {
+  return (flag ? publishLater(job) : publishLater(job), 0)
+}
+
 function iteratedGenerator(job: Job) {
   for (const item of publishLater(job)) {
     void item
@@ -174,6 +178,7 @@ export async function assignSpreadGeneratorAndOptional(
   discardedGeneratorAsFinalVoidOperand(items[0])
   discardedGeneratorDirectVoid(items[0])
   discardedGeneratorReturnedVoidSequence(items[0])
+  discardedGeneratorInConditionalSequence(items[0], flag)
   iteratedGenerator(items[0])
   iteratedGeneratorInSequence(items[0])
   optionalDynamicKeyHelper(items, callbacks, key)

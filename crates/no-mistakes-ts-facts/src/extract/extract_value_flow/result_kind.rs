@@ -62,6 +62,10 @@ impl ImportCollector {
                     self.note_discarded_callback_call(operand);
                 }
             }
+            Expression::ConditionalExpression(conditional) => {
+                self.note_discarded_callback_call(&conditional.consequent);
+                self.note_discarded_callback_call(&conditional.alternate);
+            }
             _ => {}
         }
     }

@@ -54,9 +54,10 @@ fn walks_member_awaited_alternatives_and_containers() {
     assert_eq!(
         names(&ValueExpression::OpenObject(
             Arc::new(object_fields),
-            vec![named("spread")].into()
+            vec![named("spread")].into(),
+            vec![named("dyn")].into(),
         )),
-        ["obj", "spread"]
+        ["obj", "spread", "dyn"]
     );
     let mut array_fields = crate::fx::fx_map();
     array_fields.insert("0".into(), named("el"));

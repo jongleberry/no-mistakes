@@ -77,9 +77,8 @@ pub(in super::super::super) fn callback_publishes<'a>(
             ValueExpression::Object(fields, _) | ValueExpression::Array(fields) => {
                 arguments.extend(fields.values());
             }
-            ValueExpression::OpenObject(fields, spreads) => {
-                arguments.extend(fields.values());
-                arguments.extend(spreads.iter());
+            ValueExpression::OpenObject(fields, spreads, dynamic) => {
+                arguments.extend(fields.values().chain(spreads.iter()).chain(dynamic.iter()));
             }
             ValueExpression::Call(start, end) => {
                 if let Some(call) = env

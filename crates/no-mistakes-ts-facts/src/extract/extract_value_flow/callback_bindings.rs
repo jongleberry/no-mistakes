@@ -39,19 +39,50 @@ impl ImportCollector {
                     else {
                         continue;
                     };
-                    let LiteralProperty::Found(value_expr) =
-                        object_literal_property(object_init, &key)
-                    else {
-                        continue;
+                    match object_literal_property(object_init, &key) {
+                        LiteralProperty::Found(value_expr) => {
+                            let prop_ordinary = self.value_expression(value_expr);
+                            self.note_callback_pattern(
+                                &property.value,
+                                value_expr,
+                                &prop_ordinary,
+                                mutable,
+                                true,
+                            );
+                        }
+                        LiteralProperty::Absent => {
+                            if let BindingPattern::AssignmentPattern(assign) = &property.value {
+                                let right_ordinary = self.value_expression(&assign.right);
+                                self.note_callback_pattern(
+                                    &assign.left,
+                                    &assign.right,
+                                    &right_ordinary,
+                                    mutable,
+                                    true,
+                                );
+                            }
+                        }
+                        LiteralProperty::Unresolved => {}
+                    }
+                }
+            }
+            BindingPattern::AssignmentPattern(assign) => {
+                if let BindingPattern::BindingIdentifier(binding) = &assign.left {
+                    let Some(scope) = self.callee_binding_scope(binding.name.as_str()) else {
+                        return;
                     };
-                    let prop_ordinary = self.value_expression(value_expr);
-                    self.note_callback_pattern(
-                        &property.value,
-                        value_expr,
-                        &prop_ordinary,
-                        mutable,
-                        true,
+                    let left = self.callback_escape_value(init);
+                    let right = self.callback_escape_value(&assign.right);
+                    let value = ValueExpression::Default(
+                        std::sync::Arc::new(left),
+                        std::sync::Arc::new(right),
                     );
+                    self.value_flow
+                        .callbacks
+                        .bindings
+                        .entry(scope)
+                        .or_default()
+                        .insert(binding.name.to_string(), value);
                 }
             }
             BindingPattern::BindingIdentifier(binding) => {

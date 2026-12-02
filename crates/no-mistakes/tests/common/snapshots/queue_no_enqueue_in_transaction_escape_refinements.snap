@@ -14,7 +14,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/assign-spread-generator-optional.ts",
           "import": "assignComputedMemberOpaque",
-          "line": 161,
+          "line": 165,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "assignComputedMemberOpaque(row, patches, key)",
@@ -23,7 +23,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/assign-spread-generator-optional.ts",
           "import": "assignConditionalPublisher",
-          "line": 159,
+          "line": 163,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "assignConditionalPublisher(row, flag)",
@@ -32,7 +32,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/assign-spread-generator-optional.ts",
           "import": "assignConditionalUnresolved",
-          "line": 160,
+          "line": 164,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "assignConditionalUnresolved(row, flag)",
@@ -41,7 +41,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/assign-spread-generator-optional.ts",
           "import": "assignPublisherArray",
-          "line": 163,
+          "line": 167,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "assignPublisherArray()",
@@ -50,7 +50,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/assign-spread-generator-optional.ts",
           "import": "assignSpreadArray",
-          "line": 164,
+          "line": 168,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "assignSpreadArray(items)",
@@ -59,7 +59,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/assign-spread-generator-optional.ts",
           "import": "dynamicObjectPropertyPublisher",
-          "line": 172,
+          "line": 176,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "dynamicObjectPropertyPublisher(items, key)",
@@ -68,7 +68,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/assign-spread-generator-optional.ts",
           "import": "iteratedGenerator",
-          "line": 177,
+          "line": 182,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "iteratedGenerator(items[0])",
@@ -77,7 +77,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/assign-spread-generator-optional.ts",
           "import": "iteratedGeneratorInSequence",
-          "line": 178,
+          "line": 183,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "iteratedGeneratorInSequence(items[0])",
@@ -86,7 +86,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/assign-spread-generator-optional.ts",
           "import": "optionalDynamicKeyHelper",
-          "line": 179,
+          "line": 184,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "optionalDynamicKeyHelper(items, callbacks, key)",
@@ -95,7 +95,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/assign-spread-generator-optional.ts",
           "import": "optionalNestedDynamicKeyHelper",
-          "line": 180,
+          "line": 185,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "optionalNestedDynamicKeyHelper(items, nested, key)",
@@ -104,7 +104,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/assign-spread-generator-optional.ts",
           "import": "spreadEmptyPreservesPublisher",
-          "line": 165,
+          "line": 169,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "spreadEmptyPreservesPublisher(items, flag)",
@@ -113,7 +113,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/assign-spread-generator-optional.ts",
           "import": "spreadUnknownAfterClean",
-          "line": 169,
+          "line": 173,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "spreadUnknownAfterClean(items, options)",
@@ -122,7 +122,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/assign-spread-generator-optional.ts",
           "import": "spreadUnknownBeforePublisher",
-          "line": 167,
+          "line": 171,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "spreadUnknownBeforePublisher(items, options, flag)",
@@ -259,7 +259,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/members-and-conditionals.ts",
           "import": "aliasedUnresolvedMemberHelper",
-          "line": 244,
+          "line": 271,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "aliasedUnresolvedMemberHelper(items, callbacks, flag)",
@@ -268,7 +268,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/members-and-conditionals.ts",
           "import": "arrayIndexPublishingHelper",
-          "line": 236,
+          "line": 263,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "arrayIndexPublishingHelper()",
@@ -277,7 +277,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/members-and-conditionals.ts",
           "import": "awaitedUnresolvedMemberHelper",
-          "line": 245,
+          "line": 272,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "await awaitedUnresolvedMemberHelper(items, callbacks)",
@@ -286,7 +286,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/members-and-conditionals.ts",
           "import": "commaAggregatePublishingHelper",
-          "line": 231,
+          "line": 258,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "commaAggregatePublishingHelper(items, flag)",
@@ -295,7 +295,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/members-and-conditionals.ts",
           "import": "conditionalUnresolvedMemberHelper",
-          "line": 241,
+          "line": 268,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "conditionalUnresolvedMemberHelper(items, callbacks, flag)",
@@ -304,7 +304,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/members-and-conditionals.ts",
           "import": "consume",
-          "line": 263,
+          "line": 294,
           "message": "an argument can carry a configured publisher outside the proven transaction execution path; pass job data and publish after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "consume(handlers.nested)",
@@ -313,7 +313,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/members-and-conditionals.ts",
           "import": "destructuredNestedUnknownSpreadHelper",
-          "line": 230,
+          "line": 257,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "destructuredNestedUnknownSpreadHelper(items, options)",
@@ -322,7 +322,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/members-and-conditionals.ts",
           "import": "destructuredPublishingHelper",
-          "line": 226,
+          "line": 253,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "destructuredPublishingHelper(items, flag)",
@@ -331,7 +331,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/members-and-conditionals.ts",
           "import": "destructuredUnknownSpreadHelper",
-          "line": 229,
+          "line": 256,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "destructuredUnknownSpreadHelper(items, options)",
@@ -348,8 +348,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/members-and-conditionals.ts",
+          "import": "items.forEach",
+          "line": 210,
+          "message": "Move this enqueue after the transaction commits. Return the job data from the callback and enqueue it after the transaction call resolves.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "items.forEach(defaultedSend)",
+          "target": "@sample/jobs#enqueue"
+        },
+        {
+          "file": "src/members-and-conditionals.ts",
+          "import": "items.forEach",
+          "line": 212,
+          "message": "Move this enqueue after the transaction commits. Return the job data from the callback and enqueue it after the transaction call resolves.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "items.forEach(absentDefault)",
+          "target": "@sample/jobs#enqueue"
+        },
+        {
+          "file": "src/members-and-conditionals.ts",
           "import": "nestedArrayObjectPublishingHelper",
-          "line": 237,
+          "line": 264,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "nestedArrayObjectPublishingHelper(items, flag)",
@@ -358,7 +376,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/members-and-conditionals.ts",
           "import": "nullishUnresolvedMemberHelper",
-          "line": 242,
+          "line": 269,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "nullishUnresolvedMemberHelper(items, callbacks)",
@@ -366,8 +384,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/members-and-conditionals.ts",
+          "import": "openObjectDynamicComputedKeyHelper",
+          "line": 275,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "openObjectDynamicComputedKeyHelper(key)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/members-and-conditionals.ts",
           "import": "selectPublishingConditionalMember",
-          "line": 222,
+          "line": 249,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "selectPublishingConditionalMember(flag)",
@@ -375,8 +402,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/members-and-conditionals.ts",
+          "import": "shadowedOpenObjectMatchingKeyHelper",
+          "line": 274,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "shadowedOpenObjectMatchingKeyHelper(flag)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/members-and-conditionals.ts",
           "import": "spreadArrayObjectHelper",
-          "line": 239,
+          "line": 266,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "spreadArrayObjectHelper(items, extra)",
@@ -385,7 +421,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/members-and-conditionals.ts",
           "import": "spreadArrayWholeEscapeHelper",
-          "line": 234,
+          "line": 261,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "spreadArrayWholeEscapeHelper()",

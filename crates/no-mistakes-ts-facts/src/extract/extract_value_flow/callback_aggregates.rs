@@ -5,18 +5,26 @@ struct ObjectAccumulator {
     fields: FxHashMap<String, ValueExpression>,
     shadowable: FxHashMap<String, ValueExpression>,
     spreads: Vec<ValueExpression>,
+    dynamic: Vec<ValueExpression>,
     has_unknown: bool,
 }
 
 impl ObjectAccumulator {
-    fn mark_open(&mut self, extra: Option<ValueExpression>) {
+    fn mark_open(&mut self) {
         self.has_unknown = true;
         for (key, value) in self.fields.drain() {
             self.shadowable.insert(key, value);
         }
-        if let Some(value) = extra {
-            self.spreads.push(value);
-        }
+    }
+
+    fn mark_spread(&mut self, spread: ValueExpression) {
+        self.mark_open();
+        self.spreads.push(spread);
+    }
+
+    fn mark_dynamic(&mut self, value: ValueExpression) {
+        self.mark_open();
+        self.dynamic.push(value);
     }
 
     fn set_field(&mut self, key: String, value: ValueExpression) {
@@ -37,18 +45,16 @@ impl ObjectAccumulator {
                 null_prototype,
             ));
         }
-        let mut keys: Vec<_> = self.shadowable.keys().cloned().collect();
-        keys.sort_unstable();
-        for key in keys {
-            if let Some(value) = self.shadowable.remove(&key) {
-                if !matches!(value, ValueExpression::Unknown) {
-                    self.spreads.push(value);
-                }
-            }
+        if !self.shadowable.is_empty() {
+            self.spreads.push(ValueExpression::Object(
+                std::sync::Arc::new(self.shadowable),
+                false,
+            ));
         }
         Some(ValueExpression::OpenObject(
             std::sync::Arc::new(self.fields),
             self.spreads.into(),
+            self.dynamic.into(),
         ))
     }
 }
@@ -154,7 +160,7 @@ impl ImportCollector {
                     {
                         self.collect_object_properties(inner, acc);
                     } else {
-                        acc.mark_open(Some(self.callback_escape_value(&spread.argument)));
+                        acc.mark_spread(self.callback_escape_value(&spread.argument));
                     }
                 }
                 ObjectPropertyKind::ObjectProperty(property) => {
@@ -162,7 +168,7 @@ impl ImportCollector {
                         .then(|| write_targets::property_key(&property.key))
                         .flatten()
                     else {
-                        acc.mark_open(Some(self.callback_escape_value(&property.value)));
+                        acc.mark_dynamic(self.callback_escape_value(&property.value));
                         continue;
                     };
                     let value = self.callback_escape_value(&property.value);

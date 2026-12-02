@@ -48,10 +48,7 @@ fn resolve_member_path<'a>(
         search.path.push(name);
         receiver = parent;
     }
-    if !search
-        .visited
-        .insert((std::ptr::from_ref(receiver), search.path.clone()))
-    {
+    if !search.visited.insert((std::ptr::from_ref(receiver), search.path.clone())) {
         search.path.truncate(saved_len);
         return;
     }
@@ -104,12 +101,19 @@ fn resolve_member_path<'a>(
                 step_member(env, field, member, search);
             }
         }
-        ValueExpression::OpenObject(fields, spreads) => {
+        ValueExpression::OpenObject(fields, spreads, dynamic) => {
             if let Some(field) = fields.get(member) {
                 step_member(env, field, member, search);
             } else {
-                search.proven = false;
-                search.out.extend(spreads.iter());
+                let branch_len = search.path.len();
+                for spread in spreads.iter() {
+                    search.path.truncate(branch_len);
+                    resolve_member_path(env, spread, search);
+                }
+                if !dynamic.is_empty() {
+                    search.proven = false;
+                    search.out.extend(dynamic.iter());
+                }
             }
         }
         ValueExpression::Array(fields) if is_array_index(member) => {
@@ -188,7 +192,5 @@ pub(super) fn unproven_member_callback(
 }
 
 fn is_array_index(member: &str) -> bool {
-    member
-        .parse::<u32>()
-        .is_ok_and(|index| index != u32::MAX && index.to_string() == member)
+    member.parse::<u32>().is_ok_and(|i| i != u32::MAX && i.to_string() == member)
 }

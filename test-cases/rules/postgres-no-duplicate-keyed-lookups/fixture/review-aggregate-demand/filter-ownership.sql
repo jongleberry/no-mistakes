@@ -12,5 +12,9 @@ SELECT count(i.*) FILTER (WHERE i.x > 0),
        )),
        count(i.*) FILTER (WHERE EXISTS (
          SELECT 1 FROM to_jsonb(i.*) CROSS JOIN (VALUES (2)) AS i(x)
+       )),
+       count(i.*) FILTER (WHERE x > 0),
+       count(i.*) FILTER (WHERE EXISTS (
+         SELECT 1 FROM (VALUES (2)) AS peer(x) WHERE x > 0
        ))
 FROM (VALUES (1)) AS i(x);

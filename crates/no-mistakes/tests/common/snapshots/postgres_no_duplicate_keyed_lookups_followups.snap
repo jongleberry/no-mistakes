@@ -403,6 +403,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "view_people"
         },
         {
+          "file": "followups/column-and-row-resolution.sql",
+          "line": 79,
+          "message": "followups/column-and-row-resolution.sql:79: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT j.embedded FROM (view_people v",
+          "target": "view_people"
+        },
+        {
           "file": "followups/followups.sql",
           "line": 106,
           "message": "followups/followups.sql:106: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
@@ -800,6 +808,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "followups/lateral-row-selection.sql:73: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/lateral-row-selection.sql",
+          "line": 78,
+          "message": "followups/lateral-row-selection.sql:78: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (",
           "target": "view_people"
         },
         {

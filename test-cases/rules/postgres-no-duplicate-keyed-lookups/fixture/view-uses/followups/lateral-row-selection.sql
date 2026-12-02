@@ -74,3 +74,12 @@ SELECT to_jsonb(v.*) FROM view_people v
 CROSS JOIN LATERAL (SELECT (to_jsonb(v.*)->>'id')::int AS k) q
 NATURAL LEFT JOIN (VALUES (0)) p(k)
 JOIN LATERAL (SELECT k AS id) d USING (id);
+
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT p.k AS id, CASE WHEN (to_jsonb(v.*)->>'id')::int = 1 THEN p.n ELSE 0 END AS payload
+  FROM (VALUES (1, 1), (1, 2), (2, 3)) p(k, n) GROUP BY 1, 2 ORDER BY id OFFSET 1 LIMIT 1
+) d USING (id);
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT p.k AS id, CASE WHEN (to_jsonb(v.*)->>'id')::int = 1 THEN p.n ELSE 0 END AS payload
+  FROM (VALUES (1, 1), (1, 2), (2, 3)) p(k, n) GROUP BY 1, 2 ORDER BY id
+) d USING (id);

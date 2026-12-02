@@ -24,7 +24,7 @@ pub(super) fn collect<'a>(
     if let Some(index) = scope.bindings[qualifier] {
         candidates.insert(index);
     } else if let Some(output) = scope.join_outputs.get(qualifier) {
-        candidates.extend(output.candidates.iter().copied());
+        candidates.extend(output.column_candidates(column));
     } else if let Some(columns) = scope.using_aliases.get(qualifier) {
         for (name, sources) in columns.iter() {
             if column.is_none_or(|column| column == name) {

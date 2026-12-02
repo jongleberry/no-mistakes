@@ -100,3 +100,8 @@ await query("WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR KEY 
 await query("WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR SHARE) UPDATE scores s SET balance = (SELECT count(*)::int FROM jobs TABLESAMPLE BERNOULLI ((SELECT p.balance)) CROSS JOIN (VALUES (0)) AS p(spare)) FROM prior p WHERE s.id = p.id RETURNING p.balance");
 await query("WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR SHARE) UPDATE scores s SET balance = (SELECT count(*)::int FROM jobs TABLESAMPLE BERNOULLI (10) CROSS JOIN (VALUES (0)) AS p(spare)) FROM prior p WHERE s.id = p.id RETURNING p.balance");
 await query("DELETE FROM jobs WHERE EXISTS (SELECT 1 AS one WINDOW w AS (ORDER BY (SELECT id FROM scores LIMIT 1 FOR UPDATE)))");
+await query("DELETE FROM scores WHERE id IN (SELECT id FROM scores WHERE balance > 0 FOR UPDATE) OR balance < 0");
+await query("DELETE FROM scores WHERE NOT (id IN (SELECT id FROM scores WHERE balance > 0 FOR UPDATE))");
+await query("WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores s SET balance = p.id FROM prior p WHERE s.id = p.id RETURNING p.balance");
+await query("WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING p.id, p.balance");
+await query("WITH prior AS (SELECT id AS row_key, balance FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores s SET balance = row_key FROM prior p WHERE s.id = p.row_key RETURNING p.balance");

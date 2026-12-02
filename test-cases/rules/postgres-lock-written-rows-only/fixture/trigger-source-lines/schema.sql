@@ -289,3 +289,25 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE FUNCTION loop_query_forms() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  reverse CURSOR FOR SELECT id FROM jobs;
+  r record;
+  a bigint;
+  b bigint;
+BEGIN
+  FOR r IN reverse LOOP
+    PERFORM id FROM jobs WHERE id = 1 FOR UPDATE;
+  END LOOP;
+  FOR r IN (
+    SELECT id FROM jobs WHERE id = 1 FOR SHARE
+  ) LOOP
+    NULL;
+  END LOOP;
+  FOR a, b IN SELECT id, id FROM jobs WHERE id = 1 FOR UPDATE LOOP
+    NULL;
+  END LOOP;
+  RETURN NEW;
+END;
+$$;

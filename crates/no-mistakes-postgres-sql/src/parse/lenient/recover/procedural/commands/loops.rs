@@ -4,27 +4,26 @@ pub(in super::super) fn for_header(code: &[&Token]) -> bool {
     let Some(into) = code.iter().position(|token| word(token, "IN")) else {
         return false;
     };
-    if into < 2
-        || !assignment::comma_parts(&code[1..into])
-            .is_some_and(|parts| parts.into_iter().all(assignment::target))
-    {
+    let Some(targets) = assignment::comma_parts(&code[1..into]) else {
+        return false;
+    };
+    if !targets.iter().all(|target| assignment::target(target)) {
         return false;
     }
     let mut source = &code[into + 1..];
-    let reverse = source.first().is_some_and(|token| word(token, "REVERSE"));
-    if reverse {
-        source = &source[1..];
-    }
-    if source.first().is_some_and(|token| word(token, "EXECUTE"))
-        && (static_execute(source) || super::super::sql::matches(source))
-    {
-        return !reverse;
-    }
     if bound_cursor_args(source).is_some()
         || cursor_reference_len(source.iter().copied()) == Some(source.len())
-        || row_query(source)
     {
-        return !reverse;
+        return targets.len() == 1;
+    }
+    if row_query(source)
+        || source.first().is_some_and(|token| word(token, "EXECUTE"))
+            && (static_execute(source) || super::super::sql::matches(source))
+    {
+        return true;
+    }
+    if source.first().is_some_and(|token| word(token, "REVERSE")) {
+        source = &source[1..];
     }
     let step = source.iter().position(|token| word(token, "BY"));
     if let Some(at) = step {

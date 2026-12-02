@@ -107,7 +107,8 @@ pub(super) fn classify(
     {
         return None;
     }
-    let unqualified_outputs = returning::prior_reads(update, &alias, &prior, &exposed)?;
+    let unqualified_outputs =
+        returning::prior_reads(update, &alias, &target_key, &prior, &exposed)?;
     Some(StatementLockCheck::PriorValue {
         relation: relation.to_owned(),
         requires_non_null: !super::key_proof::explicit_non_null(query, &target_key),

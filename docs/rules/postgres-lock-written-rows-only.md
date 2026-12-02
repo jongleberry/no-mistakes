@@ -108,6 +108,8 @@ A prior-row read in `SET` can still affect the write. Keep the prelock when
 such a read remains or when it establishes the order for an ordered key-only
 batch. Removing a key-only CTE also requires `SET` and `RETURNING` to work
 without that CTE's columns.
+The prior-value check keeps the guard when `SET` reads a projected join key
+or `RETURNING` also reads that key from the CTE.
 
 ## Ban advisory locks
 

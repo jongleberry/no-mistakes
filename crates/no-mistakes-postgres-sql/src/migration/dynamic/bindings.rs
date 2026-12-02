@@ -97,8 +97,13 @@ impl Blocks {
             } else {
                 variables.insert(name, value);
             }
-        } else {
-            variables.remove(qualifier);
+        } else if variables.remove(qualifier).is_none() {
+            variables.remove(&name);
+            for frame in &mut self.frames {
+                if let Some(Some(value)) = frame.outer.get_mut(&name) {
+                    *value = None;
+                }
+            }
         }
     }
 

@@ -11,6 +11,7 @@ use visibility::{ScopeRestriction, SourceScope};
 
 struct Referenced<'a> {
     alias: &'a str,
+    target_key: Option<&'a str>,
     prior: &'a [String],
     exposed: &'a [String],
     assignments: bool,
@@ -28,12 +29,16 @@ impl Referenced<'_> {
     }
 
     fn reads_bare(&mut self, name: String) -> ControlFlow<()> {
-        let column = self.prior.contains(&name);
+        let column = self.prior.contains(&name)
+            || self.exposed.contains(&name) && self.target_key != Some(name.as_str());
         let row = name == self.alias && !self.exposed.contains(&name) && !self.alias_shadowed();
         if !(column || row) || self.scopes.iter().any(|scope| scope.has_column(&name)) {
             return ControlFlow::Continue(());
         }
-        if self.assignments || self.scopes.iter().any(FromScope::unknown_columns) {
+        if self.assignments
+            || column && !self.prior.contains(&name)
+            || self.scopes.iter().any(FromScope::unknown_columns)
+        {
             return ControlFlow::Break(());
         }
         self.unqualified.push(name);
@@ -150,12 +155,19 @@ impl Visitor for Referenced<'_> {
         if let Expr::Identifier(name) = unwrap_expr(expr) {
             return self.reads_bare(ident_key(name));
         }
-        if !self.alias_shadowed()
-            && (super::qualified_column(expr, self.alias)
-                .is_some_and(|column| self.prior.contains(&column))
-                || wildcard::expression(expr, self.alias))
-        {
-            return self.reads_qualified();
+        if !self.alias_shadowed() {
+            if let Some(column) = super::qualified_column(expr, self.alias) {
+                if self.exposed.contains(&column) {
+                    return if self.prior.contains(&column) {
+                        self.reads_qualified()
+                    } else {
+                        ControlFlow::Break(())
+                    };
+                }
+            }
+            if wildcard::expression(expr, self.alias) {
+                return self.reads_qualified();
+            }
         }
         ControlFlow::Continue(())
     }

@@ -5,26 +5,29 @@ use sqlparser::ast::{SelectItem, Update};
 pub(in super::super) fn prior_reads(
     update: &Update,
     alias: &str,
+    target_key: &str,
     prior: &[String],
     exposed: &[String],
 ) -> Option<Vec<String>> {
-    let reads = referenced(update, alias, prior, exposed)?;
+    let reads = referenced(update, alias, Some(target_key), prior, exposed)?;
     (reads.qualified || !reads.unqualified.is_empty()).then_some(reads.unqualified)
 }
 
 pub(in super::super) fn reads_source(update: &Update, alias: &str, exposed: &[String]) -> bool {
-    referenced(update, alias, exposed, exposed)
+    referenced(update, alias, None, exposed, exposed)
         .is_none_or(|reads| reads.qualified || !reads.unqualified.is_empty())
 }
 
 fn referenced<'a>(
     update: &Update,
     alias: &'a str,
+    target_key: Option<&'a str>,
     prior: &'a [String],
     exposed: &'a [String],
 ) -> Option<Referenced<'a>> {
     let mut reads = Referenced {
         alias,
+        target_key,
         prior,
         exposed,
         assignments: true,

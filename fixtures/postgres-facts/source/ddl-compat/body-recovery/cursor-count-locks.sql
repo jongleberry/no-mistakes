@@ -70,3 +70,20 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE FUNCTION multiple_cursor_targets() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  c CURSOR FOR SELECT id FROM jobs;
+  parameterized CURSOR (n integer) FOR SELECT n;
+  a integer;
+  b integer;
+BEGIN
+  FOR a, b IN c LOOP
+    NULL;
+  END LOOP;
+  FOR a, b IN parameterized(1) LOOP
+    NULL;
+  END LOOP;
+  RETURN NEW;
+END;
+$$;

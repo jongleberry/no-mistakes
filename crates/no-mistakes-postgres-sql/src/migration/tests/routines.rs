@@ -46,7 +46,7 @@ fn cursor_counts_keep_lock_reads_and_malformed_commands_distinct() {
             .iter()
             .map(|failure| failure.line)
             .collect::<Vec<_>>(),
-        [7, 8, 9, 10, 14, 31, 32, 33, 34, 35, 36, 37, 55, 56, 66, 69],
+        [7, 8, 9, 10, 14, 31, 32, 33, 34, 35, 36, 37, 55, 56, 66, 69, 81, 84],
         "{facts:?}"
     );
 }
@@ -83,7 +83,7 @@ fn remapped_trigger_locks_are_unique_in_source_order() {
         [
             5, 6, 7, 10, 18, 24, 25, 35, 36, 39, 41, 55, 59, 65, 66, 76, 80, 96, 97, 109, 118, 122,
             123, 132, 136, 150, 156, 157, 161, 162, 171, 184, 194, 195, 204, 216, 217, 220, 221,
-            224, 225, 226, 240, 253, 260, 276, 285, 287
+            224, 225, 226, 240, 253, 260, 276, 285, 287, 301, 304, 308
         ]
     );
     let [rule] = facts.unanalyzable_statements.as_slice() else {
@@ -94,6 +94,19 @@ fn remapped_trigger_locks_are_unique_in_source_order() {
     };
     assert_eq!(rule.line, 182);
     assert!(rule.head.starts_with("CREATE RULE"));
+}
+
+#[test]
+fn a_qualified_parameter_assignment_invalidates_stale_dynamic_sql() {
+    let source = include_str!(
+        "../../../../../fixtures/postgres-facts/source/ddl-compat/body-recovery/qualified-parameter.sql"
+    );
+    let commands = super::super::dynamic::extract(source);
+    let statements: Vec<_> = commands
+        .iter()
+        .map(|command| command.sql.as_str())
+        .collect();
+    assert_eq!(statements, ["CREATE TABLE subsequent_value (id integer)"]);
 }
 
 #[test]

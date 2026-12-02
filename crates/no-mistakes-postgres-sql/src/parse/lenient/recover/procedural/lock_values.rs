@@ -141,6 +141,8 @@ fn control_ranges(
                 let source = &body[start..at];
                 if source.first().is_some_and(|token| word(token, "EXECUTE")) {
                     execute_values(source, offset + start, ranges);
+                } else if matches!(source, [Token::LParen, .., Token::RParen]) {
+                    ranges.push(offset + start..offset + at);
                 } else {
                     cursor_arguments(source, offset + start, ranges);
                 }

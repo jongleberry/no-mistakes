@@ -60,7 +60,12 @@ impl SourceStore {
     /// Decode language source lossily from the same memoized physical read.
     #[doc(hidden)]
     pub fn read_source_path(&self, path: &Path) -> SourceReadOutcome {
-        let error = match self.read_path(path) {
+        let resolved = if self.inventory.id_for_normalized_path(path).is_some() {
+            path.to_path_buf()
+        } else {
+            resolve_path_preserving_symlinks(path)
+        };
+        let error = match self.read_path(&resolved) {
             Ok(source) => return Ok(source),
             Err(error) => error,
         };
@@ -70,8 +75,7 @@ impl SourceStore {
         else {
             return Err(error);
         };
-        let path = resolve_path_preserving_symlinks(path);
-        let slot = once_lock_slot(&self.source_projections, path);
+        let slot = once_lock_slot(&self.source_projections, resolved);
         slot.get_or_init(|| {
             Ok(Arc::from(
                 String::from_utf8_lossy(invalid.as_bytes()).as_ref(),

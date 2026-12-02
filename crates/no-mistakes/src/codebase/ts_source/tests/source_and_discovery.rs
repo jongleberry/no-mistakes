@@ -60,38 +60,6 @@ fn non_test_file_not_flagged() {
 fn source_helpers_cover_paths_lines_wrappers_and_property_names() {
     assert!(is_skipped_dir("node_modules"));
     assert!(!is_skipped_dir("src"));
-    assert_eq!(
-        relative_slash_path(Path::new("/repo"), Path::new("/repo/src\\file.ts")),
-        "src/file.ts"
-    );
-    // canonicalize() on Windows stores the root as \\?\D:\... while the config
-    // path stays D:\.... The finding file must still be relative.
-    assert_eq!(
-        relative_slash_path(
-            Path::new(r"\\?\D:\repo\fixture"),
-            Path::new(r"D:\repo\fixture\stale.yml")
-        ),
-        "stale.yml"
-    );
-    assert_eq!(
-        relative_slash_path(Path::new(r"\\?\D:\repo"), Path::new(r"D:\other\file.yml")),
-        "D:/other/file.yml"
-    );
-    assert_eq!(
-        relative_slash_path(Path::new(r"\\?\D:\repo"), Path::new(r"D:\repo")),
-        ""
-    );
-    assert_eq!(
-        relative_slash_path(Path::new(r"\\?\"), Path::new("stale.yml")),
-        "stale.yml"
-    );
-    assert_eq!(
-        relative_slash_path(
-            Path::new(r"\\?\UNC\server\share"),
-            Path::new(r"\\?\UNC\server\share\dir\file.txt")
-        ),
-        "dir/file.txt"
-    );
     assert_eq!(line_number("a\nb\nc", 2), 2);
 
     let allocator = Allocator::default();
@@ -121,7 +89,6 @@ fn source_helpers_cover_paths_lines_wrappers_and_property_names() {
         names.iter().map(Option::as_deref).collect::<Vec<_>>(),
         vec![Some("plain"), Some("quoted"), None]
     );
-    assert_eq!(normalize_discovery_path(Path::new("")), Path::new("."));
 }
 
 // ── git-aware discovery ─────────────────────────────────────────────────

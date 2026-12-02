@@ -33,6 +33,8 @@ mod quality_rules_contract;
 mod release_validate_cache;
 #[path = "rule_finding_api.rs"]
 mod rule_finding_api;
+#[path = "rule_kernel_contract.rs"]
+mod rule_kernel_contract;
 #[path = "common/saved_fixture.rs"]
 mod saved_fixture;
 #[path = "shared_facts.rs"]

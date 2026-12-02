@@ -5,6 +5,7 @@ export interface CheckBaselineEntry {
   file: string;
   fingerprint: string;
   count: number;
+  analysisProfiles?: string[];
 }
 
 export interface CheckBaselineSite {

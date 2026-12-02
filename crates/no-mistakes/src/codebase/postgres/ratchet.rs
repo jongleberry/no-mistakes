@@ -1,5 +1,6 @@
+use crate::check_ratchet::profile_id;
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::postgres_analysis::{RatchetSqlSite, SqlGapSites};
+use crate::codebase::postgres_analysis::{RatchetSqlSite, SqlGapSite, SqlGapSites};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use rayon::prelude::*;
 use std::{collections::BTreeSet, path::Path};
@@ -41,15 +42,26 @@ pub(crate) fn collect(
                 let statements = facts
                     .postgres_statements(path, Some(profile))
                     .unwrap_or_default();
-                record_queries(embedded, statements, &mut proven, &mut gaps);
+                let profile = profile_id(profile, false);
+                record_queries(embedded, statements, &mut proven, &mut gaps, &profile);
                 for site in embedded.ratchet_unproven.iter().flatten() {
-                    record_unproven(&mut unproven, site.span, site.line, &site.recovered_sql);
+                    record_unproven(&mut unproven, site.span, site.line, &site.recovered_sql)
+                        .analysis_profiles
+                        .insert(profile.clone());
                 }
             }
             let max_spans: BTreeSet<_> = unproven.keys().copied().collect();
+            let low_profiles: BTreeSet<_> = postgres
+                .sql_identifier_syntax
+                .low_applications
+                .iter()
+                .map(|(profile, _, _)| profile_id(profile, true))
+                .collect();
             for (span, line, text) in &postgres.sql_identifier_syntax.ratchet_members {
                 if !max_spans.contains(span) {
-                    record_unproven(&mut unproven, *span, *line, std::slice::from_ref(text));
+                    record_unproven(&mut unproven, *span, *line, std::slice::from_ref(text))
+                        .analysis_profiles
+                        .extend(low_profiles.iter().cloned());
                 }
             }
             for (profile, rule, index) in &postgres.sql_identifier_syntax.low_applications {
@@ -61,6 +73,7 @@ pub(crate) fn collect(
                         &projection.statements,
                         &mut proven,
                         &mut gaps,
+                        &profile_id(profile, true),
                     );
                 }
             }
@@ -70,7 +83,7 @@ pub(crate) fn collect(
             let source = (!gaps.is_empty() || !unproven.is_empty())
                 .then(|| sources.read_source_path(path).ok())
                 .flatten();
-            let make_site = |span: Span, line, prefixes: BTreeSet<String>, unproven| {
+            let make_site = |span: Span, site: SqlGapSite, unproven| {
                 let call = calls.calls.get(&span).cloned().unwrap_or_else(|| {
                     crate::check_ratchet::fingerprint(
                         source
@@ -80,21 +93,22 @@ pub(crate) fn collect(
                 });
                 RatchetSqlSite {
                     file: file.clone(),
-                    line,
+                    line: site.line,
+                    analysis_profiles: site.analysis_profiles,
                     fingerprint: crate::check_ratchet::fingerprint(
-                        std::iter::once(call).chain(prefixes),
+                        std::iter::once(call).chain(site.prefixes),
                     ),
                     unproven,
-                    exemption: calls.reasons.get(&line).cloned(),
+                    exemption: calls.reasons.get(&site.line).cloned(),
                 }
             };
             gaps.into_iter()
-                .map(|(span, (line, prefixes))| make_site(span, line, prefixes, false))
+                .map(|(span, site)| make_site(span, site, false))
                 .chain(
                     unproven
                         .into_iter()
                         .filter(|(span, _)| !proven.contains(span))
-                        .map(|(span, (line, prefixes))| make_site(span, line, prefixes, true)),
+                        .map(|(span, site)| make_site(span, site, true)),
                 )
                 .collect::<Vec<_>>()
         })
@@ -104,12 +118,16 @@ pub(crate) fn collect(
     sites
 }
 
-fn record_unproven(sites: &mut SqlGapSites, span: Span, line: u32, sql: &[String]) {
-    sites
-        .entry(span)
-        .or_insert_with(|| (line as usize, BTreeSet::new()))
-        .1
+fn record_unproven<'a>(
+    sites: &'a mut SqlGapSites,
+    span: Span,
+    line: u32,
+    sql: &[String],
+) -> &'a mut SqlGapSite {
+    let site = sites.entry(span).or_insert_with(|| SqlGapSite::new(line));
+    site.prefixes
         .extend(sql.iter().map(|text| fingerprint::sql_fingerprint(text)));
+    site
 }
 
 fn record_queries(
@@ -117,6 +135,7 @@ fn record_queries(
     statements: &[super::SqlStatementFileFacts],
     proven: &mut BTreeSet<Span>,
     gaps: &mut SqlGapSites,
+    profile: &str,
 ) {
     let failed: BTreeSet<_> = statements
         .iter()
@@ -133,10 +152,11 @@ fn record_queries(
         if !call.is_unanalyzable() && !failed.contains(&index) {
             continue;
         }
-        let (_, prefixes) = gaps
+        let site = gaps
             .entry(span)
-            .or_insert_with(|| (call.line.max(1) as usize, BTreeSet::new()));
-        prefixes.extend(
+            .or_insert_with(|| SqlGapSite::new(call.line));
+        site.analysis_profiles.insert(profile.to_owned());
+        site.prefixes.extend(
             call.sql_text
                 .iter()
                 .chain(call.variants.iter().map(|variant| &variant.sql_text))

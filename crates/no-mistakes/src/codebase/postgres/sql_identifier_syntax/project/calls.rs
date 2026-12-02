@@ -90,7 +90,7 @@ fn direct_calls(
         calls.push(SqlCall {
             span: call.span,
             line: crate::codebase::ts_source::byte_offset_to_line(source, call.span.0 as usize),
-            input: normalize_input(value, syntax, owners),
+            input: normalize_input(value, syntax, owners, false),
         });
     }
     (calls, direct, trusted)

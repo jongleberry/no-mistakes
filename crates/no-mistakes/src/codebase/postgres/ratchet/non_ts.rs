@@ -24,6 +24,7 @@ pub(super) fn collect(
             statements,
             &mut BTreeSet::new(),
             files.entry(path).or_default(),
+            &super::profile_id(profile, false),
         );
     }
     files
@@ -34,26 +35,32 @@ pub(super) fn collect(
             let source = sources.read_source_path(path).unwrap_or_default();
             let rust = path.extension().is_some_and(|ext| ext == "rs");
             let reasons = exemptions(&source, rust);
-            gaps.into_iter()
-                .map(move |(span, (line, prefixes))| RatchetSqlSite {
-                    file: file.clone(),
-                    line,
-                    fingerprint: if prefixes.is_empty() {
-                        let text = source
-                            .get(span.0 as usize..span.1 as usize)
-                            .unwrap_or_default();
-                        fingerprint_call(text, rust)
-                    } else {
-                        crate::check_ratchet::fingerprint(prefixes)
-                    },
-                    unproven: false,
-                    exemption: reasons.get(&line).cloned(),
-                })
+            let literals = postgres.ratchet_python_literals.get(path);
+            gaps.into_iter().map(move |(span, site)| RatchetSqlSite {
+                file: file.clone(),
+                line: site.line,
+                analysis_profiles: site.analysis_profiles,
+                fingerprint: if site.prefixes.is_empty() {
+                    let text = source
+                        .get(span.0 as usize..span.1 as usize)
+                        .unwrap_or_default();
+                    fingerprint_call(text, span.0, rust, literals)
+                } else {
+                    crate::check_ratchet::fingerprint(site.prefixes)
+                },
+                unproven: false,
+                exemption: reasons.get(&site.line).cloned(),
+            })
         })
         .collect()
 }
 
-fn fingerprint_call(source: &str, rust: bool) -> String {
+fn fingerprint_call(
+    source: &str,
+    start: u32,
+    rust: bool,
+    literals: Option<&BTreeMap<Span, String>>,
+) -> String {
     if rust {
         let mut tokens: Vec<_> = rust_tokens(source)
             .filter_map(|(token, span)| {
@@ -82,7 +89,11 @@ fn fingerprint_call(source: &str, rust: bool) -> String {
         if let [.., (TokenKind::Comma, _), (TokenKind::Rpar, _)] = tokens.as_slice() {
             tokens.remove(tokens.len() - 2);
         }
-        crate::check_ratchet::fingerprint(tokens.into_iter().map(|(_, span)| slice(source, span)))
+        crate::check_ratchet::fingerprint(tokens.into_iter().map(|(_, (left, right))| {
+            literals
+                .and_then(|literals| literals.get(&(start + left, start + right)))
+                .map_or_else(|| slice(source, (left, right)), String::as_str)
+        }))
     }
 }
 

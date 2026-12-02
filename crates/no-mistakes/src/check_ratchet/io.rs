@@ -75,15 +75,13 @@ impl BaselineRun {
             .baseline
             .map_or_else(Vec::new, |baseline| baseline.entries);
         let (mut report, unchecked) =
-            BaselineReport::compare(self.file.clone(), baseline, sites, coverage);
+            BaselineReport::compare(self.file.clone(), baseline, sites, &coverage);
         if self.write {
             ensure!(
                 matches!(coverage, BaselineCoverage::Complete { .. }),
                 "cannot write the check baseline without enabled checks and a complete report"
             );
-            let mut doc = report.document(!existing);
-            doc.entries.extend(unchecked);
-            doc.entries.sort_unstable();
+            let doc = report.document(!existing, unchecked);
             validate(&doc)?;
             crate::baseline_file_io::publish(&self.root, &self.file, &doc, existing)?;
             if !existing {
@@ -92,7 +90,7 @@ impl BaselineRun {
                     self.file,
                     doc.entries,
                     current.into_iter().chain(report.exempted).collect(),
-                    coverage,
+                    &coverage,
                 )
                 .0;
             }

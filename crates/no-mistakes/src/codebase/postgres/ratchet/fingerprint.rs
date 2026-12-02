@@ -131,6 +131,9 @@ fn canonical_js_token(
     };
     let inner = inner.map(|inner| literals.text.get(&start).copied().unwrap_or(inner));
     if let Some(sql) = literals.sql_parts.get(&start) {
+        if matches!(kind, Kind::Str | Kind::NoSubstitutionTemplate) {
+            return format!("sql:{sql}");
+        }
         return format!("{kind:?}:{sql}");
     }
     inner.map_or_else(|| text.to_owned(), |inner| format!("{kind:?}:{inner}"))

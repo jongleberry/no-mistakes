@@ -1,10 +1,13 @@
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[doc(hidden)]
 pub mod advisories;
 mod coverage;
+pub(crate) use coverage::profile_id;
 pub use coverage::BaselineCoverage;
+mod entries;
+use entries::EntryIndex;
 mod io;
 pub use io::BaselineRun;
 
@@ -17,6 +20,8 @@ pub struct BaselineEntry {
     pub file: String,
     pub fingerprint: String,
     pub count: usize,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub analysis_profiles: BTreeSet<String>,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -37,6 +42,8 @@ pub struct BaselineSite {
     pub exemption: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
+    #[serde(skip)]
+    pub analysis_profiles: BTreeSet<String>,
 }
 
 #[derive(Default, Debug, Serialize)]
@@ -69,7 +76,7 @@ impl BaselineReport {
         file: String,
         baseline: Vec<BaselineEntry>,
         mut sites: Vec<BaselineSite>,
-        coverage: BaselineCoverage,
+        coverage: &BaselineCoverage,
     ) -> (Self, Vec<BaselineEntry>) {
         sites.sort_by(|a, b| {
             (&a.kind, &a.file, a.line, &a.fingerprint).cmp(&(
@@ -79,25 +86,20 @@ impl BaselineReport {
                 &b.fingerprint,
             ))
         });
-        let mut remaining = index(baseline);
+        let mut remaining = EntryIndex::default();
+        remaining.extend(baseline);
         let mut report = Self {
             baseline_file: file,
             ..Self::default()
         };
-        for site in sites {
+        for mut site in sites {
             let counts = report.counts.entry(site.kind.clone()).or_default();
             if site.exemption.is_some() {
                 counts.exempted += 1;
                 report.exempted.push(site);
                 continue;
             }
-            let key = (&site.kind, &site.file, &site.fingerprint);
-            let left = remaining
-                .get_mut(key.0)
-                .and_then(|files| files.get_mut(key.1))
-                .and_then(|entries| entries.get_mut(key.2));
-            if let Some(left) = left.filter(|left| **left > 0) {
-                *left -= 1;
+            if remaining.consume(&mut site) {
                 counts.baselined += 1;
                 report.baselined.push(site);
             } else {
@@ -107,7 +109,8 @@ impl BaselineReport {
         }
         let mut unchecked = Vec::new();
         if let BaselineCoverage::Complete { .. } = coverage {
-            (report.stale, unchecked) = entries(remaining)
+            (report.stale, unchecked) = remaining
+                .into_entries()
                 .into_iter()
                 .partition(|entry| coverage.checked(entry));
             for entry in &report.stale {
@@ -117,57 +120,18 @@ impl BaselineReport {
         (report, unchecked)
     }
 
-    fn document(&self, initialize: bool) -> BaselineDocument {
-        let mut counts = EntryIndex::new();
+    fn document(&self, initialize: bool, unchecked: Vec<BaselineEntry>) -> BaselineDocument {
+        let mut counts = EntryIndex::default();
+        counts.extend(unchecked);
         let initial = self.new.iter().filter(|_| initialize);
         for site in self.baselined.iter().chain(initial) {
-            *counts
-                .entry(site.kind.clone())
-                .or_default()
-                .entry(site.file.clone())
-                .or_default()
-                .entry(site.fingerprint.clone())
-                .or_default() += 1;
+            counts.record(site);
         }
         BaselineDocument {
             version: VERSION,
-            entries: entries(counts),
+            entries: counts.into_entries(),
         }
     }
-}
-
-type EntryIndex = BTreeMap<String, BTreeMap<String, BTreeMap<String, usize>>>;
-
-fn index(entries: Vec<BaselineEntry>) -> EntryIndex {
-    let mut result = EntryIndex::new();
-    for entry in entries {
-        result
-            .entry(entry.kind)
-            .or_default()
-            .entry(entry.file)
-            .or_default()
-            .insert(entry.fingerprint, entry.count);
-    }
-    result
-}
-
-fn entries(index: EntryIndex) -> Vec<BaselineEntry> {
-    index
-        .into_iter()
-        .flat_map(|(kind, files)| {
-            files.into_iter().flat_map(move |(file, entries)| {
-                let kind = kind.clone();
-                entries.into_iter().filter(|(_, count)| *count > 0).map(
-                    move |(fingerprint, count)| BaselineEntry {
-                        kind: kind.clone(),
-                        file: file.clone(),
-                        fingerprint,
-                        count,
-                    },
-                )
-            })
-        })
-        .collect()
 }
 
 pub(crate) fn fingerprint(parts: impl IntoIterator<Item = impl AsRef<str>>) -> String {

@@ -70,68 +70,107 @@
     {
       "kind": "advisory:postgres-sql-shape-policy",
       "file": "src/queries.ts",
-      "fingerprint": "c22d85b6b6ed1d6bc91759e9d95539bd",
+      "fingerprint": "2f3843dc8827e0be2abc0ad3b93ca952",
       "count": 1
     },
     {
       "kind": "advisory:postgres-sql-shape-policy",
       "file": "src/queries.ts",
-      "fingerprint": "d6e7aa4222ce931696cb74ae2deb4d4b",
+      "fingerprint": "5579472710c488ee47f1d24874e3636d",
       "count": 1
     },
     {
       "kind": "advisory:postgres-sql-shape-policy",
       "file": "src/same-line.ts",
-      "fingerprint": "a9c771b9b547afc8d7b999580b7e2050",
+      "fingerprint": "2f3843dc8827e0be2abc0ad3b93ca952",
       "count": 1
     },
     {
       "kind": "advisory:postgres-sql-shape-policy",
       "file": "src/same-line.ts",
-      "fingerprint": "fd65a97a315bae9c10c0e5aaf98712a3",
+      "fingerprint": "5579472710c488ee47f1d24874e3636d",
       "count": 1
     },
     {
       "kind": "unanalyzable",
       "file": "src/cross.ts",
       "fingerprint": "2b1d417d06848716f9717deb3b895fca",
-      "count": 1
+      "count": 1,
+      "analysisProfiles": [
+        "40563d9ddaf247a4fc14172727971c74"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/opaque.py",
+      "fingerprint": "22b7081d6977d992bea8c2cf6694a788",
+      "count": 1,
+      "analysisProfiles": [
+        "535bb28c801370c30891592b8bc7ab56"
+      ]
     },
     {
       "kind": "unanalyzable",
       "file": "src/opaque.py",
       "fingerprint": "666fbcd8ddfefca178ad2d965d2f0643",
-      "count": 1
+      "count": 1,
+      "analysisProfiles": [
+        "535bb28c801370c30891592b8bc7ab56"
+      ]
     },
     {
       "kind": "unanalyzable",
       "file": "src/opaque.py",
       "fingerprint": "958e97da95a7b6497fb11263bd89fcbd",
-      "count": 1
+      "count": 1,
+      "analysisProfiles": [
+        "535bb28c801370c30891592b8bc7ab56"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/opaque.py",
+      "fingerprint": "a6ef81d5867a87b45b542dbee8614d67",
+      "count": 1,
+      "analysisProfiles": [
+        "535bb28c801370c30891592b8bc7ab56"
+      ]
     },
     {
       "kind": "unanalyzable",
       "file": "src/opaque.py",
       "fingerprint": "ff4cd8ad068e358daf85ad56faee5164",
-      "count": 1
+      "count": 1,
+      "analysisProfiles": [
+        "535bb28c801370c30891592b8bc7ab56"
+      ]
     },
     {
       "kind": "unanalyzable",
       "file": "src/opaque.rs",
       "fingerprint": "3b1056c63a1b6a8a3149f955cc7a3b6d",
-      "count": 1
+      "count": 1,
+      "analysisProfiles": [
+        "cfc8c5078ac3e126dfc7be755bf3d9d9"
+      ]
     },
     {
       "kind": "unanalyzable",
       "file": "src/opaque.rs",
       "fingerprint": "4021f5f3d2ef51438d4f18a474b516e8",
-      "count": 1
+      "count": 1,
+      "analysisProfiles": [
+        "cfc8c5078ac3e126dfc7be755bf3d9d9"
+      ]
     },
     {
       "kind": "unanalyzable",
       "file": "src/opaque.rs",
       "fingerprint": "fc755fec723f965a3dd72432cbb3d371",
-      "count": 1
+      "count": 1,
+      "analysisProfiles": [
+        "cfc8c5078ac3e126dfc7be755bf3d9d9"
+      ]
     }
   ]
 }

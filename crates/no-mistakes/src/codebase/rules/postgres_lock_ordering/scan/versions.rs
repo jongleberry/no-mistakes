@@ -79,17 +79,19 @@ pub(super) fn prepared_findings(
 }
 
 pub(super) fn findings_for_file(
-    file: &str,
-    source: &str,
+    (file, source): (&str, &str),
     embedded: &crate::codebase::postgres::EmbeddedSqlFileFacts,
     opts: &CompiledOptions,
     catalog: Option<&SchemaCatalog>,
     statements: &[crate::codebase::postgres::SqlStatementFileFacts],
     dedup: &mut crate::codebase::rules::VariantFindingDedup,
+    facts: &crate::codebase::check_facts::CheckFactMap,
 ) -> anyhow::Result<crate::codebase::rules::PostgresFindings> {
     let mut output = crate::codebase::rules::PostgresFindings::default();
     let statements = crate::codebase::rules::index_sql_variants(statements);
     for (call_index, original) in embedded.calls.iter().enumerate() {
+        let span = embedded.call_spans[call_index];
+        let first_finding = output.len();
         if original.variants.is_empty() {
             let prepared = statements.get(&(call_index, 0)).copied();
             if original.sql_text.is_some() && prepared.is_none() {
@@ -103,30 +105,36 @@ pub(super) fn findings_for_file(
                 catalog,
                 prepared,
                 Some((
-                    embedded.call_spans[call_index].0,
+                    span.0,
                     &embedded.source_comment_spans,
                 )),
             ));
-            continue;
+        } else {
+            for (variant_index, call) in original.statement_calls().enumerate() {
+                let statement = statements
+                    .get(&(call_index, variant_index))
+                    .copied()
+                    .ok_or(anyhow::anyhow!("prepared SQL variant facts are missing"))?;
+                output.extend(prepared_findings(
+                    file, source, (&call, span.0, &embedded.source_comment_spans),
+                    statement, opts, catalog, dedup,
+                ));
+            }
         }
-        for (variant_index, call) in original.statement_calls().enumerate() {
-            let statement = statements
-                .get(&(call_index, variant_index))
-                .copied()
-                .ok_or(anyhow::anyhow!("prepared SQL variant facts are missing"))?;
-            output.extend(prepared_findings(
-                file,
-                source,
-                (
-                    &call,
-                    embedded.call_spans[call_index].0,
-                    &embedded.source_comment_spans,
-                ),
-                statement,
-                opts,
-                catalog,
-                dedup,
-            ));
+        if facts.baseline_sql_gaps.is_some()
+            && output.0.extract_if(first_finding.., |item| {
+                item.finding.target.as_deref() == Some(super::UNPARSEABLE_TARGET)
+            }).count() > 0
+        {
+            facts.record_baseline_sql_gap(
+                &embedded.path,
+                span,
+                original.line,
+                (&opts.embedded, false),
+                original.sql_text.iter()
+                    .chain(original.variants.iter().map(|variant| &variant.sql_text))
+                    .map(String::as_str),
+            );
         }
     }
     Ok(output)

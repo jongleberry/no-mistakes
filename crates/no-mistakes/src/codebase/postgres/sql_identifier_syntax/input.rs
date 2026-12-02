@@ -28,16 +28,16 @@ impl Syntax<'_> {
         if super::super::embedded::member_query_receiver(call).is_none() {
             return;
         }
-        let mut record = |argument| {
+        let record = |argument| {
             outputs.push((
                 span(call.span),
                 input(argument, &mut self.env_references, &self.template_binds),
             ));
         };
-        if let Some(text) = super::super::embedded::member_query_text(call) {
+        let text = super::super::embedded::member_query_text(call)
+            .or_else(|| call.arguments.first().and_then(|arg| arg.as_expression()));
+        if let Some(text) = text {
             super::super::embedded::query_text_alternatives(text, record);
-        } else if let Some(argument) = call.arguments.first().and_then(|arg| arg.as_expression()) {
-            record(argument);
         }
     }
 }

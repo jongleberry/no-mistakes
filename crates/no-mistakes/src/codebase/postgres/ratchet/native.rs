@@ -101,6 +101,7 @@ pub(super) fn collect(root: &Path, facts: &CheckFactMap) -> Vec<RatchetSqlSite> 
             let prepared = postgres.ratchet_native_files.get(path);
             rows.into_iter().map(move |(line, _, key)| RatchetSqlSite {
                 file: file.clone(),
+                analysis_profiles: Default::default(),
                 line,
                 fingerprint: crate::check_ratchet::fingerprint([key]),
                 unproven: false,

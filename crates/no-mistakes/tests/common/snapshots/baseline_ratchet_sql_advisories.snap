@@ -194,6 +194,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "sourceLine": "connection.execute("
           },
           {
+            "file": "src/opaque.py",
+            "fingerprint": "a6ef81d5867a87b45b542dbee8614d67",
+            "kind": "unanalyzable",
+            "line": 10,
+            "sourceLine": "connection.execute(statement, {\"id\": first})"
+          },
+          {
             "file": "src/opaque.rs",
             "fingerprint": "4021f5f3d2ef51438d4f18a474b516e8",
             "kind": "unanalyzable",
@@ -202,7 +209,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/queries.ts",
-            "fingerprint": "c22d85b6b6ed1d6bc91759e9d95539bd",
+            "fingerprint": "2f3843dc8827e0be2abc0ad3b93ca952",
             "kind": "advisory:postgres-sql-shape-policy",
             "line": 5,
             "message": "src/queries.ts:5: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
@@ -210,7 +217,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/same-line.ts",
-            "fingerprint": "fd65a97a315bae9c10c0e5aaf98712a3",
+            "fingerprint": "2f3843dc8827e0be2abc0ad3b93ca952",
             "kind": "advisory:postgres-sql-shape-policy",
             "line": 3,
             "message": "src/same-line.ts:3: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
@@ -231,10 +238,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "stale": 4
           },
           "unanalyzable": {
-            "baselined": 3,
+            "baselined": 4,
             "exempted": 0,
-            "new": 4,
-            "stale": 4
+            "new": 5,
+            "stale": 5
           }
         },
         "exempted": [
@@ -324,6 +331,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/opaque.py",
+            "fingerprint": "38ba4b3cbe19a5ec493d901411a66029",
+            "kind": "unanalyzable",
+            "line": 11,
+            "sourceLine": "connection.execute(statement, {\"other\": first})"
+          },
+          {
+            "file": "src/opaque.py",
             "fingerprint": "423cf096c683d2f99a392ce951aed12b",
             "kind": "unanalyzable",
             "line": 8,
@@ -360,7 +374,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/queries.ts",
-            "fingerprint": "f173a82acc88bb4093c41d9099c08e03",
+            "fingerprint": "5762c88d39ae8019cd7ec0ce7e96e6ec",
             "kind": "advisory:postgres-sql-shape-policy",
             "line": 9,
             "message": "src/queries.ts:9: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
@@ -368,7 +382,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/same-line.ts",
-            "fingerprint": "7cfdf5725265a20a28e394e9190d230f",
+            "fingerprint": "5762c88d39ae8019cd7ec0ce7e96e6ec",
             "kind": "advisory:postgres-sql-shape-policy",
             "line": 4,
             "message": "src/same-line.ts:4: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
@@ -376,6 +390,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           }
         ],
         "stale": [
+          {
+            "analysisProfiles": [
+              "535bb28c801370c30891592b8bc7ab56"
+            ],
+            "count": 1,
+            "file": "src/opaque.py",
+            "fingerprint": "22b7081d6977d992bea8c2cf6694a788",
+            "kind": "unanalyzable"
+          },
+          {
+            "analysisProfiles": [
+              "535bb28c801370c30891592b8bc7ab56"
+            ],
+            "count": 1,
+            "file": "src/opaque.py",
+            "fingerprint": "666fbcd8ddfefca178ad2d965d2f0643",
+            "kind": "unanalyzable"
+          },
+          {
+            "analysisProfiles": [
+              "535bb28c801370c30891592b8bc7ab56"
+            ],
+            "count": 1,
+            "file": "src/opaque.py",
+            "fingerprint": "ff4cd8ad068e358daf85ad56faee5164",
+            "kind": "unanalyzable"
+          },
+          {
+            "analysisProfiles": [
+              "cfc8c5078ac3e126dfc7be755bf3d9d9"
+            ],
+            "count": 1,
+            "file": "src/opaque.rs",
+            "fingerprint": "3b1056c63a1b6a8a3149f955cc7a3b6d",
+            "kind": "unanalyzable"
+          },
+          {
+            "analysisProfiles": [
+              "cfc8c5078ac3e126dfc7be755bf3d9d9"
+            ],
+            "count": 1,
+            "file": "src/opaque.rs",
+            "fingerprint": "fc755fec723f965a3dd72432cbb3d371",
+            "kind": "unanalyzable"
+          },
           {
             "count": 1,
             "file": "db/queries.sql",
@@ -402,30 +461,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "count": 1,
-            "file": "src/opaque.py",
-            "fingerprint": "666fbcd8ddfefca178ad2d965d2f0643",
-            "kind": "unanalyzable"
-          },
-          {
-            "count": 1,
-            "file": "src/opaque.py",
-            "fingerprint": "ff4cd8ad068e358daf85ad56faee5164",
-            "kind": "unanalyzable"
-          },
-          {
-            "count": 1,
-            "file": "src/opaque.rs",
-            "fingerprint": "3b1056c63a1b6a8a3149f955cc7a3b6d",
-            "kind": "unanalyzable"
-          },
-          {
-            "count": 1,
-            "file": "src/opaque.rs",
-            "fingerprint": "fc755fec723f965a3dd72432cbb3d371",
-            "kind": "unanalyzable"
-          },
-          {
-            "count": 1,
             "file": "src/origin.ts",
             "fingerprint": "d1c08c11f3e001bf5f867a059b56dd1f",
             "kind": "advisory:postgres-sql-shape-policy"
@@ -433,13 +468,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           {
             "count": 1,
             "file": "src/queries.ts",
-            "fingerprint": "d6e7aa4222ce931696cb74ae2deb4d4b",
+            "fingerprint": "5579472710c488ee47f1d24874e3636d",
             "kind": "advisory:postgres-sql-shape-policy"
           },
           {
             "count": 1,
             "file": "src/same-line.ts",
-            "fingerprint": "a9c771b9b547afc8d7b999580b7e2050",
+            "fingerprint": "5579472710c488ee47f1d24874e3636d",
             "kind": "advisory:postgres-sql-shape-policy"
           }
         ]

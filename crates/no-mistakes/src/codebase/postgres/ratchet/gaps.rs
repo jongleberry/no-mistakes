@@ -1,5 +1,8 @@
-use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::sql_identifier_syntax::{Input, SqlCall};
+use crate::codebase::{
+    check_facts::CheckFactMap,
+    postgres_analysis::{options::EmbeddedSqlOptions, SqlGapSite},
+};
 use std::{path::Path, sync::Arc};
 
 impl CheckFactMap {
@@ -20,6 +23,7 @@ impl CheckFactMap {
         path: &Path,
         span: (u32, u32),
         line: u32,
+        (profile, low_effort): (&EmbeddedSqlOptions, bool),
         sql: impl IntoIterator<Item = &'a str>,
     ) {
         let Some(sink) = &self.baseline_sql_gaps else {
@@ -30,26 +34,36 @@ impl CheckFactMap {
             .map(super::fingerprint::sql_fingerprint)
             .collect();
         let mut file = sink.gaps.entry(path.to_path_buf()).or_default();
-        let (recorded_line, existing) = file
-            .entry(span)
-            .or_insert_with(|| (line.max(1) as usize, Default::default()));
-        *recorded_line = (*recorded_line).min(line.max(1) as usize);
-        existing.extend(prefixes);
+        let site = file.entry(span).or_insert_with(|| SqlGapSite::new(line));
+        site.line = site.line.min(line.max(1) as usize);
+        site.prefixes.extend(prefixes);
+        site.analysis_profiles
+            .insert(crate::check_ratchet::profile_id(profile, low_effort));
     }
 
-    pub(crate) fn record_low_sql_gap(&self, path: &Path, call: &SqlCall) {
+    pub(crate) fn record_low_sql_gap(
+        &self,
+        path: &Path,
+        call: &SqlCall,
+        profile: &EmbeddedSqlOptions,
+    ) {
         match &call.input {
-            Input::Sql { text, .. } => {
-                self.record_baseline_sql_gap(path, call.span, call.line, [text.as_str()])
-            }
+            Input::Sql { text, .. } => self.record_baseline_sql_gap(
+                path,
+                call.span,
+                call.line,
+                (profile, true),
+                [text.as_str()],
+            ),
             Input::Recovered(proof) => self.record_baseline_sql_gap(
                 path,
                 call.span,
                 call.line,
+                (profile, true),
                 proof.alternatives.iter().map(|sql| sql.sql.as_str()),
             ),
             Input::Reference(_) | Input::Unknown => {
-                self.record_baseline_sql_gap(path, call.span, call.line, [])
+                self.record_baseline_sql_gap(path, call.span, call.line, (profile, true), [])
             }
         }
     }

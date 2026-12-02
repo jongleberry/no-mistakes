@@ -8,6 +8,8 @@ When [`baselineRatchet`](configuration/baseline-ratchet.md) is configured,
 `CheckReport.baselineRatchet`. The async `writeCheckBaseline(options)` function
 creates or prunes the configured baseline and returns the resulting check
 report. The exported `CheckBaselineReport` contains per-kind counts and sites.
+A stale `CheckBaselineEntry` can carry opaque `analysisProfiles` identifiers
+from the baseline file.
 For CI gating in Node, check the lengths of `new` and `stale` alongside the
 other failing check channels.
 

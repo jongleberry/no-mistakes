@@ -47,6 +47,7 @@ pub(super) fn diagnostics(
                 &embedded.path,
                 *span,
                 call.line,
+                (profile, false),
                 call.sql_text
                     .iter()
                     .chain(call.variants.iter().map(|variant| &variant.sql_text))

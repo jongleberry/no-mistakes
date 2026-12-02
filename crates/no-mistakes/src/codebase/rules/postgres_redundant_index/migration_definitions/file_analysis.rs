@@ -1,6 +1,7 @@
 use super::{
-    index_effects::{LiveDefinitions, TableParents},
+    index_effects::LiveDefinitions,
     search_path::SearchPath,
+    table_parents::TableParents,
 };
 use crate::codebase::postgres::SqlSchemaFileFacts;
 use no_mistakes_postgres_sql::types::SqlMigrationDefinitionEvent as Event;
@@ -22,7 +23,7 @@ impl FileAnalysis {
         let analysis = Self::classify(file);
         if let Some(invalidate_path) = analysis.path_barrier() {
             live.clear();
-            *parents = TableParents::default();
+            *parents = TableParents::unknown();
             *transaction_parents = None;
             if invalidate_path {
                 search_path.invalidate();

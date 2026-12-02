@@ -160,7 +160,7 @@ fn call_barrier_and_temporary_table_lifetime_are_parsed() {
     ));
     assert!(matches!(
         temporary.definition_events.as_slice(),
-        [Event::Create { .. }, Event::TransactionStart, Event::TemporaryTable { name, on_commit_drop: true }, Event::Create { unqualified_index_table: Some(table), .. }, Event::TransactionEnd { rolled_back: false, .. }]
+        [Event::TableCreated { .. }, Event::Create { .. }, Event::TransactionStart, Event::TemporaryTable { name, on_commit_drop: true }, Event::Create { unqualified_index_table: Some(table), .. }, Event::TransactionEnd { rolled_back: false, .. }]
             if name == "scratch" && table == name
     ));
 }
@@ -328,12 +328,13 @@ fn unsupported_catalog_qualification_is_conservative_and_do_keeps_clause_lines()
         matches!(
             facts.definition_events.as_slice(),
             [
+                Event::TableCreated { table, qualified: true },
                 Event::Create { line: 2, .. },
                 Event::Reset,
                 Event::Create { definition: function, line: 6, .. },
                 Event::Drop(dropped),
                 Event::Reset,
-            ] if function == dropped
+            ] if table == &["public", "items"] && function == dropped
                 && function.argument_types.as_deref().is_some_and(|types|
                     types == ["pg_catalog.line", "pg_catalog.line[]"])
         ),
@@ -401,8 +402,15 @@ fn alter_identity_guards_preserve_same_named_indexes_and_reject_ambiguous_moves(
     assert!(
         matches!(
             facts.definition_events.as_slice(),
-            [Event::Create { definition, line: 2, .. }, Event::Reset, Event::Reset]
-                if definition.name == ["public", "items_key"]
+            [
+                Event::TableCreated { table, qualified: true },
+                Event::Create { definition, line: 2, .. },
+                Event::Reset,
+                Event::TableCreated { table: other, qualified: false },
+                Event::Reset,
+            ] if table == &["public", "items"]
+                && other == &["public", "other"]
+                && definition.name == ["public", "items_key"]
         ),
         "{:?}",
         facts.definition_events

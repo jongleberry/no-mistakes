@@ -140,7 +140,8 @@ Dropping a column removes tracked indexes that depend on that column on the
 altered table and any descendants identified in the migrations.
 Table and column renames preserve index names and update their tracked owners
 or column references. A table rename also clears function signatures using
-its old row type. Operations whose effects on tracked
+its old row type. An `ALTER TABLE ... RENAME TO` targeting a tracked index
+clears that index's old name. Operations whose effects on tracked
 identities are uncertain clear the comparison. A resolved table drop preserves
 unrelated relationships. Altering a function clears tracked function
 identities, and renaming an index clears tracked index identities. Non-cascading
@@ -154,8 +155,13 @@ as well. Indexes on temporary tables and functions in temporary schemas (`pg_tem
 A change to `search_path` suspends tracking across files until the default
 path is restored. Resetting the path preserves previously resolved table
 inheritance and partition relationships. Explicitly schema-qualified
-relationships remain trackable while the active path is unknown. A rollback
-restores the relationship state from the start of the transaction. A
+relationships remain trackable while the active path is unknown. After an
+incomplete migration, existing tables may have unknown ancestry. A parent
+column drop or rename clears any dependent index whose relationship to the
+parent is uncertain. A later unconditional table creation establishes that
+table's direct parents when their names resolve. A rollback restores the
+relationship state from the start of a tracked transaction. If an incomplete
+file interrupted that tracking, ancestry stays unknown. A
 transaction-local change restores the earlier session path when the
 transaction ends. Review intentional
 `CREATE OR REPLACE` statements and record the reason next to their disable

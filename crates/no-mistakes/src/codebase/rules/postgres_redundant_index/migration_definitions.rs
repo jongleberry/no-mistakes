@@ -1,11 +1,12 @@
 mod file_analysis;
 mod index_effects;
 mod search_path;
+mod table_parents;
 
 use self::{
-    file_analysis::FileAnalysis,
-    index_effects::{LiveDefinition, LiveDefinitions, TableParents},
+    index_effects::{LiveDefinition, LiveDefinitions},
     search_path::SearchPath,
+    table_parents::TableParents,
 };
 use super::{findings::finding, order::cmp_sql_rel, sql_rel, CompiledOptions};
 use crate::codebase::postgres::SqlSchemaFileFacts;
@@ -13,8 +14,7 @@ use no_mistakes_postgres_sql::types::{
     SqlMigrationDefinition, SqlMigrationDefinitionEvent as Event, SqlMigrationIndexOwner,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use std::collections::BTreeMap;
-use std::path::Path;
+use std::{collections::BTreeMap, path::Path};
 
 pub(super) fn scan(
     root: &Path,
@@ -36,7 +36,7 @@ pub(super) fn scan(
     let mut search_path = SearchPath::default();
     for (rel, file) in &files {
         let mut temporary_tables = BTreeMap::<&String, bool>::new();
-        let analysis = FileAnalysis::prepare(
+        let analysis = file_analysis::FileAnalysis::prepare(
             file,
             &mut live,
             &mut parents,
@@ -63,7 +63,7 @@ pub(super) fn scan(
                     let original_parents = transaction_parents.take();
                     if *rolled_back {
                         live.clear();
-                        parents = original_parents.unwrap_or_default();
+                        parents = original_parents.unwrap_or_else(TableParents::unknown);
                     }
                     if *chain {
                         transaction_parents = Some(parents.clone());
@@ -71,7 +71,7 @@ pub(super) fn scan(
                 }
                 Event::Reset => {
                     live.clear();
-                    parents = TableParents::default();
+                    parents = TableParents::unknown();
                     search_path.barrier();
                 }
                 Event::ResetDefinitions => {
@@ -82,6 +82,11 @@ pub(super) fn scan(
                     on_commit_drop,
                 } => {
                     temporary_tables.insert(name, *on_commit_drop);
+                }
+                Event::TableCreated { table, qualified } => {
+                    if analysis.permits(*qualified || search_path.known()) {
+                        parents.created(table);
+                    }
                 }
                 Event::TableInheritance {
                     table,
@@ -99,7 +104,7 @@ pub(super) fn scan(
                     if *qualified || search_path.known() {
                         parents.drop_table(table);
                     } else {
-                        parents = TableParents::default();
+                        parents = TableParents::unknown();
                     }
                 }
                 Event::AlterIndexOwner {

@@ -2,11 +2,16 @@ use super::super::super::query::outputs::wildcard_owners::{
     factor_wildcards, function_wildcards, local_relation_key, WildcardOwners,
 };
 use crate::erased_visit::VisitErased;
-use crate::idents::{ident_key, relation_part_key};
+use crate::fx::FxHashSet;
+use crate::idents::{dot_field_names, ident_key, relation_part_key};
 use sqlparser::ast::{
     Expr, Function, FunctionArguments, Query, Select, TableFactor, Visit, Visitor,
 };
 use std::ops::ControlFlow;
+
+mod scope;
+pub(in crate::statements::keyed_lookups) use scope::belongs_to_root_select;
+use scope::ReferenceScope;
 
 fn has_reference(input: &impl Visit) -> bool {
     has_reference_matching(input, None)
@@ -17,25 +22,29 @@ fn has_current_reference(input: &impl Visit, current: &WildcardOwners) -> bool {
 }
 
 fn has_reference_matching(input: &impl Visit, current: Option<&WildcardOwners>) -> bool {
+    let scope = current.map_or(ReferenceScope::Outside, ReferenceScope::Visible);
+    has_scoped_reference(input, scope)
+}
+
+fn has_scoped_reference(input: &impl Visit, scope: ReferenceScope<'_>) -> bool {
     input
         .visit_erased(&mut OuterReference {
             owners: WildcardOwners::default(),
-            current,
+            scope,
+            fields: FxHashSet::default(),
         })
         .is_break()
 }
 
 struct OuterReference<'a> {
     owners: WildcardOwners,
-    current: Option<&'a WildcardOwners>,
+    scope: ReferenceScope<'a>,
+    fields: FxHashSet<*const Expr>,
 }
 
 impl OuterReference<'_> {
     fn matches(&self, qualifier: &str) -> bool {
-        !self.owners.contains(qualifier)
-            && self
-                .current
-                .is_none_or(|current| current.contains(qualifier))
+        !self.owners.contains(qualifier) && self.scope.includes_qualifier(qualifier)
     }
 }
 
@@ -79,11 +88,19 @@ impl Visitor for OuterReference<'_> {
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
         self.owners.enter_expression(expr);
         let qualifier = match expr {
-            Expr::Identifier(_)
-                if !self.owners.in_query()
-                    && self.current.is_none_or(WildcardOwners::has_inputs) =>
-            {
-                return ControlFlow::Break(());
+            Expr::Identifier(name) => {
+                let matches = !self.fields.remove(&std::ptr::from_ref(expr))
+                    && self.scope.includes_column(&ident_key(name), &self.owners);
+                return if matches {
+                    ControlFlow::Break(())
+                } else {
+                    ControlFlow::Continue(())
+                };
+            }
+            Expr::CompoundFieldAccess { access_chain, .. } => {
+                self.fields
+                    .extend(dot_field_names(access_chain).map(std::ptr::from_ref));
+                return ControlFlow::Continue(());
             }
             Expr::CompoundIdentifier(parts) => {
                 let Some((_, prefix)) = parts.split_last() else {

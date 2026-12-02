@@ -75,8 +75,13 @@ impl OutputUses {
         &mut self,
         function: &sqlparser::ast::Function,
         current: &WildcardOwners,
+        nested: bool,
     ) {
         use crate::statements::keyed_lookups::{builtins, function_clauses, query::outputs};
+        if nested {
+            self.include_nested_aggregate(function, current);
+            return;
+        }
         if self.active.is_none() && self.active_sort.is_none() {
             return;
         }
@@ -98,6 +103,28 @@ impl OutputUses {
             if set_returning || (!scalar && !eager) {
                 self.shared_outputs.insert(pointer);
             }
+        }
+    }
+
+    fn include_nested_aggregate(
+        &mut self,
+        function: &sqlparser::ast::Function,
+        current: &WildcardOwners,
+    ) {
+        use crate::statements::keyed_lookups::{builtins, function_clauses};
+        let Some((pointer, _, _)) = self.active else {
+            return;
+        };
+        let name = crate::idents::object_name_identity(&function.name);
+        let may_be_custom = || {
+            !builtins::catalog_set_returning_name(&name)
+                && super::super::super::embedding::whole_row(function).is_none()
+                && function_clauses::could_be_custom_aggregate(function)
+        };
+        if (function_clauses::is_eager(function) || may_be_custom())
+            && function_clauses::belongs_to_root_select(function, current)
+        {
+            self.aggregate_outputs.insert(pointer);
         }
     }
 

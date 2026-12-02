@@ -259,7 +259,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "advisories": [
         {
           "file": "component-edge.tsx",
-          "line": 55,
+          "line": 56,
           "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<OpaqueSpread {...legacy} />",
@@ -267,7 +267,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "component-edge.tsx",
-          "line": 56,
+          "line": 57,
           "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Button {...accessorProps} />",
@@ -275,7 +275,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "component-edge.tsx",
-          "line": 57,
+          "line": 58,
           "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Button {...first} />",
@@ -283,7 +283,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "component-edge.tsx",
-          "line": 60,
+          "line": 61,
           "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<DropsChildren {...legacy} />",
@@ -291,7 +291,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "component-edge.tsx",
-          "line": 61,
+          "line": 62,
           "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Recursive {...legacy} />",
@@ -299,7 +299,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "component-edge.tsx",
-          "line": 62,
+          "line": 63,
           "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Unsupported {...legacy} />",
@@ -307,7 +307,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "component-edge.tsx",
-          "line": 68,
+          "line": 69,
           "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Button {...changed} />",
@@ -337,7 +337,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "component-edge.tsx",
-          "line": 37,
+          "line": 38,
           "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at components.tsx:4.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "const AddsLegacy = (props: Props) => <Button {...{ ...props, \"data-testid\": \"static\" }} />;",
@@ -345,23 +345,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "component-edge.tsx",
-          "line": 50,
-          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at component-edge.tsx:16.",
+          "line": 51,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at component-edge.tsx:17.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Chooses {...legacy} />",
           "target": "data-testid"
         },
         {
           "file": "component-edge.tsx",
-          "line": 54,
-          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at component-edge.tsx:24.",
+          "line": 55,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at component-edge.tsx:25.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<UnrelatedSpread {...legacy} />",
           "target": "data-testid"
         },
         {
           "file": "component-edge.tsx",
-          "line": 58,
+          "line": 59,
           "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at components.tsx:4.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Button {...legacy} data-pw=\"save\" />",
@@ -369,15 +369,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "component-edge.tsx",
-          "line": 63,
-          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at component-edge.tsx:43.",
+          "line": 64,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at component-edge.tsx:44.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Namespace {...legacy} />",
           "target": "data-testid"
         },
         {
           "file": "component-edge.tsx",
-          "line": 66,
+          "line": 67,
           "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at components.tsx:4.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<NestedSpread {...legacy} />",
@@ -385,7 +385,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "component-edge.tsx",
-          "line": 69,
+          "line": 70,
           "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at components.tsx:4.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Button {...{ ...legacy, ...loadProps() }} />",
@@ -393,10 +393,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "component-edge.tsx",
-          "line": 70,
+          "line": 71,
           "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at components.tsx:4.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Button {...(legacy as Props)} />",
+          "target": "data-testid"
+        },
+        {
+          "file": "component-edge.tsx",
+          "line": 72,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at component-wrapped-default.tsx:3.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<WrappedDefault {...legacy} />",
           "target": "data-testid"
         },
         {

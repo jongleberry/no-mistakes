@@ -1,4 +1,5 @@
 import { Button, DropsProps } from "./components";
+import WrappedDefault from "./component-wrapped-default";
 
 type Props = Record<string, unknown>;
 
@@ -68,4 +69,5 @@ export const EdgeCases = () => <>
   <Button {...changed} />
   <Button {...{ ...legacy, ...loadProps() }} />
   <Button {...(legacy as Props)} />
+  <WrappedDefault {...legacy} />
 </>;

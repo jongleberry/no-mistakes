@@ -143,10 +143,12 @@ impl<'a> Visit<'a> for Collector<'_, 'a> {
             {
                 Some(self.function_component(function))
             }
-            ExportDefaultDeclarationKind::ArrowFunctionExpression(arrow) => {
-                Some(self.arrow_component(arrow))
-            }
-            _ => None,
+            declaration => declaration.as_expression().and_then(|expression| {
+                match expression.get_inner_expression() {
+                    Expression::ArrowFunctionExpression(arrow) => Some(self.arrow_component(arrow)),
+                    _ => None,
+                }
+            }),
         };
         walk::walk_export_default_declaration(self, export);
     }

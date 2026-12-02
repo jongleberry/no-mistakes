@@ -152,6 +152,10 @@ The rule stays silent when the lookups are not proven to read the same row:
   rule uses the stock PostgreSQL 18 catalog to identify ordinary `pg_catalog`
   calls. An unqualified call can resolve to a custom aggregate overload, even
   when the catalog has a scalar function with the same name.
+  The rule recognizes unqualified stock aggregate names by arity. On empty
+  input it can therefore skip arguments to a custom scalar overload with the
+  same name and arity. Schema qualification keeps those arguments eligible
+  for analysis.
   A proven false or null `HAVING` suppresses post-grouping projections while preserving
   inspection of ordinary aggregate inputs. An unsorted `VALUES` query with
   an explicit row limit contributes only the demanded rows.

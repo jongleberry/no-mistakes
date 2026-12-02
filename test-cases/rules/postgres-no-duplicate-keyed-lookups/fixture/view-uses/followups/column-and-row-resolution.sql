@@ -445,3 +445,23 @@ SELECT to_jsonb(v.*)
 FROM view_people v CROSS JOIN no_alias_columns
 NATURAL LEFT JOIN LATERAL (SELECT (to_jsonb(v.*)->>'id')::int AS k, 1 AS n) p
 JOIN LATERAL (SELECT CASE WHEN p.n IS NULL THEN 2 ELSE 1 END AS id) d USING (id);
+
+SELECT to_jsonb(v.*)
+FROM view_people v
+LEFT JOIN ((VALUES (1)) p(k) JOIN (VALUES (1)) q(k) USING (k)) j ON v.id = j.k
+JOIN LATERAL (SELECT CASE WHEN k IS NULL THEN 2 ELSE k END AS id) d USING (id);
+
+SELECT to_jsonb(v.*)
+FROM view_people v
+LEFT JOIN ((VALUES (1)) p(k) JOIN (VALUES (1)) q(k) USING (k)) j ON true
+JOIN LATERAL (SELECT CASE WHEN k IS NULL THEN 2 ELSE k END AS id) d USING (id);
+
+SELECT to_jsonb(v.*)
+FROM ((VALUES (1)) p(k) JOIN (VALUES (1)) q(k) USING (k)) j
+RIGHT JOIN view_people v ON v.id = j.k
+JOIN LATERAL (SELECT CASE WHEN k IS NULL THEN 2 ELSE k END AS id) d USING (id);
+
+SELECT to_jsonb(v.*)
+FROM ((VALUES (1)) p(k) JOIN (VALUES (1)) q(k) USING (k)) j
+RIGHT JOIN view_people v ON true
+JOIN LATERAL (SELECT CASE WHEN k IS NULL THEN 2 ELSE k END AS id) d USING (id);

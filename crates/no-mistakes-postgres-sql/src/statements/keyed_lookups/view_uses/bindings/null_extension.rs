@@ -1,4 +1,4 @@
-use super::{lateral::RowDependencies, Scope};
+use super::{input::Operand, lateral::RowDependencies, Scope};
 use crate::fx::FxHashSet;
 use crate::idents::relation_suffix_key;
 use crate::statement_facts::{
@@ -27,7 +27,22 @@ impl NullExtension {
         })
     }
 
-    pub(super) fn apply(self, scope: &mut Scope, dependencies: &RowDependencies) {
+    pub(super) fn apply(
+        self,
+        scope: &mut Scope,
+        right: &mut Operand,
+        dependencies: &RowDependencies,
+    ) {
+        if !dependencies.is_empty() && self.left {
+            for column in scope.merged_value_dependencies.values_mut() {
+                column.extend(dependencies.iter().cloned());
+            }
+        }
+        if !dependencies.is_empty() && self.right {
+            for column in right.merged_value_dependencies.values_mut() {
+                column.extend(dependencies.iter().cloned());
+            }
+        }
         for qualifier in scope.bindings.keys().filter(|name| {
             if self.preceding.contains(*name) {
                 self.left

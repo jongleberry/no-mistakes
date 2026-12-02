@@ -56,18 +56,9 @@ impl<'a> Bindings<'a> {
             };
             let left_dependencies = lateral_columns::left_dependencies(&self.scope, &columns);
             let right_start = self.candidates.len();
-            let right_operand = self.register(&join.relation, true);
+            let mut right_operand = self.register(&join.relation, true);
             let right_end = self.candidates.len();
             let (limits_left, limits_right) = limited_sides(&join.join_operator);
-            let left_id = |index| {
-                if !limits_left {
-                    return None;
-                }
-                right_operand.dependencies.as_ref().map_or_else(
-                    || Some(Vec::new()),
-                    |output| output.independence("id", index),
-                )
-            };
             let match_dependencies = match constraint {
                 Some(JoinConstraint::On(predicate)) => {
                     let start = if limits_left {
@@ -93,9 +84,18 @@ impl<'a> Bindings<'a> {
                 ),
                 _ => RowDependencies::default(),
             };
-            if let Some(null_extension) = null_extension {
-                null_extension.apply(&mut self.scope, &match_dependencies);
+            if let Some(extension) = null_extension {
+                extension.apply(&mut self.scope, &mut right_operand, &match_dependencies);
             }
+            let left_id = |index| {
+                if !limits_left {
+                    return None;
+                }
+                right_operand.dependencies.as_ref().map_or_else(
+                    || Some(Vec::new()),
+                    |output| output.independence("id", index),
+                )
+            };
             let value_dependencies = lateral_columns::merge(
                 join,
                 left_dependencies,

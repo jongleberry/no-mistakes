@@ -1,0 +1,13 @@
+version: 2
+rules:
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    include: ["*.sql"]
+    options:
+      sqlInclude: ["*.sql"]
+      executorNames: []
+      bannedShapes: [banned-function-call]
+      shapeOptions:
+        bannedFunctionCall:
+          functions: [pg_sleep]
+      unanalyzableSql: advise

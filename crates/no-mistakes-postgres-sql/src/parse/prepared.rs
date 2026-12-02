@@ -84,7 +84,7 @@ impl<'a> PreparedSql<'a> {
             super::super::source::parse_conflict_program(tokens, locations)
         } else {
             super::super::source::conceal_body_keyword(&mut tokens);
-            Parser::new(&PostgreSqlDialect {})
+            Parser::new(super::super::source::dialect_for(&tokens))
                 .with_tokens_with_locations(tokens)
                 .parse_statements()
                 .map(|statements| (statements, Vec::new(), Vec::new()))

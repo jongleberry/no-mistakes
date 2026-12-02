@@ -549,14 +549,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "SELECT o.id FROM orders o JOIN tags t ON o.created_at = t.id;",
           "target": "created_at"
-        },
-        {
-          "file": "sql/schema.sql",
-          "line": 1,
-          "message": "sql/schema.sql:1: SQL could not be analyzed for generated column predicates",
-          "rule": "postgres-generated-column-predicates",
-          "sourceLine": "CREATE TABLE orders (",
-          "target": "unanalyzable"
         }
       ],
       "warnings": []
@@ -685,14 +677,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "SELECT id FROM orders WHERE note_at > $1;",
           "target": "note_at"
-        },
-        {
-          "file": "sql/schema.sql",
-          "line": 1,
-          "message": "sql/schema.sql:1: SQL could not be analyzed for generated column predicates",
-          "rule": "postgres-generated-column-predicates",
-          "sourceLine": "CREATE TABLE orders (",
-          "target": "unanalyzable"
         },
         {
           "file": "sql/stored.sql",
@@ -992,14 +976,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "SELECT o.id FROM orders o JOIN tags t ON o.created_at = t.id;",
           "target": "created_at"
-        },
-        {
-          "file": "sql/schema.sql",
-          "line": 1,
-          "message": "sql/schema.sql:1: SQL could not be analyzed for generated column predicates",
-          "rule": "postgres-generated-column-predicates",
-          "sourceLine": "CREATE TABLE orders (",
-          "target": "unanalyzable"
         },
         {
           "file": "sql/stored.sql",

@@ -11,6 +11,7 @@ pub(in super::super) use source::failed_source;
 use source::source_failure;
 mod unsupported;
 pub(crate) use unsupported::extension_has_version;
+pub(super) use unsupported::quiet as quiet_utility;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod utility_tests;
 use crate::types::SqlUnanalyzableStatement;

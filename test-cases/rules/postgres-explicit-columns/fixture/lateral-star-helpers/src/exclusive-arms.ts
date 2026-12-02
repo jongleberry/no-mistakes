@@ -103,3 +103,24 @@ export function appendManyWholeRowAlternatives(query: SQLStatement, flags: boole
     SELECT * FROM widgets WHERE id = counts.widget_id
   ) c ON TRUE`);
 }
+
+export function appendManyAlternativesWithOpaqueArm(
+  query: SQLStatement,
+  flags: boolean[],
+  tail: string,
+): void {
+  if (flags[0]) query.append(sql`, 1`);
+  else query.append(sql`, 0`);
+  if (flags[1]) query.append(sql`, 1`);
+  else query.append(sql`, 0`);
+  if (flags[2]) query.append(sql`, 1`);
+  else query.append(sql`, 0`);
+  if (flags[3]) query.append(sql`, 1`);
+  else query.append(sql`, 0`);
+  if (flags[4]) {
+    query.append(sql` CROSS JOIN LATERAL (SELECT * FROM widgets) known_arm`);
+  } else {
+    query.append(sql` CROSS JOIN LATERAL (SELECT * FROM items) opaque_arm`);
+    query.append(tail);
+  }
+}

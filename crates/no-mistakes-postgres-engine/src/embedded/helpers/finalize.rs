@@ -112,10 +112,12 @@ fn take_pending(
 }
 
 fn publish_call(call: &mut EmbeddedSqlCall, sites: &[ImportedSite]) {
-    let source = call.sql_text.clone().or_else(|| {
-        call.variants
-            .first()
-            .map(|variant| variant.sql_text.clone())
+    let source = call.sql_text.take().or_else(|| {
+        let variant = call.variants.first_mut()?;
+        call.sql_source_positions = std::mem::take(&mut variant.sql_source_positions);
+        call.recovered_placeholder_positions =
+            std::mem::take(&mut variant.recovered_placeholder_positions);
+        Some(std::mem::take(&mut variant.sql_text))
     });
     call.variants.clear();
     call.kind = EmbeddedSqlKind::Dynamic;
@@ -130,11 +132,16 @@ fn publish_call(call: &mut EmbeddedSqlCall, sites: &[ImportedSite]) {
         call.recovered_placeholder_positions
             .retain(|position| *position < cut);
     }
-    let published = policy::publish(&text, sites);
+    let (published, positions) = policy::publish(&text, sites);
     call.sql_text = Some(published).filter(|text| {
         let trimmed = text.trim();
         !trimmed.is_empty() && !placeholder_only(trimmed)
     });
+    if call.sql_text.is_some() {
+        call.recovered_placeholder_positions.extend(positions);
+    } else {
+        call.recovered_placeholder_positions.clear();
+    }
 }
 
 /// A helper call with no surrounding statement is not public SQL.

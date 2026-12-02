@@ -1,0 +1,13 @@
+version: 2
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      bannedStatements: [CREATE TABLE]
+      unanalyzableSql: advise
+  - rule: postgres-lock-ordering
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      unanalyzableSql: advise

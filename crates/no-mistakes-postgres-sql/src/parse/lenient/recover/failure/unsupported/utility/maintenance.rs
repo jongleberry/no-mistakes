@@ -1,4 +1,4 @@
-use super::{boolean, columns, number, string, string_value, token, Cursor, Token};
+use super::{boolean, columns, number, string_value, token, Cursor, Token};
 
 pub(super) fn valid(cursor: &mut Cursor<'_>) -> bool {
     if cursor.word("REINDEX") {
@@ -69,7 +69,7 @@ fn vacuum(cursor: &mut Cursor<'_>) -> bool {
                     return false;
                 }
             } else if cursor.word("BUFFER_USAGE_LIMIT") {
-                if !(number(cursor, true) || string(cursor)) {
+                if !(number(cursor, true) || buffer_limit(cursor)) {
                     return false;
                 }
             } else if cursor.word("INDEX_CLEANUP") {
@@ -116,7 +116,7 @@ fn vacuum(cursor: &mut Cursor<'_>) -> bool {
         return true;
     }
     loop {
-        if !cursor.name() {
+        if !vacuum_relation(cursor) {
             return false;
         }
         if matches!(cursor.tokens.get(cursor.at), Some(Token::LParen)) && !columns(cursor) {
@@ -128,6 +128,28 @@ fn vacuum(cursor: &mut Cursor<'_>) -> bool {
     }
 }
 
+fn vacuum_relation(cursor: &mut Cursor<'_>) -> bool {
+    if cursor.word("ONLY") {
+        let parenthesized = token(cursor, Token::LParen);
+        return cursor.name() && (!parenthesized || token(cursor, Token::RParen));
+    }
+    if !cursor.name() {
+        return false;
+    }
+    token(cursor, Token::Mul);
+    true
+}
+
+fn buffer_limit(cursor: &mut Cursor<'_>) -> bool {
+    let matched = cursor
+        .tokens
+        .get(cursor.at)
+        .and_then(|token| option_string(token))
+        .is_some();
+    cursor.at += usize::from(matched);
+    matched
+}
+
 fn vacuum_boolean(cursor: &mut Cursor<'_>) {
     if !boolean(cursor) {
         quoted_value(cursor, &["true", "false", "on", "off"]);
@@ -135,12 +157,19 @@ fn vacuum_boolean(cursor: &mut Cursor<'_>) {
 }
 
 fn quoted_value(cursor: &mut Cursor<'_>, accepted: &[&str]) -> bool {
-    let value = cursor.tokens.get(cursor.at).and_then(|token| match token {
-        Token::Word(word) if word.quote_style == Some('"') => Some(word.value.as_str()),
-        token => string_value(token),
-    });
+    let value = cursor
+        .tokens
+        .get(cursor.at)
+        .and_then(|token| option_string(token));
     let matched =
         value.is_some_and(|value| accepted.iter().any(|word| value.eq_ignore_ascii_case(word)));
     cursor.at += usize::from(matched);
     matched
+}
+
+fn option_string(token: &Token) -> Option<&str> {
+    match token {
+        Token::Word(word) if word.quote_style == Some('"') => Some(word.value.as_str()),
+        token => string_value(token),
+    }
 }

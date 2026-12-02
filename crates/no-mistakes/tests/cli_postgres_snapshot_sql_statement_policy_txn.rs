@@ -115,12 +115,22 @@ fn transaction_control_statement_policy_check_json_snapshot() {
 #[test]
 fn single_statement_transactions_check_json_snapshot() {
     let rule = "postgres-sql-statement-policy";
-    let root = rules_path(rule, "fixture", "single-transaction");
     let cases = [
-        ("enabled", "single-transaction.yml"),
-        ("disabled", "single-transaction-disabled.yml"),
+        ("enabled", "single-transaction", "single-transaction.yml"),
+        (
+            "disabled",
+            "single-transaction",
+            "single-transaction-disabled.yml",
+        ),
+        ("utility", "utility-transactions", "single-transaction.yml"),
     ]
-    .map(|(label, config)| (label, root.clone(), rules_path(rule, "configs", config)));
+    .map(|(label, fixture, config)| {
+        (
+            label,
+            rules_path(rule, "fixture", fixture),
+            rules_path(rule, "configs", config),
+        )
+    });
     let reports = assert_saved_fixture_report(
         "postgres_sql_statement_policy_single_transaction",
         &cases,
@@ -139,6 +149,7 @@ fn single_statement_transactions_check_json_snapshot() {
         lines
     };
     assert_eq!(transaction_lines("enabled"), [2, 6, 44, 45]);
+    assert_eq!(transaction_lines("utility"), [6]);
     assert_eq!(reports["enabled"]["exitCode"], 0);
     assert!(transaction_lines("disabled").is_empty());
 }

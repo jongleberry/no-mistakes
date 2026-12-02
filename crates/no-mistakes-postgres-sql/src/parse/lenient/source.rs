@@ -18,6 +18,7 @@ pub struct LocatedStatement {
     pub complete: bool,
     pub(crate) policy_start: Option<Location>,
     pub(crate) partition_complete: bool,
+    pub(crate) utility_recovery: bool,
     /// Tokens of the semicolon chunk this statement was recovered from.
     /// Shared by every statement that came from that chunk, including a marker
     /// left behind when the chunk produced no statement.
@@ -27,6 +28,12 @@ pub struct LocatedStatement {
 }
 
 impl LocatedStatement {
+    #[doc(hidden)]
+    pub fn is_complete_utility_recovery(statements: &[Self]) -> bool {
+        statements.iter().any(|item| item.utility_recovery)
+            && statements.iter().all(Self::recovered)
+    }
+
     #[doc(hidden)]
     pub fn policy_start(&self) -> Location {
         self.policy_start.unwrap_or_else(Location::empty)
@@ -43,9 +50,31 @@ impl LocatedStatement {
             complete: false,
             policy_start: None,
             partition_complete: false,
+            utility_recovery: false,
             chunk_tokens: None,
             recovery_failure: None,
         }
+    }
+
+    pub(super) fn utility() -> Self {
+        Self {
+            complete: true,
+            utility_recovery: true,
+            ..Self::functions(
+                Statement::Discard {
+                    object_type: DiscardObject::ALL,
+                },
+                false,
+            )
+        }
+    }
+
+    pub(super) fn recovered_expression(&self) -> bool {
+        self.function_projection && self.recovery_failure.is_none()
+    }
+
+    fn recovered(&self) -> bool {
+        self.recovery_failure.is_none() && (self.complete || self.function_projection)
     }
 
     pub(super) fn failed_source(sql: &str, line: usize, column: usize, ordinal: usize) -> Self {

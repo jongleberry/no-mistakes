@@ -19,13 +19,11 @@ pub(super) fn valid(cursor: &mut Cursor<'_>) -> bool {
     if !cursor.word("SET") {
         return false;
     }
-    if cursor.words(&["XML", "OPTION"]) {
-        return cursor.word("DOCUMENT") || cursor.word("CONTENT");
+    let start = cursor.at;
+    if quiet(cursor) {
+        return true;
     }
-    if cursor.word("CONSTRAINTS") {
-        return (cursor.word("ALL") || cursor.names())
-            && (cursor.word("DEFERRED") || cursor.word("IMMEDIATE"));
-    }
+    cursor.at = start;
     if !cursor.word("TRANSACTION") {
         return false;
     }
@@ -47,6 +45,15 @@ pub(super) fn valid(cursor: &mut Cursor<'_>) -> bool {
             return true;
         }
     }
+}
+
+pub(super) fn quiet(cursor: &mut Cursor<'_>) -> bool {
+    if cursor.words(&["XML", "OPTION"]) {
+        return cursor.word("DOCUMENT") || cursor.word("CONTENT");
+    }
+    cursor.word("CONSTRAINTS")
+        && (cursor.word("ALL") || cursor.names())
+        && (cursor.word("DEFERRED") || cursor.word("IMMEDIATE"))
 }
 
 fn fetch(cursor: &mut Cursor<'_>) -> bool {

@@ -41,8 +41,6 @@ module.exports = Object.assign(
       messages: {
         placeholder:
           "Do not export placeholder never types. Define the real type or remove the export.",
-        unanalyzable:
-          "Cannot tell whether this exported type is a never placeholder. Its definition is in another module this file cannot read.",
       },
     },
     (context) => {
@@ -61,23 +59,12 @@ module.exports = Object.assign(
       return {
         "Program:exit"() {
           for (const node of exportSpecifiers) {
-            let never = false;
-            let unread = false;
-            for (const specifier of node.specifiers) {
-              const kind = declaredType(sourceCode.getScope(specifier), specifierName(specifier));
-              if (kind === "never") never = true;
-              else if (
-                kind === undefined &&
-                (node.exportKind === "type" || specifier.exportKind === "type")
-              )
-                unread = true;
-            }
+            const never = node.specifiers.some(
+              (specifier) =>
+                declaredType(sourceCode.getScope(specifier), specifierName(specifier)) === "never",
+            );
             if (never) report(node, "placeholder");
-            if (unread) report(node, "unanalyzable");
           }
-        },
-        ExportAllDeclaration(node) {
-          if (node.exportKind === "type") report(node, "unanalyzable");
         },
         ExportNamedDeclaration(node) {
           const declaration = node.declaration;
@@ -87,10 +74,7 @@ module.exports = Object.assign(
             return;
           }
           if (!isTypeExport(node) || !node.specifiers?.length) return;
-          if (node.source) {
-            report(node, "unanalyzable");
-            return;
-          }
+          if (node.source) return;
           exportSpecifiers.push(node);
         },
       };

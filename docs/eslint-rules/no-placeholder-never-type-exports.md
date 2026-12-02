@@ -29,15 +29,15 @@ This rule checks direct exported `never` declarations and explicit type exports
 of same-file `never` aliases. Other same-file aliases, interfaces, classes,
 enums, and namespaces stay quiet, including declarations already exported
 from the file. Ambient modules resolve declarations from their lexical scope.
-The rule only reads the current file. These forms report
-`unanalyzable`, because the rule cannot tell whether the exported type is
-`never`:
+The rule only reads the current file. A type defined in another module stays
+quiet, because linting the defining module already reports a `never` placeholder
+there. These forms are not reported:
 
 ```ts
-export type { Missing } from "@example/types";
-export type * from "@example/types";
-import type { Missing } from "@example/types";
-export type { Missing };
+export type { Remote } from "helpers/index";
+export type * from "helpers/index";
+import type { Remote } from "helpers/index";
+export type { Remote };
 ```
 
 `export type Local = never` remains the placeholder finding. Runtime call

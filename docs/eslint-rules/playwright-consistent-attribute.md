@@ -16,8 +16,15 @@ to search, configure, and connect in static coverage analysis.
 ```
 
 A spread whose keys are visible and not selector attributes stays quiet. A
-spread the rule cannot read, and a namespaced name whose local name is a
-configured selector attribute, are `unanalyzable`.
+spread the rule cannot read on an intrinsic DOM element (`<div {...props} />`),
+and a namespaced name whose local name is a configured selector attribute, are
+`unanalyzable`.
+
+An unreadable spread on a component element (a name starting with an uppercase
+letter or a member expression, such as `<Content {...props} />` or
+`<Foo.Bar {...props} />`) stays quiet. A test ID inside it is written as an
+attribute where the props are built, and the rule checks it there. A spread
+object that visibly names a selector attribute is still checked.
 
 ## Allowed
 

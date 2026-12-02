@@ -28,9 +28,17 @@ function selectorAttributeVisitors(context, callback, reportOpaque) {
     JSXSpreadAttribute(node) {
       if (!reportOpaque) return;
       const shape = spreadSelectorShape(node, attrs, canonical);
-      if (shape) reportOpaque(node, shape);
+      if (!shape) return;
+      if (shape.kind === "opaque" && !shape.sawSelector && isComponentElement(node.parent)) return;
+      reportOpaque(node, shape);
     },
   };
+}
+
+function isComponentElement(opening) {
+  const name = opening?.name;
+  if (name?.type === "JSXMemberExpression") return true;
+  return name?.type === "JSXIdentifier" && /^[A-Z]/.test(name.name);
 }
 
 function namespacedSelector(attribute, attrs) {
@@ -48,7 +56,7 @@ function propertyName(prop) {
 
 function spreadSelectorShape(node, attrs, canonical) {
   const arg = unwrapExpression(node.argument);
-  if (arg?.type !== "ObjectExpression") return { kind: "opaque" };
+  if (arg?.type !== "ObjectExpression") return { kind: "opaque", sawSelector: false };
   let nonCanonical = false;
   let dynamicValue = false;
   let sawSelector = false;
@@ -64,7 +72,7 @@ function spreadSelectorShape(node, attrs, canonical) {
     if (key !== canonical) nonCanonical = true;
     if (literalString(prop.value) === null) dynamicValue = true;
   }
-  if (opaque) return { kind: "opaque", dynamicValue };
+  if (opaque) return { kind: "opaque", dynamicValue, sawSelector };
   return sawSelector ? { kind: "selector", nonCanonical, dynamicValue } : null;
 }
 

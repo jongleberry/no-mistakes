@@ -314,7 +314,7 @@ One line per rules case:
 | `queue-write-self-requeue` | a no-progress guard on self-requeue |
 | `queue-review-entity-only-dedup-id` | flags a dedup id that is only the entity id |
 | `queue-review-job-self-overlap` | overlap of scheduled and manual runs across replicas |
-| `queue-review-held-connection-concurrency` | flags job concurrency times held connections reaching the pool size (not re-measured) |
+| `queue-review-held-connection-concurrency` | flags held-connection job caps that leave no pool headroom for the other jobs (not re-measured) |
 | `queue-exception-enqueue-in-tx-receipt` | leaves an enqueue inside the transaction that holds the receipt |
 | `github-actions-write-persist-credentials` | checkout drops persisted credentials |
 | `github-actions-review-path-filter-required` | flags a path filter on a required check |

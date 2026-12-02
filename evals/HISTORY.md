@@ -28,7 +28,7 @@ concurrency times held connections against the pool size, and a sentence on
 the existing hold-across-external-call rule. Cases added:
 `postgresql-review-pool-self-deadlock`, `postgresql-write-temp-table-scratch`
 and `queue-review-held-connection-concurrency`. No run was made: no commit,
-models, attempts or cost to report. The three cases are "not re-measured" in
+models, attempts or cost to report. The `queue-rules` pool rule and its case were reworded after review (steady-state pool capacity, per-process sum of connection-holding caps against the pool size); that case is not re-measured either. The three cases are "not re-measured" in
 the README, and the `postgresql` and `queue` rows of the 2026-12-01 #5063
 run below no longer describe the edited skill bodies. The rules come from a
 production incident in which jobs holding pooled connections exhausted a pool

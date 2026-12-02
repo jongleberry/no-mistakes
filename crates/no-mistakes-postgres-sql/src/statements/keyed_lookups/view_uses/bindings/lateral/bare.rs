@@ -99,7 +99,10 @@ pub(in super::super) fn preceding_column(
         .get(column)
         .filter(|sources| !super::super::catalog_only(sources));
     if let Some(sources) = merged {
-        references.extend(sources.iter().map(|source| source.index.into()));
+        references.extend(sources.iter().map(|source| {
+            let presence = source.column_presence(column);
+            RowDependency::from(source.index).guarded(presence.as_slice())
+        }));
     }
     if let Some(dependencies) = scope.merged_value_dependencies.get(column) {
         references.extend(dependencies.iter().cloned());

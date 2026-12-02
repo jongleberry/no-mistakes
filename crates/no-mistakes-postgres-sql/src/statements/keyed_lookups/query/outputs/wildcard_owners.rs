@@ -1,7 +1,7 @@
 use crate::idents::object_name_identity;
 use sqlparser::ast::{
     Expr, Function, FunctionArg, FunctionArgExpr, FunctionArgumentClause, FunctionArguments,
-    ObjectName, Query, Select, TableFactor,
+    ObjectName, Select, TableFactor,
 };
 mod aggregate_scope;
 mod bindings;
@@ -9,7 +9,7 @@ mod catalog;
 mod filter;
 mod shape;
 mod visibility;
-use visibility::{LocalScope, SavedInputs};
+use visibility::{LocalScope, QueryScope, SavedInputs};
 
 #[derive(Default)]
 pub(in crate::statements::keyed_lookups) struct WildcardOwners {
@@ -19,27 +19,7 @@ pub(in crate::statements::keyed_lookups) struct WildcardOwners {
     queries: Vec<QueryScope>,
 }
 
-struct QueryScope {
-    direct_select: Option<*const Select>,
-    retained: bool,
-    depth: usize,
-}
-
 impl WildcardOwners {
-    pub(in crate::statements::keyed_lookups) fn enter_query(&mut self, query: &Query) {
-        self.queries.push(QueryScope {
-            direct_select: query.body.as_select().map(std::ptr::from_ref),
-            retained: false,
-            depth: self.local.len(),
-        });
-    }
-
-    pub(in crate::statements::keyed_lookups) fn leave_query(&mut self) {
-        if self.queries.pop().is_some_and(|scope| scope.retained) {
-            self.leave_scope();
-        }
-    }
-
     pub(in crate::statements::keyed_lookups) fn in_query(&self) -> bool {
         !self.queries.is_empty()
     }

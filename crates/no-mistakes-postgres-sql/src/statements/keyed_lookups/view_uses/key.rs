@@ -6,6 +6,8 @@ use crate::statement_facts::{SqlBareViewRowRead, SqlQualifiedViewKey, SqlViewKey
 use crate::statements::keyed_lookups::table::column_reference;
 use sqlparser::ast::{BinaryOperator, Expr, JoinConstraint};
 
+mod qualified;
+
 #[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum KeyProof {
     #[default]
@@ -96,16 +98,12 @@ fn id_side<'a>(
     target: &KeyTarget<'_>,
 ) -> Option<(&'a Expr, KeyConditions)> {
     let value = unwrap_expr(value);
+    let mut conditions = KeyConditions::default();
     let view_id = match value {
         Expr::Identifier(column) => target.allow_bare && ident_key(column) == "id",
-        Expr::CompoundIdentifier(parts) => {
-            column_reference(parts).is_some_and(|(column, qualifier)| {
-                ident_key(column) == "id" && target.qualifiers.contains(&qualifier.as_str())
-            })
-        }
+        Expr::CompoundIdentifier(parts) => qualified::qualified_id(parts, target, &mut conditions),
         _ => false,
     };
-    let mut conditions = KeyConditions::default();
     (view_id && independent_key(key, target, &mut conditions, false)).then_some((value, conditions))
 }
 

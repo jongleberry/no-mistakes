@@ -6,7 +6,7 @@ use sqlparser::ast::{
 mod syntax;
 
 mod scalar;
-pub(crate) use scalar::leftmost_output;
+pub(crate) use scalar::{leftmost_output, query_projection_labels};
 use scalar::{scalar_subquery, Ctes};
 
 pub(super) fn function_label(function: &Function) -> Option<String> {

@@ -52,7 +52,7 @@ impl<'a> NamedWindows<'a> {
 
 impl References<'_> {
     pub(super) fn read_named_window(&mut self, function: &Function) {
-        if self.windows.reading || self.ctes.len() != 1 {
+        if self.windows.reading || self.ctes.len() != self.outputs.projection_depth.max(1) {
             return;
         }
         let name = match &function.over {

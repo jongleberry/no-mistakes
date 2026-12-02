@@ -1,7 +1,7 @@
 use super::bindings::Inputs;
 use super::WildcardOwners;
 use crate::fx::FxHashMap;
-use sqlparser::ast::{Expr, TableFactor};
+use sqlparser::ast::{Expr, Query, Select, TableFactor};
 
 #[derive(Default)]
 pub(super) struct LocalScope {
@@ -117,3 +117,40 @@ fn leave_factor(owners: &mut WildcardOwners, factor: &TableFactor) {
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
+
+pub(super) struct QueryScope {
+    pub(super) query: *const Query,
+    pub(super) wrapped_body: Option<*const Query>,
+    pub(super) direct_select: Option<*const Select>,
+    pub(super) retained: bool,
+    pub(super) depth: usize,
+}
+
+impl WildcardOwners {
+    pub(in crate::statements::keyed_lookups) fn enter_query(&mut self, query: &Query) {
+        self.queries.push(QueryScope {
+            query: std::ptr::from_ref(query),
+            wrapped_body: match query.body.as_ref() {
+                sqlparser::ast::SetExpr::Query(child) => Some(std::ptr::from_ref(child.as_ref())),
+                _ => None,
+            },
+            direct_select: query.body.as_select().map(std::ptr::from_ref),
+            retained: false,
+            depth: self.local.len(),
+        });
+    }
+
+    pub(in crate::statements::keyed_lookups) fn leave_query(&mut self) {
+        if let Some(scope) = self.queries.pop().filter(|scope| scope.retained) {
+            if let Some(parent) = self
+                .queries
+                .last_mut()
+                .filter(|parent| parent.wrapped_body == Some(scope.query))
+            {
+                parent.retained = true;
+            } else {
+                self.leave_scope();
+            }
+        }
+    }
+}

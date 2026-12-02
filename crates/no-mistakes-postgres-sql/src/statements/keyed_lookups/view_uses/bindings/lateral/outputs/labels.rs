@@ -9,8 +9,10 @@ use sqlparser::ast::{Distinct, Expr, GroupByExpr, OrderByKind, Query, Select, Va
 
 impl OutputUses {
     pub(in super::super) fn add_order_labels(&mut self, query: &Query, top_level: bool) {
-        let limits_rows = crate::statements::keyed_lookups::query::selects_rows(query);
-        if let Some(select) = query.body.as_select().filter(|select| {
+        let limits_rows = crate::statements::keyed_lookups::query::selects_rows(query)
+            || self.inherited_limits.contains(&std::ptr::from_ref(query));
+        let selection = crate::output_label::leftmost_output(&query.body).as_select();
+        if let Some(select) = selection.filter(|select| {
             limits_rows
                 || select
                     .having
@@ -33,9 +35,7 @@ impl OutputUses {
             OrderByKind::Expressions(items) => Some(items),
             _ => None,
         });
-        if let Some((items, select)) =
-            items.zip(crate::output_label::leftmost_output(&query.body).as_select())
-        {
+        if let Some((items, select)) = items.zip(selection) {
             let selects_rows = limits_rows || matches!(select.distinct, Some(Distinct::On(_)));
             if top_level && !selects_rows {
                 self.sort_only

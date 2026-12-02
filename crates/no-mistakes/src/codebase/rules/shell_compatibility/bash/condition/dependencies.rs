@@ -133,7 +133,11 @@ impl ArithmeticValues {
                 collect_arithmetic_reads(expr, &mut arithmetic);
             }
         }
-        for triple in words.windows(3) {
+        let double_bracket = words
+            .iter()
+            .find(|word| word.raw != "!")
+            .is_some_and(|word| word.raw == "[[");
+        for triple in words.windows(3).filter(|_| double_bracket) {
             if !binary_comparison(triple[0].raw, triple[1].raw, triple[2].raw) {
                 continue;
             }

@@ -190,15 +190,17 @@ condition is written in between (including arithmetic writes such as
 `(( MODE++ ))`, `let "MODE=0"`, `$(( ++MODE ))`, and an assignment inside a
 case pattern). Conditions correlate only for `[[`, `[`, `test`, and
 arithmetic tests whose parameter expansions name their inputs directly.
+Numeric comparisons in `[` and `test` use integer operands, so a named
+parameter with a default such as `${count:-0}` can still correlate.
 When a scalar is assigned a literal arithmetic expression, the rule also
 tracks the variables that expression may read or write, including in positional
 substring offsets such as `${1:offset}`. It tracks writes in indexed `-v`
-operands such as `test -v 'table[arr[0]=1]'`, including parameter assignments such as
-`${name:=value}` and `${name==1}`. A write in an arithmetic expansion also affects
-references in later command words. A populated array used as an arithmetic alias
-or command substitution output used as arithmetic can make array facts uncertain.
-The rule treats
-arithmetic aliases declared with case-changing attributes like
+operands such as `test -v 'table[arr[0]=1]'`, including parameter assignments
+such as `${name:=value}`, `${name==1}`, and `${name[0]:=value}`. A write in an
+arithmetic expansion also affects references in later command words. A populated
+array used as an arithmetic alias or command substitution output used as
+arithmetic can make array facts uncertain. The rule treats arithmetic aliases
+declared with case-changing attributes like
 `declare -l` or `typeset -u` as uncertain. Display options such as `declare -p`
 preserve the recorded alias value.
 A command predicate, an indirect expansion such as `${!name}`, or a file test

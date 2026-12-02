@@ -34,7 +34,7 @@ pub(in super::super) fn scan_arith_writes(expr: &str, on_write: &mut dyn FnMut(O
                 after = bytes.len() - bytes[after..].trim_ascii_start().len();
             }
             let parameter_write =
-                bytes[..start].ends_with(b"${") && super::arith::is_parameter_assignment(&bytes[i..]);
+                bytes[..start].ends_with(b"${") && super::arith::is_parameter_assignment(&bytes[after..]);
             if parameter_write || has_inc_dec_before(bytes, start) || has_arith_write_after(bytes, after) {
                 on_write(Some(ident));
             }

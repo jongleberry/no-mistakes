@@ -39,8 +39,8 @@ configured `scriptDirs`:
   directory changes unanalyzable. Commands whose directory is still known
   continue to be checked. Quoted variadic arguments such as `"$@"` can
   change shell options. The check follows directory changes inside a brace
-  group in its pipeline stage and keeps Bash subshell changes local to that
-  subshell.
+  group or a piped `if`, loop (`while`, `until`, `for`), or `case` stage and
+  keeps Bash subshell changes local to that subshell.
   It reports an uncertain directory when Bash handles a possible `pushd`
   failure, when a dynamic `dirs` argument can clear the stack, or when it
   cannot prove the target of a stack removal or rotation. Substitutions used
@@ -66,8 +66,9 @@ When a workflow cannot be proven statically—invalid YAML, unreadable bytes,
 YAML merge keys or unrecognized `on:` / `paths:` shapes, dynamic `paths`
 expressions, unsupported extended globs, GitHub `?` or `+` quantifiers, dynamic
 command names, `eval`, dynamic or clustered `bash -c`, dynamic script paths
-under `scriptDirs`, dynamic `working-directory`, `cd` or package-runner
-directory changes this check cannot model, unterminated shell syntax, nesting
+under `scriptDirs`, dynamic `working-directory`, `cd`, `ts-node --cwd`/`--dir`,
+or package-runner directory changes this check cannot model, unterminated shell
+syntax, nesting
 past four levels, unreadable local composite actions, a non-string `run` inside
 a local composite action, or a nested `./` action that is dynamic or cannot be
 resolved—the rule abstains from reporting a pass and records an `unanalyzable`

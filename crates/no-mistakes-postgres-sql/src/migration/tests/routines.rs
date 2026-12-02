@@ -43,7 +43,7 @@ fn cursor_counts_keep_lock_reads_and_malformed_commands_distinct() {
             .iter()
             .map(|failure| failure.line)
             .collect::<Vec<_>>(),
-        [7, 8, 9, 10],
+        [7, 8, 9, 10, 14],
         "{facts:?}"
     );
 }
@@ -63,7 +63,10 @@ fn continued_raise_and_nested_block_actions_keep_lock_locations() {
     let facts = extract_migration_facts(include_str!(
         "../../../../../fixtures/postgres-facts/source/ddl-compat/body-recovery/continued-raise-and-block-actions.sql"
     ));
-    assert_eq!(facts.trigger_row_lock_lines, [6, 7, 16, 27, 33]);
+    assert_eq!(
+        facts.trigger_row_lock_lines,
+        [6, 7, 16, 27, 33, 46, 48, 52, 53]
+    );
     assert!(facts.unanalyzable_statements.is_empty(), "{facts:?}");
 }
 

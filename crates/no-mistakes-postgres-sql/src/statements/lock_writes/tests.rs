@@ -187,3 +187,58 @@ fn prior_cte_limits_must_keep_the_first_row() {
         .collect();
     assert_eq!(prior_value, [false, false, true, true, true]);
 }
+
+#[test]
+fn prior_cte_order_resolves_source_columns_and_counts_table_references() {
+    let statements = statements("prior-value-cte-order-and-references.sql");
+    let checks: Vec<_> = statements
+        .iter()
+        .map(|statement| {
+            collect::<true>(std::slice::from_ref(statement), None, false, None, &[])
+                .statement_checks
+        })
+        .collect();
+    assert_eq!(checks.len(), 6);
+    for index in [0, 1, 4] {
+        assert!(
+            matches!(
+                checks[index].as_slice(),
+                [super::StatementLockCheck::PriorValue { .. }]
+            ),
+            "{}: {:?}",
+            index,
+            checks[index]
+        );
+    }
+    for index in [2, 3, 5] {
+        assert_eq!(
+            checks[index],
+            [super::StatementLockCheck::Guard],
+            "case {index}"
+        );
+    }
+}
+
+#[test]
+fn guard_resolves_derived_table_sources_and_their_wait_policies() {
+    let statements = statements("lock-guard-derived-table.sql");
+    let checks: Vec<_> = statements
+        .iter()
+        .map(|statement| {
+            collect::<true>(std::slice::from_ref(statement), None, false, None, &[])
+                .statement_checks
+        })
+        .collect();
+    use super::StatementLockCheck::Guard;
+    assert_eq!(
+        checks,
+        [
+            vec![Guard],
+            vec![],
+            vec![Guard],
+            vec![],
+            vec![Guard],
+            vec![Guard]
+        ]
+    );
+}

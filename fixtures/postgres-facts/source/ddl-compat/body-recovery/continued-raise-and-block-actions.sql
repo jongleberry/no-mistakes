@@ -37,3 +37,23 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE FUNCTION cursor_and_case_query_actions() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  c refcursor;
+  job_id bigint;
+BEGIN
+  OPEN c FOR EXECUTE 'SELECT $1' USING (SELECT id FROM procedural_prefix_jobs WHERE id = 1 FOR UPDATE);
+  FOR job_id IN
+    SELECT CASE WHEN id = 1 THEN id ELSE 2 END FROM procedural_prefix_jobs FOR SHARE
+  LOOP
+    EXIT;
+  END LOOP;
+  FETCH RELATIVE (SELECT id FROM procedural_prefix_jobs WHERE id = 1 FOR UPDATE) FROM c INTO job_id;
+  FOR job_id IN EXECUTE 'SELECT $1' USING (SELECT id FROM procedural_prefix_jobs WHERE id = 2 FOR SHARE)
+  LOOP
+    EXIT;
+  END LOOP;
+  RETURN NEW;
+END;
+$$;

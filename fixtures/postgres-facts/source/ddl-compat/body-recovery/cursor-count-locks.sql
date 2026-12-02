@@ -11,6 +11,7 @@ BEGIN
   MOVE c;
   MOVE 1 FROM c;
   MOVE FORWARD ALL IN c;
+  CLOSE c.;
   CLOSE c;
   RETURN NEW;
 END;

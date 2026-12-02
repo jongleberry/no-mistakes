@@ -24,7 +24,26 @@ pub(super) fn shell_tokens(shell: &str) -> Vec<String> {
     let mut current = String::new();
     let mut started = false;
     let mut in_quotes = false;
-    for ch in shell.chars() {
+    let mut chars = shell.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch == '\\' {
+            let mut slashes = 1usize;
+            while chars.peek() == Some(&'\\') {
+                chars.next();
+                slashes += 1;
+            }
+            if chars.peek() == Some(&'"') {
+                current.extend(std::iter::repeat_n('\\', slashes / 2));
+                if slashes % 2 == 1 {
+                    chars.next();
+                    current.push('"');
+                }
+            } else {
+                current.extend(std::iter::repeat_n('\\', slashes));
+            }
+            started = true;
+            continue;
+        }
         if ch == '"' {
             in_quotes = !in_quotes;
             started = true;

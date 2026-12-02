@@ -6,7 +6,7 @@
     "items": {
       "relationKind": "table",
       "columns": {
-        "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 },
+        "key": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 },
         "token": { "dataType": "uuid", "nullable": false, "ordinalPosition": 2 }
       }
     }

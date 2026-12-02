@@ -26,5 +26,5 @@ rules:
       partitionKeys: require
       relations:
         - table: items
-          requireColumns: [id]
+          requireColumns: [key]
       unanalyzableSql: advise

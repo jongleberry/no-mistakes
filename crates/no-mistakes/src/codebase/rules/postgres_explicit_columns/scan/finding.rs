@@ -96,3 +96,24 @@ pub(super) fn relation_width(catalog: &SchemaCatalog, relation: &str) -> Option<
     let builtin = catalog.builtin_relation(relation)?;
     Some((builtin.min_width, builtin.columns.len()))
 }
+
+pub(super) fn width_straddles_limit(min: usize, max: usize, limit: u32) -> bool {
+    let limit = limit as usize;
+    limit != 0 && min <= limit && limit < max
+}
+
+pub(super) fn fragment_uncertainty(
+    catalog: &SchemaCatalog,
+    relation: &str,
+    limit: u32,
+    kind: &str,
+) -> Option<String> {
+    if let Some((min, max)) = relation_width(catalog, relation) {
+        return width_straddles_limit(min, max, limit).then(|| {
+            format!("unknown-relation-width: {kind} on `{relation}` spans {min} to {max} columns depending on PostgreSQL version")
+        });
+    }
+    catalog.view_relation(relation).is_none().then(|| {
+        format!("unresolved relation `{relation}` for {kind} in SQL fragment")
+    })
+}

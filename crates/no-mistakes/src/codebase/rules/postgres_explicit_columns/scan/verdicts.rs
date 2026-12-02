@@ -1,4 +1,4 @@
-use super::finding::relation_width;
+use super::finding::{relation_width, width_straddles_limit};
 use super::{message, CompiledOptions, SchemaCatalog, SqlStarProjectionFact, RULE_ID};
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::{
@@ -68,8 +68,7 @@ fn judge(
                 unknown_relation = true;
                 continue;
             };
-            let limit = opts.max_columns as usize;
-            unknown_width |= limit != 0 && min <= limit && limit < max;
+            unknown_width |= width_straddles_limit(min, max, opts.max_columns);
         }
         let (kind, verb) = if check == "select-star" {
             ("SELECT *", "reads")

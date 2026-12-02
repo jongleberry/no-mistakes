@@ -240,6 +240,7 @@ fn postgres_catalog_view_and_write_columns_snapshot() {
     assert_eq!(
         lines("rules"),
         [
+            ("migration.sql", 3),
             ("queries.mts", 4),
             ("queries.mts", 5),
             ("queries.mts", 12),
@@ -270,14 +271,37 @@ fn postgres_catalog_view_and_system_column_ownership_snapshot() {
         &[],
     );
     let summary = &report["catalog"]["report"];
-    assert!(
-        summary["advisories"].as_array().unwrap().is_empty(),
-        "{summary}"
-    );
+    let advisories = summary["advisories"].as_array().unwrap();
+    assert_eq!(advisories.len(), 3, "{summary}");
+    assert!(advisories.iter().all(|advisory| {
+        advisory["message"].as_str().unwrap().contains("unknown-relation")
+            && advisory["rule"] == "postgres-bounded-statements"
+    }), "{summary}");
     let findings = summary["rules"].as_array().unwrap();
     let targets: Vec<_> = findings
         .iter()
         .map(|finding| finding["target"].as_str().unwrap())
         .collect();
     assert_eq!(targets, ["typed_records.Key", "items.token"], "{summary}");
+}
+
+
+#[test]
+fn postgres_catalog_system_width_uncertainty_snapshot() {
+    use super::check_json_snapshot::assert_saved_fixture_report;
+
+    let root = rules_path("postgres-explicit-columns", "fixture", "system-width");
+    let report = assert_saved_fixture_report(
+        "postgres_catalog_system_width_uncertainty",
+        &[("width", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let summary = &report["width"]["report"];
+    assert!(summary["rules"].as_array().unwrap().is_empty(), "{summary}");
+    let widths: Vec<_> = summary["advisories"].as_array().unwrap().iter()
+        .filter(|advisory| advisory["message"].as_str().unwrap().contains("unknown-relation-width"))
+        .map(|advisory| advisory["line"].as_u64().unwrap())
+        .collect();
+    assert!(widths.contains(&3) && widths.contains(&7), "{summary}");
 }

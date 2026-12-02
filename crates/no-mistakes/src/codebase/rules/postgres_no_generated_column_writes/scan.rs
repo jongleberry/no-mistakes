@@ -33,9 +33,11 @@ pub(super) fn scan(
         .then(|| prepared.postgres_ordering_catalog(&opts.schema_catalog_path))
         .transpose()?;
     let mut tables = super::catalog::live_tables(&schema);
-    if let Some(snapshot) = snapshot {
-        super::catalog::apply_snapshot(&mut tables, snapshot);
-    }
+    let baseline = snapshot.map_or_else(super::catalog::LiveTables::new, |snapshot| {
+        let snapshot = super::catalog::SnapshotTables::new(snapshot);
+        snapshot.overlay(&mut tables);
+        snapshot.untouched(&schema)
+    });
     let finals = Catalogs::build(&tables, opts);
     let mut findings = crate::codebase::rules::PostgresFindings::default();
     findings.extend(super::catalog::stale_extra_findings_from_tables(
@@ -68,7 +70,7 @@ pub(super) fn scan(
                 .iter()
                 .find(|file| file.path == *path && !file.table_events.is_empty());
             let snapshots = history
-                .map(|file| snapshots(&schema, file, statements, opts))
+                .map(|file| snapshots(&schema, file, statements, opts, &baseline))
                 .unwrap_or_default();
             let lookup = |line: usize, column: usize| match history {
                 Some(file) => snapshots

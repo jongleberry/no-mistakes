@@ -40,7 +40,7 @@ function testCase(name) {
   };
 }
 
-it("proves omitted optional fields and a fresh Date in forwarding-only mode", async () => {
+it("proves omitted optional fields and safe Date binds in forwarding-only mode", async () => {
   const rows = snapshotSuite(rule, languageOptions, {
     valid: [testCase("datefields.mts"), testCase("unbound-optionals.mts")],
     invalid: [
@@ -48,6 +48,7 @@ it("proves omitted optional fields and a fresh Date in forwarding-only mode", as
       testCase("bound-controls.mts"),
       testCase("append-control.mts"),
       testCase("required-cast.mts"),
+      testCase("date-bind-arguments.mts"),
     ],
   });
   expect(rows.map((row) => row.findings.map(({ line }) => line))).toEqual([
@@ -57,6 +58,7 @@ it("proves omitted optional fields and a fresh Date in forwarding-only mode", as
     [20, 26, 32, 40],
     [12],
     [13],
+    [30, 39],
   ]);
   await expect(snapshotDocument(rows)).toMatchFileSnapshot(
     "snapshots/postgres-no-executor-adapter-inline-date.snap",

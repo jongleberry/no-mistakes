@@ -761,8 +761,9 @@ run(0 ?? read, account);
   a positional argument: `markWithInput(tx, { id: row.id, ownerId: row.ownerId, at })`
   is accepted when the executor is a typed parameter or a configured factory root
   and every property the helper reads is a proven projection or an accepted scalar.
-  A shorthand property (`{ id }`) counts only when `id` is itself a proven
-  projection binding. These stay reported: a spread (`{ ...row }`), the whole row
+  Row-derived shorthand (`{ id }`) requires a proven projection binding.
+  Non-row shorthand (`{ at }`) follows the same scalar checks as a positional
+  argument. These stay reported: a spread (`{ ...row }`), the whole row
   as a value, a computed key, a call on the row or a write to it
   (`row.id.toString()`, `(row.id = x)`), and an object literal stored in a variable
   and mutated or passed on before the call.
@@ -777,9 +778,10 @@ run(0 ?? read, account);
   `Date` is a bind value, never a SQL fragment, and a value that does not come
   from the row cannot carry stale row data. A branded string
   (`string & { readonly brand: "Id" }`) is not a primitive scalar. A `??` test
-  (`if (row ?? fallback)`) is not a null guard, so the row stays unproven. A `const` Date is accepted only
-  when no later use (a setter call, a write, an escape) could write row data into
-  it. These stay reported, in both positions: a `Date` or other non-primitive row
+  (`if (row ?? fallback)`) is not a null guard, so the row stays unproven.
+  A `Date` parameter or `const` binding is accepted only when no use
+  (a setter call, a write, an escape) could write row data into it.
+  These stay reported, in both positions: a `Date` or other non-primitive row
   field (`row.at`, `new Date(row.at)`), the row, the rows, or an alias of either,
   an object derived from the row (`{ ...row }`, `Object.assign({}, row)`, a local
   built from row fields and then mutated), a shadowed `Date`, and a non-row object
@@ -800,8 +802,10 @@ run(0 ?? read, account);
 - Two shapes are silent today by design, not by proof: a root whose factory is not
   in `executorFactoryNames` (`declare function openOther(): Promise<SessionExecutor>`)
   and `const pending = beginTransaction(); const tx = await pending`. Neither is
-  an executor root the rule recognizes, so the call is never judged. Fixtures pin
-  both; list the factory to have it judged.
+  an executor root the rule recognizes, so the call is never judged. For an
+  unlisted factory imported from the configured module, add its name to
+  `executorFactoryNames`. For a stored promise, await the configured factory call
+  directly (`const tx = await beginTransaction()`).
 - Passing that object whole to another call preserves the projection proof only
   when typed ESLint resolves a single stable, visible synchronous function
   declaration whose matching parameter has required primitive data fields and

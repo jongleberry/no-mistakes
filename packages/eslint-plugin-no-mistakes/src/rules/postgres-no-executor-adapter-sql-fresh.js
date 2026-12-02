@@ -15,10 +15,12 @@ function dateType(type, program) {
 }
 
 // A non-row bind value is a primitive or the built-in Date. Row fields stay primitive-only.
-function bindValueType(type, ts, program, allowUndefined) {
+function bindValueType(type, ts, program, allowUndefined, dateIsUnmutated) {
   if (type.isUnion())
-    return type.types.every((part) => bindValueType(part, ts, program, allowUndefined));
-  return primitiveType(type, ts, allowUndefined) || dateType(type, program);
+    return type.types.every((part) =>
+      bindValueType(part, ts, program, allowUndefined, dateIsUnmutated),
+    );
+  return primitiveType(type, ts, allowUndefined) || (dateType(type, program) && dateIsUnmutated());
 }
 
 // `new Date(...)` holds no row data when every argument is itself a proven scalar.

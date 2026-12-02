@@ -1,7 +1,7 @@
-use super::super::live::LiveTable;
+use super::super::live::{ordered_schema, LiveTable};
 use crate::codebase::postgres::idents::relation_suffix_key;
 use crate::codebase::postgres::{SqlSchemaFileFacts, SqlTableSchemaEvent};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default)]
 pub(super) struct MigrationChanges<'a> {
@@ -18,14 +18,13 @@ struct TableChanges<'a> {
 impl<'a> MigrationChanges<'a> {
     pub(super) fn collect(schema: &[&'a SqlSchemaFileFacts]) -> Self {
         let mut changes = Self::default();
-        for event in schema.iter().flat_map(|file| &file.table_events) {
-            let key = match event {
-                SqlTableSchemaEvent::Create {
-                    temporary: true, ..
-                } => continue,
-                SqlTableSchemaEvent::Create { relation_key, .. }
-                | SqlTableSchemaEvent::AddColumn { relation_key, .. }
-                | SqlTableSchemaEvent::Drop { relation_key, .. } => relation_key.as_str(),
+        let mut temporary = BTreeSet::new();
+        for event in ordered_schema(schema)
+            .into_iter()
+            .flat_map(|file| &file.table_events)
+        {
+            let Some(key) = permanent_target(event, &mut temporary) else {
+                continue;
             };
             changes.exact.entry(key).or_default().record(event);
             changes
@@ -49,6 +48,32 @@ impl<'a> MigrationChanges<'a> {
             .into_iter()
             .flatten()
             .all(|changes| changes.restore(table))
+    }
+}
+
+fn permanent_target<'a>(
+    event: &'a SqlTableSchemaEvent,
+    temporary: &mut BTreeSet<&'a str>,
+) -> Option<&'a str> {
+    match event {
+        SqlTableSchemaEvent::Create { relation_key, temporary: true, .. } => {
+            temporary.insert(relation_suffix_key(relation_key));
+            None
+        }
+        SqlTableSchemaEvent::Create { relation_key, .. } => Some(relation_key),
+        SqlTableSchemaEvent::AddColumn { relation_key, .. }
+        | SqlTableSchemaEvent::Drop { relation_key, .. } => {
+            let bare = relation_suffix_key(relation_key);
+            let targets_temporary = relation_key.starts_with("pg_temp.")
+                || (bare == relation_key && temporary.contains(bare));
+            if !targets_temporary {
+                return Some(relation_key);
+            }
+            if matches!(event, SqlTableSchemaEvent::Drop { .. }) {
+                temporary.remove(bare);
+            }
+            None
+        }
     }
 }
 

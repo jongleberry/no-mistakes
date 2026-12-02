@@ -13,6 +13,7 @@
     }
   },
   "views": {
+    "legacy_records": { "definition": "SELECT * FROM items" },
     "typed_records": {
       "definition": "SELECT CAST(NULL AS uuid) AS \"Key\"",
       "columns": {

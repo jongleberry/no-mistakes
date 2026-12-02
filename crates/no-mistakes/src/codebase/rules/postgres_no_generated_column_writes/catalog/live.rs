@@ -43,14 +43,7 @@ fn replay<'a>(
     cutoff: Option<(&Path, usize, usize)>,
     mut tables: LiveTables<'a>,
 ) -> LiveTables<'a> {
-    let mut ordered: Vec<_> = schema.iter().collect();
-    ordered.sort_by(|left, right| {
-        crate::codebase::postgres::cmp_sql_rel(
-            &left.path.to_string_lossy().replace('\\', "/"),
-            &right.path.to_string_lossy().replace('\\', "/"),
-        )
-    });
-    for file in ordered {
+    for file in ordered_schema(schema) {
         let target = cutoff.filter(|(path, _, _)| file.path == *path);
         apply_file(
             &mut tables,
@@ -62,6 +55,17 @@ fn replay<'a>(
         }
     }
     tables
+}
+
+pub(super) fn ordered_schema<'a>(schema: &[&'a SqlSchemaFileFacts]) -> Vec<&'a SqlSchemaFileFacts> {
+    let mut ordered = schema.to_vec();
+    ordered.sort_by(|left, right| {
+        crate::codebase::postgres::cmp_sql_rel(
+            &left.path.to_string_lossy().replace('\\', "/"),
+            &right.path.to_string_lossy().replace('\\', "/"),
+        )
+    });
+    ordered
 }
 
 fn apply_file<'a>(

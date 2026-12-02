@@ -41,7 +41,7 @@ pub(super) fn effective_columns(
         }
         if !version_dependent {
             columns.present.insert(column.clone());
-        } else if relation_has_column(catalog, &relation.table, column) == Some(true) {
+        } else if relation_has_column(catalog, &relation.table, column) != Some(false) {
             columns.uncertain.insert(column.clone());
         }
     }

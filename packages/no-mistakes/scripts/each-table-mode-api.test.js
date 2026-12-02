@@ -18,7 +18,7 @@ test(
     const report = await pending;
     assert.deepEqual(
       report.rules.map(({ line }) => line),
-      [8, 13, 25],
+      [13, 25, 26],
     );
     assert.deepEqual(report.warnings, []);
     assert.deepEqual(await esm.check(options), report);

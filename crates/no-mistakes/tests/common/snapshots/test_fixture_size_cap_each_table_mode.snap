@@ -27,8 +27,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "widgets.test.ts",
-          "line": 8,
-          "message": "it.each table has 3 sizes all exceeding threshold 1000",
+          "line": 26,
+          "message": "it.each table has 4 sizes all exceeding threshold 1000",
           "rule": "test-fixture-size-cap",
           "sourceLine": "it.each(["
         }
@@ -107,6 +107,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "new Array length 1500 exceeds threshold 1000",
           "rule": "test-fixture-size-cap",
           "sourceLine": "const direct = new Array(1_500);"
+        },
+        {
+          "file": "widgets.test.ts",
+          "line": 33,
+          "message": "it.each size 1300 exceeds threshold 1000",
+          "rule": "test-fixture-size-cap",
+          "sourceLine": "it.each([1_300, [1_400]])(\"mixed cell and row %i\", () => {});"
+        },
+        {
+          "file": "widgets.test.ts",
+          "line": 34,
+          "message": "it.each size 1300 exceeds threshold 1000",
+          "rule": "test-fixture-size-cap",
+          "sourceLine": "it.each([[1_400], 1_300])(\"mixed row and cell %i\", () => {});"
         },
         {
           "file": "widgets.test.ts",

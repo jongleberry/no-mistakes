@@ -23,3 +23,13 @@ it.each([1_300, { size: 1_400 }])("record %j", () => {});
 // no-mistakes-disable-next-line test-fixture-size-cap
 it.each([1_300, 1_400])("intentional scale %i", () => {});
 const direct = new Array(1_500);
+it.each([
+  [1_200, 1_400],
+  [1_600, 1_800],
+] as const)("numeric row %i", () => {});
+it.each([[1_300, true]])("boolean cell %i", () => {});
+it.each([[1_300, null]])("null cell %i", () => {});
+it.each([[1_300], [1_500, "label"]])("mixed row types %i", () => {});
+it.each([1_300, [1_400]])("mixed cell and row %i", () => {});
+it.each([[1_400], 1_300])("mixed row and cell %i", () => {});
+it.each([[], []])("empty rows", () => {});

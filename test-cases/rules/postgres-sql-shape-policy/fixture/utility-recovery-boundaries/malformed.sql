@@ -2,3 +2,5 @@ VACUUM (VERBOSE) events;
 ELSE CREATE TYPE mood AS ENUM ('sad');
 VACUUM FULL FULL events;
 VACUUM VERBOSE FREEZE events;
+VACUUM (VERBOSE 'yes') events;
+VACUUM (INDEX_CLEANUP 'AUTO' true) events;

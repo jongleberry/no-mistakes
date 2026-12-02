@@ -1,4 +1,4 @@
-use super::super::{bindings::JoinOutput, Candidate};
+use super::super::{bindings::JoinOutput, Candidate, Scope};
 use super::Audit;
 use crate::idents::{ident_key, relation_suffix_key};
 use crate::statement_facts::SqlSchemaQualifiedViewRead;
@@ -6,6 +6,60 @@ use crate::statements::keyed_lookups::table::column_reference;
 use sqlparser::ast::{AccessExpr, Expr, Ident};
 
 impl Audit {
+    pub(super) fn mark_qualified_read<'a>(
+        candidates: &mut [Candidate],
+        scopes: impl Iterator<Item = &'a Scope>,
+        qualifier: &str,
+        column: Option<&str>,
+    ) {
+        let short = relation_suffix_key(qualifier);
+        let mut default_binding = false;
+        for scope in scopes {
+            if let Some(binding) = scope.bindings.get(qualifier) {
+                if let Some(index) = binding {
+                    if default_binding {
+                        record_schema_read(&mut candidates[*index], qualifier, false);
+                    } else {
+                        candidates[*index].other_use = true;
+                    }
+                }
+                if let Some(output) = scope.join_outputs.get(qualifier) {
+                    if let Some(column) = column {
+                        record_output_column(output, column, candidates);
+                    } else {
+                        for &index in &output.candidates {
+                            candidates[index].other_use = true;
+                        }
+                    }
+                }
+                if let Some(alias) = scope.using_aliases.get(qualifier) {
+                    if let Some(column) = column {
+                        if let Some(sources) = alias.get(column) {
+                            record_using_read(column, sources, candidates);
+                        }
+                    } else {
+                        for (column, sources) in alias.iter() {
+                            record_using_read(column, sources, candidates);
+                        }
+                    }
+                }
+                break;
+            }
+            if short != qualifier && !default_binding {
+                if let Some(input) = scope
+                    .physical_inputs
+                    .iter()
+                    .find(|input| input.unqualified && input.relation == short)
+                {
+                    default_binding = true;
+                    if let Some(index) = input.candidate {
+                        record_schema_read(&mut candidates[index], qualifier, true);
+                    }
+                }
+            }
+        }
+    }
+
     pub(in crate::statements::keyed_lookups::view_uses) fn inspect_field_access(
         &mut self,
         root: &Expr,
@@ -42,45 +96,12 @@ impl Audit {
         let Some((column, qualifier)) = column_reference(parts) else {
             return;
         };
-        let bare = relation_suffix_key(&qualifier);
-        let mut has_default_binding = false;
-        for scope in self.selects.iter().rev() {
-            if let Some(index) = scope.bindings.get(&qualifier) {
-                if let Some(index) = index {
-                    let candidate = &mut self.candidates[*index];
-                    if has_default_binding {
-                        record_schema_read(candidate, &qualifier, false);
-                    } else {
-                        candidate.other_use = true;
-                    }
-                    return;
-                }
-                let column = ident_key(column);
-                if let Some(output) = scope.join_outputs.get(&qualifier) {
-                    record_output_column(output, &column, &mut self.candidates);
-                }
-                if let Some(sources) = scope
-                    .using_aliases
-                    .get(&qualifier)
-                    .and_then(|alias| alias.get(&column))
-                {
-                    record_using_read(&column, sources, &mut self.candidates);
-                }
-                return;
-            }
-            if bare != qualifier && !has_default_binding {
-                if let Some(input) = scope
-                    .physical_inputs
-                    .iter()
-                    .find(|input| input.unqualified && input.relation == bare)
-                {
-                    has_default_binding = true;
-                    if let Some(index) = input.candidate {
-                        record_schema_read(&mut self.candidates[index], &qualifier, true);
-                    }
-                }
-            }
-        }
+        Self::mark_qualified_read(
+            &mut self.candidates,
+            self.selects.iter().rev(),
+            &qualifier,
+            Some(&ident_key(column)),
+        );
     }
 }
 

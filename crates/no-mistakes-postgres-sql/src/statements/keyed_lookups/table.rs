@@ -1,15 +1,24 @@
 mod derived;
 
-use crate::idents::{ident_key, implicit_output_label, relation_part_key, unwrap_expr};
+use crate::idents::{ident_key, relation_part_key, unwrap_expr};
+use crate::output_label::implicit_label_in_from;
 pub(super) use derived::derived_columns;
 use sqlparser::ast::{
     Expr, Ident, ObjectName, SelectItem, SetExpr, TableAlias, TableFactor, TableInheritance,
+    TableWithJoins,
 };
 
-pub(super) fn output_label(item: &SelectItem) -> Option<String> {
+pub(super) fn output_label(item: &SelectItem, from: &[TableWithJoins]) -> Option<String> {
     match item {
-        SelectItem::ExprWithAlias { alias, .. } => Some(ident_key(alias)),
-        SelectItem::UnnamedExpr(expr) => implicit_output_label(expr),
+        SelectItem::ExprWithAlias { expr, alias }
+            if !matches!(
+                unwrap_expr(expr),
+                Expr::Wildcard(_) | Expr::QualifiedWildcard(_, _)
+            ) =>
+        {
+            Some(ident_key(alias))
+        }
+        SelectItem::UnnamedExpr(expr) => implicit_label_in_from(expr, from),
         _ => None,
     }
 }

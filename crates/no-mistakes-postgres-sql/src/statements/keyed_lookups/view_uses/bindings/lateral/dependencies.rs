@@ -5,8 +5,8 @@ pub(in super::super::super) type RowDependencies = FxHashSet<RowDependency>;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(in super::super::super) struct RowDependency {
-    pub(super) index: usize,
-    pub(super) conditions: Vec<SqlViewKeyCondition>,
+    pub(in super::super) index: usize,
+    pub(in super::super) conditions: Vec<SqlViewKeyCondition>,
 }
 
 impl From<usize> for RowDependency {

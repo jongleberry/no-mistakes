@@ -1,0 +1,3 @@
+SELECT j.k
+FROM (view_ids v NATURAL LEFT JOIN (VALUES (1)) p(k)) j
+CROSS JOIN LATERAL (SELECT j.k AS id) d;

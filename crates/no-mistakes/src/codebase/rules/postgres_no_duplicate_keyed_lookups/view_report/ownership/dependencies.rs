@@ -23,6 +23,7 @@ pub(super) fn independent(dependencies: &SqlViewKeyDependencies, catalog: Option
 
 fn applies(condition: &SqlViewKeyCondition, catalog: Option<&SchemaCatalog>) -> Option<bool> {
     match condition {
+        SqlViewKeyCondition::Unknown => None,
         SqlViewKeyCondition::Schema(read) => Some(schema_dependency_applies(read, catalog)),
         SqlViewKeyCondition::SharedColumn { left, right } => {
             let catalog = catalog?;

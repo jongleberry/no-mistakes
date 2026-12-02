@@ -11,6 +11,7 @@ mod projection;
 pub(super) struct OutputUses {
     projection: FxHashMap<*const Expr, String>,
     root_select: Option<*const Select>,
+    pub(super) projection_depth: usize,
     direct_grouping: FxHashSet<*const Expr>,
     active_grouping: Option<(*const Expr, RowDependencies)>,
     active: Option<(*const Expr, String, RowDependencies)>,

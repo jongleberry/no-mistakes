@@ -1,11 +1,12 @@
 mod unnest;
 
-use super::columns::{function_columns, partial_alias_columns, projection_columns};
-use super::scalar_arrays::scalar_array;
+use super::columns::{partial_alias_columns, projection_columns};
 use super::sql_name;
 use super::Scan;
+use crate::idents::function_arg_expr;
 use crate::idents::{ident_key, object_name_ident};
-use sqlparser::ast::{FunctionArg, FunctionArgExpr, TableFactor};
+use crate::statements::table_function::{scalar_array, scalar_column};
+use sqlparser::ast::{FunctionArg, TableFactor};
 
 impl Scan {
     pub(super) fn add_factor(&mut self, factor: &TableFactor) {
@@ -43,31 +44,38 @@ impl Scan {
                             .collect(),
                     );
                 }
-                let mut columns = if let Some(alias) =
-                    alias.as_ref().filter(|alias| !alias.columns.is_empty())
-                {
-                    Some(
-                        alias
-                            .columns
-                            .iter()
-                            .map(|column| ident_key(&column.name))
-                            .collect(),
-                    )
-                } else if let Some(columns) = cte {
-                    columns
-                } else if let Some(args) = args {
-                    if object_name_ident(name).is_some_and(|name| ident_key(name) == "unnest")
-                            && !args.args.iter().all(|argument| matches!(argument, FunctionArg::Unnamed(FunctionArgExpr::Expr(expr)) if scalar_array(expr)))
-                        { None } else { function_columns(name, alias) }
-                } else {
-                    frame
-                        .scope
-                        .record_base_table(sql_name(name), alias.is_some());
-                    return;
-                };
+                let mut columns =
+                    if let Some(alias) = alias.as_ref().filter(|alias| !alias.columns.is_empty()) {
+                        Some(
+                            alias
+                                .columns
+                                .iter()
+                                .map(|column| ident_key(&column.name))
+                                .collect(),
+                        )
+                    } else if let Some(columns) = cte {
+                        columns
+                    } else if let Some(args) = args {
+                        if object_name_ident(name).is_some_and(|name| ident_key(name) == "unnest")
+                            && !args.args.iter().all(|argument| {
+                                matches!(argument, FunctionArg::Unnamed(_))
+                                    && function_arg_expr(argument).is_some_and(scalar_array)
+                            })
+                        {
+                            None
+                        } else {
+                            scalar_column(name, alias.as_ref())
+                                .map(|column| std::collections::BTreeSet::from([column]))
+                        }
+                    } else {
+                        frame
+                            .scope
+                            .record_base_table(sql_name(name), alias.is_some());
+                        return;
+                    };
                 if args.is_some()
                     && *with_ordinality
-                    && function_columns(name, &None).is_some()
+                    && scalar_column(name, None).is_some()
                     && alias.as_ref().map_or(0, |alias| alias.columns.len()) < 2
                 {
                     if let Some(columns) = &mut columns {

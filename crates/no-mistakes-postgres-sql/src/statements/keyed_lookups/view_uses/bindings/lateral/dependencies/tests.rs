@@ -58,6 +58,36 @@ fn catalog_only_merge_keeps_other_join_input_candidates() {
         &output.merged_using["id"]
     ));
     assert!(output
-        .column_candidates(Some("id"))
-        .any(|index| candidates[index].relation == "view_ids"));
+        .column_dependencies(Some("id"))
+        .any(|dependency| candidates[dependency.index].relation == "view_ids"));
+}
+
+#[test]
+fn named_natural_output_retains_catalog_presence_in_lateral_key() {
+    use crate::statement_facts::SqlViewKeyCondition;
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/conditional-natural-lateral.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let [Statement::Query(query)] = statements.as_slice() else {
+        panic!("expected one saved SELECT");
+    };
+    let mut candidates = Vec::new();
+    let scope = collect_bindings(
+        query.body.as_select().unwrap(),
+        false,
+        |_| false,
+        &[],
+        &mut candidates,
+        &mut FxHashSet::default(),
+    );
+    assert_eq!(candidates[0].relation, "view_ids");
+    let alternatives = scope.lateral_outputs["d"].independence("id", 0).unwrap();
+    assert!(matches!(
+        alternatives.as_slice(),
+        [conditions] if matches!(conditions.as_slice(), [SqlViewKeyCondition::Column {
+            peer, column, present: true
+        }] if peer.relation == "view_ids" && column == "k")
+    ));
 }

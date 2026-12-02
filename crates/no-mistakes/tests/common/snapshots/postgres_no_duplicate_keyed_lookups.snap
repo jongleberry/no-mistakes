@@ -833,6 +833,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "queries/parenthesized-wildcard-labels.sql",
+          "line": 18,
+          "message": "queries/parenthesized-wildcard-labels.sql:18: duplicate keyed lookup of `accounts` on `id = p.account_id` (already looked up at line 17). Verify that consolidation preserves row multiplicity and unmatched rows.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "+ (SELECT b.n FROM accounts b WHERE b.id = p.account_id)",
+          "target": "accounts"
+        },
+        {
+          "file": "queries/parenthesized-wildcard-labels.sql",
           "line": 7,
           "message": "queries/parenthesized-wildcard-labels.sql:7: duplicate keyed lookup of `accounts` on `id = p.account_id` (already looked up at line 6). Verify that consolidation preserves row multiplicity and unmatched rows.",
           "rule": "postgres-no-duplicate-keyed-lookups",

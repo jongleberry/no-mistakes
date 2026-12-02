@@ -75,7 +75,7 @@ fn collect_binding(
     if let Some(index) = binding {
         candidates.insert(index.into());
     } else if let Some(output) = scope.join_outputs.get(qualifier) {
-        candidates.extend(output.column_candidates(column).map(RowDependency::from));
+        candidates.extend(output.column_dependencies(column));
     } else if let Some(columns) = scope.using_aliases.get(qualifier) {
         for (name, sources) in columns.iter() {
             if column.is_none_or(|column| column == name) {

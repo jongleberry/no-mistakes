@@ -29,3 +29,20 @@ fn baseline_ratchet_keeps_selected_sql_read_failures_incomplete() {
         .message
         .contains("failed to collect PostgreSQL facts"));
 }
+
+#[test]
+fn prepare_handles_empty_tokens_and_sql_comment_exemptions() {
+    let empty_fail = prepare("", &[], true);
+    assert!(empty_fail.statements.is_empty());
+
+    let source = "-- no-mistakes-unanalyzable: migration syntax\nSELECT FROM ;\nSELECT 1; -- no-mistakes-unanalyzable: inline\n-- plain comment\n";
+    let tokens = no_mistakes_postgres_sql::parse::fingerprint_text::lex_native_with_prefix(source);
+    let prepared = prepare(source, &tokens, true);
+    assert_eq!(
+        prepared.reasons.get(&2).map(String::as_str),
+        Some("migration syntax")
+    );
+    assert_eq!(prepared.reasons.get(&3).map(String::as_str), Some("inline"));
+    assert!(!prepared.reasons.contains_key(&4));
+    assert!(!prepared.reasons.contains_key(&5));
+}

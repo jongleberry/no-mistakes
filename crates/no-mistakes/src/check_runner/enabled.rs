@@ -128,14 +128,12 @@ pub fn fact_plan(enabled: EnabledChecks) -> CheckFactPlan {
         postgres_body_bounds: false,
         postgres_index_probes: false,
         postgres_fragments: false,
-        postgres_write_sql_include: Vec::new(),
-        postgres_sql_include: Vec::new(),
         graph: if enabled.dynamic_import_rules {
             no_mistakes::codebase::ts_source::facts::TsFactPlan::imports()
         } else {
             Default::default()
         },
-        graph_context: Default::default(),
+        ..CheckFactPlan::default()
     }
 }
 

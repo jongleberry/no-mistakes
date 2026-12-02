@@ -78,16 +78,28 @@ fn fingerprint_call(
         crate::check_ratchet::fingerprint(tokens)
     } else {
         use ruff_python_ast::token::TokenKind;
-        let mut tokens: Vec<_> = python_tokens(source)
-            .filter(|(token, _)| {
-                !matches!(
-                    token,
-                    TokenKind::Comment | TokenKind::Newline | TokenKind::NonLogicalNewline
-                )
-            })
-            .collect();
-        if let [.., (TokenKind::Comma, _), (TokenKind::Rpar, _)] = tokens.as_slice() {
-            tokens.remove(tokens.len() - 2);
+        let mut open_parens = Vec::new();
+        let mut tokens = Vec::new();
+        for (kind, span) in python_tokens(source).filter(|(token, _)| {
+            !matches!(
+                token,
+                TokenKind::Comment | TokenKind::Newline | TokenKind::NonLogicalNewline
+            )
+        }) {
+            if kind == TokenKind::Lpar {
+                open_parens.push(tokens.last().is_some_and(|(prev, _)| {
+                    matches!(
+                        prev,
+                        TokenKind::Identifier | TokenKind::Rpar | TokenKind::Rsqb
+                    ) || prev.is_soft_keyword()
+                }));
+            } else if kind == TokenKind::Rpar
+                && open_parens.pop() == Some(true)
+                && matches!(tokens.last(), Some((TokenKind::Comma, _)))
+            {
+                tokens.pop();
+            }
+            tokens.push((kind, span));
         }
         crate::check_ratchet::fingerprint(tokens.into_iter().map(|(_, (left, right))| {
             literals
@@ -176,3 +188,7 @@ fn python_tokens(
 fn slice(source: &str, (start, end): Span) -> &str {
     &source[start as usize..end as usize]
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "non_ts_tests.rs"]
+mod tests;

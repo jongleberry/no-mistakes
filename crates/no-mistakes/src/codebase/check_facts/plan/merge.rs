@@ -145,6 +145,10 @@ impl CheckFactPlan {
         self.postgres_sql_include.extend(other.postgres_sql_include);
         self.postgres_sql_include.sort();
         self.postgres_sql_include.dedup();
+        if !other.postgres_native_ratchet_scopes.is_empty() {
+            Arc::make_mut(&mut self.postgres_native_ratchet_scopes)
+                .extend(other.postgres_native_ratchet_scopes.iter().cloned());
+        }
         self.graph.include(other.graph);
         self.graph_context.include(other.graph_context);
     }

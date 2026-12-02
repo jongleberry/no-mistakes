@@ -88,6 +88,7 @@ pub(super) fn summarize(
                     .map(|value| super::parameters::binding(value.as_expression()?, params))
                     .collect::<Option<Vec<_>>>()?;
             }
+            let sql = positional_sql(expression)?;
             Some(Query {
                 executor,
                 option_property: Some(properties.clone()),
@@ -95,7 +96,8 @@ pub(super) fn summarize(
                 access: ExecutorAccess::Object,
                 parameters,
                 span: (call.span.start, call.span.end),
-                sql: positional_sql(expression)?,
+                ends_transaction: super::query::may_end_transaction(&sql),
+                sql,
                 line: no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line(
                     source,
                     call.span.start as usize,

@@ -41,6 +41,15 @@ fn postgres_transported_executors_check_json_snapshot() {
                 "await q('SELECT id FROM items WHERE id = 3 FOR UPDATE');",
                 "unanalyzable"
             ),
+            (
+                "await q('SELECT id FROM items WHERE id = 4 FOR UPDATE');",
+                "unanalyzable"
+            ),
+            ("await shadowedHelper(q);", "unanalyzable"),
+            (
+                "await q('SELECT id FROM items WHERE id = 6 FOR UPDATE');",
+                "unanalyzable"
+            ),
         ]),
     );
     assert_eq!(

@@ -11,6 +11,7 @@ pub struct Query {
     pub option_property: Option<Vec<String>>,
     pub condition: Option<(usize, bool)>,
     pub sql: String,
+    pub ends_transaction: bool,
     pub line: u32,
     pub parameters: Vec<Parameter>,
 }

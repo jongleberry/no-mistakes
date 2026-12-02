@@ -1,4 +1,9 @@
-use super::{catalog::CatalogInput, local_relation_key, shape::factor_layout, LocalScope};
+use super::{
+    catalog::CatalogInput,
+    local_relation_key,
+    shape::{factor_layout, Layout},
+    LocalScope,
+};
 use crate::fx::{FxHashMap, FxHashSet};
 use crate::idents::{ident_key, relation_part_key};
 use crate::statements::keyed_lookups::table::factor_qualifier;
@@ -6,7 +11,7 @@ use sqlparser::ast::{JoinConstraint, TableFactor, TableWithJoins};
 
 #[derive(Clone, Default)]
 pub(super) struct Inputs {
-    pub(super) qualifiers: FxHashMap<String, Option<usize>>,
+    pub(super) qualifiers: FxHashMap<String, Layout>,
     pub(super) columns: FxHashSet<String>,
     pub(super) unknown_columns: bool,
     pub(super) catalog: Vec<CatalogInput>,
@@ -26,7 +31,7 @@ impl Inputs {
             other
                 .qualifiers
                 .iter()
-                .map(|(qualifier, width)| (qualifier.clone(), *width)),
+                .map(|(qualifier, layout)| (qualifier.clone(), layout.clone())),
         );
         combined.columns.extend(other.columns.iter().cloned());
         combined.unknown_columns |= other.unknown_columns;
@@ -60,7 +65,18 @@ impl LocalScope {
             match crate::statements::keyed_lookups::join::join_constraint(&join.join_operator) {
                 Some(JoinConstraint::UsingAlias(columns, alias)) => {
                     let qualifier = relation_part_key(&ident_key(alias));
-                    current.qualifiers.insert(qualifier, Some(columns.len()));
+                    let columns = columns
+                        .iter()
+                        .filter_map(|column| column.0.last()?.as_ident())
+                        .map(ident_key)
+                        .collect();
+                    current.qualifiers.insert(
+                        qualifier,
+                        Layout {
+                            columns,
+                            complete: true,
+                        },
+                    );
                 }
                 Some(JoinConstraint::On(predicate)) => {
                     self.predicates
@@ -105,8 +121,7 @@ impl LocalScope {
             .catalog
             .extend(is_cte.and_then(|is_cte| CatalogInput::new(factor, is_cte)));
         let layout = factor_layout(factor);
-        let width = layout.columns.len();
-        current.columns.extend(layout.columns);
+        current.columns.extend(layout.columns.iter().cloned());
         current.unknown_columns |= !layout.complete;
         if let TableFactor::Table {
             name, alias: None, ..
@@ -115,13 +130,13 @@ impl LocalScope {
             name, alias: None, ..
         } = factor
         {
-            current.qualifiers.insert(local_relation_key(name), None);
+            current
+                .qualifiers
+                .insert(local_relation_key(name), layout.clone());
         }
         if let Some(qualifier) = factor_qualifier(factor) {
             let qualifier = relation_part_key(&qualifier);
-            current
-                .qualifiers
-                .insert(qualifier, layout.complete.then_some(width));
+            current.qualifiers.insert(qualifier, layout);
         }
     }
 }

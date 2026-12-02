@@ -161,3 +161,29 @@ CROSS JOIN (VALUES (1)) x(dummy) WHERE id = 1;
 SELECT j.embedded FROM (view_people v CROSS JOIN no_alias_columns n
     CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS embedded) p) j
 CROSS JOIN unknown_notes x WHERE id = 1;
+
+-- Only source rows matched by MERGE ON can use it as the ID equality.
+MERGE INTO merge_payloads p USING view_people v ON id = 1
+WHEN NOT MATCHED THEN INSERT (payload) VALUES (to_jsonb(v.*));
+MERGE INTO merge_payloads p USING view_people v ON id = 1
+WHEN MATCHED THEN UPDATE SET payload = to_jsonb(v.*)
+WHEN NOT MATCHED THEN DO NOTHING;
+
+-- An outer schema-qualified peer can have the same short name as the local view.
+SELECT (SELECT to_jsonb(view_people.*) FROM view_people WHERE id = app.view_people.k)
+FROM app.view_people;
+SELECT (SELECT to_jsonb(view_people.*) FROM view_people WHERE id = public.view_people.id)
+FROM public.view_people;
+
+-- The left join exposes the view's ID to the later USING constraint.
+SELECT to_jsonb(v.*) FROM view_people v
+LEFT JOIN (VALUES (1)) p(id) USING (id)
+JOIN (VALUES (1)) q(id) USING (id);
+SELECT to_jsonb(v.*) FROM view_people v
+LEFT JOIN (VALUES (1)) p(id) USING (id);
+
+-- Resolve qualified references before treating field names as output labels.
+SELECT to_jsonb(v.*), v.payload[1] FROM view_payload v
+CROSS JOIN (VALUES (1)) d(v) WHERE v.id = 1;
+SELECT to_jsonb(v.*), (ARRAY[1, 2])[v.id] FROM view_payload v
+CROSS JOIN (VALUES (1)) d(v) WHERE v.id = 1;

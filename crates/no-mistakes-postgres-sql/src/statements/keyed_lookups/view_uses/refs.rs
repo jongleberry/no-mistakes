@@ -39,7 +39,7 @@ impl Audit {
             }
         }
         if let Some(alias) = scope.using_aliases.get(qualifier) {
-            for (column, sources) in alias {
+            for (column, sources) in alias.iter() {
                 qualified::record_using_read(column, sources, candidates);
             }
         }

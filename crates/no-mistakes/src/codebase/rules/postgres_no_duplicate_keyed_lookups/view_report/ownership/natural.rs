@@ -3,11 +3,12 @@ use super::{relation_owns_column, SchemaCatalog, SqlViewUseFact};
 pub(super) fn uses_other_columns(
     usage: &SqlViewUseFact,
     catalog: Option<&SchemaCatalog>,
+    relation: &str,
 ) -> Option<bool> {
     if usage.natural_join_peers.is_empty() {
         return Some(false);
     }
-    let layout = catalog.and_then(|catalog| catalog.view_column_layout(&usage.relation));
+    let layout = catalog.and_then(|catalog| catalog.view_column_layout(relation));
     let mut uncertain = false;
     for group in &usage.natural_join_peers {
         let Some(layout) = layout.as_deref() else {

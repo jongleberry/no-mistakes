@@ -1,4 +1,4 @@
-use super::{derived, ident_key, key_proofs, object_name_identity, Bindings};
+use super::{derived, ident_key, key, key_proofs, object_name_identity, using, Bindings};
 use crate::statement_facts::SqlNaturalJoinPeers;
 use crate::statements::keyed_lookups::join::join_constraint;
 use sqlparser::ast::{JoinConstraint, JoinOperator, TableFactor, TableWithJoins};
@@ -20,6 +20,7 @@ impl<'a> Bindings<'a> {
                 )
             })
             .then(|| self.join_columns(&table.relation));
+        let mut merged_using = using::UsingSources::new();
         let mut renamed_left = left.is_some() && renamed_join_output(&table.relation);
         self.register(&table.relation, candidate || !table.joins.is_empty());
         for join in &table.joins {
@@ -38,6 +39,7 @@ impl<'a> Bindings<'a> {
                 let end = if limits_right { right_end } else { right_start };
                 key_proofs::record_predicate(
                     &prefix,
+                    self.outer,
                     predicate,
                     first_candidate..right_end,
                     start..end,
@@ -69,25 +71,28 @@ impl<'a> Bindings<'a> {
                             ));
                         }
                     }
-                    Some(JoinConstraint::Using(_) | JoinConstraint::UsingAlias(_, _)) => {
+                    Some(
+                        constraint @ (JoinConstraint::Using(_) | JoinConstraint::UsingAlias(_, _)),
+                    ) => {
+                        let columns: Vec<_> = key::using_columns(Some(constraint)).collect();
                         let left_sources = self.record_using(
                             first_candidate..right_start,
                             left,
-                            constraint,
+                            &columns,
                             limits_left,
+                            &merged_using,
                         );
                         let right_sources = self.record_using(
                             right_start..right_end,
                             &right,
-                            constraint,
+                            &columns,
                             limits_right,
+                            &using::UsingSources::new(),
                         );
-                        self.register_using_alias(
-                            constraint,
-                            &join.join_operator,
-                            left_sources,
-                            right_sources,
-                        );
+                        let merged =
+                            using::merged_sources(&join.join_operator, left_sources, right_sources);
+                        self.register_using_alias(constraint, &merged);
+                        merged_using.extend(merged);
                     }
                     _ => {}
                 }

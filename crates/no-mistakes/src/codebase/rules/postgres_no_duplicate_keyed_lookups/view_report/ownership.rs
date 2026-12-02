@@ -1,4 +1,6 @@
 use super::{SchemaCatalog, SqlViewUseFact};
+use super::super::views::catalog_name;
+use std::borrow::Cow;
 mod key;
 mod natural;
 use key::{id_alias_is_preserved, key_proof};
@@ -38,14 +40,15 @@ pub(super) fn plain_view(usage: &SqlViewUseFact, catalog: Option<&SchemaCatalog>
     if !usage.whole_row_on_id {
         return Verdict::Invalid;
     }
+    let relation = catalog.map_or_else(|| Cow::Borrowed(usage.relation.as_str()), |catalog| catalog_name(catalog, &usage.relation));
     let mut uncertain = usage.unresolved_column_ownership;
     let owns_column = |name: &str| {
         if usage.column_aliases.is_empty() {
             catalog?
-                .view_column_names(&usage.relation)
+                .view_column_names(&relation)
                 .map(|columns| columns.contains(name))
         } else {
-            catalog?.view_column_layout(&usage.relation).map(|columns| {
+            catalog?.view_column_layout(&relation).map(|columns| {
                 columns.iter().enumerate().any(|(index, column)| {
                     usage.column_aliases.get(index).unwrap_or(column) == name
                 })
@@ -55,20 +58,20 @@ pub(super) fn plain_view(usage: &SqlViewUseFact, catalog: Option<&SchemaCatalog>
     let identity = if usage.column_aliases.is_empty() {
         Some(true)
     } else {
-        id_alias_is_preserved(usage, catalog)
+        id_alias_is_preserved(usage, catalog, &relation)
     };
     let key = identity.and_then(|preserved| {
         if !preserved {
             return Some(false);
         }
-        key_proof(usage, catalog, owns_column("id"))
+        key_proof(usage, catalog, &relation, owns_column("id"))
     });
     match key {
         Some(false) => return Verdict::Invalid,
         None => uncertain = true,
         Some(true) => {}
     }
-    match extra_reads(usage, catalog, owns_column) {
+    match extra_reads(usage, catalog, &relation, owns_column) {
         Verdict::Invalid => return Verdict::Invalid,
         Verdict::Uncertain(_) => uncertain = true,
         Verdict::Clear => {}
@@ -99,6 +102,7 @@ pub(super) fn plain_view(usage: &SqlViewUseFact, catalog: Option<&SchemaCatalog>
 fn extra_reads(
     usage: &SqlViewUseFact,
     catalog: Option<&SchemaCatalog>,
+    relation: &str,
     owns_column: impl Fn(&str) -> Option<bool>,
 ) -> Verdict {
     let mut uncertain = false;
@@ -120,7 +124,7 @@ fn extra_reads(
             _ => {}
         }
     }
-    match natural::uses_other_columns(usage, catalog) {
+    match natural::uses_other_columns(usage, catalog, relation) {
         Some(true) => return Verdict::Invalid,
         None => uncertain = true,
         Some(false) => {}
@@ -174,12 +178,13 @@ fn bare_owner(
 }
 
 fn relation_owns_column(catalog: &SchemaCatalog, relation: &str, name: &str) -> Option<bool> {
+    let relation = catalog_name(catalog, relation);
     catalog
-        .bounded_relation(relation)
+        .bounded_relation(&relation)
         .map(|table| table.columns.iter().any(|column| column.name == name))
         .or_else(|| {
             catalog
-                .view_column_names(relation)
+                .view_column_names(&relation)
                 .map(|columns| columns.contains(name))
         })
 }

@@ -61,10 +61,10 @@ impl Audit {
                         );
                     }
                 } else if let Some(alias) = scope.using_aliases.get(&qualifier) {
-                    for (index, _) in alias.values().flatten() {
+                    for source in alias.values().flatten() {
                         record_bare_row_read(
-                            &mut self.candidates[*index],
-                            bare_read(&self.selects, *index, name.to_owned()),
+                            &mut self.candidates[source.index],
+                            bare_read(&self.selects, source.index, name.to_owned()),
                         );
                     }
                 }

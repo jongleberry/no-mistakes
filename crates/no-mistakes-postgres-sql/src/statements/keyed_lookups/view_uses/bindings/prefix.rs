@@ -12,7 +12,8 @@ pub(in super::super) struct Scope {
     pub(in super::super) predicates: FxHashMap<*const Expr, Scope>,
     pub(in super::super) preceding: FxHashMap<*const TableFactor, Scope>,
     pub(super) lateral_outputs: FxHashMap<String, usize>,
-    pub(in super::super) using_aliases: FxHashMap<String, super::using::UsingSources>,
+    pub(in super::super) using_aliases:
+        FxHashMap<String, std::sync::Arc<super::using::UsingSources>>,
     pub(in super::super) derived_columns: FxHashMap<String, Vec<String>>,
     pub(in super::super) physical_inputs: Vec<PhysicalInput>,
     pub(in super::super) bindings: FxHashMap<String, Option<usize>>,

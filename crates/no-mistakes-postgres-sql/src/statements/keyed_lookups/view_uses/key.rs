@@ -5,8 +5,9 @@ use crate::idents::{
 };
 use sqlparser::ast::{BinaryOperator, Expr, Ident, JoinConstraint};
 
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum KeyProof {
+    #[default]
     None,
     Bare,
     Qualified,
@@ -17,37 +18,65 @@ pub(super) struct KeyTarget<'a> {
     pub(super) unaliased: Option<&'a str>,
     pub(super) allow_bare: bool,
     pub(super) depends_on_view: &'a dyn Fn(&str, &str) -> bool,
+    pub(super) has_qualified_peer: &'a dyn Fn(&str) -> bool,
+}
+
+#[derive(Default)]
+pub(super) struct PredicateProof {
+    pub(super) key: KeyProof,
+    pub(super) qualified_peers: Vec<(KeyProof, Vec<String>)>,
 }
 
 pub(super) fn proof(
     predicate: &Expr,
     target: &KeyTarget<'_>,
     out: &mut FxHashSet<*const Expr>,
-) -> KeyProof {
+) -> PredicateProof {
+    let mut found = PredicateProof::default();
+    record(predicate, target, out, &mut found);
+    found
+}
+
+fn record(
+    predicate: &Expr,
+    target: &KeyTarget<'_>,
+    out: &mut FxHashSet<*const Expr>,
+    found: &mut PredicateProof,
+) {
     let Expr::BinaryOp { left, op, right } = unwrap_expr(predicate) else {
-        return KeyProof::None;
+        return;
     };
     match op {
         BinaryOperator::And => {
-            let left = proof(left, target, out);
-            let right = proof(right, target, out);
-            left.max(right)
+            record(left, target, out, found);
+            record(right, target, out, found);
         }
-        BinaryOperator::Eq => id_side(left, right, target)
-            .or_else(|| id_side(right, left, target))
-            .map_or(KeyProof::None, |column| {
+        BinaryOperator::Eq => {
+            if let Some((column, peers)) =
+                id_side(left, right, target).or_else(|| id_side(right, left, target))
+            {
                 out.insert(std::ptr::from_ref(column));
-                if matches!(column, Expr::Identifier(_)) {
+                let key = if matches!(column, Expr::Identifier(_)) {
                     KeyProof::Bare
                 } else {
                     KeyProof::Qualified
+                };
+                if peers.is_empty() {
+                    found.key = found.key.max(key);
+                } else {
+                    found.qualified_peers.push((key, peers));
                 }
-            }),
-        _ => KeyProof::None,
+            }
+        }
+        _ => {}
     }
 }
 
-fn id_side<'a>(value: &'a Expr, key: &Expr, target: &KeyTarget<'_>) -> Option<&'a Expr> {
+fn id_side<'a>(
+    value: &'a Expr,
+    key: &Expr,
+    target: &KeyTarget<'_>,
+) -> Option<(&'a Expr, Vec<String>)> {
     let value = unwrap_expr(value);
     let view_id = match value {
         Expr::Identifier(column) => target.allow_bare && ident_key(column) == "id",
@@ -58,23 +87,37 @@ fn id_side<'a>(value: &'a Expr, key: &Expr, target: &KeyTarget<'_>) -> Option<&'
         }
         _ => false,
     };
-    (view_id && independent_key(key, target)).then_some(value)
+    let mut qualified_peers = Vec::new();
+    (view_id && independent_key(key, target, &mut qualified_peers))
+        .then_some((value, qualified_peers))
 }
 
-fn independent_key(key: &Expr, target: &KeyTarget<'_>) -> bool {
+fn independent_key(key: &Expr, target: &KeyTarget<'_>, qualified_peers: &mut Vec<String>) -> bool {
     match unwrap_expr(key) {
-        Expr::CompoundIdentifier(parts) => column_qualifier(parts).is_some_and(|qualified| {
-            !target.qualifiers.contains(&qualified.as_str())
-                && target.unaliased != Some(relation_suffix_key(&qualified))
-                && parts
+        Expr::CompoundIdentifier(parts) => {
+            let Some(qualified) = column_qualifier(parts) else {
+                return false;
+            };
+            if target.qualifiers.contains(&qualified.as_str())
+                || parts
                     .last()
-                    .is_some_and(|column| !(target.depends_on_view)(&qualified, &ident_key(column)))
-        }),
+                    .is_some_and(|column| (target.depends_on_view)(&qualified, &ident_key(column)))
+            {
+                return false;
+            }
+            if target.unaliased == Some(relation_suffix_key(&qualified)) {
+                if !(target.has_qualified_peer)(&qualified) {
+                    return false;
+                }
+                qualified_peers.push(qualified);
+            }
+            true
+        }
         Expr::Cast { expr, .. }
         | Expr::UnaryOp {
             op: sqlparser::ast::UnaryOperator::Plus | sqlparser::ast::UnaryOperator::Minus,
             expr,
-        } => independent_key(expr, target),
+        } => independent_key(expr, target, qualified_peers),
         Expr::BinaryOp {
             left,
             op:
@@ -85,11 +128,15 @@ fn independent_key(key: &Expr, target: &KeyTarget<'_>) -> bool {
                 | BinaryOperator::Modulo
                 | BinaryOperator::PGExp,
             right,
-        } => independent_key(left, target) && independent_key(right, target),
+        } => {
+            independent_key(left, target, qualified_peers)
+                && independent_key(right, target, qualified_peers)
+        }
         Expr::Function(function) => super::super::function_clauses::coalesce_arguments(function)
             .is_some_and(|args| {
                 args.iter().all(|arg| {
-                    function_arg_expr(arg).is_some_and(|expr| independent_key(expr, target))
+                    function_arg_expr(arg)
+                        .is_some_and(|expr| independent_key(expr, target, qualified_peers))
                 })
             }),
         Expr::TypedString(typed) => !matches!(typed.value.value, sqlparser::ast::Value::Null),

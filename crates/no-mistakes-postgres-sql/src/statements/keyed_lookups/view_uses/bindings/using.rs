@@ -1,96 +1,155 @@
 use super::{key, relation_part_key, Bindings};
+use crate::fx::FxHashMap;
 use crate::idents::ident_key;
 use crate::statement_facts::{SqlBareViewRowRead, SqlBareViewRowScope, SqlNaturalJoinPeers};
 use crate::statements::keyed_lookups::view_uses::refs::qualified::record_candidate_column;
 use sqlparser::ast::{JoinConstraint, JoinOperator};
-use std::{collections::BTreeMap, ops::Range};
+use std::{collections::BTreeMap, ops::Range, sync::Arc};
 
-pub(in super::super) type UsingSources = BTreeMap<String, Vec<(usize, SqlBareViewRowScope)>>;
+pub(in super::super) type UsingSources = BTreeMap<String, Vec<UsingSource>>;
+
+#[derive(Clone)]
+pub(in super::super) struct UsingSource {
+    pub(in super::super) index: usize,
+    operand: Arc<UsingOperand>,
+    own_relation: Option<usize>,
+}
+
+struct UsingOperand {
+    relations: Vec<String>,
+    opaque: bool,
+}
+
+impl UsingSource {
+    pub(in super::super) fn is_sole(&self) -> bool {
+        !self.operand.opaque
+            && self.operand.relations.len() == usize::from(self.own_relation.is_some())
+    }
+
+    pub(in super::super) fn read(&self, column: &str) -> SqlBareViewRowRead {
+        let peers = self
+            .operand
+            .relations
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| self.own_relation != Some(*index))
+            .map(|(_, relation)| relation.clone())
+            .collect();
+        SqlBareViewRowRead {
+            name: column.to_owned(),
+            scopes: vec![SqlBareViewRowScope {
+                view_input: true,
+                known_peer_column: false,
+                peers,
+                opaque_peer: self.operand.opaque,
+            }],
+        }
+    }
+}
 
 impl Bindings<'_> {
     pub(super) fn record_using(
         &mut self,
         indices: Range<usize>,
         operand: &SqlNaturalJoinPeers,
-        constraint: Option<&JoinConstraint>,
+        columns: &[String],
         constrains_id: bool,
+        merged: &UsingSources,
     ) -> UsingSources {
-        let columns: Vec<_> = key::using_columns(constraint).collect();
-        let aliased = matches!(constraint, Some(JoinConstraint::UsingAlias(_, _)));
+        let mut operand_sources = None;
         let mut sources = UsingSources::new();
-        for index in indices {
-            let candidate = &mut self.candidates[index];
-            let mut peers = operand.relations.clone();
-            let direct = peers.iter().position(|name| *name == candidate.relation);
-            if let Some(position) = direct {
-                peers.remove(position);
-            }
-            if direct.is_none() && !operand.opaque {
-                continue;
-            }
-            let scope = SqlBareViewRowScope {
-                view_input: true,
-                known_peer_column: false,
-                peers,
-                opaque_peer: operand.opaque,
-            };
-            for column in &columns {
+        for column in columns {
+            let inputs = merged.get(column).cloned().unwrap_or_else(|| {
                 if operand.known_columns.contains(column) {
-                    continue;
+                    Vec::new()
+                } else {
+                    operand_sources
+                        .get_or_insert_with(|| self.using_operand_sources(indices.clone(), operand))
+                        .clone()
                 }
-                if aliased {
-                    sources
-                        .entry(column.clone())
-                        .or_default()
-                        .push((index, scope.clone()));
-                }
-                let sole = scope.peers.is_empty() && !scope.opaque_peer;
+            });
+            for source in &inputs {
+                let candidate = &mut self.candidates[source.index];
                 if column == "id" {
-                    if constrains_id {
-                        if sole {
+                    if constrains_id && candidate.key_proof != key::KeyProof::Qualified {
+                        if source.is_sole() {
                             candidate.key_proof = key::KeyProof::Qualified;
                         } else {
-                            candidate.column_keys.push(SqlBareViewRowRead {
-                                name: column.clone(),
-                                scopes: vec![scope.clone()],
-                            });
+                            let read = source.read(column);
+                            if !candidate.column_keys.contains(&read) {
+                                candidate.column_keys.push(read);
+                            }
                         }
                     }
-                } else if sole {
+                } else if source.is_sole() {
                     candidate.other_use = true;
                 } else {
                     record_candidate_column(candidate, column);
                 }
             }
+            sources.insert(column.clone(), inputs);
         }
         sources
     }
 
+    fn using_operand_sources(
+        &self,
+        indices: Range<usize>,
+        operand: &SqlNaturalJoinPeers,
+    ) -> Vec<UsingSource> {
+        let shared = Arc::new(UsingOperand {
+            relations: operand.relations.clone(),
+            opaque: operand.opaque,
+        });
+        let mut relation_positions = FxHashMap::default();
+        for (position, name) in shared.relations.iter().enumerate() {
+            relation_positions.entry(name.as_str()).or_insert(position);
+        }
+        indices
+            .filter_map(|index| {
+                let relation = &self.candidates[index].relation;
+                let own_relation = relation_positions.get(relation.as_str()).copied();
+                (own_relation.is_some() || shared.opaque).then(|| UsingSource {
+                    index,
+                    operand: Arc::clone(&shared),
+                    own_relation,
+                })
+            })
+            .collect()
+    }
+
     pub(super) fn register_using_alias(
         &mut self,
-        constraint: Option<&JoinConstraint>,
-        join: &JoinOperator,
-        mut left: UsingSources,
-        right: UsingSources,
+        constraint: &JoinConstraint,
+        sources: &UsingSources,
     ) {
-        let Some(JoinConstraint::UsingAlias(_, alias)) = constraint else {
+        let JoinConstraint::UsingAlias(_, alias) = constraint else {
             return;
         };
         let qualifier = relation_part_key(&ident_key(alias));
-        let mut sources = match join {
-            JoinOperator::Left(_) | JoinOperator::LeftOuter(_) => left,
-            JoinOperator::Right(_) | JoinOperator::RightOuter(_) => right,
-            _ => {
-                for (column, sources) in right {
-                    left.entry(column).or_default().extend(sources);
-                }
-                left
-            }
-        };
-        for column in key::using_columns(constraint) {
-            sources.entry(column).or_default();
-        }
         self.scope.bindings.insert(qualifier.clone(), None);
-        self.scope.using_aliases.insert(qualifier, sources);
+        self.scope
+            .using_aliases
+            .insert(qualifier, Arc::new(sources.clone()));
     }
 }
+
+pub(super) fn merged_sources(
+    join: &JoinOperator,
+    mut left: UsingSources,
+    right: UsingSources,
+) -> UsingSources {
+    match join {
+        JoinOperator::Left(_) | JoinOperator::LeftOuter(_) => left,
+        JoinOperator::Right(_) | JoinOperator::RightOuter(_) => right,
+        _ => {
+            for (column, sources) in right {
+                left.entry(column).or_default().extend(sources);
+            }
+            left
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

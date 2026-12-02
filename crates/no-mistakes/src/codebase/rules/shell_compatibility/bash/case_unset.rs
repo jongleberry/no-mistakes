@@ -25,7 +25,7 @@ impl CaseUnsetCtx for Vec<Frame<'_>> {
     fn resolve(&self, var: &str) -> Option<ResolvedUnset> {
         for frame in self.iter().rev() {
             match frame {
-                Frame::Group(group) if group.enters_function => return None,
+                Frame::Group(group) if group.isolated || group.enters_function => return None,
                 Frame::Case(case) => {
                     if let Some(resolved) = case.resolve_unset(var) {
                         return Some(resolved);
@@ -40,7 +40,7 @@ impl CaseUnsetCtx for Vec<Frame<'_>> {
     fn invalidate_arithmetic(&mut self, var: Option<&str>) {
         for frame in self.iter_mut().rev() {
             match frame {
-                Frame::Group(group) if group.enters_function => return,
+                Frame::Group(group) if group.isolated || group.enters_function => return,
                 Frame::Case(case) => case.invalidate_var(var),
                 _ => {}
             }

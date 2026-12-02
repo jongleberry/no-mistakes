@@ -75,12 +75,10 @@ impl<'a> Flow<'a> {
                     }
                     self.state.mark_guarded_maybe();
                 }
-                if !enters_function {
-                    if let Some(close) = write_sets.group_redirections(index) {
-                        analyze(close, &mut self.state, &mut self.frames);
-                        if !isolated {
-                            write_sets.apply_redirection_writes(close, &mut before);
-                        }
+                let redirection = write_sets.group_redirections(index);
+                if let Some(close) = redirection {
+                    if !isolated {
+                        write_sets.apply_redirection_writes(close, &mut before);
                     }
                 }
                 self.frames.push(Frame::Group(Box::new(Group {
@@ -104,6 +102,9 @@ impl<'a> Flow<'a> {
                     dynamic_fn_unset: false,
                     pending_calls: Vec::new(),
                 })));
+                if let Some(close) = redirection {
+                    analyze(close, &mut self.state, &mut self.frames);
+                }
                 self.reset_list();
             }
             Boundary::Close { completes_list } => {

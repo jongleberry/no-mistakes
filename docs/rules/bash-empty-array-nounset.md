@@ -181,6 +181,8 @@ once those definitions have run. Their effects stay inside the subshell.
 A redirection on `if`, `case`, a brace group, or a loop keeps the path
 where that compound does not run. The rule accounts for arithmetic side
 effects in a brace group's redirection before analyzing its body.
+An isolated subshell keeps redirection writes local, including writes to a
+variable used as the enclosing `case` subject.
 
 When an array starts empty and is populated inside an `if` / `elif` / `else`
 branch or an `&&` list, the rule correlates that fact with later branches

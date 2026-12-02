@@ -110,7 +110,12 @@ fn boolean(cursor: &mut Cursor<'_>) -> bool {
 fn string(cursor: &mut Cursor<'_>) -> bool {
     if matches!(
         cursor.tokens.get(cursor.at),
-        Some(Token::SingleQuotedString(_) | Token::EscapedStringLiteral(_))
+        Some(
+            Token::SingleQuotedString(_)
+                | Token::EscapedStringLiteral(_)
+                | Token::UnicodeStringLiteral(_)
+                | Token::DollarQuotedString(_)
+        )
     ) {
         cursor.at += 1;
         true

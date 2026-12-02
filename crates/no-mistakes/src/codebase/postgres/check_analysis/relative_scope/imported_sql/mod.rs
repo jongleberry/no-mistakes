@@ -107,7 +107,7 @@ fn complete(
         let mut provenance = SqlSourcePrerequisites::default();
         for (profile, (options, embedded)) in file.postgres().embedded_sql.iter().enumerate() {
             for invocation in &embedded.imported_lock_helpers {
-                let calls = lock_helpers::complete(
+                let (calls, receiver_uncertain) = lock_helpers::complete(
                     &mut shared,
                     path,
                     options,
@@ -119,7 +119,7 @@ fn complete(
                     path,
                     profile,
                     invocation,
-                    &calls,
+                    receiver_uncertain,
                 );
                 locks.push((path.clone(), profile, invocation.span, calls));
             }

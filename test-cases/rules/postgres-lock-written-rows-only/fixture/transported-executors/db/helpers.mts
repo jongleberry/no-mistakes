@@ -9,3 +9,11 @@ export declare function opaqueExecutor(executor: unknown): Promise<void>;
 export function ignoreExecutor(_executor: unknown) {
   return true;
 }
+
+export function finishTransaction(executor: QueryExecutor) {
+  return executor('COMMIT WORK');
+}
+
+export function observe(executor: QueryExecutor) {
+  return executor("SELECT 'COMMIT'");
+}

@@ -1,6 +1,28 @@
 use super::{summary::Query, ExecutorAccess};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
+use sqlparser::ast::Statement;
+use std::sync::LazyLock;
+
+static TRANSACTION_END: LazyLock<regex::Regex> = LazyLock::new(|| {
+    regex::Regex::new(r"(?i)\b(?:commit|rollback|end|abort)\b").expect("valid pattern")
+});
+
+pub(super) fn may_end_transaction(sql: &str) -> bool {
+    TRANSACTION_END.is_match(sql)
+        && no_mistakes_postgres_sql::parse_postgres_sql(sql).map_or(true, |statements| {
+            statements.iter().any(|statement| {
+                matches!(
+                    statement,
+                    Statement::Commit { .. }
+                        | Statement::Rollback {
+                            savepoint: None,
+                            ..
+                        }
+                )
+            })
+        })
+}
 
 pub(super) fn summarize(call: &CallExpression<'_>, params: &[&str], source: &str) -> Option<Query> {
     if call.arguments.len() > 2 {
@@ -54,6 +76,7 @@ pub(super) fn summarize(call: &CallExpression<'_>, params: &[&str], source: &str
         access,
         parameters,
         span: (call.span.start, call.span.end),
+        ends_transaction: may_end_transaction(&sql),
         sql,
         line: no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line(
             source,

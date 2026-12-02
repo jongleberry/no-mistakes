@@ -76,6 +76,7 @@ impl<'a> ScopeVisitor<'a> {
             self.record_unknown_lock_helper(call, name.name.as_str());
             return;
         };
+        let mut ended_transactions = Vec::new();
         for query in helper.calls {
             if specialize::enabled(call, &query) == Some(false) {
                 self.lock_helper_applications.entry(query.span).or_default();
@@ -83,6 +84,12 @@ impl<'a> ScopeVisitor<'a> {
             }
             let mut fact = EmbeddedSqlCall::default();
             specialize::annotate(self, call, &query, &mut fact);
+            if query.ends_transaction {
+                ended_transactions.extend(
+                    fact.transaction_id
+                        .and_then(super::transaction::source_identity),
+                );
+            }
             if specialize::enabled(call, &query).is_none() {
                 fact.transaction_id = None;
                 fact.executor_transaction_known = false;
@@ -128,6 +135,7 @@ impl<'a> ScopeVisitor<'a> {
             }
             self.next_seq += 1;
         }
+        self.transaction_options.mutated.extend(ended_transactions);
     }
 }
 

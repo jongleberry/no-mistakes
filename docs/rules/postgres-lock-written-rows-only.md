@@ -293,6 +293,8 @@ and keys with the caller's writes. For example, `lockUser(tx.query, userId)`
 requires an update or delete of that same user in `tx`; an update of a membership
 does not satisfy the lock. Diagnostics name the helper and its lock line.
 Calls with a proven SQL-free helper body contribute no locks or writes.
+If a helper can end the transaction with SQL, later calls through that
+executor have unresolved transaction membership.
 Straight-line helpers can call other supported local helpers. Their parameterized
 locks and writes are composed at each invocation through a known transaction,
 including a caller that passes its `TransactionQuery` parameter onward.

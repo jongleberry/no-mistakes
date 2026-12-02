@@ -1,5 +1,5 @@
 import { query, runWithTransaction, sql, write } from '@example/db';
-import { ignoreExecutor, opaqueExecutor, runWithTransaction as relativeTransaction } from './db/helpers.mjs';
+import { finishTransaction, ignoreExecutor, observe, opaqueExecutor, runWithTransaction as relativeTransaction } from './db/helpers.mjs';
 
 const update = async (id, options) =>
   write(sql`UPDATE items SET active = true WHERE id = ${id}`, options);
@@ -38,6 +38,7 @@ export async function run(id: number, other: number, guard: string) {
     const lock = sql`SELECT id FROM items WHERE id = ${id} FOR UPDATE`;
     await q(lock);
     await ignoreExecutor(q);
+    await observe(q);
     const statement = sql`UPDATE items SET active = true WHERE id = ${id}`;
     await q(statement);
   });
@@ -51,4 +52,31 @@ export async function run(id: number, other: number, guard: string) {
     await opaqueExecutor(q);
     await q('SELECT id FROM items WHERE id = 3 FOR UPDATE');
   });
+
+  await relativeTransaction(async (q) => {
+    await finishTransaction(q);
+    await q('SELECT id FROM items WHERE id = 4 FOR UPDATE');
+  });
+  await runWithTransaction(async (q) => {
+    await shadowedHelper(q);
+  });
+  await runWithTransaction(async (q) => {
+    await rollBack(q);
+    await q('SELECT id FROM items WHERE id = 6 FOR UPDATE');
+  });
+}
+
+function rollBack(executor) {
+  return executor('ROLLBACK');
+}
+
+function lockLeaf(executor) {
+  return executor('SELECT id FROM items WHERE id = 5 FOR UPDATE');
+}
+
+function shadowedHelper(executor) {
+  return lockLeaf(executor);
+  function lockLeaf(_executor) {
+    return true;
+  }
 }

@@ -42,24 +42,23 @@ impl Context<'_> {
                 calls.extend(self.expression(expression, true, &params, helpers)?);
             }
             Body::Block(statements) => {
+                let mut returned = false;
                 for statement in statements {
-                    match statement {
+                    let (expression, is_return) = match statement {
                         Statement::ExpressionStatement(statement) => {
-                            calls.extend(self.expression(
-                                &statement.expression,
-                                false,
-                                &params,
-                                helpers,
-                            )?);
+                            (Some(&statement.expression), false)
                         }
                         Statement::ReturnStatement(statement) => {
-                            if let Some(argument) = &statement.argument {
-                                calls.extend(self.expression(argument, true, &params, helpers)?);
-                            }
-                            break;
+                            (statement.argument.as_ref(), true)
                         }
-                        Statement::EmptyStatement(_) => {}
+                        Statement::EmptyStatement(_) => continue,
                         _ => return None,
+                    };
+                    if !returned {
+                        if let Some(expression) = expression {
+                            calls.extend(self.expression(expression, is_return, &params, helpers)?);
+                        }
+                        returned = is_return;
                     }
                     if calls.len() > 256 {
                         return None;

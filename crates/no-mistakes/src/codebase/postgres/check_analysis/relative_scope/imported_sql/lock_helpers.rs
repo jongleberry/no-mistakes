@@ -12,12 +12,12 @@ pub(super) fn record_invalidation(
     path: &Path,
     profile: usize,
     invocation: &Invocation,
-    calls: &[EmbeddedSqlCall],
+    receiver_uncertain: bool,
 ) {
     let Some(transaction) = invocation.call.transaction_id else {
         return;
     };
-    if invocation.deferred_receiver_escape() && calls.iter().any(EmbeddedSqlCall::is_unanalyzable) {
+    if invocation.deferred_receiver_escape() && receiver_uncertain {
         invalidations
             .entry((path.to_path_buf(), profile))
             .or_default()
@@ -33,9 +33,9 @@ pub(super) fn complete(
     options: &EmbeddedSqlOptions,
     invocation: &Invocation,
     definitions: &mut Definitions,
-) -> Vec<EmbeddedSqlCall> {
+) -> (Vec<EmbeddedSqlCall>, bool) {
     if !invocation.resolve_helper {
-        return vec![invocation.call.clone()];
+        return (vec![invocation.call.clone()], true);
     }
     let summary = shared
         .find(path, &invocation.name, None)
@@ -58,19 +58,21 @@ pub(super) fn complete(
                 })
         });
     let mut calls = Vec::new();
+    let mut ends_transaction = false;
     if let Some((origin, profile, summary)) = summary {
         if summary.calls.iter().any(|query| {
             !query
                 .access
                 .accepts(invocation.accesses.get(query.executor).copied().flatten())
         }) {
-            return vec![invocation.call.clone()];
+            return (vec![invocation.call.clone()], true);
         }
         for query in summary
             .calls
             .iter()
             .filter(|query| query.executor == invocation.executor)
         {
+            ends_transaction |= query.ends_transaction;
             let mut call = invocation.call.clone();
             call.execution_awaited = true;
             call.sql_text = Some(query.sql.clone());
@@ -94,7 +96,7 @@ pub(super) fn complete(
             calls.push(call);
         }
     } else {
-        calls.push(invocation.call.clone());
+        return (vec![invocation.call.clone()], true);
     }
-    calls
+    (calls, ends_transaction)
 }

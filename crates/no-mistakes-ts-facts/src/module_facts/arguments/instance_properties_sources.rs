@@ -41,18 +41,18 @@ impl<'a> Projector<'a, '_> {
             ev.escape();
             return;
         }
-        self.absorb_assigned_binding(assign_call_id, ev, walk);
+        self.absorb_assigned_binding(call_span, parent_id, ev, walk);
     }
 
     fn absorb_assigned_binding(
         &mut self,
-        assign_call_id: NodeId,
+        call_span: oxc_span::Span,
+        parent_id: NodeId,
         ev: &mut InstancePropertyEvidence,
         walk: &mut InstanceWalk,
     ) {
-        let (call_span, parent_id) =
-            super::ast::non_transparent_parent(self.semantic, assign_call_id);
         match self.semantic.nodes().kind(parent_id) {
+            AstKind::ThrowStatement(_) | AstKind::ExpressionStatement(_) => {}
             AstKind::VariableDeclarator(decl)
                 if decl
                     .init
@@ -68,7 +68,7 @@ impl<'a> Projector<'a, '_> {
             AstKind::AssignmentExpression(assign) if assign.right.span() == call_span => {
                 ev.alias();
             }
-            _ => {}
+            _ => ev.escape(),
         }
     }
 

@@ -101,6 +101,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "producers.ts",
+          "job": "spread-getter-then-literals",
+          "kind": "debounce-ttl",
+          "line": 72,
+          "message": "deduplication ttl is ignored when mode is debounce",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await eventsQueue.add(\"spread-getter-then-literals\", {}, {"
+        },
+        {
+          "file": "producers.ts",
+          "job": "spread-replaced-getter",
+          "kind": "debounce-ttl",
+          "line": 80,
+          "message": "deduplication ttl is ignored when mode is debounce",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await eventsQueue.add(\"spread-replaced-getter\", {}, {"
+        },
+        {
+          "file": "producers.ts",
           "job": "template",
           "kind": "debounce-ttl",
           "line": 16,
@@ -118,6 +138,39 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "queueFile": null,
           "queueName": null,
           "sourceLine": "export const alertsQueue = new Queue(\"alerts\", {"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "debounce-ttl-getters": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "cases.ts",
+          "job": "getter-replaced-by-spread",
+          "kind": "debounce-ttl",
+          "line": 23,
+          "message": "deduplication ttl is ignored when mode is debounce",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await queue.add(\"getter-replaced-by-spread\", {}, {"
+        },
+        {
+          "file": "cases.ts",
+          "job": "getter-then-literals",
+          "kind": "debounce-ttl",
+          "line": 15,
+          "message": "deduplication ttl is ignored when mode is debounce",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await queue.add(\"getter-then-literals\", {}, {"
         }
       ],
       "react": [],

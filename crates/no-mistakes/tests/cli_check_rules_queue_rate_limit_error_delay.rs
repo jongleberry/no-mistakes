@@ -13,6 +13,7 @@ fn queue_rate_limit_error_delay_check_json_snapshot() {
     let configs = base.join("configs");
     let glide_mq_root = base.join("glide-mq-worker-rate-limit/fixture");
     let cycles_root = base.join("cycles");
+    let assign_escapes_root = base.join("assign-escapes");
     let reports = crate::check_json_snapshot::assert_saved_fixture_report(
         "queue_rate_limit_error_delay",
         &[
@@ -20,6 +21,11 @@ fn queue_rate_limit_error_delay_check_json_snapshot() {
             ("advise", root.clone(), configs.join("advise.yml")),
             ("report", root.clone(), configs.join("report.yml")),
             ("ignore", root.clone(), configs.join("ignore.yml")),
+            (
+                "assign-escapes",
+                assign_escapes_root.clone(),
+                assign_escapes_root.join(".no-mistakes.yml"),
+            ),
             (
                 "cycles",
                 cycles_root.clone(),
@@ -59,7 +65,7 @@ fn queue_rate_limit_error_delay_check_json_snapshot() {
     assert!(advise_advisories
         .iter()
         .all(|row| { row["file"] == "src/unanalyzable.ts" && row["target"] == "unanalyzable" }));
-    for line in [13, 17, 24, 30, 39] {
+    for line in [13, 17, 24, 30, 39, 248, 252, 258, 264, 268] {
         assert!(advise_advisories.iter().any(|row| row["line"] == line));
     }
 
@@ -85,6 +91,16 @@ fn queue_rate_limit_error_delay_check_json_snapshot() {
             .unwrap()
             .len(),
         advise_rules.len()
+    );
+
+    assert_eq!(reports["assign-escapes"]["exitCode"], 0);
+    let escape_advisories = reports["assign-escapes"]["report"]["advisories"]
+        .as_array()
+        .unwrap();
+    assert_eq!(escape_advisories.len(), 5, "{escape_advisories:?}");
+    assert_eq!(
+        reports["assign-escapes"]["report"]["rules"],
+        serde_json::json!([])
     );
 
     assert_eq!(reports["cycles"]["exitCode"], 0);

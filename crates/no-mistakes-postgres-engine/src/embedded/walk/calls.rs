@@ -126,7 +126,9 @@ impl<'a> ScopeVisitor<'a> {
             self.finish_executor_arguments(call, arguments);
         }
         self.invalidate_argument_receivers(first_call..after.0, before.1..after.1, helpers.clone());
-        self.transaction_options.mutated.extend(ended_transactions);
+        let state = &mut self.transaction_options;
+        state.mutated.extend(ended_transactions.iter().copied());
+        state.helper_ended_transactions.extend(ended_transactions);
         self.apply_call_builder_effect(helper_effect);
         self.apply_append_alias_effect(append_effect);
         // An unknown helper can replace a module namespace's `.query` export.

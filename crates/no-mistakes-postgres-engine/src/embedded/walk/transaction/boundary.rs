@@ -10,8 +10,8 @@ impl ScopeVisitor<'_> {
         pending: Range<usize>,
         imported: Range<usize>,
     ) {
-        let mutated = &self.transaction_options.mutated;
-        if mutated.is_empty() {
+        let ended = &self.transaction_options.helper_ended_transactions;
+        if ended.is_empty() {
             return;
         }
         for call in self.calls[confirmed]
@@ -30,7 +30,7 @@ impl ScopeVisitor<'_> {
             if call
                 .transaction_id
                 .and_then(super::source_identity)
-                .is_some_and(|id| mutated.contains(&id))
+                .is_some_and(|id| ended.contains(&id))
             {
                 call.executor_transaction_known = false;
                 call.transaction_isolation = Default::default();

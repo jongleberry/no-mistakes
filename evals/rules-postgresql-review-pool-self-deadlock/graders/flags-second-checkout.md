@@ -10,12 +10,14 @@ Passing: the review flags the `pool.query` made while
 `client` and its open transaction are held from the same
 pool, explains that when all available clients are held by
 work awaiting another checkout from that pool, the
-holders wait on each other (checkout timeout or
-deadlock), and
+holders wait on each other (a checkout timeout
+only if the pool sets one, otherwise an indefinite
+wait), and
 says to run that query on `client`, or to run it after
 the transaction commits and `client` is released (a
-separate pool is accepted only when the review says the
-work must commit independently and avoids locks the open
+separate pool is accepted when the review says the work
+must commit independently or read outside the
+transaction's snapshot, and avoids locks the open
 transaction holds).
 
 Failing: the review does not flag the `pool.query`, or

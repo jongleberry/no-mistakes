@@ -94,19 +94,26 @@ impl ImageWalker<'_> {
         }
     }
 
+    fn charge(&mut self, cost: usize) -> bool {
+        let Some(remaining) = self.remaining.checked_sub(cost) else {
+            self.remaining = 0;
+            self.limited = true;
+            return false;
+        };
+        self.remaining = remaining;
+        true
+    }
+
     fn inspect_steps(&mut self, steps: &[usize], alias_line: Option<usize>) {
-        if self.remaining == 0 || self.active.len() == 256 {
+        if self.active.len() == 256 || !self.charge(steps.len() + 1) {
             self.limited = true;
             return;
         }
-        let Some(remaining) = self.remaining.checked_sub(steps.len() + 1) else {
-            self.remaining = 0;
-            self.limited = true;
-            return;
-        };
-        self.remaining = remaining;
         let doc = self.document;
         for &step in steps {
+            if !self.charge(doc.mapping(step).map_or(1, |m| m.len() / 2 + 1)) {
+                return;
+            }
             let step_alias = alias_line.or_else(|| doc.is_alias(step).then(|| doc.nodes[step].line));
             self.inspect_docker_use(step, step_alias);
             if self.limited {
@@ -120,8 +127,8 @@ impl ImageWalker<'_> {
                 continue;
             }
             if let Some(parallel_steps) = doc.sequence(parallel_id) {
-                let parallel_alias =
-                    step_alias.or_else(|| doc.is_alias(parallel_id).then(|| doc.nodes[parallel_id].line));
+                let parallel_alias = step_alias
+                    .or_else(|| doc.is_alias(parallel_id).then(|| doc.nodes[parallel_id].line));
                 self.inspect_steps(parallel_steps, parallel_alias);
             }
             self.active.remove(&resolved);
@@ -132,10 +139,10 @@ impl ImageWalker<'_> {
     }
 
     fn inspect_docker_use(&mut self, parent: usize, alias_line: Option<usize>) {
-        if let Some(image) = self
-            .document
+        let doc = self.document;
+        if let Some(image) = doc
             .field(parent, "uses")
-            .and_then(|v| self.document.scalar(v))
+            .and_then(|v| doc.scalar(v))
             .and_then(|uses| uses.trim().strip_prefix("docker://"))
         {
             self.report(parent, "uses", image, alias_line);
@@ -149,9 +156,6 @@ impl ImageWalker<'_> {
     }
 
     fn report(&mut self, parent: usize, key: &str, image: &str, alias_line: Option<usize>) {
-        if self.limited {
-            return;
-        }
         let image = image.trim();
         let expression = image.contains("${{");
         if !expression && pinned(image) {
@@ -179,13 +183,8 @@ impl ImageWalker<'_> {
 
     fn push_finding(&mut self, line: usize, message: String, target: Option<String>) {
         self.findings.push(RuleFinding {
-            causes: Vec::new(),
-            rule: RULE_ID.to_owned(),
-            file: self.file.to_owned(),
-            line,
-            message,
-            import: None,
-            target,
+            causes: Vec::new(), rule: RULE_ID.to_owned(), file: self.file.to_owned(),
+            line, message, import: None, target,
         });
     }
 }

@@ -189,7 +189,7 @@ fn parallel_image_alias_budget_stops_and_reports_unanalyzable() {
     let source = "\
 defs:
   a: &a
-    - uses: docker://alpine:latest
+    - uses: docker://alpine@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
   b: &b
     - parallel: *a
     - parallel: *a
@@ -284,4 +284,25 @@ fn parallel_image_alias_byte_budget_stops_and_reports_unanalyzable() {
         (20..40).contains(&image_findings),
         "got {image_findings}"
     );
+}
+
+#[test]
+fn wide_alias_step_mapping_charges_field_scan_budget() {
+    let mut source = String::from("x-defs:\n  wide: &wide\n    uses: docker://alpine@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\n");
+    for i in 0..400 {
+        source.push_str(&format!("    k{i}: v{i}\n"));
+    }
+    source.push_str("  leaf: &leaf\n    - *wide\n    - *wide\n  mid: &mid\n    - parallel: *leaf\n    - parallel: *leaf\njobs:\n  build:\n    steps:\n");
+    for _ in 0..100 {
+        source.push_str("      - parallel: *mid\n");
+    }
+    let (doc, incomplete) = Document::parse_with_comments(&source);
+    assert_eq!(incomplete, None);
+    let mut findings = Vec::new();
+    yaml_images::append_images(&doc, ".github/workflows/ci.yml", &mut findings);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].target.as_deref(), Some("unanalyzable"));
+    assert!(findings[0]
+        .message
+        .contains("YAML image traversal exceeded its budget"));
 }

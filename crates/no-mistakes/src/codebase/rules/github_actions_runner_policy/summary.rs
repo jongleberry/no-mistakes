@@ -34,6 +34,11 @@ pub(super) fn check_missing_required(
         if matched.contains(key) || unresolved.covers_required(key) {
             continue;
         }
+        if let RequiredJobKey::WorkflowJob(wj) = key {
+            if opts.exclude_paths.is_match(wj.rel_path().as_str()) {
+                continue;
+            }
+        }
         let (rel, line, target) = match key {
             RequiredJobKey::WorkflowJob(wj) => (
                 wj.rel_path(),
@@ -91,6 +96,7 @@ pub(super) fn check_exact_label_jobs(
         for wj in expected {
             if actual.is_some_and(|map| map.contains_key(wj))
                 || unresolved.covers_workflow_job(wj)
+                || opts.exclude_paths.is_match(wj.rel_path().as_str())
             {
                 continue;
             }

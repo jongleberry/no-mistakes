@@ -426,4 +426,49 @@ steps:
         &mut exact_diag,
     );
     assert!(exact_diag.findings.is_empty(), "{:?}", exact_diag.findings);
+
+    let dyn_exclude = yaml_job(
+        r#"
+strategy:
+  matrix:
+    runner: [fleet-small, fleet-large]
+    exclude:
+      - runner: "${{ inputs.skipRunner }}"
+runs-on: ${{ matrix.runner }}
+"#,
+    );
+    assert!(matches!(
+        resolve_runs_on(&dyn_exclude, dyn_exclude.get("runs-on").unwrap()),
+        RunsOn::Unanalyzable(_)
+    ));
+
+    let excluded_opts = compile(Options {
+        allowed_labels: None,
+        required_jobs: BTreeMap::from([("excluded.yml:legacy".into(), "fleet-small".into())]),
+        exact_label_jobs: BTreeMap::from([("fleet-small".into(), vec!["excluded.yml:legacy".into()])]),
+        restricted_labels: BTreeMap::new(),
+        exclude_paths: vec![".github/workflows/excluded.yml".into()],
+    })
+    .unwrap();
+    let mut excluded_diag = AnalysisDiagnostics::default();
+    let unresolved = UnresolvedContext {
+        workflows: &empty_wf,
+        jobs: &empty_jobs,
+    };
+    summary::check_missing_required(
+        &excluded_opts,
+        &BTreeSet::new(),
+        &BTreeMap::new(),
+        &unresolved,
+        &mut excluded_diag,
+    );
+    summary::check_exact_label_jobs(
+        &excluded_opts,
+        &BTreeMap::new(),
+        &BTreeMap::new(),
+        &BTreeMap::new(),
+        &unresolved,
+        &mut excluded_diag,
+    );
+    assert!(excluded_diag.findings.is_empty(), "{:?}", excluded_diag.findings);
 }

@@ -74,6 +74,9 @@ fn apply_excludes(
         let Some(entry) = item.as_mapping() else {
             return Err("`strategy.matrix.exclude` contains a non-mapping entry".into());
         };
+        if entry.iter().any(|(_, v)| value_has_expression(v)) {
+            return Err("`strategy.matrix.exclude` contains a dynamic expression".into());
+        }
         rows.retain(|row| {
             !entry
                 .iter()
@@ -81,6 +84,15 @@ fn apply_excludes(
         });
     }
     Ok(())
+}
+
+fn value_has_expression(value: &Value) -> bool {
+    match value {
+        Value::String(text) => text.contains("${{"),
+        Value::Sequence(items) => items.iter().any(value_has_expression),
+        Value::Mapping(map) => map.iter().any(|(_, v)| value_has_expression(v)),
+        _ => false,
+    }
 }
 
 fn apply_includes(

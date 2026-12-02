@@ -85,3 +85,19 @@ fn typed_callback_does_not_use_caller_transaction_identity() {
     assert!(calls[1].transaction_id.is_some(), "{calls:?}");
     assert!(calls[1].caller_transaction_id.is_none(), "{calls:?}");
 }
+
+#[test]
+fn object_escaped_callback_invalidates_callback_transaction() {
+    let path =
+        crate::test_support::fixture_root("postgres-transaction-callbacks").join("escaped.ts");
+    let source = std::fs::read_to_string(&path).expect("fixture");
+    let mut options = EmbeddedSqlOptions::configured("@example/db", &["query".into()])
+        .with_scoped_executors(&["transaction".into()], &[])
+        .with_transaction_executor_types(&["TransactionQuery".into()]);
+    options.track_transaction_helpers = true;
+
+    let calls = extract_embedded_sql_from_source(&path, &source, &options).calls;
+    assert_eq!(calls.len(), 2, "{calls:?}");
+    assert!(!calls[0].executor_transaction_known, "{calls:?}");
+    assert!(!calls[1].executor_transaction_known, "{calls:?}");
+}

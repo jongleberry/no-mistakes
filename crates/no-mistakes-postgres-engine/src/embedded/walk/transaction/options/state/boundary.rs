@@ -1,5 +1,6 @@
 use super::{unwrap_ts_wrappers, Expression, ScopeVisitor};
 use oxc_ast::ast::{CallExpression, IdentifierReference};
+use oxc_ast_visit::Visit;
 
 pub(in crate::embedded::walk::transaction) fn end_alias(
     visitor: &mut ScopeVisitor<'_>,
@@ -29,9 +30,24 @@ pub(in crate::embedded::walk::transaction) fn end_alias(
 }
 
 pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>) {
-    let Expression::Identifier(id) = unwrap_ts_wrappers(expression) else {
+    struct Escape<'a, 'b>(&'a mut ScopeVisitor<'b>);
+    impl<'a> Visit<'a> for Escape<'_, '_> {
+        fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
+            mutate_identifier(self.0, id);
+        }
+    }
+    Escape(visitor).visit_expression(expression);
+}
+
+fn mutate_identifier(visitor: &mut ScopeVisitor<'_>, id: &IdentifierReference<'_>) {
+    if visitor
+        .transaction_options
+        .option_receiver_reads
+        .get_mut()
+        .remove(&id.span.start)
+    {
         return;
-    };
+    }
     let Some(identity) = visitor
         .lookup(id.name.as_str())
         .and_then(|binding| binding.value_identity)

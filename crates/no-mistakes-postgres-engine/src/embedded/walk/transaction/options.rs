@@ -17,6 +17,7 @@ pub(super) fn annotate(
         return None;
     }
     let mut found = None;
+    let mut receiver_span = None;
     for argument in call.arguments.iter().skip(1) {
         let Some(expression) = argument.as_expression() else {
             return Some(false);
@@ -45,6 +46,9 @@ pub(super) fn annotate(
                     let mut selected = EmbeddedSqlCall::default();
                     super::annotate_receiver(visitor, receiver, call.span.start, &mut selected);
                     super::annotate_pending_receiver(visitor, receiver, &mut selected);
+                    if let Expression::Identifier(id) = unwrap_ts_wrappers(receiver) {
+                        receiver_span = Some(id.span.start);
+                    }
                     found = Some(selected);
                 }
                 Some(None) => return Some(false),
@@ -53,6 +57,13 @@ pub(super) fn annotate(
         }
     }
     if let Some(selected) = found {
+        if let Some(span) = receiver_span {
+            visitor
+                .transaction_options
+                .option_receiver_reads
+                .borrow_mut()
+                .insert(span);
+        }
         state::copy(&selected, fact);
         Some(true)
     } else {

@@ -35,6 +35,7 @@ fn embedded(
     EmbeddedSqlFileFacts {
         lock_helper_summaries: Default::default(),
         imported_lock_helpers: Default::default(),
+        transaction_callbacks: Default::default(),
         path,
         executor_bindings: Vec::new(),
         calls,

@@ -125,6 +125,7 @@ fn files_without_relative_candidates_are_left_untouched() {
                     EmbeddedSqlFileFacts {
                         lock_helper_summaries: Default::default(),
                         imported_lock_helpers: Default::default(),
+                        transaction_callbacks: Default::default(),
                         path: path.clone(),
                         executor_bindings: Vec::new(),
                         calls: vec![call],
@@ -297,6 +298,7 @@ fn embedded_facts(path: &Path, spans: Vec<(u32, u32)>) -> EmbeddedSqlFileFacts {
     EmbeddedSqlFileFacts {
         lock_helper_summaries: Default::default(),
         imported_lock_helpers: Default::default(),
+        transaction_callbacks: Default::default(),
         path: path.to_path_buf(),
         executor_bindings: Vec::new(),
         calls: Vec::new(),

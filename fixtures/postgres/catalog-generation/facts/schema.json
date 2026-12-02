@@ -218,6 +218,11 @@
         "definition": "PRIMARY KEY (tenant_id, id)"
       },
       "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {},
       "uniqueConstraints": {}
     },
@@ -328,6 +333,11 @@
         "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {},
       "uniqueConstraints": {}
     }

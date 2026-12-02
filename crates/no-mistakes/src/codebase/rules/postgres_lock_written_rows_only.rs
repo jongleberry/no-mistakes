@@ -1,7 +1,7 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::postgres::EmbeddedSqlOptions;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::{
     collections::BTreeMap,
@@ -13,23 +13,39 @@ use policy::{Allow, Mode, WriteSet};
 pub const RULE_ID: &str = "postgres-lock-written-rows-only";
 pub(crate) const SHARE_LOCK_THEN_WRITE: &str = "share-lock-then-write";
 pub(crate) const REDUNDANT_PRELOCK: &str = "redundant-prelock";
-pub(super) const CHECKS: [&str; 6] = [
+const REDUNDANT_SUBQUERY: &str = "redundant-subquery-lock";
+const PRIOR_VALUE: &str = "prelock-to-read-prior-value";
+const GUARD_EXISTS: &str = "guard-exists-lock";
+const TRIGGER_LOCK: &str = "row-lock-in-trigger-function";
+pub(super) const CHECKS: [&str; 10] = [
     "row-lock-unwritten-relation",
     "table-lock",
     "constant-advisory-lock",
     "row-lock-outside-transaction",
     SHARE_LOCK_THEN_WRITE,
     REDUNDANT_PRELOCK,
+    REDUNDANT_SUBQUERY,
+    PRIOR_VALUE,
+    GUARD_EXISTS,
+    TRIGGER_LOCK,
 ];
 
-pub(crate) fn is_sequence_check(check: &str) -> bool {
-    matches!(check, SHARE_LOCK_THEN_WRITE | REDUNDANT_PRELOCK)
+pub(crate) fn is_opt_in_check(check: &str) -> bool {
+    matches!(
+        check,
+        SHARE_LOCK_THEN_WRITE
+            | REDUNDANT_PRELOCK
+            | REDUNDANT_SUBQUERY
+            | PRIOR_VALUE
+            | GUARD_EXISTS
+            | TRIGGER_LOCK
+    )
 }
 
 impl CompiledOptions {
     fn mode(&self, check: &str) -> Mode {
         self.checks.get(check).copied().unwrap_or_else(|| {
-            if is_sequence_check(check) {
+            if is_opt_in_check(check) {
                 Mode::Ignore
             } else {
                 Mode::default()
@@ -41,6 +57,8 @@ impl CompiledOptions {
 #[serde(default, rename_all = "camelCase")]
 pub(in crate::codebase::rules) struct Options {
     schema_catalog_path: String,
+    sql_include: Vec<String>,
+    sql_include_locked: bool,
     include: Vec<String>,
     exclude: Vec<String>,
     import_specifier: String,
@@ -60,6 +78,7 @@ pub(in crate::codebase::rules) struct Options {
 }
 pub(in crate::codebase::rules) struct CompiledOptions {
     schema_catalog_path: Option<String>,
+    trigger_sql: globset::GlobSet,
     paths: super::RuleGlobFilter,
     embedded: EmbeddedSqlOptions,
     unanalyzable: Mode,
@@ -141,6 +160,16 @@ pub(in crate::codebase::rules) fn compile(options: &Options) -> Result<CompiledO
     Ok(CompiledOptions {
         schema_catalog_path: (!options.schema_catalog_path.is_empty())
             .then(|| options.schema_catalog_path.clone()),
+        trigger_sql: if options.checks.get(TRIGGER_LOCK).is_some_and(|mode| *mode != Mode::Ignore) {
+            crate::codebase::postgres::compile_sql_include(
+                &crate::codebase::postgres::effective_sql_include(
+                    &options.sql_include,
+                    options.sql_include_locked,
+                ),
+            )?
+        } else {
+            globset::GlobSet::empty()
+        },
         paths: super::RuleGlobFilter::new(RULE_ID, &options.include, &options.exclude)?,
         embedded,
         incomplete_files: dashmap::DashSet::new(),

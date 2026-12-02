@@ -1,6 +1,115 @@
 use super::super::extract_migration_facts;
 
 #[test]
+fn routine_header_options_require_unquoted_keywords() {
+    let sql = include_str!(
+        "../../../../../fixtures/postgres-facts/source/ddl-compat/body-recovery/quoted-routine-options.sql"
+    );
+    let facts = extract_migration_facts(sql);
+    assert_eq!(facts.trigger_row_lock_lines, [10, 24, 38, 49, 54, 76, 88]);
+    assert_eq!(
+        facts
+            .unanalyzable_statements
+            .iter()
+            .map(|failure| failure.line)
+            .collect::<Vec<_>>(),
+        [1, 15, 29, 43, 56, 60, 67, 81]
+    );
+}
+
+#[test]
+fn cursor_queries_and_loop_expressions_keep_row_locks() {
+    let sql = include_str!(
+        "../../../../../fixtures/postgres-facts/source/ddl-compat/body-recovery/cursor-loop-locks.sql"
+    );
+    let facts = extract_migration_facts(sql);
+    assert_eq!(
+        facts.trigger_row_lock_lines,
+        [
+            7, 9, 12, 15, 26, 38, 40, 42, 43, 53, 55, 65, 78, 79, 81, 91, 92, 94, 96, 111, 114,
+            123, 136, 139, 142
+        ]
+    );
+    assert!(facts.unanalyzable_statements.is_empty(), "{facts:?}");
+}
+
+#[test]
+fn cursor_counts_keep_lock_reads_and_malformed_commands_distinct() {
+    let sql = include_str!(
+        "../../../../../fixtures/postgres-facts/source/ddl-compat/body-recovery/cursor-count-locks.sql"
+    );
+    let facts = extract_migration_facts(sql);
+    assert_eq!(facts.trigger_row_lock_lines, [6, 27, 28, 29, 30]);
+    assert_eq!(
+        facts
+            .unanalyzable_statements
+            .iter()
+            .map(|failure| failure.line)
+            .collect::<Vec<_>>(),
+        [7, 8, 9, 10, 14, 31, 32, 33, 34, 35, 36, 37, 55, 56, 66, 69, 81, 84],
+        "{facts:?}"
+    );
+}
+
+#[test]
+fn cursor_keyword_types_and_case_loops_keep_row_locks() {
+    let sql = include_str!(
+        "../../../../../fixtures/postgres-facts/source/ddl-compat/body-recovery/cursor-keyword-types-and-case-loops.sql"
+    );
+    let facts = extract_migration_facts(sql);
+    assert_eq!(facts.trigger_row_lock_lines, [5, 10, 17]);
+    assert!(facts.unanalyzable_statements.is_empty(), "{facts:?}");
+}
+
+#[test]
+fn continued_raise_and_nested_block_actions_keep_lock_locations() {
+    let facts = extract_migration_facts(include_str!(
+        "../../../../../fixtures/postgres-facts/source/ddl-compat/body-recovery/continued-raise-and-block-actions.sql"
+    ));
+    assert_eq!(
+        facts.trigger_row_lock_lines,
+        [6, 7, 16, 27, 33, 46, 48, 52, 53, 66, 72]
+    );
+    assert!(facts.unanalyzable_statements.is_empty(), "{facts:?}");
+}
+
+#[test]
+fn remapped_trigger_locks_are_unique_in_source_order() {
+    let facts = extract_migration_facts(include_str!(
+        "../../../../../test-cases/rules/postgres-lock-written-rows-only/fixture/trigger-source-lines/schema.sql"
+    ));
+    assert_eq!(
+        facts.trigger_row_lock_lines,
+        [
+            5, 6, 7, 10, 18, 24, 25, 35, 36, 39, 41, 55, 59, 65, 66, 76, 80, 96, 97, 109, 118, 122,
+            123, 132, 136, 150, 156, 157, 161, 162, 171, 184, 194, 195, 204, 216, 217, 220, 221,
+            224, 225, 226, 240, 253, 260, 276, 285, 287, 301, 304, 308
+        ]
+    );
+    let [rule] = facts.unanalyzable_statements.as_slice() else {
+        panic!(
+            "expected only the CREATE RULE marker, got {:?}",
+            facts.unanalyzable_statements
+        );
+    };
+    assert_eq!(rule.line, 182);
+    assert!(rule.head.starts_with("CREATE RULE"));
+}
+
+#[test]
+fn a_qualified_parameter_assignment_invalidates_stale_dynamic_sql() {
+    let source = include_str!(
+        "../../../../../fixtures/postgres-facts/source/ddl-compat/body-recovery/qualified-parameter.sql"
+    );
+    let commands = super::super::dynamic::extract(source);
+    let statements: Vec<_> = commands
+        .iter()
+        .map(|command| command.sql.as_str())
+        .collect();
+    assert_eq!(statements, ["CREATE TABLE subsequent_value (id integer)"]);
+}
+
+#[test]
 fn dynamic_plpgsql_sql_contributes_add_column_and_statement_facts() {
     let facts = extract_migration_facts(include_str!(
         "../../../../../fixtures/rules/postgres-dynamic-sql/fixture.sql"

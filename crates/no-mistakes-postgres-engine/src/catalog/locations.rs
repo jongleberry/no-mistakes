@@ -53,3 +53,16 @@ pub(super) fn catalog_locations(
     }
     locations
 }
+impl super::SchemaCatalog {
+    pub fn table_line(&self, table: &str) -> usize {
+        self.locations.tables.get(table).copied().unwrap_or(1)
+    }
+
+    pub fn column_line(&self, table: &str, column: &str) -> usize {
+        self.locations
+            .columns
+            .get(&(table.to_string(), column.to_string()))
+            .copied()
+            .unwrap_or(1)
+    }
+}

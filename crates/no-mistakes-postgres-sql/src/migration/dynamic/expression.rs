@@ -1,4 +1,4 @@
-use super::bindings::{self, Variables};
+use super::bindings::{self, variable_key, Variables};
 use super::literal::{normalize_format, string_expression};
 use super::routine::{bodies, RoutineBody};
 use super::*;
@@ -24,10 +24,13 @@ fn extract_body(body: &RoutineBody) -> Vec<DynamicSql> {
         }
         blocks.enter(&code, &mut variables);
         if let Some(at) = code.iter().position(|token| word(token, "EXECUTE")) {
-            let line = body_line(body, code[at]);
-            if let Some(mut sql) = executed_expression(&code[at + 1..], &variables, line) {
+            let origin = body_origin(body, code[at]);
+            if let Some(mut sql) =
+                executed_expression(&code[at + 1..], statement, &variables, body, origin)
+            {
                 sql.executed &= executed;
                 sql.stored_routine = !body.executed;
+                sql.trigger_function = body.trigger_function;
                 sql.source_order = body
                     .source_order
                     .iter()
@@ -39,15 +42,16 @@ fn extract_body(body: &RoutineBody) -> Vec<DynamicSql> {
             continue;
         }
         if let Some(at) = assignment_at(&code) {
-            if let Some(name) = assignment_name(&code, at) {
-                let line = body_line(body, code[at]);
-                let mut value = executed_expression(&code[at + 1..], &variables, line);
+            if let Some((qualifier, name)) = assignment_name(&code, at) {
+                let origin = body_origin(body, code[at]);
+                let mut value =
+                    executed_expression(&code[at + 1..], statement, &variables, body, origin);
                 if let Some(value) = &mut value {
                     // Retain syntactic SQL for policy facts, but invalidate definite
                     // execution when a conditional assignment can replace its value.
                     value.executed &= definite;
                 }
-                variables.insert(name.to_ascii_lowercase(), value);
+                blocks.assign(qualifier.as_deref(), name, value, &mut variables);
             }
         }
     }
@@ -56,23 +60,21 @@ fn extract_body(body: &RoutineBody) -> Vec<DynamicSql> {
 
 fn executed_expression(
     tokens: &[&TokenWithSpan],
+    original: &[TokenWithSpan],
     variables: &Variables,
-    line: usize,
+    body: &RoutineBody,
+    origin: Origin,
 ) -> Option<DynamicSql> {
     let expression = execution_tokens(tokens);
     if expression.len() == 1 {
-        if let Some(value) = identifier(expression[0])
-            .and_then(|name| variables.get(&name.to_ascii_lowercase()))
+        if let Some(value) = variable_key(expression[0])
+            .and_then(|name| variables.get(&name))
             .and_then(|value| value.as_ref())
         {
             return Some(value.clone());
         }
     }
-    static_expression(expression).map(|(sql, concrete)| {
-        let mut value = DynamicSql::anchored(sql, line);
-        value.executed = concrete;
-        value
-    })
+    static_expression(expression, original, body, origin)
 }
 
 fn execution_tokens<'a>(tokens: &'a [&TokenWithSpan]) -> &'a [&'a TokenWithSpan] {
@@ -83,24 +85,44 @@ fn execution_tokens<'a>(tokens: &'a [&TokenWithSpan]) -> &'a [&'a TokenWithSpan]
     &tokens[..end]
 }
 
-fn static_expression(tokens: &[&TokenWithSpan]) -> Option<(String, bool)> {
+fn static_expression(
+    tokens: &[&TokenWithSpan],
+    original: &[TokenWithSpan],
+    body: &RoutineBody,
+    origin: Origin,
+) -> Option<DynamicSql> {
     if tokens
         .iter()
         .any(|token| matches!(token.token, Token::StringConcat | Token::Plus))
     {
         return None;
     }
-    if let Some(decoded) = string_expression(tokens, None) {
-        return Some((decoded.sql, true));
+    if let Some(decoded) = string_expression(tokens, Some(&body.sql), original) {
+        let mut value = DynamicSql::anchored(decoded.sql, origin.line);
+        value.anchor_offset = origin.offset;
+        value.source_bytes = decoded
+            .source_bytes
+            .iter()
+            .map(|part| {
+                body.source_bytes
+                    .get(part.offset)
+                    .copied()
+                    .unwrap_or(origin)
+            })
+            .collect();
+        return Some(value);
     }
     if let Some(argument_start) = format_argument_start(tokens) {
         let comma = tokens
             .iter()
             .position(|token| matches!(token.token, Token::Comma))
             .unwrap_or(tokens.len().saturating_sub(1));
-        return string_expression(&tokens[argument_start..comma], None).map(|decoded| {
+        return string_expression(&tokens[argument_start..comma], None, original).map(|decoded| {
             let normalized = normalize_format(&decoded.sql);
-            (normalized.sql, normalized.concrete)
+            let mut value = DynamicSql::anchored(normalized.sql, origin.line);
+            value.anchor_offset = origin.offset;
+            value.executed = normalized.concrete;
+            value
         });
     }
     None
@@ -118,21 +140,27 @@ fn format_argument_start(tokens: &[&TokenWithSpan]) -> Option<usize> {
     .then_some(4)
 }
 
-fn assignment_name<'a>(tokens: &'a [&TokenWithSpan], assignment: usize) -> Option<&'a str> {
-    let line = tokens[assignment].span.start.line;
-    let identifiers = tokens[..assignment]
-        .iter()
-        .filter(|token| token.span.start.line == line)
-        .filter_map(|token| identifier(token))
-        .collect::<Vec<_>>();
-    let boundary = identifiers.iter().rposition(|name| {
-        matches!(
-            name.to_ascii_uppercase().as_str(),
-            "DECLARE" | "BEGIN" | "THEN" | "ELSE" | "LOOP"
-        )
+fn assignment_name(
+    tokens: &[&TokenWithSpan],
+    assignment: usize,
+) -> Option<(Option<String>, String)> {
+    let prefix = &tokens[..assignment];
+    let boundary = prefix.iter().rposition(|token| {
+        matches!(&token.token, Token::Word(word) if word.quote_style.is_none()
+            && matches!(word.value.to_ascii_uppercase().as_str(), "DECLARE" | "BEGIN" | "THEN" | "ELSE" | "LOOP"))
     });
-    let name = identifiers.get(boundary.map_or(0, |index| index + 1))?;
-    (!is_control_word(name)).then_some(*name)
+    let target = &prefix[boundary.map_or(0, |index| index + 1)..];
+    let name = target.first()?;
+    if matches!(&name.token, Token::Word(word) if word.quote_style.is_none() && is_control_word(&word.value))
+    {
+        return None;
+    }
+    if let [qualifier, dot, name] = target {
+        if matches!(dot.token, Token::Period) {
+            return Some((Some(variable_key(qualifier)?), variable_key(name)?));
+        }
+    }
+    Some((None, variable_key(name)?))
 }
 
 fn assignment_at(tokens: &[&TokenWithSpan]) -> Option<usize> {
@@ -152,6 +180,6 @@ fn assignment_at(tokens: &[&TokenWithSpan]) -> Option<usize> {
 fn is_control_word(word: &str) -> bool {
     matches!(
         word.to_ascii_uppercase().as_str(),
-        "IF" | "ELSIF" | "WHILE" | "WHEN" | "EXIT" | "RETURN" | "BEGIN" | "LOOP"
+        "IF" | "ELSIF" | "ELSEIF" | "WHILE" | "WHEN" | "EXIT" | "RETURN" | "BEGIN" | "LOOP"
     )
 }

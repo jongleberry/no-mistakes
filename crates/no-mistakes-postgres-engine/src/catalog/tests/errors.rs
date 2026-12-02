@@ -2,6 +2,12 @@ use super::super::RelationKind;
 use super::load_fixture;
 
 #[test]
+fn rejects_duplicate_normalized_table_keys() {
+    let error = load_fixture("duplicate-normalized-table.json").unwrap_err();
+    assert!(error.contains("duplicate table keys for scores"), "{error}");
+}
+
+#[test]
 fn sparse_snapshot_uses_field_defaults() {
     let catalog = load_fixture("sparse.json").unwrap();
     let table = catalog.table("bare").unwrap();

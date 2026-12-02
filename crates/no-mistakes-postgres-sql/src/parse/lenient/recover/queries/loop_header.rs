@@ -1,5 +1,5 @@
 //! Validate loop headers separately from the SQL action sharing their chunk.
-use super::{control_end, next, word};
+use super::{case_action, control_end, next, word};
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 pub(super) fn action_start(tokens: &[Token], mut at: usize) -> Result<Option<usize>, ()> {
@@ -9,16 +9,19 @@ pub(super) fn action_start(tokens: &[Token], mut at: usize) -> Result<Option<usi
         let Some(first) = tokens.get(start) else {
             return Ok(looped.then_some(at));
         };
-        if looped && (word(first, "BEGIN") || word(first, "ELSE")) {
-            at = next(tokens, start + 1);
-            continue;
-        }
-        if looped && (word(first, "IF") || word(first, "ELSIF")) {
+        if looped && (word(first, "IF") || (word(first, "ELSIF") || word(first, "ELSEIF"))) {
             let then = control_end(tokens, start + 1, "THEN").ok_or(())?;
             if !valid_control(&tokens[at..=then]) {
                 return Err(());
             }
             at = next(tokens, then + 1);
+            continue;
+        }
+        if let Some(action) = looped.then(|| case_action::start(tokens, at)).flatten() {
+            if !valid_control(&tokens[at..action]) {
+                return Err(());
+            }
+            at = action;
             continue;
         }
         let end = if word(first, "LOOP") {
@@ -39,7 +42,7 @@ pub(super) fn action_start(tokens: &[Token], mut at: usize) -> Result<Option<usi
     }
 }
 
-fn valid_control(tokens: &[Token]) -> bool {
+pub(super) fn valid_control(tokens: &[Token]) -> bool {
     let located = tokens
         .iter()
         .cloned()
@@ -48,7 +51,7 @@ fn valid_control(tokens: &[Token]) -> bool {
     super::super::procedural::BodyState::default().control_chunk(&located)
 }
 
-fn skip_label(tokens: &[Token], at: usize) -> usize {
+pub(super) fn skip_label(tokens: &[Token], at: usize) -> usize {
     if tokens.get(at) != Some(&Token::ShiftLeft) {
         return at;
     }
@@ -71,9 +74,9 @@ pub(in super::super) fn loop_action_start(tokens: &[Token]) -> Result<Option<usi
         let Some(first) = tokens.get(start) else {
             return Ok(None);
         };
-        if word(first, "BEGIN") || word(first, "ELSE") {
-            at = next(tokens, start + 1);
-        } else if word(first, "IF") || word(first, "ELSIF") {
+        if let Some(action) = case_action::start(tokens, at) {
+            at = action;
+        } else if word(first, "IF") || (word(first, "ELSIF") || word(first, "ELSEIF")) {
             let Some(then) = control_end(tokens, start + 1, "THEN") else {
                 return Ok(None);
             };

@@ -28,6 +28,7 @@ pub(super) struct Snapshot {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub(super) struct SnapshotTable {
+    pub(super) row_security: Option<super::CatalogRowSecurity>,
     pub(super) relation_kind: String,
     /// Optional parent identity for hand-authored snapshots that retain partition leaves.
     pub(super) partition_of: Option<String>,

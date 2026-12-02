@@ -113,11 +113,11 @@ fn ignores_runtime_concatenation_and_keeps_escaped_format_placeholders_literal()
 #[test]
 fn decodes_custom_unicode_escapes_and_maps_concatenated_lines() {
     assert_eq!(
-        literal::decode_unicode_string("!D83D!DE00", '!').as_deref(),
+        crate::parse::unicode::decode_unicode_string("!D83D!DE00", '!').as_deref(),
         Some("😀")
     );
-    assert!(literal::decode_unicode_string("!D83D", '!').is_none());
-    assert!(literal::decode_unicode_string("!DE00", '!').is_none());
+    assert!(crate::parse::unicode::decode_unicode_string("!D83D", '!').is_none());
+    assert!(crate::parse::unicode::decode_unicode_string("!DE00", '!').is_none());
     let sql =
         include_str!("../../../../../fixtures/rules/postgres-routine-string-literals/fixture.sql");
     let bodies = routine::bodies(sql);
@@ -154,12 +154,12 @@ fn retains_assignment_provenance_and_ignores_non_static_execute_expressions() {
 fn rejects_invalid_literal_suffixes_and_preserves_unknown_format_directives() {
     let tokens = tokenize("'same' 'line'");
     let code = significant(&tokens);
-    assert!(literal::string_expression(&code, None).is_none());
+    assert!(literal::string_expression(&code, None, &tokens).is_none());
 
     for sql in ["'plain' UESCAPE '!'", "U&'!0041' UESCAPE identifier"] {
         let tokens = tokenize(sql);
         let code = significant(&tokens);
-        assert!(literal::string_expression(&code, None).is_none());
+        assert!(literal::string_expression(&code, None, &tokens).is_none());
     }
     assert_eq!(literal::normalize_format("%q %1q").sql, "%q %1q");
     assert!(schema_bodies("DO ' '").is_empty());

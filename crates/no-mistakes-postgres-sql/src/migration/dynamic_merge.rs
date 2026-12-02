@@ -1,9 +1,9 @@
-use super::{dynamic, extract_migration_facts};
+use super::{dynamic, trigger_locks, TriggerSource};
 use crate::types::SqlSchemaFileFacts;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Merge the already discovered routine body SQL and static EXECUTE SQL.
-pub(super) fn append(sql: &str, facts: &mut SqlSchemaFileFacts) {
+pub(super) fn append(sql: &str, facts: &mut SqlSchemaFileFacts, trigger: TriggerSource<'_>) {
     let bodies = dynamic::schema_bodies(sql);
     // Each routine contributes many chunks. Clear owned wrappers in one pass,
     // rather than scanning every existing marker once per chunk.
@@ -30,27 +30,40 @@ pub(super) fn append(sql: &str, facts: &mut SqlSchemaFileFacts) {
                 .map(|range| (source.source_order.clone(), range))
         })
         .collect();
-    for source in bodies {
+    for mut source in bodies {
+        source.trigger_function |= trigger.enabled && !source.stored_routine;
         let owned = (!source.query_payload)
             .then(|| call_owners.get(&source.source_order).copied())
             .flatten();
-        append_one(facts, source, true, owned);
+        append_one(facts, source, true, owned, trigger);
     }
-    // Peeled DO bodies already contribute direct SQL; only their cursor/FOR query payloads
-    // need a separate AST projection after their procedural wrappers were filtered.
-    for source in dynamic::peeled_schema_bodies(sql)
+    // Peeled DO bodies already contribute direct SQL. Project their missing cursor/FOR queries and trigger expressions.
+    for mut source in dynamic::peeled_schema_bodies(sql)
         .into_iter()
-        .filter(|source| source.query_payload)
+        .filter(|source| trigger.enabled || source.query_payload)
     {
+        if !source.query_payload {
+            let line_at = |offset| trigger.line_at(source.source_origin(offset));
+            let scoped = TriggerSource {
+                enabled: true,
+                mapped_line: Some(&line_at),
+            };
+            let lines =
+                trigger_locks::value_lines(&source.sql, source.starts_in_declarations, scoped);
+            facts.trigger_row_lock_lines.extend(lines);
+            continue;
+        }
+        source.trigger_function |= trigger.enabled;
         if let Some((start, end)) = source.call_range.and_then(|range| range.physical) {
             facts.function_calls.retain(|call| {
                 let position = (call.line, call.column);
                 position < start || position >= end
             });
         }
-        append_one(facts, source, true, None);
+        append_one(facts, source, true, None, trigger);
     }
-    for source in dynamic::extract(sql) {
+    for mut source in dynamic::extract(sql) {
+        source.trigger_function |= trigger.enabled && !source.stored_routine;
         // A peeled DO body can leave an opaque PL/pgSQL EXECUTE wrapper marker.
         // The exact statement path proves that the static expression was projected.
         clear_execute_wrapper(facts, &source);
@@ -59,7 +72,7 @@ pub(super) fn append(sql: &str, facts: &mut SqlSchemaFileFacts) {
                 clear_execute_wrapper(ddl, &source);
             }
         }
-        append_one(facts, source, false, None);
+        append_one(facts, source, false, None, trigger);
     }
 }
 
@@ -83,12 +96,19 @@ fn append_one(
     source: dynamic::DynamicSql,
     body: bool,
     owned_calls: Option<dynamic::CallRange>,
+    parent: TriggerSource<'_>,
 ) {
-    let mut nested = if body {
-        super::extract_migration_body_facts(&source.sql)
-    } else {
-        extract_migration_facts(&source.sql)
+    let line_at = |offset| parent.line_at(source.source_origin(offset));
+    let scoped = TriggerSource {
+        enabled: source.trigger_function,
+        mapped_line: Some(&line_at),
     };
+    let mut nested = super::extract_migration_body_facts(
+        &source.sql,
+        body,
+        scoped,
+        source.starts_in_declarations,
+    );
     if let (Some(range), Some(body_start)) = (owned_calls, source.body_start) {
         nested.function_calls.retain(|call| {
             dynamic::location_offset(&source.sql, call.line as u64, call.column as u64).is_none_or(
@@ -133,6 +153,9 @@ fn merge(facts: &mut SqlSchemaFileFacts, dynamic: SqlSchemaFileFacts) {
     facts
         .unanalyzable_statements
         .extend(dynamic.unanalyzable_statements);
+    facts
+        .trigger_row_lock_lines
+        .extend(dynamic.trigger_row_lock_lines);
     facts.tables.extend(dynamic.tables);
     facts.table_events.extend(dynamic.table_events);
     facts.indexes.extend(dynamic.indexes);

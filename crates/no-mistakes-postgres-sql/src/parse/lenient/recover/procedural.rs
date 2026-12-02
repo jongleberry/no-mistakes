@@ -1,6 +1,5 @@
 //! Recognize procedural-only chunks inside an already identified PL/pgSQL body.
 use sqlparser::ast::Statement;
-use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::sync::Arc;
 mod assignment;
@@ -8,14 +7,21 @@ pub(super) use assignment::{comma_parts as assignment_parts, target as assignmen
 mod commands;
 mod declaration;
 mod labels;
+mod lock_values;
+pub(crate) fn procedural_values(sql: &str, declarations: bool) -> Vec<sqlparser::ast::Expr> {
+    let tokens = super::super::super::unicode::tokenize_escape_continuations(sql, false);
+    let mut state = BodyState { declarations };
+    super::super::chunks::located_chunks(&tokens)
+        .flat_map(|chunk| lock_values::lock_values(chunk, &mut state))
+        .collect()
+}
 mod ranges;
-use labels::unlabeled;
 mod sql;
 
 /// Declaration sections last across semicolon chunks, including in nested blocks.
 #[derive(Default)]
 pub(crate) struct BodyState {
-    declarations: bool,
+    pub(crate) declarations: bool,
 }
 
 pub(super) fn filter_body(
@@ -70,16 +76,22 @@ impl BodyState {
         let normalized = ranges::normalize(tokens);
         let code: Vec<_> = normalized
             .iter()
+            .map(|token| &token.token)
             .filter(|token| !matches!(token, Token::Whitespace(_) | Token::SemiColon))
             .collect();
-        self.control(unlabeled(&code))
+        self.control(&code)
     }
 
     fn control(&mut self, code: &[&Token]) -> bool {
-        let code = unlabeled(code);
+        let code = labels::unlabeled(code);
         if code.first().is_some_and(|token| word(token, "DECLARE")) {
             self.declarations = true;
-            return code.len() == 1 || declaration::matches(&code[1..]);
+            let tail = &code[1..];
+            return if tail.first().is_some_and(|token| word(token, "BEGIN")) {
+                self.control(tail)
+            } else {
+                tail.is_empty() || declaration::matches(tail)
+            };
         }
         if code.first().is_some_and(|token| word(token, "BEGIN")) {
             self.declarations = false;
@@ -87,7 +99,7 @@ impl BodyState {
         }
         if code.first().is_some_and(|token| word(token, "END")) {
             self.declarations = false;
-            return ending(&code[1..]);
+            return labels::ending(&code[1..]);
         }
         if self.declarations {
             return declaration::matches(code);
@@ -98,12 +110,12 @@ impl BodyState {
         if word(first, "ELSE") {
             return code.len() == 1 || self.control(&code[1..]);
         }
-        if ["IF", "ELSIF", "WHEN", "CASE"]
+        if ["IF", "ELSIF", "ELSEIF", "WHEN", "CASE"]
             .iter()
             .any(|kind| word(first, kind))
         {
             return boundary(code, "THEN").is_some_and(|at| {
-                (!word(first, "IF") && !word(first, "ELSIF")
+                (!word(first, "IF") && !(word(first, "ELSIF") || word(first, "ELSEIF"))
                     || assignment::expression(&code[1..at]))
                     && (at + 1 == code.len() || self.control(&code[at + 1..]))
             });
@@ -147,32 +159,8 @@ impl BodyState {
     }
 }
 
-fn ending(code: &[&Token]) -> bool {
-    match code {
-        [] => true,
-        [kind] => ["IF", "LOOP", "CASE"].iter().any(|name| word(kind, name)) || label(kind),
-        [kind, name] => word(kind, "LOOP") && label(name),
-        _ => false,
-    }
-}
-
-fn label(token: &Token) -> bool {
-    matches!(token, Token::Word(word) if word.quote_style.is_some() || word.keyword == Keyword::NoKeyword)
-}
 fn boundary(code: &[&Token], expected: &str) -> Option<usize> {
-    let mut depth = 0usize;
-    let mut cases = 0usize;
-    for (at, token) in code.iter().enumerate().skip(1) {
-        match token {
-            Token::LParen => depth += 1,
-            Token::RParen => depth = depth.saturating_sub(1),
-            _ if word(token, "CASE") => cases += 1,
-            _ if word(token, "END") => cases = cases.saturating_sub(1),
-            _ if depth == 0 && cases == 0 && word(token, expected) => return Some(at),
-            _ => {}
-        }
-    }
-    None
+    crate::parse::procedural_boundary::find(code.iter().copied().enumerate().skip(1), expected)
 }
 
 fn word(token: &Token, expected: &str) -> bool {

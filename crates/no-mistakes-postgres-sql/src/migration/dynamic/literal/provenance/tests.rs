@@ -2,50 +2,38 @@ use super::*;
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::tokenizer::Tokenizer;
 
-fn characters(value: &str) -> Vec<char> {
-    value.chars().collect()
-}
-
-#[test]
-fn measures_every_postgres_escape_shape() {
-    assert_eq!(escaped_width(&characters("\\u0041"), 0), 6);
-    assert_eq!(escaped_width(&characters("\\U0001F600"), 0), 10);
-    assert_eq!(escaped_width(&characters("\\x41"), 0), 4);
-    assert_eq!(escaped_width(&characters("\\x4z"), 0), 3);
-    assert_eq!(escaped_width(&characters("\\xz"), 0), 2);
-    assert_eq!(escaped_width(&characters("\\101"), 0), 4);
-    assert_eq!(escaped_width(&characters("\\8"), 0), 2);
-    assert_eq!(escaped_width(&characters("\\"), 0), 1);
-
-    assert_eq!(unicode_escape_width(&characters("!!"), 0, '!'), 2);
-    assert_eq!(unicode_escape_width(&characters("!+01F600"), 0, '!'), 8);
-    assert_eq!(unicode_escape_width(&characters("!D83D!DE00"), 0, '!'), 10);
-    assert_eq!(unicode_escape_width(&characters("!0041"), 0, '!'), 5);
-}
-
 #[test]
 fn maps_plain_raw_escaped_and_unicode_literal_bytes() {
+    let map = |raw, decoded, escape, line| {
+        map_decoded_source_bytes(raw, decoded, escape, Origin { offset: 0, line }).map(|bytes| {
+            bytes
+                .into_iter()
+                .map(|origin| (origin.offset, origin.line))
+                .collect::<Vec<_>>()
+        })
+    };
     assert_eq!(
-        map_decoded_source_bytes("a''b", "a'b", LiteralEscape::Plain, 3),
-        Some(vec![3, 3, 3])
+        map("a''b", "a'b", LiteralEscape::Plain, 3),
+        Some(vec![(0, 3), (1, 3), (3, 3)])
     );
     assert_eq!(
-        map_decoded_source_bytes("a\nb", "a\nb", LiteralEscape::Raw, 4),
-        Some(vec![4, 4, 5])
+        map("a\nb", "a\nb", LiteralEscape::Raw, 4),
+        Some(vec![(0, 4), (1, 4), (2, 5)])
     );
     assert_eq!(
-        map_decoded_source_bytes("\\x41", "A", LiteralEscape::Escaped, 6),
-        Some(vec![6])
+        map("\\x41", "\\x41", LiteralEscape::Escaped, 6),
+        Some(vec![(0, 6), (1, 6), (2, 6), (3, 6)])
     );
     assert_eq!(
-        map_decoded_source_bytes("!!", "!", LiteralEscape::Unicode('!'), 7),
-        Some(vec![7])
+        map("a''!0041", "a'!0041", LiteralEscape::Unicode('!'), 7),
+        Some(vec![(0, 7), (1, 7), (3, 7), (4, 7), (5, 7), (6, 7), (7, 7)])
     );
 
     let tokens = Tokenizer::new(&PostgreSqlDialect {}, "SELECT")
         .tokenize_with_location()
         .expect("tokenize word");
-    assert!(literal_source_bytes("SELECT", &tokens[0], "", None).is_none());
+    assert!(LiteralEscape::from_token(&tokens[0].token, None).is_none());
+    assert!(literal_source_bytes("SELECT", &tokens[0], "", LiteralEscape::Raw).is_none());
 }
 
 #[test]
@@ -57,9 +45,7 @@ fn maps_escaped_dollar_and_unicode_literal_source_bytes() {
         "SELECT U&'!0041' UESCAPE '!'",
         "SELECT 'a''b'",
     ] {
-        let tokens = Tokenizer::new(&PostgreSqlDialect {}, sql)
-            .tokenize_with_location()
-            .expect("tokenize literal sql");
+        let tokens = crate::parse::unicode::tokenize_escape_continuations(sql, true);
         for token in &tokens {
             let decoded = match &token.token {
                 sqlparser::tokenizer::Token::SingleQuotedString(value)
@@ -68,7 +54,8 @@ fn maps_escaped_dollar_and_unicode_literal_source_bytes() {
                 sqlparser::tokenizer::Token::DollarQuotedString(value) => value.value.as_str(),
                 _ => continue,
             };
-            let mapped = literal_source_bytes(sql, token, decoded, Some('!'));
+            let escape = LiteralEscape::from_token(&token.token, Some('!')).unwrap();
+            let mapped = literal_source_bytes(sql, token, decoded, escape);
             if sql.contains("U&") {
                 continue;
             }

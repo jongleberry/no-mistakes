@@ -1,12 +1,14 @@
+use sqlparser::ast::Expr;
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;
-use sqlparser::tokenizer::Token;
+use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 pub(super) fn matches(code: &[&Token]) -> bool {
-    let Some(at) = operator(code) else {
-        return false;
-    };
-    target(&code[..at]) && expression(&code[at + 1..])
+    target_end(code).is_some_and(|at| expression(&code[at + 1..]))
+}
+
+pub(super) fn target_end(code: &[&Token]) -> Option<usize> {
+    operator(code).filter(|&at| target(&code[..at]))
 }
 
 pub(in super::super) fn target(code: &[&Token]) -> bool {
@@ -21,9 +23,19 @@ fn parsed(code: &[&Token]) -> Option<Expr> {
     (!code.is_empty()).then_some(())?;
     // A procedural range delimiter cannot occur inside an SQL expression.
     (!code.iter().any(|token| super::ranges::marker(token))).then_some(())?;
-    let tokens = code.iter().map(|token| (**token).clone()).collect();
-    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens(tokens);
-    let expression = parser.parse_expr().ok()?;
+    parse_value(
+        code.iter()
+            .map(|token| TokenWithSpan::wrap((*token).clone()))
+            .collect(),
+    )
+}
+
+pub(super) fn parse_value(mut tokens: Vec<TokenWithSpan>) -> Option<Expr> {
+    super::super::query_locks::rewrite_located(&mut tokens);
+    crate::parse::named_arguments::accept_infix(&mut tokens);
+    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens);
+    let mut expression = parser.parse_expr().ok()?;
+    crate::parse::named_arguments::rewrite(&mut expression);
     (parser.peek_token().token == Token::EOF).then_some(expression)
 }
 
@@ -69,4 +81,3 @@ pub(in super::super) fn comma_parts<'a>(code: &'a [&'a Token]) -> Option<Vec<&'a
     parts.push(&code[start..]);
     Some(parts)
 }
-use sqlparser::ast::Expr;

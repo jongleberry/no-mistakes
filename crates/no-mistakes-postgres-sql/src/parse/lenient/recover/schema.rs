@@ -1,7 +1,7 @@
 //! Locate the existing guarded schema/DML suffix without changing recovery semantics.
 use super::super::{keyword_of, next_non_ws};
+use crate::parse::procedural_boundary;
 use sqlparser::{keywords::Keyword, tokenizer::Token};
-
 pub(super) fn start_in(tokens: &[Token], procedural_body: bool, after_loop: bool) -> Option<usize> {
     (0..tokens.len()).find_map(|index| ddl_start_at(tokens, index, procedural_body, after_loop))
 }
@@ -87,7 +87,6 @@ fn follows_keyword(tokens: &[Token], after: usize, expected: Keyword) -> bool {
         .and_then(|index| keyword_of(&tokens[index]))
         .is_some_and(|keyword| keyword == expected)
 }
-
 fn utility_start(tokens: &[Token], index: usize) -> bool {
     let code: Vec<_> = tokens[index..]
         .iter()
@@ -99,6 +98,9 @@ fn utility_start(tokens: &[Token], index: usize) -> bool {
         || word(0, "CREATE")
             && (word(1, "INDEX")
                 || word(1, "UNIQUE") && word(2, "INDEX")
+                || (word(1, "TEMP") || word(1, "TEMPORARY"))
+                    && word(2, "TABLE")
+                    && procedural_boundary::find(code.iter().copied().enumerate(), "AS").is_some()
                 || word(1, "TYPE")
                 || word(1, "SCHEMA")
                 || word(1, "TRIGGER")
@@ -120,9 +122,9 @@ fn guarded_prefix(prefix: &[Token], allow_case_when: bool) -> bool {
         return true;
     };
     let allowed: &[&str] = if allow_case_when {
-        &["BEGIN", "ELSE", "IF", "ELSIF", "CASE", "WHEN"]
+        &["BEGIN", "ELSE", "IF", "ELSIF", "ELSEIF", "CASE", "WHEN"]
     } else {
-        &["BEGIN", "ELSE", "IF", "ELSIF"]
+        &["BEGIN", "ELSE", "IF", "ELSIF", "ELSEIF"]
     };
     if !matches!(first, Token::Word(word) if word.quote_style.is_none()
         && allowed.iter().any(|value| word.value.eq_ignore_ascii_case(value)))
@@ -143,7 +145,6 @@ pub(super) fn recover(
     procedural_body: bool,
 ) -> Option<super::super::LocatedStatement> {
     use sqlparser::{dialect::PostgreSqlDialect, parser::Parser, tokenizer::TokenWithSpan};
-    // A row-lock UPDATE belongs to the validated loop header, never its action.
     let action = procedural_body
         .then(|| {
             super::queries::loop_action_start(tokens)
@@ -193,7 +194,6 @@ pub(super) fn recover(
         return None;
     }
     let mut located = super::super::LocatedStatement::plain(statement);
-    // Only a validated wrapper plus a complete utility suffix establishes completeness.
     located.complete = utility;
     located.policy_start = Some(policy_start);
     Some(located)

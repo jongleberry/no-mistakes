@@ -1,10 +1,34 @@
 use super::collect;
 
-fn statements(name: &str) -> Vec<sqlparser::ast::Statement> {
+fn fixture(name: &str) -> String {
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/postgres-facts/statements")
         .join(name);
-    crate::parse::parse_postgres_sql(&std::fs::read_to_string(path).unwrap()).unwrap()
+    std::fs::read_to_string(path).unwrap()
+}
+
+fn statements(name: &str) -> Vec<sqlparser::ast::Statement> {
+    crate::parse::parse_postgres_sql(&fixture(name)).unwrap()
+}
+
+fn statement_checks(name: &str) -> Vec<Vec<super::StatementLockCheck>> {
+    let sql = fixture(name);
+    let prepared = crate::parse::PreparedSql::new(&sql);
+    prepared
+        .parse()
+        .unwrap()
+        .iter()
+        .map(|statement| {
+            collect::<true>(
+                std::slice::from_ref(statement),
+                None,
+                false,
+                None,
+                prepared.tokens(),
+            )
+            .statement_checks
+        })
+        .collect()
 }
 
 #[test]
@@ -106,4 +130,150 @@ fn prelock_edges_reject_non_plain_targets_and_record_reversed_and_keys() {
             _ => unreachable!(),
         }
     }
+}
+
+#[test]
+fn statement_lock_checks_cover_joins_order_by_schema_targets_and_aliases() {
+    let checks = statement_checks("lock-statement-checks-coverage.sql");
+    assert!(checks[0].is_empty());
+    assert!(checks[1].is_empty());
+    assert!(checks[2].is_empty());
+    assert_eq!(checks[3], [super::StatementLockCheck::Guard]);
+    assert!(checks[4].is_empty());
+    assert_eq!(checks[5], [super::StatementLockCheck::Guard]);
+    assert_eq!(checks[6], [super::StatementLockCheck::Guard]);
+    assert_eq!(checks[7], [super::StatementLockCheck::Guard]);
+    assert_eq!(checks[8], [super::StatementLockCheck::Guard]);
+    assert_eq!(checks[9], [super::StatementLockCheck::Guard]);
+    assert_eq!(checks[10], [super::StatementLockCheck::Guard]);
+    assert!(matches!(
+        checks[11].as_slice(),
+        [super::StatementLockCheck::PriorValue { .. }]
+    ));
+    assert!(matches!(
+        checks[12].as_slice(),
+        [super::StatementLockCheck::PriorValue { .. }]
+    ));
+    assert!(matches!(
+        checks[13].as_slice(),
+        [super::StatementLockCheck::PriorValue { .. }]
+    ));
+    assert_eq!(checks[14], [super::StatementLockCheck::Guard]);
+    assert_eq!(
+        checks[15],
+        [super::StatementLockCheck::RedundantSubquery {
+            relation: "links".into(),
+            column: "id".into(),
+            only: false,
+            requires_non_null: false,
+        }]
+    );
+    assert_eq!(checks[16], [super::StatementLockCheck::Guard]);
+}
+
+#[test]
+fn prior_cte_reference_count_includes_merge_source_only() {
+    let checks = statement_checks("lock-statement-merge-references.sql");
+    assert_eq!(checks.len(), 2);
+    assert!(matches!(
+        checks[0].as_slice(),
+        [super::StatementLockCheck::PriorValue { .. }]
+    ));
+    assert_eq!(
+        checks[1],
+        [
+            super::StatementLockCheck::Guard,
+            super::StatementLockCheck::Guard
+        ]
+    );
+}
+
+#[test]
+fn prior_cte_limits_must_keep_the_first_row() {
+    let prior_value: Vec<_> = statement_checks("prior-value-cte-limits.sql")
+        .into_iter()
+        .map(|checks| {
+            checks
+                .iter()
+                .any(|check| matches!(check, super::StatementLockCheck::PriorValue { .. }))
+        })
+        .collect();
+    assert_eq!(prior_value, [false, false, true, true, true]);
+}
+
+#[test]
+fn prior_cte_order_resolves_source_columns_and_counts_table_references() {
+    let checks = statement_checks("prior-value-cte-order-and-references.sql");
+    assert_eq!(checks.len(), 6);
+    for index in [0, 1, 4] {
+        assert!(
+            matches!(
+                checks[index].as_slice(),
+                [super::StatementLockCheck::PriorValue { .. }]
+            ),
+            "{}: {:?}",
+            index,
+            checks[index]
+        );
+    }
+    for index in [2, 3, 5] {
+        assert_eq!(
+            checks[index],
+            [super::StatementLockCheck::Guard],
+            "case {index}"
+        );
+    }
+}
+
+#[test]
+fn guard_resolves_derived_table_sources_and_their_wait_policies() {
+    let statements = statements("lock-guard-derived-table.sql");
+    let checks: Vec<_> = statements
+        .iter()
+        .map(|statement| {
+            collect::<true>(std::slice::from_ref(statement), None, false, None, &[])
+                .statement_checks
+        })
+        .collect();
+    use super::StatementLockCheck::Guard;
+    assert_eq!(
+        checks,
+        [
+            vec![Guard],
+            vec![],
+            vec![Guard],
+            vec![],
+            vec![Guard],
+            vec![Guard]
+        ]
+    );
+}
+
+#[test]
+fn drop_object_kinds_keep_catalog_invalidation_scoped() {
+    let statements = statements("lock-write-ddl-object-kinds.sql");
+    let evidence: Vec<_> = statements
+        .iter()
+        .map(|statement| {
+            let facts = collect::<true>(std::slice::from_ref(statement), None, false, None, &[]);
+            (
+                facts.ddl_events,
+                facts.index_dropped,
+                facts.relation_identity_changed,
+            )
+        })
+        .collect();
+    assert_eq!(
+        evidence,
+        [
+            (
+                vec![super::DdlEvent::Change("accounts".into())],
+                false,
+                false
+            ),
+            (vec![], true, false),
+            (vec![], false, true),
+            (vec![], false, false),
+        ]
+    );
 }

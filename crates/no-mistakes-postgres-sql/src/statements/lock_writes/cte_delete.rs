@@ -1,15 +1,21 @@
 use super::helpers::{generated_name, qualifier};
 use super::PlaceholderPositions;
-use crate::idents::{ident_key, object_name_identity, unwrap_expr};
+use crate::idents::{ident_key, object_name_identity, relation_part_key, unwrap_expr};
 use sqlparser::ast::{
-    BinaryOperator, Expr, FromTable, LimitClause, SelectItem, SetExpr, Statement, TableFactor,
-    TableWithJoins,
+    BinaryOperator, Expr, FromTable, LimitClause, Query, SelectItem, SetExpr, Statement,
+    TableFactor, TableWithJoins,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CteWriteLink {
     Complete,
     RequiresNonNull(String),
+}
+
+pub(super) struct LinkedDelete {
+    pub column: String,
+    pub requires_non_null: bool,
+    null_safe: bool,
 }
 
 pub(super) fn linked(
@@ -19,6 +25,18 @@ pub(super) fn linked(
     let Statement::Query(query) = stmt else {
         return None;
     };
+    let link = linked_query(query, positions)?;
+    Some(if link.null_safe || !link.requires_non_null {
+        CteWriteLink::Complete
+    } else {
+        CteWriteLink::RequiresNonNull(link.column)
+    })
+}
+
+pub(super) fn linked_query(
+    query: &Query,
+    positions: PlaceholderPositions<'_>,
+) -> Option<LinkedDelete> {
     let Some(with) = &query.with else {
         return None;
     };
@@ -51,7 +69,7 @@ pub(super) fn linked(
         || !cte.alias.columns.is_empty()
         || delete.limit.is_some()
         || target.0 != locked.0
-        || using.0 != ident_key(&cte.alias.name)
+        || using.0 != relation_part_key(&ident_key(&cte.alias.name))
         || using.1 == target.1
     {
         return None;
@@ -84,19 +102,18 @@ pub(super) fn linked(
     {
         return None;
     }
-    if null_safe
-        || select
-            .selection
-            .as_ref()
-            .is_some_and(|expr| non_null(expr, &locked.1, &column))
-    {
-        Some(CteWriteLink::Complete)
-    } else {
-        Some(CteWriteLink::RequiresNonNull(column))
-    }
+    let requires_non_null = !select
+        .selection
+        .as_ref()
+        .is_some_and(|expr| non_null(expr, &locked.1, &column));
+    Some(LinkedDelete {
+        column,
+        requires_non_null,
+        null_safe,
+    })
 }
 
-fn non_null(expr: &Expr, table: &str, column: &str) -> bool {
+pub(super) fn non_null(expr: &Expr, table: &str, column: &str) -> bool {
     let projected = |expr: &Expr| match unwrap_expr(expr) {
         Expr::Identifier(ident) => ident_key(ident) == column,
         Expr::CompoundIdentifier(parts) if parts.len() == 2 => {
@@ -104,13 +121,17 @@ fn non_null(expr: &Expr, table: &str, column: &str) -> bool {
         }
         _ => false,
     };
+    proves_non_null(expr, &projected)
+}
+
+pub(super) fn proves_non_null(expr: &Expr, projected: &impl Fn(&Expr) -> bool) -> bool {
     match unwrap_expr(expr) {
         Expr::IsNotNull(value) => projected(value),
         Expr::BinaryOp {
             left,
             op: BinaryOperator::And,
             right,
-        } => non_null(left, table, column) || non_null(right, table, column),
+        } => proves_non_null(left, projected) || proves_non_null(right, projected),
         Expr::BinaryOp {
             left,
             op: BinaryOperator::Eq,

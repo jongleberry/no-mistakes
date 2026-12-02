@@ -225,6 +225,11 @@
         "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {
         "trigger_accounts_no_delete": {
           "definition": "CREATE TRIGGER trigger_accounts_no_delete BEFORE DELETE ON catalog_demo.accounts FOR EACH ROW EXECUTE FUNCTION fn_reject_account_delete()"
@@ -314,6 +319,11 @@
         "definition": "PRIMARY KEY (item_id, tag_id)"
       },
       "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {},
       "uniqueConstraints": {}
     },
@@ -369,6 +379,11 @@
         "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {},
       "uniqueConstraints": {}
     },
@@ -446,6 +461,11 @@
         "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {},
       "uniqueConstraints": {}
     },
@@ -501,6 +521,11 @@
         "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {},
       "uniqueConstraints": {}
     },
@@ -577,6 +602,11 @@
         "definition": "PRIMARY KEY (item_id, tag_id)"
       },
       "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {},
       "uniqueConstraints": {}
     },
@@ -668,6 +698,11 @@
         "definition": "PRIMARY KEY (id, created_at)"
       },
       "relationKind": "partitioned table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {},
       "uniqueConstraints": {}
     },
@@ -723,6 +758,11 @@
         "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {},
       "uniqueConstraints": {}
     },
@@ -778,6 +818,11 @@
         "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {},
       "uniqueConstraints": {}
     },
@@ -833,6 +878,11 @@
         "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {},
       "uniqueConstraints": {}
     },
@@ -989,6 +1039,11 @@
         "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {},
       "uniqueConstraints": {}
     },
@@ -1050,6 +1105,11 @@
       "physicalPartition": null,
       "primaryKey": null,
       "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {},
       "uniqueConstraints": {}
     },
@@ -1117,6 +1177,11 @@
       "physicalPartition": null,
       "primaryKey": null,
       "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {},
       "uniqueConstraints": {}
     },
@@ -1197,6 +1262,11 @@
         "definition": "PRIMARY KEY (id, created_at)"
       },
       "relationKind": "partitioned table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {},
       "uniqueConstraints": {}
     },
@@ -1279,6 +1349,11 @@
         "definition": "PRIMARY KEY (id, created_at)"
       },
       "relationKind": "partitioned table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {},
       "uniqueConstraints": {}
     },
@@ -1329,6 +1404,11 @@
       "physicalPartition": null,
       "primaryKey": null,
       "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {},
       "uniqueConstraints": {
         "nullable_slugs_slug_key": {
@@ -1390,6 +1470,11 @@
         "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {},
       "uniqueConstraints": {}
     },
@@ -1505,6 +1590,11 @@
         "definition": "PRIMARY KEY (order_id, line_no)"
       },
       "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {},
       "uniqueConstraints": {}
     },
@@ -1735,6 +1825,11 @@
         "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {
         "trigger_orders_no_delete": {
           "definition": "CREATE TRIGGER trigger_orders_no_delete BEFORE DELETE ON catalog_demo.orders FOR EACH ROW EXECUTE FUNCTION fn_reject_order_delete()"
@@ -1827,6 +1922,11 @@
         "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {},
       "uniqueConstraints": {}
     },
@@ -1915,6 +2015,11 @@
         "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {},
       "uniqueConstraints": {}
     },
@@ -2038,6 +2143,11 @@
         "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {},
       "uniqueConstraints": {
         "posts_slug_key": {
@@ -2080,6 +2190,11 @@
       "physicalPartition": null,
       "primaryKey": null,
       "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {},
       "uniqueConstraints": {}
     },
@@ -2146,6 +2261,11 @@
         "definition": "PRIMARY KEY (input_order)"
       },
       "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {},
       "uniqueConstraints": {}
     },
@@ -2222,6 +2342,11 @@
         "definition": "PRIMARY KEY (post_id, topic_id)"
       },
       "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {},
       "uniqueConstraints": {}
     }

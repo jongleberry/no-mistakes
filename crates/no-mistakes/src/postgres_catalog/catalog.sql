@@ -11,7 +11,7 @@ WITH RECURSIVE selected AS (
   -- roll up into their parent; retain leaves with their own primary or foreign key. Nested
   -- partitioned parents remain visible so relation-level checks can inspect their constraints.
   -- Sequences, TOAST, indexes, composite types and foreign tables (unsupported) are other relkinds.
-  SELECT c.oid, c.relname, c.relkind, c.relispartition,
+  SELECT c.oid, c.relname, c.relkind, c.relispartition, c.relrowsecurity, c.relforcerowsecurity,
     CASE WHEN c.relispartition THEN (SELECT CASE
       WHEN parent.relnamespace = c.relnamespace THEN quote_ident(parent.relname)
       ELSE quote_ident(parent_ns.nspname) || '.' || quote_ident(parent.relname) END
@@ -136,6 +136,12 @@ WITH RECURSIVE selected AS (
     'indexes', (SELECT value FROM relation_indexes WHERE oid = r.oid)
   ) || CASE WHEN __COMPLETE__ THEN jsonb_build_object(
     'comment', obj_description(r.oid, 'pg_class'),
+    'rowSecurity', jsonb_build_object(
+      'enabled', r.relrowsecurity, 'forced', r.relforcerowsecurity,
+      'policies', COALESCE((SELECT jsonb_object_agg(quote_ident(p.polname), CASE p.polcmd
+        WHEN 'r' THEN 'select' WHEN 'a' THEN 'insert' WHEN 'w' THEN 'update'
+        WHEN 'd' THEN 'delete' ELSE 'all' END)
+        FROM pg_policy p WHERE p.polrelid = r.oid), '{}'::jsonb)),
     'hasDescendants', EXISTS (SELECT 1 FROM pg_inherits i WHERE i.inhparent = r.oid),
     'physicalPartition', CASE WHEN r.relkind = 'p'
       THEN jsonb_build_object('key', pg_get_partkeydef(r.oid), 'defaultOnly',

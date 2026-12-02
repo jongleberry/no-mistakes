@@ -19,6 +19,10 @@ test("lock-written-rows options expose named checks, policies, exceptions and wr
     "row-lock-outside-transaction",
     "share-lock-then-write",
     "redundant-prelock",
+    "redundant-subquery-lock",
+    "prelock-to-read-prior-value",
+    "guard-exists-lock",
+    "row-lock-in-trigger-function",
   ])
     assert.ok(types.includes(`"${id}"`));
   assert.equal(types.match(/schemaCatalogPath\?: string;/gu)?.length, 1);
@@ -32,6 +36,7 @@ test("lock-written-rows options expose named checks, policies, exceptions and wr
     "transactionExecutorTypeNames?: string[];",
     "executorOptionProperties?: string[];",
     "schemaCatalogPath?: string;",
+    "sqlInclude?: string[];",
     "executorOptions?: PostgresLockWrittenRowsExecutorOption[];",
     "name: string;",
     "extraExecutorNames?: string[];",

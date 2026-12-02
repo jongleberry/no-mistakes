@@ -2,7 +2,9 @@
 //! sqlparser 0.64 parses them, but that parse is not a schema fact.
 use super::keywords;
 use crate::erased_visit_fn::visit_expressions;
-use sqlparser::ast::{Expr, Ident, ObjectName, ObjectNamePart, ObjectType, RoleKeyword, Statement};
+use sqlparser::ast::{
+    Expr, FetchDirection, Ident, ObjectName, ObjectNamePart, ObjectType, RoleKeyword, Statement,
+};
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::ops::ControlFlow;
 
@@ -11,6 +13,21 @@ pub(super) fn reject(statement: &Statement, original: Option<&[TokenWithSpan]>) 
         || reserved_name(statement)
         || bare_view_check(statement, original)
         || reserved_expression(statement)
+}
+
+pub(super) fn multi_row_fetch(statement: &Statement) -> bool {
+    matches!(
+        statement,
+        Statement::Fetch {
+            direction: FetchDirection::Count { .. }
+                | FetchDirection::All
+                | FetchDirection::ForwardAll
+                | FetchDirection::BackwardAll
+                | FetchDirection::Forward { limit: Some(_) }
+                | FetchDirection::Backward { limit: Some(_) },
+            ..
+        }
+    )
 }
 
 fn grammar(statement: &Statement) -> bool {

@@ -1,0 +1,32 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "links": {
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false },
+        "external_id": { "dataType": "integer", "nullable": true }
+      }
+    },
+    "scores": {
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
+      "columns": {
+        "id": { "dataType": "integer", "nullable": true },
+        "ID": { "dataType": "integer", "nullable": false },
+        "score": { "dataType": "integer", "nullable": false },
+        "status": { "dataType": "text", "nullable": true }
+      },
+      "indexes": {
+        "scores_id_key": {
+          "accessMethod": "btree",
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "keys": [{ "expression": "id", "descending": false, "nullsFirst": false }]
+        }
+      }
+    }
+  }
+}

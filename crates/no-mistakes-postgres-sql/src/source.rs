@@ -1,6 +1,6 @@
 //! Standalone source facts: one prepared token inventory, one AST per statement.
 
-mod adjacent_strings;
+pub(crate) mod adjacent_strings;
 mod alter;
 mod batch_pool;
 pub use batch_pool::record_global_rayon_threads;

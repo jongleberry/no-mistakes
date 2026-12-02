@@ -1,6 +1,6 @@
 use crate::codebase::postgres::{
-    idents::relation_suffix_key, statements::lock_writes::DdlEvent, EmbeddedSqlCall, SchemaCatalog,
-    SqlStatementFileFacts,
+    embedded::scoped_bindings::TransactionCallbacks, idents::relation_suffix_key,
+    statements::lock_writes::DdlEvent, EmbeddedSqlCall, SchemaCatalog, SqlStatementFileFacts,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -53,32 +53,47 @@ pub(super) fn unresolved_transactions(
         .collect()
 }
 
-#[derive(Default)]
 pub(super) struct CatalogInvalidations<'a> {
     relations: BTreeSet<&'a str>,
     uncertain_scopes: BTreeSet<u32>,
+    changed_catalog_scopes: BTreeSet<u32>,
+    callback_parents: &'a crate::fx::FxHashMap<u32, u32>,
 }
 
 impl<'a> CatalogInvalidations<'a> {
     pub(super) fn collect(
         calls: &[EmbeddedSqlCall],
         grouped: &BTreeMap<usize, Vec<&'a SqlStatementFileFacts>>,
+        callbacks: &'a TransactionCallbacks,
     ) -> Self {
-        let mut invalidations = Self::default();
+        let mut invalidations = Self {
+            relations: BTreeSet::new(),
+            uncertain_scopes: BTreeSet::new(),
+            changed_catalog_scopes: BTreeSet::new(),
+            callback_parents: &callbacks.parents,
+        };
+        for &scope in &callbacks.opaque_callers {
+            let owner = invalidations.callback_owner(scope);
+            invalidations.changed_catalog_scopes.insert(owner);
+        }
         for (index, call) in calls.iter().enumerate() {
             let versions = grouped.get(&index).map(Vec::as_slice).unwrap_or_default();
             if call.is_unanalyzable()
-                || versions.len() != 1
+                || versions.is_empty()
                 || versions.iter().any(|facts| {
-                    facts.parse_failed
-                        || facts.lock_writes.relation_identity_changed
+                    facts.lock_writes.relation_identity_changed
+                        || facts.lock_writes.index_dropped
                         || facts.lock_writes.dynamic_setting_name
+                        || facts.parse_failed && !facts.lock_writes.ddl_recovery_complete
                         || facts
                             .setting_uses
                             .iter()
                             .any(|setting| setting.name == "search_path")
                 })
             {
+                let owner = invalidations.callback_owner(call.execution_scope);
+                invalidations.changed_catalog_scopes.insert(owner);
+            } else if versions.iter().any(|facts| facts.parse_failed) {
                 invalidations.uncertain_scopes.insert(call.execution_scope);
             }
             for change in versions
@@ -111,7 +126,18 @@ impl<'a> CatalogInvalidations<'a> {
 
     fn permits(&self, call: &EmbeddedSqlCall, relation: Option<&str>) -> bool {
         !self.uncertain_scopes.contains(&call.execution_scope)
+            && (self.changed_catalog_scopes.is_empty()
+                || !self
+                    .changed_catalog_scopes
+                    .contains(&self.callback_owner(call.execution_scope)))
             && relation
                 .is_some_and(|relation| !self.relations.contains(relation_suffix_key(relation)))
+    }
+
+    fn callback_owner(&self, mut scope: u32) -> u32 {
+        while let Some(&parent) = self.callback_parents.get(&scope) {
+            scope = parent;
+        }
+        scope
     }
 }

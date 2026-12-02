@@ -13,6 +13,7 @@ use super::super::relative::PendingRelativeSpan;
 use super::candidates::ImportClassification;
 use super::owners::{self, NameHit};
 use super::ScopedExecutors;
+use oxc_ast::ast::BindingPattern;
 use oxc_span::Span;
 use std::collections::{HashMap, HashSet};
 
@@ -78,7 +79,7 @@ impl ScopeCollector {
 
     pub(super) fn finish_callback_transactions(&mut self) {
         for (binding, initializer) in self.resource_isolation.drain(..) {
-            if !callback_transactions::is_shadowed(
+            if !is_shadowed(
                 &initializer.factory,
                 initializer.call_start,
                 &self.factory_shadows,
@@ -101,6 +102,37 @@ impl ScopeCollector {
             &self.factory_shadow_names,
             &mut self.factory_shadows,
         );
+    }
+}
+
+fn is_shadowed(factory: &str, at: u32, shadows: &HashMap<String, Vec<Span>>) -> bool {
+    shadows
+        .get(factory)
+        .is_some_and(|spans| spans.iter().any(|span| span.start <= at && at < span.end))
+}
+
+fn bound_names(pattern: &BindingPattern<'_>, names: &mut HashSet<String>) {
+    match pattern {
+        BindingPattern::BindingIdentifier(identifier) => {
+            names.insert(identifier.name.to_string());
+        }
+        BindingPattern::ObjectPattern(object) => {
+            for property in &object.properties {
+                bound_names(&property.value, names);
+            }
+            if let Some(rest) = &object.rest {
+                bound_names(&rest.argument, names);
+            }
+        }
+        BindingPattern::ArrayPattern(array) => {
+            for element in array.elements.iter().flatten() {
+                bound_names(element, names);
+            }
+            if let Some(rest) = &array.rest {
+                bound_names(&rest.argument, names);
+            }
+        }
+        BindingPattern::AssignmentPattern(assignment) => bound_names(&assignment.left, names),
     }
 }
 

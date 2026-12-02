@@ -1,4 +1,4 @@
-use super::literal::{leading_string_expression, string_expression};
+use super::literal::{leading_string_expression, raw_string_token};
 use super::*;
 mod query_payload;
 mod wrapper;
@@ -8,11 +8,12 @@ use query_payload::push_query_payload;
 pub(super) struct RoutineBody {
     pub(super) sql: String,
     pub(super) line: usize,
-    pub(super) source_bytes: Vec<usize>,
+    pub(super) source_bytes: Vec<Origin>,
     direct_facts_already_recovered: bool,
     pub(super) peeled_column_offset: Option<usize>,
     pub(super) source_order: Vec<usize>,
     pub(super) executed: bool,
+    pub(super) trigger_function: bool,
     clear_outer_wrapper: bool,
 }
 
@@ -45,12 +46,18 @@ pub(super) fn bodies(sql: &str) -> Vec<RoutineBody> {
                     1
                 }
             } else {
-                code.iter()
-                    .position(|token| word(token, "AS"))
-                    .map_or(code.len(), |index| index + 1)
+                code.windows(2).position(|pair| {
+                    matches!(&pair[0].token, Token::Word(word) if word.quote_style.is_none() && word.value.eq_ignore_ascii_case("AS"))
+                        && raw_string_token(&pair[1].token).is_some()
+                })? + 1
             };
-            leading_string_expression(&code[start..], Some(sql)).map(|decoded| RoutineBody {
-                line: decoded.source_bytes.first().copied().unwrap_or(1),
+            let (offset, decoded) = leading_string_expression(&code[start..], Some(sql), statement)?;
+            let start = start + offset;
+            let parsed = routine
+                .then(|| wrapper::routine(&code, start, &decoded))
+                .flatten();
+            Some(RoutineBody {
+                line: decoded.source_bytes.first().map_or(1, |origin| origin.line),
                 sql: decoded.sql,
                 source_bytes: decoded.source_bytes,
                 direct_facts_already_recovered: do_block && decoded.dollar_quoted,
@@ -68,26 +75,14 @@ pub(super) fn bodies(sql: &str) -> Vec<RoutineBody> {
                 },
                 source_order: vec![ordinal],
                 executed: do_block,
-                clear_outer_wrapper: if routine {
-                    wrapper::complete_routine(&code)
-                } else {
-                    do_block && !decoded.dollar_quoted && complete_body_suffix(&code, start, sql)
-                },
+                trigger_function: parsed.as_ref().is_some_and(wrapper::returns_trigger),
+                clear_outer_wrapper: parsed.is_some()
+                    || do_block
+                        && !decoded.dollar_quoted
+                        && wrapper::complete_body_suffix(&code[start + decoded.token_count..]),
             })
         })
         .collect()
-}
-
-fn complete_body_suffix(code: &[&TokenWithSpan], start: usize, sql: &str) -> bool {
-    let end = if code.len() >= start + 3
-        && word(code[code.len() - 2], "LANGUAGE")
-        && crate::parse::is_plpgsql_language(&code[code.len() - 1].token)
-    {
-        code.len() - 2
-    } else {
-        code.len()
-    };
-    string_expression(&code[start..end], Some(sql)).is_some()
 }
 
 /// Routine bodies whose direct schema statements are not already peeled by
@@ -126,8 +121,10 @@ fn schema_statements(body: &RoutineBody) -> Vec<DynamicSql> {
             .map_or(body.sql.len(), |offset| offset + 1);
         let chunk = &tokens[start_token..at];
         let executed = scope.advance(&significant(chunk)) && body.executed;
+        let declarations = procedural.declarations;
         let control = procedural.control_chunk(chunk);
-        push_schema_statement(body, start, end, ordinal, executed, control, &mut result);
+        let syntax = (control, declarations);
+        push_schema_statement(body, start, end, ordinal, executed, syntax, &mut result);
         if control {
             push_query_payload(body, chunk, end, ordinal, executed, &mut result);
         }
@@ -135,6 +132,7 @@ fn schema_statements(body: &RoutineBody) -> Vec<DynamicSql> {
         start = end;
         ordinal += 1;
     }
+    let declarations = procedural.declarations;
     let control = procedural.control_chunk(&tokens[start_token..]);
     push_schema_statement(
         body,
@@ -142,7 +140,7 @@ fn schema_statements(body: &RoutineBody) -> Vec<DynamicSql> {
         body.sql.len(),
         ordinal,
         scope.advance(&significant(&tokens[start_token..])) && body.executed,
-        control,
+        (control, declarations),
         &mut result,
     );
     if control {
@@ -164,7 +162,7 @@ fn push_schema_statement(
     end: usize,
     ordinal: usize,
     executed: bool,
-    procedural_control: bool,
+    (procedural_control, starts_in_declarations): (bool, bool),
     result: &mut Vec<DynamicSql>,
 ) {
     let Some(sql) = body.sql.get(start..end) else {
@@ -178,7 +176,9 @@ fn push_schema_statement(
     result.push(DynamicSql {
         executed,
         stored_routine: !body.executed,
+        trigger_function: body.trigger_function,
         procedural_control,
+        starts_in_declarations,
         query_payload: false,
         body_start: Some(start),
         call_range: None,
@@ -186,6 +186,8 @@ fn push_schema_statement(
         sql: sql.to_owned(),
         line: source_lines.first().copied().unwrap_or(body.line),
         source_lines,
+        source_bytes: source_bytes.to_vec(),
+        anchor_offset: source_bytes.first().map_or(0, |origin| origin.offset),
         source_order: body
             .source_order
             .iter()

@@ -4,24 +4,26 @@ pub(in super::super) fn for_header(code: &[&Token]) -> bool {
     let Some(into) = code.iter().position(|token| word(token, "IN")) else {
         return false;
     };
-    if into < 2
-        || !assignment::comma_parts(&code[1..into])
-            .is_some_and(|parts| parts.into_iter().all(assignment::target))
-    {
+    let Some(targets) = assignment::comma_parts(&code[1..into]) else {
+        return false;
+    };
+    if !targets.iter().all(|target| assignment::target(target)) {
         return false;
     }
     let mut source = &code[into + 1..];
-    let reverse = source.first().is_some_and(|token| word(token, "REVERSE"));
-    if reverse {
-        source = &source[1..];
-    }
-    if source.first().is_some_and(|token| word(token, "EXECUTE"))
-        && (static_execute(source) || super::super::sql::matches(source))
+    if bound_cursor_args(source).is_some()
+        || cursor_reference_len(source.iter().copied()) == Some(source.len())
     {
-        return !reverse;
+        return targets.len() == 1;
     }
-    if row_query(source) {
-        return !reverse;
+    if row_query(source)
+        || source.first().is_some_and(|token| word(token, "EXECUTE"))
+            && (static_execute(source) || super::super::sql::matches(source))
+    {
+        return true;
+    }
+    if source.first().is_some_and(|token| word(token, "REVERSE")) {
+        source = &source[1..];
     }
     let step = source.iter().position(|token| word(token, "BY"));
     if let Some(at) = step {
@@ -40,16 +42,23 @@ pub(in super::super) fn for_header(code: &[&Token]) -> bool {
 }
 
 pub(in super::super) fn foreach_header(code: &[&Token]) -> bool {
-    if code.len() < 5 || !matches!(code[1], Token::Word(_)) {
-        return false;
-    }
-    let Some(into) = code.iter().position(|token| word(token, "IN")) else {
-        return false;
+    foreach_array_start(code).is_some_and(|at| assignment::expression(&code[at..]))
+}
+
+pub(in super::super) fn foreach_array_start(code: &[&Token]) -> Option<usize> {
+    let into = super::super::boundary(code, "IN")?;
+    let targets = match &code[1..into] {
+        [targets @ .., slice, Token::Number(count, false)]
+            if word(slice, "SLICE")
+                && crate::numeric_literal::integer(count)
+                    .is_ok_and(|value| i32::try_from(value).is_ok()) =>
+        {
+            targets
+        }
+        targets => targets,
     };
-    let slice = &code[2..into];
-    (slice.is_empty()
-        || slice.first().is_some_and(|token| word(token, "SLICE"))
-            && assignment::expression(&slice[1..]))
-        && code.get(into + 1).is_some_and(|token| word(token, "ARRAY"))
-        && assignment::expression(&code[into + 2..])
+    let targets = assignment::comma_parts(targets)?;
+    (targets.into_iter().all(assignment::target)
+        && code.get(into + 1).is_some_and(|token| word(token, "ARRAY")))
+    .then_some(into + 2)
 }

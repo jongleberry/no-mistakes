@@ -67,6 +67,8 @@ pub use prefix_end::CallSqlPrefixEnd;
 pub struct EmbeddedSqlFileFacts {
     pub lock_helper_summaries: crate::fx::FxHashMap<String, super::walk::lock_helpers::Summary>,
     pub imported_lock_helpers: Vec<super::walk::lock_helpers::Invocation>,
+    #[doc(hidden)]
+    pub transaction_callbacks: super::scoped_bindings::TransactionCallbacks,
     pub path: PathBuf,
     pub executor_bindings: Vec<String>,
     pub calls: Vec<EmbeddedSqlCall>,

@@ -63,7 +63,7 @@ impl<'a> ScopeVisitor<'a> {
                 self.alias_plain_self(id.name.as_str());
             }
         }
-        self.enter_function();
+        self.enter_function(function.span.start, false);
         let set_shadow = function
             .body
             .as_ref()
@@ -113,7 +113,7 @@ impl<'a> ScopeVisitor<'a> {
     pub(super) fn walk_static_block_scope(&mut self, block: &oxc_ast::ast::StaticBlock<'a>) {
         // Class static blocks are also independent var ownership boundaries.
         self.push_scope();
-        self.enter_function();
+        self.enter_function(block.span.start, true);
         self.enter_plain_function(None, block.span.start);
         resolve::hoist_vars(&block.body, self);
         resolve::record_statements(&block.body, self);
@@ -134,7 +134,7 @@ impl<'a> ScopeVisitor<'a> {
         self.push_scope();
         self.shadow_parameter_generics(arrow.type_parameters.as_deref());
         self.record_params(&arrow.params);
-        self.enter_function();
+        self.enter_function(arrow.span.start, false);
         self.enter_plain_function(None, arrow.span.start);
         if let Some(result) = arrow.body.as_expression() {
             // A concise return can expose a receiver to later property writes.

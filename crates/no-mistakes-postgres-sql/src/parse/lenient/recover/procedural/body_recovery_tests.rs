@@ -180,3 +180,20 @@ fn strict_into_uses_only_the_analysis_clone_and_keeps_complete_query_asts() {
         }
     }
 }
+
+#[test]
+fn procedural_lock_value_recovery_handles_ranges_declarations_and_raise_forms() {
+    let sql = fixture("lock-values-coverage.sql");
+    let recovered = super::procedural_values(&sql, false);
+    let rendered: Vec<String> = recovered.iter().map(ToString::to_string).collect();
+    assert!(
+        rendered.iter().any(|expr| expr.contains("j.cursor")),
+        "missing cursor-column initializer: {rendered:#?}"
+    );
+    assert!(
+        rendered
+            .iter()
+            .any(|expr| expr.contains("FROM jobs WHERE id = 1 FOR UPDATE")),
+        "missing dollar-quoted RAISE argument: {rendered:#?}"
+    );
+}

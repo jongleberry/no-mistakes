@@ -14,7 +14,7 @@ pub(crate) use function_sources::orphan_chunk_tokens;
 pub use function_sources::partition as partition_function_sources;
 mod lenient;
 pub(crate) use lenient::{
-    extension_has_version, last_statement_terminator, next_policy_chunk,
+    extension_has_version, last_statement_terminator, next_policy_chunk, procedural_values,
     rewrite_virtual_generated_columns_located,
 };
 mod lock_of_list;
@@ -35,6 +35,7 @@ pub use lenient::LocatedStatement;
 pub(crate) use lenient::ProceduralBodyState;
 #[doc(hidden)]
 pub use prepared::PreparedSql;
+pub(crate) mod procedural_boundary;
 mod radix_numbers;
 mod recursive_view;
 pub(crate) use recursive_view::RecursiveViews;
@@ -109,7 +110,7 @@ fn prepare_postgres_tokens_inner(
 ) -> PreparedPostgresTokens {
     let normalized = normalize_copy_data(sql);
     let separated = distinct_group::separate_distinct_grouping(&normalized);
-    let escaped = source_escape::prepare(&separated);
+    let escaped = source_escape::prepare(&separated, false);
     let boundary = operator_boundary::Prepared::new(&escaped.sql);
     let mut tokens = Vec::new();
     let mut lexical_error =

@@ -1,11 +1,11 @@
-//! Repair sqlparser's decimal/range ambiguity only in the procedural classifier.
+//! Repair sqlparser's decimal and range ambiguity in procedural headers.
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 pub(super) fn marker(token: &Token) -> bool {
     matches!(token, Token::CustomBinaryOperator(value) if value == "..")
 }
 
-pub(super) fn normalize(tokens: &[TokenWithSpan]) -> Vec<Token> {
+pub(super) fn normalize(tokens: &[TokenWithSpan]) -> Vec<TokenWithSpan> {
     let mut out = Vec::with_capacity(tokens.len());
     let mut at = 0;
     while at < tokens.len() {
@@ -22,10 +22,14 @@ pub(super) fn normalize(tokens: &[TokenWithSpan]) -> Vec<Token> {
             _ => None,
         });
         if let (Some(left), Some(right)) = (left, right) {
+            let suffix = at + 1;
             if let Some(left) = left {
-                out.push(Token::Number(left.into(), false));
+                out.push(replace(&tokens[at], Token::Number(left.into(), false)));
             }
-            out.push(Token::CustomBinaryOperator("..".into()));
+            out.push(replace(
+                &tokens[at],
+                Token::CustomBinaryOperator("..".into()),
+            ));
             at += 2;
             if let Some(right) = right {
                 // After `1.5..2.5`, sqlparser emits `.2` and `.5` separately.
@@ -45,14 +49,21 @@ pub(super) fn normalize(tokens: &[TokenWithSpan]) -> Vec<Token> {
                 } else {
                     right.into()
                 };
-                out.push(Token::Number(value, false));
+                out.push(replace(&tokens[suffix], Token::Number(value, false)));
             }
         } else {
-            out.push(token.clone());
+            out.push(tokens[at].clone());
             at += 1;
         }
     }
     out
+}
+
+fn replace(source: &TokenWithSpan, token: Token) -> TokenWithSpan {
+    TokenWithSpan {
+        token,
+        span: source.span,
+    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

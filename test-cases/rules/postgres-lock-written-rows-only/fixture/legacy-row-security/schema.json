@@ -1,0 +1,14 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "scores": {
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false },
+        "balance": { "dataType": "integer", "nullable": true }
+      },
+      "primaryKey": { "columns": ["id"] }
+    }
+  }
+}

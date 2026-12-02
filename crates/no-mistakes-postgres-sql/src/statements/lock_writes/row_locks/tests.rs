@@ -147,3 +147,28 @@ fn a_literal_that_looks_like_a_placeholder_keeps_its_sql_quotes() {
     assert_eq!(lock.key, Some(("id".into(), "':x'".into())));
     assert_eq!(write.key, lock.key);
 }
+
+#[test]
+fn legacy_lock_targets_use_the_decoded_table_or_alias() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/statements/quoted-legacy-lock-targets.sql"
+    ));
+    let rows: Vec<_> = crate::parse::parse_postgres_sql(sql)
+        .unwrap()
+        .into_iter()
+        .map(|statement| {
+            let Statement::Query(query) = statement else {
+                panic!("expected a locking SELECT");
+            };
+            collect_legacy(&query, None, true)
+        })
+        .collect();
+    assert_eq!(rows.len(), 4);
+    assert_eq!(rows[0].relation.as_deref(), Some("\"Accounts\""));
+    for row in &rows[1..3] {
+        assert_eq!(row.relation.as_deref(), Some("public.\"Accounts\""));
+        assert_eq!(row.key, Some(("id".into(), "1".into())));
+    }
+    assert!(rows[3].relation.is_none());
+}

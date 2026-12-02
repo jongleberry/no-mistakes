@@ -6,7 +6,11 @@ export type PostgresLockWrittenRowsCheck =
   | "constant-advisory-lock"
   | "row-lock-outside-transaction"
   | "share-lock-then-write"
-  | "redundant-prelock";
+  | "redundant-prelock"
+  | "redundant-subquery-lock"
+  | "prelock-to-read-prior-value"
+  | "guard-exists-lock"
+  | "row-lock-in-trigger-function";
 export type PostgresLockWrittenRowsSeverity = "fail" | "advise" | "ignore";
 export type PostgresLockWrittenRowsChecks = {
   [Check in PostgresLockWrittenRowsCheck]?: Check extends "redundant-prelock"
@@ -52,6 +56,8 @@ export interface PostgresLockWrittenRowsOnlyOptions {
   executorOptionProperties?: string[];
   /** Root-relative catalog for DDL relations; complete coverage enables trigger and non-null CTE key proofs. */
   schemaCatalogPath?: string;
+  /** SQL path globs for PL/pgSQL trigger checks. Defaults to all SQL files in scope. */
+  sqlInclude?: string[];
   /** Adds routing property names to executorOptionProperties. Empty by default. */
   executorOptions?: PostgresLockWrittenRowsExecutorOption[];
   trustedSqlTags?: { module: string; name: string }[];

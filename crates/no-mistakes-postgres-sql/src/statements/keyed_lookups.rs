@@ -9,6 +9,7 @@ mod join;
 mod nested;
 mod normalize;
 mod query;
+pub(crate) use query::reachable_ctes;
 mod scope;
 mod select_exprs;
 mod subquery;

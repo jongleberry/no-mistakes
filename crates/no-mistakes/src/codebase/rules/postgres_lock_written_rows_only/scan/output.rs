@@ -44,6 +44,9 @@ impl<'a> Output<'a> {
             self.options.unanalyzable,
         );
     }
+    pub fn mode(&self, check: &str) -> Mode {
+        self.options.mode(check)
+    }
     pub fn emit(
         &mut self,
         site: &Site<'_>,

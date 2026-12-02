@@ -4,6 +4,7 @@ use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::keywords::Keyword;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan, Word};
+mod case_action;
 pub(super) mod loop_header;
 pub(super) use loop_header::loop_action_start;
 
@@ -13,6 +14,9 @@ pub(super) fn recover(
     procedural_body: bool,
 ) -> Vec<(Statement, bool)> {
     let mut at = next(tokens, 0);
+    if procedural_body {
+        at = case_action::skip_empty_declarations(tokens, at);
+    }
     let begin = tokens
         .get(at)
         .is_some_and(|token| word(token, "BEGIN") || word(token, "ELSE"));
@@ -20,28 +24,18 @@ pub(super) fn recover(
         at = next(tokens, at + 1);
     }
     let mut result = Vec::new();
-    let guarded = tokens
-        .get(at)
-        .is_some_and(|token| word(token, "IF") || word(token, "ELSIF"));
-    if guarded {
-        let Some(then) = control_end(tokens, at + 1, "THEN") else {
-            return result;
-        };
-        if let Some(condition) = select(
-            &tokens[at + 1..then],
-            original.map(|tokens| &tokens[at + 1..then]),
-            true,
-            procedural_body,
-        ) {
-            result.push((condition, true));
-        }
-        at = next(tokens, then + 1);
-    }
-    let mut looped = false;
+    let action_start = at;
+    let Some(action) = case_action::peel(tokens, original, at, procedural_body, &mut result) else {
+        return result;
+    };
+    at = action;
     if procedural_body {
-        if let Ok(Some(action)) = loop_header::loop_action_start(tokens) {
+        if let Ok(Some(loop_action)) = loop_header::loop_action_start(tokens) {
+            let Some(action) = case_action::peel(tokens, original, loop_action, true, &mut result)
+            else {
+                return result;
+            };
             at = action;
-            looped = true;
         }
     }
     let Some(first) = tokens.get(at) else {
@@ -49,7 +43,7 @@ pub(super) fn recover(
     };
     let mut replace = word(first, "PERFORM") || word(first, "RETURN");
     let query = word(first, "SELECT") || word(first, "WITH");
-    if !(replace || query && (begin || guarded || looped)) {
+    if !(replace || query && (begin || at != action_start)) {
         return result;
     }
     let mut start = if replace { next(tokens, at + 1) } else { at };
@@ -79,7 +73,7 @@ pub(super) fn guarded_action_start(tokens: &[Token]) -> Option<usize> {
     }
     if !tokens
         .get(at)
-        .is_some_and(|token| word(token, "IF") || word(token, "ELSIF"))
+        .is_some_and(|token| word(token, "IF") || word(token, "ELSIF") || word(token, "ELSEIF"))
     {
         return None;
     }
@@ -142,25 +136,7 @@ fn next(tokens: &[Token], at: usize) -> usize {
 }
 
 fn control_end(tokens: &[Token], start: usize, expected: &str) -> Option<usize> {
-    let mut depth = 0usize;
-    let mut cases = 0usize;
-    for (at, token) in tokens.iter().enumerate().skip(start) {
-        match token {
-            Token::LParen => depth += 1,
-            Token::RParen => depth = depth.saturating_sub(1),
-            _ => {}
-        }
-        if word(token, "CASE") {
-            cases += 1;
-        }
-        if word(token, "END") {
-            cases = cases.saturating_sub(1);
-        }
-        if depth == 0 && cases == 0 && word(token, expected) {
-            return Some(at);
-        }
-    }
-    None
+    crate::parse::procedural_boundary::find(tokens.iter().enumerate().skip(start), expected)
 }
 
 fn word(token: &Token, name: &str) -> bool {

@@ -85,3 +85,19 @@ fn reports_catalog_read_parse_and_version_failures() {
 }
 
 mod view_queries;
+
+#[test]
+fn row_security_resolves_through_the_catalog_relation() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-lock-written-rows-only/fixture/statement-lock-edges",
+    );
+    let catalog =
+        crate::SchemaCatalog::load(&root, "schema.json", &crate::test_support::FsSources).unwrap();
+    let security: &crate::CatalogRowSecurity =
+        catalog.relation_row_security("lock_edges.secured").unwrap();
+    assert!(security.enabled && security.forced);
+    assert_eq!(security.policies["visible"], crate::PolicyCommand::Select);
+    assert_eq!(security.policies["writable"], crate::PolicyCommand::Update);
+    assert!(!catalog.relation_row_security("scores").unwrap().enabled);
+    assert!(catalog.relation_row_security("other.secured").is_none());
+}

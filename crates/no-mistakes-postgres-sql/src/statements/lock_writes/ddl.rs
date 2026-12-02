@@ -60,13 +60,16 @@ pub(super) fn collect(
             }
         }
         Statement::Drop {
-            object_type: ObjectType::Table,
-            names,
-            ..
-        } => {
-            out.ddl_events
-                .extend(names.iter().filter_map(identity).map(DdlEvent::Change));
-        }
+            object_type, names, ..
+        } => match object_type {
+            ObjectType::Table => {
+                out.ddl_events
+                    .extend(names.iter().filter_map(identity).map(DdlEvent::Change));
+            }
+            ObjectType::Index => out.index_dropped = true,
+            ObjectType::Schema => out.relation_identity_changed = true,
+            _ => {}
+        },
         Statement::CreateTable(table) => {
             if let Some(name) = identity(&table.name) {
                 let parents = table

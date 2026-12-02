@@ -22,3 +22,34 @@ fn tokenizes_uescape_markers_nested_comments_and_non_ascii_identifiers() {
         .iter()
         .all(|token| !matches!(token, sqlparser::tokenizer::Token::UnicodeStringLiteral(_))));
 }
+
+#[test]
+fn malformed_procedural_escape_fragments_do_not_produce_tokens() {
+    let cases = include_str!(
+        "../../../../../fixtures/postgres-facts/source/ddl-compat/body-recovery/procedural-escape-errors.sql"
+    );
+    for sql in cases.split("\n\n") {
+        assert!(
+            super::tokenize_escape_continuations(sql, false).is_empty(),
+            "{sql}"
+        );
+    }
+}
+
+#[test]
+fn source_tokens_decode_continuations_after_an_escape_literal() {
+    let sql = include_str!(
+        "../../../../../fixtures/postgres-facts/source/ddl-compat/body-recovery/escape-continuation.sql"
+    );
+    let mut prepared = super::super::prepare_postgres_tokens(sql);
+    crate::source::adjacent_strings::prepare(&mut prepared.tokens);
+    let escaped: Vec<_> = prepared
+        .tokens
+        .iter()
+        .filter_map(|token| match &token.token {
+            sqlparser::tokenizer::Token::EscapedStringLiteral(value) => Some(value.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(escaped, ["first line\nsecond"]);
+}

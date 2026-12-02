@@ -58,23 +58,14 @@ fn action_start(tokens: &[&TokenWithSpan]) -> usize {
 }
 
 fn boundary(tokens: &[&TokenWithSpan], start: usize, expected: &str) -> Option<usize> {
-    let mut depth = 0usize;
-    let mut cases = 0usize;
-    for at in start..tokens.len() {
-        match &tokens[at].token {
-            Token::LParen => depth += 1,
-            Token::RParen => depth = depth.saturating_sub(1),
-            _ => {}
-        }
-        if word(tokens, at, "CASE") {
-            cases += 1;
-        } else if word(tokens, at, "END") {
-            cases = cases.saturating_sub(1);
-        } else if depth == 0 && cases == 0 && word(tokens, at, expected) {
-            return Some(at);
-        }
-    }
-    None
+    super::procedural_boundary::find(
+        tokens
+            .iter()
+            .map(|token| &token.token)
+            .enumerate()
+            .skip(start),
+        expected,
+    )
 }
 
 fn word(tokens: &[&TokenWithSpan], at: usize, name: &str) -> bool {

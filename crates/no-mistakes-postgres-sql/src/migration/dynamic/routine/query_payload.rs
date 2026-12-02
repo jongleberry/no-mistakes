@@ -20,28 +20,80 @@ pub(super) fn push_query_payload(
     if complete_sql_declare(&code) {
         return;
     }
-    let Some(at) = code.windows(2).position(|pair| {
-        (keyword(pair[0], "FOR") || keyword(pair[0], "IN") || keyword(pair[0], "IS"))
+    let mut remaining = code.as_slice();
+    while let Some(at) = query_start(remaining) {
+        let query = remaining[at + 1];
+        let loop_at = if keyword(remaining[at], "IN") {
+            crate::parse::procedural_boundary::find(
+                remaining
+                    .iter()
+                    .map(|token| &token.token)
+                    .enumerate()
+                    .skip(at + 2),
+                "LOOP",
+            )
+        } else {
+            None
+        };
+        let end = loop_at.map_or(chunk_end, |at| token_offset(body, remaining[at]));
+        // A declared cursor's query is parsed now but runs only when opened later.
+        let executed = executed && !remaining[..at].iter().any(|token| keyword(token, "CURSOR"));
+        push_payload(body, query, end, ordinal, executed, result);
+        let Some(loop_at) = loop_at else {
+            break;
+        };
+        remaining = &remaining[loop_at + 1..];
+    }
+}
+
+fn query_start(tokens: &[&TokenWithSpan]) -> Option<usize> {
+    let mut open = false;
+    tokens.windows(2).enumerate().find_map(|(at, pair)| {
+        open |= keyword(pair[0], "OPEN");
+        let for_query = keyword(pair[0], "FOR");
+        let in_query = keyword(pair[0], "IN");
+        let is_query = keyword(pair[0], "IS");
+        let starts_query = (for_query || in_query || is_query)
             && (keyword(pair[1], "SELECT")
                 || keyword(pair[1], "WITH")
-                || keyword(pair[0], "IN")
+                || keyword(pair[1], "VALUES") && !is_query
+                || in_query
                     && ["INSERT", "UPDATE", "DELETE"]
                         .iter()
-                        .any(|kind| keyword(pair[1], kind)))
-    }) else {
-        return;
-    };
-    let query = code[at + 1];
-    let start = location_offset(&body.sql, query.span.start.line, query.span.start.column)
-        .expect("query token belongs to the routine body");
-    let loop_token = keyword(code[at], "IN").then(|| loop_boundary(&code[at + 2..]));
-    let loop_start = loop_token.map(|token| {
-        location_offset(&body.sql, token.span.start.line, token.span.start.column)
-            .expect("loop token belongs to the routine body")
-    });
-    let end = loop_start.unwrap_or(chunk_end);
+                        .any(|kind| keyword(pair[1], kind))
+                || for_query && open && parenthesized_query(&tokens[at + 1..]));
+        starts_query.then_some(at)
+    })
+}
+
+fn parenthesized_query(tokens: &[&TokenWithSpan]) -> bool {
+    matches!(tokens[0].token, Token::LParen)
+        && tokens
+            .iter()
+            .find(|token| !matches!(token.token, Token::LParen))
+            .is_some_and(|token| {
+                ["SELECT", "WITH", "VALUES"]
+                    .iter()
+                    .any(|expected| keyword(token, expected))
+            })
+}
+
+fn token_offset(body: &RoutineBody, token: &TokenWithSpan) -> usize {
+    location_offset(&body.sql, token.span.start.line, token.span.start.column)
+        .expect("token belongs to the routine body")
+}
+
+fn push_payload(
+    body: &RoutineBody,
+    query: &TokenWithSpan,
+    end: usize,
+    ordinal: usize,
+    executed: bool,
+    result: &mut Vec<DynamicSql>,
+) {
+    let start = token_offset(body, query);
     assert!(start < end, "validated query starts before its chunk end");
-    push_schema_statement(body, start, end, ordinal, executed, false, result);
+    push_schema_statement(body, start, end, ordinal, executed, (false, false), result);
     let payload = result.last_mut().expect("query payload was just added");
     payload.query_payload = true;
     // Slicing at the query must not move first-line calls to column one. Keep the
@@ -51,9 +103,12 @@ pub(super) fn push_query_payload(
         .map_or(query.span.start.column as usize, |offset| {
             physical_position(body, offset, start).1
         });
+    let padding = column.saturating_sub(1);
+    payload.sql.insert_str(0, &" ".repeat(padding));
+    let first = payload.source_bytes[0];
     payload
-        .sql
-        .insert_str(0, &" ".repeat(column.saturating_sub(1)));
+        .source_bytes
+        .splice(..0, std::iter::repeat_n(first, padding));
     payload.call_range = Some(CallRange {
         start,
         end,
@@ -64,8 +119,6 @@ pub(super) fn push_query_payload(
             )
         }),
     });
-    // A declared cursor's query is parsed now but runs only when opened later.
-    payload.executed &= !code.iter().any(|token| keyword(token, "CURSOR"));
 }
 
 fn physical_position(body: &RoutineBody, first_column_offset: usize, at: usize) -> (usize, usize) {
@@ -92,33 +145,6 @@ fn complete_sql_declare(code: &[&TokenWithSpan]) -> bool {
     let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens);
     matches!(parser.parse_statement(), Ok(Statement::Declare { .. }))
         && parser.peek_token().token == Token::EOF
-}
-
-fn loop_boundary<'a>(code: &[&'a TokenWithSpan]) -> &'a TokenWithSpan {
-    let mut depth = 0usize;
-    let mut cases = 0usize;
-    code.iter()
-        .find(|token| match &token.token {
-            Token::LParen | Token::LBracket => {
-                depth += 1;
-                false
-            }
-            Token::RParen | Token::RBracket => {
-                depth = depth.saturating_sub(1);
-                false
-            }
-            _ if keyword(token, "CASE") => {
-                cases += 1;
-                false
-            }
-            _ if keyword(token, "END") => {
-                cases = cases.saturating_sub(1);
-                false
-            }
-            _ => depth == 0 && cases == 0 && keyword(token, "LOOP"),
-        })
-        .copied()
-        .expect("validated FOR header contains LOOP")
 }
 
 fn keyword(token: &TokenWithSpan, expected: &str) -> bool {

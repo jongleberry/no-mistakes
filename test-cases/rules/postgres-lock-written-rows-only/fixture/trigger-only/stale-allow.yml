@@ -1,0 +1,19 @@
+version: 2
+rules:
+  - rule: postgres-lock-written-rows-only
+    scope: repository
+    options:
+      sqlInclude: ["schema.sql"]
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      unanalyzableSql: fail
+      checks:
+        row-lock-unwritten-relation: ignore
+        table-lock: ignore
+        constant-advisory-lock: ignore
+        row-lock-outside-transaction: ignore
+        row-lock-in-trigger-function: fail
+      allow:
+        - file: src/query.ts
+          line: 1
+          reason: stale allow entry must still be audited in trigger-only runs

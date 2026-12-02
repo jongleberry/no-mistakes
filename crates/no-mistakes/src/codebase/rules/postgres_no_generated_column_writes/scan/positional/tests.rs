@@ -126,6 +126,7 @@ fn embedded_file(calls: Vec<EmbeddedSqlCall>) -> EmbeddedSqlFileFacts {
     EmbeddedSqlFileFacts {
         lock_helper_summaries: Default::default(),
         imported_lock_helpers: Default::default(),
+        transaction_callbacks: Default::default(),
         path: "write.ts".into(),
         executor_bindings: Vec::new(),
         calls,

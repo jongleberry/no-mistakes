@@ -34,6 +34,83 @@ check. Never interpret an unresolved statement as a proven write.
 With a complete schema catalog, trigger write evidence includes `MERGE` actions
 on the target table. The `USING` relation supplies rows to the merge.
 
+## Statement and trigger checks
+
+These checks default to `ignore`. Set each one to `advise` or `fail`
+under `checks` to enable it.
+
+| Check | What it reports |
+| --- | --- |
+| `redundant-subquery-lock` | A single-table `UPDATE` or `DELETE` uses an uncorrelated, unbounded locking subquery to select a proven unique, non-null key for a same-relation comparison. |
+| `prelock-to-read-prior-value` | A locking CTE joins an update on a unique key proven by `schemaCatalogPath` and projects non-key values exclusively for `RETURNING`. The pre-lock must be covered by the update's guaranteed `FOR NO KEY UPDATE` lock strength. PostgreSQL 18 supports `RETURNING old.column` directly when the join key stays stable under concurrent writes. |
+| `guard-exists-lock` | A row lock in an evaluated write predicate, including `MERGE` action conditions and `ON CONFLICT DO UPDATE WHERE`, or a source of `UPDATE`, `DELETE`, or `MERGE`, including CTEs, derived tables, and table function arguments. This also covers locking CTEs when the catalog cannot establish a safe rewrite. |
+| `row-lock-in-trigger-function` | A row lock in a statically recovered PL/pgSQL function declared `RETURNS trigger` in a selected SQL file, including locks inside procedural expressions such as `ASSERT`, `RAISE ... USING`, assignments, loop conditions, and cursor arguments, as well as queries in nested `FOR` headers. Set `sqlInclude` to restrict which SQL files are analyzed. |
+
+This membership delete first locks the rows selected by the subquery.
+
+```sql
+DELETE FROM links WHERE id IN (SELECT id FROM links WHERE expired AND id IS NOT NULL FOR UPDATE);
+```
+
+With a unique, stable `id`, move the entire filter into the outer `DELETE`.
+Under `READ COMMITTED`, PostgreSQL can then re-evaluate `expired` when a
+concurrent update changes the row before the delete takes its lock.
+
+```sql
+DELETE FROM links WHERE expired AND id IS NOT NULL;
+```
+
+A `SKIP LOCKED` claim is exempt for the rows it covers. A named lock applies
+to the first matching range entry in PostgreSQL's order. Write targets resolve
+to base relations even when a CTE has the same name. The guard check
+follows locks in `LIMIT` and `OFFSET` expressions even when a literal `LIMIT 0`
+skips the query body. PostgreSQL can also discard scalar projections and sorts
+while simplifying an `EXISTS` subquery.
+
+An explicit `FOR UPDATE` in an update subquery can be stronger than the row
+lock taken by the write, so the redundancy check requires a compatible lock
+mode. A key-only CTE using `FOR NO KEY UPDATE` can qualify for removal from
+an `UPDATE`. Preserve the same filter behavior when rewriting an `UPDATE`
+with a locking subquery. Both rewrite checks require a
+[complete catalog](../cli/postgres-catalog.md#complete-coverage) that records
+disabled row-level security on the target. Regenerate older catalogs to
+capture that evidence. Guard findings remain visible when the row-security
+state is enabled or unknown.
+
+`TABLESAMPLE` can omit rows that match the filter, so sampled sources keep
+the guard finding. An index or schema drop can invalidate catalog evidence
+in its execution scope and across connected scopes of configured transaction
+callbacks and their callers, including class static blocks that run within
+those scopes.
+An unresolved callback, unresolved SQL, or a `search_path` change in a
+callback also withholds rewrite advice in the connected scopes.
+
+Trigger lock checks follow evaluated queries, including `VALUES` cursor and loop
+queries and subqueries inside named arguments. They skip unused `SELECT` CTEs,
+expressions PostgreSQL discards when simplifying `EXISTS`, and query bodies
+skipped by a zero row limit. Plain views and rule definitions store their queries
+for later use.
+`CREATE TABLE AS ... WITH NO DATA` copies only the shape. Escaped string
+continuations can contribute bytes to one UTF-8 character. Each recovered query
+keeps the physical line where it begins, even when a literal joins multiple
+queries on one decoded line.
+
+Verify that any `RETURNING old.column` rewrite retains the required lock
+strength, row selection, and returned columns. This includes the join key
+and any row limit. `FOR KEY SHARE` permits a concurrent non-key update, so the
+check retains the guard finding when the CTE's prior values come from that lock.
+An explicit limit must preserve the first matching row for the check to advise
+a prior-value rewrite. A bare `RETURNING *` can include
+values from the locking CTE.
+A guard configured to fail takes precedence over rewrite advice. A rewrite
+configured to fail takes precedence when the catalog proves it safe.
+A prior-row read in `SET` can still affect the write. Keep the prelock when
+such a read remains or when it establishes the order for an ordered key-only
+batch. Removing a key-only CTE also requires `SET` and `RETURNING` to work
+without that CTE's columns.
+The prior-value check keeps the guard when `SET` reads a projected join key
+or `RETURNING` also reads that key from the CTE.
+
 ## Ban advisory locks
 
 `constant-advisory-lock` reports only keys proven constant. To ban advisory
@@ -516,11 +593,14 @@ a `file`, the transaction factory's `transactionLine`, and extra written
 writes, not evidence of a matching key. Unused allow and write-set entries are
 reported so stale exceptions do not silently accumulate. A write-set entry is
 used only when it covers an otherwise-unwritten row lock.
+When SQL recovery is incomplete for a selected trigger file, the rule reports
+recovered locks and skips the unused-allow audit for entries scoped to that file
+or with no file selector.
 
 ### Analysis and unresolved SQL
 
 Runs at `max` only. Configuring `effort: low` is accepted: `check` warns `requested effort low; effective effort max because this rule has no low implementation` and still runs at `max`. The rule checks configured TS/JS executor calls and
-transaction-local write sets. Standalone SQL files are outside this rule’s scope.
+transaction-local write sets. Standalone SQL files are outside this rule’s scope except for `row-lock-in-trigger-function`, which checks SQL files matched by `sqlInclude`.
 SQL or transaction membership that cannot be resolved follows the shared
 unanalyzable policy: `unanalyzable: report` (default) fails, `advise` adds a
 non-failing advisory, and `ignore` omits the diagnostic. The legacy
@@ -551,6 +631,8 @@ qualification. If one statement uses a schema-qualified name and the other uses
 the same unqualified name, the pair follows the configured unresolved SQL policy.
 Key equality is checked only when provable; unresolved inputs follow the selected
 policy rather than guessed equivalence.
+
+A function declaration or explicitly named function expression supplies its own name. Variable bindings of anonymous function expressions and arrows do not supply a function name for this check.
 
 ## Suppression
 

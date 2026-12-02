@@ -21,7 +21,7 @@ pub(super) mod rewrite;
 pub(super) mod routine_failures;
 mod source;
 pub(super) use chr::{expand_chr_encoded_sql, rewrite_chr_tokens};
-pub(crate) use recover::BodyState as ProceduralBodyState;
+pub(crate) use recover::{procedural_values, BodyState as ProceduralBodyState};
 pub use source::LocatedStatement;
 
 use rewrite::{rewrite_drop_index_concurrently, rewrite_referential_set_column_lists};
@@ -80,7 +80,11 @@ fn parse_with_normalized_sources(
     procedural_body: bool,
 ) -> Vec<LocatedStatement> {
     let (separated, head_map) = super::distinct_group::separate_with_head_map(normalized);
-    let mut located = super::unicode::tokenize_with_location(&separated, false);
+    let mut located = if procedural_body {
+        super::unicode::tokenize_escape_continuations(&separated, false)
+    } else {
+        super::unicode::tokenize_with_location(&separated, false)
+    };
     let original_heads = super::original_head::OriginalHeads::capture(&located);
     // Capture recursive headers before other compatibility rewrites can change their heads.
     let recursive_views = super::recursive_view::prepare(&mut located);

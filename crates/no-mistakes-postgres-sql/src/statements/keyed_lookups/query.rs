@@ -1,4 +1,5 @@
 mod ctes;
+pub(crate) use ctes::reachable_ctes;
 mod limits;
 pub(super) mod outputs;
 

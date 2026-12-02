@@ -12,6 +12,8 @@ use crate::fx::FxHashMap;
 use std::ops::Range;
 
 pub(super) const ARGUMENT: &str = "an argument can carry a configured publisher outside the proven transaction execution path; pass job data and publish after commit";
+pub(super) type WriteCutoff = Option<(Option<CallableId>, u32)>;
+pub(super) type HelperMemo = FxHashMap<(CallableId, WriteCutoff), bool>;
 
 pub(super) struct EscapeChecks<'a, 'm> {
     pub(super) env: &'m FileEnv<'a>,
@@ -24,34 +26,34 @@ impl EscapeChecks<'_, '_> {
         &self,
         call: &ValueCall,
         builtin: Option<BuiltinCall>,
-        cutoff: Option<(Option<CallableId>, u32)>,
-        memo: &mut FxHashMap<CallableId, bool>,
+        cutoff: WriteCutoff,
+        memo: &mut HelperMemo,
     ) -> bool {
         let mut pending = Vec::new();
         let followed = builtin.map_or(&[][..], |builtin| builtin.callbacks);
         helpers::argument_escapes(self.env, call, followed, cutoff, &mut pending)
-            || self.pending_publishes(pending, memo)
+            || self.pending_publishes(pending, cutoff, memo)
     }
 
     pub(super) fn storage(
         &self,
         owner: Option<CallableId>,
         range: Range<u32>,
+        cutoff: WriteCutoff,
         walk: &mut CallbackWalk<'_>,
-        memo: &mut FxHashMap<CallableId, bool>,
+        memo: &mut HelperMemo,
         mut record_span: impl FnMut((u32, u32)),
     ) {
         let Some(escapes) = self.env.file_facts.value_flow.callbacks.escapes.get(&owner) else {
             return;
         };
-        let cutoff = (range.end < u32::MAX).then_some((owner, range.end));
         let start = escapes.partition_point(|escape| escape.offset < range.start);
         let end = escapes.partition_point(|escape| escape.offset < range.end);
         for escape in &escapes[start..end] {
             let mut pending = Vec::new();
             if escape.opaque
                 || helpers::callback_publishes(self.env, &escape.value, cutoff, &mut pending)
-                || self.pending_publishes(pending, memo)
+                || self.pending_publishes(pending, cutoff, memo)
             {
                 let target = String::from("unanalyzable");
                 if walk.reported.insert((escape.offset, target.clone())) {
@@ -70,24 +72,28 @@ impl EscapeChecks<'_, '_> {
     fn pending_publishes(
         &self,
         pending: Vec<CallableId>,
-        memo: &mut FxHashMap<CallableId, bool>,
+        cutoff: WriteCutoff,
+        memo: &mut HelperMemo,
     ) -> bool {
         pending.into_iter().any(|owner| {
-            *memo.entry(owner).or_insert_with(|| {
-                helpers::reaches_publisher(self.env, owner, self.sites_by_caller, self.calls_by_key)
+            *memo.entry((owner, cutoff)).or_insert_with(|| {
+                helpers::reaches_publisher(
+                    self.env,
+                    owner,
+                    cutoff,
+                    self.sites_by_caller,
+                    self.calls_by_key,
+                )
             })
         })
     }
 }
 
 pub(super) fn is_global_object_method(env: &FileEnv<'_>, call: &ValueCall, target: &str) -> bool {
-    if call.bound {
-        return false;
-    }
     let ValueExpression::Member(receiver, method) = &call.callee else {
         return false;
     };
-    if method != target {
+    if call.bound || method != target {
         return false;
     }
     match receiver.as_ref() {
@@ -109,16 +115,11 @@ pub(super) fn push_written_member_values<'a>(
     scope: usize,
     name: &str,
     member: Option<&str>,
-    cutoff: Option<(Option<CallableId>, u32)>,
+    cutoff: WriteCutoff,
     out: &mut Vec<&'a ValueExpression>,
 ) {
-    let writes = env
-        .file_facts
-        .value_flow
-        .callbacks
-        .written_member_values
-        .get(&(scope, name.to_string()));
-    for write in writes.into_iter().flatten() {
+    let writes = &env.file_facts.value_flow.callbacks.written_member_values;
+    for write in writes.get(&(scope, name.to_string())).into_iter().flatten() {
         let after_cutoff = cutoff
             .is_some_and(|(tx_owner, tx_end)| write.owner == tx_owner && write.offset >= tx_end);
         if !after_cutoff

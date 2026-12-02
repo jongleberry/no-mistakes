@@ -95,3 +95,17 @@ export async function writeAfterCommitStaysClean() {
   box.cb = enqueue
   handlers.nested.send = enqueue
 }
+
+export async function writeAfterCommitThroughHelperStaysClean() {
+  const box: { cb?: unknown } = {}
+  const cb = () => consume(box)
+  const tx1 = await beginTransaction()
+  consume(cb)
+  cb()
+  await tx1.commit()
+  box.cb = enqueue
+  const tx2 = await beginTransaction()
+  consume(cb)
+  cb()
+  await tx2.commit()
+}

@@ -1,8 +1,6 @@
 use super::super::builtins;
-use super::super::super::scoped_escapes::push_written_member_values;
-use super::{reexports, CallableId, FileEnv, FxHashSet, ValueExpression};
-
-pub(super) type WriteCutoff = Option<(Option<CallableId>, u32)>;
+use super::super::super::scoped_escapes::{push_written_member_values, WriteCutoff};
+use super::{reexports, FileEnv, FxHashSet, ValueExpression};
 
 pub(super) enum MemberOutcome<'a> {
     Resolved(Vec<&'a ValueExpression>),
@@ -69,14 +67,15 @@ fn resolve_member_path<'a>(
             ..
         } => {
             let key = (*scope, name.as_str());
-            if !search.active.insert(key)
-                || env.invalidated_locals.contains(&key)
+            let invalidated = env.invalidated_locals.contains(&key) || !search.active.insert(key);
+            if invalidated
                 || env.has_member_write(*scope, name, member)
-                || env.nested_member_writes.contains(&(*scope, name, Some(member)))
+                || env
+                    .nested_member_writes
+                    .contains(&(*scope, name, Some(member)))
                 || env.nested_member_writes.contains(&(*scope, name, None))
             {
                 search.proven = false;
-                search.out.extend(super::callback_binding(env, *scope, name));
                 push_written_member_values(
                     env,
                     *scope,
@@ -85,12 +84,18 @@ fn resolve_member_path<'a>(
                     search.cutoff,
                     &mut search.out,
                 );
-            } else if let Some(bound) = super::callback_binding(env, *scope, name) {
-                resolve_member_path(env, bound, search);
-                search.active.remove(&key);
+            }
+            if invalidated {
+                search
+                    .out
+                    .extend(super::callback_binding(env, *scope, name));
             } else {
-                search.proven = false;
-                search.out.push(receiver);
+                if let Some(bound) = super::callback_binding(env, *scope, name) {
+                    resolve_member_path(env, bound, search);
+                } else {
+                    search.proven = false;
+                    search.out.push(receiver);
+                }
                 search.active.remove(&key);
             }
         }
@@ -110,7 +115,7 @@ fn resolve_member_path<'a>(
         ValueExpression::Array(fields) if is_array_index(member) => {
             if let Some(spread) = fields.get("*") {
                 search.proven = false;
-                search.out.push(spread);
+                step_member(env, spread, member, search);
             } else if let Some(elem) = fields.get(member) {
                 step_member(env, elem, member, search);
             }
@@ -147,6 +152,7 @@ fn step_member<'a>(
 pub(super) fn unproven_member_callback(
     env: &FileEnv<'_>,
     argument: &ValueExpression,
+    cutoff: WriteCutoff,
     seen: &mut FxHashSet<*const ValueExpression>,
 ) -> bool {
     if !seen.insert(std::ptr::from_ref(argument)) {
@@ -155,20 +161,27 @@ pub(super) fn unproven_member_callback(
     match argument {
         ValueExpression::Member(receiver, member) => {
             reexports::resolve_imported_expr(env, argument).is_none()
-                && matches!(project_member(env, receiver, member, None), MemberOutcome::Unproven(_))
+                && matches!(
+                    project_member(env, receiver, member, cutoff),
+                    MemberOutcome::Unproven(_)
+                )
         }
         ValueExpression::Either(left, right)
         | ValueExpression::Nullish(left, right)
         | ValueExpression::Default(left, right) => {
-            unproven_member_callback(env, left, seen) || unproven_member_callback(env, right, seen)
+            unproven_member_callback(env, left, cutoff, seen)
+                || unproven_member_callback(env, right, cutoff, seen)
         }
-        ValueExpression::Awaited(inner) => unproven_member_callback(env, inner, seen),
-        ValueExpression::Named { name, scope: Some(scope), .. }
-            if !env.invalidated_locals.contains(&(*scope, name.as_str()))
-                && !builtins::is_builtin_global_fn(argument, &env.imports) =>
+        ValueExpression::Awaited(inner) => unproven_member_callback(env, inner, cutoff, seen),
+        ValueExpression::Named {
+            name,
+            scope: Some(scope),
+            ..
+        } if !env.invalidated_locals.contains(&(*scope, name.as_str()))
+            && !builtins::is_builtin_global_fn(argument, &env.imports) =>
         {
             super::callback_binding(env, *scope, name)
-                .is_some_and(|bound| unproven_member_callback(env, bound, seen))
+                .is_some_and(|bound| unproven_member_callback(env, bound, cutoff, seen))
         }
         _ => false,
     }

@@ -81,6 +81,14 @@ function callSpreadReceiverAndClean(job: Job) {
   invoke.call(...([null, formatReceipt, job] as const))
 }
 
+function callEmptySpreadDropsThisArg(job: Job) {
+  invoke.call(...([] as const), enqueue, formatReceipt, job)
+}
+
+function callOneElementSpreadKeepsFirstArg(job: Job) {
+  invoke.call(...([undefined] as const), enqueue, job)
+}
+
 export async function callSpreadTransactionCases(
   job: Job,
   extra: readonly [() => unknown],
@@ -89,6 +97,9 @@ export async function callSpreadTransactionCases(
   await transaction.call(...([null, 'call-spread-publish', () => enqueue(job)] as const))
   await transaction.call(...([null, 'call-spread-inner', ...extra] as const))
   await transaction.call(...([null, 'call-spread-tail'] as const), ...extra)
+  await transaction.call(...([] as const), null, 'call-empty-clean', () => formatReceipt(job))
+  await transaction.call(...([] as const), null, 'call-empty-publish', () => enqueue(job))
+  await transaction.call(...([] as const), ...extra)
 }
 
 export async function namespacesAwaitBindAndCall(
@@ -115,5 +126,7 @@ export async function namespacesAwaitBindAndCall(
   callSpreadReceiverAndPublisher(job)
   callSpreadVariablePublisher(job)
   callSpreadReceiverAndClean(job)
+  callEmptySpreadDropsThisArg(job)
+  callOneElementSpreadKeepsFirstArg(job)
   await tx.commit()
 }

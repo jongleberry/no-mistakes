@@ -82,7 +82,7 @@ fn queue_transaction_escape_refinements_json_matches_snapshot() {
         .map(|finding| finding["line"].as_u64().unwrap())
         .collect();
     definite_members.sort_unstable();
-    assert_eq!(definite_members, [199]);
+    assert_eq!(definite_members, [204]);
     let same_line_count = findings
         .iter()
         .filter(|finding| {

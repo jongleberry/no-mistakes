@@ -157,6 +157,11 @@ function spreadArrayObjectHelper(items: Job[], extra: Array<{ send: typeof enque
   items.forEach(callbacks[0].send)
 }
 
+function spreadArrayObjectCleanHelper() {
+  const callbacks = [...([] as const), { send: enqueue, format: formatReceipt }]
+  consume(callbacks[0].format)
+}
+
 function conditionalUnresolvedMemberHelper(
   items: Job[],
   callbacks: { send: (job: Job) => unknown },
@@ -232,6 +237,7 @@ export async function memberAndConditionalHelpers(
   nestedArrayObjectPublishingHelper(items, flag)
   nestedArrayObjectCleanHelper(items, flag)
   spreadArrayObjectHelper(items, extra)
+  spreadArrayObjectCleanHelper()
   conditionalUnresolvedMemberHelper(items, callbacks, flag)
   nullishUnresolvedMemberHelper(items, callbacks)
   conditionalResolvedMemberCleanHelper(items, flag)
@@ -246,11 +252,17 @@ export async function nestedWriteInvalidatesOneLevelAggregate() {
     clean: { send: formatReceipt },
   }
   handlers.nested.send = enqueue
+  const siblingClean: { nested: { send: unknown }; other: unknown } = {
+    nested: { send: formatReceipt },
+    other: enqueue,
+  }
+  siblingClean.nested.send = formatReceipt
   const data = { nested: { status: 'draft' } }
   data.nested.status = 'paid'
   const tx = await beginTransaction()
   consume(handlers.nested)
   consume(handlers.clean)
+  consume(siblingClean.nested)
   consume(data.nested)
   await tx.commit()
 }

@@ -1,9 +1,11 @@
 #[path = "scoped_helper_members.rs"]
 mod members;
 
-use super::super::scoped_escapes::{is_global_object_method, push_written_member_values};
+use super::super::scoped_escapes::{
+    is_global_object_method, push_written_member_values, WriteCutoff,
+};
 use super::{reexports, CallableId, FileEnv, FxHashSet, ResolvedApi, ValueCall, ValueExpression};
-use members::{project_member, MemberOutcome, WriteCutoff};
+use members::{project_member, MemberOutcome};
 
 pub(super) fn collect_promise_executors(
     argument: &ValueExpression,
@@ -105,8 +107,12 @@ pub(in super::super::super) fn callback_publishes<'a>(
     false
 }
 
-pub(super) fn unproven_member_callback(env: &FileEnv<'_>, argument: &ValueExpression) -> bool {
-    members::unproven_member_callback(env, argument, &mut FxHashSet::default())
+pub(super) fn unproven_member_callback(
+    env: &FileEnv<'_>,
+    argument: &ValueExpression,
+    cutoff: WriteCutoff,
+) -> bool {
+    members::unproven_member_callback(env, argument, cutoff, &mut FxHashSet::default())
 }
 
 pub(in super::super::super) fn callback_binding<'a>(

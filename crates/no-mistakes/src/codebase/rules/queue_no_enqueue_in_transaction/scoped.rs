@@ -80,14 +80,14 @@ pub(super) fn check(
         calls_by_key,
     };
     for lifetime in lifetimes {
+        let cutoff = Some((lifetime.owner, lifetime.end));
         escapes.storage(
             lifetime.owner,
             lifetime.start..lifetime.end,
+            cutoff,
             &mut walk,
             &mut helper_publishes,
-            |(start, end)| {
-                stored_spans.push((start, end, lifetime.owner));
-            },
+            |(start, end)| stored_spans.push((start, end, lifetime.owner)),
         );
         let tx_owner = lifetime.owner.unwrap_or(CallableId(u32::MAX));
         let context = CallbackContext::ordinary(tx_owner);
@@ -117,12 +117,7 @@ pub(super) fn check(
                         scoped_escapes::followed_builtin(env, site, call, context, owned_method);
                     if !scoped_escapes::is_stored_operation(&stored_spans, site, Some(call))
                         && !scoped_candidates::ambiguous_publisher(env, site)
-                        && escapes.arguments(
-                            call,
-                            builtin,
-                            Some((lifetime.owner, lifetime.end)),
-                            &mut helper_publishes,
-                        )
+                        && escapes.arguments(call, builtin, cutoff, &mut helper_publishes)
                     {
                         walk.report_unanalyzable(env, site, scoped_escapes::ARGUMENT);
                         escaped_calls.insert(key);
@@ -133,6 +128,7 @@ pub(super) fn check(
                             env,
                             calls_by_key,
                             sites_by_caller,
+                            cutoff,
                             &mut walk,
                             &mut helper_publishes,
                         );
@@ -168,6 +164,7 @@ pub(super) fn check(
                     env,
                     site,
                     call,
+                    cutoff,
                     sites_by_caller,
                     calls_by_key,
                     &mut helper_publishes,

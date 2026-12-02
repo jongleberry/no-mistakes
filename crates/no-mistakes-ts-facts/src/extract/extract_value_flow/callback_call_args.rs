@@ -83,7 +83,17 @@ impl ImportCollector {
             if let Expression::ArrayExpression(array) =
                 expressions::unwrap_value_wrappers(&spread.argument)
             {
-                if !matches!(
+                if array.elements.is_empty() {
+                    if !matches!(rest_args.first(), Some(Argument::SpreadElement(_))) {
+                        let tail_args = rest_args.get(1..).unwrap_or_default();
+                        let tail_values: Vec<_> = shifted.into_iter().skip(1).collect();
+                        self.note_callback_arguments(call.span, tail_args, &tail_values);
+                        let tail_spread = tail_args
+                            .iter()
+                            .position(|arg| arg.as_expression().is_none());
+                        return (tail_values, tail_spread);
+                    }
+                } else if !matches!(
                     array.elements.first(),
                     Some(oxc_ast::ast::ArrayExpressionElement::SpreadElement(_))
                 ) {

@@ -1,0 +1,33 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "post_reads": {
+      "relationKind": "table",
+      "columns": {
+        "post_id": { "dataType": "uuid" },
+        "created_at": { "dataType": "timestamp with time zone" }
+      }
+    },
+    "posts": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "created_at": { "dataType": "timestamp with time zone", "nullable": true }
+      },
+      "indexes": {
+        "posts_published_id_key": {
+          "accessMethod": "btree",
+          "immediate": true,
+          "keys": [{ "column": "id", "expression": "id", "orderingSupported": true }],
+          "live": true,
+          "predicate": "created_at IS NOT NULL",
+          "ready": true,
+          "unique": true,
+          "valid": true
+        }
+      }
+    }
+  }
+}

@@ -1,3 +1,4 @@
+use no_mistakes_postgres_sql::erased_visit_fn::visit_expressions;
 use sqlparser::ast::*;
 use std::ops::ControlFlow;
 pub(super) fn bare(expr: &Expr) -> &Expr {

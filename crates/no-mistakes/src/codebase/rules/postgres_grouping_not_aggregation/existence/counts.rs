@@ -1,4 +1,5 @@
 use super::*;
+use no_mistakes_postgres_sql::erased_visit_fn::visit_expressions;
 use std::ops::ControlFlow;
 pub(super) fn tests(
     select: &Select,

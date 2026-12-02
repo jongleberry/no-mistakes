@@ -1,0 +1,138 @@
+id: no-direct-sqlparser-visit
+snapshots:
+  ? |
+    fn walk(statement: &Statement) {
+        let _ = sqlparser::ast::visit_expressions(statement, |_| ControlFlow::<()>::Continue(()));
+    }
+  : labels:
+    - source: visit_expressions
+      style: primary
+      start: 61
+      end: 78
+    - source: sqlparser::ast
+      style: secondary
+      start: 45
+      end: 59
+    - source: sqlparser::ast::visit_expressions
+      style: secondary
+      start: 45
+      end: 78
+  ? |
+    fn walk(statement: &Statement, visitor: &mut Calls) {
+        let _ = statement.visit(&mut visitor);
+    }
+  : labels:
+    - source: statement.visit(&mut visitor)
+      style: primary
+      start: 66
+      end: 95
+  ? |
+    fn walk(statement: &Statement, visitor: &mut Calls) {
+        let _ = statement.visit(visitor);
+    }
+  : labels:
+    - source: statement.visit(visitor)
+      style: primary
+      start: 66
+      end: 90
+  ? |
+    use crate::erased_visit_fn::visit_expressions;
+    mod nested {
+        use sqlparser::ast::*;
+        fn walk(statement: &Statement) {
+            let _ = visit_expressions(statement, |_| ControlFlow::<()>::Continue(()));
+        }
+    }
+  : labels:
+    - source: visit_expressions
+      style: primary
+      start: 140
+      end: 157
+    - source: visit_expressions(statement, |_| ControlFlow::<()>::Continue(()))
+      style: secondary
+      start: 140
+      end: 205
+  ? |
+    use sqlparser::ast as sql_ast;
+    fn walk(statement: &sql_ast::Statement) {
+        let _ = sql_ast::visit_statements(statement, |_| ControlFlow::<()>::Continue(()));
+    }
+  : labels:
+    - source: visit_statements
+      style: primary
+      start: 94
+      end: 110
+    - source: sql_ast::visit_statements(statement, |_| ControlFlow::<()>::Continue(()))
+      style: secondary
+      start: 85
+      end: 158
+    - source: sql_ast::visit_statements
+      style: secondary
+      start: 85
+      end: 110
+  ? |
+    use sqlparser::ast::*;
+    fn walk(statement: &Statement) {
+        let _ = visit_expressions::<_, (), _>(statement, |_| ControlFlow::Continue(()));
+    }
+  : labels:
+    - source: visit_expressions
+      style: primary
+      start: 68
+      end: 85
+    - source: visit_expressions::<_, (), _>(statement, |_| ControlFlow::Continue(()))
+      style: secondary
+      start: 68
+      end: 139
+    - source: visit_expressions::<_, (), _>
+      style: secondary
+      start: 68
+      end: 97
+  ? |
+    use sqlparser::ast::*;
+    fn walk(statement: &mut Statement) {
+        let _ = visit_expressions_mut(statement, |_| ControlFlow::<()>::Continue(()));
+    }
+  : labels:
+    - source: visit_expressions_mut
+      style: primary
+      start: 72
+      end: 93
+    - source: visit_expressions_mut(statement, |_| ControlFlow::<()>::Continue(()))
+      style: secondary
+      start: 72
+      end: 141
+  ? |
+    use sqlparser::ast::{visit_relations as walk_relations, Statement};
+    fn walk(statement: &Statement) {
+        let _ = walk_relations(statement, |_| ControlFlow::<()>::Continue(()));
+    }
+  : labels:
+    - source: visit_relations
+      style: primary
+      start: 21
+      end: 36
+    - source: sqlparser::ast
+      style: secondary
+      start: 4
+      end: 18
+    - source: sqlparser::ast::{visit_relations as walk_relations, Statement}
+      style: secondary
+      start: 4
+      end: 66
+  ? |
+    use super::*;
+    use no_mistakes_postgres_sql::erased_visit_fn::visit_statements;
+    fn walk(statement: &Statement) {
+        let _ = visit_expressions(statement, |_| ControlFlow::<()>::Continue(()));
+        let _ = visit_statements(statement, |_| ControlFlow::<()>::Continue(()));
+    }
+  : labels:
+    - source: visit_expressions
+      style: primary
+      start: 124
+      end: 141
+    - source: visit_expressions(statement, |_| ControlFlow::<()>::Continue(()))
+      style: secondary
+      start: 124
+      end: 189

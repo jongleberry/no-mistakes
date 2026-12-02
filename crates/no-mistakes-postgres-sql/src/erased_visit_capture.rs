@@ -41,6 +41,7 @@ impl<V: Visitor> Capture<'_, V> {
     }
 }
 
+#[deny(clippy::missing_trait_methods)]
 impl<V: Visitor> Visitor for Capture<'_, V> {
     type Break = ();
 

@@ -1,4 +1,5 @@
 use super::*;
+use no_mistakes_postgres_sql::erased_visit_fn::visit_expressions;
 use sqlparser::ast::InTarget;
 pub(in super::super) fn cte_consumers(
     query: &Query,

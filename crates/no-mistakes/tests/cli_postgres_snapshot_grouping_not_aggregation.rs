@@ -5,6 +5,16 @@ use std::process::Command;
 const RULE: &str = "postgres-grouping-not-aggregation";
 
 #[test]
+fn postgres_grouping_not_aggregation_shared_walk_snapshot() {
+    let root = rules_path(RULE, "fixture", "shared-walk");
+    let config = root.join(".no-mistakes.yml");
+    assert_saved_fixture(
+        "postgres_grouping_not_aggregation_shared_walk",
+        &[("shared_walk", root, config)],
+    );
+}
+
+#[test]
 fn postgres_grouping_not_aggregation_check_json_snapshot() {
     let root = rules_path(RULE, "fixture", "");
     let cases = [

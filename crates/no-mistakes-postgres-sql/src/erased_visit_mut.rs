@@ -25,6 +25,7 @@ fn walk_mut_dyn<N: VisitMut + ?Sized>(
 
 struct ErasedMut<'a>(&'a mut dyn VisitorMut<Break = ()>);
 
+#[deny(clippy::missing_trait_methods)]
 impl VisitorMut for ErasedMut<'_> {
     type Break = ();
 

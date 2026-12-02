@@ -7,15 +7,85 @@ id: no-direct-sqlparser-visit
 language: rust
 severity: error
 message: >-
-  Direct sqlparser `.visit(&mut visitor)` call. Use `.visit_erased(...)`
-  (`no_mistakes_postgres_sql::erased_visit::VisitErased`), `.visit_mut_erased(...)`,
-  or `.visit_captured(...)` so the AST walk is compiled once, not once per
-  visitor type.
+  Use `.visit_erased(...)`, `.visit_mut_erased(...)`, or `.visit_captured(...)`
+  for visitors. Import closure walkers explicitly from `erased_visit_fn`
+  or qualify calls with that module to share the AST walk.
+utils:
+  closure-name:
+    kind: identifier
+    regex: '^visit_(expressions|relations|statements)(_mut)?$'
+  shared-module:
+    regex: '^(?:::\s*)?(crate|no_mistakes_postgres_sql)\s*::\s*erased_visit_fn$'
+  call-target:
+    inside:
+      field: function
+      any:
+        - kind: call_expression
+        - kind: generic_function
+          inside:
+            kind: call_expression
+            field: function
+  shared-import:
+    kind: use_declaration
+    has:
+      field: argument
+      any:
+        - kind: scoped_identifier
+          has:
+            field: path
+            matches: shared-module
+          pattern: $PATH::$WALK
+        - kind: scoped_use_list
+          all:
+            - has:
+                field: path
+                matches: shared-module
+            - has:
+                field: list
+                has:
+                  kind: identifier
+                  pattern: $WALK
 rule:
   any:
     - pattern: $NODE.visit(&mut $VISITOR)
     - pattern: $NODE.visit(self)
     - pattern: $NODE.visit($VISITOR)
+    - matches: closure-name
+      inside:
+        kind: scoped_identifier
+        field: name
+        any:
+          - has:
+              field: path
+              regex: '^(?:::\s*)?sqlparser\s*::\s*ast$'
+          - all:
+              - matches: call-target
+              - not:
+                  has:
+                    field: path
+                    regex: '(^|::\s*)erased_visit_fn$'
+    - matches: closure-name
+      inside:
+        stopBy: end
+        kind: scoped_use_list
+        has:
+          field: path
+          regex: '^(?:::\s*)?sqlparser(\s*::\s*ast)?$'
+    # Require a local explicit binding for bare calls, even when a glob
+    # could pick up sqlparser's helper from a parent module in another file.
+    - all:
+        - matches: closure-name
+        - pattern: $WALK
+        - matches: call-target
+        - not:
+            inside:
+              stopBy:
+                kind: declaration_list
+                inside:
+                  kind: mod_item
+                  field: body
+              has:
+                matches: shared-import
 files:
   - "crates/no-mistakes-postgres-sql/src/**"
   - "crates/no-mistakes-postgres-engine/src/**"

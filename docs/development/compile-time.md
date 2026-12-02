@@ -12,11 +12,8 @@ functions that the release build optimizes. Each new
 `impl Visitor` and each closure passed to `visit_expressions` therefore adds a
 full copy of the walk.
 
-Issue #5214: `no-mistakes-postgres-sql` grew from 416 s to 2878 s on the
-`aarch64-apple-darwin` release runner (240 s to 737 s on Linux x64) between
-2026-11-27 and 2026-12-01 as PostgreSQL rules added about 50 visitors and a
-dozen closure walkers. Routing them through one shared visitor type brought the
-crate back to a few minutes. The numbers are in the pull request that fixed it.
+The wrappers route callers through shared visitor types to limit release
+code generation. See [#5214](https://github.com/jongleberry/no-mistakes/issues/5214).
 
 Rules for PostgreSQL crates:
 
@@ -24,10 +21,12 @@ Rules for PostgreSQL crates:
   `VisitCaptured::visit_captured` (a visitor whose `Break` is not `()`), never
   `.visit(&mut visitor)`.
 - Use `erased_visit_fn::{visit_expressions, visit_expressions_mut,
-  visit_statements}` instead of the sqlparser functions of the same name.
+  visit_statements}` for closure walks. Use named imports or qualify calls
+  with `erased_visit_fn` so the guard can verify the binding.
 - Keep implementing `sqlparser::ast::Visitor` or `VisitorMut` for the visitor
-  itself; its hooks are cheap. Only the walk is shared.
-- `no-direct-sqlparser-visit` enforces the first rule.
+  itself. Clippy's `missing_trait_methods` lint requires each shared wrapper
+  to implement every hook, including new hooks from sqlparser upgrades.
+- `no-direct-sqlparser-visit` checks visitor calls and closure walkers.
 
 ## Measuring
 

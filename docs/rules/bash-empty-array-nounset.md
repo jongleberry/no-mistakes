@@ -191,7 +191,8 @@ arithmetic tests whose parameter expansions name their inputs directly.
 When a scalar is assigned a literal arithmetic expression, the rule also
 tracks the variables that expression may read or write, including in positional
 substring offsets such as `${1:offset}`. It tracks writes in indexed `-v`
-operands such as `test -v 'table[arr[0]=1]'`. Command substitution output used
+operands such as `test -v 'table[arr[0]=1]'`, including parameter assignments such as
+`${name:=value}` in those arithmetic expressions. Command substitution output used
 as arithmetic can also make facts about empty arrays uncertain. The rule treats
 arithmetic aliases declared with case-changing attributes like
 `declare -l` or `typeset -u` as uncertain. Display options such as `declare -p`

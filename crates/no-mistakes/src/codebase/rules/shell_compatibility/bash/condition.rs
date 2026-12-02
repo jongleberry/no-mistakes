@@ -3,7 +3,7 @@ use crate::fx::{FxHashMap, FxHashSet};
 
 mod arith;
 mod arithmetic_words;
-pub(super) use arithmetic_words::collect_arithmetic_writes;
+pub(super) use arithmetic_words::{collect_arithmetic_writes, collect_pattern_writes};
 mod dependencies;
 pub(super) use dependencies::ArithmeticValues;
 mod predicates;

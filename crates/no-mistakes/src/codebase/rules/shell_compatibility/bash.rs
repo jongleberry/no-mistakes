@@ -140,7 +140,7 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
                             case.touch_pattern_write(name);
                         }
                     };
-                    condition::vars::collect_pattern_writes(&command.words, |name| {
+                    condition::collect_pattern_writes(&command.words, |name| {
                         state.apply_arithmetic_write(name, &mut invalidate);
                     });
                     for word in command.words.iter().take_while(|word| word.raw != "*") {

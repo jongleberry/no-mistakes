@@ -143,11 +143,7 @@ pub(super) fn scan_inline_arith_writes(
                         scan(expr, on_write);
                     }
                 }
-                if !has_prefix
-                    && named
-                    && (bytes.get(i) == Some(&b'=') && bytes.get(i + 1) != Some(&b'=')
-                        || bytes.get(i..i + 2) == Some(b":="))
-                {
+                if !has_prefix && named && is_parameter_assignment(&bytes[i..]) {
                     on_write(Some(name));
                 }
             }
@@ -155,6 +151,10 @@ pub(super) fn scan_inline_arith_writes(
             _ => i += 1,
         }
     }
+}
+
+pub(super) fn is_parameter_assignment(suffix: &[u8]) -> bool {
+    suffix.starts_with(b":=") || (suffix.starts_with(b"=") && !suffix.starts_with(b"=="))
 }
 
 pub(super) fn matching_arith_end(body: &str) -> Option<usize> {

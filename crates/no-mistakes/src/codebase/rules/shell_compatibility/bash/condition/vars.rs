@@ -10,15 +10,6 @@ pub(super) fn is_arith_cmp(raw: &str) -> bool {
     matches!(raw, "-eq" | "-ne" | "-lt" | "-le" | "-gt" | "-ge")
 }
 
-pub(in super::super) fn collect_pattern_writes(
-    words: &[Word<'_>],
-    mut on_write: impl FnMut(Option<&str>),
-) {
-    for word in words.iter().take_while(|word| word.raw != "*") {
-        super::arith::scan_inline_arith_writes(word.raw, &mut on_write, scan_arith_writes);
-    }
-}
-
 pub(in super::super) fn scan_arith_writes(expr: &str, on_write: &mut dyn FnMut(Option<&str>)) {
     let bytes = expr.as_bytes();
     let ends = bracket_ends(bytes);
@@ -42,7 +33,9 @@ pub(in super::super) fn scan_arith_writes(expr: &str, on_write: &mut dyn FnMut(O
                 after = ends.get(&after).copied().unwrap_or(bytes.len());
                 after = bytes.len() - bytes[after..].trim_ascii_start().len();
             }
-            if has_inc_dec_before(bytes, start) || has_arith_write_after(bytes, after) {
+            let parameter_write =
+                bytes[..start].ends_with(b"${") && super::arith::is_parameter_assignment(&bytes[i..]);
+            if parameter_write || has_inc_dec_before(bytes, start) || has_arith_write_after(bytes, after) {
                 on_write(Some(ident));
             }
         } else {

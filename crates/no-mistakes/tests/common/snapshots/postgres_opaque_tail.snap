@@ -1,0 +1,1420 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/query.ts",
+          "line": 10,
+          "message": "src/query.ts:10: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM \"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(SQL`SELECT id FROM `.append(tail));",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 10,
+          "message": "src/query.ts:10: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: opaque-sql-tail; known SQL prefix \"SELECT id FROM \"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(SQL`SELECT id FROM `.append(tail));",
+          "target": "statement:CREATE TABLE"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 11,
+          "message": "src/query.ts:11: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"INSERT INTO accounts (id) VALUES sql_placeholder_1\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(`INSERT INTO accounts (id) VALUES ${tail}`);",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 11,
+          "message": "src/query.ts:11: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: opaque-sql-tail; known SQL prefix \"INSERT INTO accounts (id) VALUES sql_placeholder_1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`INSERT INTO accounts (id) VALUES ${tail}`);",
+          "target": "statement:CREATE TABLE"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 12,
+          "message": "src/query.ts:12: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"WITH candidate AS (SELECT 1) sql_placeholder_1\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(`WITH candidate AS (SELECT 1) ${tail}`);",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 12,
+          "message": "src/query.ts:12: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: opaque-sql-tail; known SQL prefix \"WITH candidate AS (SELECT 1) sql_placeholder_1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`WITH candidate AS (SELECT 1) ${tail}`);",
+          "target": "statement:CREATE TABLE"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 13,
+          "message": "src/query.ts:13: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE accounts IN ACCESS EXCLUSIVE MODEsql_placeholder_1\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(`LOCK TABLE accounts IN ACCESS EXCLUSIVE MODE${tail}`);",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 13,
+          "message": "src/query.ts:13: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: opaque-sql-tail; known SQL prefix \"LOCK TABLE accounts IN ACCESS EXCLUSIVE MODEsql_placeholder_1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`LOCK TABLE accounts IN ACCESS EXCLUSIVE MODE${tail}`);",
+          "target": "statement:CREATE TABLE"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 14,
+          "message": "src/query.ts:14: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: invalid-sql",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(\"SELECT FROM\");",
+          "target": "statement:CREATE TABLE"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 15,
+          "message": "src/query.ts:15: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT FROM; SELECT id FROM \"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(SQL`SELECT FROM; SELECT id FROM `.append(tail));",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 15,
+          "message": "src/query.ts:15: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: invalid-sql, opaque-sql-tail; known SQL prefix \"SELECT FROM; SELECT id FROM \"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(SQL`SELECT FROM; SELECT id FROM `.append(tail));",
+          "target": "statement:CREATE TABLE"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 16,
+          "message": "src/query.ts:16: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM/n    sql_placeholder_1; SELECT FROM\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(`SELECT id FROM",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 16,
+          "message": "src/query.ts:16: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: opaque-sql-tail; known SQL prefix \"SELECT id FROM/n    sql_placeholder_1; SELECT FROM\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT id FROM",
+          "target": "statement:CREATE TABLE"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 18,
+          "message": "src/query.ts:18: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT ';' AS marker FROM \"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(SQL`SELECT ';' AS marker FROM `.append(tail));",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 18,
+          "message": "src/query.ts:18: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: opaque-sql-tail; known SQL prefix \"SELECT ';' AS marker FROM \"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(SQL`SELECT ';' AS marker FROM `.append(tail));",
+          "target": "statement:CREATE TABLE"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 19,
+          "message": "src/query.ts:19: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT FROM; SELECT '\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(SQL`SELECT FROM; SELECT '`.append(tail));",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 19,
+          "message": "src/query.ts:19: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: invalid-sql, opaque-sql-tail; known SQL prefix \"SELECT FROM; SELECT '\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(SQL`SELECT FROM; SELECT '`.append(tail));",
+          "target": "statement:CREATE TABLE"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 20,
+          "message": "src/query.ts:20: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT 1_; SELECT id FROM \"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(SQL`SELECT 1_; SELECT id FROM `.append(tail));",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 20,
+          "message": "src/query.ts:20: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: invalid-sql, opaque-sql-tail; known SQL prefix \"SELECT 1_; SELECT id FROM \"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(SQL`SELECT 1_; SELECT id FROM `.append(tail));",
+          "target": "statement:CREATE TABLE"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 21,
+          "message": "src/query.ts:21: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT (._); SELECT id FROM \"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(SQL`SELECT (._); SELECT id FROM `.append(tail));",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 21,
+          "message": "src/query.ts:21: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: invalid-sql, opaque-sql-tail; known SQL prefix \"SELECT (._); SELECT id FROM \"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(SQL`SELECT (._); SELECT id FROM `.append(tail));",
+          "target": "statement:CREATE TABLE"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 22,
+          "message": "src/query.ts:22: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT 1 GROUP BY DISTINCT/* group */ROLLUP (()); SELECT FROM; SELECT id FROM \"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(SQL`SELECT 1 GROUP BY DISTINCT/* group */ROLLUP (()); SELECT FROM; SELECT id FROM `.append(tail));",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 22,
+          "message": "src/query.ts:22: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: invalid-sql, opaque-sql-tail; known SQL prefix \"SELECT 1 GROUP BY DISTINCT/* group */ROLLUP (()); SELECT FROM; SELECT id FROM \"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(SQL`SELECT 1 GROUP BY DISTINCT/* group */ROLLUP (()); SELECT FROM; SELECT id FROM `.append(tail));",
+          "target": "statement:CREATE TABLE"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 23,
+          "message": "src/query.ts:23: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT E'bad//uZZZZ'; SELECT id FROM \"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(SQL`SELECT E'bad\\\\uZZZZ'; SELECT id FROM `.append(tail));",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 23,
+          "message": "src/query.ts:23: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: invalid-sql, opaque-sql-tail; known SQL prefix \"SELECT E'bad//uZZZZ'; SELECT id FROM \"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(SQL`SELECT E'bad\\\\uZZZZ'; SELECT id FROM `.append(tail));",
+          "target": "statement:CREATE TABLE"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 24,
+          "message": "src/query.ts:24: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT E'it//'s; still a value//uZZZZ' FROM \"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(SQL`SELECT E'it\\\\'s; still a value\\\\uZZZZ' FROM `.append(tail));",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 24,
+          "message": "src/query.ts:24: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: opaque-sql-tail; known SQL prefix \"SELECT E'it//'s; still a value//uZZZZ' FROM \"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(SQL`SELECT E'it\\\\'s; still a value\\\\uZZZZ' FROM `.append(tail));",
+          "target": "statement:CREATE TABLE"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 29,
+          "message": "src/query.ts:29: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM accounts WHERE scopes && sql_placeholder_1::api_scopes[]\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(sql`SELECT id FROM accounts WHERE scopes && ${scopes}::api_scopes[]`);",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 29,
+          "message": "src/query.ts:29: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: opaque-sql-tail; known SQL prefix \"SELECT id FROM accounts WHERE scopes && sql_placeholder_1::api_scopes[]\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(sql`SELECT id FROM accounts WHERE scopes && ${scopes}::api_scopes[]`);",
+          "target": "statement:CREATE TABLE"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 33,
+          "message": "src/query.ts:33: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT sql_placeholder_1\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "if (!stop) query(sql`SELECT ${accountProjection(true)}`);",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 33,
+          "message": "src/query.ts:33: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: opaque-sql-tail; known SQL prefix \"SELECT sql_placeholder_1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "if (!stop) query(sql`SELECT ${accountProjection(true)}`);",
+          "target": "statement:CREATE TABLE"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "sqlVerdicts": [
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/query.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            159,
+            416
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/query.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            630,
+            650
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/query.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            159,
+            416
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:CREATE TABLE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "INSERT INTO accounts (id) VALUES sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            464,
+            513
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "INSERT INTO accounts (id) VALUES sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            464,
+            513
+          ],
+          "status": "abstain",
+          "subcheck": "statement:CREATE TABLE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "LOCK TABLE accounts IN ACCESS EXCLUSIVE MODEsql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            566,
+            626
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "LOCK TABLE accounts IN ACCESS EXCLUSIVE MODEsql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            566,
+            626
+          ],
+          "status": "abstain",
+          "subcheck": "statement:CREATE TABLE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "SELECT ';' AS marker FROM ",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            763,
+            814
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "SELECT ';' AS marker FROM ",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            763,
+            814
+          ],
+          "status": "abstain",
+          "subcheck": "statement:CREATE TABLE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "SELECT (._); SELECT id FROM ",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "invalid-sql",
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            923,
+            976
+          ],
+          "status": "abstain",
+          "subcheck": "statement:CREATE TABLE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "SELECT (._); SELECT id FROM ",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            923,
+            976
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "SELECT 1 GROUP BY DISTINCT/* group */ROLLUP (()); SELECT FROM; SELECT id FROM ",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "invalid-sql",
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1083,
+            980
+          ],
+          "status": "abstain",
+          "subcheck": "statement:CREATE TABLE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "SELECT 1 GROUP BY DISTINCT/* group */ROLLUP (()); SELECT FROM; SELECT id FROM ",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1083,
+            980
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "SELECT 1_; SELECT id FROM ",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "invalid-sql",
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            868,
+            919
+          ],
+          "status": "abstain",
+          "subcheck": "statement:CREATE TABLE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "SELECT 1_; SELECT id FROM ",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            868,
+            919
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "SELECT E'bad/uZZZZ'; SELECT id FROM ",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "invalid-sql",
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1087,
+            1149
+          ],
+          "status": "abstain",
+          "subcheck": "statement:CREATE TABLE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "SELECT E'bad/uZZZZ'; SELECT id FROM ",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1087,
+            1149
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "SELECT E'it/'s; still a value/uZZZZ' FROM ",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1153,
+            1222
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "SELECT E'it/'s; still a value/uZZZZ' FROM ",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1153,
+            1222
+          ],
+          "status": "abstain",
+          "subcheck": "statement:CREATE TABLE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "SELECT FROM; SELECT '",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "invalid-sql",
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            818,
+            864
+          ],
+          "status": "abstain",
+          "subcheck": "statement:CREATE TABLE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "SELECT FROM; SELECT '",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            818,
+            864
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "SELECT FROM; SELECT id FROM ",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "invalid-sql",
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            654,
+            707
+          ],
+          "status": "abstain",
+          "subcheck": "statement:CREATE TABLE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "SELECT FROM; SELECT id FROM ",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            654,
+            707
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "SELECT id FROM ",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            420,
+            460
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "SELECT id FROM ",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            420,
+            460
+          ],
+          "status": "abstain",
+          "subcheck": "statement:CREATE TABLE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "SELECT id FROM accounts WHERE scopes && sql_placeholder_1::api_scopes[]",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1305,
+            1380
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "SELECT id FROM accounts WHERE scopes && sql_placeholder_1::api_scopes[]",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1305,
+            1380
+          ],
+          "status": "abstain",
+          "subcheck": "statement:CREATE TABLE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "SELECT id FROM\n    sql_placeholder_1; SELECT FROM",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            711,
+            759
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "SELECT id FROM\n    sql_placeholder_1; SELECT FROM",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            711,
+            759
+          ],
+          "status": "abstain",
+          "subcheck": "statement:CREATE TABLE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "SELECT sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1475,
+            1520
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "SELECT sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1475,
+            1520
+          ],
+          "status": "abstain",
+          "subcheck": "statement:CREATE TABLE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "WITH candidate AS (SELECT 1) sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            517,
+            562
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "WITH candidate AS (SELECT 1) sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            517,
+            562
+          ],
+          "status": "abstain",
+          "subcheck": "statement:CREATE TABLE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "invalid-sql"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            630,
+            650
+          ],
+          "status": "abstain",
+          "subcheck": "statement:CREATE TABLE"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

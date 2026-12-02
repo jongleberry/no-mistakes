@@ -29,8 +29,12 @@ pub(super) fn collect(
         })
         .collect();
     let sql_statement_types = crate::embedded::bindings::sql_statement_type_bindings(program);
-    let mut tag_shadows = TagShadows::collect(program, trusted_sql_tags, &sql_statement_types);
-    tag_shadows.configure_raw(program, raw_sql_tags, &sql_statement_types);
+    let tag_shadows = TagShadows::collect(
+        program,
+        trusted_sql_tags,
+        raw_sql_tags,
+        &sql_statement_types,
+    );
     let templates = template_helpers(program, source, &reassigned);
     let mut programs = programs::lower_all(
         program,

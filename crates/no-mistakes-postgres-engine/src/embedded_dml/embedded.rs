@@ -53,6 +53,8 @@ pub(super) fn embedded_call_facts_with_policy(
             } else {
                 demand
             };
+            let opaque_prefix = call.kind == EmbeddedSqlKind::Dynamic && !variant;
+            let opaque_sql_prefix = opaque_prefix && exact_locations;
             let binds = collect_bounds.then(|| bind_values::collect(&call, &file.path));
             let mut facts = if let Some(binds) = binds.filter(|binds| !binds.is_empty()) {
                 crate::statements::extract_with_bound_values(
@@ -62,6 +64,7 @@ pub(super) fn embedded_call_facts_with_policy(
                     call.lock_scope_analysis,
                     crate::statements::StatementPolicySources {
                         bind_values: binds,
+                        opaque_sql_prefix,
                         share_lock_writes: call.track_share_lock_writes,
                         redundant_prelocks: call.track_redundant_prelocks,
                         ..policy.clone()
@@ -80,9 +83,13 @@ pub(super) fn embedded_call_facts_with_policy(
                     collect_bounds,
                     &call.recovered_placeholder_positions,
                     projection,
-                    policy.clone(),
+                    crate::statements::StatementPolicySources {
+                        opaque_sql_prefix,
+                        ..policy.clone()
+                    },
                 )
-            } else if call.lock_scope_analysis
+            } else if opaque_sql_prefix
+                || call.lock_scope_analysis
                 || policy.collect_json_writes
                 || policy.collect_duplicate_keyed_lookups
                 || policy.collect_index_probes
@@ -97,6 +104,7 @@ pub(super) fn embedded_call_facts_with_policy(
                     Some(&call.recovered_placeholder_positions),
                     projection,
                     crate::statements::StatementPolicySources {
+                        opaque_sql_prefix,
                         share_lock_writes: call.track_share_lock_writes,
                         redundant_prelocks: call.track_redundant_prelocks,
                         ..policy.clone()
@@ -111,7 +119,7 @@ pub(super) fn embedded_call_facts_with_policy(
                     projection,
                 )
             };
-            if call.kind == EmbeddedSqlKind::Dynamic && !variant {
+            if opaque_prefix {
                 // Retain upstream policy operations, OFFSET syntax, and write targets
                 // from opaque prefixes; literal JSON values still require complete SQL.
                 let locations = exact_locations

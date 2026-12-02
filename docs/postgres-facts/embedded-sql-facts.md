@@ -62,9 +62,8 @@ A fragment is a nested trusted tagged
 template, a call on the trusted tag (`sql(...)`, `sql.raw(...)`,
 `sql.join(...)`), a member call on a fragment (`.append(...)` on a nested template), a
 conditional, logical, sequence, or array expression that can yield one, or an
-identifier that is bound or assigned a fragment anywhere in the file. The
-binding lookup is file-wide and scope-insensitive, so a name reused for a
-plain value elsewhere in the file also fails closed. Rules with
+identifier whose lexical binding is initialized or assigned a fragment. A
+plain value with the same name in another scope remains a bind. Rules with
 `unanalyzableSql: fail` report calls whose complete alternatives cannot be
 recovered instead of reading the fragment as a bind value. An unresolved
 fragment splice, including `.append` of an unknown fragment, is not published

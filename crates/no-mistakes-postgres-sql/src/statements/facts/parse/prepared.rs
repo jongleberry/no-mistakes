@@ -10,6 +10,8 @@ use crate::statements::value::PlaceholderPositions;
 use sqlparser::tokenizer::TokenWithSpan;
 use std::sync::Arc;
 
+mod opaque_prefix;
+
 pub(super) fn extract(
     sql: &str,
     collect_bounds: bool,
@@ -51,10 +53,21 @@ pub(super) fn extract(
                 && parsed
                     .iter()
                     .all(|statement| statement.complete || statement.partition_complete);
+            let terminator = policy
+                .opaque_sql_prefix
+                .then(|| opaque_prefix::last_terminator(sql, &prepared, placeholder_positions))
+                .flatten();
             let parse_failures: Vec<_> = crate::migration::recovery_failures(&parsed)
                 .into_iter()
                 .filter(|failure| failure.statement_unanalyzable)
+                .filter(|failure| {
+                    !policy.opaque_sql_prefix
+                        || terminator.is_some_and(|end| {
+                            (failure.line as u64, failure.column as u64) < (end.line, end.column)
+                        })
+                })
                 .collect();
+            let opaque_sql_prefix = policy.opaque_sql_prefix;
             let orphans = orphan_chunk_tokens(&parsed);
             let (mut located, functions) = partition_function_sources(parsed);
             prepared.adopt_recovered_arbiters(&mut located);
@@ -100,6 +113,9 @@ pub(super) fn extract(
                 placeholder_positions,
             );
             facts.lock_writes.ddl_recovery_complete = partition_complete;
+            if opaque_sql_prefix {
+                facts.parse_failed = !facts.parse_failures.is_empty();
+            }
             facts
         }
     }

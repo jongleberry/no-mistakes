@@ -8,7 +8,7 @@ use std::collections::HashSet;
 pub(in crate::embedded) mod fragments;
 use fragments::interpolates_sql_fragment;
 
-/// Local names of configured parameterized SQL tags, plus file-wide bindings
+/// Local names of configured parameterized SQL tags, plus lexical bindings
 /// that hold a SQL fragment (see [`fragments::collect_fragment_bindings`]).
 #[derive(Default)]
 pub struct SqlTagNames {
@@ -17,8 +17,7 @@ pub struct SqlTagNames {
     imported: HashSet<String>,
     raw: HashSet<String>,
     template_strings: HashSet<String>,
-    fragments: crate::fx::FxHashSet<String>,
-    fragment_functions: crate::fx::FxHashSet<String>,
+    fragments: fragments::FragmentBindings,
 }
 
 impl SqlTagNames {
@@ -48,8 +47,10 @@ impl SqlTagNames {
         program: &oxc_ast::ast::Program<'_>,
         sql_statement_types: &HashSet<String>,
     ) {
-        (self.fragments, self.fragment_functions) =
-            fragments::collect_fragment_bindings(program, self, sql_statement_types);
+        if !self.imported.is_empty() || !sql_statement_types.is_empty() {
+            self.fragments =
+                fragments::collect_fragment_bindings(program, self, sql_statement_types);
+        }
     }
 
     pub(crate) fn contains(&self, name: &str) -> bool {

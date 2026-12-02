@@ -41,6 +41,7 @@ impl TagShadows {
     pub(super) fn collect(
         program: &Program<'_>,
         trusted_sql_tags: &[TrustedSqlTag],
+        raw_sql_tags: &[TrustedSqlTag],
         sql_statement_types: &HashSet<String>,
     ) -> Self {
         let mut shadows = Self::default();
@@ -53,6 +54,7 @@ impl TagShadows {
                 &mut shadows,
             );
         }
+        shadows.configure_raw(program, raw_sql_tags);
         shadows
             .imported
             .collect_fragments(program, sql_statement_types);

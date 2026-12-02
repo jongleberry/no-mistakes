@@ -281,10 +281,10 @@ fn aliases_use_the_binding_and_tag_visible_in_their_lexical_scope() {
         texts(&calls[0]),
         ["SELECT id FROM users WHERE id = sql_placeholder_1"]
     );
-    // File-wide fragment detection is conservative; the scoped scalar remains a bind.
+    assert_eq!(calls[1].kind, EmbeddedSqlKind::Inline);
     assert_eq!(
-        texts(&calls[1]),
-        ["SELECT id FROM users WHERE name = sql_placeholder_1"]
+        calls[1].sql_text.as_deref(),
+        Some("SELECT id FROM users WHERE name = sql_placeholder_1")
     );
     assert!(calls[2].is_unanalyzable());
     assert_eq!(texts(&calls[3]), ["SELECT id FROM users WHERE active"]);

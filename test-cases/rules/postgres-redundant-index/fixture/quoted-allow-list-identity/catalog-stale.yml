@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      useSchemaCatalog: true
+      schemaCatalogPath: schema.json
+      allowedIndexes: ['users."idx.note"']

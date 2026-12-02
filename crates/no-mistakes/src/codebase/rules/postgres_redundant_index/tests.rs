@@ -293,6 +293,68 @@ fn missing_overlay_source_is_unanalyzable() {
 }
 
 #[test]
+fn source_overlay_without_table_identity_cannot_use_the_allow_list() {
+    use crate::codebase::postgres::extract_schema_facts;
+    use crate::codebase::ts_source::FileInventory;
+    use std::sync::Arc;
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-redundant-index/fixture/quoted-allow-list-identity");
+    let paths = [root.join("quoted-index.sql")];
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&paths)));
+    let mut schema = extract_schema_facts(&root, &sources, &paths)
+        .expect("extract saved index definitions")
+        .pop()
+        .expect("prepared facts for quoted-index.sql");
+    for index in &mut schema.indexes {
+        index.table_identity = None;
+    }
+    let mut facts = CheckFactMap::default();
+    facts
+        .postgres_mut()
+        .schema
+        .insert(paths[0].clone(), Ok(Arc::new(schema)));
+    let findings = scan::scan(
+        &root,
+        &compile_options(&Options {
+            sql_include: vec!["quoted-index.sql".into()],
+            allowed_indexes: vec![r#"users."idx.note""#.into()],
+            ..Options::default()
+        }),
+        &paths,
+        &sources,
+        &facts,
+    )
+    .expect("scan the source overlay");
+    let finding = findings
+        .iter()
+        .find(|finding| finding.message.contains("strict prefix"))
+        .expect("the fallback finding survives the allow list");
+    assert_eq!(finding.target.as_deref(), Some("users.idx.note"));
+}
+
+#[test]
+fn complete_catalog_reports_stale_allow_list_entries() {
+    use crate::codebase::ts_source::FileInventory;
+    use std::sync::Arc;
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-redundant-index/fixture/quoted-allow-list-identity");
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
+    let schema = crate::codebase::postgres::SchemaCatalog::load(&root, "schema.json", &sources)
+        .expect("load the saved complete catalog");
+    let diagnostics = catalog::scan(&schema).expect("scan the complete catalog");
+    let options = compile_options(&Options {
+        allowed_indexes: vec![r#"users."idx.note""#.into()],
+        ..Options::default()
+    });
+    let findings = catalog::findings("schema.json", &diagnostics, &options);
+    assert_eq!(findings.len(), 1);
+    assert!(findings[0].message.starts_with("stale postgres-redundant-index"));
+    assert_eq!(findings[0].target.as_deref(), Some(r#"users."idx.note""#));
+}
+
+#[test]
 fn catalog_scan_requires_complete_coverage() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/postgres-redundant-index/fixture/catalog-ordering-only");

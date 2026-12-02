@@ -37,6 +37,11 @@ fn postgres_redundant_index_quoted_allow_list_identity_check_json_snapshot() {
                 root.clone(),
                 root.join("quoted-index-allowed.yml"),
             ),
+            (
+                "complete_catalog_marks_removed_index_stale",
+                root.clone(),
+                root.join("catalog-stale.yml"),
+            ),
         ],
     );
 }

@@ -2,6 +2,8 @@ use super::{push_use, ActionUse, Document};
 use crate::codebase::yaml_document::Kind;
 use crate::fx::FxHashSet;
 
+const ALIAS_EXPANSION_ALLOWANCE: usize = 100_000;
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Place {
     Root,
@@ -25,15 +27,19 @@ pub(super) fn collect_uses<'doc>(
         limited: false,
     };
     let mut incomplete = Vec::new();
+    let mut expansion_remaining = ALIAS_EXPANSION_ALLOWANCE;
     for (index, &root) in doc.roots().iter().enumerate() {
         let end = doc
             .roots()
             .get(index + 1)
             .copied()
             .unwrap_or(doc.nodes.len());
-        walker.remaining = end.saturating_sub(root).saturating_mul(4);
+        let authored_allowance = end.saturating_sub(root).saturating_mul(4);
+        walker.remaining = authored_allowance.saturating_add(expansion_remaining);
         walker.limited = false;
         walker.visit(root, Place::Root, None);
+        // A document spends the shared expansion allowance only after its own allowance.
+        expansion_remaining = expansion_remaining.min(walker.remaining);
         if walker.limited {
             incomplete.push(doc.nodes[root].line);
         }

@@ -45,6 +45,11 @@ fn github_actions_pinned_hash_json_matches_snapshot() {
                 rules_path(RULE, "configs", "empty.yml"),
             ),
             (
+                "shared-steps",
+                rules_path(RULE, "fixture", "cases/shared-steps"),
+                rules_path(RULE, "configs", "empty.yml"),
+            ),
+            (
                 "partial-document",
                 rules_path(RULE, "fixture", "cases/partial-document"),
                 rules_path(RULE, "configs", "empty.yml"),

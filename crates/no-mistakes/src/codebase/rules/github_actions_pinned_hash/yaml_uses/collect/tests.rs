@@ -118,6 +118,15 @@ fn cyclic_steps_stop_at_the_active_node_and_keep_alias_occurrences() {
 }
 
 #[test]
+fn shared_steps_keep_each_jobs_action_occurrence_within_the_budget() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/github-actions-pinned-hash/fixture/cases/shared-steps/.github/workflows/ci.yml"
+    ));
+    assert_eq!(lines_for(source), [7, 17, 18, 19, 20, 21]);
+}
+
+#[test]
 fn alias_budget_reports_one_document_and_keeps_later_actions() {
     let source = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -127,6 +136,6 @@ fn alias_budget_reports_one_document_and_keeps_later_actions() {
     let source_lines: Vec<_> = source.lines().collect();
     let (uses, incomplete) = collect_uses(&doc, &source_lines);
     assert_eq!(incomplete, vec![1]);
-    assert!(uses.len() < 81);
-    assert_eq!(uses.last().map(|usage| usage.line), Some(14));
+    assert!(uses.len() < 3_usize.pow(7));
+    assert_eq!(uses.last().map(|usage| usage.line), Some(33));
 }

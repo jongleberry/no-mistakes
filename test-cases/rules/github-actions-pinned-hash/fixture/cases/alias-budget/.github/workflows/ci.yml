@@ -1,12 +1,31 @@
 defs:
-  start: &start {uses: ./.github/actions/local}
+  start: &start
+    parallel:
+      - uses: ./.github/actions/local
+      - run: echo prepare
+      - run: echo install
+      - run: echo lint
+      - run: echo build
+      - run: echo test
+      - run: echo report
+      - run: echo verify
+      - run: echo collect
+      - run: echo archive
+      - run: echo analyze
+      - run: echo validate
+      - run: echo publish
+      - run: echo clean
+      - run: echo summarize
+      - run: echo finish
   first: &first {parallel: [*start, *start, *start]}
   second: &second {parallel: [*first, *first, *first]}
   third: &third {parallel: [*second, *second, *second]}
   fourth: &fourth {parallel: [*third, *third, *third]}
+  fifth: &fifth {parallel: [*fourth, *fourth, *fourth]}
+  sixth: &sixth {parallel: [*fifth, *fifth, *fifth]}
 jobs:
   unit:
-    steps: [*fourth, *fourth, *fourth]
+    steps: [*sixth, *sixth, *sixth]
 ---
 jobs:
   later:

@@ -21,8 +21,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/ci.yml",
-          "line": 14,
-          "message": ".github/workflows/ci.yml:14: `uses: actions/setup-node@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
+          "line": 33,
+          "message": ".github/workflows/ci.yml:33: `uses: actions/setup-node@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "- uses: actions/setup-node@v4"
         }
@@ -1508,6 +1508,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "shapes-with-uses-pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "shared-steps": {
     "exitCode": 0,
     "report": {
       "advisories": [],

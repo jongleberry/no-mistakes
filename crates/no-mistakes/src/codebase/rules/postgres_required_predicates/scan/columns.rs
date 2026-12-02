@@ -40,15 +40,10 @@ pub(super) fn relation_has_column(
         );
     }
     if let Some(names) = catalog.view_column_names(relation) {
-        return Some(names.iter().any(|name| name.eq_ignore_ascii_case(column)));
+        return Some(names.contains(column));
     }
     let builtin = catalog.builtin_relation(relation)?;
-    Some(
-        builtin
-            .columns
-            .iter()
-            .any(|name| name.eq_ignore_ascii_case(column)),
-    )
+    Some(builtin.columns.contains(&column))
 }
 
 pub(super) fn known_columns(catalog: &SchemaCatalog, relation: &str) -> bool {

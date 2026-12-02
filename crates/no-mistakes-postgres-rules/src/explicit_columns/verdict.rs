@@ -1,4 +1,4 @@
-use super::{finding::{message, relation_width}, StarPolicy};
+use super::{finding::{message, relation_width, width_straddles_limit}, StarPolicy};
 use no_mistakes_postgres_engine::{SchemaCatalog, SqlBranchJudgment, SqlStatementFileFacts};
 
 pub fn judge(
@@ -33,8 +33,7 @@ pub fn judge(
                 unknown_relation = true;
                 continue;
             };
-            let limit = opts.max_columns as usize;
-            unknown_width |= limit != 0 && min <= limit && limit < max;
+            unknown_width |= width_straddles_limit(min, max, opts.max_columns);
         }
         let (kind, verb) = if check == "select-star" {
             ("SELECT *", "reads")

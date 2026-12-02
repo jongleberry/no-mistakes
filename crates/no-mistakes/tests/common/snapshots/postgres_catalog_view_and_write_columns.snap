@@ -29,6 +29,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "migration.sql",
+          "import": "items.doubled",
+          "line": 3,
+          "message": "migration.sql:3: do not write generated column `items.doubled`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO public.items VALUES (1, 5, 10), (2, 8, 16);",
+          "target": "doubled"
+        },
+        {
           "file": "queries.mts",
           "import": "items.doubled",
           "line": 12,

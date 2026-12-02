@@ -1,0 +1,50 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "width": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "queries.mts",
+          "line": 3,
+          "message": "queries.mts:3: postgres-explicit-columns application #0 has unresolved SQL for select-star: unknown-relation-width",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(\"SELECT * FROM pg_catalog.pg_class\");",
+          "target": "select-star"
+        },
+        {
+          "file": "queries.mts",
+          "line": 7,
+          "message": "queries.mts:7: postgres-explicit-columns application #0 has unresolved SQL for returning-star, select-star: opaque-sql-tail; known SQL prefix \"SELECT * FROM pg_catalog.pg_class sql_placeholder_1\"",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT * FROM pg_catalog.pg_class ${tail}`);",
+          "target": "returning-star, select-star"
+        },
+        {
+          "file": "queries.mts",
+          "line": 7,
+          "message": "queries.mts:7: postgres-explicit-columns application #0 has unresolved SQL for select-star: unknown-relation-width: SELECT * on `pg_catalog.pg_class` spans 33 to 34 columns depending on PostgreSQL version",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT * FROM pg_catalog.pg_class ${tail}`);",
+          "target": "select-star"
+        },
+        {
+          "file": "queries.mts",
+          "line": 8,
+          "message": "queries.mts:8: postgres-explicit-columns application #0 has unresolved SQL for returning-star, select-star: opaque-sql-tail; known SQL prefix \"SELECT * FROM pg_catalog.pg_inherits sql_placeholder_1\"",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT * FROM pg_catalog.pg_inherits ${tail}`);",
+          "target": "returning-star, select-star"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

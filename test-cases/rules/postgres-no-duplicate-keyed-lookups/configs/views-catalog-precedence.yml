@@ -6,5 +6,5 @@ rules:
       sqlInclude: ["followups/catalog-precedence.sql"]
       schemaCatalogPath: app-view-catalog.json
       views:
-        plain: [app.qualified_plain]
+        plain: [app.qualified_plain, app.other_plain]
         materialized: [qualified_plain]

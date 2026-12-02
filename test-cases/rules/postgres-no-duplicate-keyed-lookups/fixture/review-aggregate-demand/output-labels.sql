@@ -8,4 +8,11 @@ SELECT ((SELECT 1 AS inner_name)),
        (SELECT * FROM (VALUES (1))),
        (SELECT 1 AS union_label UNION ALL SELECT 2 LIMIT 1),
        B'1'::bit,
-  CAST('1' AS varbit);
+       CAST('1' AS varbit),
+       1 IS NULL, 1 IS NOT NULL,
+       true IS TRUE, true IS NOT TRUE,
+       true IS FALSE, true IS NOT FALSE,
+       true IS UNKNOWN, true IS NOT UNKNOWN,
+       1 IS DISTINCT FROM 1, 1 IS NOT DISTINCT FROM 1,
+       '1' IS JSON, 'a' IS NOT NORMALIZED,
+       ('a' IS NORMALIZED)::text;

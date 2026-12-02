@@ -111,6 +111,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "SELECT v.display_name FROM (VALUES (1)) n(id) JOIN app.qualified_plain v ON v.id = n.id;",
           "target": "app.qualified_plain"
+        },
+        {
+          "file": "followups/catalog-precedence.sql",
+          "line": 4,
+          "message": "followups/catalog-precedence.sql:4: plain view `other_plain` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT v.display_name FROM (VALUES (1)) n(id) JOIN other_plain v ON v.id = n.id;",
+          "target": "other_plain"
+        },
+        {
+          "file": "followups/catalog-precedence.sql",
+          "line": 5,
+          "message": "followups/catalog-precedence.sql:5: plain view `app.other_plain` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT v.display_name FROM (VALUES (1)) n(id) JOIN app.other_plain v ON v.id = n.id;",
+          "target": "app.other_plain"
         }
       ],
       "warnings": []
@@ -679,6 +695,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v",
           "target": "view_people"
+        },
+        {
+          "file": "followups/natural-ids.sql",
+          "line": 10,
+          "message": "followups/natural-ids.sql:10: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v NATURAL LEFT JOIN (VALUES (99)) p(id);",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/natural-ids.sql",
+          "line": 4,
+          "message": "followups/natural-ids.sql:4: plain view `view_without_id` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT to_jsonb(v.*) FROM view_without_id v NATURAL LEFT JOIN (VALUES (99)) p(id)",
+          "target": "view_without_id"
+        },
+        {
+          "file": "followups/natural-ids.sql",
+          "line": 8,
+          "message": "followups/natural-ids.sql:8: plain view `view_without_id` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT to_jsonb(v.*) FROM (VALUES (99)) p(id) NATURAL RIGHT JOIN view_without_id v",
+          "target": "view_without_id"
         }
       ],
       "warnings": []

@@ -18,11 +18,13 @@ pub(in super::super) struct UsingSource {
 struct UsingOperand {
     relations: Vec<String>,
     opaque: bool,
+    requires_catalog: bool,
 }
 
 impl UsingSource {
     pub(in super::super) fn is_sole(&self) -> bool {
-        !self.operand.opaque
+        !self.operand.requires_catalog
+            && !self.operand.opaque
             && self.operand.relations.len() == usize::from(self.own_relation.is_some())
     }
 
@@ -64,7 +66,9 @@ impl Bindings<'_> {
                     Vec::new()
                 } else {
                     operand_sources
-                        .get_or_insert_with(|| self.using_operand_sources(indices.clone(), operand))
+                        .get_or_insert_with(|| {
+                            self.using_operand_sources(indices.clone(), operand, false)
+                        })
                         .clone()
                 }
             });
@@ -94,14 +98,41 @@ impl Bindings<'_> {
         sources
     }
 
+    pub(super) fn preserved_natural_sources(
+        &self,
+        indices: Range<usize>,
+        preserved: &SqlNaturalJoinPeers,
+        peer: &SqlNaturalJoinPeers,
+        merged: &UsingSources,
+    ) -> UsingSources {
+        let mut conditional = None;
+        peer.known_columns
+            .iter()
+            .filter_map(|column| {
+                let sources = if let Some(sources) = merged.get(column) {
+                    sources
+                } else if preserved.known_columns.contains(column) {
+                    return None;
+                } else {
+                    conditional.get_or_insert_with(|| {
+                        self.using_operand_sources(indices.clone(), preserved, true)
+                    })
+                };
+                Some((column.clone(), sources.clone()))
+            })
+            .collect()
+    }
+
     fn using_operand_sources(
         &self,
         indices: Range<usize>,
         operand: &SqlNaturalJoinPeers,
+        requires_catalog: bool,
     ) -> Vec<UsingSource> {
         let shared = Arc::new(UsingOperand {
             relations: operand.relations.clone(),
             opaque: operand.opaque,
+            requires_catalog,
         });
         let mut relation_positions = FxHashMap::default();
         for (position, name) in shared.relations.iter().enumerate() {

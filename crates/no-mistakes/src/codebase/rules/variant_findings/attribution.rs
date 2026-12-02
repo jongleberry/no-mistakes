@@ -40,18 +40,21 @@ impl<'a> VariantFindingDedup<'a> {
         Some((file, line as usize))
     }
 
-    pub(in crate::codebase::rules) fn foreign_source(
+    pub(in crate::codebase::rules) fn foreign_advice_source(
         &self,
         facts: &SqlStatementFileFacts,
         site: crate::codebase::postgres::statements::SqlFactSite,
+        rule: &str,
     ) -> Option<(String, usize, std::sync::Arc<str>)> {
-        let position = facts.variant_locations.as_ref()?.position(site)?;
+        let locations = facts.variant_locations.as_ref()?;
+        let position = locations.position(site)?;
         let file = self.foreign_file(facts, position)?;
-        let source = crate::codebase::rules::read_language_source(
-            self.sources?,
-            position.source_path.as_deref()?,
-        )?;
-        Some((file, position.source_line, source))
+        let (file, line, source_path) = match self.caller_suppression(facts, locations, rule) {
+            Some((file, line)) => (file, line, facts.path.as_path()),
+            None => (file, position.source_line, position.source_path.as_deref()?),
+        };
+        let source = crate::codebase::rules::read_language_source(self.sources?, source_path)?;
+        Some((file, line, source))
     }
 
     /// The module whose physical lines `position` counts, when it is not the

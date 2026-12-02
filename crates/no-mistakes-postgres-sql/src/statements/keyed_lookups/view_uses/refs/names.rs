@@ -88,22 +88,7 @@ impl Audit {
 
     fn record_row_alias(&mut self, position: usize, name: &str, qualifier: &str) {
         let scope = &self.selects[position];
-        let direct = scope.bindings[qualifier];
-        let joined = scope.join_outputs.get(qualifier);
-        let using = scope.using_aliases.get(qualifier);
-        let candidates = direct
-            .into_iter()
-            .chain(
-                joined
-                    .into_iter()
-                    .flat_map(|output| output.candidates.iter().copied()),
-            )
-            .chain(
-                using
-                    .into_iter()
-                    .flat_map(|columns| columns.values().flatten().map(|source| source.index)),
-            );
-        for index in candidates {
+        for index in row_candidates(scope, qualifier) {
             record_bare_row_read(
                 &mut self.candidates[index],
                 bare_read(&self.selects, index, name.to_owned()),
@@ -120,18 +105,16 @@ impl Audit {
             return false;
         }
         let qualifier = relation_part_key(name);
-        let row_owner = self.candidate(&qualifier);
-        let join_owner = self
+        let row_scope = self
             .selects
             .iter()
             .rev()
-            .find(|scope| scope.bindings.contains_key(&qualifier))
-            .and_then(|scope| scope.join_outputs.get(&qualifier));
+            .find(|scope| scope.bindings.contains_key(&qualifier));
         for index in self.selects.iter().flat_map(visible_candidates) {
             let mut read = bare_read(&self.selects, index, name.to_owned());
             read.scopes.insert(0, outputs.clone());
-            if row_owner == Some(index)
-                || join_owner.is_some_and(|output| output.candidates.contains(&index))
+            if row_scope
+                .is_some_and(|scope| row_candidates(scope, &qualifier).any(|id| id == index))
             {
                 record_bare_row_read(&mut self.candidates[index], read);
             } else {
@@ -140,6 +123,24 @@ impl Audit {
         }
         true
     }
+}
+
+fn row_candidates<'a>(scope: &'a Scope, qualifier: &str) -> impl Iterator<Item = usize> + 'a {
+    let direct = scope.bindings.get(qualifier).copied().flatten();
+    let joined = scope.join_outputs.get(qualifier);
+    let using = scope.using_aliases.get(qualifier);
+    direct
+        .into_iter()
+        .chain(
+            joined
+                .into_iter()
+                .flat_map(|output| output.candidates.iter().copied()),
+        )
+        .chain(
+            using
+                .into_iter()
+                .flat_map(|columns| columns.values().flatten().map(|source| source.index)),
+        )
 }
 
 pub(super) fn record_peer_reads(

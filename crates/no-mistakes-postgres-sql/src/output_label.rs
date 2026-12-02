@@ -117,7 +117,7 @@ pub(super) fn type_label(data_type: &DataType) -> Option<String> {
         DataType::JSONB => "jsonb",
         DataType::Bytea => "bytea",
         DataType::Bit(_) => "bit",
-        DataType::VarBit(_) => "varbit",
+        DataType::BitVarying(_) | DataType::VarBit(_) => "varbit",
         _ => return None,
     };
     Some(name.to_owned())

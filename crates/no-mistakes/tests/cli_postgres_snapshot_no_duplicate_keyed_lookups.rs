@@ -277,7 +277,7 @@ fn postgres_no_duplicate_keyed_lookups_helper_view_advice_check_json_snapshot() 
             rules_path(rule, "configs", "views-helper-advice.yml"),
         )],
         &[],
-        &["--include-sql-verdicts"],
+        &["--include-sql-verdicts", "--include-suppressed"],
     );
 }
 

@@ -88,12 +88,12 @@ impl<'a> ViewReport<'a> {
                     if let Some(advice) = advice {
                         let reason = format!("{}: {target}", reason.description());
                         let site = SqlFactSite::ViewUse(index);
-                        if let Some((helper_file, helper_line, helper_source)) =
-                            dedup.foreign_source(statement, site)
+                        if let Some((advice_file, advice_line, advice_source)) =
+                            dedup.foreign_advice_source(statement, site, RULE_ID)
                         {
-                            NativeSqlAdvice::new(&helper_source).record_subcheck(
+                            NativeSqlAdvice::new(&advice_source).record_subcheck(
                                 self.facts, RULE_ID, &self.opts.embedded,
-                                &helper_file, helper_line, (CHECK, &reason),
+                                &advice_file, advice_line, (CHECK, &reason),
                             );
                         } else {
                             advice.record_subcheck(

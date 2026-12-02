@@ -215,6 +215,116 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "edges": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "component-edge.tsx",
+          "line": 36,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Use 'data-pw' as an explicit attribute or make the props and forwarding target static.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<DropsChildren {...legacy} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "component-edge.tsx",
+          "line": 37,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Use 'data-pw' as an explicit attribute or make the props and forwarding target static.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Recursive {...legacy} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "component-edge.tsx",
+          "line": 38,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Use 'data-pw' as an explicit attribute or make the props and forwarding target static.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Unsupported {...legacy} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "component-edge.tsx",
+          "line": 39,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Use 'data-pw' as an explicit attribute or make the props and forwarding target static.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Namespace {...legacy} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "component-edge.tsx",
+          "line": 40,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Use 'data-pw' as an explicit attribute or make the props and forwarding target static.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Button {...changed} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "type-broken.ts",
+          "line": 1,
+          "message": "Cannot analyze this source file. Repair its TypeScript or JSX so the rule can follow its module bindings.",
+          "rule": "no-placeholder-never-type-reexports",
+          "sourceLine": "export type Broken = ;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "type-incomplete.ts",
+          "line": 1,
+          "message": "Cannot resolve type re-export `./type-broken`. Point the export at a visible module with an explicit type declaration.",
+          "rule": "no-placeholder-never-type-reexports",
+          "sourceLine": "export type * from \"./type-broken\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "component-edge.tsx",
+          "line": 32,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at component-edge.tsx:13.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Chooses {...legacy} />",
+          "target": "data-testid"
+        },
+        {
+          "file": "component-edge.tsx",
+          "line": 41,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at components.tsx:4.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Button {...{ ...legacy, ...loadProps() }} />",
+          "target": "data-testid"
+        },
+        {
+          "file": "component-edge.tsx",
+          "line": 42,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at components.tsx:4.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Button {...(legacy as Props)} />",
+          "target": "data-testid"
+        },
+        {
+          "file": "type-edge.ts",
+          "line": 1,
+          "message": "Type re-export `Relayed` exposes the `never` placeholder `Draft` in types.ts. Define the real type or remove the re-export.",
+          "rule": "no-placeholder-never-type-reexports",
+          "sourceLine": "export type * from \"./type-cycle\";",
+          "target": "Relayed"
+        },
+        {
+          "file": "type-edge.ts",
+          "line": 2,
+          "message": "Type re-export `CycleAlias` exposes the `never` placeholder `Draft` in types.ts. Define the real type or remove the re-export.",
+          "rule": "no-placeholder-never-type-reexports",
+          "sourceLine": "export type { Relayed as CycleAlias } from \"./type-cycle\";",
+          "target": "CycleAlias"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "ignore": {
     "exitCode": 0,
     "report": {

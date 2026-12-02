@@ -1,14 +1,6 @@
 impl GraphBuildPlan {
     pub fn include(&mut self, other: Self) {
-        self.assertion_owners |= other.assertion_owners;
-        self.builtin_receivers |= other.builtin_receivers;
-        self.calls |= other.calls;
-        self.mock_boundaries |= other.mock_boundaries;
-        self.effect_selectors |= other.effect_selectors;
-        self.value_import_selectors |= other.value_import_selectors;
-        self.identifier_provenance |= other.identifier_provenance;
-        self.scoped_transaction_handles |= other.scoped_transaction_handles;
-        self.extends |= other.extends;
+        self.include_call_analysis(other);
         self.imports |= other.imports;
         self.route_imports |= other.route_imports;
         self.workspace |= other.workspace;
@@ -37,5 +29,17 @@ impl GraphBuildPlan {
         self.rust_test_facts |= other.rust_test_facts;
         self.correspondence_frontends |= other.correspondence_frontends;
         self.trpc |= other.trpc;
+    }
+
+    fn include_call_analysis(&mut self, other: Self) {
+        self.assertion_owners |= other.assertion_owners;
+        self.builtin_receivers |= other.builtin_receivers;
+        self.calls |= other.calls;
+        self.mock_boundaries |= other.mock_boundaries;
+        self.effect_selectors |= other.effect_selectors;
+        self.value_import_selectors |= other.value_import_selectors;
+        self.identifier_provenance |= other.identifier_provenance;
+        self.scoped_transaction_handles |= other.scoped_transaction_handles;
+        self.extends |= other.extends;
     }
 }

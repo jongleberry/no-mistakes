@@ -4,7 +4,7 @@ use super::check_json_snapshot::{assert_saved_fixture, rules_path};
 fn cross_module_check_json_snapshot() {
     let root = rules_path("cross-module", "fixture", "");
     let cases = [
-        "definite", "default", "advise", "report", "ignore", "custom",
+        "definite", "default", "advise", "report", "ignore", "custom", "edges",
     ]
     .map(|policy| {
         (

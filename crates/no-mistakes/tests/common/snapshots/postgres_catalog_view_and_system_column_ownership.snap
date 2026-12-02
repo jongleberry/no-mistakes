@@ -31,6 +31,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "select"
         },
         {
+          "file": "uuid-version.mts",
+          "line": 3,
+          "message": "uuid-version.mts:3: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(\"SELECT t.key FROM items t CROSS JOIN pg_catalog.pg_class c WHERE relallfrozen::text = $1 LIMIT 1\");",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "uuid-version.mts",
+          "line": 4,
+          "message": "uuid-version.mts:4: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(\"SELECT c.relname FROM pg_catalog.pg_class c WHERE c.relallfrozen::text = $1 LIMIT 1\");",
+          "target": "uuid-predicates"
+        },
+        {
           "file": "version.mts",
           "line": 3,
           "message": "version.mts:3: postgres-required-predicates application #1 has unresolved SQL for relation:items:column:relallfrozen: unknown-relation-owner",

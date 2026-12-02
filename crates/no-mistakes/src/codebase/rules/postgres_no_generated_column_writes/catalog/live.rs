@@ -167,8 +167,9 @@ fn apply_event<'a>(tables: &mut LiveTables<'a>, event: &'a SqlTableSchemaEvent) 
             relation_key,
             unqualified_table,
             columns,
+            cascade,
             ..
-        } => drop_columns(tables, relation_key, unqualified_table, columns),
+        } => drop_columns(tables, relation_key, unqualified_table, columns, *cascade),
         SqlTableSchemaEvent::Drop {
             relation_key,
             unqualified_table,

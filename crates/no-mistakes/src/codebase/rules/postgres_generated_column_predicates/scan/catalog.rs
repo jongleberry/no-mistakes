@@ -1,7 +1,7 @@
 use super::super::{CompiledOptions, ExtraGeneratedColumn, RULE_ID};
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::postgres::{SqlColumnMetadata, SqlSchemaFileFacts, SqlTableSchemaEvent};
 use crate::codebase::rules::config_diagnostic::ConfigAnchor;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) struct Tracked {
@@ -39,10 +39,33 @@ pub(super) fn live_columns(schema: &[&SqlSchemaFileFacts]) -> LiveColumns {
                         .or_default()
                         .insert(column.name.clone(), column.clone());
                 }
-                SqlTableSchemaEvent::DropColumn { table, columns, .. } => {
+                SqlTableSchemaEvent::DropColumn {
+                    table,
+                    columns,
+                    cascade,
+                    ..
+                } => {
                     if let Some(live_table) = live.get_mut(table) {
+                        let dropped_pk = columns.iter().any(|column| {
+                            live_table
+                                .get(column)
+                                .is_some_and(|meta| meta.is_primary_key)
+                        });
                         for column in columns {
                             live_table.remove(column);
+                        }
+                        if dropped_pk {
+                            for meta in live_table.values_mut() {
+                                meta.is_primary_key = false;
+                            }
+                        }
+                        if *cascade {
+                            live_table.retain(|_, meta| {
+                                !meta
+                                    .generated_function_arg_columns
+                                    .iter()
+                                    .any(|arg| columns.contains(arg))
+                            });
                         }
                     }
                 }

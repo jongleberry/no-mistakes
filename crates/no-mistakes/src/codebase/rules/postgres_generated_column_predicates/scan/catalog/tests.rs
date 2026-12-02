@@ -35,3 +35,41 @@ fn drop_column_removes_dropped_generated_columns_from_live_catalog() {
     assert!(!live["dropped_items"].contains_key("derived"));
     assert!(live["dropped_items"].contains_key("value"));
 }
+
+#[test]
+fn dropping_composite_primary_key_member_clears_surviving_primary_key_flags() {
+    let sql = "\
+CREATE TABLE composite (
+    a text,
+    b text,
+    extra text,
+    g text GENERATED ALWAYS AS (lower(b)) STORED,
+    PRIMARY KEY (a, b)
+);
+ALTER TABLE composite DROP COLUMN extra;
+CREATE TABLE broken_pk (
+    a text,
+    b text,
+    g text GENERATED ALWAYS AS (lower(b)) STORED,
+    PRIMARY KEY (a, b)
+);
+ALTER TABLE broken_pk DROP COLUMN a;
+CREATE TABLE cascaded (
+    a text PRIMARY KEY,
+    g text GENERATED ALWAYS AS (lower(a)) STORED
+);
+ALTER TABLE cascaded DROP COLUMN a CASCADE;";
+    let file = crate::codebase::postgres::extract_migration_facts(sql);
+    let live = super::live_columns(&[&file]);
+    assert!(live["composite"]["a"].is_primary_key);
+    assert!(live["composite"]["b"].is_primary_key);
+    assert!(!live["broken_pk"]["b"].is_primary_key);
+    assert!(!live["cascaded"].contains_key("g"));
+    let opts = super::super::super::compile::compile_options(&super::super::super::Options {
+        functions: Some(vec!["lower".to_string()]),
+        require_argument_is_primary_key: Some(true),
+        ..Default::default()
+    })
+    .unwrap();
+    assert!(super::tracked_columns(&live, &opts).is_empty());
+}

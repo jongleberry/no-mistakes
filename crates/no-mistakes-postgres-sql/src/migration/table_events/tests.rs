@@ -127,3 +127,29 @@ fn transaction_projection_keeps_only_committed_table_events() {
         .iter()
         .any(|drop| drop.name == "orders"));
 }
+
+#[test]
+fn drop_column_records_cascade_flag() {
+    let sql = "\
+CREATE TABLE items (id int, a int, b int);
+ALTER TABLE items DROP COLUMN a;
+ALTER TABLE items DROP COLUMN b CASCADE;";
+    let facts = super::super::extract_migration_facts(sql);
+    let drops: Vec<_> = facts
+        .table_events
+        .iter()
+        .filter_map(|event| match event {
+            SqlTableSchemaEvent::DropColumn {
+                columns, cascade, ..
+            } => Some((columns.clone(), *cascade)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        drops,
+        vec![
+            (vec!["a".to_string()], false),
+            (vec!["b".to_string()], true)
+        ]
+    );
+}

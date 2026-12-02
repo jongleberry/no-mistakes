@@ -3499,6 +3499,24 @@
       "options": null
     },
     {
+      "file": "member-require-string-key.test.ts",
+      "findings": [
+        {
+          "column": 3,
+          "endColumn": 16,
+          "endLine": 4,
+          "file": "member-require-string-key.test.ts",
+          "line": 4,
+          "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+          "messageId": "shared",
+          "ruleId": "no-mistakes/test-no-shared-state",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
       "file": "destructured-dynamic.test.ts",
       "findings": [
         {
@@ -3642,6 +3660,24 @@
           "endLine": 23,
           "file": "member-dynamic.test.ts",
           "line": 21,
+          "message": "Cannot tell whether this test registration is a test registration. Use a static import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-shared-state",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
+      "file": "member-dynamic-string-key.test.ts",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 30,
+          "endLine": 3,
+          "file": "member-dynamic-string-key.test.ts",
+          "line": 3,
           "message": "Cannot tell whether this test registration is a test registration. Use a static import.",
           "messageId": "unanalyzable",
           "ruleId": "no-mistakes/test-no-shared-state",

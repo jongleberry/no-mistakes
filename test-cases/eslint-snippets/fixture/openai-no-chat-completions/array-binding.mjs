@@ -63,3 +63,12 @@ plainAwaited.create({});
 
 const [{ chat: { completions: missingFactory } }] = await notListed();
 missingFactory.create({});
+
+const [{ chat: { completions: nullishSdk } }] = null ?? [new OpenAI()];
+nullishSdk.create({});
+
+const [{ chat: { completions: eitherSdk } }] = [new OpenAI()] || [new OpenAI()];
+eitherSdk.create({});
+
+const [{ chat: { completions: nullishLocal } }] = null ?? [{ chat: { completions: { create() {} } } }];
+nullishLocal.create({});

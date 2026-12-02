@@ -115,7 +115,10 @@ elements, including when that call is awaited. An awaited value this file
 cannot trace is unknown. `yield*` is unknown. An iterable this file cannot
 trace reports `unanalyzable`. A local array of other objects, or an iterable
 traced to another library, stays quiet. An array pattern reads those elements, including
-`const [{ chat: { completions } }] = [new OpenAI()]`. An array pattern inside
+`const [{ chat: { completions } }] = [new OpenAI()]`. Logical and conditional
+array bindings check both sides' elements, so `null ?? [new OpenAI()]` is
+unknown and `[new OpenAI()] || [new OpenAI()]` is the SDK; local-only
+branches stay quiet. An array pattern inside
 a rest element reads those same elements, as in
 `const [...[{ chat: { completions } }]] = [new OpenAI()]`. An object pattern
 in that rest stays quiet. A `for...of` array pattern on an iterable this file
@@ -173,7 +176,7 @@ A static local object stays quiet. A private static beside it stays quiet,
 because a private name is not a public key. A static field replaces a static
 method of the same name, so the read uses the field. A later write to that
 static, on the class or on an alias of it, is unknown, including a write on a
-superclass this class extends. A static property this file cannot see,
+superclass this class extends and a class with a `static` block. A static property this file cannot see,
 including one inherited from the SDK, is unknown. A class expression used
 as a value follows the same split. A class that extends a function uses
 the object that function returns, so

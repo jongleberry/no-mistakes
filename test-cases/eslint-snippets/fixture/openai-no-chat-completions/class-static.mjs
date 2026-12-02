@@ -148,3 +148,16 @@ class FieldThenMethod {
   static client() {}
 }
 FieldThenMethod.client.chat.completions.create({});
+
+class StaticBlockWrite {
+  static client = {};
+  static {
+    this.client = new OpenAI();
+  }
+}
+StaticBlockWrite.client.chat.completions.create({});
+
+class InstanceField {
+  chat = new OpenAI();
+}
+InstanceField.chat.completions.create({});

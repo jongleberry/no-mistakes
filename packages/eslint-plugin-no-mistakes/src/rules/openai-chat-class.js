@@ -126,6 +126,9 @@ function staticName(member) {
 }
 
 function scanStatic(classNode, name) {
+  if (classNode.body.body.some((member) => member.type === "StaticBlock")) {
+    return { state: "unknown" };
+  }
   let value = null;
   let blocked = false;
   let found = false;

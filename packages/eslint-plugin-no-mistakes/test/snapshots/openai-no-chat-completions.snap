@@ -133,6 +133,28 @@
         "messageId": "unanalyzable",
         "ruleId": "no-mistakes/openai-no-chat-completions",
         "severity": 2
+      },
+      {
+        "column": 18,
+        "endColumn": 41,
+        "endLine": 67,
+        "file": "array-binding.mjs",
+        "line": 67,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 18,
+        "endColumn": 40,
+        "endLine": 70,
+        "file": "array-binding.mjs",
+        "line": 70,
+        "message": "Use the Responses API (responses.create) instead of chat.completions.",
+        "messageId": "chatCompletions",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
       }
     ],
     "name": "array-binding.mjs",
@@ -290,6 +312,17 @@
       },
       {
         "column": 1,
+        "endColumn": 34,
+        "endLine": 75,
+        "file": "class-static.mjs",
+        "line": 75,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 1,
         "endColumn": 36,
         "endLine": 85,
         "file": "class-static.mjs",
@@ -406,6 +439,17 @@
         "line": 150,
         "message": "Use the Responses API (responses.create) instead of chat.completions.",
         "messageId": "chatCompletions",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 52,
+        "endLine": 158,
+        "file": "class-static.mjs",
+        "line": 158,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
         "ruleId": "no-mistakes/openai-no-chat-completions",
         "severity": 2
       }
@@ -2316,6 +2360,28 @@
         "endLine": 224,
         "file": "object-member.mjs",
         "line": 224,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 46,
+        "endLine": 227,
+        "file": "object-member.mjs",
+        "line": 227,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 46,
+        "endLine": 231,
+        "file": "object-member.mjs",
+        "line": 231,
         "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
         "messageId": "unanalyzable",
         "ruleId": "no-mistakes/openai-no-chat-completions",

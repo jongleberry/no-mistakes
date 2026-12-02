@@ -222,3 +222,11 @@ const left = right;
 const right = left;
 const cyclicSpread = { client: new OpenAI(), ...left };
 cyclicSpread.client.chat.completions.create({});
+
+const fromGlobal = { client: {}, ...globalThis };
+fromGlobal.client.chat.completions.create({});
+
+function spreadArgs() {
+  const fromArgs = { client: {}, ...arguments };
+  fromArgs.client.chat.completions.create({});
+}

@@ -58,7 +58,7 @@ function spreadIsPrimitive(node, context, seen) {
   if (!variable) return false;
   if (isReassigned(node, context)) return false;
   const def = variable.defs[0];
-  if (def.type !== "Variable") return false;
+  if (def?.type !== "Variable") return false;
   return spreadIsPrimitive(def.node.init, context, new Set(seen).add(node));
 }
 

@@ -49,12 +49,14 @@ function elementOrigin(node, context, modules, seen, classify) {
     const returned = returnedElements(node, context, modules, seen, classify, elementOrigin);
     if (returned) return returned;
   }
-  if (node.type === "ConditionalExpression") {
+  if (node.type === "ConditionalExpression" || node.type === "LogicalExpression") {
     const next = new Set(seen);
     next.add(node);
+    const left = node.type === "ConditionalExpression" ? node.consequent : node.left;
+    const right = node.type === "ConditionalExpression" ? node.alternate : node.right;
     return merge(
-      elementOrigin(node.consequent, context, modules, next, classify),
-      elementOrigin(node.alternate, context, modules, next, classify),
+      elementOrigin(left, context, modules, next, classify),
+      elementOrigin(right, context, modules, next, classify),
     );
   }
   if (node.type !== "ArrayExpression") {

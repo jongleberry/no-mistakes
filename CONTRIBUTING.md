@@ -277,9 +277,13 @@ Changes under `crates/no-mistakes-napi/` select
 plus `node --test crates/no-mistakes/tests/napi-contract.cjs`, which verifies
 the `packages/no-mistakes` CommonJS, ESM, native export, and async JSON seams
 against a compiled addon (built locally or supplied via
-`NO_MISTAKES_TEST_NAPI_ADDON_PATH` in CI `linux-api-tests`). The dedicated
-`napi-tests` CI job feeds `Tests with coverage`, and instrumented workspace
-coverage keeps collecting `no-mistakes-napi`.
+`NO_MISTAKES_TEST_NAPI_ADDON_PATH` in CI `linux-api-tests`). Set
+`NO_MISTAKES_TEST_POSTGRES_URL` to a PostgreSQL database locally to also run
+`generate_postgres_catalog_json_matches_library_on_real_postgres`; without it,
+that test returns early while the rest of the suite passes (CI sets it via
+`start-test-postgres`). The dedicated `napi-tests` CI job feeds `Tests with
+coverage`, and instrumented workspace coverage keeps collecting
+`no-mistakes-napi`.
 
 Production Rust changes under `crates/no-mistakes/src/` also select
 `cargo test --locked -p no-mistakes --lib architecture` to validate prepared

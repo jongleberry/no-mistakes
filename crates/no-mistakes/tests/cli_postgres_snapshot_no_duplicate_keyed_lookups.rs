@@ -265,3 +265,23 @@ fn postgres_no_duplicate_keyed_lookups_helper_view_advice_check_json_snapshot() 
         &["--include-sql-verdicts"],
     );
 }
+
+#[test]
+fn postgres_no_duplicate_keyed_lookups_rejects_conflicting_catalog_fallback() {
+    let rule = "postgres-no-duplicate-keyed-lookups";
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .arg("check")
+        .arg("--root")
+        .arg(rules_path(rule, "fixture", "view-uses"))
+        .arg("--config")
+        .arg(rules_path(rule, "configs", "views-conflicting-catalog.yml"))
+        .args(["--format", "json"])
+        .output()
+        .expect("run no-mistakes check");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(1), "{stderr}");
+    assert!(
+        stderr.contains("app.qualified_plain is listed as both plain and materialized"),
+        "{stderr}"
+    );
+}

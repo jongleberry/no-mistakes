@@ -71,6 +71,11 @@ impl<'a> Bindings<'a> {
                     .join_outputs
                     .values()
                     .any(|output| output.opaque_input);
+            if let Some(through) = inner.lateral_outputs.values().copied().max() {
+                self.scope
+                    .lateral_outputs
+                    .insert(qualifier.clone(), through);
+            }
             self.scope.join_outputs.insert(
                 qualifier.clone(),
                 JoinOutput {

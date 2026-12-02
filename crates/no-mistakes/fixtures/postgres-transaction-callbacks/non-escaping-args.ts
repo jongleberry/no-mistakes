@@ -1,0 +1,20 @@
+import { beginTransaction, type TransactionQuery } from '@example/db';
+import { Holder } from '@example/holder';
+
+export async function run(flag: boolean) {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder((tx: unknown, ...rest: unknown[]) => [tx, rest]);
+    new Holder(function (tx: unknown, ...rest: unknown[]) {
+      const local = tx;
+      return [local, rest];
+    });
+    new Holder(tx !== undefined);
+    new Holder(!tx);
+    new Holder(tx ? 'yes' : 'no');
+    new Holder((tx, 'done'));
+    new Holder(await tx.query('SELECT 1'));
+    await tx.query('SELECT id FROM users');
+    new Holder({ tx: flag ? tx : null });
+    await tx.query('SELECT id FROM orders');
+  });
+}

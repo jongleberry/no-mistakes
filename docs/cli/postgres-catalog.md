@@ -203,8 +203,9 @@ classes or collations the canonical comparator cannot model have
 `orderingSupported: false` and fail closed; their observed metadata remains in the
 catalog.
 
-`postgres-conflict-ordering`, `postgres-lock-ordering`, and
-`postgres-no-generated-column-writes` accept an ordering catalog. Other catalog
+`postgres-conflict-ordering`, `postgres-lock-ordering`,
+`postgres-lock-written-rows-only`, and `postgres-no-generated-column-writes`
+accept an ordering catalog. Other catalog
 rules require complete facts, because
 omitted checks, functions, triggers and other facts are not asserted absent. For
 the same database, the two ordering rules report identical findings whether they

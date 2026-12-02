@@ -235,6 +235,7 @@ fn an_ordering_catalog_is_rejected_by_every_rule_that_needs_complete_facts() {
             "postgres-conflict-ordering"
                 | "postgres-lock-ordering"
                 | "postgres-lock-written-rows-only"
+                | "postgres-no-generated-column-writes"
         ) {
             assert!(
                 !stderr.contains("ordering-only coverage"),

@@ -63,6 +63,7 @@ impl<'a> Bindings<'a> {
         self.scope.inputs += 1;
         let qualifier = factor_qualifier(factor).map(|name| relation_part_key(&name));
         let columns = derived_columns(factor);
+        let alias = factor_alias(factor);
         if let Some(columns) = &columns {
             self.scope.known_inputs += 1;
             self.scope.known_columns.extend(columns.iter().cloned());
@@ -71,13 +72,18 @@ impl<'a> Bindings<'a> {
                     .derived_columns
                     .insert(qualifier.clone(), columns.clone());
             }
-        } else if let TableFactor::Derived {
-            alias: Some(alias), ..
-        } = factor
+        } else if let Some(alias) =
+            alias.filter(|_| lateral || matches!(factor, TableFactor::Derived { .. }))
         {
-            self.scope
-                .known_columns
-                .extend(alias.columns.iter().map(|column| ident_key(&column.name)));
+            let names: Vec<_> = alias
+                .columns
+                .iter()
+                .map(|column| ident_key(&column.name))
+                .collect();
+            self.scope.known_columns.extend(names.iter().cloned());
+            if let Some(qualifier) = &qualifier {
+                self.scope.explicit_columns.insert(qualifier.clone(), names);
+            }
         }
         let dependencies = if lateral {
             let prefix = &self.scope.preceding[&std::ptr::from_ref(factor)];
@@ -96,7 +102,6 @@ impl<'a> Bindings<'a> {
             dependencies,
             ..Operand::default()
         };
-        let alias = factor_alias(factor);
         let Some(qualifier) = qualifier else {
             self.scope
                 .record_unbound(columns, operand.dependencies.as_deref());

@@ -90,6 +90,8 @@ fn scalar_and_conditional_output_labels_preserve_only_known_postgresql_names() {
             Some("inner_score".into()),
             None,
             None,
+            Some("score".into()),
+            Some("score".into()),
         ]
     );
 }

@@ -14,6 +14,7 @@ mod bare;
 mod dependencies;
 mod outputs;
 mod qualified;
+mod windows;
 pub(super) use bare::{possible_columns, preceding_column};
 pub(super) use dependencies::LateralDependencies;
 pub(in super::super) use dependencies::{RowDependencies, RowDependency};
@@ -30,6 +31,7 @@ pub(super) fn dependencies(
     references.outputs = OutputUses::for_factor(factor);
     if let TableFactor::Derived { subquery, .. } = factor {
         references.root_query = Some(std::ptr::from_ref(subquery.as_ref()));
+        references.windows = windows::NamedWindows::from_select(subquery.body.as_select());
     }
     let _ = factor.visit_erased(&mut references);
     references.outputs.finish(references.candidates)
@@ -58,6 +60,7 @@ struct References<'a> {
     outputs: OutputUses,
     field_names: FxHashSet<*const Expr>,
     root_query: Option<*const Query>,
+    windows: windows::NamedWindows<'a>,
 }
 
 impl<'a> References<'a> {
@@ -78,6 +81,7 @@ impl<'a> References<'a> {
             outputs: OutputUses::default(),
             field_names: FxHashSet::default(),
             root_query: None,
+            windows: windows::NamedWindows::default(),
         }
     }
 }
@@ -143,6 +147,7 @@ impl Visitor for References<'_> {
     }
 
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+        self.windows.enter(expr, &mut self.candidates);
         self.outputs.enter(expr, &mut self.candidates);
         self.nested.enter_expression(expr);
         match expr {
@@ -166,6 +171,7 @@ impl Visitor for References<'_> {
             }
             Expr::QualifiedWildcard(name, _) => self.qualified(&local_relation_key(name), None),
             Expr::Function(function) => {
+                self.read_named_window(function);
                 self.outputs
                     .include_row_function(function, &self.nested, self.ctes.len() > 1);
                 for name in function_wildcards(function) {
@@ -180,6 +186,7 @@ impl Visitor for References<'_> {
     fn post_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
         self.nested.leave_expression(expr);
         self.outputs.leave(expr, &mut self.candidates);
+        self.windows.leave(expr, &mut self.candidates);
         ControlFlow::Continue(())
     }
 }

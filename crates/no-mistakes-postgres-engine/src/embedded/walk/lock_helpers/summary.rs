@@ -34,7 +34,6 @@ pub struct Invocation {
 impl Invocation {
     pub fn deferred_receiver_escape(&self) -> bool {
         self.resolve_helper
-            && self.accesses.get(self.executor) == Some(&Some(ExecutorAccess::Callback))
     }
 }
 #[derive(Clone, Copy, PartialEq, Eq)]

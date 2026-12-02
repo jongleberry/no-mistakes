@@ -9,8 +9,9 @@ impl ScopeVisitor<'_> {
         confirmed: Range<usize>,
         pending: Range<usize>,
         imported: Range<usize>,
+        ended_before: usize,
     ) {
-        let ended = &self.transaction_options.helper_ended_transactions;
+        let ended = &self.transaction_options.helper_ended_transactions[ended_before..];
         if ended.is_empty() {
             return;
         }
@@ -42,8 +43,8 @@ impl ScopeVisitor<'_> {
 pub(in crate::embedded::walk) fn end_boundary(
     visitor: &mut ScopeVisitor<'_>,
     call: &CallExpression<'_>,
-    before: usize,
-) {
+    recorded: Range<usize>,
+) -> Option<std::num::NonZeroU32> {
     if visitor.executor_options.track_transaction_helpers {
         let owner = visitor
             .member_query_proof
@@ -52,7 +53,7 @@ pub(in crate::embedded::walk) fn end_boundary(
             .copied()
             .unwrap_or(0);
         if visitor.exited_functions.contains(&owner) {
-            return;
+            return None;
         }
     }
     let (receiver, method_end) = match unwrap_ts_wrappers(&call.callee) {
@@ -63,12 +64,12 @@ pub(in crate::embedded::walk) fn end_boundary(
         Expression::Identifier(_) if visitor.executor_options.track_transaction_helpers => {
             (&call.callee, false)
         }
-        _ => return,
+        _ => return None,
     };
     let Expression::Identifier(id) = unwrap_ts_wrappers(receiver) else {
-        return;
+        return None;
     };
-    let sql_end = visitor.calls[before..].iter().any(|fact| {
+    let sql_end = visitor.calls[recorded].iter().any(|fact| {
         fact.sql_text.as_deref().is_some_and(|sql| {
             matches!(
                 sql.trim()
@@ -81,11 +82,10 @@ pub(in crate::embedded::walk) fn end_boundary(
         })
     });
     super::super::transaction_flow::note_boundary(visitor, call, method_end || sql_end);
-    if (method_end || sql_end)
-        && visitor.executor_options.track_transaction_helpers
-        && options::end_alias(visitor, id, call)
-    {
-        return;
+    if (method_end || sql_end) && visitor.executor_options.track_transaction_helpers {
+        if let Some(identity) = options::end_alias(visitor, id, call) {
+            return identity;
+        }
     }
     if (method_end || sql_end) && visitor.scoped.transactions.contains_key(id.name.as_str()) {
         let identity = visitor
@@ -95,5 +95,7 @@ pub(in crate::embedded::walk) fn end_boundary(
             .find_map(|scope| scope.get_mut(id.name.as_str()))
             .and_then(|binding| binding.value_identity.take());
         super::super::transaction_flow::complete_boundary(visitor, call, identity);
+        return identity;
     }
+    None
 }

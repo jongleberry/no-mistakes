@@ -1,0 +1,19 @@
+version: 2
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      unanalyzableSql: ignore
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      unanalyzableSql: ignore
+      bannedShapes: [not-in-subquery, count-for-existence, banned-function-call]
+      shapeOptions:
+        bannedFunctionCall:
+          functions:
+            - name: uuidv7
+              clauses: [where]
+            - lower

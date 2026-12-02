@@ -48,6 +48,7 @@ pub(super) fn inline_append_fragments(
             |trace| trace.prefix.clone(),
         ),
         alt_prefixes: trace.map(|t| t.alt_prefixes.clone()).unwrap_or_default(),
+        opaque_end: trace.is_some_and(|trace| trace.opaque_end),
         fragments: Vec::new(),
         decl_depth: (0, 0),
     };
@@ -71,15 +72,15 @@ pub(super) fn inline_append_fragments(
                 true,
             )
         });
-        let added = match append_pieces(visitor, link.span.start, arg, recovered, true) {
+        let mut added = match append_pieces(visitor, link.span.start, arg, recovered, true) {
             AppendPieces::Opaque(marker) => {
-                super::trace::extend_prefix(&mut state, &[], true);
+                state.opaque_end = true;
                 out.push(marker);
                 continue;
             }
             AppendPieces::Recovered(added) => added,
         };
-        super::trace::extend_prefix(&mut state, &added, true);
+        super::boundary::update(&mut state, &mut added, true);
         out.extend(added);
     }
     Some(out)

@@ -1,3 +1,4 @@
+mod leading;
 mod relation;
 
 use self::relation::strip_relation_identifier;
@@ -23,6 +24,8 @@ pub(super) fn collect_addition<'a>(
     let line = byte_offset_to_line(visitor.source, span.start as usize);
     let mut combined = vec![String::new()];
     let mut leading_static = String::new();
+    let mut leading_pieces = append_site.map(|_| Vec::new());
+    let mut leading_fragment = None;
     let mut seen_opaque = false;
     let mut placeholders_used = 0usize;
     let mut trailing = Vec::new();
@@ -36,6 +39,9 @@ pub(super) fn collect_addition<'a>(
                 combined.iter_mut().for_each(|c| c.push_str(piece));
                 if !seen_opaque {
                     leading_static.push_str(piece);
+                    if let Some(pieces) = &mut leading_pieces {
+                        pieces.push((leaf, piece.len()));
+                    }
                 } else {
                     trailing.push((piece.clone(), leaf, preceding));
                 }
@@ -53,11 +59,16 @@ pub(super) fn collect_addition<'a>(
                     for piece in pieces {
                         trailing.push((piece, leaf, preceding));
                     }
+                } else {
+                    leading_pieces = None;
                 }
                 continue;
             }
         }
         if !seen_opaque {
+            leading_fragment = leading_pieces
+                .as_deref()
+                .and_then(|pieces| leading::recover(visitor, &leading_static, pieces, append_site));
             strip_relation_identifier(&mut leading_static);
         }
         seen_opaque = true;
@@ -82,9 +93,10 @@ pub(super) fn collect_addition<'a>(
             );
         }
     }
-    if seen_opaque && !trailing.is_empty() {
+    if seen_opaque && (leading_fragment.is_some() || !trailing.is_empty()) {
         for fragment in &mut out[first_combined..] {
-            fragment.assembly = CallSqlFragmentAssembly::OpaqueConcatenation;
+            fragment.assembly =
+                CallSqlFragmentAssembly::OpaqueConcatenation(leading_fragment.take());
         }
         let effective_ctx = context_sql
             .or_else(|| (!leading_static.trim().is_empty()).then_some(leading_static.as_str()));

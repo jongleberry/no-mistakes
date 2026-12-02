@@ -21,16 +21,18 @@ pub(super) fn statement_facts(
         call_fallback,
         false,
     );
-    if !direct.parse_failed || !direct.selects.is_empty() {
+    if !direct.parse_failed {
         return (direct, sql.to_string());
     }
-    // Predicate-only fragments retain the legacy synthetic SELECT context.
     let prefix = sql.trim_start();
+    let query_tail = starts_with_clause(prefix, located);
+    if !direct.selects.is_empty() && !(call_fallback && query_tail) {
+        return (direct, sql.to_string());
+    }
     let (prefix, wrapper) = if starts_with_boolean_connector(prefix) {
         let prefix = "SELECT 1 WHERE true ";
         (prefix, format!("{prefix}{sql}"))
-    } else if starts_with_clause(prefix, located) {
-        // A fragment that is only the tail of a query (` ORDER BY id LIMIT 500`).
+    } else if query_tail {
         let prefix = "SELECT 1 ";
         (prefix, format!("{prefix}{sql}"))
     } else {
@@ -118,14 +120,14 @@ pub(super) fn starts_with_clause(text: &str, located: bool) -> bool {
         .iter()
         .filter(|token| !matches!(token, Token::Whitespace(_)));
     match tokens.next() {
-        Some(Token::Word(word)) if word.keyword == Keyword::ORDER => {
+        Some(Token::Word(word)) if matches!(word.keyword, Keyword::GROUP | Keyword::ORDER) => {
             matches!(tokens.next(), Some(Token::Word(word)) if word.keyword == Keyword::BY)
         }
         Some(Token::Word(word)) => {
             located && matches!(word.keyword, Keyword::WHERE | Keyword::FROM)
                 || matches!(
                     word.keyword,
-                    Keyword::LIMIT | Keyword::OFFSET | Keyword::FETCH
+                    Keyword::HAVING | Keyword::LIMIT | Keyword::OFFSET | Keyword::FETCH
                 )
         }
         _ => false,

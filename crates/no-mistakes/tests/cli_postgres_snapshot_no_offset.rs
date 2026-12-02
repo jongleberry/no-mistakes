@@ -406,3 +406,87 @@ fn postgres_assembled_fragment_reports_only_complete_selects() {
         .unwrap()
         .contains("FROM blocked"));
 }
+
+#[test]
+fn postgres_opaque_append_boundaries_check_json_snapshot() {
+    let root = rules_path("postgres-no-offset", "fixture", "issue-5038");
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_opaque_append_boundaries",
+        &[("boundaries", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let findings = report["boundaries"]["report"]["rules"].as_array().unwrap();
+    let offset_lines: Vec<_> = findings
+        .iter()
+        .filter(|row| row["rule"] == "postgres-no-offset")
+        .map(|row| row["sourceLine"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        offset_lines,
+        [
+            r#"q.append(" OFFSET 20");"#,
+            r#"q.append(" GROUP BY category OFFSET 30");"#,
+            "q.append(` OFFSET 40;",
+            "SELECT lower(note) FROM entries OFFSET 41`);",
+            "OFFSET 50`);",
+            r#""OFFSET 60 " + suffix + " ");"#,
+            r#"return query(q.append(filter).append("OFFSET 90").append(" OFFSET 91"));"#,
+        ]
+    );
+    let shapes: Vec<_> = findings
+        .iter()
+        .filter(|row| row["rule"] == "postgres-sql-shape-policy")
+        .map(|row| (row["sourceLine"].as_str().unwrap(), row["target"].as_str().unwrap()))
+        .collect();
+    assert_eq!(
+        shapes,
+        [
+            (r#"q.append("lower(note)");"#, "banned-function-call"),
+            ("SELECT lower(note) FROM entries OFFSET 41`);", "banned-function-call"),
+            ("(SELECT COUNT(*) FROM blocked) > 0", "count-for-existence"),
+            (
+                r#"q.append(filter + " WHERE (" + "lower(note) = 'archived'" + ")");"#,
+                "banned-function-call"
+            ),
+        ]
+    );
+}
+
+#[test]
+fn postgres_finite_const_records_check_json_snapshot() {
+    use no_mistakes::codebase::postgres::{extract_embedded_sql_from_source, EmbeddedSqlOptions};
+
+    let root = rules_path("postgres-no-offset", "fixture", "issue-5198");
+    let path = root.join("query.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let facts = extract_embedded_sql_from_source(
+        &path,
+        &source,
+        &EmbeddedSqlOptions::configured("@example/db", &[]),
+    );
+    assert_eq!(facts.calls.len(), 6, "{:#?}", facts.calls);
+    for index in [0, 4] {
+        let call = &facts.calls[index];
+        assert!(!call.is_unanalyzable(), "{call:#?}");
+        let sql: Vec<_> = call.variants.iter().map(|variant| variant.sql_text.as_str()).collect();
+        assert_eq!(
+            sql,
+            [
+                "SELECT user_id FROM users WHERE id = $1",
+                "SELECT post_id FROM posts WHERE id = $1",
+            ]
+        );
+    }
+    for index in [1, 2, 3, 5] {
+        let call = &facts.calls[index];
+        assert!(call.is_unanalyzable(), "{call:#?}");
+        assert!(call.variants.iter().all(|variant| variant.variants_truncated), "{call:#?}");
+    }
+    super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_finite_const_records",
+        &[("records", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+}

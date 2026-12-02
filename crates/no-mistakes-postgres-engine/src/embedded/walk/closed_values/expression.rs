@@ -8,6 +8,9 @@ fn node(expr: &Expression<'_>, depth: u8) -> Option<Node> {
         Expression::StringLiteral(value) => Some(Node::Text(
             no_mistakes_ts_facts::ast::js_literal(value).into_owned(),
         )),
+        Expression::TemplateLiteral(template) if template.expressions.is_empty() => Some(
+            Node::Text(crate::embedded::tags::quasi_text(&template.quasis[0], false).into_owned()),
+        ),
         Expression::ObjectExpression(object) => {
             let mut fields = BTreeMap::new();
             for property in &object.properties {
@@ -165,6 +168,9 @@ pub(super) fn select(objects: Vec<Arm>, keys: Vec<Arm>) -> Option<Vec<Arm>> {
                 }
                 _ => None,
             }?;
+            if result.len() == MAX_EMBEDDED_SQL_VARIANTS {
+                return None;
+            }
             let mut arm = object.clone();
             arm.node = selected.clone();
             // A record field is a runtime value. The key's type is not.
@@ -173,7 +179,7 @@ pub(super) fn select(objects: Vec<Arm>, keys: Vec<Arm>) -> Option<Vec<Arm>> {
             result.push(arm);
         }
     }
-    (result.len() <= MAX_EMBEDDED_SQL_VARIANTS && !result.is_empty()).then_some(result)
+    (!result.is_empty()).then_some(result)
 }
 pub(super) fn compatible(left: &[(u64, u32)], right: &[(u64, u32)]) -> bool {
     !left.iter().any(|(id, arm)| {

@@ -205,6 +205,6 @@ fn recovered_tail_requires_agreement_between_prefix_alternatives() {
     );
     assert_eq!(
         super::fragment::preceding_tokens(None, &[token.to_string()]),
-        CallSqlPrefixEnd::TokenBoundary,
+        CallSqlPrefixEnd::IdentifierEnd,
     );
 }

@@ -1,7 +1,7 @@
 use super::super::super::ScopeVisitor;
 use super::super::append_pieces::{append_pieces, AppendPieces};
 use super::{collect, partial_atom};
-use crate::embedded::{first_call_argument, CallSqlFragment};
+use crate::embedded::{first_call_argument, CallSqlFragment, CallSqlFragmentAssembly};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
 
@@ -27,6 +27,12 @@ pub(super) fn collect_append(
     if let Some(arg) = single {
         let site = Some(call.span.start);
         collect(visitor, arg, effective_ctx, site, depth - 1, &mut recovered);
+    }
+    if out
+        .last()
+        .is_some_and(|fragment| fragment.assembly == CallSqlFragmentAssembly::Opaque)
+    {
+        super::super::boundary::mark_unknown(&mut recovered);
     }
     match append_pieces(visitor, call.span.start, single, recovered, true) {
         AppendPieces::Opaque(marker) => out.push(marker),

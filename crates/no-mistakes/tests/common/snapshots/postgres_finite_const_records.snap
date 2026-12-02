@@ -1,0 +1,223 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "records": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "query.ts",
+          "line": 19,
+          "message": "query.ts:19: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT sql_placeholder_1 FROM sql_placeholder_2 WHERE id = $1\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return read(`SELECT ${entry.column} FROM ${entry.table} WHERE id = $1`, [1]);",
+          "target": "offset"
+        },
+        {
+          "file": "query.ts",
+          "line": 28,
+          "message": "query.ts:28: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT sql_placeholder_1 FROM sql_placeholder_2 WHERE id = $1\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return read(`SELECT ${entry.column} FROM ${entry.table} WHERE id = $1`, [1]);",
+          "target": "offset"
+        },
+        {
+          "file": "query.ts",
+          "line": 39,
+          "message": "query.ts:39: postgres-no-offset application #0 has unresolved SQL for offset: sql-variants-truncated; known SQL prefix \"SELECT sql_placeholder_1 FROM sql_placeholder_2 WHERE id = $1\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return read(`SELECT ${entry.column} FROM ${entry.table} WHERE id = $1`, [1]);",
+          "target": "offset"
+        },
+        {
+          "file": "query.ts",
+          "line": 64,
+          "message": "query.ts:64: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT a.id FROM sql_placeholder_1 a JOIN sql_placeholder_2 b ON a.id = b.id\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return read(`SELECT a.id FROM ${tables[left]} a JOIN ${tables[right]} b ON a.id = b.id`);",
+          "target": "offset"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "sqlSkippedStatements": {
+        "postgres-no-offset": 4
+      },
+      "sqlVerdicts": [
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "query.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            1493,
+            1562
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "query.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            257,
+            326
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "query.ts",
+          "knownPrefix": "SELECT a.id FROM sql_placeholder_1 a JOIN sql_placeholder_2 b ON a.id = b.id",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            1850,
+            1931
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "query.ts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2 WHERE id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            537,
+            606
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "query.ts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2 WHERE id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            841,
+            910
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "query.ts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2 WHERE id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "sql-variants-truncated"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            1180,
+            1249
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

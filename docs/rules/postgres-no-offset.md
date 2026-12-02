@@ -269,7 +269,14 @@ has no module default, and `executorNames` defaults to `[query, read, write]`
 only when `importSpecifier` is configured.
 `unanalyzableSql` defaults to `fail`. At maximum effort, an intact fragment
 such as ``q.append(sql` ORDER BY id OFFSET 0`)`` can still report an offset when
-the whole executor call is dynamic. `ignore` suppresses the uncertainty about
+the whole executor call is dynamic. After an opaque append, leading whitespace
+in `q.append(" OFFSET 10")` proves that `OFFSET` starts a new token. A static
+prefix within an opaque concatenation such as
+`q.append(" OFFSET 10 " + suffix)` also needs a separator before the unknown
+text so that it cannot extend the offset expression's final token.
+Query tails beginning with `GROUP BY` or `HAVING` can be checked along with any
+complete statements that follow them.
+`ignore` suppresses the uncertainty about
 the rest of the call. The SQL verdict report includes a per-rule count of
 executor sites with unresolved checks.
 

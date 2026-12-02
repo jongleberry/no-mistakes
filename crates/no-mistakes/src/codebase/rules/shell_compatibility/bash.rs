@@ -91,47 +91,21 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
                         if case_pattern && word.raw == "*" {
                             break;
                         }
-                        let reference_state = expansion_state.as_ref().unwrap_or(state);
-                        for (name, line) in word.refs.iter().copied() {
-                            references::record(
-                                reference_state,
-                                name,
-                                line,
-                                || {
-                                    if let Some(sink) = deferred_hits.as_deref_mut() {
-                                        sink.push((name, line));
-                                    } else {
-                                        hits.push((name, line));
-                                    }
-                                },
-                                warnings,
-                            );
-                        }
-                        let mut write = |name: Option<&str>| {
-                            expansion_state
-                                .get_or_insert_with(|| state.clone())
-                                .apply_arithmetic_write(name, |_| {});
-                        };
-                        condition::collect_word_writes(word, &mut write);
-                        if !case_pattern && head.is_none() && !word.redirect {
-                            write_sets
-                                .arithmetic_dependencies
-                                .written_by(std::slice::from_ref(word), &mut write);
-                            if let Some(assignment) = assign::array_assignment(word.raw) {
-                                assign::remember_array(
-                                    expansion_state.get_or_insert_with(|| state.clone()),
-                                    word,
-                                    assignment,
-                                    false,
-                                    false,
-                                    &mut Vec::new(),
-                                );
-                            }
-                        } else {
-                            write_sets
-                                .arithmetic_dependencies
-                                .inline_written_by(word, write);
-                        }
+                        references::inspect_word(
+                            word,
+                            state,
+                            &mut expansion_state,
+                            &write_sets,
+                            !case_pattern && head.is_none() && !word.redirect,
+                            |name, line| {
+                                if let Some(sink) = deferred_hits.as_deref_mut() {
+                                    sink.push((name, line));
+                                } else {
+                                    hits.push((name, line));
+                                }
+                            },
+                            warnings,
+                        );
                     }
                 }
                 if command.boundary == Boundary::CasePattern {
@@ -177,7 +151,7 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
             commands
                 .iter()
                 .flat_map(|command| &command.words)
-                .flat_map(|word| word.refs.iter().copied())
+                .flat_map(|word| word.refs.iter().map(|array_ref| (array_ref.name, array_ref.line)))
                 .filter(|hit| called.contains(hit)),
         );
     }

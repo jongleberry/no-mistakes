@@ -101,28 +101,40 @@ impl ArithmeticValues {
         self.emit_writes(refs, on_write);
     }
 
-    pub fn inline_written_by(&self, word: &Word<'_>, on_write: impl FnMut(Option<&str>)) {
+    pub fn inline_written_by(&self, word: &Word<'_>, mut on_write: impl FnMut(Option<&str>)) {
+        self.inline_written_by_with_offsets(word, |_, name| on_write(name));
+    }
+
+    pub fn inline_written_by_with_offsets<'a>(
+        &'a self,
+        word: &Word<'_>,
+        mut on_write: impl FnMut(usize, Option<&'a str>),
+    ) {
         if self.writes.is_empty() && self.opaque.is_empty() {
             return;
         }
-        let mut refs = FxHashSet::default();
-        super::arith::scan_inline_arith_writes(word.raw, &mut |_| {}, |expr, _| {
-            collect_arithmetic_reads(expr, &mut refs);
-        });
-        self.emit_writes(refs, on_write);
+        super::arith::scan_inline_arith_writes_with_offsets(
+            word.raw,
+            &mut |_, _| {},
+            |offset, expr, _| {
+                let mut refs = FxHashSet::default();
+                collect_arithmetic_reads(expr, &mut refs);
+                self.emit_writes(refs, |name| on_write(offset, name));
+            },
+        );
     }
 
-    fn emit_writes(&self, mut refs: FxHashSet<String>, mut on_write: impl FnMut(Option<&str>)) {
+    fn emit_writes<'a>(
+        &'a self,
+        mut refs: FxHashSet<String>,
+        mut on_write: impl FnMut(Option<&'a str>),
+    ) {
         self.expand_names(&mut refs);
         if refs.iter().any(|name| self.opaque.contains(name)) {
             on_write(None);
         }
-        for name in refs {
-            if let Some(writes) = self.writes.get(&name) {
-                for name in writes {
-                    on_write(Some(name));
-                }
-            }
+        for name in refs.iter().filter_map(|name| self.writes.get(name)).flatten() {
+            on_write(Some(name));
         }
     }
 
@@ -133,15 +145,10 @@ impl ArithmeticValues {
     ) -> bool {
         let mut arithmetic = FxHashSet::default();
         let mut opaque_operand = false;
-        for word in words {
-            if let Some(expr) = arith_body(word.raw) {
-                collect_arithmetic_reads(expr, &mut arithmetic);
-            }
+        for expr in words.iter().filter_map(|word| arith_body(word.raw)) {
+            collect_arithmetic_reads(expr, &mut arithmetic);
         }
-        let double_bracket = words
-            .iter()
-            .find(|word| word.raw != "!")
-            .is_some_and(|word| word.raw == "[[");
+        let double_bracket = words.iter().find(|w| w.raw != "!").is_some_and(|w| w.raw == "[[");
         for triple in words.windows(3).filter(|_| double_bracket) {
             if !binary_comparison(triple[0].raw, triple[1].raw, triple[2].raw) {
                 continue;
@@ -172,11 +179,9 @@ impl ArithmeticValues {
     fn expand_names(&self, referenced: &mut FxHashSet<String>) {
         let mut pending: Vec<_> = referenced.iter().cloned().collect();
         while let Some(name) = pending.pop() {
-            if let Some(dependencies) = self.references.get(&name) {
-                for dependency in dependencies {
-                    if referenced.insert(dependency.clone()) {
-                        pending.push(dependency.clone());
-                    }
+            for dep in self.references.get(&name).into_iter().flatten() {
+                if referenced.insert(dep.clone()) {
+                    pending.push(dep.clone());
                 }
             }
         }
@@ -184,9 +189,5 @@ impl ArithmeticValues {
 }
 
 pub(super) fn literal_word(raw: &str) -> Option<String> {
-    if raw.contains("$'") {
-        unquote_bash_word(raw)
-    } else {
-        single_word(raw)
-    }
+    if raw.contains("$'") { unquote_bash_word(raw) } else { single_word(raw) }
 }

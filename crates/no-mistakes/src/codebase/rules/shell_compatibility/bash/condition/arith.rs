@@ -88,6 +88,18 @@ pub(super) fn scan_inline_arith_writes(
     on_write: &mut dyn FnMut(Option<&str>),
     mut scan: impl FnMut(&str, &mut dyn FnMut(Option<&str>)),
 ) {
+    scan_inline_arith_writes_with_offsets(
+        raw,
+        &mut |_, name| on_write(name),
+        |offset, expr, on_write| scan(expr, &mut |name| on_write(offset, name)),
+    );
+}
+
+pub(super) fn scan_inline_arith_writes_with_offsets(
+    raw: &str,
+    on_write: &mut dyn FnMut(usize, Option<&str>),
+    mut scan: impl FnMut(usize, &str, &mut dyn FnMut(usize, Option<&str>)),
+) {
     let bytes = raw.as_bytes();
     let (mut i, mut double_quoted) = (0, false);
     while i < bytes.len() {
@@ -108,14 +120,16 @@ pub(super) fn scan_inline_arith_writes(
                 i = skip_ansi_quote_bytes(bytes, i);
             }
             b'$' if bytes.get(i..i + 3) == Some(b"$((") => {
+                let offset = i;
                 let after = &raw[i + 3..];
                 let Some(end) = matching_arith_end(after) else {
                     break;
                 };
-                scan(&after[..end], on_write);
+                scan(offset, &after[..end], on_write);
                 i += 3 + end + 2;
             }
             b'$' if bytes.get(i + 1) == Some(&b'{') => {
+                let offset = i;
                 i += 2;
                 let prefix = bytes.get(i).copied();
                 let has_prefix = matches!(prefix, Some(b'#' | b'!'));
@@ -124,27 +138,24 @@ pub(super) fn scan_inline_arith_writes(
                     i += 1;
                 }
                 let start = i;
-                while bytes
-                    .get(i)
-                    .is_some_and(|&b| b == b'_' || b.is_ascii_alphanumeric())
-                {
+                while bytes.get(i).is_some_and(|&b| b == b'_' || b.is_ascii_alphanumeric()) {
                     i += 1;
                 }
                 let name = &raw[start..i];
                 let named = identifier(name);
                 if named && bytes.get(i) == Some(&b'[') {
                     if let Some(close) = closing_bracket(bytes, i) {
-                        scan(&raw[i + 1..close], on_write);
+                        scan(offset, &raw[i + 1..close], on_write);
                         i = close + 1;
                     }
                 }
                 if prefix != Some(b'#') && (special || !name.is_empty()) {
                     if let Some(expr) = super::substring::expression(raw, i) {
-                        scan(expr, on_write);
+                        scan(offset, expr, on_write);
                     }
                 }
                 if !has_prefix && named && is_parameter_assignment(&bytes[i..]) {
-                    on_write(Some(name));
+                    on_write(offset, Some(name));
                 }
             }
             b'`' | b'$' => i += child_substitution_len(&raw[i..]).unwrap_or(1),

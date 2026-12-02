@@ -1,9 +1,16 @@
 use super::Lexer;
 
+#[derive(Clone, Copy)]
+pub(in super::super) struct ArrayRef<'a> {
+    pub name: &'a str,
+    pub line: usize,
+    pub offset: usize,
+}
+
 pub(in super::super) struct Word<'a> {
     pub raw: &'a str,
     pub line: usize,
-    pub refs: Vec<(&'a str, usize)>,
+    pub refs: Vec<ArrayRef<'a>>,
     pub array_literal: Option<bool>,
     pub array_dynamic: bool,
     pub array_copies: Vec<&'a str>,
@@ -36,7 +43,7 @@ impl<'a> Lexer<'a> {
                 let prefix = &self.source[start..self.offset];
                 if byte == b'(' && prefix.ends_with('=') && assignment(prefix).is_some() {
                     self.advance();
-                    word.array_literal = Some(self.array_elements(&mut word));
+                    word.array_literal = Some(self.array_elements(&mut word, start));
                 }
                 break;
             }
@@ -51,7 +58,7 @@ impl<'a> Lexer<'a> {
                     self.advance();
                 }
                 b'$' if !double_quoted && self.take("$'") => self.skip_ansi_quote(),
-                b'$' => self.expansion(&mut word, double_quoted),
+                b'$' => self.expansion(&mut word, start, double_quoted),
                 b'`' => {
                     word.dynamic |= !double_quoted;
                     self.advance();
@@ -68,7 +75,7 @@ impl<'a> Lexer<'a> {
         word
     }
 
-    fn array_elements(&mut self, word: &mut Word<'a>) -> bool {
+    fn array_elements(&mut self, word: &mut Word<'a>, word_start: usize) -> bool {
         let mut literal = false;
         while let Some(byte) = self.current() {
             if self.continuation() {
@@ -87,6 +94,7 @@ impl<'a> Lexer<'a> {
                 }
                 _ => {
                     self.skip_literal_array_index();
+                    let item_offset = self.offset - word_start;
                     let item = self.word();
                     literal |= !item.dynamic;
                     let is_copy = item
@@ -99,7 +107,10 @@ impl<'a> Lexer<'a> {
                     } else if item.dynamic {
                         word.array_dynamic = true;
                     }
-                    word.refs.extend(item.refs);
+                    word.refs.extend(item.refs.into_iter().map(|mut r| {
+                        r.offset += item_offset;
+                        r
+                    }));
                 }
             }
         }
@@ -129,7 +140,8 @@ impl<'a> Lexer<'a> {
     }
 
     // A double-quoted expansion is one word unless it splices `$@`, `${name[@]}` or `${!prefix@}`.
-    fn expansion(&mut self, word: &mut Word<'a>, double_quoted: bool) {
+    fn expansion(&mut self, word: &mut Word<'a>, word_start: usize, double_quoted: bool) {
+        let offset = self.offset - word_start;
         word.dynamic |= !double_quoted || self.rest().starts_with("$@");
         if let Some(end) = self.take_expansion_start() {
             let start = self.offset;
@@ -146,7 +158,7 @@ impl<'a> Lexer<'a> {
                     .or_else(|| body.strip_suffix("[*]"))
                 {
                     if identifier(name) {
-                        word.refs.push((name, line));
+                        word.refs.push(ArrayRef { name, line, offset });
                     }
                 }
             }

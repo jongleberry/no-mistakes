@@ -214,3 +214,23 @@ fn unary_operands_and_dead_definitions_do_not_create_arithmetic_effects() {
     assert!(result.findings.is_empty());
     assert!(result.unanalyzable.is_empty());
 }
+
+#[test]
+fn in_word_arithmetic_writes_apply_before_later_array_references() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/shell-compatibility/compound-boundaries/in-word-arithmetic-order.sh"
+    ));
+    let result = analyze(source);
+    assert_eq!(
+        result.findings,
+        [("before", 4), ("alias_before", 9), ("literal_before", 14)]
+    );
+    let actual: Vec<_> = result
+        .unanalyzable
+        .iter()
+        .filter(|(_, reason)| reason.contains("after arithmetic array write"))
+        .map(|(line, _)| *line)
+        .collect();
+    assert_eq!(actual, [6, 12, 16]);
+}

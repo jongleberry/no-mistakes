@@ -26,6 +26,17 @@ pub(in super::super) fn collect_word_writes(word: &Word<'_>, on_write: &mut dyn 
     super::arith::scan_inline_arith_writes(word.raw, on_write, scan_arith_writes);
 }
 
+pub(in super::super) fn collect_word_writes_with_offsets(
+    word: &Word<'_>,
+    on_write: &mut dyn FnMut(usize, Option<&str>),
+) {
+    super::arith::scan_inline_arith_writes_with_offsets(
+        word.raw,
+        on_write,
+        |offset, expr, on_write| scan_arith_writes(expr, &mut |name| on_write(offset, name)),
+    );
+}
+
 pub(super) fn visit_arithmetic(
     words: &[Word<'_>],
     on_write: &mut dyn FnMut(Option<&str>),

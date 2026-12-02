@@ -1,0 +1,2 @@
+VACUUM (BUFFER_USAGE_LIMIT '1GB' 2) events;
+VACUUM (PARALLEL '2') events;

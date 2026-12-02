@@ -1,9 +1,9 @@
 use crate::fx::FxHashSet;
 use crate::idents::{
-    function_arg_expr, ident_key, object_name_ident, relation_part_key, relation_suffix_key,
-    unwrap_expr,
+    function_arg_expr, ident_key, object_name_ident, relation_suffix_key, unwrap_expr,
 };
-use sqlparser::ast::{BinaryOperator, Expr, Ident, JoinConstraint};
+use crate::statements::keyed_lookups::table::column_reference;
+use sqlparser::ast::{BinaryOperator, Expr, JoinConstraint};
 
 #[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum KeyProof {
@@ -81,9 +81,9 @@ fn id_side<'a>(
     let view_id = match value {
         Expr::Identifier(column) => target.allow_bare && ident_key(column) == "id",
         Expr::CompoundIdentifier(parts) => {
-            parts.last().is_some_and(|column| ident_key(column) == "id")
-                && column_qualifier(parts)
-                    .is_some_and(|qualified| target.qualifiers.contains(&qualified.as_str()))
+            column_reference(parts).is_some_and(|(column, qualifier)| {
+                ident_key(column) == "id" && target.qualifiers.contains(&qualifier.as_str())
+            })
         }
         _ => false,
     };
@@ -95,13 +95,11 @@ fn id_side<'a>(
 fn independent_key(key: &Expr, target: &KeyTarget<'_>, qualified_peers: &mut Vec<String>) -> bool {
     match unwrap_expr(key) {
         Expr::CompoundIdentifier(parts) => {
-            let Some(qualified) = column_qualifier(parts) else {
+            let Some((column, qualified)) = column_reference(parts) else {
                 return false;
             };
             if target.qualifiers.contains(&qualified.as_str())
-                || parts
-                    .last()
-                    .is_some_and(|column| (target.depends_on_view)(&qualified, &ident_key(column)))
+                || (target.depends_on_view)(&qualified, &ident_key(column))
             {
                 return false;
             }
@@ -143,17 +141,6 @@ fn independent_key(key: &Expr, target: &KeyTarget<'_>, qualified_peers: &mut Vec
         Expr::Value(key) => !matches!(key.value, sqlparser::ast::Value::Null),
         _ => false,
     }
-}
-
-fn column_qualifier(parts: &[Ident]) -> Option<String> {
-    let (_, qualifiers) = parts.split_last()?;
-    (!qualifiers.is_empty()).then(|| {
-        qualifiers
-            .iter()
-            .map(|part| relation_part_key(&ident_key(part)))
-            .collect::<Vec<_>>()
-            .join(".")
-    })
 }
 
 pub(super) fn using_columns(

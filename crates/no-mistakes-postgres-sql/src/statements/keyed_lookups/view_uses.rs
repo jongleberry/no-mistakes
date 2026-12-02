@@ -10,7 +10,7 @@ mod refs;
 mod scalar_table;
 
 use crate::fx::{FxHashMap, FxHashSet};
-use crate::idents::{ident_key, object_name_identity, relation_part_key};
+use crate::idents::{ident_key, relation_part_key};
 use crate::statement_facts::{SqlBareViewRowRead, SqlNaturalJoinPeers, SqlQualifiedViewKey};
 use bindings::{collect_bindings, Scope};
 use sqlparser::ast::{Expr, Query, Select, Statement, TableFactor, Visitor};

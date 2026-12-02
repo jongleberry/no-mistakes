@@ -1,4 +1,5 @@
-use super::{ident_key, object_name_identity, Audit, Scope};
+use super::{ident_key, Audit, Scope};
+use crate::statements::keyed_lookups::query::outputs::wildcard_owners::local_relation_key;
 use sqlparser::ast::{Expr, TableFactor};
 
 pub(super) struct ActiveJoin {
@@ -118,7 +119,7 @@ impl Audit {
             Expr::CompoundFieldAccess { root, access_chain } => {
                 self.inspect_field_access(root, access_chain);
             }
-            Expr::QualifiedWildcard(name, _) => self.disallow_wildcard(&object_name_identity(name)),
+            Expr::QualifiedWildcard(name, _) => self.disallow_wildcard(&local_relation_key(name)),
             Expr::Identifier(name) => self.inspect_bare_identifier(&ident_key(name), ptr),
             _ => {}
         }

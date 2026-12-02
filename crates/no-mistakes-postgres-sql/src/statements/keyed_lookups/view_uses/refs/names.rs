@@ -72,6 +72,9 @@ impl Audit {
                         );
                     }
                 }
+                if index.is_none() {
+                    record_peer_reads(&self.selects, name, None, &mut self.candidates);
+                }
                 return;
             }
             if scope.inputs > scope.known_inputs {

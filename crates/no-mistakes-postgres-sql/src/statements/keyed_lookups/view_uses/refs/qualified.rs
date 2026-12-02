@@ -1,6 +1,7 @@
 use super::super::{bindings::JoinOutput, Candidate};
 use super::Audit;
-use crate::idents::{ident_key, relation_part_key};
+use crate::idents::ident_key;
+use crate::statements::keyed_lookups::table::column_reference;
 use sqlparser::ast::{AccessExpr, Expr, Ident};
 
 impl Audit {
@@ -37,14 +38,9 @@ impl Audit {
         &mut self,
         parts: &[Ident],
     ) {
-        let Some((column, qualifiers)) = parts.split_last() else {
+        let Some((column, qualifier)) = column_reference(parts) else {
             return;
         };
-        let qualifier = qualifiers
-            .iter()
-            .map(|part| relation_part_key(&ident_key(part)))
-            .collect::<Vec<_>>()
-            .join(".");
         let Some(scope) = self
             .selects
             .iter()

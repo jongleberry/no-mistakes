@@ -1,6 +1,9 @@
 use super::{QueryFrame, Scope};
 use crate::fx::{FxHashMap, FxHashSet};
-use crate::idents::{ident_key, implicit_output_label, object_name_identity, unwrap_expr};
+use crate::idents::{ident_key, relation_suffix_key, unwrap_expr};
+use crate::statement_facts::SqlBareViewRowScope;
+use crate::statements::keyed_lookups::query::outputs::wildcard_owners::local_relation_key;
+use crate::statements::keyed_lookups::table::output_label;
 use sqlparser::ast::{Expr, OrderByKind, Query, SelectItem, SetExpr};
 
 impl QueryFrame {
@@ -67,53 +70,69 @@ impl QueryFrame {
 }
 
 impl Scope {
-    pub(super) fn collect_output_labels(&mut self, projection: &[SelectItem]) {
+    pub(super) fn collect_output_labels(&mut self, projection: &[SelectItem], outer: &[Scope]) {
         use sqlparser::ast::SelectItemQualifiedWildcardKind::ObjectName;
+        let mut aliases = FxHashSet::default();
+        let mut relations = SqlBareViewRowScope::default();
+        let scopes = std::iter::once(&*self).chain(outer.iter().rev());
         for item in projection {
             if let Some(label) = output_label(item) {
-                self.output_aliases.insert(label);
-            } else if let SelectItem::QualifiedWildcard(ObjectName(name), options) = item {
-                if *options != Default::default() {
-                    continue;
-                }
-                let key = object_name_identity(name);
-                if let Some(columns) = self.derived_columns.get(&key) {
-                    self.output_aliases.extend(columns.iter().cloned());
-                } else if let Some(output) = self.join_outputs.get(&key) {
-                    self.output_aliases
-                        .extend(output.known_columns.iter().cloned());
-                    self.wildcard_relations.opaque_peer |= output.opaque_input;
-                    for input in &output.physical_inputs {
-                        if input.renamed {
-                            self.wildcard_relations.opaque_peer = true;
-                        } else {
-                            self.wildcard_relations.peers.push(input.relation.clone());
-                        }
-                    }
-                } else if let Some(input) = self.physical_inputs.iter().find(|input| {
-                    input.qualifier == key
-                        || input.relation == key && self.bindings.contains_key(&key)
-                }) {
-                    if input.renamed {
-                        self.wildcard_relations.opaque_peer = true;
-                    } else {
-                        self.wildcard_relations.peers.push(input.relation.clone());
-                    }
-                } else if let Some(alias) = self.using_aliases.get(&key) {
-                    self.output_aliases.extend(alias.keys().cloned());
-                } else {
-                    self.wildcard_relations.opaque_peer = true;
-                }
+                aliases.insert(label);
+                continue;
             }
+            let SelectItem::QualifiedWildcard(ObjectName(name), options) = item else {
+                continue;
+            };
+            if *options != Default::default() {
+                continue;
+            }
+            let key = local_relation_key(name);
+            if let Some(scope) = scopes
+                .clone()
+                .find(|scope| scope.bindings.contains_key(&key))
+            {
+                scope.collect_wildcard(&key, &mut aliases, &mut relations);
+            } else {
+                relations.opaque_peer = true;
+            }
+        }
+        self.output_aliases = aliases;
+        self.wildcard_relations = relations;
+    }
+
+    fn collect_wildcard(
+        &self,
+        key: &str,
+        aliases: &mut FxHashSet<String>,
+        relations: &mut SqlBareViewRowScope,
+    ) {
+        if let Some(columns) = self.derived_columns.get(key) {
+            aliases.extend(columns.iter().cloned());
+        } else if let Some(output) = self.join_outputs.get(key) {
+            aliases.extend(output.known_columns.iter().cloned());
+            aliases.extend(output.merged_using.keys().cloned());
+            relations.opaque_peer |= output.opaque_input;
+            for input in &output.physical_inputs {
+                wildcard_relation(input, relations);
+            }
+        } else if let Some(input) = self.physical_inputs.iter().find(|input| {
+            input.qualifier == key
+                || input.relation == key && input.qualifier == relation_suffix_key(key)
+        }) {
+            wildcard_relation(input, relations);
+        } else if let Some(alias) = self.using_aliases.get(key) {
+            aliases.extend(alias.keys().cloned());
+        } else {
+            relations.opaque_peer = true;
         }
     }
 }
 
-pub(super) fn output_label(item: &SelectItem) -> Option<String> {
-    match item {
-        SelectItem::ExprWithAlias { alias, .. } => Some(ident_key(alias)),
-        SelectItem::UnnamedExpr(expr) => implicit_output_label(expr),
-        _ => None,
+fn wildcard_relation(input: &super::bindings::PhysicalInput, relations: &mut SqlBareViewRowScope) {
+    if input.renamed {
+        relations.opaque_peer = true;
+    } else {
+        relations.peers.push(input.relation.clone());
     }
 }
 

@@ -21,6 +21,7 @@ describe("untraceable Playwright bindings and attributes", () => {
     caseFor("playwright-no-browser-new-page", "untraceable-suppressed.spec.ts"),
     caseFor("playwright-consistent-attribute", "untraceable.tsx"),
     caseFor("playwright-consistent-attribute", "untraceable-suppressed.tsx"),
+    caseFor("playwright-consistent-attribute", "component-spreads.tsx"),
     caseFor("playwright-defaults", "untraceable.tsx"),
     caseFor("playwright-defaults", "ordinary-prop-spreads.tsx"),
     caseFor("playwright-defaults", "untraceable-suppressed.tsx"),
@@ -57,6 +58,10 @@ describe("untraceable Playwright bindings and attributes", () => {
       [5, "unanalyzable"],
       [6, "attribute"],
       [8, "unanalyzable"],
+    ]);
+    assert.deepEqual(ids("playwright-consistent-attribute component-spreads.tsx"), [
+      [10, "unanalyzable"],
+      [11, "unanalyzable"],
     ]);
     assert.deepEqual(ids("playwright-consistent-attribute untraceable-suppressed.tsx"), [
       [6, "unanalyzable"],

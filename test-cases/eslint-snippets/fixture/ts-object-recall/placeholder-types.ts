@@ -1,12 +1,12 @@
 export type Missing = never;
 type LocalMissing = never;
 export type { LocalMissing as PublicMissing };
-// An imported type's definition cannot be judged from this file.
+// Imported and re-exported types are not reported: their definitions are in another module.
 import type { RemoteMissing } from "./types";
 export type { RemoteMissing };
 export type { MissingElsewhere } from "./types";
 export type * from "./types";
-// no-mistakes-disable-next-line no-placeholder-never-type-exports -- definition is outside this file
+// no-mistakes-disable-next-line no-placeholder-never-type-exports -- an existing suppression on a quiet re-export stays harmless
 export type { SuppressedRemote } from "@example/types";
 export type { VisibleRemote } from "@example/types";
 const value = 1;

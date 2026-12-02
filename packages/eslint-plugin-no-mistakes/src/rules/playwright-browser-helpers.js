@@ -51,11 +51,11 @@ function isBoundReceiverArg(expr, parent, bindings, context) {
   );
 }
 
-function attachChain(verdict, name, hitCycle) {
+function attachChain(verdict, name, bounded) {
   return {
     ...verdict,
     ...(verdict.kind === "clean" ? {} : { chain: [name, ...verdict.chain] }),
-    hitCycle,
+    bounded,
   };
 }
 
@@ -67,7 +67,7 @@ function dispatchBrowserCallArg(expr, parent, helperHooks, reportUnanalyzable) {
   }
   const verdict = helperHooks.followCall(parent, argIndex);
   if (!verdict) return false;
-  if (verdict.hitCycle) helperHooks.onCycle?.();
+  if (verdict.bounded) helperHooks.onBounded?.();
   if (verdict.kind === "newPage") helperHooks.onHelperNewPage(parent, verdict.chain);
   else if (verdict.kind === "unanalyzable") {
     reportUnanalyzable(parent, verdict.reason, verdict.chain);
@@ -85,7 +85,7 @@ function createBrowserHelperResolver(rootContext, sourceFacts, inspectParamBody)
     const { fn, context: helperContext, displayName } = target;
     const offset = fn.params[0]?.type === "Identifier" && fn.params[0].name === "this" ? 1 : 0;
     const slot = offset + argIndex;
-    if (active.get(fn)?.has(slot)) return { kind: "clean", hitCycle: true };
+    if (active.get(fn)?.has(slot)) return { kind: "clean", bounded: true };
     const cached = verdicts.get(fn)?.get(slot);
     if (cached) return attachChain(cached, displayName, false);
     if (depth >= MAX_HELPER_DEPTH) {
@@ -93,7 +93,7 @@ function createBrowserHelperResolver(rootContext, sourceFacts, inspectParamBody)
         kind: "unanalyzable",
         reason: "helper call chain exceeding analysis depth",
         chain: [displayName],
-        hitCycle: false,
+        bounded: true,
       };
     }
     let slots = active.get(fn);
@@ -105,22 +105,22 @@ function createBrowserHelperResolver(rootContext, sourceFacts, inspectParamBody)
     try {
       let result;
       if (fn.params.slice(0, slot + 1).some((param) => param.type === "RestElement")) {
-        result = { kind: "unanalyzable", reason: "rest parameter", chain: [], hitCycle: false };
+        result = { kind: "unanalyzable", reason: "rest parameter", chain: [], bounded: false };
       } else if (!localBodySafe(fn, helperContext)) {
         result = {
           kind: "unanalyzable",
           reason: "dynamic `arguments` or `eval`",
           chain: [],
-          hitCycle: false,
+          bounded: false,
         };
       } else if (!fn.params[slot]) {
-        result = { kind: "clean", hitCycle: false };
+        result = { kind: "clean", bounded: false };
       } else {
         result = inspectParamBody(fn.params[slot], helperContext, (innerCall, innerArgIndex) =>
           evaluate(innerCall, innerArgIndex, helperContext, active, depth + 1),
         );
       }
-      if (!result.hitCycle || result.kind === "newPage") {
+      if (!result.bounded || result.kind === "newPage") {
         let fnCache = verdicts.get(fn);
         if (!fnCache) {
           fnCache = new Map();
@@ -132,7 +132,7 @@ function createBrowserHelperResolver(rootContext, sourceFacts, inspectParamBody)
           ...(result.chain ? { chain: result.chain } : {}),
         });
       }
-      return attachChain(result, displayName, result.hitCycle);
+      return attachChain(result, displayName, result.bounded);
     } finally {
       slots.delete(slot);
     }

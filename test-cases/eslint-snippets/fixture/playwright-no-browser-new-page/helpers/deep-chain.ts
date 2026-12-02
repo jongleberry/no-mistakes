@@ -34,3 +34,4 @@ const s3 = (b: BrowserLike) => s4(b);
 const s2 = (b: BrowserLike) => s3(b);
 const s1 = (b: BrowserLike) => s2(b);
 export const deepHelper = (b: BrowserLike) => s1(b);
+export const shortTail = s31;

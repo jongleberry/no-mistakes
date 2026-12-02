@@ -1,8 +1,10 @@
 import { test } from "@playwright/test";
 import { openRawPage as ambiguousOpen } from "./helpers/ambiguous-barrel";
+import anonDefault from "./helpers/anon-default";
 import { broken } from "./helpers/broken";
 import { cyclicExport } from "./helpers/cycle-a";
-import { deepHelper } from "./helpers/deep-chain";
+import { deepHelper, shortTail } from "./helpers/deep-chain";
+import { withMonitoredPage as diamondSafe } from "./helpers/diamond-barrel";
 import defaultLocalDirty, {
   dirtyThenUnanalyzable,
   "quoted-dirty" as quotedDirty,
@@ -12,6 +14,12 @@ import defaultLocalDirty, {
 } from "./helpers/edge-cases";
 import { type BrowserLike, withMonitoredPage } from "./helpers/monitored-page";
 import * as monitored from "./helpers/monitored-page";
+import reassignedDefault from "./helpers/reassigned-default";
+import {
+  openRawPage as shadowedDestructured,
+  recurseClean as shadowedClass,
+  withMonitoredPage as shadowedLet,
+} from "./helpers/shadow-star";
 import missingDefault from "./helpers/transitive";
 import * as transitiveNs from "./helpers/transitive";
 
@@ -27,8 +35,9 @@ const selfB: (b: BrowserLike) => Promise<void> = selfA;
 let mutableNs = monitored;
 mutableNs = monitored;
 
-test("edge-case resolved and unanalyzable helper shapes", async ({ browser }) => {
+test("edge-case resolved and unanalyzable helper shapes", async ({ browser }, testInfo) => {
   await defaultLocalDirty(browser);
+  await anonDefault(browser);
   await quotedDirty(browser);
   await unanalyzableThenDirty(browser, dynamicKey);
   await dirtyThenUnanalyzable(browser, dynamicKey);
@@ -50,10 +59,18 @@ test("edge-case resolved and unanalyzable helper shapes", async ({ browser }) =>
   await broken(browser);
   await missingDefault(browser);
   await deepHelper(browser);
+  await shortTail(browser);
   await withMonitoredPage(...extraArgs, browser);
   await destructuredLocal(browser);
   await selfB(browser);
   await getHelperFn()(browser);
   await twoUnanalyzable(browser, dynamicKey);
   await swapSlots(browser, null);
+  await diamondSafe(browser, testInfo, async (page) => {
+    await page.goto("/orders");
+  });
+  await reassignedDefault(browser);
+  await shadowedLet(browser);
+  await shadowedDestructured(browser);
+  await (shadowedClass as unknown as (b: BrowserLike) => Promise<void>)(browser);
 });

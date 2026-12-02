@@ -185,25 +185,31 @@ describe(rule, () => {
       resolve(fixtureRoot, file),
     );
     const byLine = new Map(findings.map((item) => [item.line, item]));
-    expect(byLine.get(31)?.messageId).toBe("helperBrowserNewPage");
-    expect(byLine.get(31)?.message).toContain("`defaultLocalDirty`");
-    expect(byLine.get(32)?.messageId).toBe("helperBrowserNewPage");
-    expect(byLine.get(32)?.message).toContain("`quotedDirty`");
-    expect(byLine.get(33)?.messageId).toBe("helperBrowserNewPage");
-    expect(byLine.get(34)?.messageId).toBe("helperBrowserNewPage");
-    expect(byLine.get(35)?.messageId).toBe("helperBrowserNewPage");
-    expect(byLine.get(35)?.message).toContain("`monitored.openRawPage`");
-    expect(byLine.get(36)?.messageId).toBe("helperBrowserNewPage");
-    expect(byLine.get(36)?.message).toContain("`namedIife`");
     expect(byLine.get(39)?.messageId).toBe("helperBrowserNewPage");
-    expect(byLine.get(39)?.message).toContain("`<anonymous>`");
-    expect(byLine.has(41)).toBe(false);
+    expect(byLine.get(39)?.message).toContain("`defaultLocalDirty`");
+    expect(byLine.get(40)?.messageId).toBe("helperBrowserNewPage");
+    expect(byLine.get(40)?.message).toContain("`anonDefault`");
+    expect(byLine.get(41)?.messageId).toBe("helperBrowserNewPage");
+    expect(byLine.get(41)?.message).toContain("`quotedDirty`");
+    expect(byLine.get(42)?.messageId).toBe("helperBrowserNewPage");
+    expect(byLine.get(43)?.messageId).toBe("helperBrowserNewPage");
+    expect(byLine.get(44)?.messageId).toBe("helperBrowserNewPage");
+    expect(byLine.get(44)?.message).toContain("`monitored.openRawPage`");
+    expect(byLine.get(45)?.messageId).toBe("helperBrowserNewPage");
+    expect(byLine.get(45)?.message).toContain("`namedIife`");
+    expect(byLine.get(48)?.messageId).toBe("helperBrowserNewPage");
+    expect(byLine.get(48)?.message).toContain("`<anonymous>`");
+    expect(byLine.has(50)).toBe(false);
 
-    for (const line of [43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57]) {
+    for (const line of [
+      52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 63, 64, 65, 66, 67, 72, 73, 74, 75,
+    ]) {
       expect(byLine.get(line)?.messageId, `line ${line}`).toBe("unanalyzable");
     }
-    expect(byLine.get(52)?.message).toContain("exceeding analysis depth");
-    expect(byLine.has(58)).toBe(false);
+    expect(byLine.get(61)?.message).toContain("exceeding analysis depth");
+    expect(byLine.has(62)).toBe(false);
+    expect(byLine.has(68)).toBe(false);
+    expect(byLine.has(69)).toBe(false);
   });
 
   it("works in Oxlint even when @typescript-eslint/parser is unavailable (TS fallback parser)", () => {

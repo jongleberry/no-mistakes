@@ -59,8 +59,8 @@ const browserNewPageRule = rule(
       context,
       sourceFacts,
       (param, helperContext, followInner) => {
-        let best = { kind: "clean", hitCycle: false };
-        let hitCycle = false;
+        let best = { kind: "clean", bounded: false };
+        let bounded = false;
         const record = (next) => {
           if (best.kind === "newPage") return;
           if (next.kind === "newPage" || best.kind === "clean") best = next;
@@ -73,14 +73,14 @@ const browserNewPageRule = rule(
           (_node, reason, chain = []) => record({ kind: "unanalyzable", reason, chain }),
           {
             followCall: followInner,
-            onCycle: () => {
-              hitCycle = true;
+            onBounded: () => {
+              bounded = true;
             },
             onHelperNewPage: (_node, chain) => record({ kind: "newPage", chain }),
           },
         );
         helperInspector.inspectBrowserParam(param);
-        return { ...best, hitCycle };
+        return { ...best, bounded };
       },
     );
     const calls = [];

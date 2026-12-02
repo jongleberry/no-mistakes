@@ -82,14 +82,15 @@ the guard finding. An index or schema drop can invalidate catalog evidence
 in its execution scope and across connected scopes of configured transaction
 callbacks and their callers, including class static blocks that run within
 those scopes.
-When a configured callback or SQL it runs cannot be resolved, the rule
-withholds rewrite advice that depends on catalog evidence in those scopes.
+An unresolved callback, unresolved SQL, or a `search_path` change in a
+callback also withholds rewrite advice in the connected scopes.
 
-Trigger lock checks follow executed queries, including `VALUES` loop queries
-and subqueries inside named arguments. Plain views and rule definitions store
-their queries for later use. Escaped string continuations can contribute bytes
-to one UTF-8 character. Each recovered query keeps the physical line where it
-begins, even when a literal joins multiple queries on one decoded line.
+Trigger lock checks follow evaluated queries, including `VALUES` loop queries
+and subqueries inside named arguments. They skip scalar projections that
+PostgreSQL discards when simplifying `EXISTS`. Plain views and rule definitions
+store their queries for later use. Escaped string continuations can contribute
+bytes to one UTF-8 character. Each recovered query keeps the physical line
+where it begins, even when a literal joins multiple queries on one decoded line.
 
 Verify that any `RETURNING old.column` rewrite retains the required lock
 strength, row selection, and returned columns. This includes the join key

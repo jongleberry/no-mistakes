@@ -83,19 +83,17 @@ impl<'a> CatalogInvalidations<'a> {
                 || versions.iter().any(|facts| {
                     facts.lock_writes.relation_identity_changed
                         || facts.lock_writes.index_dropped
-                        || facts.parse_failed && !facts.lock_writes.ddl_recovery_complete
-                })
-            {
-                let owner = invalidations.callback_owner(call.execution_scope);
-                invalidations.changed_catalog_scopes.insert(owner);
-            } else if versions.iter().any(|facts| {
-                    facts.parse_failed
                         || facts.lock_writes.dynamic_setting_name
+                        || facts.parse_failed && !facts.lock_writes.ddl_recovery_complete
                         || facts
                             .setting_uses
                             .iter()
                             .any(|setting| setting.name == "search_path")
-                }) {
+                })
+            {
+                let owner = invalidations.callback_owner(call.execution_scope);
+                invalidations.changed_catalog_scopes.insert(owner);
+            } else if versions.iter().any(|facts| facts.parse_failed) {
                 invalidations.uncertain_scopes.insert(call.execution_scope);
             }
             for change in versions

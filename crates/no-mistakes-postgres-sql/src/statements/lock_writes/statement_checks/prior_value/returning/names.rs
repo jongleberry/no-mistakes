@@ -135,7 +135,9 @@ impl FromScope {
             TableFactor::Function { .. }
             | TableFactor::Table { args: Some(_), .. }
             | TableFactor::UNNEST { .. }
-            | TableFactor::TableFunction { .. } => Some(true),
+            | TableFactor::TableFunction { .. }
+            | TableFactor::JsonTable { .. }
+            | TableFactor::XmlTable { .. } => Some(true),
             _ => None,
         };
         if let Some(lateral) = lateral {
@@ -147,6 +149,8 @@ impl FromScope {
             | TableFactor::NestedJoin { alias, .. }
             | TableFactor::Function { alias, .. }
             | TableFactor::TableFunction { alias, .. }
+            | TableFactor::JsonTable { alias, .. }
+            | TableFactor::XmlTable { alias, .. }
             | TableFactor::UNNEST { alias, .. } => {
                 alias.as_ref().map(|alias| ident_key(&alias.name))
             }

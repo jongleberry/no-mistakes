@@ -2,7 +2,7 @@ use crate::erased_visit::VisitErased;
 use sqlparser::ast::{Expr, GroupByExpr, Query, SetExpr, Visitor};
 use std::{collections::BTreeSet, ops::ControlFlow};
 
-pub(super) fn collect(expr: &Expr, queries: &mut BTreeSet<*const Query>) {
+pub(crate) fn collect(expr: &Expr, queries: &mut BTreeSet<*const Query>) {
     let Expr::Exists { subquery, .. } = expr else {
         return;
     };

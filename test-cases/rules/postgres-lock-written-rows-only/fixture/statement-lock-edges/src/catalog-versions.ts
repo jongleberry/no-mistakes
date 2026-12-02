@@ -91,3 +91,10 @@ export async function transactionOptionsPreserveCatalog() {
   const tx = await beginTransaction({ isolationLevel: "read committed" });
   await tx.query("DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE balance > 0 AND payload IS NOT NULL FOR UPDATE)");
 }
+
+export async function callbackSearchPathInvalidatesCaller() {
+  await beginTransaction(async (tx) => {
+    await tx.query("SET SESSION search_path TO shadow, public");
+  });
+  await query("DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE balance > 0 AND payload IS NOT NULL FOR UPDATE)");
+}

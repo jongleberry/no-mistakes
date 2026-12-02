@@ -1,5 +1,7 @@
 use crate::erased_visit::VisitErased;
-use sqlparser::ast::{Query, Spanned, Statement, Visitor};
+use crate::statements::lock_writes::collect_discarded_exists_queries;
+use sqlparser::ast::{Expr, Query, Spanned, Statement, Visitor};
+use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 
 #[derive(Clone, Copy, Default)]
@@ -27,9 +29,9 @@ pub(crate) fn body_facts(
         crate::parse::parse_postgres_sql_with_function_sources(sql)
     };
     let mut locks = Locks {
-        lines: Vec::new(),
         sql,
         source: trigger,
+        ..Locks::default()
     };
     if trigger.enabled {
         let mut executed = Vec::new();
@@ -55,9 +57,9 @@ pub(crate) fn body_facts(
 
 pub(super) fn value_lines(sql: &str, declarations: bool, source: TriggerSource<'_>) -> Vec<usize> {
     let mut locks = Locks {
-        lines: Vec::new(),
         sql,
         source,
+        ..Locks::default()
     };
     for value in crate::parse::procedural_values(sql, declarations) {
         let _ = value.visit_erased(&mut locks);
@@ -65,17 +67,30 @@ pub(super) fn value_lines(sql: &str, declarations: bool, source: TriggerSource<'
     locks.lines
 }
 
+#[derive(Default)]
 struct Locks<'a> {
     lines: Vec<usize>,
     sql: &'a str,
     source: TriggerSource<'a>,
+    discarded: BTreeSet<*const Query>,
+    ignored: Vec<bool>,
 }
 
 impl Visitor for Locks<'_> {
     type Break = ();
 
+    fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+        if !self.ignored.last().copied().unwrap_or(false) {
+            collect_discarded_exists_queries(expr, &mut self.discarded);
+        }
+        ControlFlow::Continue(())
+    }
+
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
-        if !query.locks.is_empty() {
+        let ignored = self.ignored.last().copied().unwrap_or(false)
+            || self.discarded.contains(&std::ptr::from_ref(query));
+        self.ignored.push(ignored);
+        if !ignored && !query.locks.is_empty() {
             let start = query.span().start;
             let line = self
                 .source
@@ -88,6 +103,11 @@ impl Visitor for Locks<'_> {
                 });
             self.lines.push(line);
         }
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
+        self.ignored.pop();
         ControlFlow::Continue(())
     }
 }

@@ -11,6 +11,7 @@ mod cte_scope;
 mod key_proof;
 mod lock_clause;
 mod membership;
+pub(crate) use membership::collect_discarded_exists_queries;
 mod prior_value;
 mod relation_references;
 

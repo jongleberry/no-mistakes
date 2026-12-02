@@ -14,6 +14,7 @@ mod scope;
 mod sequences;
 mod settings;
 mod statement_checks;
+pub(crate) use statement_checks::collect_discarded_exists_queries;
 mod trigger_writes;
 use super::value::PlaceholderPositions;
 use sqlparser::ast::{BinaryOperator, Expr, Query, Statement, TableFactor, Visitor};

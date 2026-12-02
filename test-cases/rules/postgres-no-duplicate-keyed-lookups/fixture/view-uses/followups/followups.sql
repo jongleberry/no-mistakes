@@ -100,3 +100,7 @@ SELECT to_jsonb(v.*), to_jsonb(j.*) FROM view_people v
 LEFT JOIN (VALUES (1)) n(id) USING (id) AS j WHERE v.id = 1;
 SELECT to_jsonb(v.*) FROM view_people v
 LEFT JOIN (VALUES (1)) n(id) ON v.id = n.id WHERE v.id = 1;
+SELECT to_jsonb(v.*), (ROW(ARRAY[1, 2], 3)).f1[1]
+FROM (VALUES (1)) n(owner_id) JOIN view_labels v ON v.id = n.owner_id ORDER BY f1;
+SELECT to_jsonb(v.*), (SELECT v FROM no_alias_columns n LIMIT 1)
+FROM (VALUES (1)) n(owner_id) JOIN view_people v ON v.id = n.owner_id;

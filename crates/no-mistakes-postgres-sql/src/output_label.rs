@@ -138,10 +138,12 @@ fn output_label(expr: &Expr) -> Option<(String, bool)> {
         Expr::Function(function) => function_label(function).map(|name| (name, true)),
         Expr::Identifier(ident) => Some((ident_key(ident), true)),
         Expr::CompoundIdentifier(parts) => parts.last().map(|ident| (ident_key(ident), true)),
-        Expr::CompoundFieldAccess { access_chain, .. } => match access_chain.last()? {
-            AccessExpr::Dot(Expr::Identifier(name)) => Some((ident_key(name), true)),
-            _ => None,
-        },
+        Expr::CompoundFieldAccess { access_chain, .. } => {
+            access_chain.iter().rev().find_map(|access| match access {
+                AccessExpr::Dot(Expr::Identifier(name)) => Some((ident_key(name), true)),
+                _ => None,
+            })
+        }
         Expr::Collate { expr, .. } => output_label(expr),
         Expr::Case { else_result, .. } => {
             let Some(fallback) = else_result.as_deref() else {

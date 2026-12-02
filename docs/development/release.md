@@ -35,14 +35,14 @@ strings, so no repository is named in the source. An empty or malformed
 variable, or a repository that is not public, fails the workflow instead of
 passing with fewer consumers.
 
-It builds the CLI once with the unoptimized `dev` profile, because the check
-judges rule output rather than runtime speed and the release profile's fat LTO
-did not finish in the job's bound on a cold cache. The check therefore does not
-cover differences that only appear in optimized code. The build is the one the
-`Test CI` Linux CLI job makes, with the same `RUSTFLAGS` and toolchain, and it
-restores the caches that job saves on `main` pushes without saving its own, so
-it rebuilds only the changed crates. A `source_ref` whose commit predates a
-dependency or toolchain change falls back to a colder build. The build is not
+It builds the CLI once with the `consumer-check` Cargo profile, which the
+build step defines through `CARGO_PROFILE_CONSUMER_CHECK_*` environment
+variables: release settings with thin LTO and 16 code generation units. The unoptimized `dev`
+profile made the largest consumer's check exceed its step timeout, and the
+release profile's fat LTO did not finish in the build job's bound on a cold
+cache. The dependency cache (`consumer-check-v1`) is saved only by `main`
+pushes. Because the profile lives in the workflow, not `Cargo.toml`, any
+`source_ref` builds with it. The build is not
 reused from `Test CI` because that workflow skips superseded `main` runs, and
 the check runs for every `main` commit. It checks every consumer in
 parallel, and reports one summary status. Each run logs the consumer commit it checked. Every push to

@@ -53,8 +53,9 @@ fn hooks_parse_cache_and_reexports_bridge_ts_facts_into_no_mistakes() {
         assert_eq!(request_parse_cache_len(), 1);
     });
 
-    // DiagnosticsHooks registered by #[ctor] forward work metrics into InvocationObserver,
-    // and the second with_program call reuses the request parse cache without reparsing.
+    // InvocationGuard::install registers the ts-facts DiagnosticsHooks, which forward work
+    // metrics into InvocationObserver; the second with_program call reuses the request parse
+    // cache without reparsing.
     let work = observer.snapshot().work;
     assert_eq!(work.get("parse.requests"), Some(&2));
     assert_eq!(work.get("parse.files"), Some(&1));

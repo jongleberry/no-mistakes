@@ -54,13 +54,12 @@ pub(super) fn record(
                 return;
             }
             for operation in &alter.operations {
-                if let AlterTableOperation::AddColumn {
-                    column_def,
-                    if_not_exists,
-                    ..
-                } = operation
-                {
-                    out.push(SqlTableSchemaEvent::AddColumn {
+                match operation {
+                    AlterTableOperation::AddColumn {
+                        column_def,
+                        if_not_exists,
+                        ..
+                    } => out.push(SqlTableSchemaEvent::AddColumn {
                         table_if_exists: alter.if_exists,
                         if_not_exists: *if_not_exists,
                         line: positions.line(&source_order),
@@ -70,7 +69,19 @@ pub(super) fn record(
                         relation_key: object_name_identity(&alter.name),
                         unqualified_table: super::relation(&alter.name),
                         column: event_column(column_def),
-                    });
+                    }),
+                    AlterTableOperation::DropColumn { column_names, .. } => {
+                        out.push(SqlTableSchemaEvent::DropColumn {
+                            line: positions.line(&source_order),
+                            position_column: positions.column(&source_order),
+                            source_order: source_order.clone(),
+                            table: object_name_key(&alter.name),
+                            relation_key: object_name_identity(&alter.name),
+                            unqualified_table: super::relation(&alter.name),
+                            columns: column_names.iter().map(ident_key).collect(),
+                        });
+                    }
+                    _ => {}
                 }
             }
         }

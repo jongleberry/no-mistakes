@@ -52,6 +52,7 @@ pub(crate) fn before_migrations<'a>(
                 complete: true,
                 ordered,
                 catalog_order,
+                unreplayed_drops: BTreeSet::new(),
                 temporary: false,
                 can_qualify: false,
             });

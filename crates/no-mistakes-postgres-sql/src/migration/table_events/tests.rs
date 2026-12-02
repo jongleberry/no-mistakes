@@ -44,6 +44,9 @@ fn live_events_exclude_dormant_and_conditional_ddl_but_preserve_policy_facts() {
         .map(|event| match event {
             SqlTableSchemaEvent::Create { table, .. } => format!("create:{table}"),
             SqlTableSchemaEvent::AddColumn { column, .. } => format!("add:{}", column.name),
+            SqlTableSchemaEvent::DropColumn { columns, .. } => {
+                format!("drop_col:{}", columns.join(","))
+            }
             SqlTableSchemaEvent::Drop { table, .. } => format!("drop:{table}"),
         })
         .collect();
@@ -85,6 +88,9 @@ fn transaction_projection_keeps_only_committed_table_events() {
             } => format!("create:{relation_key}:temporary={temporary}"),
             SqlTableSchemaEvent::AddColumn { relation_key, .. } => {
                 format!("add:{relation_key}")
+            }
+            SqlTableSchemaEvent::DropColumn { relation_key, .. } => {
+                format!("drop_col:{relation_key}")
             }
             SqlTableSchemaEvent::Drop { relation_key, .. } => format!("drop:{relation_key}"),
         })

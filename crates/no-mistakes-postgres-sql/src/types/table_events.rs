@@ -30,6 +30,16 @@ pub enum SqlTableSchemaEvent {
         unqualified_table: String,
         column: SqlColumnMetadata,
     },
+    DropColumn {
+        source_order: Vec<usize>,
+        /// 1-based physical line where the statement starts (0 when unknown).
+        line: usize,
+        position_column: usize,
+        table: String,
+        relation_key: String,
+        unqualified_table: String,
+        columns: Vec<String>,
+    },
     Drop {
         source_order: Vec<usize>,
         /// 1-based physical line where the statement starts (0 when unknown).
@@ -46,15 +56,17 @@ impl SqlTableSchemaEvent {
         match self {
             Self::Create { source_order, .. }
             | Self::AddColumn { source_order, .. }
+            | Self::DropColumn { source_order, .. }
             | Self::Drop { source_order, .. } => source_order,
         }
     }
 
     pub(crate) fn line(&self) -> usize {
         match self {
-            Self::Create { line, .. } | Self::AddColumn { line, .. } | Self::Drop { line, .. } => {
-                *line
-            }
+            Self::Create { line, .. }
+            | Self::AddColumn { line, .. }
+            | Self::DropColumn { line, .. }
+            | Self::Drop { line, .. } => *line,
         }
     }
 
@@ -68,6 +80,9 @@ impl SqlTableSchemaEvent {
             | Self::AddColumn {
                 position_column, ..
             }
+            | Self::DropColumn {
+                position_column, ..
+            }
             | Self::Drop {
                 position_column, ..
             } => *position_column,
@@ -77,9 +92,10 @@ impl SqlTableSchemaEvent {
 
     pub(crate) fn line_mut(&mut self) -> &mut usize {
         match self {
-            Self::Create { line, .. } | Self::AddColumn { line, .. } | Self::Drop { line, .. } => {
-                line
-            }
+            Self::Create { line, .. }
+            | Self::AddColumn { line, .. }
+            | Self::DropColumn { line, .. }
+            | Self::Drop { line, .. } => line,
         }
     }
 
@@ -87,6 +103,7 @@ impl SqlTableSchemaEvent {
         match self {
             Self::Create { source_order, .. }
             | Self::AddColumn { source_order, .. }
+            | Self::DropColumn { source_order, .. }
             | Self::Drop { source_order, .. } => source_order,
         }
     }

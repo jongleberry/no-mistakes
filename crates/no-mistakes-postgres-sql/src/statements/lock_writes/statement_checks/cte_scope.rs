@@ -29,8 +29,10 @@ pub(super) fn check_query<'a>(
         | SetExpr::Update(stmt)
         | SetExpr::Delete(stmt)
         | SetExpr::Merge(stmt) => {
-            check_cte_delete(query, positions, out);
-            super::check_write(stmt, &visible, positions, modes, out)
+            let linked = cte_delete_check(query, positions);
+            let linked_delete = linked.is_some();
+            out.extend(linked);
+            super::check_write(stmt, &visible, positions, modes, linked_delete, out)
         }
         SetExpr::Query(inner) => check_query(inner, &visible, positions, modes, out),
         _ => {}
@@ -133,26 +135,21 @@ fn propagate_guards(ctes: &[sqlparser::ast::Cte], visible: &mut BTreeMap<String,
     changed
 }
 
-fn check_cte_delete(
+fn cte_delete_check(
     query: &Query,
     positions: super::PlaceholderPositions<'_>,
-    out: &mut Vec<super::StatementLockCheck>,
-) {
-    if let Some(check) = cte_delete::linked_query(query, positions) {
-        if let Some(locked) = super::relation_references::replaceable_cte(query) {
-            if let Some(relation) = simple_select_table(locked)
-                .and_then(|table| helpers::access(&table.relation, None, positions).relation)
-            {
-                let non_null_column = match check {
-                    cte_delete::CteWriteLink::Complete => None,
-                    cte_delete::CteWriteLink::RequiresNonNull(column) => Some(column),
-                };
-                out.push(super::StatementLockCheck::RedundantSubquery {
-                    relation,
-                    non_null_column,
-                    from_guard: false,
-                });
-            }
-        }
-    }
+) -> Option<super::StatementLockCheck> {
+    let check = cte_delete::linked_query(query, positions)?;
+    let locked = super::relation_references::replaceable_cte(query)?;
+    let table = simple_select_table(locked)?;
+    let relation = helpers::access(&table.relation, None, positions).relation?;
+    let non_null_column = match check {
+        cte_delete::CteWriteLink::Complete => None,
+        cte_delete::CteWriteLink::RequiresNonNull(column) => Some(column),
+    };
+    Some(super::StatementLockCheck::RedundantSubquery {
+        relation,
+        non_null_column,
+        from_guard: false,
+    })
 }

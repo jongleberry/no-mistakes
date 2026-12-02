@@ -11,3 +11,17 @@ BEGIN
   RETURN NEW;
 END;
 $$ SUPPORT pg_catalog.varchar_support;
+
+CREATE FUNCTION placeholder_cost() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM id FROM jobs FOR UPDATE;
+  RETURN NEW;
+END;
+$$ COST $1;
+
+CREATE FUNCTION numeric_cost() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM id FROM jobs FOR UPDATE;
+  RETURN NEW;
+END;
+$$ COST +1;

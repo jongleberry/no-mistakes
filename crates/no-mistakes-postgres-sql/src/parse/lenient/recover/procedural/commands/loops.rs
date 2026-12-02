@@ -45,10 +45,16 @@ pub(in super::super) fn foreach_header(code: &[&Token]) -> bool {
 
 pub(in super::super) fn foreach_array_start(code: &[&Token]) -> Option<usize> {
     let into = super::super::boundary(code, "IN")?;
-    let slice = super::super::boundary(&code[..into], "SLICE").unwrap_or(into);
-    let targets = assignment::comma_parts(&code[1..slice])?;
+    let targets = match &code[1..into] {
+        [targets @ .., slice, Token::Number(count, false)]
+            if word(slice, "SLICE") && count.parse::<u32>().is_ok() =>
+        {
+            targets
+        }
+        targets => targets,
+    };
+    let targets = assignment::comma_parts(targets)?;
     (targets.into_iter().all(assignment::target)
-        && (slice == into || assignment::expression(&code[slice + 1..into]))
         && code.get(into + 1).is_some_and(|token| word(token, "ARRAY")))
     .then_some(into + 2)
 }

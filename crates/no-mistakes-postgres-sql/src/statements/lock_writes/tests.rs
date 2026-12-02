@@ -126,9 +126,9 @@ fn statement_lock_checks_cover_joins_order_by_schema_targets_and_aliases() {
     assert_eq!(checks[5], [super::StatementLockCheck::Guard]);
     assert_eq!(checks[6], [super::StatementLockCheck::Guard]);
     assert_eq!(checks[7], [super::StatementLockCheck::Guard]);
-    assert!(checks[8].is_empty());
-    assert!(checks[9].is_empty());
-    assert!(checks[10].is_empty());
+    assert_eq!(checks[8], [super::StatementLockCheck::Guard]);
+    assert_eq!(checks[9], [super::StatementLockCheck::Guard]);
+    assert_eq!(checks[10], [super::StatementLockCheck::Guard]);
     assert!(matches!(
         checks[11].as_slice(),
         [super::StatementLockCheck::PriorValue { .. }]
@@ -141,7 +141,7 @@ fn statement_lock_checks_cover_joins_order_by_schema_targets_and_aliases() {
         checks[13].as_slice(),
         [super::StatementLockCheck::PriorValue { .. }]
     ));
-    assert!(checks[14].is_empty());
+    assert_eq!(checks[14], [super::StatementLockCheck::Guard]);
     assert_eq!(
         checks[15],
         [super::StatementLockCheck::RedundantSubquery {
@@ -163,9 +163,11 @@ fn prior_cte_reference_count_includes_merge_source_only() {
         [super::StatementLockCheck::PriorValue { .. }]
     ));
     let source = collect::<true>(&statements[1..], None, false, None, &[]);
-    assert!(
-        source.statement_checks.is_empty(),
-        "{:?}",
-        source.statement_checks
+    assert_eq!(
+        source.statement_checks,
+        [
+            super::StatementLockCheck::Guard,
+            super::StatementLockCheck::Guard
+        ]
     );
 }

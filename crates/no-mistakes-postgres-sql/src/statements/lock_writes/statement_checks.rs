@@ -36,7 +36,7 @@ pub(super) fn collect(
     out: &mut Vec<StatementLockCheck>,
 ) {
     let Statement::Query(query) = statement else {
-        check_write(statement, &BTreeMap::new(), positions, modes, out);
+        check_write(statement, &BTreeMap::new(), positions, modes, false, out);
         return;
     };
     cte_scope::check_query(query, &BTreeMap::new(), positions, modes, out);
@@ -49,14 +49,14 @@ fn check_write(
     ctes: &BTreeMap<String, VisibleCte<'_>>,
     positions: PlaceholderPositions<'_>,
     modes: &RowModes<'_>,
+    linked_delete: bool,
     out: &mut Vec<StatementLockCheck>,
 ) {
     let (target, predicate, is_delete, has_extra_sources) = match statement {
         Statement::Update(update) => {
-            membership::check_update_joins(update, ctes, out);
-            if let Some(check) = prior_value::classify(update, ctes, positions, modes) {
-                out.push(check);
-            }
+            let prior = prior_value::classify(update, ctes, positions, modes);
+            membership::check_update_joins(update, ctes, prior.is_some(), out);
+            out.extend(prior);
             (
                 Some(&update.table),
                 update.selection.as_ref(),
@@ -65,7 +65,7 @@ fn check_write(
             )
         }
         Statement::Delete(delete) => {
-            membership::check_delete_joins(delete, ctes, out);
+            membership::check_delete_joins(delete, ctes, linked_delete, out);
             let (FromTable::WithFromKeyword(from) | FromTable::WithoutKeyword(from)) = &delete.from;
             (
                 single(from),

@@ -13,8 +13,11 @@ pub(super) struct SqlOptions {
 pub(super) fn sql_patterns(config: &NoMistakesConfig, rule_ids: &[&str]) -> Result<Vec<String>> {
     let mut patterns = Vec::new();
     for id in rule_ids {
-        // Test-state mutation inspects executor calls, never standalone SQL files.
-        if *id == "postgres-no-test-state-mutation" {
+        // Trigger SQL selection is owned by trigger_sql_patterns.
+        if matches!(
+            *id,
+            "postgres-no-test-state-mutation" | "postgres-lock-written-rows-only"
+        ) {
             continue;
         }
         for rule in config.rule_applications(id) {

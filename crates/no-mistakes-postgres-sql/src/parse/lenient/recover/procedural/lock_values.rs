@@ -12,7 +12,8 @@ use commands::{
 };
 
 pub(in super::super) fn lock_values(tokens: &[TokenWithSpan]) -> Vec<Expr> {
-    let located: Vec<_> = tokens
+    let normalized = super::ranges::normalize(tokens);
+    let located: Vec<_> = normalized
         .iter()
         .filter(|token| !matches!(token.token, Token::Whitespace(_)))
         .collect();
@@ -150,41 +151,27 @@ fn integer_bounds(header: &[&Token], offset: usize) -> Vec<Range<usize>> {
     {
         start += 1;
     }
-    let Some((lower_end, upper_start)) = range_separator(&header[start..]) else {
+    let Some(range) = header[start..]
+        .iter()
+        .position(|token| super::ranges::marker(token))
+    else {
         return Vec::new();
     };
-    let upper_start = start + upper_start;
+    let lower_end = start + range;
+    let upper_start = lower_end + 1;
     let step = boundary(header, "BY");
     let upper_end = step.unwrap_or(header.len());
     if upper_start >= upper_end {
         return Vec::new();
     }
     let mut ranges = vec![
-        offset + start..offset + start + lower_end,
+        offset + start..offset + lower_end,
         offset + upper_start..offset + upper_end,
     ];
     if let Some(step) = step {
         ranges.push(offset + step + 1..offset + header.len());
     }
     ranges
-}
-
-fn range_separator(tokens: &[&Token]) -> Option<(usize, usize)> {
-    tokens.iter().enumerate().find_map(|(index, token)| {
-        if super::ranges::marker(token) {
-            return Some((index, index + 1));
-        }
-        match (token, tokens.get(index + 1)?) {
-            (Token::Period, Token::Period) => Some((index, index + 2)),
-            (Token::Number(value, false), Token::Period) if value.ends_with('.') => {
-                Some((index + 1, index + 2))
-            }
-            (Token::Period, Token::Number(value, false)) if value.starts_with('.') => {
-                Some((index, index + 1))
-            }
-            _ => None,
-        }
-    })
 }
 
 fn declaration_value(body: &[&Token]) -> Option<usize> {

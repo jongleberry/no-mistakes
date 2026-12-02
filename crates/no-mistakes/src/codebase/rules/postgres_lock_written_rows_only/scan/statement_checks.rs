@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 
 use super::super::{GUARD_EXISTS, PRIOR_VALUE, REDUNDANT_SUBQUERY};
 
-const GUARD_MESSAGE: &str = "a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row";
+const GUARD_MESSAGE: &str = "a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it";
 
 pub(super) fn emit(
     out: &mut Output<'_>,

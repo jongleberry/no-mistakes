@@ -104,6 +104,7 @@ fn issue_4768_placement_checks_snapshot() {
         ("guard-only", "statement-locks", "guard-only.yml"),
         ("trigger-only", "trigger-only", ".no-mistakes.yml"),
         ("embedded-only", "trigger-only", "embedded-only.yml"),
+        ("mixed-trigger-applications", "trigger-only", "mixed.yml"),
         (
             "trigger-only-stale-allow",
             "trigger-only",
@@ -132,6 +133,12 @@ fn issue_4768_placement_checks_snapshot() {
         report["embedded-only"]["report"]["rules"][0]["target"],
         "unanalyzable"
     );
+    let mixed = report["mixed-trigger-applications"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert!(mixed.iter().any(|finding| {
+        finding["target"] == "row-lock-in-trigger-function" && finding["file"] == "db/schema.sql"
+    }));
 }
 
 #[test]
@@ -160,7 +167,10 @@ fn issue_4768_lock_placement_edges_5154_snapshot() {
     };
     assert_eq!(
         lines("statement-lock-edges", "guard-exists-lock"),
-        [5, 13, 16, 18, 19, 20, 25, 30]
+        [
+            5, 13, 16, 18, 19, 20, 25, 27, 30, 33, 35, 37, 39, 40, 43, 45, 47, 48, 50, 53, 55, 57,
+            59, 60, 61, 62, 63, 64,
+        ]
     );
     assert_eq!(
         lines("statement-lock-edges", "redundant-subquery-lock"),

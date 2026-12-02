@@ -77,6 +77,7 @@ impl BodyState {
         let normalized = ranges::normalize(tokens);
         let code: Vec<_> = normalized
             .iter()
+            .map(|token| &token.token)
             .filter(|token| !matches!(token, Token::Whitespace(_) | Token::SemiColon))
             .collect();
         self.control(unlabeled(&code))

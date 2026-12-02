@@ -11,7 +11,7 @@ WITH prior AS (SELECT id, score AS previous FROM ONLY scores WHERE id IS NOT NUL
 WITH prior AS (SELECT id, score AS previous FROM ONLY scores WHERE id IS NOT NULL ORDER BY 2 DESC LIMIT 1 FOR SHARE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING p.previous;
 WITH prior AS (SELECT id, score AS previous FROM ONLY scores WHERE id IS NOT NULL ORDER BY 1 LIMIT 1 FOR SHARE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING p.previous;
 WITH prior AS (SELECT id, score AS previous FROM ONLY scores WHERE id IS NOT NULL ORDER BY id LIMIT 1 FOR SHARE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING p.previous;
-WITH prior AS (SELECT id, score FROM ONLY public.scores WHERE id = $1 FOR UPDATE) UPDATE ONLY public.scores SET score = 0 FROM prior AS p WHERE public.scores.id = p.id RETURNING p.score;
-WITH prior AS (SELECT id, score FROM ONLY public.scores WHERE id = $1 FOR UPDATE) UPDATE ONLY public.scores AS s SET score = 0 FROM prior AS p WHERE public.scores.id = p.id RETURNING p.score;
+WITH prior AS (SELECT id, score FROM ONLY public.scores WHERE id = $1 FOR SHARE) UPDATE ONLY public.scores SET score = 0 FROM prior AS p WHERE public.scores.id = p.id RETURNING p.score;
+WITH prior AS (SELECT id, score FROM ONLY public.scores WHERE id = $1 FOR SHARE) UPDATE ONLY public.scores AS s SET score = 0 FROM prior AS p WHERE public.scores.id = p.id RETURNING p.score;
 DELETE FROM links WHERE id IN (SELECT id AS candidate FROM links WHERE id IS NOT NULL FOR UPDATE);
 DELETE FROM links WHERE id IN (SELECT id + 1 AS candidate FROM links WHERE id IS NOT NULL FOR UPDATE);

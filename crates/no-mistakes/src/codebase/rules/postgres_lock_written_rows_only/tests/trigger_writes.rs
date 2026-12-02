@@ -1,6 +1,25 @@
 use super::*;
 
 #[test]
+fn standalone_trigger_preparation_uses_only_enabled_applications() {
+    let root = fixture("trigger-only");
+    let config = crate::config::v2::load_v2_config(
+        &root,
+        Some(&root.join("mixed.yml")),
+    )
+    .unwrap();
+    let findings = check_with_files(
+        &root,
+        &config,
+        &[root.join("src/query.ts"), root.join("db/schema.sql")],
+    )
+    .unwrap();
+    assert!(findings.iter().any(|finding| {
+        finding.target.as_deref() == Some("row-lock-in-trigger-function") && finding.line == 3
+    }), "{findings:?}");
+}
+
+#[test]
 fn counts_only_matching_parsed_trigger_write_chains() {
     let root = fixture("trigger-writes");
     let config: NoMistakesConfig = serde_yaml::from_str(include_str!(concat!(

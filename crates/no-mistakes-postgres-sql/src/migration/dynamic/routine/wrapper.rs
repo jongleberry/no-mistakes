@@ -57,7 +57,13 @@ fn parse_with_header_options(mut tokens: Vec<TokenWithSpan>) -> Option<CreateFun
             return Some(function);
         }
         if header_keyword(&next, "COST") || header_keyword(&next, "ROWS") {
-            parser.parse_number().ok()?;
+            let mut value = parser.next_token();
+            if matches!(value.token, Token::Plus | Token::Minus) {
+                value = parser.next_token();
+            }
+            if !matches!(value.token, Token::Number(_, false)) {
+                return None;
+            }
         } else if header_keyword(&next, "SUPPORT") {
             parser.parse_object_name(false).ok()?;
         } else if header_keyword(&next, "NOT") && header_keyword(&parser.peek_token(), "LEAKPROOF")

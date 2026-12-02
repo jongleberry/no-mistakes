@@ -1,3 +1,4 @@
+use crate::idents::object_name_identity;
 use sqlparser::ast::{
     Delete, FromTable, JoinConstraint, JoinOperator, Merge, OnConflictAction, OnInsert, Statement,
     TableFactor, TableWithJoins, Update, UpdateTableFromKind,
@@ -26,14 +27,18 @@ pub(in super::super) fn check_upsert(
 pub(in super::super) fn check_update_joins(
     update: &Update,
     ctes: &BTreeMap<String, super::super::VisibleCte<'_>>,
+    prior: bool,
     out: &mut Vec<super::super::StatementLockCheck>,
 ) {
-    check_table_joins(&update.table, ctes, out);
+    check_table_joins(&update.table, false, ctes, out);
+    if prior {
+        return;
+    }
     if let Some(UpdateTableFromKind::AfterSet(tables) | UpdateTableFromKind::BeforeSet(tables)) =
         &update.from
     {
         for table in tables {
-            check_table_joins(table, ctes, out);
+            check_table_joins(table, true, ctes, out);
         }
     }
 }
@@ -41,11 +46,17 @@ pub(in super::super) fn check_update_joins(
 pub(in super::super) fn check_delete_joins(
     delete: &Delete,
     ctes: &BTreeMap<String, super::super::VisibleCte<'_>>,
+    linked: bool,
     out: &mut Vec<super::super::StatementLockCheck>,
 ) {
     let (FromTable::WithFromKeyword(tables) | FromTable::WithoutKeyword(tables)) = &delete.from;
-    for table in tables.iter().chain(delete.using.iter().flatten()) {
-        check_table_joins(table, ctes, out);
+    for table in tables {
+        check_table_joins(table, false, ctes, out);
+    }
+    if !linked {
+        for table in delete.using.iter().flatten() {
+            check_table_joins(table, true, ctes, out);
+        }
     }
 }
 
@@ -67,10 +78,13 @@ pub(in super::super) fn check_merge(
 
 fn check_table_joins(
     table: &TableWithJoins,
+    read_base: bool,
     ctes: &BTreeMap<String, super::super::VisibleCte<'_>>,
     out: &mut Vec<super::super::StatementLockCheck>,
 ) {
-    check_source(&table.relation, ctes, out);
+    if read_base {
+        check_source(&table.relation, ctes, out);
+    }
     for join in &table.joins {
         check_source(&join.relation, ctes, out);
         if let JoinOperator::Join(JoinConstraint::On(expr))
@@ -95,9 +109,17 @@ fn check_source(
         TableFactor::NestedJoin {
             table_with_joins, ..
         } => {
-            check_table_joins(table_with_joins, ctes, out);
+            check_table_joins(table_with_joins, true, ctes, out);
         }
         TableFactor::Derived { subquery, .. } if super::contains_guard(subquery.as_ref(), ctes) => {
+            out.push(super::super::StatementLockCheck::Guard);
+        }
+        TableFactor::Table {
+            name, args: None, ..
+        } if ctes
+            .get(&object_name_identity(name))
+            .is_some_and(|cte| cte.has_guard) =>
+        {
             out.push(super::super::StatementLockCheck::Guard);
         }
         _ => {}

@@ -35,6 +35,16 @@ pub(super) fn classify(
         .get(&name)
         .filter(|cte| cte.single_reference && lock_clause::replaceable(cte.query, true))?
         .query;
+    if !lock_clause::replaceable(query, false)
+        && !modes(query).is_some_and(|modes| {
+            !modes.is_empty()
+                && modes
+                    .iter()
+                    .all(|mode| *mode != crate::lock_inventory::tokens::RowLockMode::Update)
+        })
+    {
+        return None;
+    }
     let locked = simple_select_table(query)?;
     let locked_access = helpers::access(&locked.relation, None, positions);
     let relation = locked_access.relation.as_ref()?;
@@ -77,15 +87,8 @@ pub(super) fn classify(
         positions,
     )?;
     if prior.is_empty() {
-        return (select.projection.len() == 1
-            && query.order_by.is_none()
-            && (lock_clause::replaceable(query, false)
-                || modes(query).is_some_and(|modes| {
-                    modes
-                        .iter()
-                        .all(|mode| *mode != crate::lock_inventory::tokens::RowLockMode::Update)
-                })))
-        .then(|| super::key_proof::redundancy(query, relation, target_key, false));
+        return (select.projection.len() == 1 && query.order_by.is_none())
+            .then(|| super::key_proof::redundancy(query, relation, target_key, false));
     }
     if order::uses_prior(
         query,

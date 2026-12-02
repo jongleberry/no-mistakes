@@ -129,6 +129,45 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "partial-trigger-audit": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "incomplete-audit.yml",
+          "import": "postgres-lock-written-rows-only",
+          "line": 17,
+          "message": "stale postgres-lock-written-rows-only allow entry `allow[2]` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- file: db/schema.sql",
+          "target": "allow[2]"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "db/partly-recovered.sql",
+          "line": 3,
+          "message": "db/partly-recovered.sql:3: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "PERFORM id FROM links WHERE id = NEW.id FOR SHARE;",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "db/schema.sql",
+          "line": 3,
+          "message": "db/schema.sql:3: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "PERFORM id FROM links WHERE id = NEW.id FOR SHARE;",
+          "target": "row-lock-in-trigger-function"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "statement-lock-edges": {
     "exitCode": 1,
     "report": {

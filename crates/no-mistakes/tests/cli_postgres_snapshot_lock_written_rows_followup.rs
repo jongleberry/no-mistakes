@@ -170,6 +170,11 @@ fn issue_4768_lock_placement_edges_5154_snapshot() {
             "statement-lock-edges",
             "catalog-versions.yml",
         ),
+        (
+            "partial-trigger-audit",
+            "trigger-only",
+            "incomplete-audit.yml",
+        ),
     ]
     .map(|(name, fixture, config)| {
         let root = rules_path(RULE, "fixture", fixture);
@@ -227,4 +232,13 @@ fn issue_4768_lock_placement_edges_5154_snapshot() {
         lines("catalog-versions", "guard-exists-lock"),
         [10, 15, 30, 32]
     );
+    assert_eq!(
+        lines("partial-trigger-audit", "row-lock-in-trigger-function"),
+        [3, 3]
+    );
+    let audit = report["partial-trigger-audit"]["report"]["advisories"]
+        .as_array()
+        .unwrap();
+    assert_eq!(audit.len(), 1);
+    assert_eq!(audit[0]["target"], "allow[2]");
 }

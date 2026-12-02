@@ -83,6 +83,13 @@ pub(super) fn trigger_file(
         return Ok(out.into_findings());
     };
     options.checked_files.insert(file.clone());
+    if schema
+        .unanalyzable_statements
+        .iter()
+        .any(|statement| !statement.valid_unsupported)
+    {
+        options.incomplete_files.insert(file.clone());
+    }
     let source = sources.read_source_path(path)?;
     for &line in &schema.trigger_row_lock_lines {
         let call = crate::codebase::postgres::EmbeddedSqlCall {

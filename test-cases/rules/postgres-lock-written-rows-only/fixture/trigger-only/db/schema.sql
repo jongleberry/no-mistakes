@@ -4,3 +4,5 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CHECKPOINT;

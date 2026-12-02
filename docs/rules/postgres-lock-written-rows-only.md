@@ -572,6 +572,9 @@ a `file`, the transaction factory's `transactionLine`, and extra written
 writes, not evidence of a matching key. Unused allow and write-set entries are
 reported so stale exceptions do not silently accumulate. A write-set entry is
 used only when it covers an otherwise-unwritten row lock.
+When SQL recovery is incomplete for a selected trigger file, the rule reports
+recovered locks and skips the unused-allow audit for entries scoped to that file
+or with no file selector.
 
 ### Analysis and unresolved SQL
 

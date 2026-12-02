@@ -17,3 +17,6 @@ rules:
         - file: db/schema.sql
           line: 27
           reason: exercise complete audit for a separate readable file
+        - file: db/partly-recovered.sql
+          line: 27
+          reason: exercise incomplete audit for a partly recovered routine

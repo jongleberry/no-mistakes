@@ -13,3 +13,13 @@ VACUUM (BUFFER_USAGE_LIMIT "1GB") events;
 VACUUM (VERBOSE) ONLY public.events, audit.events *;
 VACUUM (ANALYZE) ONLY (public.events) (id);
 VACUUM ("verbose", "analyze" true, "parallel" 0, "buffer_usage_limit" "1GB") events;
+DO $$BEGIN END$$;
+DO $$BEGIN BEGIN NULL; END; END$$;
+DO $body$
+<<outer_block>>
+DECLARE counter integer;
+BEGIN
+    IF true THEN BEGIN NULL; END;
+    END IF;
+END outer_block
+$body$;

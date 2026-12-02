@@ -13,6 +13,7 @@ pub(in super::super) struct FnSummaries<'a> {
     pub(super) live: FxHashMap<&'a str, usize>,
     pub(super) redefined: FxHashSet<&'a str>,
     pub(super) active: FxHashMap<&'a str, usize>,
+    pub(super) isolated_deferred: FxHashMap<&'a str, usize>,
     pub(super) exits: FxHashSet<&'a str>,
     pub(super) nonempty: FxHashMap<&'a str, FxHashSet<String>>,
     pub(super) must_empty: FxHashMap<&'a str, FxHashSet<String>>,
@@ -31,6 +32,7 @@ impl<'a> Flow<'a> {
             live: self.live_functions.clone(),
             redefined: self.redefined_functions.clone(),
             active: self.active_functions.clone(),
+            isolated_deferred: self.isolated_deferred.clone(),
             exits: self.fn_exits.clone(),
             nonempty: self.fn_nonempty.clone(),
             must_empty: self.fn_must_empty.clone(),
@@ -48,6 +50,7 @@ impl<'a> Flow<'a> {
         self.live_functions = saved.live;
         self.redefined_functions = saved.redefined;
         self.active_functions = saved.active;
+        self.isolated_deferred = saved.isolated_deferred;
         self.fn_exits = saved.exits;
         self.fn_nonempty = saved.nonempty;
         self.fn_must_empty = saved.must_empty;

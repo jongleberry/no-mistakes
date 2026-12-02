@@ -5,10 +5,15 @@ use super::{
     state::State,
 };
 use crate::fx::{FxHashMap, FxHashSet};
+use boundaries::extend_scope_writes;
 use case_stack::{is_function_header, WriteCaseStack};
-use scope::{extend_scope_writes, finish_scope, record_global_writes, track_loop, Scope, Writes};
+use functions::FunctionIndex;
+use scope::{record_global_writes, track_loop, Scope};
 
+mod boundaries;
 mod case_stack;
+mod command_facts;
+mod functions;
 mod query;
 mod scope;
 pub(super) struct Command<'a> {
@@ -19,12 +24,18 @@ pub(super) struct Command<'a> {
 
 #[derive(Default)]
 pub(super) struct WriteSets {
+    pub arithmetic_dependencies: super::condition::ArithmeticValues,
+    redirection_writes: FxHashMap<usize, (FxHashSet<String>, bool)>,
+    redirections_by_open: FxHashMap<usize, usize>,
     touches_by_scope: FxHashMap<usize, FxHashSet<String>>,
     empties_by_scope: FxHashMap<usize, FxHashSet<String>>,
     ci_empties_by_scope: FxHashMap<usize, FxHashSet<String>>,
     locals_by_scope: FxHashMap<usize, FxHashSet<String>>,
+    dynamic_scalar_scopes: FxHashSet<usize>,
     dynamic_unset_scopes: FxHashSet<usize>,
     all_functions: FxHashSet<String>,
+    scoped_functions: command_facts::ScopedFunctions,
+    functions_with_nested_definitions: FxHashSet<usize>,
     forward_called: FxHashSet<String>,
     calls: FxHashMap<usize, (usize, String, bool)>,
     last_call_by_fn: FxHashMap<usize, usize>,
@@ -41,18 +52,15 @@ pub(super) struct WriteSets {
 
 impl WriteSets {
     pub fn new(commands: &[Command<'_>]) -> Self {
-        let mut summary = Self::default();
-        for command in commands {
-            if let Boundary::Open {
-                function: Some((name, _)),
-                ..
-            } = command.boundary
-            {
-                summary.all_functions.insert(name.to_owned());
-            }
-        }
+        let (all_functions, scoped_functions, arithmetic_dependencies) = command_facts::collect(commands);
+        let mut summary = Self {
+            all_functions,
+            scoped_functions,
+            arithmetic_dependencies,
+            ..Self::default()
+        };
         let mut stack = Vec::new();
-        let mut functions = FxHashMap::default();
+        let mut functions = FunctionIndex::default();
         let mut cases = WriteCaseStack::default();
         let mut incoming = Boundary::End;
         for (index, command) in commands.iter().enumerate() {
@@ -85,6 +93,7 @@ impl WriteSets {
                 &command.words,
                 command.scope > 0,
                 callback_known,
+                &summary.arithmetic_dependencies,
                 &mut state,
                 &mut cases,
             );
@@ -104,6 +113,11 @@ impl WriteSets {
                 .extend(summary.call_empties(index).iter().cloned());
             cmd.ci_empties
                 .extend(summary.call_ci_empties(index).iter().cloned());
+            if summary.call_dynamic_scalar(index) {
+                cmd.dynamic_scalar = true;
+                cases.derived.clear();
+                cases.invalidate_arithmetic(None);
+            }
             cmd.dynamic_unset |= summary.call_dynamic_unset(index);
             let uncond_local = incoming == Boundary::End
                 && command.boundary != Boundary::Other
@@ -130,71 +144,18 @@ impl WriteSets {
         summary
     }
 
-    fn handle_scope_boundary<'a>(
-        &mut self,
-        index: usize,
-        command: &Command<'a>,
-        stack: &mut Vec<Writes<'a>>,
-        functions: &mut FxHashMap<&'a str, usize>,
-        cases: &mut WriteCaseStack,
-    ) -> bool {
-        match command.boundary {
-            Boundary::CasePattern => {
-                let mut state = State::collect_writes();
-                super::condition::vars::collect_arithmetic_writes(&command.words, |name| {
-                    state.touch(name);
-                    cases.invalidate_pattern_var(name);
-                });
-                let cmd = state.into_writes();
-                let dynamic =
-                    command.scope > 0 || stack.iter().any(|w| matches!(w.scope, Scope::Repeat));
-                let pos = if dynamic { usize::MAX } else { index };
-                record_global_writes(self, stack, &cmd, (index, pos, dynamic));
-                extend_scope_writes(stack, cmd);
-                cases.pattern(&command.words);
-                true
+    pub fn apply_redirection_writes(&self, close: usize, state: &mut State) {
+        if let Some((names, dynamic)) = self.redirection_writes.get(&close) {
+            if *dynamic {
+                state.apply_arithmetic_write(None, |_| {});
             }
-            Boundary::CaseArm(kind) if command.words.is_empty() => {
-                cases.arm_end(kind);
-                true
+            for name in names {
+                state.mark_arith_write(name);
             }
-            Boundary::Unanalyzable(_) => true,
-            Boundary::Open {
-                isolated,
-                function,
-                enters_function,
-                ..
-            } => {
-                if isolated {
-                    cases.open_isolated(enters_function);
-                }
-                stack.push(Writes::new(index, Scope::Group { isolated, function }));
-                true
-            }
-            Boundary::Close { .. } => {
-                if let Some(writes) = stack.pop() {
-                    if matches!(writes.scope, Scope::Group { isolated: true, .. }) {
-                        cases.close_isolated();
-                    }
-                    if let Scope::Group {
-                        function: Some((name, brace_body)),
-                        ..
-                    } = writes.scope
-                    {
-                        if brace_body {
-                            functions.insert(name, writes.index);
-                            if self.forward_called.contains(name) {
-                                self.last_call_by_fn.insert(writes.index, usize::MAX);
-                            }
-                        } else {
-                            functions.remove(name);
-                        }
-                    }
-                    finish_scope(self, writes, stack.last_mut());
-                }
-                true
-            }
-            _ => false,
         }
+    }
+
+    pub fn group_redirections(&self, open: usize) -> Option<usize> {
+        self.redirections_by_open.get(&open).copied()
     }
 }

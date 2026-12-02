@@ -139,6 +139,9 @@ impl<'a> Flow<'a> {
             self.record_call_time_expansions(&call.callee, write_sets, &at_call);
             return;
         };
+        if write_sets.function_may_define_nested_function(callee_idx) {
+            self.report_nested_function_definition(call.line, &call.callee);
+        }
         let mut child_blocked = blocked_nonempty.clone();
         child_blocked.extend(call.shadowed_locals.iter().cloned());
         if let Some(idx) = caller.index {
@@ -158,6 +161,10 @@ impl<'a> Flow<'a> {
         let empties = write_sets.empties(callee_idx);
         self.state.invalidate(empties, touches);
         self.state.invalidate_ci(write_sets.ci_empties(callee_idx));
+        if write_sets.has_dynamic_scalar(callee_idx) {
+            self.state
+                .apply_arithmetic_write(None, |name| self.frames.invalidate_arithmetic(name));
+        }
         if write_sets.has_dynamic_unset(callee_idx) {
             self.state.record_dynamic_unset();
         }

@@ -1,0 +1,906 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "compound_boundaries": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "arithmetic-alias-parameter-assignment.sh",
+          "line": 7,
+          "message": "Cannot prove bash array safety: array `arr` safety could not be proved after arithmetic array write; guard with ${arr[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${arr[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-ansi-c-dependency.sh",
+          "line": 11,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if (( expr )); then printf '%s\\n' \"${items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-ansi-c-dependency.sh",
+          "line": 12,
+          "message": "Cannot prove bash array safety: array `other` safety could not be proved under guarding condition; guard with ${other[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if (( alias )); then printf '%s\\n' \"${other[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-append.sh",
+          "line": 14,
+          "message": "Cannot prove bash array safety: array `appended` safety could not be proved after arithmetic array write; guard with ${appended[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${appended[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-append.sh",
+          "line": 9,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if (( expr )); then printf '%s\\n' \"${items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-array-alias.sh",
+          "line": 14,
+          "message": "Cannot prove bash array safety: array `other` safety could not be proved after arithmetic array write; guard with ${other[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if (( options )); then printf '%s\\n' \"${other[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-array-alias.sh",
+          "line": 8,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if (( expr )); then printf '%s\\n' \"${items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-assignment-arguments.sh",
+          "line": 11,
+          "message": "Cannot prove bash array safety: array `volatile_items` safety could not be proved under guarding condition; guard with ${volatile_items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if (( volatile_flag )); then printf '%s\\n' \"${volatile_items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-case-fallthrough.sh",
+          "line": 13,
+          "message": "Array `skipped` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${skipped[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "\"$((skip_write))\") printf '%s\\n' \"${skipped[@]}\" ;;",
+          "target": "skipped"
+        },
+        {
+          "file": "arithmetic-case-fallthrough.sh",
+          "line": 7,
+          "message": "Cannot prove bash array safety: array `retested` safety could not be proved after arithmetic array write; guard with ${retested[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "\"$((test_write))\") printf '%s\\n' \"${retested[@]}\" ;;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-case-literal.sh",
+          "line": 8,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\" \"${other[@]}\"",
+          "target": "items"
+        },
+        {
+          "file": "arithmetic-case-literal.sh",
+          "line": 8,
+          "message": "Array `other` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${other[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\" \"${other[@]}\"",
+          "target": "other"
+        },
+        {
+          "file": "arithmetic-case-pattern.sh",
+          "line": 11,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "items"
+        },
+        {
+          "file": "arithmetic-case-pattern.sh",
+          "line": 6,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-case-pattern.sh",
+          "line": 8,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "case x in probe=\"${items[@]}\"|\"$((expr))\") : ;; esac",
+          "target": "items"
+        },
+        {
+          "file": "arithmetic-declaration-display.sh",
+          "line": 7,
+          "message": "Array `arr` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${arr[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${arr[@]}\"",
+          "target": "arr"
+        },
+        {
+          "file": "arithmetic-dependency.sh",
+          "line": 9,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if (( alias )); then printf '%s\\n' \"${items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-expanded-alias.sh",
+          "line": 12,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "((expr)) && printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-expanded-alias.sh",
+          "line": 13,
+          "message": "Cannot prove bash array safety: array `declaration` safety could not be proved after arithmetic array write; guard with ${declaration[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "((other)) && printf '%s\\n' \"${declaration[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-expansion-order.sh",
+          "line": 5,
+          "message": "Array `before` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${before[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${before[@]}\" \"$((write_before))\"",
+          "target": "before"
+        },
+        {
+          "file": "arithmetic-expansion-order.sh",
+          "line": 8,
+          "message": "Cannot prove bash array safety: array `after` safety could not be proved after arithmetic array write; guard with ${after[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"$((write_after))\" \"${after[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-let-ansi-c.sh",
+          "line": 10,
+          "message": "Cannot prove bash array safety: array `leading` safety could not be proved after arithmetic array write; guard with ${leading[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${leading[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-let-ansi-c.sh",
+          "line": 14,
+          "message": "Cannot prove bash array safety: array `middle` safety could not be proved after arithmetic array write; guard with ${middle[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${middle[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-let-ansi-c.sh",
+          "line": 18,
+          "message": "Cannot prove bash array safety: array `trailing` safety could not be proved after arithmetic array write; guard with ${trailing[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${trailing[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-let-ansi-c.sh",
+          "line": 6,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-quoted-comparison.sh",
+          "line": 12,
+          "message": "Cannot prove bash array safety: array `guarded` safety could not be proved under guarding condition; guard with ${guarded[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if [[ al\"ias\" -gt 0 ]]; then printf '%s\\n' \"${guarded[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-quoted-comparison.sh",
+          "line": 18,
+          "message": "Cannot prove bash array safety: array `concatenated` safety could not be proved after arithmetic array write; guard with ${concatenated[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if [[ de\"$suffix\" -gt 0 ]]; then printf '%s\\n' \"${concatenated[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-quoted-comparison.sh",
+          "line": 6,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-quoted-declaration.sh",
+          "line": 12,
+          "message": "Cannot prove bash array safety: array `declared` safety could not be proved after arithmetic array write; guard with ${declared[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${declared[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-quoted-declaration.sh",
+          "line": 8,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if (( expr )); then printf '%s\\n' \"${items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-read-context.sh",
+          "line": 12,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "items"
+        },
+        {
+          "file": "arithmetic-read-context.sh",
+          "line": 14,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "items"
+        },
+        {
+          "file": "arithmetic-read-context.sh",
+          "line": 16,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "items"
+        },
+        {
+          "file": "arithmetic-read-context.sh",
+          "line": 19,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-read-context.sh",
+          "line": 23,
+          "message": "Cannot prove bash array safety: array `interpolated` safety could not be proved after arithmetic array write; guard with ${interpolated[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${interpolated[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-read-option.sh",
+          "line": 7,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "items"
+        },
+        {
+          "file": "arithmetic-read-option.sh",
+          "line": 9,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-substring.sh",
+          "line": 9,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if [[ \"${text:offset:1}\" == y ]]; then printf '%s\\n' \"${items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-variable-test.sh",
+          "line": 15,
+          "message": "Cannot prove bash array safety: array `parameter_items` safety could not be proved under guarding condition; guard with ${parameter_items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if [[ \"${choices[index]}\" == yes ]]; then printf '%s\\n' \"${parameter_items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-variable-test.sh",
+          "line": 20,
+          "message": "Cannot prove bash array safety: array `ansi_items` safety could not be proved after arithmetic array write; guard with ${ansi_items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${ansi_items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-variable-test.sh",
+          "line": 9,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if [[ -v table[index] ]]; then printf '%s\\n' \"${items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-write.sh",
+          "line": 11,
+          "message": "Cannot prove bash array safety: array `another` safety could not be proved after arithmetic array write; guard with ${another[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${another[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-write.sh",
+          "line": 15,
+          "message": "Cannot prove bash array safety: array `prefixed` safety could not be proved after arithmetic array write; guard with ${prefixed[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${prefixed[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-write.sh",
+          "line": 7,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "assignment-expansion-order.sh",
+          "line": 12,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "assignment-expansion-order.sh",
+          "line": 14,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "value=$((expr)) items=() copy=(\"${items[@]}\")",
+          "target": "items"
+        },
+        {
+          "file": "assignment-expansion-order.sh",
+          "line": 16,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf >\"/dev/null/$((expr))\" '%s\\n' \"${items[@]}\"",
+          "target": "items"
+        },
+        {
+          "file": "assignment-expansion-order.sh",
+          "line": 5,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "value=$((expr)) printf '%s\\n' \"${items[@]}\"",
+          "target": "items"
+        },
+        {
+          "file": "assignment-expansion-order.sh",
+          "line": 7,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "items"
+        },
+        {
+          "file": "assignment-expansion-order.sh",
+          "line": 9,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "assignment-subscript-alias.sh",
+          "line": 5,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "sink[expr]=x copy=(\"${items[@]}\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "call-defines-nested-function.sh",
+          "line": 5,
+          "message": "Cannot prove bash array safety: call to `outer` may define nested functions at runtime; move the nested definitions to the enclosing shell scope to analyze their effects",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "outer",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "call-opaque-case-write.sh",
+          "line": 17,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after dynamic `unset`; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "case-opaque-arithmetic.sh",
+          "line": 11,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after dynamic `unset`; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "case-transforming-alias.sh",
+          "line": 16,
+          "message": "Cannot prove bash array safety: array `upper_items` safety could not be proved after arithmetic array write; guard with ${upper_items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if (( upper_expr )); then printf '%s\\n' \"${upper_items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "case-transforming-alias.sh",
+          "line": 8,
+          "message": "Cannot prove bash array safety: array `lower_items` safety could not be proved after arithmetic array write; guard with ${lower_items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if (( lower_expr )); then printf '%s\\n' \"${lower_items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "command-substitution-writes.sh",
+          "line": 11,
+          "message": "Cannot prove bash array safety: array `direct` safety could not be proved after arithmetic array write; guard with ${direct[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"$((direct_write))\" \"${direct[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "command-substitution-writes.sh",
+          "line": 5,
+          "message": "Array `modern` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${modern[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"$(echo $((modern_write)))\" \"${modern[@]}\"",
+          "target": "modern"
+        },
+        {
+          "file": "command-substitution-writes.sh",
+          "line": 8,
+          "message": "Array `legacy` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${legacy[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"`echo $((legacy_write))`\" \"${legacy[@]}\"",
+          "target": "legacy"
+        },
+        {
+          "file": "deferred-function-redirection.sh",
+          "line": 10,
+          "message": "Array `arr` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${arr[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${arr[@]}\"",
+          "target": "arr"
+        },
+        {
+          "file": "direct-arithmetic-assignment-order.sh",
+          "line": 4,
+          "message": "Cannot prove bash array safety: array `added` safety could not be proved after arithmetic array write; guard with ${added[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${added[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "direct-arithmetic-assignment-order.sh",
+          "line": 6,
+          "message": "Array `cleared` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${cleared[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${cleared[@]}\"",
+          "target": "cleared"
+        },
+        {
+          "file": "direct-arithmetic-expansion-order.sh",
+          "line": 4,
+          "message": "Array `before` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${before[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${before[@]}\" \"$((before[0]=1))\"",
+          "target": "before"
+        },
+        {
+          "file": "direct-arithmetic-expansion-order.sh",
+          "line": 6,
+          "message": "Cannot prove bash array safety: array `after` safety could not be proved after arithmetic array write; guard with ${after[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"$((after[0]=1))\" \"${after[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "elif-length.sh",
+          "line": 9,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "items"
+        },
+        {
+          "file": "expanded-arithmetic-operand.sh",
+          "line": 6,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "expanded-variable-test-write.sh",
+          "line": 8,
+          "message": "Cannot prove bash array safety: array `arr` safety could not be proved after arithmetic array write; guard with ${arr[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${arr[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "expanded-variable-test.sh",
+          "line": 11,
+          "message": "Cannot prove bash array safety: array `arr` safety could not be proved after arithmetic array write; guard with ${arr[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${arr[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "failed-function-call-redirection.sh",
+          "line": 9,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if [[ $flag == 1 ]]; then printf '%s\\n' \"${items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "failed-group-redirection.sh",
+          "line": 7,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if [[ $flag == 1 ]]; then printf '%s\\n' \"${items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "forward-call-refill.sh",
+          "line": 12,
+          "message": "Array `missing` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${missing[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${missing[@]}\"",
+          "target": "missing"
+        },
+        {
+          "file": "forward-nested-definition.sh",
+          "line": 3,
+          "message": "Cannot prove bash array safety: call to `installer` may define nested functions at runtime; move the nested definitions to the enclosing shell scope to analyze their effects",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "wrapper() { installer; }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "function-arithmetic-opaque.sh",
+          "line": 12,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "function-arithmetic-opaque.sh",
+          "line": 15,
+          "message": "Cannot prove bash array safety: array `deferred` safety could not be proved after arithmetic array write; guard with ${deferred[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${deferred[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "function-redirection-before-local.sh",
+          "line": 8,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if [[ $flag == 1 ]]; then printf '%s\\n' \"${items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "generated-arithmetic-substitution.sh",
+          "line": 5,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "indexed-arithmetic-alias.sh",
+          "line": 15,
+          "message": "Cannot prove bash array safety: array `more` safety could not be proved after arithmetic array write; guard with ${more[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if ((other)); then printf '%s\\n' \"${more[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "indexed-arithmetic-alias.sh",
+          "line": 8,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if ((expr)); then printf '%s\\n' \"${items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "indexed-arithmetic-parameter-assignment.sh",
+          "line": 7,
+          "message": "Cannot prove bash array safety: array `arr` safety could not be proved after arithmetic array write; guard with ${arr[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${arr[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "indexed-variable-test-subscript-write.sh",
+          "line": 6,
+          "message": "Cannot prove bash array safety: array `arr` safety could not be proved after arithmetic array write; guard with ${arr[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${arr[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "inner-definition.sh",
+          "line": 11,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "items"
+        },
+        {
+          "file": "isolated-forward-function-call.sh",
+          "line": 8,
+          "message": "Array `arr` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${arr[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${arr[@]}\"",
+          "target": "arr"
+        },
+        {
+          "file": "isolated-function-call.sh",
+          "line": 7,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "items"
+        },
+        {
+          "file": "isolated-redirection-case-facts.sh",
+          "line": 10,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "items"
+        },
+        {
+          "file": "nested-case-pattern-writes.sh",
+          "line": 14,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after dynamic `unset`; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "numeric-arithmetic-results.sh",
+          "line": 10,
+          "message": "Array `other` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${other[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${other[@]}\"",
+          "target": "other"
+        },
+        {
+          "file": "numeric-arithmetic-results.sh",
+          "line": 14,
+          "message": "Cannot prove bash array safety: array `changed` safety could not be proved after arithmetic array write; guard with ${changed[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${changed[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "numeric-arithmetic-results.sh",
+          "line": 19,
+          "message": "Cannot prove bash array safety: array `concatenated` safety could not be proved after arithmetic array write; guard with ${concatenated[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${concatenated[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "numeric-arithmetic-results.sh",
+          "line": 6,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "items"
+        },
+        {
+          "file": "numeric-test-conditions.sh",
+          "line": 12,
+          "message": "Cannot prove bash array safety: array `arithmetic` safety could not be proved after arithmetic array write; guard with ${arithmetic[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if [[ \"${count:-0}\" -gt 0 ]]; then printf '%s\\n' \"${arithmetic[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "opaque-loop-redirection.sh",
+          "line": 8,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "parameter-assignment-equals-word.sh",
+          "line": 5,
+          "message": "Cannot prove bash array safety: array `direct` safety could not be proved after arithmetic array write; guard with ${direct[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${direct[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "parameter-assignment-equals-word.sh",
+          "line": 9,
+          "message": "Cannot prove bash array safety: array `indexed` safety could not be proved after arithmetic array write; guard with ${indexed[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${indexed[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "positional-length.sh",
+          "line": 7,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "items"
+        },
+        {
+          "file": "positional-substring.sh",
+          "line": 7,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "prefixed-declaration.sh",
+          "line": 8,
+          "message": "Array `empty` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${empty[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${empty[@]}\"",
+          "target": "empty"
+        },
+        {
+          "file": "redirected-case.sh",
+          "line": 11,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "items"
+        },
+        {
+          "file": "redirected-fill.sh",
+          "line": 10,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if [[ \"$mode\" == yes ]]; then printf '%s\\n' \"${items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "redirected-fill.sh",
+          "line": 6,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if [[ \"$mode\" == yes ]]; then printf '%s\\n' \"${items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "redirected-group-range.sh",
+          "line": 11,
+          "message": "Cannot prove bash array safety: array `from_alias` safety could not be proved under guarding condition; guard with ${from_alias[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if [[ $flag == 1 ]]; then printf '%s\\n' \"${from_alias[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "redirected-group-range.sh",
+          "line": 19,
+          "message": "Cannot prove bash array safety: array `direct` safety could not be proved under guarding condition; guard with ${direct[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if [[ $direct_flag == 1 ]]; then printf '%s\\n' \"${direct[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "redirected-group.sh",
+          "line": 7,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if (( flag )); then printf '%s\\n' \"${items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "special-substring-writes.sh",
+          "line": 11,
+          "message": "Cannot prove bash array safety: array `second` safety could not be proved after arithmetic array write; guard with ${second[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${second[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "special-substring-writes.sh",
+          "line": 17,
+          "message": "Cannot prove bash array safety: array `third` safety could not be proved after arithmetic array write; guard with ${third[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${third[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "special-substring-writes.sh",
+          "line": 7,
+          "message": "Cannot prove bash array safety: array `first` safety could not be proved after arithmetic array write; guard with ${first[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${first[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "subshell-function-case.sh",
+          "line": 8,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after dynamic `unset`; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "substring-child-substitution.sh",
+          "line": 7,
+          "message": "Cannot prove bash array safety: array `arr` safety could not be proved after arithmetic array write; guard with ${arr[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${arr[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "substring-escaped-brace.sh",
+          "line": 8,
+          "message": "Cannot prove bash array safety: array `arr` safety could not be proved after arithmetic array write; guard with ${arr[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${arr[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unary-arithmetic-looking-operand.sh",
+          "line": 10,
+          "message": "Cannot prove bash array safety: array `other` safety could not be proved after arithmetic array write; guard with ${other[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${other[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unary-arithmetic-looking-operand.sh",
+          "line": 6,
+          "message": "Array `arr` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${arr[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${arr[@]}\"",
+          "target": "arr"
+        },
+        {
+          "file": "variable-test-parameter-assignment.sh",
+          "line": 6,
+          "message": "Cannot prove bash array safety: array `arr` safety could not be proved after arithmetic array write; guard with ${arr[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${arr[@]}\"",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

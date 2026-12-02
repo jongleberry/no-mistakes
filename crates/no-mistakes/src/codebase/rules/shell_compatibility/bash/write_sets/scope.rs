@@ -2,11 +2,11 @@ use super::super::super::lex::{identifier, Word};
 use super::super::state::CollectedWrites;
 use super::WriteSets;
 use crate::fx::FxHashSet;
-
 pub(super) enum Scope<'a> {
     Repeat,
     Group {
         isolated: bool,
+        enters_function: bool,
         function: Option<(&'a str, bool)>,
     },
 }
@@ -36,11 +36,19 @@ pub(super) fn record_global_writes(
     }
     for name in &cmd.empties {
         if !is_local_in_enclosing_function(stack, name) {
-            summary.empty_positions.entry(name.clone()).or_default().push(pos);
+            summary
+                .empty_positions
+                .entry(name.clone())
+                .or_default()
+                .push(pos);
         }
     }
     for lower in &cmd.ci_empties {
-        summary.ci_empty_positions.entry(lower.clone()).or_default().push(pos);
+        summary
+            .ci_empty_positions
+            .entry(lower.clone())
+            .or_default()
+            .push(pos);
     }
     for name in &cmd.touches {
         if !is_local_in_enclosing_function(stack, name) {
@@ -51,26 +59,6 @@ pub(super) fn record_global_writes(
         }
     }
 }
-
-pub(super) fn extend_scope_writes(stack: &mut [Writes<'_>], cmd: CollectedWrites) {
-    let touches: Vec<String> = cmd
-        .touches
-        .into_iter()
-        .filter(|name| !is_local_in_enclosing_function(stack, name))
-        .collect();
-    let empties: Vec<String> = cmd
-        .empties
-        .into_iter()
-        .filter(|name| !is_local_in_enclosing_function(stack, name))
-        .collect();
-    if let Some(scope) = stack.last_mut() {
-        scope.touches.extend(touches);
-        scope.empties.extend(empties);
-        scope.ci_empties.extend(cmd.ci_empties);
-        scope.dynamic_unset |= cmd.dynamic_unset;
-    }
-}
-
 pub(super) fn finish_scope(
     summary: &mut WriteSets,
     writes: Writes<'_>,
@@ -82,6 +70,7 @@ pub(super) fn finish_scope(
             parent.empties.extend(writes.empties.iter().cloned());
             parent.ci_empties.extend(writes.ci_empties.iter().cloned());
             parent.locals.extend(writes.locals.iter().cloned());
+            parent.dynamic_scalar |= writes.dynamic_scalar;
             parent.dynamic_unset |= writes.dynamic_unset;
         }
     }
@@ -103,11 +92,13 @@ pub(super) fn finish_scope(
     if !writes.locals.is_empty() {
         summary.locals_by_scope.insert(writes.index, writes.locals);
     }
+    if writes.dynamic_scalar {
+        summary.dynamic_scalar_scopes.insert(writes.index);
+    }
     if writes.dynamic_unset {
         summary.dynamic_unset_scopes.insert(writes.index);
     }
 }
-
 fn in_subshell(stack: &[Writes<'_>]) -> bool {
     stack.iter().any(|frame| {
         matches!(
@@ -115,17 +106,24 @@ fn in_subshell(stack: &[Writes<'_>]) -> bool {
             Scope::Group {
                 isolated: true,
                 function: None | Some((_, false)),
+                ..
             }
         )
     })
 }
 
-fn is_local_in_enclosing_function(stack: &[Writes<'_>], name: &str) -> bool {
+pub(super) fn is_local_in_enclosing_function(stack: &[Writes<'_>], name: &str) -> bool {
     for frame in stack.iter().rev() {
         if frame.must_locals.contains(name) {
             return true;
         }
-        if matches!(frame.scope, Scope::Group { function: Some(_), .. }) {
+        if matches!(
+            frame.scope,
+            Scope::Group {
+                enters_function: true,
+                ..
+            }
+        ) {
             break;
         }
     }
@@ -141,6 +139,7 @@ pub(super) struct Writes<'a> {
     pub locals: FxHashSet<String>,
     pub must_locals: FxHashSet<String>,
     pub cond_depth: usize,
+    pub dynamic_scalar: bool,
     pub dynamic_unset: bool,
 }
 
@@ -155,6 +154,7 @@ impl<'a> Writes<'a> {
             locals: FxHashSet::default(),
             must_locals: FxHashSet::default(),
             cond_depth: 0,
+            dynamic_scalar: false,
             dynamic_unset: false,
         }
     }

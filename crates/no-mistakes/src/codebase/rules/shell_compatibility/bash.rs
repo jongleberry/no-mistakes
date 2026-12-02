@@ -1,7 +1,7 @@
-use super::lex::{Boundary, Lexer, Shell};
+use super::lex::{command_words, Boundary, Lexer, Shell};
+use case_unset::CaseUnsetCtx;
 use command::remember_command;
 use flow::Flow;
-use state::{ArrayState, UnanalyzableReason};
 
 mod assign;
 mod branch_frame;
@@ -13,6 +13,7 @@ mod flow;
 mod frames;
 mod guard;
 mod loop_frame;
+mod references;
 mod state;
 mod write_sets;
 
@@ -47,77 +48,121 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
     while index < commands.len() {
         let command = &commands[index];
         let mut ref_unanalyzable = Vec::new();
-        let restart = flow.command(index, command, &write_sets, hits.len(), |state, frames| {
-            let mut deferred = None;
-            let reachable = !flow::dead_arm(frames);
-            if reachable && !state.active && state.nounset_effect.is_none() {
-                deferred = flow::enclosing_function(frames);
-            }
-            if reachable && (state.active || deferred.is_some()) {
-                let (mut deferred_hits, warnings) = match deferred {
-                    Some(group) => (
-                        Some(&mut group.deferred_expansions.hits),
-                        &mut group.deferred_expansions.unanalyzable,
-                    ),
-                    None => (None, &mut ref_unanalyzable),
-                };
-                for (name, line) in command.words.iter().flat_map(|w| w.refs.iter().copied()) {
-                    match state.arrays.get(name).copied() {
-                        Some(ArrayState::MaybeEmpty) if state.guarded_maybe.contains(name) => {
-                            warnings.push((
+        let restart = flow.command(
+            index,
+            command,
+            &write_sets,
+            hits.len(),
+            |analyzed_index, state, frames| {
+                let command = &commands[analyzed_index];
+                let mut deferred = None;
+                let reachable = !frames::has_dead_arm(frames);
+                if reachable && !state.active && state.nounset_effect.is_none() {
+                    deferred = flow::enclosing_function(frames);
+                }
+                if reachable && (state.active || deferred.is_some()) {
+                    let (mut deferred_hits, warnings) = match deferred {
+                        Some(group) => (
+                            Some(&mut group.deferred_expansions.hits),
+                            &mut group.deferred_expansions.unanalyzable,
+                        ),
+                        None => (None, &mut ref_unanalyzable),
+                    };
+                    let mut expansion_state = None;
+                    let case_pattern = command.boundary == Boundary::CasePattern;
+                    let head = (!case_pattern)
+                        .then(|| {
+                            command_words(&command.words)
+                                .find(|word| assign::array_assignment(word.raw).is_none())
+                        })
+                        .flatten();
+                    let split = head
+                        .and_then(|head| {
+                            command
+                                .words
+                                .iter()
+                                .position(|word| std::ptr::eq(word, head))
+                        })
+                        .unwrap_or(0);
+                    let arguments = command.words[split..].iter().filter(|word| !word.redirect);
+                    let redirects = command.words.iter().filter(|word| word.redirect);
+                    let prefixes = command.words[..split].iter().filter(|word| !word.redirect);
+                    for word in arguments.chain(redirects).chain(prefixes) {
+                        if case_pattern && word.raw == "*" {
+                            break;
+                        }
+                        let reference_state = expansion_state.as_ref().unwrap_or(state);
+                        for (name, line) in word.refs.iter().copied() {
+                            references::record(
+                                reference_state,
+                                name,
                                 line,
-                                format!(
-                                    "array `{name}` safety could not be proved under guarding condition; guard with ${{{name}[@]+...}}"
-                                ),
-                            ));
-                        }
-                        Some(ArrayState::Empty | ArrayState::MaybeEmpty) => {
-                            if let Some(deferred_hits) = deferred_hits.as_deref_mut() {
-                                deferred_hits.push((name, line));
-                            } else {
-                                hits.push((name, line));
-                            }
-                        }
-                        _ => {
-                            if let Some(&reason) = state.unanalyzable.get(name) {
-                                let cause = match reason {
-                                    UnanalyzableReason::LoopWidening => "after loop widening",
-                                    UnanalyzableReason::DynamicUnset => "after dynamic `unset`",
-                                    UnanalyzableReason::MapfileCallback => {
-                                        "after `mapfile -C` callback"
+                                || {
+                                    if let Some(sink) = deferred_hits.as_deref_mut() {
+                                        sink.push((name, line));
+                                    } else {
+                                        hits.push((name, line));
                                     }
-                                    UnanalyzableReason::ArithmeticWrite => {
-                                        "after arithmetic array write"
-                                    }
-                                };
-                                warnings.push((
-                                    line,
-                                    format!(
-                                        "array `{name}` safety could not be proved {cause}; guard with ${{{name}[@]+...}}"
-                                    ),
-                                ));
+                                },
+                                warnings,
+                            );
+                        }
+                        let mut write = |name: Option<&str>| {
+                            expansion_state
+                                .get_or_insert_with(|| state.clone())
+                                .apply_arithmetic_write(name, |_| {});
+                        };
+                        condition::collect_word_writes(word, &mut write);
+                        if !case_pattern && head.is_none() && !word.redirect {
+                            write_sets
+                                .arithmetic_dependencies
+                                .written_by(std::slice::from_ref(word), &mut write);
+                            if let Some(assignment) = assign::array_assignment(word.raw) {
+                                assign::remember_array(
+                                    expansion_state.get_or_insert_with(|| state.clone()),
+                                    word,
+                                    assignment,
+                                    false,
+                                    false,
+                                    &mut Vec::new(),
+                                );
                             }
+                        } else {
+                            write_sets
+                                .arithmetic_dependencies
+                                .inline_written_by(word, write);
                         }
                     }
                 }
-            }
-            if command.boundary == Boundary::CasePattern {
-                condition::vars::collect_arithmetic_writes(&command.words, |name| {
-                    state.mark_arith_write(name);
-                    if let Some(frames::Frame::Case(case)) = frames.last_mut() {
-                        case.touch_pattern_write(name);
+                if command.boundary == Boundary::CasePattern {
+                    let mut invalidate = |name: Option<&str>| {
+                        frames.invalidate_arithmetic(name);
+                        if let Some(frames::Frame::Case(case)) = frames.last_mut() {
+                            case.touch_pattern_write(name);
+                        }
+                    };
+                    condition::collect_pattern_writes(&command.words, |name| {
+                        state.apply_arithmetic_write(name, &mut invalidate);
+                    });
+                    for word in command.words.iter().take_while(|word| word.raw != "*") {
+                        write_sets
+                            .arithmetic_dependencies
+                            .inline_written_by(word, |name| {
+                                state.apply_arithmetic_write(name, &mut invalidate);
+                            });
                     }
-                });
-            } else {
-                remember_command(
-                    &command.words,
-                    command.scope > 0,
-                    write_sets.call_is_callback(index),
-                    state,
-                    frames,
-                );
-            }
-        });
+                } else {
+                    remember_command(
+                        &command.words,
+                        command.scope > 0,
+                        write_sets.call_is_callback(analyzed_index),
+                        &write_sets.arithmetic_dependencies,
+                        state,
+                        frames,
+                    );
+                }
+            },
+        );
         flow.unanalyzable.extend(ref_unanalyzable);
         if let Some((next_index, _truncate_hits, truncate_unanalyzable)) = restart {
             flow.truncate_unanalyzable(truncate_unanalyzable);

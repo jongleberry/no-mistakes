@@ -17,7 +17,7 @@ impl Flow<'_> {
         conditional: bool,
         write_sets: &WriteSets,
     ) {
-        if super::super::dead_arm(&self.frames) {
+        if super::super::super::frames::has_dead_arm(&self.frames) {
             return;
         }
         let Some(Frame::Group(group)) = self
@@ -40,18 +40,22 @@ impl Flow<'_> {
                     .and_then(static_command_name)
                     .map(|name| (name, false))
             });
-        let Some((callee, is_cb)) = target.filter(|(c, _)| {
-            write_sets.is_known_function(c)
-                && ((!self.active_functions.contains_key(c.as_str())
-                    && !self.isolated_deferred.contains_key(c.as_str()))
-                    || self.fn_pending_calls.contains_key(c.as_str()))
-        }) else {
+        let Some(((callee, is_cb), first)) = target
+            .filter(|(c, _)| {
+                write_sets.is_known_function(group.open_index, c)
+                    && ((!self.active_functions.contains_key(c.as_str())
+                        && !self.isolated_deferred.contains_key(c.as_str()))
+                        || self.fn_pending_calls.contains_key(c.as_str()))
+            })
+            .zip(raw_words.first())
+        else {
             return;
         };
         group.pending_calls.push(PendingCall {
             callee,
             conditional: conditional || is_cb,
             call_index: index,
+            line: first.line,
             end_index: index,
             nounset_effect: self.state.nounset_effect,
             nounset_revision: self.state.nounset_revision,

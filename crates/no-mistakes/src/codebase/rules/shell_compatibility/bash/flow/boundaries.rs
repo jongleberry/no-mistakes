@@ -1,5 +1,10 @@
 use super::{
-    super::{frames::Group, guard::Leave, state::ArrayState, write_sets::WriteSets},
+    super::{
+        frames::{has_dead_arm, Group},
+        guard::Leave,
+        state::ArrayState,
+        write_sets::WriteSets,
+    },
     Boundary, Flow, Frame,
 };
 use crate::fx::FxHashMap;
@@ -12,7 +17,7 @@ impl<'a> Flow<'a> {
         empty: bool,
         redirected: bool,
         write_sets: &WriteSets,
-        analyze: &mut impl FnMut(&mut super::State, &mut Vec<Frame<'a>>),
+        analyze: &mut impl FnMut(usize, &mut super::State, &mut Vec<Frame<'a>>),
     ) -> bool {
         use Boundary::{And, End, Or, Other};
         match outgoing {
@@ -58,7 +63,7 @@ impl<'a> Flow<'a> {
                 } else {
                     None
                 };
-                let before = self.state.clone();
+                let mut before = self.state.clone();
                 if enters_function {
                     self.state.nounset_effect = None;
                     self.state.nounset_revision = 0;
@@ -69,6 +74,12 @@ impl<'a> Flow<'a> {
                         self.state.set_known(guard.name, ArrayState::Empty);
                     }
                     self.state.mark_guarded_maybe();
+                }
+                let redirection = write_sets.group_redirections(index);
+                if let Some(close) = redirection {
+                    if !isolated {
+                        write_sets.apply_redirection_writes(close, &mut before);
+                    }
                 }
                 self.frames.push(Frame::Group(Box::new(Group {
                     open_index: index,
@@ -91,47 +102,20 @@ impl<'a> Flow<'a> {
                     dynamic_fn_unset: false,
                     pending_calls: Vec::new(),
                 })));
+                if let Some(close) = redirection {
+                    analyze(close, &mut self.state, &mut self.frames);
+                }
                 self.reset_list();
             }
             Boundary::Close { completes_list } => {
-                if !empty {
-                    if let Some(Frame::Group(group)) = self.frames.last() {
-                        if group.enters_function {
-                            let mut redir = group.before.clone();
-                            redir.nounset_effect = None;
-                            redir.clear_current_locals();
-                            redir.forget_nonempty_for_function(group.open_index, write_sets);
-                            analyze(&mut redir, &mut self.frames);
-                        }
-                    }
-                }
-                if let Some(Frame::Group(mut group)) = self.frames.pop() {
-                    if !empty && !group.enters_function {
-                        analyze(&mut group.before, &mut self.frames);
-                    }
-                    if let Some(saved) = group.saved_fns.take() {
-                        self.restore_fns(saved);
-                    }
-                    if let Some(name) = group.definition_name.filter(|name| {
-                        self.frames.is_empty() && !self.redefined_functions.contains(name)
-                    }) {
-                        self.deferred_expansions.insert(
-                            group.open_index,
-                            std::mem::take(&mut group.deferred_expansions),
-                        );
-                        if group.function.is_some() {
-                            self.record_function_summary(
-                                name, &group, index, redirected, write_sets,
-                            );
-                        } else {
-                            self.isolated_deferred.insert(name, group.open_index);
-                        }
-                    }
-                    let leave = group.finish(&mut self.state, completes_list, redirected);
-                    if leave.is_leaving() {
-                        self.observe_statement(leave);
-                    }
-                }
+                self.close_group(
+                    index,
+                    empty,
+                    redirected,
+                    completes_list,
+                    write_sets,
+                    analyze,
+                );
                 self.reset_list();
             }
             Boundary::CaseArm(kind) if empty => {
@@ -152,23 +136,55 @@ impl<'a> Flow<'a> {
         true
     }
 
+    fn close_group(
+        &mut self,
+        index: usize,
+        empty: bool,
+        redirected: bool,
+        completes_list: bool,
+        write_sets: &WriteSets,
+        analyze: &mut impl FnMut(usize, &mut super::State, &mut Vec<Frame<'a>>),
+    ) {
+        if !empty && !has_dead_arm(&self.frames) {
+            if let Some(Frame::Group(group)) = self.frames.last() {
+                if group.enters_function {
+                    let mut redir = group.before.clone();
+                    redir.nounset_effect = None;
+                    redir.clear_current_locals();
+                    redir.forget_nonempty_for_function(group.open_index, write_sets);
+                    analyze(index, &mut redir, &mut self.frames);
+                }
+            }
+        }
+        if let Some(Frame::Group(mut group)) = self.frames.pop() {
+            if let Some(saved) = group.saved_fns.take() {
+                self.restore_fns(saved);
+            }
+            if let Some(name) = group.definition_name.filter(|name| {
+                self.frames.last().is_none_or(|frame| {
+                    matches!(frame, Frame::Group(parent) if parent.isolated && !parent.enters_function)
+                }) && !self.redefined_functions.contains(name)
+            }) {
+                self.deferred_expansions.insert(
+                    group.open_index,
+                    std::mem::take(&mut group.deferred_expansions),
+                );
+                if group.function.is_some() {
+                    self.record_function_summary(name, &group, index, redirected, write_sets);
+                } else {
+                    self.isolated_deferred.insert(name, group.open_index);
+                }
+            }
+            let leave = group.finish(&mut self.state, completes_list, redirected);
+            if leave.is_leaving() {
+                self.observe_statement(leave);
+            }
+        }
+    }
+
     pub(super) fn reset_list(&mut self) {
         self.incoming = Boundary::End;
         self.pending = None;
         self.pending_cond = None;
-    }
-
-    pub(super) fn record_function_return(&mut self) {
-        for frame in self.frames.iter_mut().rev() {
-            if let Frame::Group(group) = frame {
-                if group.function.is_some() {
-                    group.record_return(&self.state);
-                    return;
-                }
-                if group.isolated {
-                    return;
-                }
-            }
-        }
     }
 }

@@ -1,6 +1,6 @@
 use super::super::lex::{assignment, identifier, skip_ansi_quote_bytes, Word};
 use super::case_unset::{extract_derivation, CaseUnsetCtx};
-use super::state::{ArrayState, State};
+use super::state::{ArrayState, State, UnanalyzableReason};
 use crate::codebase::command_lex::words::{split_quoted_words, Whitespace};
 
 mod unset;
@@ -15,7 +15,10 @@ pub(super) fn remember_array<'a>(
     is_local: bool,
     case_ctx: &mut dyn CaseUnsetCtx,
 ) {
-    let previous = state.arrays.get(name).copied();
+    let previous = state.arrays.get(name).copied().or_else(|| {
+        (state.unanalyzable.get(name) == Some(&UnanalyzableReason::ArithmeticWrite))
+            .then_some(ArrayState::MaybeEmpty)
+    });
     let deriv = if word.array_literal.is_none() && !append {
         word.raw
             .split_once('=')
@@ -64,7 +67,6 @@ pub(super) fn remember_array<'a>(
         state.record_derivation(name, &src, exact);
     }
 }
-
 pub(super) fn array_assignment(word: &str) -> Option<(&str, bool)> {
     assignment(word).or_else(|| {
         let open = word.find('[')?;
@@ -132,7 +134,6 @@ pub(super) fn has_expansion(raw: &str) -> bool {
     }
     false
 }
-
 pub(super) fn indexed_name(word: &str) -> Option<&str> {
     let (name, index) = word.strip_suffix(']')?.split_once('[')?;
     (identifier(name) && !index.is_empty() && !index.contains(['[', ']'])).then_some(name)

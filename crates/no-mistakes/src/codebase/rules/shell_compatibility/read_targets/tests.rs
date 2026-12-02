@@ -34,7 +34,10 @@ fn decode_target_matches_bash_quoting_and_escapes() {
     assert_eq!(decode_target("\"a\\"), None);
     assert_eq!(decode_target("\"unclosed"), None);
     assert_eq!(decode_target("'gate[0]'"), None);
-    assert_eq!(decode_scalar_target("'gate[0]'").as_deref(), Some("gate"));
+    assert_eq!(
+        decode_scalar_target("'gate[0]'"),
+        Some(("gate".to_owned(), Some("0".to_owned())))
+    );
 }
 
 #[test]

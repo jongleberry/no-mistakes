@@ -14,11 +14,20 @@ pub(super) enum Frame<'a> {
     Group(Box<Group<'a>>),
 }
 
+pub(super) fn has_dead_arm(frames: &[Frame<'_>]) -> bool {
+    frames.iter().any(|frame| match frame {
+        Frame::Case(case) => case.arm_is_dead(),
+        Frame::If(branch) => branch.arm_is_dead(),
+        _ => false,
+    })
+}
+
 #[derive(Clone)]
 pub(super) struct PendingCall {
     pub callee: String,
     pub conditional: bool,
     pub call_index: usize,
+    pub line: usize,
     pub end_index: usize,
     pub nounset_effect: Option<bool>,
     pub nounset_revision: usize,

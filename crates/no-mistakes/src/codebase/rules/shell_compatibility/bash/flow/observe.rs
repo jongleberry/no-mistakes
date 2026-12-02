@@ -2,10 +2,11 @@ use super::{
     super::{
         super::lex::Boundary,
         case_unset::CaseUnsetCtx,
-        frames::Frame,
+        condition,
+        frames::{has_dead_arm, Frame},
         guard::Leave,
         state::{ArrayState, State},
-        write_sets::WriteSets,
+        write_sets::{Command, WriteSets},
     },
     Flow,
 };
@@ -31,6 +32,16 @@ impl<'a> Flow<'a> {
         }
     }
 
+    pub(super) fn report_nested_function_definition(&mut self, line: usize, called: &str) {
+        if has_dead_arm(&self.frames) {
+            return;
+        }
+        self.unanalyzable.push((
+            line,
+            format!("call to `{called}` may define nested functions at runtime; move the nested definitions to the enclosing shell scope to analyze their effects"),
+        ));
+    }
+
     pub(super) fn observe_statement(&mut self, leave: Leave) {
         match self.frames.last_mut() {
             Some(Frame::If(branch)) => branch.command(leave),
@@ -41,9 +52,23 @@ impl<'a> Flow<'a> {
         }
     }
 
+    fn record_function_return(&mut self) {
+        for frame in self.frames.iter_mut().rev() {
+            if let Frame::Group(group) = frame {
+                if group.function.is_some() {
+                    group.record_return(&self.state);
+                    return;
+                }
+                if group.isolated {
+                    return;
+                }
+            }
+        }
+    }
+
     pub(super) fn run_command(
         &mut self,
-        index: usize,
+        (index, command): (usize, &Command<'a>),
         outgoing: Boundary<'a>,
         redirected: bool,
         (leave, returning): (Leave, bool),
@@ -72,7 +97,7 @@ impl<'a> Flow<'a> {
             self.state.mark_guarded_maybe();
         }
         analyze(&mut self.state, &mut self.frames);
-        if returning && !super::dead_arm(&self.frames) {
+        if returning && !has_dead_arm(&self.frames) {
             self.record_function_return();
         }
         let call_touches = write_sets.call_touches(index);
@@ -82,13 +107,27 @@ impl<'a> Flow<'a> {
         self.state
             .invalidate(write_sets.call_empties(index), call_touches);
         self.state.invalidate_ci(write_sets.call_ci_empties(index));
+        if write_sets.call_dynamic_scalar(index) {
+            self.state
+                .apply_arithmetic_write(None, |name| self.frames.invalidate_arithmetic(name));
+        }
         if write_sets.call_dynamic_unset(index) {
             self.state.record_dynamic_unset();
         }
         if let Some(called) = called {
+            if let Some(word) = command.words.first().filter(|_| write_sets.call_may_define_nested_function(index)) {
+                self.report_nested_function_definition(word.line, called);
+            }
             self.apply_function_call(called, conditional, write_sets);
         }
         if let Some(mut before) = before {
+            if redirected {
+                let mut write = |name: Option<&str>| before.apply_arithmetic_write(name, |_| {});
+                for word in command.words.iter().filter(|word| word.redirect) {
+                    condition::collect_word_writes(word, &mut write);
+                    write_sets.arithmetic_dependencies.inline_written_by(word, &mut write);
+                }
+            }
             let gained = active_cond.filter(|cond| {
                 outgoing == Boundary::End
                     && !redirected

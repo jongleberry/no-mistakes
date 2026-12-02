@@ -1,12 +1,13 @@
 use super::super::super::lex::{
-    assignment, command_words, identifier, skip_ansi_quote_bytes, Word,
+    assignment, child_substitution_len, command_words, identifier, skip_ansi_quote_bytes, Word,
 };
+use super::super::super::read_targets::targets;
 use super::super::assign::single_word;
 
 pub(super) fn scan_subscript_writes(
     words: &[Word<'_>],
-    on_write: &mut dyn FnMut(&str),
-    mut scan: impl FnMut(&str, &mut dyn FnMut(&str)),
+    on_write: &mut dyn FnMut(Option<&str>),
+    mut scan: impl FnMut(&str, &mut dyn FnMut(Option<&str>)),
 ) {
     let mut cmd = command_words(words).peekable();
     while let Some(word) = cmd.peek() {
@@ -20,7 +21,10 @@ pub(super) fn scan_subscript_writes(
         }
     }
     let Some(first) = cmd.next() else { return };
-    if matches!(first.raw, "declare" | "typeset" | "local" | "readonly" | "export") {
+    if matches!(
+        first.raw,
+        "declare" | "typeset" | "local" | "readonly" | "export"
+    ) {
         for word in cmd {
             let unquoted = single_word(word.raw);
             let raw = unquoted.as_deref().unwrap_or(word.raw);
@@ -28,7 +32,14 @@ pub(super) fn scan_subscript_writes(
                 scan(sub, on_write);
             }
         }
-    } else if matches!(first.raw, "unset" | "read") {
+    } else if first.raw == "read" {
+        if let Some(read) = targets(words) {
+            for subscript in read.subscripts {
+                scan(&subscript, on_write);
+                scan_inline_arith_writes(&subscript, on_write, &mut scan);
+            }
+        }
+    } else if first.raw == "unset" {
         for word in cmd {
             if let Some(unquoted) = single_word(word.raw) {
                 if let Some(sub) = indexed_subscript(&unquoted) {
@@ -40,7 +51,7 @@ pub(super) fn scan_subscript_writes(
     }
 }
 
-fn closing_bracket(bytes: &[u8], open: usize) -> Option<usize> {
+pub(super) fn closing_bracket(bytes: &[u8], open: usize) -> Option<usize> {
     let mut depth = 0usize;
     for (i, &b) in bytes.iter().enumerate().skip(open) {
         if b == b'[' {
@@ -67,15 +78,15 @@ fn assignment_subscript(raw: &str) -> Option<&str> {
         .flatten()
 }
 
-fn indexed_subscript(raw: &str) -> Option<&str> {
+pub(super) fn indexed_subscript(raw: &str) -> Option<&str> {
     let (name, sub) = raw.strip_suffix(']')?.split_once('[')?;
     (identifier(name) && !sub.is_empty()).then_some(sub)
 }
 
 pub(super) fn scan_inline_arith_writes(
     raw: &str,
-    on_write: &mut dyn FnMut(&str),
-    mut scan: impl FnMut(&str, &mut dyn FnMut(&str)),
+    on_write: &mut dyn FnMut(Option<&str>),
+    mut scan: impl FnMut(&str, &mut dyn FnMut(Option<&str>)),
 ) {
     let bytes = raw.as_bytes();
     let (mut i, mut double_quoted) = (0, false);
@@ -106,8 +117,10 @@ pub(super) fn scan_inline_arith_writes(
             }
             b'$' if bytes.get(i + 1) == Some(&b'{') => {
                 i += 2;
-                let has_prefix = matches!(bytes.get(i), Some(b'#' | b'!'));
-                if has_prefix {
+                let prefix = bytes.get(i).copied();
+                let has_prefix = matches!(prefix, Some(b'#' | b'!'));
+                let special = matches!(prefix, Some(b'@' | b'*'));
+                if has_prefix || special {
                     i += 1;
                 }
                 let start = i;
@@ -118,32 +131,42 @@ pub(super) fn scan_inline_arith_writes(
                     i += 1;
                 }
                 let name = &raw[start..i];
-                if identifier(name) {
-                    if bytes.get(i) == Some(&b'[') {
-                        if let Some(close) = closing_bracket(bytes, i) {
-                            scan(&raw[i + 1..close], on_write);
-                            i = close + 1;
-                        }
-                    }
-                    if !has_prefix
-                        && (bytes.get(i) == Some(&b'=') && bytes.get(i + 1) != Some(&b'=')
-                            || bytes.get(i..i + 2) == Some(b":="))
-                    {
-                        on_write(name);
+                let named = identifier(name);
+                if named && bytes.get(i) == Some(&b'[') {
+                    if let Some(close) = closing_bracket(bytes, i) {
+                        scan(&raw[i + 1..close], on_write);
+                        i = close + 1;
                     }
                 }
+                if prefix != Some(b'#') && (special || !name.is_empty()) {
+                    if let Some(expr) = super::substring::expression(raw, i) {
+                        scan(expr, on_write);
+                    }
+                }
+                if !has_prefix && named && is_parameter_assignment(&bytes[i..]) {
+                    on_write(Some(name));
+                }
             }
+            b'`' | b'$' => i += child_substitution_len(&raw[i..]).unwrap_or(1),
             _ => i += 1,
         }
     }
 }
 
-fn matching_arith_end(body: &str) -> Option<usize> {
+pub(super) fn is_parameter_assignment(suffix: &[u8]) -> bool {
+    suffix.starts_with(b":=") || suffix.starts_with(b"=")
+}
+
+pub(super) fn matching_arith_end(body: &str) -> Option<usize> {
     let bytes = body.as_bytes();
     let mut depth = 0usize;
     let mut index = 0;
     while index < bytes.len() {
         match bytes[index] {
+            b'$' | b'`' => {
+                index += child_substitution_len(&body[index..]).unwrap_or(1);
+                continue;
+            }
             b'(' => depth += 1,
             b')' if depth == 0 => {
                 return (bytes.get(index + 1) == Some(&b')')).then_some(index);
@@ -156,41 +179,10 @@ fn matching_arith_end(body: &str) -> Option<usize> {
     None
 }
 
-pub(super) fn collect_substring_vars(raw: &str, mut i: usize, on_ident: &mut dyn FnMut(&str)) {
-    let bytes = raw.as_bytes();
-    if bytes.get(i) != Some(&b':')
-        || matches!(bytes.get(i + 1), None | Some(b'-' | b'=' | b'+' | b'?'))
-    {
-        return;
-    }
-    i += 1;
-    let start = i;
-    let mut depth = 1usize;
-    while i < bytes.len() && depth > 0 {
-        if bytes[i] == b'{' {
-            depth += 1;
-        } else if bytes[i] == b'}' {
-            depth -= 1;
-        }
-        if depth > 0 {
-            i += 1;
-        }
-    }
-    if depth != 0 {
-        return;
-    }
-    let expr = &raw[start..i];
-    let ebytes = expr.as_bytes();
-    let mut j = 0;
-    while j < ebytes.len() {
-        if ebytes[j] == b'_' || ebytes[j].is_ascii_alphabetic() {
-            let s = j;
-            while j < ebytes.len() && (ebytes[j] == b'_' || ebytes[j].is_ascii_alphanumeric()) {
-                j += 1;
-            }
-            on_ident(&expr[s..j]);
-        } else {
-            j += 1;
-        }
-    }
+pub(super) fn numeric_literal_end(bytes: &[u8], start: usize) -> usize {
+    start
+        + bytes[start..]
+            .iter()
+            .take_while(|&&byte| byte.is_ascii_alphanumeric() || matches!(byte, b'#' | b'@' | b'_'))
+            .count()
 }

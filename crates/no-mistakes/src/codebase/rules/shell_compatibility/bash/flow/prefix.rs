@@ -34,10 +34,13 @@ impl<'a> Flow<'a> {
                     }
                 }
                 "elif" | "else" => {
-                    if let Some(Frame::If(branch)) = self.frames.last_mut() {
-                        branch.next_branch(&mut self.state, first.raw == "else");
-                    }
                     compound = first.raw == "elif";
+                    let guard = (compound && !redirected && outgoing == Boundary::End)
+                        .then(|| Guard::parse(rest, &self.live_functions))
+                        .flatten();
+                    if let Some(Frame::If(branch)) = self.frames.last_mut() {
+                        branch.next_branch(&mut self.state, !compound, guard);
+                    }
                 }
                 "do" => {
                     if let Some(Frame::Repeat(repeat)) = self.frames.last_mut() {

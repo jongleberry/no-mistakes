@@ -4,7 +4,7 @@ mod unquote;
 pub(crate) use delimiter::{
     ascii_document, char_delimiter, char_delimiter_quoted, line_opener, DelimiterStyle,
 };
-pub(crate) use unquote::unquote;
+pub(crate) use unquote::{unquote, unquote_bash_word};
 
 pub(crate) struct Document {
     pub delimiter: String,

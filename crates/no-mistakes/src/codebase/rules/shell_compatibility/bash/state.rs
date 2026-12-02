@@ -1,6 +1,7 @@
 use super::condition::Condition;
 use crate::fx::{FxHashMap, FxHashSet};
 
+mod arithmetic_write;
 mod guards;
 mod locals;
 mod merge;

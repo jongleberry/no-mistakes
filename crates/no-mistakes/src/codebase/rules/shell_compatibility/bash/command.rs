@@ -11,18 +11,31 @@ pub(super) fn remember_command<'a>(
     words: &[Word<'a>],
     in_function: bool,
     callback_known: bool,
+    arithmetic: &condition::ArithmeticValues,
     state: &mut State,
     case_ctx: &mut dyn CaseUnsetCtx,
 ) {
-    condition::vars::collect_arithmetic_writes(words, |name| {
-        state.mark_arith_write(name);
-        case_ctx.invalidate(name);
-    });
+    let assignments: Option<Vec<_>> = command_words(words)
+        .map(|word| array_assignment(word.raw).map(|assignment| (word, assignment)))
+        .collect();
+    if let Some(assignments) = assignments {
+        for (word, assignment) in assignments {
+            remember_arithmetic(std::slice::from_ref(word), arithmetic, state, case_ctx);
+            remember_array(state, word, assignment, false, false, case_ctx);
+        }
+        for word in words.iter().filter(|word| word.redirect) {
+            remember_arithmetic(std::slice::from_ref(word), arithmetic, state, case_ctx);
+        }
+        return;
+    }
+    remember_arithmetic(words, arithmetic, state, case_ctx);
     if let Some(read) = targets(words) {
         remember_read_targets(read, callback_known, state, case_ctx);
         return;
     }
-    let mut command = command_words(words).peekable();
+    let mut command = command_words(words)
+        .skip_while(|word| array_assignment(word.raw).is_some())
+        .peekable();
     let Some(first) = command.peek() else {
         return;
     };
@@ -42,15 +55,21 @@ pub(super) fn remember_command<'a>(
         "declare" | "typeset" | "local" => {
             remember_declare(first.raw == "local", in_function, command, state, case_ctx);
         }
-        _ => {
-            let assignments: Option<Vec<_>> = command
-                .map(|word| array_assignment(word.raw).map(|assignment| (word, assignment)))
-                .collect();
-            for (word, assignment) in assignments.into_iter().flatten() {
-                remember_array(state, word, assignment, false, false, case_ctx);
-            }
-        }
+        _ => {}
     }
+}
+
+fn remember_arithmetic(
+    words: &[Word<'_>],
+    arithmetic: &condition::ArithmeticValues,
+    state: &mut State,
+    case_ctx: &mut dyn CaseUnsetCtx,
+) {
+    let mut write = |name: Option<&str>| {
+        state.apply_arithmetic_write(name, |name| case_ctx.invalidate_arithmetic(name));
+    };
+    condition::collect_arithmetic_writes(words, &mut write);
+    arithmetic.written_by(words, write);
 }
 
 fn remember_read_targets(

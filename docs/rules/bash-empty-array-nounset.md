@@ -166,14 +166,24 @@ called; a direct call to an earlier brace-body function that turns `nounset`
 off on every returning path (or turns it on along any returning path) updates
 the caller's `nounset` state at the call site, while a subshell function body
 `f() ( set +u )` never changes the caller's `nounset` state.
+A direct call to a brace-body function defined inside a subshell can invalidate
+array facts within that subshell. The enclosing scope keeps its own definitions.
+A call that may install nested functions in the calling shell reports uncertainty
+because the rule cannot track those runtime definitions.
 
 A redirection can fail before a function runs. For a redirected call, the
 rule accounts for both the function's effects and the path where the body
 never runs. A redirection attached to the function definition is part of
 every call, so that call keeps the same failure path. An unconditional
 direct call can establish that an array is nonempty before a later expansion.
-A redirection on `if`, `case`, or a loop keeps the path where that compound
-does not run.
+Writes from call-site redirection expansions also affect the failure path.
+Functions in a subshell can call functions defined later in the same subshell
+once those definitions have run. Their effects stay inside the subshell.
+A redirection on `if`, `case`, a brace group, or a loop keeps the path
+where that compound does not run. The rule accounts for arithmetic side
+effects in a brace group's redirection before analyzing its body.
+An isolated subshell keeps redirection writes local, including writes to a
+variable used as the enclosing `case` subject.
 
 When an array starts empty and is populated inside an `if` / `elif` / `else`
 branch or an `&&` list, the rule correlates that fact with later branches
@@ -182,8 +192,27 @@ includes it), provided neither the array nor any variable referenced in the
 condition is written in between (including arithmetic writes such as
 `(( MODE++ ))`, `let "MODE=0"`, `$(( ++MODE ))`, and an assignment inside a
 case pattern). Conditions correlate only for `[[`, `[`, `test`, and
-arithmetic tests whose parameter expansions name their inputs directly. A
-command predicate, an indirect expansion such as `${!name}`, or a file test
+arithmetic tests whose parameter expansions name their inputs directly.
+Numeric comparisons in `[` and `test` use integer operands, so a named
+parameter with a default such as `${count:-0}` can still correlate.
+When a scalar is assigned a literal arithmetic expression, the rule also
+tracks the variables that expression may read or write, including in positional
+substring offsets such as `${1:offset}`. It tracks writes in indexed `-v`
+operands such as `test -v 'table[arr[0]=1]'`, including parameter assignments
+such as `${name:=value}`, `${name==1}`, and `${name[0]:=value}`. A write in an
+arithmetic expansion also affects references in later command words. A command
+consisting only of assignments applies writes in assignment order. A call that
+may write an unknown scalar invalidates `case` subject bindings in its scope.
+A populated array used as an arithmetic alias can make array facts uncertain.
+This covers compound assignments such as `expr=(dep)` and indexed assignments such as
+`expr[0]=dep`. Command substitution output used as arithmetic can also make
+array facts uncertain. The rule treats arithmetic aliases
+declared with case-changing attributes like
+`declare -l` or `typeset -u` as uncertain. Display options such as `declare -p`
+preserve the recorded alias value.
+A scalar assigned an exact numeric expansion such as `$((count + 1))` stores
+its result. The rule tracks writes during the assignment expression itself.
+A command predicate, an indirect expansion such as `${!name}`, or a file test
 such as unary `-a` does not correlate, because the result can change with no
 tracked write. A dynamic test operator, a computed `-v` or `-R` target, and
 variables maintained by the shell such as `PWD` also prevent correlation.

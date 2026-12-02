@@ -15,14 +15,17 @@ pub(super) struct ResolvedUnset {
 
 pub(super) trait CaseUnsetCtx {
     fn resolve(&self, var: &str) -> Option<ResolvedUnset>;
-    fn invalidate(&mut self, var: &str);
+    fn invalidate_arithmetic(&mut self, var: Option<&str>);
+    fn invalidate(&mut self, var: &str) {
+        self.invalidate_arithmetic(Some(var));
+    }
 }
 
 impl CaseUnsetCtx for Vec<Frame<'_>> {
     fn resolve(&self, var: &str) -> Option<ResolvedUnset> {
         for frame in self.iter().rev() {
             match frame {
-                Frame::Group(group) if group.function.is_some() => return None,
+                Frame::Group(group) if group.isolated || group.enters_function => return None,
                 Frame::Case(case) => {
                     if let Some(resolved) = case.resolve_unset(var) {
                         return Some(resolved);
@@ -34,10 +37,10 @@ impl CaseUnsetCtx for Vec<Frame<'_>> {
         None
     }
 
-    fn invalidate(&mut self, var: &str) {
+    fn invalidate_arithmetic(&mut self, var: Option<&str>) {
         for frame in self.iter_mut().rev() {
             match frame {
-                Frame::Group(group) if group.function.is_some() => return,
+                Frame::Group(group) if group.isolated || group.enters_function => return,
                 Frame::Case(case) => case.invalidate_var(var),
                 _ => {}
             }
@@ -127,17 +130,20 @@ impl CaseLiterals {
         self.arm_nocasematch = false;
     }
 
-    pub fn invalidate_var(&mut self, var: &str) {
+    pub fn invalidate_var(&mut self, var: Option<&str>) {
         if self.in_arm {
-            self.arm_vars.retain(|(name, _)| name != var);
+            self.arm_vars
+                .retain(|(name, _)| var.is_some_and(|var| name != var));
         }
     }
 
-    pub fn invalidate_subject_var(&mut self, var: &str) {
-        self.initial_vars.retain(|(name, _)| name != var);
-        self.arm_vars.retain(|(name, _)| name != var);
+    pub fn invalidate_subject_var(&mut self, var: Option<&str>) {
+        self.initial_vars
+            .retain(|(name, _)| var.is_some_and(|var| name != var));
+        self.arm_vars
+            .retain(|(name, _)| var.is_some_and(|var| name != var));
         if let Some((_, vars, _)) = &mut self.carried {
-            vars.retain(|(name, _)| name != var);
+            vars.retain(|(name, _)| var.is_some_and(|var| name != var));
         }
     }
 

@@ -2,19 +2,19 @@ use super::super::super::{
     lex::{assignment, command_words, Word},
     read_targets::targets,
 };
-use super::WriteSets;
-use crate::fx::{FxHashMap, FxHashSet};
+use super::{FunctionIndex, WriteSets};
+use crate::fx::FxHashSet;
 
 impl WriteSets {
     pub(super) fn resolve_call(
         &mut self,
         words: &[Word<'_>],
-        functions: &FxHashMap<&str, usize>,
+        functions: &FunctionIndex<'_>,
     ) -> Option<(usize, String, bool)> {
         if let Some(Some(cb)) = targets(words).and_then(|t| t.callback) {
             return functions
                 .get(cb.as_str())
-                .map(|&fn_idx| (fn_idx, cb.clone(), true))
+                .map(|fn_idx| (fn_idx, cb.clone(), true))
                 .or_else(|| {
                     if self.all_functions.contains(cb.as_str()) {
                         self.forward_called.insert(cb);
@@ -27,7 +27,7 @@ impl WriteSets {
             .and_then(|word| {
                 functions
                     .get(word.raw)
-                    .map(|&fn_idx| (fn_idx, word.raw.to_owned(), false))
+                    .map(|fn_idx| (fn_idx, word.raw.to_owned(), false))
                     .or_else(|| {
                         if self.all_functions.contains(word.raw) {
                             self.forward_called.insert(word.raw.to_owned());
@@ -70,6 +70,16 @@ impl WriteSets {
             .map_or(&self.empty, |(function, _, _)| self.ci_empties(*function))
     }
 
+    pub fn call_dynamic_scalar(&self, index: usize) -> bool {
+        self.calls
+            .get(&index)
+            .is_some_and(|(function, _, _)| self.has_dynamic_scalar(*function))
+    }
+
+    pub fn has_dynamic_scalar(&self, fn_index: usize) -> bool {
+        self.dynamic_scalar_scopes.contains(&fn_index)
+    }
+
     pub fn call_dynamic_unset(&self, index: usize) -> bool {
         self.calls
             .get(&index)
@@ -87,12 +97,22 @@ impl WriteSets {
         self.calls.get(&index).map(|(_, name, _)| name.as_str())
     }
 
+    pub fn call_may_define_nested_function(&self, index: usize) -> bool {
+        self.calls.get(&index).is_some_and(|(function, _, _)| {
+            self.function_may_define_nested_function(*function)
+        })
+    }
+
+    pub fn function_may_define_nested_function(&self, index: usize) -> bool {
+        self.functions_with_nested_definitions.contains(&index)
+    }
+
     pub fn call_is_callback(&self, index: usize) -> bool {
         self.calls.get(&index).is_some_and(|(_, _, is_cb)| *is_cb)
     }
 
-    pub fn is_known_function(&self, name: &str) -> bool {
-        self.all_functions.contains(name)
+    pub fn is_known_function(&self, caller: usize, name: &str) -> bool {
+        self.all_functions.contains(name) || self.scoped_functions.contains(caller, name)
     }
 
     pub fn has_dynamic_unset(&self, fn_index: usize) -> bool {

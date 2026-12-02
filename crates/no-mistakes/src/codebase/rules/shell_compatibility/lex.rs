@@ -6,6 +6,7 @@ mod word;
 use crate::codebase::command_lex::heredoc::Document;
 
 pub(super) use commands::{Boundary, CaseArm};
+pub(super) use nested::child_substitution_len;
 pub(super) use word::{assignment, identifier, skip_ansi_quote_bytes, Word};
 
 pub(super) enum Shell {

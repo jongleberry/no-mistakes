@@ -282,7 +282,7 @@ fn postgres_catalog_view_and_system_column_ownership_snapshot() {
     );
     let summary = &report["catalog"]["report"];
     let advisories = summary["advisories"].as_array().unwrap();
-    assert_eq!(advisories.len(), 5, "{summary}");
+    assert_eq!(advisories.len(), 7, "{summary}");
     assert_eq!(
         advisories
             .iter()
@@ -299,6 +299,20 @@ fn postgres_catalog_view_and_system_column_ownership_snapshot() {
                         .as_str()
                         .unwrap()
                         .contains("unknown-relation-owner")
+            }),
+            "{summary}"
+        );
+    }
+    for line in [3, 4] {
+        assert!(
+            advisories.iter().any(|row| {
+                row["file"] == "uuid-version.mts"
+                    && row["line"] == line
+                    && row["rule"] == "postgres-no-transformed-uuid-predicates"
+                    && row["message"]
+                        .as_str()
+                        .unwrap()
+                        .contains("unresolved-column-owner")
             }),
             "{summary}"
         );

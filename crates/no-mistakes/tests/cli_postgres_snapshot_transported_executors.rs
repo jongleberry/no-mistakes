@@ -57,6 +57,23 @@ fn postgres_transported_executors_check_json_snapshot() {
                 "await q('SELECT id FROM items WHERE id = 8 FOR UPDATE');",
                 "unanalyzable"
             ),
+            (
+                "await q('SELECT id FROM items WHERE id = 9 FOR UPDATE');",
+                "unanalyzable"
+            ),
+            ("await opaque(q); // executor escape before write", "unanalyzable"),
+            (
+                "await q('SELECT id FROM items WHERE id = 9 FOR UPDATE'); // after opaque call",
+                "unanalyzable"
+            ),
+            (
+                "await finishAfterArgument(q, await q('SELECT id FROM items WHERE id = 10 FOR UPDATE'));",
+                "unanalyzable"
+            ),
+            (
+                "await q('SELECT id FROM items WHERE id = 11 FOR UPDATE'); // after commit",
+                "unanalyzable"
+            ),
         ]),
     );
     assert_eq!(
@@ -76,4 +93,16 @@ fn postgres_transported_executors_check_json_snapshot() {
             ),
         ]),
     );
+    assert!(report["advisories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|finding| {
+            finding["sourceLine"]
+                .as_str()
+                .is_some_and(|line| line.starts_with("await finishAfterArgument"))
+                && finding["message"]
+                    .as_str()
+                    .is_some_and(|message| message.contains("transaction SQL is unresolved"))
+        }));
 }

@@ -100,9 +100,7 @@ impl<'a> ScopeVisitor<'a> {
             self.set_variants(&name, values);
         }
         let first_helper = self.imported_lock_helpers.len();
-        if self.executor_options.track_transaction_helpers {
-            self.record_lock_helper_call(call);
-        }
+        let ended_transactions = self.record_lock_helper_call(call);
         let helpers = first_helper..self.imported_lock_helpers.len();
         let before = (self.calls.len(), self.pending_calls.len());
         resolve::record_executor_call(self, call);
@@ -116,6 +114,7 @@ impl<'a> ScopeVisitor<'a> {
             statement_append.as_ref().map(|(name, _)| name.as_str()),
         );
         walk::walk_call_expression(self, call);
+        self.transaction_options.mutated.extend(ended_transactions);
         self.builder_reference_exemptions.truncate(exemptions);
         self.finish_argument_invocation(invocation);
         self.record_argument_helper_effects(&helper_effect.0, call.span.start);

@@ -21,8 +21,14 @@ for (const mode of ["report", "advise", "ignore"]) {
       const pending = cjs.check(options);
       assert.ok(pending instanceof Promise);
       const low = await pending;
-      assert.equal(low.rules.length, mode === "report" ? 2 : 0);
-      assert.equal(policyAdvisories(low).length, mode === "advise" ? 2 : 0);
+      assert.deepEqual(
+        low.rules.map(({ line }) => line),
+        mode === "report" ? [10] : [],
+      );
+      assert.deepEqual(
+        policyAdvisories(low).map(({ line }) => line),
+        mode === "advise" ? [10] : [],
+      );
       const request = {
         ...options,
         reports: [

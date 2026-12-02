@@ -9,7 +9,7 @@ query(literal); // EXPECT_CLEAR
 // Cross-file registry immutability is deliberately not inferred at low effort.
 query(`SELECT id FROM ${tables.users}`); // EXPECT_UNSUPPORTED
 const indirect = () => "SELECT id FROM app.users";
-query(indirect()); // EXPECT_UNSUPPORTED
+query(indirect()); // EXPECT_CLEAR
 // no-mistakes-disable-next-line postgres-no-mutable-sql-registry
 query(`SELECT id FROM ${tables.users}`); // EXPECT_SUPPRESSED
 }

@@ -84,12 +84,12 @@ export async function callerMutated(id: string) {
 }
 export async function callerArrow(id: string) {
   const tx = await beginTransaction();
-  await tx.query(`SELECT 1 FROM users WHERE id = $1 FOR UPDATE`, [id]);
+  await tx.query(`SELECT 1 FROM users WHERE id = $1 FOR UPDATE`, [id]); // EXPECT_CLEAR
   await arrowWriter(tx.query, id);
 }
 export async function callerExpression(id: string) {
   const tx = await beginTransaction();
-  await tx.query(`SELECT 1 FROM users WHERE id = $1 FOR UPDATE`, [id]);
+  await tx.query(`SELECT 1 FROM users WHERE id = $1 FOR UPDATE`, [id]); // EXPECT_CLEAR
   await expressionWriter(tx.query, id);
 }
 export async function callerMissing(id: string) {

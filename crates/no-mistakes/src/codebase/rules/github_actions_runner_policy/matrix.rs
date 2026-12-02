@@ -52,8 +52,10 @@ fn resolve_string(job: &Mapping, raw: &str) -> RunsOn {
 
 fn render_rows(rows: &[BTreeMap<String, Value>], segments: &[Segment<'_>]) -> RunsOn {
     let mut labels = BTreeSet::new();
+    let mut unresolved: Option<String> = None;
     for row in rows {
         let mut rendered = String::new();
+        let mut row_unresolved = false;
         for segment in segments {
             match segment {
                 Segment::Literal(text) => rendered.push_str(text),
@@ -62,26 +64,38 @@ fn render_rows(rows: &[BTreeMap<String, Value>], segments: &[Segment<'_>]) -> Ru
                     Some(value) => match scalar_string(value) {
                         Some(text) if !text.contains("${{") => rendered.push_str(&text),
                         _ => {
-                            return RunsOn::Unanalyzable(format!(
-                                "matrix value for `matrix.{}` is not a static scalar",
-                                path.join(".")
-                            ));
+                            unresolved.get_or_insert_with(|| {
+                                format!(
+                                    "matrix value for `matrix.{}` is not a static scalar",
+                                    path.join(".")
+                                )
+                            });
+                            row_unresolved = true;
                         }
                     },
                     None => {
-                        return RunsOn::Unanalyzable(format!(
-                            "matrix combination is missing `matrix.{}`",
-                            path.join(".")
-                        ));
+                        unresolved.get_or_insert_with(|| {
+                            format!("matrix combination is missing `matrix.{}`", path.join("."))
+                        });
+                        row_unresolved = true;
                     }
                 },
             }
         }
+        if row_unresolved {
+            continue;
+        }
         let label = rendered.trim();
         if label.is_empty() {
-            return RunsOn::Unanalyzable("matrix expansion produced an empty runner label".into());
+            unresolved.get_or_insert_with(|| {
+                "matrix expansion produced an empty runner label".to_string()
+            });
+            continue;
         }
         labels.insert(label.to_string());
+    }
+    if let Some(reason) = unresolved {
+        return RunsOn::Unanalyzable(reason);
     }
     RunsOn::Labels(labels)
 }
@@ -124,7 +138,10 @@ fn parse_matrix_path(expr: &str) -> Option<Vec<&str>> {
 }
 
 fn lookup_path<'a>(row: &'a BTreeMap<String, Value>, path: &[&str]) -> Option<&'a Value> {
-    let mut current = row.get(path[0])?;
+    let mut current = row
+        .iter()
+        .find(|(key, _)| key.eq_ignore_ascii_case(path[0]))?
+        .1;
     for key in &path[1..] {
         current = current.as_mapping()?.get(*key)?;
     }

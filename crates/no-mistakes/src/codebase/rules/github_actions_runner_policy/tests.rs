@@ -318,3 +318,112 @@ rules:
         }
     }
 }
+
+#[test]
+fn matrix_case_insensitive_property_and_array_precedence_over_unanalyzable() {
+    let array_after_unresolved = yaml_job(
+        r#"
+strategy:
+  matrix:
+    runner:
+      - "${{ inputs.runner }}"
+      - [self-hosted, linux]
+runs-on: ${{ matrix.runner }}
+"#,
+    );
+    assert!(matches!(
+        resolve_runs_on(
+            &array_after_unresolved,
+            array_after_unresolved.get("runs-on").unwrap()
+        ),
+        RunsOn::Array
+    ));
+
+    let case_prop = yaml_job(
+        r#"
+strategy:
+  matrix:
+    OS: [fleet-small]
+runs-on: ${{ matrix.os }}
+"#,
+    );
+    match resolve_runs_on(&case_prop, case_prop.get("runs-on").unwrap()) {
+        RunsOn::Labels(labels) => {
+            assert_eq!(labels, BTreeSet::from(["fleet-small".to_string()]));
+        }
+        _ => panic!("expected case-insensitive top-level matrix property match"),
+    }
+}
+
+#[test]
+fn restricted_and_exact_label_jobs_match_runner_identity_case_insensitively() {
+    let compiled = compile(Options {
+        allowed_labels: None,
+        required_jobs: BTreeMap::new(),
+        exact_label_jobs: BTreeMap::from([(
+            "fleet-small".into(),
+            vec!["ci.yml:build".into()],
+        )]),
+        restricted_labels: BTreeMap::from([(
+            "fleet-small".into(),
+            RestrictedLabelPolicy {
+                disallow_services: true,
+                disallowed_action_prefixes: vec!["docker://".into()],
+            },
+        )]),
+        exclude_paths: Vec::new(),
+    })
+    .unwrap();
+
+    let job = yaml_job(
+        r#"
+runs-on: FLEET-SMALL
+services:
+  db:
+    image: postgres:16
+steps:
+  - uses: docker://alpine:3.20
+"#,
+    );
+    let locs = WorkflowLocations::collect(
+        "jobs:\n  build:\n    runs-on: FLEET-SMALL\n    services:\n      db:\n        image: postgres:16\n    steps:\n      - uses: docker://alpine:3.20\n",
+    );
+    let mut diag = AnalysisDiagnostics::default();
+    policy::check_restricted_labels(
+        ".github/workflows/ci.yml",
+        "build",
+        &job,
+        &locs,
+        &BTreeSet::from(["FLEET-SMALL".to_string()]),
+        &compiled,
+        &mut diag,
+    );
+    assert_eq!(diag.findings.len(), 2, "{:?}", diag.findings);
+
+    let mut actual_by_label: BTreeMap<String, BTreeMap<WorkflowJob, usize>> = BTreeMap::new();
+    actual_by_label
+        .entry("FLEET-SMALL".to_ascii_lowercase())
+        .or_default()
+        .insert(
+            WorkflowJob {
+                workflow: "ci.yml".into(),
+                job: "build".into(),
+            },
+            3,
+        );
+    let mut exact_diag = AnalysisDiagnostics::default();
+    let empty_wf = BTreeSet::new();
+    let empty_jobs = BTreeSet::new();
+    summary::check_exact_label_jobs(
+        &compiled,
+        &actual_by_label,
+        &BTreeMap::new(),
+        &BTreeMap::new(),
+        &UnresolvedContext {
+            workflows: &empty_wf,
+            jobs: &empty_jobs,
+        },
+        &mut exact_diag,
+    );
+    assert!(exact_diag.findings.is_empty(), "{:?}", exact_diag.findings);
+}

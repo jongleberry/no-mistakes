@@ -63,7 +63,7 @@ pub(super) fn check_exact_label_jobs(
     app: &mut AnalysisDiagnostics,
 ) {
     for (label, expected) in &opts.exact_label_jobs {
-        let actual = actual_by_label.get(label);
+        let actual = actual_by_label.get(&label.to_ascii_lowercase());
         let expected_desc = if expected.is_empty() {
             "no jobs".to_string()
         } else {

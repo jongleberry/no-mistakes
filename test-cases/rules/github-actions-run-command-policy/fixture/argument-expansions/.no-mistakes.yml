@@ -62,3 +62,7 @@ rules:
             - [-m, "$MODE"]
         - command: [example-tool, literal-single]
           requireArgs: ["$FLAG"]
+        - command: [example-tool, literal-dollar-tail]
+          valueFlags: [--mode]
+          requireArgs:
+            - [--mode, "$MODE$"]

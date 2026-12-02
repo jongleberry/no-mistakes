@@ -386,6 +386,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-run-command-policy",
           "sourceLine": "- run: example-tool check \"${flag}=safe\"",
           "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 91,
+          "message": ".github/workflows/expand.yml:91: job `check` step 76 passes dynamic expansion `$MODE$` to `example-tool literal-dollar-tail`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool literal-dollar-tail --mode $MODE$",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 92,
+          "message": ".github/workflows/expand.yml:92: job `check` step 77 passes dynamic expansion `$1` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool write --option $1 --dry-run",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 93,
+          "message": ".github/workflows/expand.yml:93: job `check` step 78 passes dynamic expansion `$@` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool write --option $@ --dry-run",
+          "target": "unanalyzable"
         }
       ],
       "warnings": []

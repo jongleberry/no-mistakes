@@ -19,6 +19,13 @@ pub(super) fn is_escaped(chars: &[char], index: usize) -> bool {
         != 0
 }
 
+pub(super) fn is_dollar_expansion_starter(next: Option<&char>) -> bool {
+    next.is_some_and(|ch| {
+        ch.is_ascii_alphanumeric()
+            || matches!(ch, '_' | '{' | '(' | '@' | '*' | '#' | '?' | '-' | '$' | '!')
+    })
+}
+
 pub(super) fn is_ansi_c_start(chars: &[char], index: usize) -> bool {
     let mut run = 0;
     let mut at = index;

@@ -1,5 +1,5 @@
 use super::super::expansion::{take_expansion, ANSI_C};
-use super::super::shell_syntax::{is_ansi_c_start, is_escaped};
+use super::super::shell_syntax::{is_ansi_c_start, is_dollar_expansion_starter, is_escaped};
 use super::super::{flush_word, push_char};
 use super::Scan;
 
@@ -51,7 +51,10 @@ impl Scan<'_> {
         if self.escaped() {
             return false;
         }
-        if self.quoting.is_none() && matches!(ch, '$' | '`') {
+        if self.quoting.is_none()
+            && (ch == '`'
+                || (ch == '$' && is_dollar_expansion_starter(self.chars.get(self.index + 1))))
+        {
             self.word_expansion_may_split = true;
         }
         if self.quoted_variadics

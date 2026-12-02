@@ -86,3 +86,8 @@ jobs:
       - run: example-tool literal-short -m'$MODE'
       - run: example-tool literal-single "$FLAG"
       - run: example-tool literal-single '$FLAG'
+      - run: example-tool literal-dollar-tail --mode '$MODE'$
+      - run: example-tool literal-dollar-tail --mode '$MODE$'
+      - run: example-tool literal-dollar-tail --mode $MODE$
+      - run: example-tool write --option $1 --dry-run
+      - run: example-tool write --option $@ --dry-run

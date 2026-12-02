@@ -101,6 +101,7 @@ fn collect_prepared(
             owners.insert((usage.span.start, usage.span.end), binding);
         }
     }
+    calls::expand_ratchet_constant_aliases(&mut syntax, &owners);
     let wanted = syntax
         .calls
         .iter()

@@ -1,6 +1,26 @@
 use super::*;
 
 impl Syntax<'_> {
+    pub(super) fn record_member_constant_aliases(&mut self, declaration: &VariableDeclaration<'_>) {
+        if self.ratchet_members.is_none() || !declaration.kind.is_const() {
+            return;
+        }
+        for declarator in &declaration.declarations {
+            let (
+                BindingPattern::BindingIdentifier(binding),
+                Some(Expression::Identifier(reference)),
+            ) = (
+                &declarator.id,
+                declarator.init.as_ref().map(unwrap_ts_wrappers),
+            )
+            else {
+                continue;
+            };
+            self.ratchet_constant_aliases
+                .insert(span(binding.span), span(reference.span));
+        }
+    }
+
     pub(super) fn record_member_query(&mut self, call: &CallExpression<'_>) {
         let Some(outputs) = &mut self.ratchet_members else {
             return;

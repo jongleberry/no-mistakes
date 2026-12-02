@@ -169,6 +169,70 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "low_members": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "baselineRatchet": {
+        "baselineFile": ".no-mistakes-baseline.json",
+        "baselineUpdated": false,
+        "baselined": [],
+        "counts": {
+          "unproven-query": {
+            "baselined": 0,
+            "exempted": 0,
+            "new": 5,
+            "stale": 0
+          }
+        },
+        "exempted": [],
+        "new": [
+          {
+            "file": "src/client.ts",
+            "fingerprint": "55085eb1ee4b73e7c891ee44d7313e8d",
+            "kind": "unproven-query",
+            "line": 5,
+            "sourceLine": "client.query('SELECT id FROM shipments');"
+          },
+          {
+            "file": "src/client.ts",
+            "fingerprint": "681ef0c27bf12ae52077753253a782ab",
+            "kind": "unproven-query",
+            "line": 4,
+            "sourceLine": "client.query(sql);"
+          },
+          {
+            "file": "src/client.ts",
+            "fingerprint": "6ede9129f4203f42186281a38cc3c09e",
+            "kind": "unproven-query",
+            "line": 12,
+            "sourceLine": "client.query(chained);"
+          },
+          {
+            "file": "src/client.ts",
+            "fingerprint": "7b30bf7fed8f7f404dd98bba8d6c9963",
+            "kind": "unproven-query",
+            "line": 13,
+            "sourceLine": "client.query({ text: chained });"
+          },
+          {
+            "file": "src/client.ts",
+            "fingerprint": "88dcf02fb7a14e9eaec10588da2cf17b",
+            "kind": "unproven-query",
+            "line": 7,
+            "sourceLine": "client.query({ text: 'SELECT id FROM returns' });"
+          }
+        ],
+        "stale": []
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "ratchet": {
     "exitCode": 1,
     "report": {

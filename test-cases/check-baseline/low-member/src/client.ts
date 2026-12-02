@@ -5,3 +5,14 @@ client.query(sql);
 client.query('SELECT id FROM shipments');
 client.query('orders by customer');
 client.query({ text: 'SELECT id FROM returns' });
+
+const base = 'SELECT id FROM invoices';
+const alias = (base as string);
+const chained = alias;
+client.query(chained);
+client.query({ text: chained });
+
+function queryShadow(base: string) {
+  const shadowAlias = base;
+  client.query(shadowAlias);
+}

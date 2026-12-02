@@ -36,6 +36,7 @@ fn baseline_ratchet_check_json_snapshot() {
         &[
             ("ratchet", root.clone(), PathBuf::new()),
             ("legacy", root.clone(), root.join("legacy.yml")),
+            ("low_members", fixture("low-member"), PathBuf::new()),
         ],
         &[],
         &[],
@@ -118,7 +119,7 @@ fn baseline_ratchet_reports_sql_looking_member_calls_in_low_only_scope() {
         lines.push(site["line"].as_u64().unwrap());
     }
     lines.sort_unstable();
-    assert_eq!(lines, [4, 5, 7], "{report}");
+    assert_eq!(lines, [4, 5, 7, 12, 13], "{report}");
 }
 
 #[test]

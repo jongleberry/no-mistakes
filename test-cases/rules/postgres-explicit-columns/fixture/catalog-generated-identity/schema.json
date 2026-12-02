@@ -41,6 +41,18 @@
         "id": { "dataType": "integer", "ordinalPosition": 1 },
         "derived": { "dataType": "integer", "ordinalPosition": 2, "generated": "stored" }
       }
+    },
+    "dropped_items": {
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "value": { "dataType": "integer", "ordinalPosition": 2 }
+      }
+    },
+    "preexisting_dropped_items": {
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "derived": { "dataType": "integer", "ordinalPosition": 2, "generated": "stored" }
+      }
     }
   }
 }

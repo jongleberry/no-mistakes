@@ -1,10 +1,10 @@
 use crate::codebase::postgres::{SqlSchemaFileFacts, SqlTableSchemaEvent};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
 
 mod ops;
-use ops::{add, create, existing_key};
+use ops::{add, create, drop_columns, existing_key};
 
 #[derive(Clone)]
 pub(crate) struct LiveColumn<'a> {
@@ -20,6 +20,7 @@ pub(crate) struct LiveTable<'a> {
     pub(super) complete: bool,
     pub(super) ordered: bool,
     pub(super) catalog_order: Option<Arc<BTreeMap<&'a str, usize>>>,
+    pub(super) unreplayed_drops: BTreeSet<String>,
     pub(super) temporary: bool,
     pub(super) can_qualify: bool,
 }
@@ -28,11 +29,11 @@ pub(crate) type LiveTables<'a> = BTreeMap<String, LiveTable<'a>>;
 
 impl LiveTable<'_> {
     pub(crate) fn is_complete(&self) -> bool {
-        self.complete && self.guards_applied()
+        self.complete && self.guards_applied() && self.unreplayed_drops.is_empty()
     }
 
     pub(super) fn has_known_order(&self) -> bool {
-        self.ordered && self.guards_applied()
+        self.ordered && self.guards_applied() && self.unreplayed_drops.is_empty()
     }
 
     fn guards_applied(&self) -> bool {
@@ -162,6 +163,12 @@ fn apply_event<'a>(tables: &mut LiveTables<'a>, event: &'a SqlTableSchemaEvent) 
             *if_not_exists,
             *table_if_exists,
         ),
+        SqlTableSchemaEvent::DropColumn {
+            relation_key,
+            unqualified_table,
+            columns,
+            ..
+        } => drop_columns(tables, relation_key, unqualified_table, columns),
         SqlTableSchemaEvent::Drop {
             relation_key,
             unqualified_table,

@@ -290,7 +290,16 @@ fn postgres_generated_column_catalog_identity_snapshot() {
     sites.sort_unstable();
     assert_eq!(
         sites,
-        [(14, "derived"), (15, "derived"), (17, "unanalyzable"), (19, "derived"), (20, "derived")],
+        [
+            (14, "derived"),
+            (15, "derived"),
+            (17, "unanalyzable"),
+            (19, "derived"),
+            (20, "derived"),
+            (22, "derived"),
+            (27, "unanalyzable"),
+            (29, "derived"),
+        ],
         "{report}"
     );
 }

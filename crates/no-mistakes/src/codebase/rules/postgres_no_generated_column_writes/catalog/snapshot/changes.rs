@@ -12,6 +12,7 @@ pub(super) struct MigrationChanges<'a> {
 struct TableChanges<'a> {
     recreated: bool,
     added: BTreeMap<&'a str, bool>,
+    dropped_preexisting: BTreeSet<&'a str>,
 }
 
 impl<'a> MigrationChanges<'a> {
@@ -64,6 +65,7 @@ fn permanent_target<'a>(
         } => None,
         SqlTableSchemaEvent::Create { relation_key, .. } => Some(relation_key),
         SqlTableSchemaEvent::AddColumn { relation_key, .. }
+        | SqlTableSchemaEvent::DropColumn { relation_key, .. }
         | SqlTableSchemaEvent::Drop { relation_key, .. } => {
             let bare = relation_suffix_key(relation_key);
             let targets_temporary = relation_key.starts_with("pg_temp.")
@@ -81,18 +83,27 @@ fn permanent_target<'a>(
 
 impl<'a> TableChanges<'a> {
     fn record(&mut self, event: &'a SqlTableSchemaEvent) {
-        if let SqlTableSchemaEvent::AddColumn {
-            column,
-            if_not_exists,
-            ..
-        } = event
-        {
-            self.added
-                .entry(&column.name)
-                .and_modify(|conditional| *conditional &= *if_not_exists)
-                .or_insert(*if_not_exists);
-        } else {
-            self.recreated = true;
+        match event {
+            SqlTableSchemaEvent::AddColumn {
+                column,
+                if_not_exists,
+                ..
+            } => {
+                self.added
+                    .entry(&column.name)
+                    .and_modify(|conditional| *conditional &= *if_not_exists)
+                    .or_insert(*if_not_exists);
+            }
+            SqlTableSchemaEvent::DropColumn { columns, .. } => {
+                for column in columns {
+                    if self.added.remove(column.as_str()) != Some(false) {
+                        self.dropped_preexisting.insert(column.as_str());
+                    }
+                }
+            }
+            SqlTableSchemaEvent::Create { .. } | SqlTableSchemaEvent::Drop { .. } => {
+                self.recreated = true;
+            }
         }
     }
 
@@ -100,6 +111,9 @@ impl<'a> TableChanges<'a> {
         if self.recreated {
             return false;
         }
+        table
+            .unreplayed_drops
+            .extend(self.dropped_preexisting.iter().map(|name| (*name).to_owned()));
         table.columns.retain_mut(|column| {
             let Some(conditional) = self.added.get(column.name) else {
                 return true;

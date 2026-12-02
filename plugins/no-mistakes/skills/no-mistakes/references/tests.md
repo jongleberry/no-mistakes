@@ -29,6 +29,11 @@ of changed files and only need impacted test paths with no environment or group
 config applied. Use `tests targets` when the test file is already known and
 you need its runner command.
 
+Inspect JSON `warnings` for `test-config-fallback` when unresolved Vitest
+setup adds tests to a plan or impact report. The diagnostic identifies the
+expression and suggests a static rewrite. In generic plans, `--include-glob`
+limits this diagnostic to setup fallbacks that contribute a matching test.
+
 ## `tests plan`
 
 Select tests to run from changed files, diffs, and configured environments.

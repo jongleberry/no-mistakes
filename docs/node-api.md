@@ -1416,6 +1416,9 @@ test-framework planning and report only matching `checks.commands` entries.
 line, and reason a configured HTTP helper call could not be linked to a
 backend route. See [backend changes in Playwright plans](cli/tests-plan.md#backend-changes-in-playwright-plans).
 
+`testsImpact()` includes the same `test-config-fallback` diagnostic in `warnings`
+when unresolved Vitest setup adds a test to the impact report.
+
 
 ## Categorized local changes
 

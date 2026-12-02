@@ -75,6 +75,35 @@ fn tests_impact_applies_owner_fallback_for_dynamic_vitest_setup() {
 }
 
 #[test]
+fn tests_impact_reports_unresolved_config_for_added_vitest_tests() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/unresolved-config");
+    let plan = impact(&root, "unit/setup.ts");
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"],
+        "unit/example.test.ts"
+    );
+    assert!(plan["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|warning| { warning["type"] == "test-config-fallback" }));
+    insta::assert_snapshot!(
+        "vitest_unresolved_config_impact",
+        serde_json::to_string_pretty(&plan).unwrap()
+    );
+
+    let plan = impact(&root, "unit/example.test.ts");
+    assert_eq!(plan["selected_tests"].as_array().unwrap().len(), 1);
+    assert_eq!(plan["selected_tests"][0]["reasons"][0]["via"][0], "self");
+    assert!(plan["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|warning| { warning["type"] != "test-config-fallback" }));
+}
+
+#[test]
 fn tests_impact_applies_owner_fallback_for_deleted_setup_helper() {
     let plan = impact(
         &vitest_setup_root(),

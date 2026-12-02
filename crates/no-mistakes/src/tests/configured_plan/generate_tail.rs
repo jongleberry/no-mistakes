@@ -72,7 +72,7 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
                 warnings.push(warning);
             }
         }
-        if lockfile_seeds_injected {
+        let fallback = if lockfile_seeds_injected {
             if !seed_result.untraceable_dependencies.is_empty() && global_config_fallback {
                 let dependency = &seed_result.untraceable_dependencies[0];
                 let changed_file = root.join(&dependency.lockfile);
@@ -92,12 +92,13 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
                         reason: msg,
                     },
                 );
-                plan.warnings.extend(warnings);
                 attach_targets(&mut plan, root, discovered_tests);
-                return Ok(plan);
+                Some(plan)
+            } else {
+                None
             }
         } else {
-            if let Some(mut fallback) = apply_lockfile_seeds(
+            apply_lockfile_seeds(
                 root,
                 seed_result,
                 global_config_fallback,
@@ -108,10 +109,12 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
                 &mut used,
                 &mut group_results,
                 discovered_tests,
-            )? {
-                fallback.warnings.extend(warnings);
-                return Ok(fallback);
-            }
+            )?
+        };
+        if let Some(mut fallback) = fallback {
+            warnings.extend(vitest_setup_fallback.into_lockfile_diagnostics(&used));
+            fallback.warnings.extend(warnings);
+            return Ok(fallback);
         }
     }
 

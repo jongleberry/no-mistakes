@@ -1,0 +1,37 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_unresolved_config.rs
+expression: "serde_json::to_string_pretty(&json).unwrap()"
+---
+{
+  "changed_files": [
+    "safe/example.spec.ts",
+    "unit/setup.ts"
+  ],
+  "selected_tests": [
+    {
+      "test_file": "safe/example.spec.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "safe/example.spec.ts",
+          "path": [
+            "safe/example.spec.ts"
+          ],
+          "via": [
+            "self"
+          ]
+        }
+      ]
+    }
+  ],
+  "warnings": [
+    {
+      "type": "vitest-setup-dynamic",
+      "message": "Vitest `setupFiles` for project `unit` in `vitest.config.ts` at line 14 is dynamic.",
+      "file": "vitest.config.ts",
+      "line": 14
+    }
+  ],
+  "fallback_triggered": true,
+  "fallback_reason": "Vitest setup dependencies could not be resolved statically; selected owning project tests"
+}

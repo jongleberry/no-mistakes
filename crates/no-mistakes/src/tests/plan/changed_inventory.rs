@@ -6,7 +6,13 @@ pub(crate) fn generate_plan_with_prepared(
     prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
     timing: Option<&mut crate::impacted_checks::timing::TimingTracker>,
 ) -> Result<TestPlan> {
-    let mut plan = generate_plan_with_prepared_inner(args, prepared, timing)?;
+    let include_glob = if args.framework.is_none() || args.direct_test_owner {
+        &args.include_glob[..]
+    } else {
+        &[]
+    };
+    let matcher = GlobMatcher::new(include_glob, "includeGlob")?;
+    let mut plan = generate_plan_with_prepared_inner(args, prepared, &matcher, timing)?;
     plan.changed_files = prepared.changed_file_inventory();
     if let (None, Some(input)) = (
         args.framework,
@@ -18,23 +24,18 @@ pub(crate) fn generate_plan_with_prepared(
     // their groups, limits, fallback, and targets use the requested slice.
     // Keep the established post-selection behavior for generic and direct-owner
     // plans, which intentionally bypass configured framework policy.
-    if args.framework.is_none() || args.direct_test_owner {
-        retain_include_glob(&mut plan, &args.include_glob)?;
+    if !matcher.is_empty() {
+        retain_include_glob(&mut plan, &matcher);
     }
     super::super::unresolved_config::apply(args, prepared, &mut plan)?;
     plan.finish(args.include_comment, &prepared.config.tests.swift.packages);
     Ok(plan)
 }
 
-fn retain_include_glob(plan: &mut TestPlan, patterns: &[String]) -> Result<()> {
-    if patterns.is_empty() {
-        return Ok(());
-    }
-    let matcher = GlobMatcher::new(patterns, "includeGlob")?;
+fn retain_include_glob(plan: &mut TestPlan, matcher: &GlobMatcher) {
     plan.selected_tests
         .retain(|test| matcher.is_match(&test.test_file));
     for group in &mut plan.groups {
         group.selected.retain(|file| matcher.is_match(file));
     }
-    Ok(())
 }

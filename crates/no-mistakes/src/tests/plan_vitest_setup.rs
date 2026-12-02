@@ -5,9 +5,9 @@ use crate::tests::{configured_plan, configured_plan_candidates, prepared_plan, T
 /// exact graph candidates retain their established priority.
 pub(super) fn apply_union_fallback(
     prepared: &prepared_plan::PreparedTestPlanRequest,
-    root: &Path,
     changed_files: &[PathBuf],
     deleted_files: &[PathBuf],
+    include_glob: &GlobMatcher,
     selected_map: &mut HashMap<PathBuf, SelectedTest>,
     warnings: &mut Vec<Warning>,
     warnings_seen: &mut HashSet<WarningKey>,
@@ -15,6 +15,7 @@ pub(super) fn apply_union_fallback(
     if prepared.vitest_projects().is_none() {
         return Ok(None);
     }
+    let root = &prepared.root;
     for warning in
         configured_plan::vitest_setup_fallback::warnings(root, prepared.vitest_projects())
     {
@@ -22,7 +23,12 @@ pub(super) fn apply_union_fallback(
             warnings.push(warning);
         }
     }
-    let discovered = prepared.discover_tests(TestFramework::Vitest)?;
+    let mut discovered = prepared.discover_tests(TestFramework::Vitest)?;
+    if !include_glob.is_empty() {
+        discovered
+            .tests
+            .retain(|test| include_glob.is_match(&relative_path(root, test)));
+    }
     let used = selected_map
         .values()
         .map(|test| test.test_file.clone())

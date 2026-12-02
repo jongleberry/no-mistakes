@@ -163,6 +163,10 @@ that fallback state. `--format explain` shows the same diagnostic in the plan.
 Playwright matcher warnings apply to the projects that own the selected tests,
 including when several projects in one config are unnamed.
 
+Vitest plans retain unresolved setup diagnostics when an untraceable lockfile
+change also triggers full-suite fallback. In a generic plan, `--include-glob`
+limits unresolved setup diagnostics to fallbacks that contribute a matching test.
+
 Set [`testPlan.unresolvedConfig`](../configuration/test-plan.md#unresolved-runner-config)
 to `error` in CI for a non-zero exit and an empty stdout. Pass
 `--unresolved-config warn` or `--unresolved-config error` to override the

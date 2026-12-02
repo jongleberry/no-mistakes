@@ -4,6 +4,7 @@ use crate::tests::{
 };
 use anyhow::Result;
 use no_mistakes::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
+use no_mistakes::codebase::rules::path_filter::GlobMatcher;
 use no_mistakes::codebase::test_filter::TestFileFilter;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
@@ -31,6 +32,7 @@ include!("plan/generate.rs");
 fn generate_plan_with_prepared_inner(
     args: &PlanArgs,
     prepared: &super::prepared_plan::PreparedTestPlanRequest,
+    include_glob: &GlobMatcher,
     timing: Option<&mut crate::impacted_checks::timing::TimingTracker>,
 ) -> Result<TestPlan> {
     let root = &prepared.root;
@@ -136,9 +138,9 @@ fn generate_plan_with_prepared_inner(
 
     let vitest_fallback_reason = plan_vitest_setup::apply_union_fallback(
         prepared,
-        root,
         &changed_files,
         deleted_files,
+        include_glob,
         &mut selected_map,
         &mut warnings,
         &mut warnings_seen,

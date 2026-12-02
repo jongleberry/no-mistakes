@@ -23,6 +23,11 @@ fallback is skipped so unrelated native test impact can still be reported. A
 successfully prepared Vitest config remains strict: invalid Vitest discovery
 patterns fail `tests impact`.
 
+When an unresolved Vitest setup adds a test to the impact report, JSON `warnings`
+includes a `test-config-fallback` diagnostic with the config file, line,
+unresolved expression, and a suggested static rewrite. Tests already selected
+by impact tracing do not trigger this diagnostic.
+
 ## Runtime filesystem resources
 
 Impact traversal also follows supported literal filesystem reads, directory

@@ -22,7 +22,7 @@ pub(super) fn finish(
         .values()
         .map(|test| test.test_file.clone())
         .collect::<HashSet<_>>();
-    let vitest_fallback = crate::tests::configured_plan::vitest_setup_fallback::selection(
+    let mut vitest_fallback = crate::tests::configured_plan::vitest_setup_fallback::selection(
         root,
         changed_files,
         deleted_files,
@@ -31,7 +31,13 @@ pub(super) fn finish(
         &used,
         usize::MAX,
     );
-    if let Some(fallback) = &vitest_fallback {
+    if let Some(fallback) = &mut vitest_fallback {
+        warnings.extend(
+            fallback
+                .diagnostics
+                .drain(..)
+                .filter(|warning| warnings_seen.insert(warning_key(warning))),
+        );
         for test in &fallback.picked {
             selected_map
                 .entry(root.join(&test.test_file))

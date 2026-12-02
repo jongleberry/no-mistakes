@@ -5,7 +5,6 @@ impl TagShadows {
         &mut self,
         program: &Program<'_>,
         tags: &[TrustedSqlTag],
-        builder_types: &HashSet<String>,
     ) {
         if tags.is_empty() {
             return;
@@ -32,6 +31,5 @@ impl TagShadows {
                 }
             }
         }
-        self.imported.collect_fragments(program, builder_types);
     }
 }

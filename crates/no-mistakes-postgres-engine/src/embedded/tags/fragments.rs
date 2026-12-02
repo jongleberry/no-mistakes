@@ -1,8 +1,10 @@
 use super::{is_sql_tag, SqlTagNames};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{ArrayExpressionElement, Expression, TemplateLiteral};
+use oxc_ast::ast::{ArrayExpressionElement, Expression, IdentifierReference, TemplateLiteral};
 mod collect;
+mod lexical;
 pub(super) use collect::collect_fragment_bindings;
+pub(super) use lexical::FragmentBindings;
 
 /// Whether a trusted SQL tag's template interpolates another SQL fragment
 /// rather than a parameterized value. Such a template is spliced from
@@ -30,12 +32,8 @@ pub(in crate::embedded) fn is_sql_fragment(
     is_shadowed: &mut impl FnMut(&str) -> bool,
     tags: &SqlTagNames,
 ) -> bool {
-    yields_fragment(expr, is_shadowed, tags, &mut |name, called| {
-        if called {
-            tags.fragment_functions.contains(name)
-        } else {
-            tags.fragments.contains(name)
-        }
+    yields_fragment(expr, is_shadowed, tags, &mut |reference, called| {
+        tags.fragments.contains(reference, called)
     })
 }
 
@@ -43,7 +41,7 @@ fn yields_fragment(
     expr: &Expression<'_>,
     is_shadowed: &mut impl FnMut(&str) -> bool,
     tags: &SqlTagNames,
-    bound_fragment: &mut impl FnMut(&str, bool) -> bool,
+    bound_fragment: &mut impl FnMut(&IdentifierReference<'_>, bool) -> bool,
 ) -> bool {
     match unwrap_ts_wrappers(expr) {
         Expression::TaggedTemplateExpression(tagged) => is_sql_tag(&tagged.tag, is_shadowed, tags),
@@ -57,8 +55,7 @@ fn yields_fragment(
                     || yields_fragment(&member.object, is_shadowed, tags, bound_fragment)
             }
             Expression::Identifier(ident) => {
-                is_sql_tag(&call.callee, is_shadowed, tags)
-                    || bound_fragment(ident.name.as_str(), true)
+                is_sql_tag(&call.callee, is_shadowed, tags) || bound_fragment(ident, true)
             }
             callee => is_sql_tag(callee, is_shadowed, tags),
         },
@@ -82,7 +79,7 @@ fn yields_fragment(
                 .as_expression()
                 .is_some_and(|expr| yields_fragment(expr, is_shadowed, tags, bound_fragment)),
         }),
-        Expression::Identifier(ident) => bound_fragment(ident.name.as_str(), false),
+        Expression::Identifier(ident) => bound_fragment(ident, false),
         _ => false,
     }
 }

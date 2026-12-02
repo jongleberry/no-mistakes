@@ -6,7 +6,9 @@ use crate::statements::{
     extract_sql_conflict_policy_facts, extract_sql_statement_facts_with_location_demand,
     extract_sql_statement_facts_with_policy,
 };
-use no_mistakes_postgres_sql::statement_facts::{SqlLocationDemand, SqlStatementFileFacts};
+use no_mistakes_postgres_sql::statement_facts::{
+    SqlFactSite, SqlLocationDemand, SqlStatementFileFacts,
+};
 
 pub(super) fn embedded_call_facts_with_policy(
     file: &EmbeddedSqlFileFacts,
@@ -114,10 +116,14 @@ pub(super) fn embedded_call_facts_with_policy(
             if call.kind == EmbeddedSqlKind::Dynamic && !variant {
                 // Retain upstream policy operations, OFFSET syntax, and write targets
                 // from opaque prefixes; literal JSON values still require complete SQL.
-                let locations = exact_locations
+                let mut locations = exact_locations
                     .then(|| facts.variant_locations.take())
                     .flatten();
-                let parse_failed = exact_locations && facts.parse_failed;
+                if let Some(locations) = &mut locations {
+                    locations
+                        .positions
+                        .retain(|site, _| !matches!(site, SqlFactSite::ParseFailure(_)));
+                }
                 facts = SqlStatementFileFacts {
                     statement_kinds: facts.statement_kinds,
                     setting_uses: facts.setting_uses,
@@ -126,12 +132,6 @@ pub(super) fn embedded_call_facts_with_policy(
                     offset_uses: facts.offset_uses,
                     writes: facts.writes,
                     variant_locations: locations,
-                    parse_failed,
-                    parse_failures: if parse_failed {
-                        facts.parse_failures
-                    } else {
-                        Vec::new()
-                    },
                     ..Default::default()
                 };
             }

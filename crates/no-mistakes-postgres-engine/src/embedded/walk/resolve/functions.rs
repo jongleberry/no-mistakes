@@ -43,6 +43,13 @@ pub(super) struct Resolvable<'a> {
 }
 impl LocalFunctions {
     pub fn collect_heads(program: &Program<'_>, trusted_sql_tags: &[TrustedSqlTag]) -> Self {
+        Self::collect_heads_with_raw(program, trusted_sql_tags, &[])
+    }
+    pub fn collect_heads_with_raw(
+        program: &Program<'_>,
+        trusted: &[TrustedSqlTag],
+        raw: &[TrustedSqlTag],
+    ) -> Self {
         Self {
             resolved: Default::default(),
             guarded_identifiers: Default::default(),
@@ -50,25 +57,13 @@ impl LocalFunctions {
             parameter_builders: Default::default(),
             tag_shadows: TagShadows::collect(
                 program,
-                trusted_sql_tags,
+                trusted,
+                raw,
                 &super::super::super::bindings::sql_statement_type_bindings(program),
             ),
             programs: Default::default(),
             declared_elsewhere: bodies::collect(program),
         }
-    }
-    pub fn collect_heads_with_raw(
-        program: &Program<'_>,
-        trusted: &[TrustedSqlTag],
-        raw: &[TrustedSqlTag],
-    ) -> Self {
-        let mut value = Self::collect_heads(program, trusted);
-        value.tag_shadows.configure_raw(
-            program,
-            raw,
-            &super::super::super::bindings::sql_statement_type_bindings(program),
-        );
-        value
     }
     pub fn has_static_helper(&self, name: &str) -> bool {
         self.resolved.contains_key(name) || self.templates.contains_key(name)

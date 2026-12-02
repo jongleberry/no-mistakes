@@ -7,6 +7,7 @@ use std::{cell::RefCell, path::Path, sync::Arc};
 
 mod expression;
 mod js_string;
+mod lexical_bindings;
 mod module_names;
 mod parse_count;
 mod parsed_cache;
@@ -15,6 +16,7 @@ pub use js_string::{
     computed_property_name, js_literal, js_literal_has_lone_surrogate, member_property_name,
     module_export_name, property_key_name, template_quasi_text,
 };
+pub use lexical_bindings::value_binding_spans;
 #[doc(hidden)]
 pub use parse_count::ParseCountRegistry;
 #[cfg(any(test, feature = "parse-count"))]

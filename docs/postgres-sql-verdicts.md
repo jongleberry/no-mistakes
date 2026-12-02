@@ -39,6 +39,12 @@ names remaining uncertainty. `knownPrefix` and
 `Possible` value with an implicit unknown alternative is not an exhaustive
 union. Overflow beyond the bounded alternative cap also abstains. Standalone
 SQL-builder fragments are distinct from configured executor calls.
+
+For a call with an opaque tail, a parse error in the recovered prefix is
+inconclusive. The verdict records the opaque tail and retains any findings
+that the known SQL proves. A parse error in a complete statement still
+produces `invalid-sql`.
+
 The optional array is a raw proof inventory, including calls whose diagnostic
 finding or advisory is suppressed. Suppression controls the `rules` and
 `advisories` lists; it does not erase the call or alter its proof status.

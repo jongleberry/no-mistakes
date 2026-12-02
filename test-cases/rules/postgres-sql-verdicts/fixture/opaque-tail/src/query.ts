@@ -1,0 +1,20 @@
+import { query, sql } from "@example/db";
+import SQL from "sql-template-strings";
+
+export function copyAccount(id: string, scopes: string[], tail: string) {
+  query(sql`WITH candidate AS (SELECT uuidv7() AS id)
+    INSERT INTO accounts (id, owner_id, scopes)
+    SELECT candidate.id, ${id}::uuid, ${scopes}::api_scopes[] FROM candidate
+    WHERE EXISTS (SELECT 1 FROM users WHERE id = ${id}::uuid)
+    RETURNING id`);
+  query(SQL`SELECT id FROM `.append(tail));
+  query(`INSERT INTO accounts (id) VALUES ${tail}`);
+  query(`WITH candidate AS (SELECT 1) ${tail}`);
+  query(`LOCK TABLE accounts IN ACCESS EXCLUSIVE MODE${tail}`);
+  query("SELECT FROM");
+}
+
+export function findAccount(tail: string) {
+  const scopes = sql.raw(tail);
+  query(sql`SELECT id FROM accounts WHERE scopes && ${scopes}::api_scopes[]`);
+}

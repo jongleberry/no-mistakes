@@ -259,3 +259,16 @@ fn sql_skipped_statements_check_json_snapshot() {
         advisory["sourceLine"] == r#"query("SELECT * FROM missing_relation");"#
     }));
 }
+
+#[test]
+fn opaque_tail_check_json_snapshot() {
+    use super::check_json_snapshot::{assert_saved_fixture_with_env_and_args, rules_path};
+
+    let root = rules_path("postgres-sql-verdicts", "fixture", "opaque-tail");
+    assert_saved_fixture_with_env_and_args(
+        "postgres_opaque_tail",
+        &[("advise", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+}

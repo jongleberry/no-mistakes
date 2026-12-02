@@ -1,8 +1,9 @@
 use super::ScopeVisitor;
 use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlKind};
-use crate::fx::FxHashMap;
+use crate::fx::{FxHashMap, FxHashSet};
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{CallExpression, Expression};
+use std::num::NonZeroU32;
 mod applications;
 mod collect;
 mod escapes;
@@ -65,18 +66,24 @@ impl<'a> ScopeVisitor<'a> {
         Some(helper)
     }
 
-    pub(super) fn record_lock_helper_call(&mut self, call: &CallExpression<'a>) {
+    pub(super) fn record_lock_helper_call(
+        &mut self,
+        call: &CallExpression<'a>,
+    ) -> FxHashSet<NonZeroU32> {
+        let mut ended_transactions = FxHashSet::default();
+        if !self.executor_options.track_transaction_helpers {
+            return ended_transactions;
+        }
         let Expression::Identifier(name) = unwrap_ts_wrappers(&call.callee) else {
-            return;
+            return ended_transactions;
         };
         if self.proven_executor(&call.callee) {
-            return;
+            return ended_transactions;
         }
         let Some(helper) = self.proven_lock_helper(call).cloned() else {
             self.record_unknown_lock_helper(call, name.name.as_str());
-            return;
+            return ended_transactions;
         };
-        let mut ended_transactions = crate::fx::FxHashSet::default();
         for query in helper.calls {
             let enabled = specialize::enabled(call, &query);
             if enabled == Some(false) {
@@ -140,7 +147,7 @@ impl<'a> ScopeVisitor<'a> {
             }
             self.next_seq += 1;
         }
-        self.transaction_options.mutated.extend(ended_transactions);
+        ended_transactions
     }
 }
 

@@ -88,3 +88,24 @@ function shadowedHelper(executor) {
     return true;
   }
 }
+
+export async function escapeBeforeWrite() {
+  await runWithTransaction(async (q) => {
+    await q('SELECT id FROM items WHERE id = 9 FOR UPDATE');
+    await opaque(q); // executor escape before write
+    await q('UPDATE items SET active = true WHERE id = 9');
+    await q('SELECT id FROM items WHERE id = 9 FOR UPDATE'); // after opaque call
+  });
+}
+
+async function finishAfterArgument(executor, _result) {
+  await executor('COMMIT');
+}
+
+export async function commitAfterLockArgument() {
+  await runWithTransaction(async (q) => {
+    await q('UPDATE items SET active = true WHERE id = 10');
+    await finishAfterArgument(q, await q('SELECT id FROM items WHERE id = 10 FOR UPDATE'));
+    await q('SELECT id FROM items WHERE id = 11 FOR UPDATE'); // after commit
+  });
+}

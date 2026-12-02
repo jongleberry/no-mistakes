@@ -22,3 +22,31 @@ JOIN (
    JOIN (VALUES (1), (2)) p(id) ON p.id = (d.payload->>'id')::bigint) x
   CROSS JOIN (VALUES (0)) r(m)
 ) j USING (id);
+
+SELECT to_jsonb(v.*)
+FROM view_people v
+JOIN (
+   ((VALUES (1)) p(id) LEFT JOIN (VALUES (2)) q(n) ON false) x
+   CROSS JOIN (VALUES (0)) r(m)
+) j ON v.id = COALESCE(j.id, 0);
+
+SELECT to_jsonb(v.*)
+FROM view_people v
+JOIN (
+   ((VALUES (1)) p(id) LEFT JOIN (VALUES (2)) q(n) ON false) x
+   CROSS JOIN (VALUES (0)) r(m)
+) j ON v.id = COALESCE(j.n, 0);
+
+SELECT to_jsonb(v.*)
+FROM view_people v
+JOIN (
+   ((VALUES (1)) p(id) LEFT JOIN (VALUES (2)) q(n) ON false) x
+   CROSS JOIN ((VALUES (1)) r(m) CROSS JOIN (VALUES (2)) s(z)) b
+) j ON v.id = COALESCE(j.m, 0);
+
+SELECT to_jsonb(v.*)
+FROM view_people v
+JOIN (
+   (VALUES (1)) p(id)
+   LEFT JOIN ((VALUES (2)) q(n) CROSS JOIN (VALUES (0)) r(m)) x ON false
+) j ON v.id = COALESCE(j.n, 0);

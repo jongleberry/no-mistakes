@@ -8,10 +8,10 @@ pub(super) fn key_proof(
     relation: &str,
     owns_id: Option<bool>,
 ) -> Option<bool> {
-    if usage.proven_id {
-        return if usage.correlated_bare_id { owns_id } else { Some(true) };
+    if usage.proven_id && (!usage.correlated_bare_id || owns_id == Some(true)) {
+        return Some(true);
     }
-    let mut uncertain = false;
+    let mut uncertain = usage.proven_id && owns_id.is_none();
     for read in &usage.column_keys {
         match owns_key_column(read, catalog, owns_id) {
             Some(true) => return Some(true),

@@ -83,7 +83,7 @@ impl<'a> Bindings<'a> {
     }
 
     pub(super) fn register(&mut self, factor: &'a TableFactor, candidate: bool) {
-        if matches!(
+        let lateral = matches!(
             factor,
             TableFactor::Derived { lateral: true, .. }
                 | TableFactor::Table { args: Some(_), .. }
@@ -92,8 +92,8 @@ impl<'a> Bindings<'a> {
                 | TableFactor::UNNEST { .. }
                 | TableFactor::XmlTable { .. }
                 | TableFactor::JsonTable { .. }
-                | TableFactor::NestedJoin { alias: Some(_), .. }
-        ) {
+        );
+        if lateral || matches!(factor, TableFactor::NestedJoin { alias: Some(_), .. }) {
             let mut prefix = self.finished_roots.snapshot();
             prefix.merge(self.scope.snapshot());
             self.scope
@@ -129,6 +129,11 @@ impl<'a> Bindings<'a> {
         let Some(qualifier) = qualifier else {
             return;
         };
+        if lateral {
+            self.scope
+                .lateral_outputs
+                .insert(qualifier.clone(), self.candidates.len());
+        }
         let physical = name.filter(|name| {
             !(name.0.len() == 1
                 && name.0[0]

@@ -36,6 +36,9 @@ impl<'a> ViewReport<'a> {
                     .postgres_schema_catalog(&classifier.catalog_path)
             })
             .transpose()?;
+        if let Some(catalog) = catalog {
+            classifier.validate_catalog_fallback(catalog)?;
+        }
         Ok(Some(Self {
             classifier,
             catalog,

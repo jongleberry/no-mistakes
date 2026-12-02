@@ -22,8 +22,9 @@ Configure a complete `schemaCatalogPath` or explicit `views.plain` and
 The catalog takes precedence over the lists. An unqualified entry or SQL
 reference matches the same view in the catalog's declared schema, or in
 `public` when there is no declared schema. Qualified names retain their schema
-and quoted identifiers retain their case. Tables and materialized views
-can project, filter, and sort columns as usual.
+and quoted identifiers retain their case. When classification falls back to
+the lists, equivalent names must agree on whether the view is materialized.
+Tables and materialized views can project, filter, and sort columns as usual.
 
 For a plain view, pass the view alias as the whole row to `to_jsonb(v)`,
 `row_to_json(v)`, or `to_json(v)` and look it up by equality on its ID.

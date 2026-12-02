@@ -207,6 +207,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "followups/followups.sql",
+          "line": 161,
+          "message": "followups/followups.sql:161: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT j.embedded FROM (view_people v CROSS JOIN no_alias_columns n",
+          "target": "whole-row-view-use"
+        },
+        {
+          "file": "followups/followups.sql",
           "line": 57,
           "message": "followups/followups.sql:57: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
           "rule": "postgres-no-duplicate-keyed-lookups",
@@ -305,6 +313,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "followups/followups.sql:141: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "SELECT j.*, to_jsonb(v.*) FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/followups.sql",
+          "line": 147,
+          "message": "followups/followups.sql:147: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/followups.sql",
+          "line": 149,
+          "message": "followups/followups.sql:149: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v",
           "target": "view_people"
         },
         {

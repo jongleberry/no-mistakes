@@ -15,21 +15,25 @@ pub(super) fn record_predicate(
     if inputs.is_empty() {
         return;
     }
+    let allow_bare = !scope.known_columns.contains("id")
+        && !scope
+            .join_outputs
+            .values()
+            .any(|output| output.known_columns.contains("id"));
     for input in &scope.physical_inputs {
         let Some(index) = input.candidate.filter(|index| inputs.contains(index)) else {
             continue;
         };
         let qualifiers = [input.qualifier.as_str(), input.relation.as_str()];
         let len = 1 + usize::from(scope.bindings.get(&input.relation) == Some(&Some(index)));
-        let allow_bare = !scope.known_columns.contains("id");
         let candidate = &mut candidates[index];
-        let proof = key::proof(
-            predicate,
-            &qualifiers[..len],
-            candidate.unaliased.as_deref(),
+        let target = key::KeyTarget {
+            qualifiers: &qualifiers[..len],
+            unaliased: candidate.unaliased.as_deref(),
             allow_bare,
-            id_refs,
-        );
+            depends_on_view: &|qualifier, column| depends_on(scope, index, qualifier, column),
+        };
+        let proof = key::proof(predicate, &target, id_refs);
         if !constrained.contains(&index) {
             continue;
         }
@@ -50,10 +54,23 @@ pub(super) fn record_predicate(
             .iter()
             .filter(|index| inputs.contains(index))
         {
-            if key::proof(predicate, &[qualifier.as_str()], None, false, id_refs)
-                != key::KeyProof::None
-                && constrained.contains(&index)
-            {
+            let target = key::KeyTarget {
+                qualifiers: &[qualifier.as_str()],
+                unaliased: None,
+                allow_bare,
+                depends_on_view: &|qualifier, column| depends_on(scope, index, qualifier, column),
+            };
+            let proof = key::proof(predicate, &target, id_refs);
+            if !constrained.contains(&index) {
+                continue;
+            }
+            if proof == key::KeyProof::Bare {
+                candidates[index].column_keys.push(bare_read(
+                    std::slice::from_ref(scope),
+                    index,
+                    "id".into(),
+                ));
+            } else if proof == key::KeyProof::Qualified {
                 if output.physical_inputs.len() == 1 && !output.opaque_input {
                     candidates[index].key_proof = key::KeyProof::Qualified;
                 } else {
@@ -78,4 +95,16 @@ pub(super) fn record_predicate(
             }
         }
     }
+}
+
+fn depends_on(scope: &Scope, index: usize, qualifier: &str, column: &str) -> bool {
+    scope
+        .lateral_outputs
+        .get(qualifier)
+        .is_some_and(|through| index < *through)
+        || scope
+            .using_aliases
+            .get(qualifier)
+            .and_then(|columns| columns.get(column))
+            .is_some_and(|sources| sources.iter().any(|(candidate, _)| *candidate == index))
 }

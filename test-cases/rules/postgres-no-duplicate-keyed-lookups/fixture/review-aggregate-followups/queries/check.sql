@@ -79,3 +79,12 @@ SELECT CASE WHEN o.v IS NULL THEN (
   )
 ) ELSE 0 END
 FROM orders o GROUP BY o.v;
+
+-- An ordinary scalar call in pg_catalog cannot produce a global group.
+SELECT (
+  SELECT pg_catalog.version()
+      || (SELECT a.n FROM accounts a WHERE a.id = o.account_id)::text
+      || (SELECT b.n FROM accounts b WHERE b.id = o.account_id)::text
+  FROM orders i WHERE FALSE
+)
+FROM orders o;

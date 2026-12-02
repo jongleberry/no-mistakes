@@ -1,4 +1,5 @@
 use super::RULE_ID;
+use crate::codebase::postgres::SchemaCatalog;
 use anyhow::{bail, Result};
 use no_mistakes_postgres_sql::idents::{
     parse_relation_identity, relation_part_key, relation_suffix_key,
@@ -67,30 +68,33 @@ impl Classification {
         }))
     }
 
-    pub(super) fn kind(
-        &self,
-        name: &str,
-        catalog: Option<&crate::codebase::postgres::SchemaCatalog>,
-    ) -> Kind {
-        if let Some(catalog) = catalog {
-            if let Some(view) = catalog.view_relation(name) {
-                return if view.materialized {
-                    Kind::Materialized
-                } else {
-                    Kind::Plain
-                };
+    pub(super) fn validate_catalog_fallback(&self, catalog: &SchemaCatalog) -> Result<()> {
+        let schema = default_schema(Some(catalog));
+        for name in &self.plain {
+            if !matches_default(&self.materialized, name, &schema) {
+                continue;
             }
-            if catalog.bounded_relation(name).is_some() {
-                return Kind::Other;
+            let bare = relation_suffix_key(name);
+            let qualified = format!("{schema}.{bare}");
+            if catalog_kind(catalog, bare).is_none() || catalog_kind(catalog, &qualified).is_none() {
+                bail!("{RULE_ID} option views: {qualified} is listed as both plain and materialized");
             }
         }
+        Ok(())
+    }
+
+    pub(super) fn kind(&self, name: &str, catalog: Option<&SchemaCatalog>) -> Kind {
+        if let Some(kind) = catalog.and_then(|catalog| catalog_kind(catalog, name)) {
+            return kind;
+        }
+        let schema = default_schema(catalog);
         if self.plain.contains(name) {
             Kind::Plain
         } else if self.materialized.contains(name) {
             Kind::Materialized
-        } else if matches_default(&self.plain, name, &default_schema(catalog)) {
+        } else if matches_default(&self.plain, name, &schema) {
             Kind::Plain
-        } else if matches_default(&self.materialized, name, &default_schema(catalog)) {
+        } else if matches_default(&self.materialized, name, &schema) {
             Kind::Materialized
         } else if self
             .name_pattern
@@ -104,7 +108,14 @@ impl Classification {
     }
 }
 
-fn default_schema(catalog: Option<&crate::codebase::postgres::SchemaCatalog>) -> String {
+fn catalog_kind(catalog: &SchemaCatalog, name: &str) -> Option<Kind> {
+    if let Some(view) = catalog.view_relation(name) {
+        return Some(if view.materialized { Kind::Materialized } else { Kind::Plain });
+    }
+    catalog.bounded_relation(name).map(|_| Kind::Other)
+}
+
+fn default_schema(catalog: Option<&SchemaCatalog>) -> String {
     relation_part_key(catalog.and_then(|catalog| catalog.declared_schema()).unwrap_or("public"))
 }
 

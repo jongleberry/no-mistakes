@@ -142,3 +142,22 @@ SELECT j.*, to_jsonb(v.*) FROM view_people v
 LEFT JOIN (VALUES (1)) n(id) USING (id) AS j WHERE v.id = 1 ORDER BY id;
 SELECT DISTINCT ON (v) n.*, to_jsonb(v.*) FROM alias_columns n
 JOIN view_people v ON v.id = n.owner_id;
+
+-- A merged ID on the preserved side and a lateral projection retain the same row's ID.
+SELECT to_jsonb(v.*) FROM view_people v
+LEFT JOIN (VALUES (1)) p(id) USING (id) AS u WHERE v.id = u.id;
+SELECT to_jsonb(v.*) FROM view_people v
+CROSS JOIN LATERAL (SELECT (to_jsonb(v.*)->>'id')::int AS k) d
+WHERE v.id = COALESCE(d.k, 0);
+SELECT to_jsonb(v.*) FROM view_people v CROSS JOIN (VALUES (1)) n(dummy)
+WHERE v.id = COALESCE($1, 0);
+SELECT to_jsonb(v.*) FROM view_people v
+CROSS JOIN LATERAL (SELECT 1 AS k) d WHERE v.id = 1;
+
+-- Bare ID resolves through an aliased join only when other visible inputs cannot claim it.
+SELECT j.embedded FROM (view_people v CROSS JOIN no_alias_columns n
+    CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS embedded) p) j
+CROSS JOIN (VALUES (1)) x(dummy) WHERE id = 1;
+SELECT j.embedded FROM (view_people v CROSS JOIN no_alias_columns n
+    CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS embedded) p) j
+CROSS JOIN unknown_notes x WHERE id = 1;

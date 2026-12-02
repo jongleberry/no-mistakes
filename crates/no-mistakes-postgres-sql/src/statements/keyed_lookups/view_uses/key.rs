@@ -12,11 +12,16 @@ pub(super) enum KeyProof {
     Qualified,
 }
 
+pub(super) struct KeyTarget<'a> {
+    pub(super) qualifiers: &'a [&'a str],
+    pub(super) unaliased: Option<&'a str>,
+    pub(super) allow_bare: bool,
+    pub(super) depends_on_view: &'a dyn Fn(&str, &str) -> bool,
+}
+
 pub(super) fn proof(
     predicate: &Expr,
-    qualifiers: &[&str],
-    unaliased: Option<&str>,
-    allow_bare: bool,
+    target: &KeyTarget<'_>,
     out: &mut FxHashSet<*const Expr>,
 ) -> KeyProof {
     let Expr::BinaryOp { left, op, right } = unwrap_expr(predicate) else {
@@ -24,12 +29,12 @@ pub(super) fn proof(
     };
     match op {
         BinaryOperator::And => {
-            let left = proof(left, qualifiers, unaliased, allow_bare, out);
-            let right = proof(right, qualifiers, unaliased, allow_bare, out);
+            let left = proof(left, target, out);
+            let right = proof(right, target, out);
             left.max(right)
         }
-        BinaryOperator::Eq => id_side(left, right, qualifiers, unaliased, allow_bare)
-            .or_else(|| id_side(right, left, qualifiers, unaliased, allow_bare))
+        BinaryOperator::Eq => id_side(left, right, target)
+            .or_else(|| id_side(right, left, target))
             .map_or(KeyProof::None, |column| {
                 out.insert(std::ptr::from_ref(column));
                 if matches!(column, Expr::Identifier(_)) {
@@ -42,37 +47,34 @@ pub(super) fn proof(
     }
 }
 
-fn id_side<'a>(
-    value: &'a Expr,
-    key: &Expr,
-    qualifiers: &[&str],
-    unaliased: Option<&str>,
-    allow_bare: bool,
-) -> Option<&'a Expr> {
+fn id_side<'a>(value: &'a Expr, key: &Expr, target: &KeyTarget<'_>) -> Option<&'a Expr> {
     let value = unwrap_expr(value);
     let view_id = match value {
-        Expr::Identifier(column) => allow_bare && ident_key(column) == "id",
+        Expr::Identifier(column) => target.allow_bare && ident_key(column) == "id",
         Expr::CompoundIdentifier(parts) => {
             parts.last().is_some_and(|column| ident_key(column) == "id")
                 && column_qualifier(parts)
-                    .is_some_and(|qualified| qualifiers.contains(&qualified.as_str()))
+                    .is_some_and(|qualified| target.qualifiers.contains(&qualified.as_str()))
         }
         _ => false,
     };
-    (view_id && independent_key(key, qualifiers, unaliased)).then_some(value)
+    (view_id && independent_key(key, target)).then_some(value)
 }
 
-fn independent_key(key: &Expr, qualifiers: &[&str], unaliased: Option<&str>) -> bool {
+fn independent_key(key: &Expr, target: &KeyTarget<'_>) -> bool {
     match unwrap_expr(key) {
         Expr::CompoundIdentifier(parts) => column_qualifier(parts).is_some_and(|qualified| {
-            !qualifiers.contains(&qualified.as_str())
-                && unaliased != Some(relation_suffix_key(&qualified))
+            !target.qualifiers.contains(&qualified.as_str())
+                && target.unaliased != Some(relation_suffix_key(&qualified))
+                && parts
+                    .last()
+                    .is_some_and(|column| !(target.depends_on_view)(&qualified, &ident_key(column)))
         }),
         Expr::Cast { expr, .. }
         | Expr::UnaryOp {
             op: sqlparser::ast::UnaryOperator::Plus | sqlparser::ast::UnaryOperator::Minus,
             expr,
-        } => independent_key(expr, qualifiers, unaliased),
+        } => independent_key(expr, target),
         Expr::BinaryOp {
             left,
             op:
@@ -83,15 +85,11 @@ fn independent_key(key: &Expr, qualifiers: &[&str], unaliased: Option<&str>) -> 
                 | BinaryOperator::Modulo
                 | BinaryOperator::PGExp,
             right,
-        } => {
-            independent_key(left, qualifiers, unaliased)
-                && independent_key(right, qualifiers, unaliased)
-        }
+        } => independent_key(left, target) && independent_key(right, target),
         Expr::Function(function) => super::super::function_clauses::coalesce_arguments(function)
             .is_some_and(|args| {
                 args.iter().all(|arg| {
-                    function_arg_expr(arg)
-                        .is_some_and(|expr| independent_key(expr, qualifiers, unaliased))
+                    function_arg_expr(arg).is_some_and(|expr| independent_key(expr, target))
                 })
             }),
         Expr::TypedString(typed) => !matches!(typed.value.value, sqlparser::ast::Value::Null),

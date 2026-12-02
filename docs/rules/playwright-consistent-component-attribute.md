@@ -49,9 +49,9 @@ spreads. The rule follows the keys forwarded to an intrinsic element.
 
 ## Fix
 
-Use the canonical attribute where the props are built or write it as an
-explicit attribute on the JSX that forwards it. Give a dynamic spread a
-static object shape when its destination needs to be checked.
+Rename the legacy key where the props are built. To pass the canonical
+attribute explicitly, remove the legacy key from the spread object first.
+Give a dynamic spread a static object shape so the rule can trace it.
 
 ## Options and limits
 

@@ -74,7 +74,7 @@ fn check_site<'a>(
         .iter()
         .filter(|name| **name != options.canonical_attribute)
     {
-        let incoming = flow::site_input(file, site, name);
+        let incoming = flow::site_input(file, site, name, modules.observer);
         if matches!(incoming, Field::Absent | Field::Replaced) {
             continue;
         }
@@ -94,7 +94,7 @@ fn check_site<'a>(
     }
     if uncertain {
         reporter.emit(output, site.line, None, format!(
-            "Cannot tell whether this component spread forwards a non-canonical test ID. Use '{}' as an explicit attribute or make the props and forwarding target static.",
+            "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit '{}' attribute.",
             options.canonical_attribute
         ));
     }

@@ -7,6 +7,8 @@ declare function loadProps(): Props;
 
 const legacy = { "data-testid": "save" };
 const canonical = { "data-pw": "save" };
+const first: Props = { ...second };
+const second: Props = { ...first, ...legacy };
 const changed: Props = {};
 changed["data-testid"] = "save";
 
@@ -52,6 +54,8 @@ export const EdgeCases = () => <>
   <UnrelatedSpread {...legacy} />
   <OpaqueSpread {...legacy} />
   <Button {...accessorProps} />
+  <Button {...first} />
+  <Button {...legacy} data-pw="save" />
   <NoParameter {...legacy} />
   <DropsChildren {...legacy} />
   <Recursive {...legacy} />

@@ -155,7 +155,7 @@ impl TsFactPlan {
 
     pub fn covers(self, required: Self) -> bool {
         self.covers_syntax_facts(required)
-            & self.covers_backend_facts(required)
+            & self.covers_cross_file_facts(required)
             & self.covers_runtime_facts(required)
     }
 
@@ -173,18 +173,18 @@ impl TsFactPlan {
             && (!required.call_sites || self.call_sites)
             && (!required.resources || self.resources)
             && (!required.symbols || self.symbols)
-            && (!required.never_reexports || self.never_reexports)
-            && (!required.component_spreads || self.component_spreads)
             && (!required.source || self.source)
     }
 
-    fn covers_backend_facts(self, required: Self) -> bool {
+    fn covers_cross_file_facts(self, required: Self) -> bool {
         (!required.route_refs || self.route_refs)
             && (!required.backend_routes || self.backend_routes)
             && (!required.queue_usage || self.queue_usage)
             && (!required.queue_factory || self.queue_factory)
             && (!required.queue_project || self.queue_project)
             && (!required.server_routes || self.server_routes)
+            && (!required.never_reexports || self.never_reexports)
+            && (!required.component_spreads || self.component_spreads)
     }
 
     fn covers_runtime_facts(self, required: Self) -> bool {

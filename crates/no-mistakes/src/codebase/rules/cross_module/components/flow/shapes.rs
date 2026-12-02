@@ -1,48 +1,84 @@
 use super::Field;
 use crate::codebase::ts_source::facts::cross_module::jsx::{Attribute, FileFacts, Shape, Site};
-use crate::fx::{fx_set, FxHashSet};
+use crate::diagnostics::InvocationObserver;
+use crate::fx::{fx_map, FxHashMap};
 use oxc_semantic::SymbolId;
 
 pub(in crate::codebase::rules::cross_module::components) fn site_input(
     file: &FileFacts,
     site: &Site,
     name: &str,
+    observer: Option<&InvocationObserver>,
 ) -> Field {
     site.attrs
         .iter()
         .fold(Field::Absent, |field, attr| match attr {
             Attribute::Key(key) if key == name => Field::Replaced,
-            Attribute::Spread { offset, shape } => Shapes {
+            Attribute::Spread { offset, shape } => Shapes::new(
                 file,
                 name,
-                parameter: None,
-                excluded: file.forwarding_spreads.get(offset).copied(),
-            }
-            .field(shape, &mut fx_set())
+                None,
+                file.forwarding_spreads.get(offset).copied(),
+                observer,
+            )
+            .evaluate(shape)
             .over(field, true),
             _ => field,
         })
 }
 
 pub(super) struct Shapes<'a> {
-    pub(super) file: &'a FileFacts,
-    pub(super) name: &'a str,
-    pub(super) parameter: Option<SymbolId>,
-    pub(super) excluded: Option<SymbolId>,
+    file: &'a FileFacts,
+    name: &'a str,
+    parameter: Option<SymbolId>,
+    excluded: Option<SymbolId>,
+    observer: Option<&'a InvocationObserver>,
+    bindings: FxHashMap<SymbolId, Option<Field>>,
+    cycle: bool,
 }
 
-impl Shapes<'_> {
-    pub(super) fn field(&self, shape: &Shape, active: &mut FxHashSet<SymbolId>) -> Field {
+impl<'a> Shapes<'a> {
+    pub(super) fn new(
+        file: &'a FileFacts,
+        name: &'a str,
+        parameter: Option<SymbolId>,
+        excluded: Option<SymbolId>,
+        observer: Option<&'a InvocationObserver>,
+    ) -> Self {
+        Self {
+            file,
+            name,
+            parameter,
+            excluded,
+            observer,
+            bindings: fx_map(),
+            cycle: false,
+        }
+    }
+
+    pub(super) fn evaluate(&mut self, shape: &Shape) -> Field {
+        let field = self.field(shape);
+        if self.cycle {
+            Field::Unknown
+        } else {
+            field
+        }
+    }
+
+    fn field(&mut self, shape: &Shape) -> Field {
+        if self.cycle {
+            return Field::Unknown;
+        }
         match shape {
             Shape::Binding(symbol) if self.parameter == Some(*symbol) => Field::Present,
             Shape::Binding(symbol) if self.excluded == Some(*symbol) => Field::Absent,
-            Shape::Binding(symbol) => self.binding(*symbol, active),
-            Shape::Object(attrs) => self.object_field(attrs, active),
+            Shape::Binding(symbol) => self.binding(*symbol),
+            Shape::Object(attrs) => self.object_field(attrs),
             Shape::Unknown => Field::Unknown,
         }
     }
 
-    fn object_field(&self, attrs: &[Attribute], active: &mut FxHashSet<SymbolId>) -> Field {
+    fn object_field(&mut self, attrs: &[Attribute]) -> Field {
         let presence_only = self.parameter.is_none();
         attrs.iter().fold(Field::Absent, |previous, attribute| {
             let field = match attribute {
@@ -53,7 +89,7 @@ impl Shapes<'_> {
                         Field::Replaced
                     }
                 }
-                Attribute::Spread { shape, .. } => self.field(shape, active),
+                Attribute::Spread { shape, .. } => self.field(shape),
                 Attribute::Unknown => Field::Unknown,
                 _ => Field::Absent,
             };
@@ -61,16 +97,22 @@ impl Shapes<'_> {
         })
     }
 
-    fn binding(&self, symbol: SymbolId, active: &mut FxHashSet<SymbolId>) -> Field {
-        if !active.insert(symbol) {
-            return Field::Unknown;
+    fn binding(&mut self, symbol: SymbolId) -> Field {
+        if let Some(result) = self.bindings.get(&symbol) {
+            self.cycle |= result.is_none();
+            return result.unwrap_or(Field::Unknown);
         }
-        let field = self
-            .file
-            .objects
-            .get(&symbol)
-            .map_or(Field::Unknown, |shape| self.field(shape, active));
-        active.remove(&symbol);
+        let Some(shape) = self.file.objects.get(&symbol) else {
+            return Field::Unknown;
+        };
+        self.bindings.insert(symbol, None);
+        if let Some(observer) = self.observer {
+            observer.increment("cross_module.object_resolutions", 1);
+        }
+        let field = self.field(shape);
+        if !self.cycle {
+            self.bindings.insert(symbol, Some(field));
+        }
         field
     }
 }

@@ -38,7 +38,11 @@ fn cross_module_diamonds_analyze_shared_bindings_once() {
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     let stderr = String::from_utf8_lossy(&output.stderr);
     // The export count includes both imported JSX components.
-    for count in ["export_resolutions: 15", "component_resolutions: 8"] {
+    for count in [
+        "export_resolutions: 15",
+        "component_resolutions: 8",
+        "object_resolutions: 5",
+    ] {
         let expected = format!("[work] cross_module.{count}");
         assert!(stderr.lines().any(|line| line == expected), "{stderr}");
     }

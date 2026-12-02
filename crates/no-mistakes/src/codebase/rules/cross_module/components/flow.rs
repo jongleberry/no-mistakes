@@ -2,7 +2,7 @@ use super::super::exports::Modules;
 use crate::codebase::ts_source::facts::cross_module::jsx::{
     Attribute, Component, FileFacts, Parameter, Site, Tag,
 };
-use crate::fx::{fx_map, fx_set, FxHashMap};
+use crate::fx::{fx_map, FxHashMap};
 use std::path::Path;
 
 mod shapes;
@@ -122,13 +122,14 @@ impl<'a, 'n> Flow<'a, 'n> {
             .fold(Field::Absent, |field, attr| match attr {
                 Attribute::Key(key) if key == self.name => Field::Replaced,
                 Attribute::Spread { shape, .. } => {
-                    let flow = Shapes {
+                    let flow = Shapes::new(
                         file,
-                        name: self.name,
-                        parameter: Some(parameter.binding),
-                        excluded: None,
-                    }
-                    .field(shape, &mut fx_set());
+                        self.name,
+                        Some(parameter.binding),
+                        None,
+                        self.modules.observer,
+                    )
+                    .evaluate(shape);
                     flow.over(field, false)
                 }
                 _ => field,

@@ -10,7 +10,7 @@ const { resolveRuntimeVariable } = require("./rules/async-target-bindings");
 
 const COMPONENT_WRAPPERS = new Set(["forwardRef", "memo", "observer"]);
 const OBJECT_MUTATORS = new Set(["assign", "defineProperties", "defineProperty", "setPrototypeOf"]);
-const REFLECT_MUTATORS = new Set(["defineProperty", "set", "setPrototypeOf"]);
+const REFLECT_MUTATORS = new Set(["defineProperty", "deleteProperty", "set", "setPrototypeOf"]);
 
 function isComponentName(name) {
   return typeof name === "string" && /^[A-Z]/.test(name);
@@ -40,7 +40,7 @@ function isComponentFunction(fn) {
     return parent.id?.type === "Identifier" && isComponentName(parent.id.name);
   }
   if (parent?.type === "Property" && parent.value === current && !parent.computed) {
-    return parent.key?.type === "Identifier" && isComponentName(parent.key.name);
+    return isComponentName(propertyName(parent.key));
   }
   if (
     parent?.type === "AssignmentExpression" &&
@@ -102,6 +102,7 @@ function isWriteTarget(node) {
     const parent = current.parent;
     if (parent.type === "AssignmentExpression") return parent.left === current;
     if (parent.type === "UpdateExpression") return true;
+    if (parent.type === "UnaryExpression") return parent.operator === "delete";
     if (parent.type === "ForInStatement" || parent.type === "ForOfStatement") {
       return parent.left === current;
     }

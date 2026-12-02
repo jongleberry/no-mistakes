@@ -18,6 +18,7 @@ export function Input(props: ComponentProps<"input">) {
   copy["data-testid"] = "copy-only";
   void cls;
   void readAlias;
+  void props.className;
   return <input data-pw="input" className={props.className} {...props} />;
 }
 
@@ -112,9 +113,11 @@ export function makeBadgedInput(badge: string) {
 
 export const Namespace: {
   Field: (props: ComponentProps<"input">) => JSX.Element;
+  QuotedField: (props: ComponentProps<"input">) => JSX.Element;
   Extra?: (props: ComponentProps<"input">) => JSX.Element;
 } = {
   Field: (props: ComponentProps<"input">) => <input {...props} />,
+  "QuotedField": (props: ComponentProps<"input">) => <input {...props} />,
 };
 
 Namespace.Extra = (props: ComponentProps<"input">) => <input {...props} />;
@@ -191,6 +194,11 @@ export function MutatedProps(props: Record<string, unknown>) {
 
 export function UpdatedProps(props: Record<string, number>) {
   props["data-testid"]++;
+  return <input {...props} />;
+}
+
+export function DeletedProps(props: Record<string, unknown>) {
+  delete props["data-pw"];
   return <input {...props} />;
 }
 

@@ -76,23 +76,28 @@ impl<'a> ScopeVisitor<'a> {
             self.record_unknown_lock_helper(call, name.name.as_str());
             return;
         };
-        let mut ended_transactions = Vec::new();
+        let mut ended_transactions = crate::fx::FxHashSet::default();
         for query in helper.calls {
-            if specialize::enabled(call, &query) == Some(false) {
+            let enabled = specialize::enabled(call, &query);
+            if enabled == Some(false) {
                 self.lock_helper_applications.entry(query.span).or_default();
                 continue;
             }
             let mut fact = EmbeddedSqlCall::default();
             specialize::annotate(self, call, &query, &mut fact);
-            if query.ends_transaction {
-                ended_transactions.extend(
-                    fact.transaction_id
-                        .and_then(super::transaction::source_identity),
-                );
+            let from_transaction = fact.transaction_id.is_some() && enabled.is_some();
+            if let Some(identity) = fact
+                .transaction_id
+                .and_then(super::transaction::source_identity)
+            {
+                if ended_transactions.contains(&identity) {
+                    fact.forget_transaction();
+                } else if query.ends_transaction {
+                    ended_transactions.insert(identity);
+                }
             }
-            if specialize::enabled(call, &query).is_none() {
-                fact.transaction_id = None;
-                fact.executor_transaction_known = false;
+            if enabled.is_none() {
+                fact.forget_transaction();
             }
             fact.sql_text = Some(query.sql.clone());
             fact.kind = EmbeddedSqlKind::Inline;
@@ -127,7 +132,7 @@ impl<'a> ScopeVisitor<'a> {
             self.lock_helper_applications
                 .entry(query.span)
                 .or_default()
-                .push(self.calls.len());
+                .push((self.calls.len(), from_transaction));
             self.calls.push(fact);
             self.call_spans.push((call.span.start, call.span.end));
             if self.track_order {

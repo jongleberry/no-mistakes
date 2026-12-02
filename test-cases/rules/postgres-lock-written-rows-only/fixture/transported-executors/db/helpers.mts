@@ -14,6 +14,18 @@ export function finishTransaction(executor: QueryExecutor) {
   return executor('COMMIT WORK');
 }
 
-export function observe(executor: QueryExecutor) {
-  return executor("SELECT 'COMMIT'");
+export async function observe(executor: QueryExecutor) {
+  await executor("SELECT 'COMMIT'");
+  await executor("PREPARE prepared_read AS SELECT id FROM items");
+}
+
+export function prepareTransaction(executor: QueryExecutor) {
+  return executor("PREPARE TRANSACTION 'sample'");
+}
+
+export async function writeAcrossCommit(executor: QueryExecutor) {
+  await executor('SELECT id FROM items WHERE id = 7 FOR UPDATE');
+  await executor('COMMIT');
+  await executor('UPDATE items SET active = true WHERE id = 7');
+  await executor('SELECT id FROM items WHERE id = 7 FOR UPDATE');
 }

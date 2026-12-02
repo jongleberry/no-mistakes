@@ -36,10 +36,7 @@ pub(super) fn clear_unproven_transactions<'a>(
     }
     for call in calls {
         if call.transaction_id.is_some_and(|id| rejected.contains(&id)) {
-            call.transaction_id = None;
-            call.transaction_line = None;
-            call.transaction_isolation = Default::default();
-            call.executor_transaction_known = false;
+            call.forget_transaction();
         }
     }
 }

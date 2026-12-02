@@ -5,10 +5,11 @@ use sqlparser::ast::Statement;
 use std::sync::LazyLock;
 
 static TRANSACTION_END: LazyLock<regex::Regex> = LazyLock::new(|| {
-    regex::Regex::new(r"(?i)\b(?:commit|rollback|end|abort)\b").expect("valid pattern")
+    regex::Regex::new(r"(?i)\b(?:commit|rollback|end|abort|prepare)\b").expect("valid pattern")
 });
 
 pub(super) fn may_end_transaction(sql: &str) -> bool {
+    // PREPARE TRANSACTION is covered by the parse-failure fallback on sqlparser 0.64.
     TRANSACTION_END.is_match(sql)
         && no_mistakes_postgres_sql::parse_postgres_sql(sql).map_or(true, |statements| {
             statements.iter().any(|statement| {

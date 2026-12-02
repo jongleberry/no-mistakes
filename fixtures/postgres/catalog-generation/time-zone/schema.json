@@ -59,6 +59,11 @@
       "physicalPartition": null,
       "primaryKey": null,
       "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
       "triggers": {},
       "uniqueConstraints": {}
     }

@@ -1,0 +1,4 @@
+{
+  "extends": ["./.oxlintrc.json"],
+  "rules": { "no-mistakes/test-no-config-mirror-assertion": ["error", { "fixtureDirs": [] }] }
+}

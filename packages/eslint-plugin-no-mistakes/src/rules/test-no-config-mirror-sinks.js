@@ -36,15 +36,6 @@ const WRITE_METHODS = new Set([
   "fs-extra.outputFileSync",
   "fs-extra.outputFile",
 ]);
-const EXEC_ARGV_METHODS = new Set([
-  "child_process.spawn",
-  "child_process.spawnSync",
-  "child_process.execFile",
-  "child_process.execFileSync",
-  "child_process.fork",
-]);
-const EXEC_SHELL_METHODS = new Set(["child_process.exec", "child_process.execSync"]);
-
 function isStaticLiteral(input, context, seen = new Set()) {
   const node = unwrapExpression(input);
   if (!node) return false;
@@ -97,33 +88,6 @@ function writePathArgument(node, binding) {
   if (!binding || !WRITE_METHODS.has(binding)) return null;
   const index = binding.endsWith(".copyFile") || binding.endsWith(".copyFileSync") ? 1 : 0;
   return node.arguments[index] ?? null;
-}
-
-function collectExecutedArguments(node, binding, context, visit) {
-  if (EXEC_ARGV_METHODS.has(binding)) {
-    const [cmd, argv] = node.arguments;
-    if (cmd?.type !== "SpreadElement") visit(cmd);
-    const argsNode = unwrapContainer(argv, context);
-    if (argsNode?.type === "ArrayExpression") {
-      for (const el of argsNode.elements) {
-        if (el?.type !== "SpreadElement") visit(el);
-      }
-    }
-  } else if (EXEC_SHELL_METHODS.has(binding)) {
-    const cmd = unwrapExpression(node.arguments[0]);
-    if (cmd?.type === "TemplateLiteral") {
-      for (const expr of cmd.expressions) visit(expr);
-    } else {
-      visit(cmd);
-    }
-  }
-}
-
-function unwrapContainer(input, context) {
-  const node = unwrapExpression(input);
-  if (node?.type !== "Identifier") return node;
-  const init = stableConstInitializer(node, context, new Set());
-  return init ? unwrapExpression(init) : node;
 }
 
 function classifyExpectCall(callNode, context) {
@@ -183,7 +147,6 @@ function isObjectCollectionCall(callNode, argNode, context) {
 
 module.exports = {
   classifyExpectCall,
-  collectExecutedArguments,
   isDerivedMethodCall,
   isObjectCollectionCall,
   isStaticPropertyAccess,

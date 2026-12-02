@@ -68,6 +68,7 @@ function emptyScope() {
 function context(extra = {}) {
   return {
     filename: "a.ts",
+    cwd: process.cwd(),
     options: [{}],
     report() {},
     sourceCode: {

@@ -9,6 +9,7 @@ const {
   isObjectCollectionCall,
   isStaticPropertyAccess,
 } = require("./test-no-config-mirror-sinks");
+const { assignedExpression, preservesSelfDefault } = require("./test-no-config-mirror-writes");
 const { isParserCallee } = require("./test-no-config-mirror-sources");
 
 function patternVariables(pattern, context, out = []) {
@@ -26,12 +27,6 @@ function patternVariables(pattern, context, out = []) {
     }
   }
   return out;
-}
-
-function writeSourceExpression(reference) {
-  const parent = reference.identifier.parent;
-  if (parent.type === "AssignmentExpression") return parent.right;
-  return parent.type === "VariableDeclarator" ? parent.init : null;
 }
 
 function isEmptyLiteral(node, context) {
@@ -52,9 +47,14 @@ function isPurelyTaintedVariable(variable, taintedWrites, context) {
   }
   for (const ref of variable.references) {
     if (!ref.isWrite()) continue;
-    const assigned = writeSourceExpression(ref);
+    const assigned = assignedExpression(ref.identifier);
     const emptyInit = assigned && ref.init && isEmptyLiteral(assigned, context);
-    if (assigned && !taintedWrites.has(assigned) && !emptyInit) {
+    if (
+      assigned &&
+      !taintedWrites.has(assigned) &&
+      !emptyInit &&
+      !preservesSelfDefault(ref.identifier.parent, context)
+    ) {
       return false;
     }
   }
@@ -81,10 +81,10 @@ function analyzeSourceUsage({
     else escapedGroups.add(block);
   };
 
-  const traceVariable = (variable, taintedWrites) => {
+  const traceVariable = (variable, taintedWrites, sourceNode) => {
     if (!variable || visitedVars.has(variable)) return;
     if (!isPurelyTaintedVariable(variable, taintedWrites, context)) {
-      return markEscape(variable.defs[0].node);
+      return markEscape(variable.defs[0]?.node ?? sourceNode);
     }
     visitedVars.add(variable);
     for (const ref of variable.references) {
@@ -97,13 +97,14 @@ function analyzeSourceUsage({
     visitedExprs.add(expr);
     const wrapped = unwrapTransparentParent(expr);
     const parent = wrapped.parent;
+    if (parent.right === wrapped && preservesSelfDefault(parent, context)) return;
     if (parent.type === "AwaitExpression") return traceExpression(parent);
     if (parent.type === "MemberExpression" && parent.object === wrapped) {
       return traceMember(parent);
     }
     if (parent.type === "VariableDeclarator" && parent.init === wrapped) {
       const writes = new Set([parent.init]);
-      for (const v of patternVariables(parent.id, context)) traceVariable(v, writes);
+      for (const v of patternVariables(parent.id, context)) traceVariable(v, writes, wrapped);
       return;
     }
     if (
@@ -112,7 +113,7 @@ function analyzeSourceUsage({
       parent.operator === "="
     ) {
       const writes = new Set([parent.right]);
-      for (const v of patternVariables(parent.left, context)) traceVariable(v, writes);
+      for (const v of patternVariables(parent.left, context)) traceVariable(v, writes, wrapped);
       return;
     }
     if (
@@ -133,7 +134,8 @@ function analyzeSourceUsage({
     if (call && memberPropertyName(member) === "then") {
       const cb = unwrapExpression(call.arguments[0]);
       if (isFunction(cb) && cb.params[0]) {
-        for (const v of patternVariables(cb.params[0], context)) traceVariable(v, new Set());
+        for (const v of patternVariables(cb.params[0], context))
+          traceVariable(v, new Set(), cb.params[0]);
         return;
       }
     }
@@ -168,7 +170,8 @@ function analyzeSourceUsage({
   }
 
   if (source.callbackParam) {
-    for (const v of patternVariables(source.callbackParam, context)) traceVariable(v, new Set());
+    for (const v of patternVariables(source.callbackParam, context))
+      traceVariable(v, new Set(), source.callbackParam);
   } else {
     traceExpression(source.node);
   }

@@ -1,9 +1,25 @@
 "use strict";
 
 const { isFunction, unwrapExpression } = require("./async-ast");
+const {
+  memberPropertyName,
+  resolveVariable,
+  stableConstInitializer,
+} = require("./async-target-bindings");
 const { isTestRunner } = require("./test-message-runner");
+const { isUnshadowedGlobal } = require("./test-no-fixed-temp-paths-bindings");
 
 const HOOK_NAMES = new Set(["beforeAll", "beforeEach", "afterAll", "afterEach"]);
+
+function changesWorkingDirectory(node, binding, context) {
+  if (binding === "process.chdir") return true;
+  const callee = unwrapExpression(node.callee);
+  return (
+    callee?.type === "MemberExpression" &&
+    memberPropertyName(callee) === "chdir" &&
+    isUnshadowedGlobal(unwrapExpression(callee.object), "process", context)
+  );
+}
 
 function isLifecycleHookCall(callNode) {
   const callee = unwrapExpression(callNode.callee);
@@ -61,6 +77,17 @@ function sourceDeclarationLineNode(node) {
   return current;
 }
 
+function pathVariable(node, context) {
+  const seen = new Set();
+  let expr = unwrapExpression(node);
+  while (expr?.type === "Identifier") {
+    const init = unwrapExpression(stableConstInitializer(expr, context, seen));
+    if (init?.type !== "Identifier") return resolveVariable(expr, context);
+    expr = init;
+  }
+  return null;
+}
+
 function recordScopePath(map, scope, resolved, variable) {
   let entry = map.get(scope);
   if (!entry) {
@@ -83,10 +110,12 @@ function isExemptInScope(map, scopeChain, source) {
 }
 
 module.exports = {
+  changesWorkingDirectory,
   effectiveExemptionScope,
   enclosingSuiteChain,
   enclosingTestBlock,
   isExemptInScope,
+  pathVariable,
   recordScopePath,
   sourceDeclarationLineNode,
 };

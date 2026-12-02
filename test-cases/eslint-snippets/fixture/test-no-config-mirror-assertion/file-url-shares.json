@@ -1,0 +1,14 @@
+[
+  {
+    "filename": "//server/share/tests/check.test.ts",
+    "directory": "//server/share/tests",
+    "url": "file://server/other/config.json",
+    "key": "//server/other/config.json"
+  },
+  {
+    "filename": "//server/share/tests/check.test.ts",
+    "directory": "//server/share/tests",
+    "url": "file://server/share/config.json",
+    "key": "//server/share/config.json"
+  }
+]

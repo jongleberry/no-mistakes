@@ -1,5 +1,7 @@
 # `no-mistakes/test-no-config-mirror-assertion`
 
+<!-- cspell:ignore chdir -->
+
 ## Why
 
 A test that reads a tracked repository file by a static path and asserts literal
@@ -41,15 +43,22 @@ The rule does **not** flag:
 - **Executed scripts**, when the test (or an enclosing `beforeAll` /
   `beforeEach` hook) runs the same path through `child_process` (`spawn`,
   `spawnSync`, `execFile`, `execFileSync`, `fork`, `exec`, `execSync`).
+  The supported interpreter names include their Windows `.exe` forms.
 - **Fixture files**, whose normalized path contains any configured
   `fixtureDirs` segment (default: `fixtures`, `__fixtures__`, `test-cases`).
   Parent traversal that leaves a fixture directory (such as
   `fixtures/../.github/workflows/ci.yml`) is still reported.
 - **Files written by the test itself** (via `writeFile*`, `appendFile*`,
   `copyFile*`, `createWriteStream`) or created in temporary directories
-  (`mkdtemp*`, `tmpdir()`, `/tmp/`, `/var/tmp/`).
+  (`mkdtemp*`, `tmpdir()`, `/tmp/`, `/var/tmp/`). A file URL can exempt a write
+  when its destination is statically known and the URL cannot have changed.
 - Files that mock `fs`, `fs/promises`, or `fs-extra` with `vi.mock` or
   `jest.mock`, or tests that pass the read text into production code under test.
+
+When the test file changes the working directory with a recognized
+`process.chdir()` call, the rule grants path exemptions only for fixed roots,
+such as a file URL or a path joined to an absolute directory. Use those paths when a test writes
+or executes a file and then asserts its contents after changing directories.
 
 ## Disallowed
 
@@ -126,6 +135,29 @@ Choose one of:
    files.
 3. **Assert a cross-file invariant** against a second source of truth instead
    of hardcoding literals from one config file.
+
+A test can read a file it wrote through an equivalent path. The rule resolves
+working-directory paths and test-file-relative paths to the same identity.
+For file URLs, it compares the decoded filesystem path.
+A read helper follows the binding used by the path expression, including when a
+parameter has the same name as another binding. A destructuring assignment
+can replace a previously read value. The rule preserves a self-default only
+when a null-prototype object literal proves the property is absent.
+
+A static shell command passed to `exec` or `execSync` can exempt its script
+when it uses the default shell, `/bin/sh`, or `/bin/bash`.
+For example, `execSync('node "scripts/check service.js"')` exempts the quoted
+script path. Convert a `URL` to a filesystem string with `fileURLToPath`
+before interpolating it into a shell command. For argument-vector calls, the rule recognizes an explicit
+executable path, the module passed to a `fork` with default or empty Node flags,
+or the script position for `node`, `bash`, or `sh`. `spawn` and `execFile`
+need direct arguments with shell mode disabled to establish exact path
+boundaries. Node ignores the `shell` option for `fork`. A known child `cwd`
+anchors relative script paths.
+An omitted `cwd`, literal `null`, or the global `undefined` value uses the lint
+working directory. An unproved child directory leaves the mirror finding in
+place. Commands with backslashes, shell substitutions, or operators require
+an argument-vector call such as `execFileSync` to prove the exemption.
 
 ## Options
 

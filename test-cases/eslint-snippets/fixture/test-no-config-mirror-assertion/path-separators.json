@@ -1,0 +1,44 @@
+[
+  {
+    "cwd": "/repo",
+    "literal": "dir\\config.json",
+    "key": "/repo/dir\\config.json",
+    "hasDirectory": false
+  },
+  {
+    "cwd": "C:/repo",
+    "literal": "dir\\config.json",
+    "key": "C:/repo/dir/config.json",
+    "hasDirectory": true
+  },
+  {
+    "cwd": "/repo",
+    "literal": "C:\\repo\\config.json",
+    "key": "C:/repo/config.json",
+    "hasDirectory": true
+  },
+  {
+    "cwd": "C:/repo",
+    "literal": "/config.json",
+    "key": "C:/config.json",
+    "hasDirectory": true
+  },
+  {
+    "cwd": "C:/repo",
+    "literal": "\\\\server\\share\\config.json",
+    "key": "//server/share/config.json",
+    "hasDirectory": true
+  },
+  {
+    "cwd": "C:/repo",
+    "literal": "/server/share/config.json",
+    "key": "C:/server/share/config.json",
+    "hasDirectory": true
+  },
+  {
+    "cwd": "//server/share/repo",
+    "literal": "dir\\config.json",
+    "key": "//server/share/repo/dir/config.json",
+    "hasDirectory": true
+  }
+]

@@ -5,6 +5,7 @@
       "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
     }
   ],
+  "globals": { "mirrorPlain": "writable", "mirrorDestructured": "writable" },
   "categories": { "correctness": "off" },
   "rules": { "no-mistakes/test-no-config-mirror-assertion": "error" }
 }

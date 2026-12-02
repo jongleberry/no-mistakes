@@ -32,10 +32,8 @@ pub(super) fn parse_chunks_with_function_calls(
     let mut statements = Vec::new();
     let mut transaction_open = false;
     for (chunk_ordinal, chunk) in chunks.into_iter().enumerate() {
-        // sqlparser 0.64 consumes a COPY `\.` terminator before these chunks exist.
         let original = located.next();
         let aligned = original.map(|source| locations::align(&chunk, source));
-        // Keep each chunk's tokens with its own failure marker.
         let tokens = original.map(Arc::<[TokenWithSpan]>::from);
         let mut handled_procedural = None;
         let mut error_line = None;
@@ -49,6 +47,14 @@ pub(super) fn parse_chunks_with_function_calls(
         failure::reject_incompatible(&mut produced, original, procedural_body, recursive_views);
         if handled_procedural.is_none() {
             failure::partial_chunk(original, &mut produced);
+            if produced.is_empty() && original.is_some_and(failure::quiet_utility) {
+                statements.push(LocatedStatement::utility());
+                continue;
+            }
+        } else if handled_procedural == Some(true)
+            && produced.iter().all(LocatedStatement::recovered_expression)
+        {
+            statements.push(LocatedStatement::utility());
         }
         if produced.is_empty() || handled_procedural == Some(false) {
             if handled_procedural == Some(true) {
@@ -101,7 +107,6 @@ fn parse_chunk(
 ) -> Vec<LocatedStatement> {
     if let Some(body) = peel_do_body(&chunk) {
         let body = locations::align_do_body(&body, original);
-        // Keep recovered facts alongside the outer marker if body lexing fails.
         *handled_procedural = Some(
             !body.trim().is_empty()
                 && !super::super::unicode::tokenize_with_location(&body, false).is_empty(),

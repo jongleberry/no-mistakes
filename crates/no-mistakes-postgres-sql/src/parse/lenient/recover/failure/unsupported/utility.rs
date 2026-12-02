@@ -1,5 +1,6 @@
 //! Complete utility statements which do not contribute schema facts.
 use super::cursor::Cursor;
+use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 mod create;
 pub(crate) use create::extension_has_version;
@@ -13,11 +14,7 @@ mod tests;
 mod transfer;
 
 pub(super) fn valid(original: &[TokenWithSpan]) -> bool {
-    let tokens: Vec<_> = original
-        .iter()
-        .map(|item| &item.token)
-        .filter(|token| !matches!(token, Token::Whitespace(_)))
-        .collect();
+    let tokens = code_tokens(original);
     [
         maintenance::valid,
         create::valid,
@@ -34,6 +31,38 @@ pub(super) fn valid(original: &[TokenWithSpan]) -> bool {
         };
         check(&mut cursor) && cursor.at == tokens.len()
     })
+}
+
+pub(in super::super::super) fn quiet(original: &[TokenWithSpan]) -> bool {
+    let Some(Token::Word(head)) = original
+        .iter()
+        .map(|item| &item.token)
+        .find(|token| !matches!(token, Token::Whitespace(_)))
+    else {
+        return false;
+    };
+    if head.quote_style.is_some() || !matches!(head.keyword, Keyword::VACUUM | Keyword::SET) {
+        return false;
+    }
+    let tokens = code_tokens(original);
+    let mut cursor = Cursor {
+        tokens: &tokens,
+        at: 0,
+    };
+    let matched = if head.keyword == Keyword::VACUUM {
+        maintenance::valid(&mut cursor)
+    } else {
+        cursor.word("SET") && session::quiet(&mut cursor)
+    };
+    matched && cursor.at == tokens.len()
+}
+
+fn code_tokens(original: &[TokenWithSpan]) -> Vec<&Token> {
+    original
+        .iter()
+        .map(|item| &item.token)
+        .filter(|token| !matches!(token, Token::Whitespace(_)))
+        .collect()
 }
 
 fn token(cursor: &mut Cursor<'_>, expected: Token) -> bool {

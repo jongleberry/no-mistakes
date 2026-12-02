@@ -22,8 +22,9 @@ Rules for PostgreSQL crates:
   `.visit(&mut visitor)`.
 - Use `erased_visit_fn::{visit_expressions, visit_expressions_mut,
   visit_statements}` for closure walks. Use a named import or qualify the call
-  with `erased_visit_fn`. In an inner scope with a glob import, put the named
-  import in that scope so the glob cannot shadow the outer binding.
+  with `erased_visit_fn`. An inner import of the same name or a glob in that
+  scope can shadow an outer binding. Qualify the call or import the shared
+  walker within that scope.
 - Keep implementing `sqlparser::ast::Visitor` or `VisitorMut` for the visitor
   itself. Clippy's `missing_trait_methods` lint requires each shared wrapper
   to implement every hook, including new hooks from sqlparser upgrades.

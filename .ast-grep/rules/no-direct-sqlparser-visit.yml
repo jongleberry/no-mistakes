@@ -68,11 +68,44 @@ utils:
                 kind: scoped_use_list
               kind: scoped_use_list
               matches: shared-use-path
-  glob-import:
+  unaliased-import-name:
+    not:
+      inside:
+        stopBy: end
+        kind: use_as_clause
+    any:
+      - inside:
+          kind: use_declaration
+          field: argument
+      - inside:
+          kind: use_list
+      - inside:
+          kind: scoped_identifier
+          field: name
+          not:
+            inside:
+              field: path
+              any:
+                - kind: scoped_identifier
+                - kind: scoped_use_list
+  shadowing-import:
     kind: use_declaration
     has:
       stopBy: end
-      kind: use_wildcard
+      any:
+        - kind: use_wildcard
+        - kind: identifier
+          pattern: $WALK
+          any:
+            - matches: unaliased-import-name
+            - inside:
+                kind: use_as_clause
+                field: alias
+  module-body:
+    kind: declaration_list
+    inside:
+      kind: mod_item
+      field: body
 rule:
   any:
     - pattern: $NODE.visit(&mut $VISITOR)
@@ -99,24 +132,26 @@ rule:
         has:
           field: path
           regex: '^(?:::\s*)?sqlparser(\s*::\s*ast)?$'
-    # An inner glob can shadow an outer binding, and a module's imports
-    # only reach its child modules through another import.
+    # Capture the nearest scope that can bind the call's name before checking
+    # for a shared import in that scope.
     - all:
         - matches: closure-name
         - pattern: $WALK
         - matches: call-target
         - not:
-            inside:
-              stopBy:
-                any:
-                  - kind: declaration_list
-                    inside:
-                      kind: mod_item
-                      field: body
-                  - has:
-                      matches: glob-import
-              has:
-                matches: shared-import
+            all:
+              - inside:
+                  stopBy:
+                    matches: module-body
+                  pattern: $SCOPE
+                  has:
+                    matches: shadowing-import
+              - inside:
+                  stopBy:
+                    matches: module-body
+                  pattern: $SCOPE
+                  has:
+                    matches: shared-import
 files:
   - "crates/no-mistakes-postgres-sql/src/**"
   - "crates/no-mistakes-postgres-engine/src/**"

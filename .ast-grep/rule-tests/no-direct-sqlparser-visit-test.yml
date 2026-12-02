@@ -28,6 +28,15 @@ valid:
         let _ = visit_expressions(statement, |_| ControlFlow::<()>::Continue(()));
     }
   - |
+    use crate::erased_visit_fn::visit_expressions;
+    use sqlparser::ast as sql_ast;
+    fn walk(statement: &sql_ast::Statement) {
+        use sql_ast::visit_expressions as upstream_walk;
+        use crate::erased_visit_fn::visit_statements;
+        let _ = visit_expressions(statement, |_| ControlFlow::<()>::Continue(()));
+        let _ = visit_statements(statement, |_| ControlFlow::<()>::Continue(()));
+    }
+  - |
     use sqlparser::ast::*;
     fn walk(statement: &Statement) {
         let _ = crate::erased_visit_fn::visit_expressions(statement, |_| ControlFlow::<()>::Continue(()));
@@ -102,5 +111,19 @@ invalid:
     use sqlparser::ast::*;
     use {crate::erased_visit_fn::visit_expressions as shared_walk};
     fn walk(statement: &Statement) {
+        let _ = visit_expressions(statement, |_| ControlFlow::<()>::Continue(()));
+    }
+  - |
+    use crate::erased_visit_fn::visit_expressions;
+    use sqlparser::ast as sql_ast;
+    fn walk(statement: &sql_ast::Statement) {
+        use sql_ast::visit_expressions;
+        let _ = visit_expressions(statement, |_| ControlFlow::<()>::Continue(()));
+    }
+  - |
+    use crate::erased_visit_fn::visit_expressions;
+    use sqlparser::ast as sql_ast;
+    fn walk(statement: &sql_ast::Statement) {
+        use sql_ast::{visit_statements as visit_expressions};
         let _ = visit_expressions(statement, |_| ControlFlow::<()>::Continue(()));
     }

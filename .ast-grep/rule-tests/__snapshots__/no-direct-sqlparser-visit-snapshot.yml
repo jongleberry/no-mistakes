@@ -53,6 +53,38 @@ snapshots:
       start: 140
       end: 205
   ? |
+    use crate::erased_visit_fn::visit_expressions;
+    use sqlparser::ast as sql_ast;
+    fn walk(statement: &sql_ast::Statement) {
+        use sql_ast::visit_expressions;
+        let _ = visit_expressions(statement, |_| ControlFlow::<()>::Continue(()));
+    }
+  : labels:
+    - source: visit_expressions
+      style: primary
+      start: 168
+      end: 185
+    - source: visit_expressions(statement, |_| ControlFlow::<()>::Continue(()))
+      style: secondary
+      start: 168
+      end: 233
+  ? |
+    use crate::erased_visit_fn::visit_expressions;
+    use sqlparser::ast as sql_ast;
+    fn walk(statement: &sql_ast::Statement) {
+        use sql_ast::{visit_statements as visit_expressions};
+        let _ = visit_expressions(statement, |_| ControlFlow::<()>::Continue(()));
+    }
+  : labels:
+    - source: visit_expressions
+      style: primary
+      start: 190
+      end: 207
+    - source: visit_expressions(statement, |_| ControlFlow::<()>::Continue(()))
+      style: secondary
+      start: 190
+      end: 255
+  ? |
     use no_mistakes_postgres_sql::erased_visit_fn::visit_expressions;
     fn walk(statement: &Statement) {
         use sqlparser::{ast::*};

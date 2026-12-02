@@ -120,14 +120,12 @@ fn typescript_declaration_only_constructs_have_no_executable_spans() {
 // Comment only
 ;
 import type { A } from './a';
-import { type B, type C } from './b';
 import type Legacy = require('./legacy');
 export type * from './a';
 export type { A };
 export { type A };
 export {};
 export type { B } from './b';
-export { type C } from './b';
 export default interface DefaultInterface {
   id: string;
 }
@@ -211,6 +209,8 @@ fn typescript_executable_constructs_report_line_spans() {
         "export default function f(x: number) {\n", // 27
         "  return x;\n",                            // 28
         "}\n",                                      // 29
+        "import { type SideA } from './effects';\n", // 30 (verbatimModuleSyntax side effect)
+        "export { type SideB } from './effects';\n", // 31 (verbatimModuleSyntax side effect)
     );
     assert_eq!(
         typescript::executable_spans(Path::new("src/exec.ts"), Arc::from(source)),
@@ -236,6 +236,8 @@ fn typescript_executable_constructs_report_line_spans() {
             (24, 24),
             (25, 25),
             (27, 29),
+            (30, 30),
+            (31, 31),
         ])
     );
 }

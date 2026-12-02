@@ -1,6 +1,6 @@
 use oxc_ast::ast::{
-    Declaration, ExportDefaultDeclarationKind, ExportSpecifier, ImportDeclaration,
-    ImportDeclarationSpecifier, ImportOrExportKind, Statement, TSNamespaceDeclarationBody,
+    Declaration, ExportDefaultDeclarationKind, ExportSpecifier, ImportOrExportKind, Statement,
+    TSNamespaceDeclarationBody,
 };
 use oxc_span::{GetSpan, Span};
 use std::path::Path;
@@ -38,12 +38,11 @@ fn collect_statement(stmt: &Statement<'_>, line_starts: &[usize], spans: &mut Ve
     }
     match stmt {
         Statement::EmptyStatement(_) | Statement::TSNamespaceExportDeclaration(_) => {}
-        Statement::ImportDeclaration(decl) if is_type_only_import(decl) => {}
+        Statement::ImportDeclaration(decl) if decl.import_kind.is_type() => {}
         Statement::ExportAllDeclaration(decl) if decl.export_kind.is_type() => {}
         Statement::ExportNamedDeclaration(decl)
-            if is_type_only_export(decl.export_kind, &decl.specifiers, true) => {}
-        Statement::ExportFromDeclaration(decl)
-            if is_type_only_export(decl.export_kind, &decl.specifiers, false) => {}
+            if is_type_only_local_export(decl.export_kind, &decl.specifiers) => {}
+        Statement::ExportFromDeclaration(decl) if decl.export_kind.is_type() => {}
         Statement::ExportDefaultDeclaration(decl)
             if is_non_executable_default(&decl.declaration) => {}
         Statement::ExportDeclaration(decl) => {
@@ -109,28 +108,13 @@ fn is_non_executable_default(decl: &ExportDefaultDeclarationKind<'_>) -> bool {
     }
 }
 
-fn is_type_only_import(decl: &ImportDeclaration<'_>) -> bool {
-    decl.import_kind.is_type()
-        || decl.specifiers.as_ref().is_some_and(|specifiers| {
-            !specifiers.is_empty()
-                && specifiers.iter().all(|spec| {
-                    matches!(
-                        spec,
-                        ImportDeclarationSpecifier::ImportSpecifier(named)
-                            if named.import_kind.is_type()
-                    )
-                })
-        })
-}
-
-fn is_type_only_export(
+fn is_type_only_local_export(
     export_kind: ImportOrExportKind,
     specifiers: &[ExportSpecifier<'_>],
-    allow_empty: bool,
 ) -> bool {
     export_kind.is_type()
-        || (allow_empty && specifiers.is_empty())
-        || (!specifiers.is_empty() && specifiers.iter().all(|spec| spec.export_kind.is_type()))
+        || specifiers.is_empty()
+        || specifiers.iter().all(|spec| spec.export_kind.is_type())
 }
 
 fn span_lines(line_starts: &[usize], span: Span) -> (u32, u32) {

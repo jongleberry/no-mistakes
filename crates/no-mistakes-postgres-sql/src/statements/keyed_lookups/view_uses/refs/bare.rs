@@ -67,10 +67,8 @@ pub(in super::super) fn bare_read(
             for input in physical {
                 if input.candidate == Some(index) {
                     level.view_input = true;
-                } else if input.renamed {
-                    level.opaque_peer = true;
                 } else {
-                    level.peers.push(input.relation.clone());
+                    input.record_peer(&mut level);
                 }
             }
             level.peers.sort_unstable();
@@ -85,11 +83,12 @@ pub(super) fn record_bare_row_read(
     candidate: &mut super::super::Candidate,
     read: SqlBareViewRowRead,
 ) {
-    if read
-        .scopes
-        .iter()
-        .any(|scope| scope.known_peer_column || scope.opaque_peer || !scope.peers.is_empty())
-    {
+    if read.scopes.iter().any(|scope| {
+        scope.known_peer_column
+            || scope.opaque_peer
+            || !scope.peers.is_empty()
+            || !scope.aliased_peers.is_empty()
+    }) {
         if !candidate.bare_row_reads.contains(&read) {
             candidate.bare_row_reads.push(read);
         }

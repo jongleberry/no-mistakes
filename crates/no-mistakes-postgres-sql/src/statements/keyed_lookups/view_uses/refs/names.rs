@@ -101,7 +101,7 @@ impl Audit {
             return false;
         };
         let outputs = &scope.wildcard_relations;
-        if outputs.peers.is_empty() && !outputs.opaque_peer {
+        if outputs.peers.is_empty() && outputs.aliased_peers.is_empty() && !outputs.opaque_peer {
             return false;
         }
         let qualifier = relation_part_key(name);

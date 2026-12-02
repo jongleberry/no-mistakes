@@ -3,11 +3,19 @@ use crate::idents::ident_key;
 use crate::statement_facts::{SqlAliasedViewPeer, SqlNaturalJoinPeers};
 use crate::statements::keyed_lookups::query::outputs::wildcard_owners::local_relation_key;
 use crate::statements::keyed_lookups::table::{derived_columns, factor_alias};
-use sqlparser::ast::TableFactor;
+use sqlparser::ast::{Spanned, TableFactor};
+
+#[derive(Default)]
+pub(in super::super) struct JoinColumns {
+    pub(in super::super) peers: SqlNaturalJoinPeers,
+    pub(in super::super) relation_sites: Vec<(usize, usize)>,
+    pub(in super::super) aliased_sites: Vec<(usize, usize)>,
+}
 
 impl Bindings<'_> {
-    pub(super) fn join_columns(&self, factor: &TableFactor) -> SqlNaturalJoinPeers {
-        let mut peers = SqlNaturalJoinPeers::default();
+    pub(super) fn join_columns(&self, factor: &TableFactor) -> JoinColumns {
+        let mut columns = JoinColumns::default();
+        let peers = &mut columns.peers;
         match factor {
             TableFactor::Table {
                 name,
@@ -20,6 +28,8 @@ impl Bindings<'_> {
                     .is_some_and(|ident| (self.is_cte)(&ident_key(ident)))) =>
             {
                 let relation = local_relation_key(name);
+                let at = name.span().start;
+                let site = (at.line as usize, at.column as usize);
                 if let Some(alias) = alias.as_ref().filter(|alias| !alias.columns.is_empty()) {
                     peers.aliased_relations.push(SqlAliasedViewPeer {
                         relation,
@@ -29,17 +39,19 @@ impl Bindings<'_> {
                             .map(|column| ident_key(&column.name))
                             .collect(),
                     });
+                    columns.aliased_sites.push(site);
                 } else {
                     peers.relations.push(relation);
+                    columns.relation_sites.push(site);
                 }
             }
             TableFactor::NestedJoin {
                 table_with_joins,
                 alias,
             } if alias.as_ref().is_none_or(|alias| alias.columns.is_empty()) => {
-                peers = self.join_columns(&table_with_joins.relation);
+                columns = self.join_columns(&table_with_joins.relation);
                 for join in &table_with_joins.joins {
-                    append(&mut peers, self.join_columns(&join.relation));
+                    append(&mut columns, self.join_columns(&join.relation));
                 }
             }
             _ => {
@@ -56,11 +68,14 @@ impl Bindings<'_> {
                 }
             }
         }
-        peers
+        columns
     }
 }
 
-pub(super) fn append(left: &mut SqlNaturalJoinPeers, right: SqlNaturalJoinPeers) {
+pub(super) fn append(left: &mut JoinColumns, right: JoinColumns) {
+    left.relation_sites.extend(right.relation_sites);
+    left.aliased_sites.extend(right.aliased_sites);
+    let (left, right) = (&mut left.peers, right.peers);
     left.known_columns.extend(right.known_columns);
     left.relations.extend(right.relations);
     left.aliased_relations.extend(right.aliased_relations);

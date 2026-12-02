@@ -3,6 +3,7 @@ mod peers;
 
 use super::{key, key_proofs, using, Bindings, FxHashSet};
 use crate::statements::keyed_lookups::join::join_constraint;
+pub(super) use peers::JoinColumns;
 use peers::{append, evidence, renamed_join_output};
 use sqlparser::ast::{JoinConstraint, JoinOperator, TableWithJoins};
 
@@ -32,7 +33,13 @@ impl<'a> Bindings<'a> {
             self.register_root(&table.relation, candidate || !table.joins.is_empty());
         for join in &table.joins {
             let constraint = join_constraint(&join.join_operator);
-            let columns: Vec<_> = key::using_columns(constraint).collect();
+            let right = left.as_ref().map(|_| self.join_columns(&join.relation));
+            let columns = match (&left, &right, constraint) {
+                (Some(left), Some(right), Some(JoinConstraint::Natural)) => {
+                    lateral_columns::shared_names(left, right)
+                }
+                _ => key::using_columns(constraint).collect(),
+            };
             let left_dependencies = lateral_columns::left_dependencies(&self.scope, &columns);
             let right_start = self.candidates.len();
             let right_operand = self.register(&join.relation, true);
@@ -71,10 +78,15 @@ impl<'a> Bindings<'a> {
                     .predicates
                     .insert(std::ptr::from_ref(predicate), prefix);
             }
+            let value_dependencies = lateral_columns::merge(
+                join,
+                left_dependencies,
+                &right_operand.dependencies,
+                right_operand.merged_value_dependencies,
+            );
             let mut left_using = std::mem::take(&mut self.scope.merged_using);
             let mut output = using::UsingSources::new();
-            if let Some(left) = left.as_mut() {
-                let right = self.join_columns(&join.relation);
+            if let Some((left, right)) = left.as_mut().zip(right) {
                 let renamed_right = renamed_join_output(&join.relation);
                 match constraint {
                     Some(JoinConstraint::Natural) => {
@@ -99,14 +111,14 @@ impl<'a> Bindings<'a> {
                         {
                             candidate.natural_join_peers.push(evidence(
                                 renamed_left,
-                                &right,
+                                &right.peers,
                                 limits_left_id(index),
                             ));
                         }
                         for candidate in later {
                             candidate.natural_join_peers.push(evidence(
                                 renamed_right,
-                                left,
+                                &left.peers,
                                 limits_right,
                             ));
                         }
@@ -130,7 +142,7 @@ impl<'a> Bindings<'a> {
                         );
                         output =
                             using::merged_sources(&join.join_operator, left_sources, right_sources);
-                        self.register_using_alias(constraint, &output);
+                        self.register_using_alias(constraint, &output, &value_dependencies);
                     }
                     _ => {}
                 }
@@ -142,12 +154,7 @@ impl<'a> Bindings<'a> {
             self.scope.merged_using = left_using;
             self.scope
                 .merged_value_dependencies
-                .extend(lateral_columns::merge(
-                    join,
-                    left_dependencies,
-                    &right_operand.dependencies,
-                    right_operand.merged_value_dependencies,
-                ));
+                .extend(value_dependencies);
             if let Some(output) = right_operand.dependencies {
                 dependencies.extend(&output.all);
             }

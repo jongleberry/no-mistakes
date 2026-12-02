@@ -66,6 +66,14 @@ impl References<'_> {
                 break;
             }
         }
+        let qualifier = relation_part_key(column);
+        if scopes
+            .clone()
+            .any(|scope| scope.bindings.contains_key(&qualifier))
+        {
+            self.qualified(&qualifier, None);
+            return;
+        }
         for scope in scopes {
             self.candidates.extend(scope.candidates.iter().copied());
             for output in scope.join_outputs.values() {

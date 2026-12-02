@@ -1,6 +1,6 @@
 use super::nested::JoinOutput;
 use crate::fx::{FxHashMap, FxHashSet};
-use crate::statement_facts::SqlBareViewRowScope;
+use crate::statement_facts::{SqlAliasedViewPeer, SqlBareViewRowScope};
 use sqlparser::ast::{Expr, TableFactor};
 use std::sync::Arc;
 
@@ -34,8 +34,21 @@ pub(in super::super) struct PhysicalInput {
     pub(in super::super) qualifier: String,
     pub(in super::super) candidate: Option<usize>,
     pub(in super::super) relation: String,
-    pub(in super::super) renamed: bool,
+    pub(in super::super) column_aliases: Vec<String>,
     pub(in super::super) unqualified: bool,
+}
+
+impl PhysicalInput {
+    pub(in super::super) fn record_peer(&self, scope: &mut SqlBareViewRowScope) {
+        if self.column_aliases.is_empty() {
+            scope.peers.push(self.relation.clone());
+        } else {
+            scope.aliased_peers.push(SqlAliasedViewPeer {
+                relation: self.relation.clone(),
+                column_aliases: self.column_aliases.clone(),
+            });
+        }
+    }
 }
 
 impl Scope {

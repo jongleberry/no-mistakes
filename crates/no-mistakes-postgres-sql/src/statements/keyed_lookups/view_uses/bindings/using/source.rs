@@ -1,8 +1,6 @@
 use super::Bindings;
 use crate::fx::FxHashMap;
-use crate::statement_facts::{
-    SqlAliasedViewPeer, SqlBareViewRowRead, SqlBareViewRowScope, SqlNaturalJoinPeers,
-};
+use crate::statement_facts::{SqlAliasedViewPeer, SqlBareViewRowRead, SqlBareViewRowScope};
 use std::{ops::Range, sync::Arc};
 
 #[derive(Clone)]
@@ -69,28 +67,30 @@ impl Bindings<'_> {
     pub(super) fn using_operand_sources(
         &self,
         indices: Range<usize>,
-        operand: &SqlNaturalJoinPeers,
+        operand: &super::super::natural::JoinColumns,
         requires_catalog: bool,
     ) -> Vec<UsingSource> {
         let shared = Arc::new(UsingOperand {
-            relations: operand.relations.clone(),
-            aliased: operand.aliased_relations.clone(),
-            opaque: operand.opaque,
+            relations: operand.peers.relations.clone(),
+            aliased: operand.peers.aliased_relations.clone(),
+            opaque: operand.peers.opaque,
             requires_catalog,
         });
         let mut relation_positions = FxHashMap::default();
-        for (position, name) in shared
-            .relations
+        for (position, site) in operand
+            .relation_sites
             .iter()
-            .chain(shared.aliased.iter().map(|peer| &peer.relation))
+            .chain(&operand.aliased_sites)
             .enumerate()
         {
-            relation_positions.entry(name.as_str()).or_insert(position);
+            relation_positions.insert(*site, position);
         }
         indices
             .filter_map(|index| {
-                let relation = &self.candidates[index].relation;
-                let own_relation = relation_positions.get(relation.as_str()).copied();
+                let candidate = &self.candidates[index];
+                let own_relation = relation_positions
+                    .get(&(candidate.line, candidate.column))
+                    .copied();
                 (own_relation.is_some() || shared.opaque).then(|| UsingSource {
                     index,
                     operand: Arc::clone(&shared),

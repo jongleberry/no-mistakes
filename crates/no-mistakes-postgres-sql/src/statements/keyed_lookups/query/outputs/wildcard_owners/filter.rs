@@ -1,4 +1,4 @@
-use super::{function_wildcards, local_relation_key, WildcardOwners};
+use super::{factor_wildcards, function_wildcards, local_relation_key, WildcardOwners};
 use crate::erased_visit::VisitErased;
 use sqlparser::ast::{Expr, ObjectName, Query, Select, TableFactor, Visitor};
 use std::ops::ControlFlow;
@@ -15,6 +15,13 @@ pub(super) fn uses_local_row(filter: &Expr, owners: &WildcardOwners) -> bool {
 struct FilterReferences<'a> {
     owners: &'a WildcardOwners,
     nested: WildcardOwners,
+}
+
+impl FilterReferences<'_> {
+    fn reads_local(&self, name: &ObjectName) -> bool {
+        let key = local_relation_key(name);
+        !self.nested.contains(&key) && self.owners.contains(&key)
+    }
 }
 
 impl Visitor for FilterReferences<'_> {
@@ -42,6 +49,9 @@ impl Visitor for FilterReferences<'_> {
 
     fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
         self.nested.enter_factor(factor);
+        if factor_wildcards(factor).any(|name| self.reads_local(name)) {
+            return ControlFlow::Break(());
+        }
         ControlFlow::Continue(())
     }
 
@@ -52,14 +62,13 @@ impl Visitor for FilterReferences<'_> {
 
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
         self.nested.enter_expression(expr);
-        let local = |key: &str| !self.nested.contains(key) && self.owners.contains(key);
         let reads_local = match expr {
-            Expr::QualifiedWildcard(name, _) => local(&local_relation_key(name)),
-            Expr::CompoundIdentifier(parts) if parts.len() >= 2 => local(&local_relation_key(
-                &ObjectName::from(parts[..parts.len() - 1].to_vec()),
-            )),
+            Expr::QualifiedWildcard(name, _) => self.reads_local(name),
+            Expr::CompoundIdentifier(parts) if parts.len() >= 2 => {
+                self.reads_local(&ObjectName::from(parts[..parts.len() - 1].to_vec()))
+            }
             Expr::Function(function) => {
-                function_wildcards(function).any(|name| local(&local_relation_key(name)))
+                function_wildcards(function).any(|name| self.reads_local(name))
             }
             _ => false,
         };
@@ -106,6 +115,6 @@ mod tests {
                 uses_local_row(function.filter.as_deref().unwrap(), &owners)
             })
             .collect();
-        assert_eq!(local, [true, true, false, false]);
+        assert_eq!(local, [true, true, false, false, true, false, true]);
     }
 }

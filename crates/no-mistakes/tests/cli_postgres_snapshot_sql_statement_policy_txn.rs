@@ -123,6 +123,7 @@ fn single_statement_transactions_check_json_snapshot() {
             "single-transaction-disabled.yml",
         ),
         ("utility", "utility-transactions", "single-transaction.yml"),
+        ("xml", "scoped-xml-transaction", "single-transaction.yml"),
     ]
     .map(|(label, fixture, config)| {
         (
@@ -150,6 +151,7 @@ fn single_statement_transactions_check_json_snapshot() {
     };
     assert_eq!(transaction_lines("enabled"), [2, 6, 44, 45]);
     assert_eq!(transaction_lines("utility"), [6, 9]);
+    assert_eq!(transaction_lines("xml"), [11]);
     assert_eq!(reports["enabled"]["exitCode"], 0);
     assert!(transaction_lines("disabled").is_empty());
 }

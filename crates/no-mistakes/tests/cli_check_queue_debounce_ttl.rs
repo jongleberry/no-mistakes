@@ -4,9 +4,18 @@ use std::path::PathBuf;
 fn queue_debounce_ttl_check_json_snapshot() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/queue-ast-hop/debounce-ttl/fixture");
+    let getters_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/queue-ast-hop/debounce-ttl-getters/fixture");
     let reports = crate::check_json_snapshot::assert_saved_fixture_report(
         "queue_debounce_ttl",
-        &[("debounce-ttl", root.clone(), root.join(".no-mistakes.yml"))],
+        &[
+            ("debounce-ttl", root.clone(), root.join(".no-mistakes.yml")),
+            (
+                "debounce-ttl-getters",
+                getters_root.clone(),
+                getters_root.join(".no-mistakes.yml"),
+            ),
+        ],
         &[],
         &[],
     );
@@ -23,6 +32,19 @@ fn queue_debounce_ttl_check_json_snapshot() {
         "suppressed calls should not be reported: {findings:?}"
     );
     assert_eq!(report["warnings"], serde_json::json!([]));
+
+    assert_eq!(reports["debounce-ttl-getters"]["exitCode"], 1);
+    let getter_findings = reports["debounce-ttl-getters"]["report"]["queues"]
+        .as_array()
+        .unwrap();
+    let getter_jobs: Vec<_> = getter_findings
+        .iter()
+        .filter_map(|f| f["job"].as_str())
+        .collect();
+    assert_eq!(
+        getter_jobs,
+        vec!["getter-replaced-by-spread", "getter-then-literals"]
+    );
 }
 
 #[test]

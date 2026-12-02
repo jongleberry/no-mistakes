@@ -122,3 +122,7 @@ export function throwFreshDelayInDoWhile(next: () => boolean): void {
     if (next()) throw error;
   } while (next());
 }
+
+export function discardAssignedError(): void {
+  Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });
+}

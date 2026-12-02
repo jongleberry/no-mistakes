@@ -252,6 +252,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/unanalyzable.ts",
           "import": "Worker.RateLimitError",
+          "line": 248,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance escapes or is mutated opaquely, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "new Reset(Object.assign(new Worker.RateLimitError(), { delayMs: 1000 }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable.ts",
+          "import": "Worker.RateLimitError",
+          "line": 252,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance escapes or is mutated opaquely, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "const errs = [Object.assign(new Worker.RateLimitError(), { delayMs: 1000 })];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable.ts",
+          "import": "Worker.RateLimitError",
+          "line": 258,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance escapes or is mutated opaquely, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "const box = { error: Object.assign(new Worker.RateLimitError(), { delayMs: 1000 }) };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable.ts",
+          "import": "Worker.RateLimitError",
+          "line": 264,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance escapes or is mutated opaquely, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "return Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable.ts",
+          "import": "Worker.RateLimitError",
+          "line": 268,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance escapes or is mutated opaquely, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable.ts",
+          "import": "Worker.RateLimitError",
           "line": 30,
           "message": "queue-rate-limit-error-delay could not verify delay (constructed instance was thrown before `delayMs` was a proven positive delay); pass a statically visible positive delay or suppress with a reason",
           "rule": "queue-rate-limit-error-delay",
@@ -616,6 +661,64 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "glide-mq#Worker.RateLimitError"
         }
       ],
+      "warnings": []
+    }
+  },
+  "assign-escapes": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "escapes.ts",
+          "import": "Worker.RateLimitError",
+          "line": 11,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance escapes or is mutated opaquely, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "new Reset(Object.assign(new Worker.RateLimitError(), { delayMs: 1000 }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "escapes.ts",
+          "import": "Worker.RateLimitError",
+          "line": 15,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance escapes or is mutated opaquely, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "const errs = [Object.assign(new Worker.RateLimitError(), { delayMs: 1000 })];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "escapes.ts",
+          "import": "Worker.RateLimitError",
+          "line": 21,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance escapes or is mutated opaquely, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "const box = { error: Object.assign(new Worker.RateLimitError(), { delayMs: 1000 }) };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "escapes.ts",
+          "import": "Worker.RateLimitError",
+          "line": 27,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance escapes or is mutated opaquely, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "return Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "escapes.ts",
+          "import": "Worker.RateLimitError",
+          "line": 31,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance escapes or is mutated opaquely, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },
@@ -1253,6 +1356,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "queue-rate-limit-error-delay could not verify delay (constructed instance has an untracked alias, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
           "rule": "queue-rate-limit-error-delay",
           "sourceLine": "let error = Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable.ts",
+          "import": "Worker.RateLimitError",
+          "line": 248,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance escapes or is mutated opaquely, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "new Reset(Object.assign(new Worker.RateLimitError(), { delayMs: 1000 }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable.ts",
+          "import": "Worker.RateLimitError",
+          "line": 252,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance escapes or is mutated opaquely, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "const errs = [Object.assign(new Worker.RateLimitError(), { delayMs: 1000 })];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable.ts",
+          "import": "Worker.RateLimitError",
+          "line": 258,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance escapes or is mutated opaquely, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "const box = { error: Object.assign(new Worker.RateLimitError(), { delayMs: 1000 }) };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable.ts",
+          "import": "Worker.RateLimitError",
+          "line": 264,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance escapes or is mutated opaquely, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "return Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable.ts",
+          "import": "Worker.RateLimitError",
+          "line": 268,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance escapes or is mutated opaquely, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });",
           "target": "unanalyzable"
         },
         {

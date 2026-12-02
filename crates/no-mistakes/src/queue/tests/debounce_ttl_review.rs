@@ -49,6 +49,11 @@ fn review_cases_find_known_ttl_and_abstain_when_unknown() {
         "computed-proto-replaces-getter",
         "shorthand-proto-replaces-getter",
         "method-proto-replaces-getter",
+        "spread-getter-then-literals",
+        "spread-replaced-getter-inline",
+        "spread-replaced-getter-nested",
+        "spread-getter-setter-then-spread",
+        "spread-setter-only-replaces-getter",
     ] {
         assert!(
             findings.iter().any(|line| line.contains(marker)),
@@ -106,6 +111,17 @@ fn review_cases_find_known_ttl_and_abstain_when_unknown() {
         "spread-alias-budget",
         "options-alias-budget",
         "prototype-initializer-keeps-getter",
+        "spread-getter-mutates-later",
+        "spread-getter-deleted-binding-keeps-getter",
+        "spread-getter-taints-replacement-binding",
+        "spread-getter-unreplaced-other-spread",
+        "spread-getter-saboteur-spread",
+        "spread-getter-proto-spread",
+        "spread-getter-computed-key-getter",
+        "spread-getter-noop-spread",
+        "spread-getter-opaque-spread",
+        "spread-getter-nested-opaque-spread",
+        "spread-direct-setter-keeps-getter",
         "flow-undeclared",
     ] {
         assert!(

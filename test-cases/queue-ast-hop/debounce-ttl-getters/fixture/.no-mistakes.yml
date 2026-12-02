@@ -1,0 +1,7 @@
+version: 2
+projects:
+  app:
+    root: .
+    queues:
+      enqueues: [cases.ts]
+      workers: [cases.ts]

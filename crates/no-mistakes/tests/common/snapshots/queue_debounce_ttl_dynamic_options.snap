@@ -9,6 +9,20 @@ source: crates/no-mistakes/tests/cli_check_queue_debounce_ttl.rs
       "message": "debounce-ttl was not judged because deduplication options are not statically known",
       "severity": "warning",
       "sourceLine": "await queue.add(\"dynamic\", {}, { deduplication: { id: \"event\", mode, ttl: 1000 } });"
+    },
+    {
+      "file": "enqueue.ts",
+      "line": 9,
+      "message": "debounce-ttl was not judged because deduplication options are not statically known",
+      "severity": "warning",
+      "sourceLine": "await queue.add(\"getter-mutates-later\", {}, {"
+    },
+    {
+      "file": "enqueue.ts",
+      "line": 16,
+      "message": "debounce-ttl was not judged because deduplication options are not statically known",
+      "severity": "warning",
+      "sourceLine": "await queue.add(\"effective-getter-control\", {}, {"
     }
   ],
   "findings": []

@@ -61,4 +61,40 @@ export async function enqueueCases(
   await eventsQueue.add("mode-getter", {}, {
     deduplication: { id: "mode-getter", get mode() { return dynamicMode; }, ttl: 1000 },
   });
+  const laterDebounce = { mode: "debounce", ttl: 1000 };
+  await eventsQueue.add("spread-getter-mutates-later", {}, {
+    deduplication: {
+      id: "r",
+      ...{ get touch() { laterDebounce.mode = "throttle"; return 0; } },
+      ...laterDebounce,
+    },
+  });
+  await eventsQueue.add("spread-getter-then-literals", {}, {
+    deduplication: {
+      id: "s",
+      ...{ get touch() { laterDebounce.mode = "throttle"; return 0; } },
+      mode: "debounce",
+      ttl: 1000,
+    },
+  });
+  await eventsQueue.add("spread-replaced-getter", {}, {
+    deduplication: {
+      id: "t",
+      ...{
+        mode: "debounce",
+        get ttl() { return 500; },
+        ...{ ttl: 1000 },
+      },
+    },
+  });
+  await eventsQueue.add("spread-unreplaced-getter", {}, {
+    deduplication: {
+      id: "u",
+      ...{
+        mode: "debounce",
+        get ttl() { return 500; },
+        ...{ other: 1 },
+      },
+    },
+  });
 }

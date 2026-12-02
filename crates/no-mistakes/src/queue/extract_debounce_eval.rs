@@ -8,19 +8,23 @@ use oxc_span::GetSpan;
 
 #[path = "extract_debounce_eval_fold.rs"]
 mod fold;
+#[path = "extract_debounce_eval_getters.rs"]
+mod getters;
 #[path = "extract_debounce_eval_ttl.rs"]
 mod ttl;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
 enum ModeState {
+    #[default]
     Absent,
     Debounce,
     Other,
     Dynamic,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
 enum TtlState {
+    #[default]
     Absent,
     Present,
     Dynamic,
@@ -51,9 +55,9 @@ pub(super) fn eval_options<'a>(
     }
 }
 
-pub(super) fn eval_dedup_expr(
-    visitor: &QueueVisitor<'_>,
-    expr: &Expression<'_>,
+pub(super) fn eval_dedup_expr<'a>(
+    visitor: &QueueVisitor<'a>,
+    expr: &Expression<'a>,
     at: u32,
     active: &mut FxHashSet<u32>,
 ) -> DebounceTtlVerdict {
@@ -63,11 +67,10 @@ pub(super) fn eval_dedup_expr(
     }
     match inner {
         Expression::ObjectExpression(object) => {
-            let mut mode = ModeState::Absent;
-            let mut ttl = TtlState::Absent;
+            let mut state = fold::FoldState::default();
             let mut budget = 32u16;
-            fold::fold_dedup_object(visitor, object, &mut mode, &mut ttl, active, &mut budget);
-            verdict(mode, ttl)
+            fold::fold_dedup_object(visitor, object, &mut state, active, &mut budget);
+            verdict(state.mode, state.ttl)
         }
         Expression::Identifier(id) => {
             let Some(binding) = visitor.object_bindings.lookup(id.name.as_str(), at) else {

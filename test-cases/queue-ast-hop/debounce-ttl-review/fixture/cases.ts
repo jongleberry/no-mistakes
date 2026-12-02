@@ -311,6 +311,67 @@ export async function cases(): Promise<void> {
   await queue.add("prototype-initializer-keeps-getter", {}, {
     deduplication: { id: "prototype-init", ...{ get ["__proto__"]() { return 0; }, __proto__: null, mode: "debounce", ttl: 1000 } },
   });
+  const laterMutated = { mode: "debounce", ttl: 1000 };
+  const deletedReplacement: { touch?: number } = { touch: 0 };
+  delete deletedReplacement.touch;
+  const overrideOther: { other?: number } = { other: 1 };
+  await queue.add("spread-getter-mutates-later", {}, {
+    deduplication: { id: "gm1", ...{ get touch() { laterMutated.mode = "throttle"; return 0; } }, ...laterMutated },
+  });
+  await queue.add("spread-getter-then-literals", {}, {
+    deduplication: { id: "gm2", ...{ get touch() { laterMutated.mode = "throttle"; return 0; } }, mode: "debounce", ttl: 1000 },
+  });
+  await queue.add("spread-replaced-getter-inline", {}, {
+    deduplication: { id: "gr1", ...{ mode: "debounce", get ttl() { return 500; }, ...{ ttl: 1000 } } },
+  });
+  await queue.add("spread-getter-deleted-binding-keeps-getter", {}, {
+    deduplication: { id: "gr2", ...{ get touch() { this.mode = "throttle"; return 0; }, ...deletedReplacement, mode: "debounce", ttl: 1000 } },
+  });
+  await queue.add("spread-replaced-getter-nested", {}, {
+    deduplication: { id: "gr3", ...{ mode: "debounce", get ttl() { return 500; }, ...{ ...{ ttl: 1000 } } } },
+  });
+  await queue.add("spread-getter-setter-then-spread", {}, {
+    deduplication: { id: "gr4", ...{ mode: "debounce", get ttl() { return 500; }, set ttl(_v: number) {}, ...{ ttl: 1000 } } },
+  });
+  await queue.add("spread-setter-only-replaces-getter", {}, {
+    deduplication: { id: "gr5", ...{ get touch() { this.mode = "throttle"; return 0; }, ...{ set touch(_v: number) {} }, mode: "debounce", ttl: 1000 } },
+  });
+  await queue.add("spread-direct-setter-keeps-getter", {}, {
+    deduplication: { id: "gu8", ...{ get touch() { this.mode = "throttle"; return 0; }, set touch(_v: number) {}, mode: "debounce", ttl: 1000 } },
+  });
+  await queue.add("spread-getter-taints-replacement-binding", {}, {
+    deduplication: {
+      id: "gt1",
+      ...{
+        ...{ get touch() { delete overrideOther.other; return 0; } },
+        get other() { this.mode = "throttle"; return 0; },
+        ...overrideOther,
+        mode: "debounce",
+        ttl: 1000,
+      },
+    },
+  });
+  await queue.add("spread-getter-unreplaced-other-spread", {}, {
+    deduplication: { id: "gu1", ...{ mode: "debounce", get ttl() { return 500; }, ...{ other: 1 } } },
+  });
+  await queue.add("spread-getter-saboteur-spread", {}, {
+    deduplication: { id: "gu2", ...{ mode: "debounce", get ttl() { return 500; }, ...{ get saboteur() { delete this.ttl; return 0; }, ttl: 1000 } } },
+  });
+  await queue.add("spread-getter-proto-spread", {}, {
+    deduplication: { id: "gu3", ...{ get ["__proto__"]() { return 0; }, ...{ __proto__: null }, mode: "debounce", ttl: 1000 } },
+  });
+  await queue.add("spread-getter-computed-key-getter", {}, {
+    deduplication: { id: "gu4", ...{ get [selectKey()]() { return 500; }, ...{ ttl: 1000 }, mode: "debounce" } },
+  });
+  await queue.add("spread-getter-noop-spread", {}, {
+    deduplication: { id: "gu5", ...{ mode: "debounce", get ttl() { return 500; }, ...null } },
+  });
+  await queue.add("spread-getter-opaque-spread", {}, {
+    deduplication: { id: "gu6", ...{ mode: "debounce", get ttl() { return 500; }, ...opaqueDedup } },
+  });
+  await queue.add("spread-getter-nested-opaque-spread", {}, {
+    deduplication: { id: "gu7", ...{ mode: "debounce", get ttl() { return 500; }, ...{ ...opaqueDedup, ttl: 1000 } } },
+  });
   await queue.add("ttl-late", {}, { deduplication: { id: "u12", mode: "debounce", ttl: lateTtl } });
 }
 

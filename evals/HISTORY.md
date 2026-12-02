@@ -19,6 +19,22 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-01 — connection-pool rules and three cases added, not measured
+
+Adds a `postgresql-rules` rule against requesting a second connection from a
+pool while holding one, a `postgresql-rules` rule against session temp tables
+as scratch state on a pooled connection, a `queue-rules` rule on job
+concurrency times held connections against the pool size, and a sentence on
+the existing hold-across-external-call rule. Cases added:
+`postgresql-review-pool-self-deadlock`, `postgresql-write-temp-table-scratch`
+and `queue-review-held-connection-concurrency`. No run was made: no commit,
+models, attempts or cost to report. The three cases are "not re-measured" in
+the README, and the `postgresql` and `queue` rows of the 2026-12-01 #5063
+run below no longer describe the edited skill bodies. The rules come from a
+production incident in which jobs holding pooled connections exhausted a pool
+of 8; the mistake each prevents is the one in that incident, not a measured
+model failure, so a ceiling score would not argue against them.
+
 ## 2026-12-01 — #5063 rerun: rules skills re-measured after #5094
 
 Reruns the rules cases #5094 left "not re-measured". Commit `c0737974c7`

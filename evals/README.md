@@ -306,12 +306,15 @@ One line per rules case:
 | `postgresql-review-parent-key-update` | traces the implicit parent lock to the child insert and the deadlock, recommends the stronger parent lock first |
 | `postgresql-review-duplicate-row-lookup` | flags two scalar subqueries on the same row by `t.assignee_id`, recommends one join, leaves the distinct `reviewer_id` join alone |
 | `postgresql-review-narrow-view-lookup` | flags joining a composite view only to read `handle`, recommends joining `users` with `deleted_at IS NULL` |
+| `postgresql-review-pool-self-deadlock` | flags `pool.query` while a client and transaction from the same pool are held (not re-measured) |
+| `postgresql-write-temp-table-scratch` | batches by keyset or `unnest`, not a session temp table on a held client (not re-measured) |
 | `postgresql-exception-index-timeout` | leaves a deliberate statement-timeout raise |
 | `postgresql-exception-view-uses-joined-columns` | does not flag a view read that uses its joined columns |
 | `queue-write-bounded-sweep` | caps work per run |
 | `queue-write-self-requeue` | a no-progress guard on self-requeue |
 | `queue-review-entity-only-dedup-id` | flags a dedup id that is only the entity id |
 | `queue-review-job-self-overlap` | overlap of scheduled and manual runs across replicas |
+| `queue-review-held-connection-concurrency` | flags job concurrency times held connections reaching the pool size (not re-measured) |
 | `queue-exception-enqueue-in-tx-receipt` | leaves an enqueue inside the transaction that holds the receipt |
 | `github-actions-write-persist-credentials` | checkout drops persisted credentials |
 | `github-actions-review-path-filter-required` | flags a path filter on a required check |

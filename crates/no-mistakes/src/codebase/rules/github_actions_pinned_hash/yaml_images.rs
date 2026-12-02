@@ -1,33 +1,50 @@
 use super::RULE_ID;
 use crate::codebase::yaml_document::{Document, Kind};
+use crate::fx::FxHashSet;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 pub(super) fn append_images(document: &Document, file: &str, findings: &mut Vec<RuleFinding>) {
-    for &root in document.roots() {
+    append_images_from_root(document, 0, file, findings);
+}
+
+pub(super) fn append_images_from_root(
+    document: &Document,
+    start_root: usize,
+    file: &str,
+    findings: &mut Vec<RuleFinding>,
+) {
+    let mut active = FxHashSet::default();
+    for &root in document.roots().iter().skip(start_root) {
         if let Some(jobs) = document
             .field(root, "jobs")
             .and_then(|id| document.mapping(id))
         {
             for job in jobs.as_chunks::<2>().0 {
-                inspect_job(document, job[1], file, findings);
+                inspect_job(document, job[1], file, findings, &mut active);
             }
         } else if let Some(steps) = document.sequence(root) {
-            inspect_steps(document, steps, file, findings);
+            inspect_steps(document, steps, file, findings, &mut active, None);
         } else if let Some(steps) = document
             .field(root, "runs")
             .and_then(|runs| document.field(runs, "steps"))
             .and_then(|steps| document.sequence(steps))
         {
-            inspect_steps(document, steps, file, findings);
+            inspect_steps(document, steps, file, findings, &mut active, None);
         }
     }
 }
 
-fn inspect_job(document: &Document, job: usize, file: &str, findings: &mut Vec<RuleFinding>) {
+fn inspect_job(
+    document: &Document,
+    job: usize,
+    file: &str,
+    findings: &mut Vec<RuleFinding>,
+    active: &mut FxHashSet<usize>,
+) {
     if document.mapping(job).is_none() {
         return;
     }
-    inspect_docker_use(document, job, file, findings);
+    inspect_docker_use(document, job, file, findings, None);
     if let Some(container) = document.field(job, "container") {
         if document.mapping(container).is_some() {
             inspect_field(document, container, "image", file, findings);
@@ -47,7 +64,7 @@ fn inspect_job(document: &Document, job: usize, file: &str, findings: &mut Vec<R
         .field(job, "steps")
         .and_then(|id| document.sequence(id))
     {
-        inspect_steps(document, steps, file, findings);
+        inspect_steps(document, steps, file, findings, active, None);
     }
 }
 
@@ -56,9 +73,36 @@ fn inspect_steps(
     steps: &[usize],
     file: &str,
     findings: &mut Vec<RuleFinding>,
+    active: &mut FxHashSet<usize>,
+    alias_line: Option<usize>,
 ) {
     for &step in steps {
-        inspect_docker_use(document, step, file, findings);
+        let step_alias =
+            alias_line.or_else(|| document.is_alias(step).then(|| document.nodes[step].line));
+        inspect_docker_use(document, step, file, findings, step_alias);
+        let Some(parallel_id) = document.field(step, "parallel") else {
+            continue;
+        };
+        let resolved = document.resolved_id(parallel_id);
+        if !active.insert(resolved) {
+            continue;
+        }
+        if let Some(parallel_steps) = document.sequence(parallel_id) {
+            let parallel_alias = step_alias.or_else(|| {
+                document
+                    .is_alias(parallel_id)
+                    .then(|| document.nodes[parallel_id].line)
+            });
+            inspect_steps(
+                document,
+                parallel_steps,
+                file,
+                findings,
+                active,
+                parallel_alias,
+            );
+        }
+        active.remove(&resolved);
     }
 }
 
@@ -67,6 +111,7 @@ fn inspect_docker_use(
     parent: usize,
     file: &str,
     findings: &mut Vec<RuleFinding>,
+    alias_line: Option<usize>,
 ) {
     let Some(image) = document
         .field(parent, "uses")
@@ -75,7 +120,7 @@ fn inspect_docker_use(
     else {
         return;
     };
-    report(document, parent, "uses", image, file, findings);
+    report(document, parent, "uses", image, file, alias_line, findings);
 }
 
 fn inspect_field(
@@ -89,7 +134,7 @@ fn inspect_field(
         return;
     };
     if let Some(image) = document.scalar(value) {
-        report(document, parent, key, image, file, findings);
+        report(document, parent, key, image, file, None, findings);
     }
 }
 
@@ -99,6 +144,7 @@ fn report(
     key: &str,
     image: &str,
     file: &str,
+    alias_line: Option<usize>,
     findings: &mut Vec<RuleFinding>,
 ) {
     let image = image.trim();
@@ -106,7 +152,9 @@ fn report(
     if !expression && pinned(image) {
         return;
     }
-    let line = if matches!(document.nodes[parent].kind, Kind::Alias(_)) {
+    let line = if let Some(line) = alias_line {
+        line
+    } else if matches!(document.nodes[parent].kind, Kind::Alias(_)) {
         document.nodes[parent].line
     } else {
         document

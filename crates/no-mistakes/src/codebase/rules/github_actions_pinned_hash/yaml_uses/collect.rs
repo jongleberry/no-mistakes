@@ -14,8 +14,17 @@ enum Place {
     Step,
 }
 
+#[cfg(test)]
 pub(super) fn collect_uses<'doc>(
     doc: &'doc Document,
+    source_lines: &[&str],
+) -> (Vec<ActionUse<'doc>>, Vec<usize>) {
+    collect_uses_from_root(doc, 0, source_lines)
+}
+
+pub(super) fn collect_uses_from_root<'doc>(
+    doc: &'doc Document,
+    start_root: usize,
     source_lines: &[&str],
 ) -> (Vec<ActionUse<'doc>>, Vec<usize>) {
     let mut walker = Walker {
@@ -28,7 +37,7 @@ pub(super) fn collect_uses<'doc>(
     };
     let mut incomplete = Vec::new();
     let mut expansion_remaining = ALIAS_EXPANSION_ALLOWANCE;
-    for (index, &root) in doc.roots().iter().enumerate() {
+    for (index, &root) in doc.roots().iter().enumerate().skip(start_root) {
         let end = doc
             .roots()
             .get(index + 1)
@@ -81,6 +90,7 @@ impl Walker<'_, '_> {
         let alias_line = inherited_line.or_else(|| doc.is_alias(id).then(|| doc.nodes[id].line));
         match kind {
             Kind::Mapping(children) => {
+                let in_flow_mapping = doc.nodes[node].flow;
                 if matches!(place, Place::Root | Place::Job | Place::Step) {
                     for pair in children.as_chunks::<2>().0 {
                         if doc.key(pair[0]) == Some("uses") {
@@ -89,6 +99,7 @@ impl Walker<'_, '_> {
                                 self.source_lines,
                                 pair[0],
                                 pair[1],
+                                in_flow_mapping,
                                 alias_line,
                                 &mut self.actions,
                             );

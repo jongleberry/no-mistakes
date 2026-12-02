@@ -171,6 +171,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "flow-next-line-quoted": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 7,
+          "message": ".github/workflows/ci.yml:7: `uses: actions/checkout@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
+          "rule": "github-actions-pinned-hash",
+          "sourceLine": "- { uses:"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "image-edge-shapes": {
     "exitCode": 1,
     "report": {
@@ -363,6 +383,69 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "malformed-syntax-tokens": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "cannot verify github-actions-pinned-hash: cannot parse YAML: unknown anchor at line 9 column 15; repair source syntax so this check can verify the file",
+          "rule": "github-actions-pinned-hash",
+          "sourceLine": "name: Malformed syntax tokens",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 12,
+          "message": ".github/workflows/ci.yml:12: `uses: actions/checkout@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
+          "rule": "github-actions-pinned-hash",
+          "sourceLine": "- uses: actions/checkout@v4"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "many-comments-env-uses": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "cannot verify github-actions-pinned-hash: cannot parse YAML with comment locations; repair source syntax so this check can verify the file",
+          "rule": "github-actions-pinned-hash",
+          "sourceLine": "name: Many comments with env uses",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 108,
+          "message": ".github/workflows/ci.yml:108: `uses: actions/checkout@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
+          "rule": "github-actions-pinned-hash",
+          "sourceLine": "- uses: actions/checkout@v4"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 110,
+          "message": ".github/workflows/ci.yml:110: `uses` image `alpine:latest` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest",
+          "rule": "github-actions-pinned-hash",
+          "sourceLine": "- uses: docker://alpine:latest"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "non-step-sequence": {
     "exitCode": 1,
     "report": {
@@ -410,6 +493,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/parallel.yml:8: `uses: actions/checkout@v6` — `v6` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "- uses: actions/checkout@v6"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "parallel-images": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 8,
+          "message": ".github/workflows/ci.yml:8: `uses` image `alpine:latest` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest",
+          "rule": "github-actions-pinned-hash",
+          "sourceLine": "- uses: docker://alpine:latest"
         }
       ],
       "warnings": []

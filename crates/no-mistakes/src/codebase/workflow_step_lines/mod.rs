@@ -113,13 +113,22 @@ pub(crate) fn yaml_plain(value: &str) -> String {
 
 fn quoted(value: &str, quote: char) -> Option<String> {
     let rest = value.strip_prefix(quote)?;
-    let end = rest.find(quote)?;
-    let after = rest[end + 1..].trim();
-    if after.is_empty() || after.starts_with('#') {
-        Some(rest[..end].to_string())
-    } else {
-        None
+    let mut chars = rest.char_indices().peekable();
+    while let Some((idx, ch)) = chars.next() {
+        if quote == '"' && ch == '\\' {
+            chars.next();
+            continue;
+        }
+        if ch == quote {
+            if quote == '\'' && chars.peek().is_some_and(|&(_, next)| next == '\'') {
+                chars.next();
+                continue;
+            }
+            let after = rest[idx + quote.len_utf8()..].trim();
+            return (after.is_empty() || after.starts_with('#')).then(|| rest[..idx].to_string());
+        }
     }
+    None
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

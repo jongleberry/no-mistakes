@@ -1,0 +1,10 @@
+name: Parallel images
+on: [push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - parallel:
+          - uses: docker://alpine:latest
+          - uses: docker://alpine@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          - run: echo ok

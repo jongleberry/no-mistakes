@@ -56,10 +56,18 @@ fn permanent_target<'a>(
     temporary: &mut BTreeSet<&'a str>,
 ) -> Option<&'a str> {
     match event {
-        SqlTableSchemaEvent::Create { relation_key, temporary: true, .. } => {
+        SqlTableSchemaEvent::Create {
+            relation_key,
+            temporary: true,
+            ..
+        } => {
             temporary.insert(relation_suffix_key(relation_key));
             None
         }
+        SqlTableSchemaEvent::Create {
+            if_not_exists: true,
+            ..
+        } => None,
         SqlTableSchemaEvent::Create { relation_key, .. } => Some(relation_key),
         SqlTableSchemaEvent::AddColumn { relation_key, .. }
         | SqlTableSchemaEvent::Drop { relation_key, .. } => {

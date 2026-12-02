@@ -91,5 +91,5 @@ static PG_CLASS: BuiltinRelation = BuiltinRelation {
 static PG_INHERITS: BuiltinRelation = BuiltinRelation {
     name: "pg_catalog.pg_inherits",
     columns: &["inhrelid", "inhparent", "inhseqno", "inhdetachpending"],
-    version_dependent_columns: &[],
+    version_dependent_columns: &["inhdetachpending"],
 };

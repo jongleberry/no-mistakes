@@ -8,6 +8,23 @@ const { createBrowserInspector } = require("./playwright-browser-inspect");
 
 const RULE_ID = "playwright-no-browser-new-page";
 
+function helperBodySafe(fn, context) {
+  const stack = [context.sourceCode.getScope(fn)];
+  while (stack.length) {
+    const scope = stack.pop();
+    for (const { identifier: id } of scope.references) {
+      if (
+        id.name === "arguments" ||
+        (id.name === "eval" && id.parent.type === "CallExpression" && id.parent.callee === id)
+      ) {
+        return false;
+      }
+    }
+    stack.push(...scope.childScopes);
+  }
+  return true;
+}
+
 module.exports = rule(
   {
     type: "problem",
@@ -52,30 +69,43 @@ module.exports = rule(
       context,
       new Set(["@playwright/test", ...(option.registrationPackages ?? [])]),
     );
-    const helperResolver = createBrowserHelperResolver(context, bindings, (param, followInner) => {
-      let best = { kind: "clean", bounded: false };
-      let bounded = false;
-      const record = (next) => {
-        if (best.kind === "newPage") return;
-        if (next.kind === "newPage" || best.kind === "clean") best = next;
-      };
-      const helperInspector = createBrowserInspector(
-        context,
-        bindings,
-        browserFixtureName,
-        () => record({ kind: "newPage", chain: [] }),
-        (_node, reason, chain = []) => record({ kind: "unanalyzable", reason, chain }),
-        {
-          followCall: followInner,
-          onBounded: () => {
-            bounded = true;
+    const helperResolver = createBrowserHelperResolver(
+      context,
+      bindings,
+      (fn, slot, followInner) => {
+        if (!helperBodySafe(fn, context)) {
+          return {
+            kind: "unanalyzable",
+            reason: "dynamic `arguments` or `eval`",
+            chain: [],
+            bounded: false,
+          };
+        }
+        if (!fn.params[slot]) return { kind: "clean", bounded: false };
+        let best = { kind: "clean", bounded: false };
+        let bounded = false;
+        const record = (next) => {
+          if (best.kind === "newPage") return;
+          if (next.kind === "newPage" || best.kind === "clean") best = next;
+        };
+        const helperInspector = createBrowserInspector(
+          context,
+          bindings,
+          browserFixtureName,
+          () => record({ kind: "newPage", chain: [] }),
+          (_node, reason, chain = []) => record({ kind: "unanalyzable", reason, chain }),
+          {
+            followCall: followInner,
+            onBounded: () => {
+              bounded = true;
+            },
+            onHelperNewPage: (_node, chain) => record({ kind: "newPage", chain }),
           },
-          onHelperNewPage: (_node, chain) => record({ kind: "newPage", chain }),
-        },
-      );
-      helperInspector.inspectBrowserParam(param);
-      return { ...best, bounded };
-    });
+        );
+        helperInspector.inspectBrowserParam(fn.params[slot]);
+        return { ...best, bounded };
+      },
+    );
     const calls = [];
     const reported = new Set();
     const pendingHelperCalls = new Map();

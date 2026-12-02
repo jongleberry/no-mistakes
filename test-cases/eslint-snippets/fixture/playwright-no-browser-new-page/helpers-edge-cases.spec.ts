@@ -345,3 +345,46 @@ test("edge-case single-file helper and import shapes", async ({ browser }) => {
   await namedHelpers.openPage(browser);
   await namedExprRecur(...extraArgs, browser);
 });
+
+async function cleanArgsKeyHelper(b: BrowserLike, meta: { arguments: number }) {
+  const metadata = { arguments: 0 };
+  const { arguments: argCount } = meta;
+  void metadata.arguments;
+  void argCount;
+  void eval;
+  void Promise.resolve(eval);
+  const ctx = await b.newContext();
+  try {
+    const page = await ctx.newPage();
+    void page;
+  } finally {
+    await ctx.close();
+  }
+}
+
+async function shorthandArgsHelper(b: BrowserLike) {
+  const captured = { arguments };
+  void captured;
+  const ctx = await b.newContext();
+  await ctx.close();
+}
+
+async function evalArgsHelper(b: BrowserLike) {
+  void eval("b");
+  const ctx = await b.newContext();
+  await ctx.close();
+}
+
+const hopMod1 = defaultHelpers;
+const hopMod2 = hopMod1;
+const hopLocal1 = async (b: BrowserLike) => b.newPage();
+const hopLocal2 = hopLocal1;
+const hopLocal3 = hopLocal2;
+
+test("arguments property names and multi-hop const alias chains", async ({ browser }) => {
+  await cleanArgsKeyHelper(browser, { arguments: 1 });
+  await shorthandArgsHelper(browser);
+  await evalArgsHelper(browser);
+  await hopMod2.openPage(browser);
+  await hopLocal3(browser);
+});

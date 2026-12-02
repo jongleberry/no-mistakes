@@ -194,6 +194,14 @@ describe(rule, () => {
     expect(findings.filter((item) => item.line === 338)).toHaveLength(1);
     expect(findings.filter((item) => item.line === 339)).toHaveLength(1);
     expect(findings.filter((item) => item.line === 340)).toHaveLength(1);
+    expect(byLine.has(385)).toBe(false);
+    expect(byLine.get(386)?.messageId).toBe("unanalyzable");
+    expect(byLine.get(386)?.message).toContain("dynamic `arguments` or `eval`");
+    expect(byLine.get(387)?.messageId).toBe("unanalyzable");
+    expect(byLine.get(387)?.message).toContain("dynamic `arguments` or `eval`");
+    expect(byLine.has(388)).toBe(false);
+    expect(byLine.get(389)?.messageId).toBe("helperBrowserNewPage");
+    expect(byLine.get(389)?.message).toContain("`hopLocal3`");
   });
 
   it("handles defensive guard branches in dispatchBrowserCallArg", () => {

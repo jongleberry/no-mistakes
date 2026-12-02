@@ -1,7 +1,6 @@
 "use strict";
 
 const { isFunction, unwrapExpression } = require("./async-ast");
-const { localBodySafe } = require("./async-consumer-local-proof");
 const { resolveVariable, staticImportSource } = require("./async-target-bindings");
 const { literalString } = require("./module-mock-helpers");
 
@@ -40,68 +39,76 @@ function stableDef(variable) {
 }
 
 function isImportedReceiver(node, context, seen) {
-  node = unwrapExpression(node);
-  const variable = node?.type === "Identifier" ? resolveVariable(node, context) : null;
-  const def = variable && !seen.has(variable) ? stableDef(variable) : null;
-  if (!def) return false;
-  if (def.type === "ImportBinding") {
-    return Boolean(staticImportSource(def));
+  while (true) {
+    node = unwrapExpression(node);
+    const variable = node?.type === "Identifier" ? resolveVariable(node, context) : null;
+    const def = variable && !seen.has(variable) ? stableDef(variable) : null;
+    if (!def) return false;
+    if (def.type === "ImportBinding") return Boolean(staticImportSource(def));
+    if (
+      def.type !== "Variable" ||
+      def.parent?.kind !== "const" ||
+      def.node.id.type !== "Identifier" ||
+      !def.node.init
+    ) {
+      return false;
+    }
+    seen.add(variable);
+    node = def.node.init;
   }
-  return (
-    def.type === "Variable" &&
-    def.parent?.kind === "const" &&
-    def.node.id.type === "Identifier" &&
-    Boolean(def.node.init) &&
-    isImportedReceiver(def.node.init, context, new Set(seen).add(variable))
-  );
 }
 
-function resolveCalleeTarget(node, context, bindings, seen = new Set()) {
-  node = unwrapExpression(node);
-  if (isFunction(node)) {
-    return { kind: "fn", fn: node, displayName: node.id?.name || "<anonymous>" };
+function resolveCalleeTarget(node, context, bindings) {
+  const seen = new Set();
+  let firstName = null;
+  while (true) {
+    node = unwrapExpression(node);
+    if (isFunction(node)) {
+      return { kind: "fn", fn: node, displayName: firstName || node.id?.name || "<anonymous>" };
+    }
+    if (node?.type === "MemberExpression") {
+      const key =
+        !node.computed && node.property.type === "Identifier"
+          ? node.property.name
+          : literalString(node.property);
+      return key !== null && isImportedReceiver(node.object, context, seen)
+        ? { kind: "imported" }
+        : null;
+    }
+    if (node?.type !== "Identifier") return null;
+    const variable = resolveVariable(node, context);
+    const def = variable && !seen.has(variable) ? stableDef(variable) : null;
+    if (!def) return null;
+    seen.add(variable);
+    if (def.type === "FunctionName" && isFunction(def.node)) {
+      return { kind: "fn", fn: def.node, displayName: firstName || node.name };
+    }
+    if (def.type === "ImportBinding") {
+      return staticImportSource(def) && IMPORTED_CALLEE_DEFS.has(def.node.type)
+        ? { kind: "imported" }
+        : null;
+    }
+    if (def.type !== "Variable" || def.parent?.kind !== "const" || !def.node.init) return null;
+    if (def.node.id.type === "Identifier") {
+      if (!firstName) firstName = node.name;
+      node = def.node.init;
+      continue;
+    }
+    if (
+      def.node.id.type === "ObjectPattern" &&
+      isImportedReceiver(def.node.init, context, seen) &&
+      def.node.id.properties.some(
+        (prop) =>
+          prop.type === "Property" &&
+          bindings.propertyKey(prop) !== null &&
+          prop.value.type === "Identifier" &&
+          prop.value.name === node.name,
+      )
+    ) {
+      return { kind: "imported" };
+    }
+    return null;
   }
-  if (node?.type === "MemberExpression") {
-    const key =
-      !node.computed && node.property.type === "Identifier"
-        ? node.property.name
-        : literalString(node.property);
-    return key !== null && isImportedReceiver(node.object, context, seen)
-      ? { kind: "imported" }
-      : null;
-  }
-  if (node?.type !== "Identifier") return null;
-  const variable = resolveVariable(node, context);
-  const def = variable && !seen.has(variable) ? stableDef(variable) : null;
-  if (!def) return null;
-  const nextSeen = new Set(seen).add(variable);
-  if (def.type === "FunctionName" && isFunction(def.node)) {
-    return { kind: "fn", fn: def.node, displayName: node.name };
-  }
-  if (def.type === "ImportBinding") {
-    return staticImportSource(def) && IMPORTED_CALLEE_DEFS.has(def.node.type)
-      ? { kind: "imported" }
-      : null;
-  }
-  if (def.type !== "Variable" || def.parent?.kind !== "const" || !def.node.init) return null;
-  if (def.node.id.type === "Identifier") {
-    const inner = resolveCalleeTarget(def.node.init, context, bindings, nextSeen);
-    return inner?.kind === "fn" ? { ...inner, displayName: node.name } : inner;
-  }
-  if (
-    def.node.id.type === "ObjectPattern" &&
-    isImportedReceiver(def.node.init, context, nextSeen) &&
-    def.node.id.properties.some(
-      (prop) =>
-        prop.type === "Property" &&
-        bindings.propertyKey(prop) !== null &&
-        prop.value.type === "Identifier" &&
-        prop.value.name === node.name,
-    )
-  ) {
-    return { kind: "imported" };
-  }
-  return null;
 }
 
 function attachChain(verdict, name, bounded) {
@@ -162,23 +169,11 @@ function createBrowserHelperResolver(context, bindings, inspectParamBody) {
     active.set(fn, slots);
     slots.add(slot);
     try {
-      let result;
-      if (fn.params.slice(0, slot + 1).some((param) => param.type === "RestElement")) {
-        result = { kind: "unanalyzable", reason: "rest parameter", chain: [], bounded: false };
-      } else if (!localBodySafe(fn, context)) {
-        result = {
-          kind: "unanalyzable",
-          reason: "dynamic `arguments` or `eval`",
-          chain: [],
-          bounded: false,
-        };
-      } else if (!fn.params[slot]) {
-        result = { kind: "clean", bounded: false };
-      } else {
-        result = inspectParamBody(fn.params[slot], (innerCall, innerArgIndex) =>
-          evaluate(innerCall, innerArgIndex, active, depth + 1, budget),
-        );
-      }
+      const result = fn.params.slice(0, slot + 1).some((param) => param.type === "RestElement")
+        ? { kind: "unanalyzable", reason: "rest parameter", chain: [], bounded: false }
+        : inspectParamBody(fn, slot, (innerCall, innerArgIndex) =>
+            evaluate(innerCall, innerArgIndex, active, depth + 1, budget),
+          );
       if (!result.bounded || result.kind === "newPage") {
         const fnCache = verdicts.get(fn) || new Map();
         verdicts.set(fn, fnCache);

@@ -99,8 +99,8 @@ async function withMonitoredPage(
   fn: (page: Page) => Promise<void>,
 ) {
   const context = await browser.newContext();
-  const page = await context.newPage();
   try {
+    const page = await context.newPage();
     await fn(page);
   } finally {
     await context.close();

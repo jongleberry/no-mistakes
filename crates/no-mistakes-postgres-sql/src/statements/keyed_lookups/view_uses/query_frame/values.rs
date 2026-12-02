@@ -55,7 +55,7 @@ fn wildcard_width(key: &str, scopes: &[Scope]) -> SqlViewValuesWidth {
     let physical = scope
         .physical_inputs
         .iter()
-        .find(|input| input.qualifier == key || input.relation == key);
+        .find(|input| input.matches_qualifier(key));
     SqlViewValuesWidth {
         unknown: physical.is_none(),
         relations: physical

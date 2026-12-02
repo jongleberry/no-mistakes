@@ -57,6 +57,13 @@
         }
       }
     },
+    "qualified_people": {
+      "columns": {
+        "id": {
+          "dataType": "bigint"
+        }
+      }
+    },
     "other.qualified_people": {
       "columns": {
         "id": {

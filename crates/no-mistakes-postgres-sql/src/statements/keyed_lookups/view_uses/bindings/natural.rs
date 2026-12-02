@@ -102,6 +102,12 @@ impl<'a> Bindings<'a> {
                 left_dependencies,
                 &right_operand.dependencies,
                 right_operand.merged_value_dependencies,
+                right.as_ref(),
+                self.candidates
+                    .iter()
+                    .enumerate()
+                    .take(right_end)
+                    .skip(right_start),
             );
             let mut left_using = std::mem::take(&mut self.scope.merged_using);
             let mut output = using::UsingSources::new();

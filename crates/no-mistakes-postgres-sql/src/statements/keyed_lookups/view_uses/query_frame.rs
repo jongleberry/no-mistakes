@@ -1,7 +1,7 @@
 use super::{QueryFrame, Scope};
 mod values;
-use crate::fx::{FxHashMap, FxHashSet};
-use crate::idents::{ident_key, relation_suffix_key, unwrap_expr};
+use crate::fx::FxHashSet;
+use crate::idents::unwrap_expr;
 use crate::statement_facts::SqlBareViewRowScope;
 use crate::statements::keyed_lookups::query::outputs::wildcard_owners::local_relation_key;
 use crate::statements::keyed_lookups::table::output_label;
@@ -9,18 +9,6 @@ use sqlparser::ast::{Expr, OrderByKind, Query, SelectItem, SetExpr};
 
 impl QueryFrame {
     pub(super) fn new(query: &Query, scalar: bool, scopes: &[Scope]) -> Self {
-        let mut cte_names = FxHashSet::default();
-        let mut pending_ctes = FxHashMap::default();
-        if let Some(with) = &query.with {
-            for cte in &with.cte_tables {
-                let name = ident_key(&cte.alias.name);
-                if with.recursive {
-                    cte_names.insert(name);
-                } else {
-                    pending_ctes.insert(std::ptr::from_ref(cte.query.as_ref()), name);
-                }
-            }
-        }
         let sort_names: FxHashSet<_> = query
             .order_by
             .iter()
@@ -55,8 +43,7 @@ impl QueryFrame {
             FxHashSet::default()
         };
         Self {
-            cte_names,
-            pending_ctes,
+            ctes: super::super::query::cte_scope::CteScope::new(query),
             sort_names,
             set_output_only: matches!(body, SetExpr::SetOperation { .. }),
             wrapped_outputs,
@@ -133,10 +120,11 @@ impl Scope {
             for input in &output.physical_inputs {
                 input.record_peer(relations);
             }
-        } else if let Some(input) = self.physical_inputs.iter().find(|input| {
-            input.qualifier == key
-                || input.relation == key && input.qualifier == relation_suffix_key(key)
-        }) {
+        } else if let Some(input) = self
+            .physical_inputs
+            .iter()
+            .find(|input| input.matches_qualifier(key))
+        {
             input.record_peer(relations);
         } else if let Some(alias) = self.using_aliases.get(key) {
             aliases.extend(alias.keys().cloned());

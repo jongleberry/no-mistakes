@@ -14,7 +14,8 @@ use factor::register_factor;
 use sqlparser::ast::{
     Join, JoinConstraint, JoinOperator, ObjectName, Spanned, TableAlias, TableWithJoins,
 };
-use using_clause::{column_name, UsingColumns};
+pub(in crate::statements::keyed_lookups) use using_clause::column_name;
+use using_clause::UsingColumns;
 
 pub(super) fn register_table_with_joins(
     table: &TableWithJoins,

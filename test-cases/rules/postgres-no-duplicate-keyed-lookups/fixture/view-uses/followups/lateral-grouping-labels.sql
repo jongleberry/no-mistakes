@@ -47,3 +47,17 @@ SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
   SELECT p.k AS id, pg_catalog.lower((to_jsonb(v.*)->>'id')::text) AS payload
   FROM (VALUES (1), (2)) p(k)
 ) d USING (id);
+
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT sum(j.n) AS id, (to_jsonb(v.*)->>'id')::int AS bucket
+  FROM ((VALUES (0, 1, 1), (0, 2, 1)) p(k, bucket, n)
+        JOIN (VALUES (0)) q(k) USING (k)) j(renamed)
+  GROUP BY bucket
+) d USING (id);
+
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT sum(j.n) AS id, (to_jsonb(v.*)->>'id')::int AS bucket
+  FROM ((VALUES (0, 1, 1), (0, 2, 1)) p(k, bucket, n)
+        NATURAL JOIN (VALUES (0)) q(k)) j(renamed)
+  GROUP BY bucket
+) d USING (id);

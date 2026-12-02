@@ -50,3 +50,13 @@ JOIN (
    (VALUES (1)) p(id)
    LEFT JOIN ((VALUES (2)) q(n) CROSS JOIN (VALUES (0)) r(m)) x ON false
 ) j ON v.id = COALESCE(j.n, 0);
+
+SELECT to_jsonb(v)
+FROM view_people v
+CROSS JOIN (
+  SELECT (
+    WITH c(score) AS (VALUES (1))
+    SELECT c.* FROM c
+  )
+) d
+WHERE v.id = 1;

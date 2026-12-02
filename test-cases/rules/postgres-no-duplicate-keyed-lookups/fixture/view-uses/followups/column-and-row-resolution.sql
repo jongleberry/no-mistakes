@@ -411,3 +411,37 @@ SELECT (
   LEFT JOIN notes ON notes.id = v.id
   WHERE v.id = COALESCE(app.notes.id, 1) LIMIT 1
 ) FROM app.notes;
+
+SELECT to_jsonb(v.*)
+FROM view_people v
+CROSS JOIN LATERAL (SELECT (to_jsonb(v.*)->>'id')::int AS k) a
+LEFT JOIN (VALUES (1, 1)) AS p(k, n) USING (k)
+JOIN LATERAL (SELECT CASE WHEN p.n IS NULL THEN 2 ELSE 1 END AS id) d USING (id);
+
+SELECT to_jsonb(v.*)
+FROM view_people v
+CROSS JOIN LATERAL (SELECT (to_jsonb(v.*)->>'id')::int AS k) a
+NATURAL LEFT JOIN (VALUES (1, 1)) AS p(k, n)
+JOIN LATERAL (SELECT CASE WHEN p.n IS NULL THEN 2 ELSE 1 END AS id) d USING (id);
+
+SELECT to_jsonb(v.*)
+FROM view_people v
+CROSS JOIN LATERAL (SELECT 1 AS k, to_jsonb(v.*) AS payload) a
+LEFT JOIN (VALUES (1, 1)) AS p(k, n) USING (k)
+JOIN LATERAL (SELECT CASE WHEN p.n IS NULL THEN 2 ELSE 1 END AS id) d USING (id);
+
+SELECT to_jsonb(v.*)
+FROM view_people v
+CROSS JOIN LATERAL (SELECT 1 AS k, to_jsonb(v.*) AS payload) a
+NATURAL LEFT JOIN (VALUES (1, 1)) AS p(k, n)
+JOIN LATERAL (SELECT CASE WHEN p.n IS NULL THEN 2 ELSE 1 END AS id) d USING (id);
+
+SELECT to_jsonb(v.*)
+FROM view_people v CROSS JOIN right_peer
+NATURAL LEFT JOIN LATERAL (SELECT (to_jsonb(v.*)->>'id')::int AS k, 1 AS n) p
+JOIN LATERAL (SELECT CASE WHEN p.n IS NULL THEN 2 ELSE 1 END AS id) d USING (id);
+
+SELECT to_jsonb(v.*)
+FROM view_people v CROSS JOIN no_alias_columns
+NATURAL LEFT JOIN LATERAL (SELECT (to_jsonb(v.*)->>'id')::int AS k, 1 AS n) p
+JOIN LATERAL (SELECT CASE WHEN p.n IS NULL THEN 2 ELSE 1 END AS id) d USING (id);

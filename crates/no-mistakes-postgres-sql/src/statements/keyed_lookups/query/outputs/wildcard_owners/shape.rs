@@ -1,8 +1,8 @@
-use crate::idents::ident_key;
 use crate::statements::keyed_lookups::{
-    join::join_constraint,
+    join::{column_name, join_constraint},
     table::{derived_columns, factor_alias},
 };
+use crate::{fx::FxHashSet, idents::ident_key};
 use sqlparser::ast::{JoinConstraint, TableFactor};
 
 #[derive(Clone)]
@@ -33,13 +33,10 @@ pub(super) fn factor_layout(factor: &TableFactor) -> Layout {
     };
     let mut layout = factor_layout(&table_with_joins.relation);
     for join in &table_with_joins.joins {
-        let peer = factor_layout(&join.relation);
-        layout.columns.extend(peer.columns);
-        layout.complete &= peer.complete
-            && matches!(
-                join_constraint(&join.join_operator),
-                None | Some(JoinConstraint::None | JoinConstraint::On(_))
-            );
+        layout.append(
+            factor_layout(&join.relation),
+            join_constraint(&join.join_operator),
+        );
     }
     if layout.complete {
         for (column, alias) in layout.columns.iter_mut().zip(aliases) {
@@ -52,4 +49,48 @@ pub(super) fn factor_layout(factor: &TableFactor) -> Layout {
         }
     }
     layout
+}
+
+impl Layout {
+    fn append(&mut self, peer: Layout, constraint: Option<&JoinConstraint>) {
+        let known = self.complete && peer.complete;
+        let merged = known
+            .then(|| merged_columns(&self.columns, &peer.columns, constraint))
+            .flatten();
+        match merged {
+            Some(mut merged) if !merged.is_empty() => {
+                let keys: FxHashSet<_> = merged.iter().cloned().collect();
+                merged.extend(
+                    self.columns
+                        .drain(..)
+                        .chain(peer.columns)
+                        .filter(|name| !keys.contains(name)),
+                );
+                self.columns = merged;
+            }
+            other => {
+                self.columns.extend(peer.columns);
+                self.complete = other.is_some();
+            }
+        }
+    }
+}
+
+fn merged_columns(
+    left: &[String],
+    right: &[String],
+    constraint: Option<&JoinConstraint>,
+) -> Option<Vec<String>> {
+    match constraint {
+        None | Some(JoinConstraint::None | JoinConstraint::On(_)) => Some(Vec::new()),
+        Some(JoinConstraint::Using(columns) | JoinConstraint::UsingAlias(columns, _)) => {
+            columns.iter().map(column_name).collect()
+        }
+        Some(JoinConstraint::Natural) => Some(
+            left.iter()
+                .filter(|name| right.contains(name))
+                .cloned()
+                .collect(),
+        ),
+    }
 }

@@ -67,8 +67,7 @@ impl LocalScope {
                     let qualifier = relation_part_key(&ident_key(alias));
                     let columns = columns
                         .iter()
-                        .filter_map(|column| column.0.last()?.as_ident())
-                        .map(ident_key)
+                        .filter_map(crate::statements::keyed_lookups::join::column_name)
                         .collect();
                     current.qualifiers.insert(
                         qualifier,

@@ -1,6 +1,7 @@
 mod derived;
 mod group_aliases;
 mod key_proofs;
+mod lateral;
 mod natural;
 mod nested;
 mod prefix;
@@ -48,6 +49,7 @@ pub(super) fn collect_bindings(
 pub(super) struct Bindings<'a> {
     is_cte: &'a dyn Fn(&str) -> bool,
     outer: &'a [Scope],
+    lateral_ancestors: Vec<Scope>,
     candidates: &'a mut Vec<Candidate>,
     id_refs: &'a mut FxHashSet<*const Expr>,
     scope: Scope,
@@ -64,6 +66,7 @@ impl<'a> Bindings<'a> {
         Self {
             is_cte,
             outer,
+            lateral_ancestors: Vec::new(),
             candidates,
             id_refs,
             scope: Scope::default(),
@@ -136,9 +139,13 @@ impl<'a> Bindings<'a> {
             return;
         };
         if lateral {
-            self.scope
-                .lateral_outputs
-                .insert(qualifier.clone(), self.candidates.len());
+            let prefix = &self.scope.preceding[&std::ptr::from_ref(factor)];
+            let dependencies = lateral::dependencies(factor, prefix, &self.lateral_ancestors);
+            if !dependencies.is_empty() {
+                self.scope
+                    .lateral_outputs
+                    .insert(qualifier.clone(), dependencies);
+            }
         }
         let physical = name.filter(|name| {
             !(name.0.len() == 1

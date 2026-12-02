@@ -187,3 +187,27 @@ SELECT to_jsonb(v.*), v.payload[1] FROM view_payload v
 CROSS JOIN (VALUES (1)) d(v) WHERE v.id = 1;
 SELECT to_jsonb(v.*), (ARRAY[1, 2])[v.id] FROM view_payload v
 CROSS JOIN (VALUES (1)) d(v) WHERE v.id = 1;
+
+-- A lateral input is independent when its expressions read constants or other rows.
+SELECT to_jsonb(v.*) FROM view_people v
+CROSS JOIN unnest(ARRAY[1, 2]) AS k(id) WHERE v.id = k.id;
+SELECT to_jsonb(v.*) FROM view_people v CROSS JOIN no_alias_columns n
+CROSS JOIN unnest(ARRAY[n.owner_id]) AS k(id) WHERE v.id = k.id;
+SELECT to_jsonb(v.*) FROM view_people v
+CROSS JOIN LATERAL (SELECT 1 AS id) k WHERE v.id = COALESCE(k.id, 0);
+SELECT to_jsonb(v.*) FROM view_people v
+CROSS JOIN unnest(ARRAY[(to_jsonb(v.*)->>'id')::int]) AS k(id) WHERE v.id = k.id;
+SELECT to_jsonb(v.*) FROM view_people v
+CROSS JOIN LATERAL (SELECT v.*) k WHERE v.id = k.id;
+SELECT to_jsonb(v.*) FROM view_people v
+CROSS JOIN LATERAL (SELECT (to_jsonb(v.*)->>'id')::int AS id) a
+CROSS JOIN LATERAL (SELECT a.id) b WHERE v.id = b.id;
+SELECT to_jsonb(v.*) FROM view_people v
+CROSS JOIN ((VALUES (1)) n(dummy) CROSS JOIN LATERAL
+  (SELECT (to_jsonb(v.*)->>'id')::int AS lookup_id) p) j
+WHERE v.id = j.lookup_id;
+SELECT to_jsonb(v.*) FROM view_people v
+CROSS JOIN ((VALUES (1)) n(dummy) CROSS JOIN LATERAL (SELECT 1 AS lookup_id) p) j
+WHERE v.id = j.lookup_id;
+SELECT to_jsonb(v.*) FROM view_people v
+CROSS JOIN LATERAL (SELECT v.id FROM (VALUES (1)) v(id)) k WHERE v.id = k.id;

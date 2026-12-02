@@ -165,14 +165,20 @@ pub(super) fn qualified_outer_argument(function: &Function) -> bool {
 }
 
 pub(super) fn current_argument(function: &Function, current: &WildcardOwners) -> bool {
-    let owned = |expr: &Expr| has_current_reference(expr, current);
+    let local_filter = function
+        .filter
+        .as_deref()
+        .is_some_and(|expr| current.uses_local_row(expr));
     if !function.within_group.is_empty() {
-        return function.within_group.iter().any(|item| owned(&item.expr))
-            || function.filter.as_deref().is_some_and(owned);
+        return local_filter
+            || function
+                .within_group
+                .iter()
+                .any(|item| has_current_reference(&item.expr, current));
     }
     matches!(&function.args, FunctionArguments::List(list) if has_current_reference(list, current))
         || current.uses_outside_wildcard(function) == Some(false)
-        || function.filter.as_deref().is_some_and(owned)
+        || local_filter
 }
 
 #[cfg(test)]

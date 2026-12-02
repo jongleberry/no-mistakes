@@ -3,7 +3,7 @@ use super::super::{
     refs::bare::{bare_read, visible_candidates},
     Audit, Scope,
 };
-use crate::idents::{relation_part_key, unwrap_expr};
+use crate::idents::{relation_part_key, relation_suffix_key, unwrap_expr};
 use crate::statement_facts::{SqlViewValuesSortRead, SqlViewValuesWidth};
 use crate::statements::keyed_lookups::query::outputs::wildcard_owners::local_relation_key;
 use crate::statements::keyed_lookups::query::values_column_ordinal;
@@ -28,11 +28,15 @@ pub(super) fn width(values: &Values, scopes: &[Scope]) -> SqlViewValuesWidth {
 }
 
 fn wildcard_width(key: &str, scopes: &[Scope]) -> SqlViewValuesWidth {
-    let Some(scope) = scopes
-        .iter()
-        .rev()
-        .find(|scope| scope.bindings.contains_key(key))
-    else {
+    let short = relation_suffix_key(key);
+    let Some(scope) = scopes.iter().rev().find(|scope| {
+        scope.bindings.contains_key(key)
+            || short != key
+                && scope
+                    .physical_inputs
+                    .iter()
+                    .any(|input| input.unqualified && input.relation == short)
+    }) else {
         return SqlViewValuesWidth {
             unknown: true,
             ..SqlViewValuesWidth::default()
@@ -57,12 +61,16 @@ fn wildcard_width(key: &str, scopes: &[Scope]) -> SqlViewValuesWidth {
         .physical_inputs
         .iter()
         .find(|input| input.matches_qualifier(key));
+    let relation = physical.map(|input| input.relation.clone()).or_else(|| {
+        scope
+            .physical_inputs
+            .iter()
+            .any(|input| short != key && input.unqualified && input.relation == short)
+            .then(|| key.to_owned())
+    });
     SqlViewValuesWidth {
-        unknown: physical.is_none(),
-        relations: physical
-            .map(|input| input.relation.clone())
-            .into_iter()
-            .collect(),
+        unknown: relation.is_none(),
+        relations: relation.into_iter().collect(),
         ..SqlViewValuesWidth::default()
     }
 }

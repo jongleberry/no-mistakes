@@ -39,16 +39,17 @@ pub(in super::super) fn bare_read(
     index: usize,
     name: String,
 ) -> SqlBareViewRowRead {
+    let system_column = matches!(
+        name.as_str(),
+        "ctid" | "tableoid" | "xmin" | "xmax" | "cmin" | "cmax"
+    );
     let scopes = scopes
         .iter()
         .rev()
         .map(|scope| {
             let mut level = SqlBareViewRowScope {
-                view_input: false,
                 known_peer_column: scope.known_columns.contains(&name),
-                peers: Vec::new(),
-                aliased_peers: Vec::new(),
-                opaque_peer: false,
+                ..SqlBareViewRowScope::default()
             };
             let joins = scope
                 .join_outputs
@@ -69,10 +70,15 @@ pub(in super::super) fn bare_read(
                     level.view_input = true;
                 } else {
                     input.record_peer(&mut level);
+                    if system_column && input.bare_system_columns {
+                        level.system_column_peers.push(input.relation.clone());
+                    }
                 }
             }
             level.peers.sort_unstable();
             level.peers.dedup();
+            level.system_column_peers.sort_unstable();
+            level.system_column_peers.dedup();
             level
         })
         .collect();

@@ -45,7 +45,10 @@ pub(super) fn bare_owner(
         let mut opaque_peer = scope.opaque_peer;
         let peers = scope.peers.iter().map(|peer| catalog.and_then(|catalog| relation_owns_column(catalog, peer, &read.name)));
         let aliased_peers = scope.aliased_peers.iter().map(|peer| natural::aliased_peer_owns_column(peer, catalog, &read.name));
-        for owned in peers.chain(aliased_peers) {
+        let system_columns = scope.system_column_peers.iter().map(|peer| {
+            catalog.map(|catalog| catalog.bounded_relation(&super::catalog_name(catalog, peer)).is_some())
+        });
+        for owned in peers.chain(aliased_peers).chain(system_columns) {
             match owned {
                 Some(true) => peer_owns_column = true,
                 Some(false) => {}

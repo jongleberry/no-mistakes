@@ -83,7 +83,10 @@ fn collect_binding(
                     sources
                         .iter()
                         .filter(|source| !source.requires_catalog())
-                        .map(|source| RowDependency::from(source.index)),
+                        .map(|source| {
+                            let presence = source.column_presence(name);
+                            RowDependency::from(source.index).guarded(presence.as_slice())
+                        }),
                 );
             }
         }

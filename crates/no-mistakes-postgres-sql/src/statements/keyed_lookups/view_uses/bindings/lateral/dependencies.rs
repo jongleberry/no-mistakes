@@ -87,6 +87,11 @@ impl LateralDependencies {
                 dependencies.extend(output.for_column(Some(label)).cloned());
             }
         }
+        for input in &scope.physical_inputs {
+            for label in &input.column_aliases {
+                columns.entry(label.clone()).or_default();
+            }
+        }
         Self {
             all,
             shared,

@@ -117,29 +117,17 @@ impl<'a> Columns<'a> {
         candidates: Option<&[String]>,
     ) -> Result<(&'a str, bool), &'static str> {
         if !table.is_empty() {
-            return self.column(table, column).ok_or("unresolved-column-owner");
+            let name = self.name(table).ok_or("unresolved-column-owner")?;
+            let is_uuid = self
+                .column_type(table, name, column)?
+                .ok_or("unresolved-column-owner")?;
+            return Ok((name, is_uuid));
         }
         let candidates = candidates.ok_or("unresolved-column-owner")?;
         let mut owner = None;
         for candidate in candidates {
             let table = self.name(candidate).ok_or("unresolved-column-owner")?;
-            let value = self
-                .tables
-                .get(table)
-                .and_then(|columns| columns.get(column));
-            let value = value
-                .copied()
-                .or_else(|| self.builtin_column(candidate, column));
-            if value.is_none()
-                && self.catalog.view_relation(candidate).is_some_and(|view| {
-                    view.columns
-                        .as_ref()
-                        .is_none_or(|columns| columns.contains_key(column))
-                })
-            {
-                return Err("unresolved-column-owner");
-            }
-            if let Some(is_uuid) = value {
+            if let Some(is_uuid) = self.column_type(candidate, table, column)? {
                 if owner.is_some() {
                     return Err("ambiguous-column-owner");
                 }
@@ -163,22 +151,29 @@ impl<'a> Columns<'a> {
                     .map(|relation| relation.name)
             })
     }
-    fn builtin_column(&self, table: &str, column: &str) -> Option<bool> {
-        self.catalog
-            .builtin_relation(table)?
-            .columns
-            .contains(&column)
-            .then_some(false)
-    }
-    fn column(&self, table: &str, column: &str) -> Option<(&'a str, bool)> {
-        let name = self.name(table)?;
-        let is_uuid = self
-            .tables
-            .get(name)
-            .and_then(|columns| columns.get(column))
-            .copied()
-            .or_else(|| self.builtin_column(table, column))?;
-        Some((name, is_uuid))
+    fn column_type(
+        &self,
+        table: &str,
+        name: &str,
+        column: &str,
+    ) -> Result<Option<bool>, &'static str> {
+        if let Some(is_uuid) = self.tables.get(name).and_then(|columns| columns.get(column)) {
+            return Ok(Some(*is_uuid));
+        }
+        if let Some(builtin) = self.catalog.builtin_relation(table) {
+            return builtin
+                .column_presence(column)
+                .map(|present| present.then_some(false))
+                .ok_or("unresolved-column-owner");
+        }
+        if self.catalog.view_relation(table).is_some_and(|view| {
+            view.columns
+                .as_ref()
+                .is_none_or(|columns| columns.contains_key(column))
+        }) {
+            return Err("unresolved-column-owner");
+        }
+        Ok(None)
     }
     pub(super) fn judge(&self, uses: &[SqlTransformedColumnUseFact]) -> SqlBranchJudgment {
         let mut unknown = None;

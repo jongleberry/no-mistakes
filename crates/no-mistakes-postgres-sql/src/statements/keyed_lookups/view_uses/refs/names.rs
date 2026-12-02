@@ -43,7 +43,11 @@ impl Audit {
             .rposition(|scope| scope.bindings.contains_key(&qualifier));
         for position in (0..self.selects.len()).rev() {
             let scope = &self.selects[position];
-            if let Some(sources) = scope.merged_using.get(name) {
+            if let Some(sources) = scope
+                .merged_using
+                .get(name)
+                .filter(|sources| !super::super::bindings::catalog_only(sources))
+            {
                 qualified::record_using_read(name, sources, &mut self.candidates);
                 return;
             }
@@ -51,30 +55,8 @@ impl Audit {
                 return;
             }
             if let Some(index) = scope.bindings.get(&qualifier).copied() {
-                if let Some(index) = index {
-                    record_bare_row_read(
-                        &mut self.candidates[index],
-                        bare_read(&self.selects, index, name.to_owned()),
-                    );
-                    record_peer_reads(&self.selects, name, Some(index), &mut self.candidates);
-                } else if let Some(output) = scope.join_outputs.get(&qualifier) {
-                    for &index in &output.candidates {
-                        record_bare_row_read(
-                            &mut self.candidates[index],
-                            bare_read(&self.selects, index, name.to_owned()),
-                        );
-                    }
-                } else if let Some(alias) = scope.using_aliases.get(&qualifier) {
-                    for source in alias.values().flatten() {
-                        record_bare_row_read(
-                            &mut self.candidates[source.index],
-                            bare_read(&self.selects, source.index, name.to_owned()),
-                        );
-                    }
-                }
-                if index.is_none() {
-                    record_peer_reads(&self.selects, name, None, &mut self.candidates);
-                }
+                self.record_row_alias(position, name, &qualifier);
+                record_peer_reads(&self.selects, name, index, &mut self.candidates);
                 return;
             }
             if scope.inputs > scope.known_inputs {
@@ -91,12 +73,7 @@ impl Audit {
                 if let Some(alias_position) =
                     alias_position.filter(|&alias_position| alias_position < position)
                 {
-                    if let Some(index) = self.selects[alias_position].bindings[&qualifier] {
-                        record_bare_row_read(
-                            &mut self.candidates[index],
-                            bare_read(&self.selects, index, name.to_owned()),
-                        );
-                    }
+                    self.record_row_alias(alias_position, name, &qualifier);
                 }
                 bare::record_correlated_columns(
                     &self.selects,
@@ -106,6 +83,31 @@ impl Audit {
                 );
                 return;
             }
+        }
+    }
+
+    fn record_row_alias(&mut self, position: usize, name: &str, qualifier: &str) {
+        let scope = &self.selects[position];
+        let direct = scope.bindings[qualifier];
+        let joined = scope.join_outputs.get(qualifier);
+        let using = scope.using_aliases.get(qualifier);
+        let candidates = direct
+            .into_iter()
+            .chain(
+                joined
+                    .into_iter()
+                    .flat_map(|output| output.candidates.iter().copied()),
+            )
+            .chain(
+                using
+                    .into_iter()
+                    .flat_map(|columns| columns.values().flatten().map(|source| source.index)),
+            );
+        for index in candidates {
+            record_bare_row_read(
+                &mut self.candidates[index],
+                bare_read(&self.selects, index, name.to_owned()),
+            );
         }
     }
 

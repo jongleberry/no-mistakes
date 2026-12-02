@@ -1,5 +1,6 @@
 use super::{SchemaCatalog, SqlViewUseFact};
-use super::super::views::catalog_name;
+use super::super::views::{catalog_name, default_qualified_name};
+use no_mistakes_postgres_sql::idents::relation_suffix_key;
 use std::borrow::Cow;
 mod key;
 mod natural;
@@ -106,6 +107,12 @@ fn extra_reads(
     owns_column: impl Fn(&str) -> Option<bool>,
 ) -> Verdict {
     let mut uncertain = false;
+    if usage.schema_qualified_reads.iter().any(|read| {
+        let bare = relation_suffix_key(&read.relation);
+        (default_qualified_name(bare, catalog) == read.relation) == read.matches_default_schema
+    }) {
+        return Verdict::Invalid;
+    }
     for name in &usage.unqualified_columns {
         match owns_column(name) {
             Some(true) => return Verdict::Invalid,

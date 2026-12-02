@@ -118,6 +118,7 @@ impl<'a> Bindings<'a> {
                 candidate: index,
                 relation: local_relation_key(name),
                 renamed: alias.is_some_and(|alias| !alias.columns.is_empty()),
+                unqualified: alias.is_none() && name.0.len() == 1,
             });
         }
         self.scope.bindings.insert(qualifier, index);

@@ -11,7 +11,9 @@ mod scalar_table;
 
 use crate::fx::{FxHashMap, FxHashSet};
 use crate::idents::{ident_key, relation_part_key};
-use crate::statement_facts::{SqlBareViewRowRead, SqlNaturalJoinPeers, SqlQualifiedViewKey};
+use crate::statement_facts::{
+    SqlBareViewRowRead, SqlNaturalJoinPeers, SqlQualifiedViewKey, SqlSchemaQualifiedViewRead,
+};
 use bindings::{collect_bindings, Scope};
 use sqlparser::ast::{Expr, Query, Select, Statement, TableFactor, Visitor};
 use std::ops::ControlFlow;
@@ -56,6 +58,7 @@ struct Candidate {
     other_use: bool,
     unqualified_columns: Vec<String>,
     unresolved_column_ownership: bool,
+    schema_qualified_reads: Vec<SqlSchemaQualifiedViewRead>,
     row_arguments: Vec<SqlBareViewRowRead>,
     bare_row_reads: Vec<SqlBareViewRowRead>,
     correlated_columns: Vec<SqlBareViewRowRead>,

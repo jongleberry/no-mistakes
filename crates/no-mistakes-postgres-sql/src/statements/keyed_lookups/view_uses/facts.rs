@@ -26,6 +26,7 @@ pub(crate) fn collect(statement: &Statement, out: &mut Vec<SqlViewUseFact>) {
             column_aliases: candidate.column_aliases,
             unqualified_columns: candidate.unqualified_columns,
             unresolved_column_ownership: candidate.unresolved_column_ownership,
+            schema_qualified_reads: candidate.schema_qualified_reads,
             row_arguments: candidate.row_arguments,
             bare_row_reads: candidate.bare_row_reads,
             correlated_columns: candidate.correlated_columns,

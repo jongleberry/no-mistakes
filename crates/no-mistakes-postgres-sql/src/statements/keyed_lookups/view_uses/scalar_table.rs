@@ -61,6 +61,7 @@ impl Candidate {
             other_use: false,
             unqualified_columns: Vec::new(),
             unresolved_column_ownership: false,
+            schema_qualified_reads: Vec::new(),
             row_arguments: Vec::new(),
             bare_row_reads: Vec::new(),
             correlated_columns: Vec::new(),

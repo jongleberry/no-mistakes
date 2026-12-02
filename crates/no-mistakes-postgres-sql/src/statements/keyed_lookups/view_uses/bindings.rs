@@ -12,7 +12,7 @@ use crate::fx::FxHashSet;
 pub(super) use nested::JoinOutput;
 pub(super) use prefix::{PhysicalInput, Scope};
 use sqlparser::ast::{Distinct, Expr, Select};
-pub(super) use using::UsingSource;
+pub(super) use using::{catalog_only, UsingSource};
 
 pub(super) fn collect_bindings(
     select: &Select,

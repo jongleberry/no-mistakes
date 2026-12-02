@@ -44,7 +44,8 @@ A column projection, filter, sort, or lookup on a different view column
 reports the relation. This includes extra view columns in `JOIN ... USING` and
 known shared columns in `NATURAL JOIN`. An unqualified read from a nested query
 can resolve to a view in an enclosing query when catalog layouts rule out its
-closer inputs.
+closer inputs. A schema-qualified column can resolve to a relation written
+without a schema or alias when it matches the default schema.
 Read the base relations to fetch individual columns
 and preserve the view's relevant expressions, joins, grouping, and required
 predicates. If the rewrite cannot preserve the view's access checks, keep the

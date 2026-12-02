@@ -35,6 +35,7 @@ pub(in super::super) struct PhysicalInput {
     pub(in super::super) candidate: Option<usize>,
     pub(in super::super) relation: String,
     pub(in super::super) renamed: bool,
+    pub(in super::super) unqualified: bool,
 }
 
 impl Scope {

@@ -70,7 +70,7 @@ impl CargoTargets {
         DiscoveredTests {
             tests,
             targets_by_path,
-            used_fallback: false,
+            ..Default::default()
         }
     }
 }

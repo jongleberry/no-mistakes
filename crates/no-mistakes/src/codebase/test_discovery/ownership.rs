@@ -10,19 +10,20 @@ mod tests;
 /// target is emitted. Explicit-policy projects (`scope == None`) are intentional
 /// and never dominated; equal or sibling scopes are kept (distinct configs may
 /// legitimately share a spec).
-pub(super) fn owning_projects<'a>(matched: &[&'a ConfigProject]) -> Vec<&'a ConfigProject> {
+pub(super) fn owning_projects<'a>(
+    matched: &'a [(usize, &'a ConfigProject)],
+) -> impl Iterator<Item = (usize, &'a ConfigProject)> + 'a {
     matched
         .iter()
         .copied()
-        .filter(|project| !is_dominated(project, matched))
-        .collect()
+        .filter(|(_, project)| !is_dominated(project, matched))
 }
 
-fn is_dominated(project: &ConfigProject, matched: &[&ConfigProject]) -> bool {
+fn is_dominated(project: &ConfigProject, matched: &[(usize, &ConfigProject)]) -> bool {
     let Some(scope) = project.scope.as_deref() else {
         return false;
     };
-    matched.iter().any(|other| {
+    matched.iter().any(|(_, other)| {
         other.config != project.config
             && other
                 .scope

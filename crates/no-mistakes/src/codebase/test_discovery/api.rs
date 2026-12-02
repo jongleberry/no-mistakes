@@ -41,7 +41,7 @@ pub fn discover_tests_from_prepared_projects(
 ) -> Result<DiscoveredTests> {
     if runner == TestRunner::Cargo {
         return Ok(prepared.cargo_targets.as_ref().map(|catalog| catalog.discover(root, prepared.discovery_files()))
-            .unwrap_or_else(|| DiscoveredTests { tests: Vec::new(), targets_by_path: Default::default(), used_fallback: false }));
+            .unwrap_or_default());
     }
     // Test planning may inspect a secondary framework only to classify changed test files. Its
     // explicit policy is sufficient for that ownership check and avoids parsing an unrequested

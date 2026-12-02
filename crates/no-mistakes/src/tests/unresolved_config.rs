@@ -79,21 +79,20 @@ impl PreparedTestPlanRequest {
             return Ok(Vec::new());
         }
         let discovered = self.discover_tests(TestFramework::Playwright)?;
-        let targets = plan
+        let fallback_project_indices = plan
             .selected_tests
             .iter()
             .flat_map(|test| {
                 discovered
-                    .targets_by_path
+                    .matcher_fallback_projects_by_path
                     .get(&self.root.join(&test.test_file))
             })
             .flatten()
-            .map(|target| (target.config.as_deref(), target.project.as_deref()))
+            .copied()
             .collect::<BTreeSet<_>>();
-        let warnings = projects
-            .iter()
-            .filter(|project| targets.contains(&(project.config.as_deref(), project.runner_project_arg.as_deref())))
-            .flat_map(|project| &project.matcher_warnings)
+        let warnings = fallback_project_indices
+            .into_iter()
+            .flat_map(|index| &projects[index].matcher_warnings)
             .map(|pattern| {
                 (
                     super::plan::relative_path(&self.root, &pattern.path),

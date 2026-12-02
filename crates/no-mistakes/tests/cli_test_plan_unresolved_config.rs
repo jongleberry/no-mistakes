@@ -5,8 +5,13 @@ use std::path::PathBuf;
 use std::process::Output;
 
 fn plan(framework: &str, changed: &str, options: &[&str]) -> Output {
+    plan_fixture("unresolved-config", framework, changed, options)
+}
+
+fn plan_fixture(fixture: &str, framework: &str, changed: &str, options: &[&str]) -> Output {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/test-plan/unresolved-config");
+        .join("../../fixtures/test-plan")
+        .join(fixture);
     let mut args = vec![
         "--jobs",
         "1",
@@ -113,6 +118,56 @@ fn playwright_unresolved_config_warns_and_errors_for_selected_project() {
     let report: TestPlan = serde_json::from_str(&stdout(&output)).unwrap();
     assert!(!report.fallback_triggered);
     assert_eq!(report.selected_tests[0].test_file, "safe/example.spec.ts");
+}
+
+#[test]
+fn playwright_unresolved_config_keeps_unnamed_projects_distinct() {
+    let safe = plan_fixture(
+        "playwright-unnamed-projects",
+        "playwright",
+        "static/example.spec.ts",
+        &["--format", "json"],
+    );
+    assert!(
+        safe.status.success(),
+        "{}",
+        String::from_utf8_lossy(&safe.stderr)
+    );
+    insta::assert_snapshot!("playwright_unnamed_project_strict_plan", stdout(&safe));
+
+    let unresolved = plan_fixture(
+        "playwright-unnamed-projects",
+        "playwright",
+        "dynamic/example.spec.ts",
+        &["--format", "json"],
+    );
+    assert!(!unresolved.status.success());
+    assert!(unresolved.stdout.is_empty());
+    let stderr = String::from_utf8_lossy(&unresolved.stderr);
+    assert!(
+        stderr.contains("Playwright `testMatch` expression `readMatchers()`"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn playwright_coverage_warns_for_rootless_server() {
+    let output = plan_fixture(
+        "playwright-rootless-server",
+        "playwright",
+        "backend/service.ts",
+        &["--format", "json"],
+    );
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: TestPlan = serde_json::from_str(&stdout(&output)).unwrap();
+    assert!(report.warnings.iter().any(|warning| {
+        warning.r#type == "playwright-backend-unreachable" && warning.file == "backend/service.ts"
+    }));
+    insta::assert_snapshot!("playwright_rootless_server_plan", stdout(&output));
 }
 
 #[test]

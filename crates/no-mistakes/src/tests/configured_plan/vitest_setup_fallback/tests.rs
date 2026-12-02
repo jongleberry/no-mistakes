@@ -61,7 +61,7 @@ fn discovered() -> DiscoveredTests {
             (unit, vec![target(Some("unit"))]),
             (other, vec![target(Some("other"))]),
         ]),
-        used_fallback: false,
+        ..Default::default()
     }
 }
 

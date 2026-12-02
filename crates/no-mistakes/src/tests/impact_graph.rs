@@ -281,11 +281,7 @@ fn build_test_impact_graph_for_request(
             &tsconfig,
         )?
     } else {
-        DiscoveredTests {
-            tests: Vec::new(),
-            targets_by_path: Default::default(),
-            used_fallback: false,
-        }
+        DiscoveredTests::default()
     };
     let prepared_graph_config =
         no_mistakes::codebase::dependencies::graph::prepare_graph_config_with_test_filter(

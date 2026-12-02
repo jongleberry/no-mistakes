@@ -115,6 +115,9 @@ impl PreparedTestPlanRequest {
                         .targets_by_path
                         .retain(|path, _| discovered.tests.binary_search(path).is_ok());
                     discovered
+                        .matcher_fallback_projects_by_path
+                        .retain(|path, _| discovered.targets_by_path.contains_key(path));
+                    discovered
                 })
                 .map_err(|error| format!("{error:#}"))
             })

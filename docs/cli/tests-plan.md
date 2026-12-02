@@ -160,6 +160,8 @@ Playwright matcher fallbacks,
 default `warn` policy, downstream consumers that read `fallback_triggered`
 (such as [`impacted-checks`](impacted-checks.md) and `tests comment`) reflect
 that fallback state. `--format explain` shows the same diagnostic in the plan.
+Playwright matcher warnings apply to the projects that own the selected tests,
+including when several projects in one config are unnamed.
 
 Set [`testPlan.unresolvedConfig`](../configuration/test-plan.md#unresolved-runner-config)
 to `error` in CI for a non-zero exit and an empty stdout. Pass
@@ -393,8 +395,9 @@ can connect a spec's page to a server route handler. Changes to the handler
 or an imported service then select the spec through the coverage group.
 
 `playwright-backend-unreachable` means a changed file still present under a
-configured server project root has no path to a discovered spec. A plan can
-still return sampled specs alongside this warning.
+configured server project root has no path to a discovered spec. A server
+project with no `root` uses the plan's `--root` directory. A plan can still return
+sampled specs alongside this warning.
 `playwright-app-binding-ambiguous` means the repository has multiple Next.js apps
 and a discovered Playwright project needs an
 [app binding](../configuration/tests.md#multiple-frontend-apps).

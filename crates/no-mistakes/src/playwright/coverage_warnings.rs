@@ -18,12 +18,8 @@ pub(crate) fn for_plan(
     let server_roots: Vec<_> = config
         .projects
         .values()
-        .filter_map(|project| {
-            (project.type_ == Some(ProjectType::Server))
-                .then_some(project.root.as_deref())
-                .flatten()
-                .map(|path| normalize_path(&root.join(path)))
-        })
+        .filter(|project| project.type_ == Some(ProjectType::Server))
+        .map(|project| normalize_path(&root.join(project.root.as_deref().unwrap_or("."))))
         .collect();
     let backend_changes: Vec<_> = changed_files
         .iter()

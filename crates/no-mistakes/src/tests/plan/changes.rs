@@ -123,7 +123,7 @@ pub(super) fn apply_union(
     let discovered = DiscoveredTests {
         tests: all_tests.into_iter().collect(),
         targets_by_path,
-        used_fallback: false,
+        ..Default::default()
     };
     apply(prepared, input, None, discovered, plan);
     Ok(())

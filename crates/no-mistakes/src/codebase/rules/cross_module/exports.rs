@@ -2,12 +2,16 @@ use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::{DepGraph, ImportTarget};
 use crate::codebase::ts_source::facts::cross_module::FileFacts;
 use crate::codebase::ts_symbols::{Export, ExportKind, FileSymbols};
-use crate::fx::{fx_set, FxHashSet};
+use crate::fx::{FxHashMap, FxHashSet};
 use std::path::Path;
+
+mod syntax;
+pub(super) use syntax::{export_name, star_source};
 
 pub(super) struct Modules<'a> {
     pub(super) graph: &'a DepGraph,
     pub(super) facts: &'a CheckFactMap,
+    pub(super) observer: Option<&'a crate::diagnostics::InvocationObserver>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -17,6 +21,15 @@ pub(super) enum Binding<'a> {
     External,
     Missing,
     Unknown,
+}
+
+type ExportKey<'a> = (&'a Path, &'a str);
+
+#[derive(Default)]
+struct Resolution<'a> {
+    active: FxHashSet<ExportKey<'a>>,
+    completed: FxHashMap<ExportKey<'a>, Binding<'a>>,
+    cycle_hits: usize,
 }
 
 impl<'a> Modules<'a> {
@@ -39,11 +52,17 @@ impl<'a> Modules<'a> {
         name: &'a str,
         type_lookup: bool,
     ) -> Binding<'a> {
-        self.follow(file, specifier, name, type_lookup, &mut fx_set())
+        self.follow(
+            file,
+            specifier,
+            name,
+            type_lookup,
+            &mut Resolution::default(),
+        )
     }
 
     pub(super) fn named(&self, file: &'a Path, name: &'a str, type_lookup: bool) -> Binding<'a> {
-        self.resolve(file, name, type_lookup, &mut fx_set())
+        self.resolve(file, name, type_lookup, &mut Resolution::default())
     }
 
     fn resolve(
@@ -51,7 +70,7 @@ impl<'a> Modules<'a> {
         file: &'a Path,
         name: &'a str,
         type_lookup: bool,
-        active: &mut FxHashSet<(&'a Path, &'a str)>,
+        resolution: &mut Resolution<'a>,
     ) -> Binding<'a> {
         let Some((symbols, _)) = self.file(file) else {
             return Binding::Unknown;
@@ -59,11 +78,23 @@ impl<'a> Modules<'a> {
         if name == "*" {
             return Binding::Namespace(file);
         }
-        if !active.insert((file, name)) {
+        let key = (file, name);
+        if let Some(&binding) = resolution.completed.get(&key) {
+            return binding;
+        }
+        if !resolution.active.insert(key) {
+            resolution.cycle_hits += 1;
             return Binding::Missing;
         }
-        let result = self.export_binding(file, name, symbols, type_lookup, active);
-        active.remove(&(file, name));
+        if let Some(observer) = self.observer {
+            observer.increment("cross_module.export_resolutions", 1);
+        }
+        let cycle_hits = resolution.cycle_hits;
+        let result = self.export_binding(file, name, symbols, type_lookup, resolution);
+        resolution.active.remove(&key);
+        if resolution.cycle_hits == cycle_hits {
+            resolution.completed.insert(key, result);
+        }
         result
     }
 
@@ -73,7 +104,7 @@ impl<'a> Modules<'a> {
         name: &'a str,
         symbols: &'a FileSymbols,
         type_lookup: bool,
-        active: &mut FxHashSet<(&'a Path, &'a str)>,
+        resolution: &mut Resolution<'a>,
     ) -> Binding<'a> {
         let eligible = |export: &&Export| type_lookup || !export.is_type_only;
         if let Some(export) = symbols
@@ -82,7 +113,7 @@ impl<'a> Modules<'a> {
             .filter(eligible)
             .find(|item| export_name(item) == name)
         {
-            return self.explicit_binding(file, export, symbols, type_lookup, active);
+            return self.explicit_binding(file, export, symbols, type_lookup, resolution);
         }
         if name == "default" {
             return Binding::Missing;
@@ -92,7 +123,7 @@ impl<'a> Modules<'a> {
             .iter()
             .filter(eligible)
             .filter_map(star_source)
-            .map(|source| self.follow(file, source, name, type_lookup, active))
+            .map(|source| self.follow(file, source, name, type_lookup, resolution))
             .fold(Binding::Missing, merge_star_binding)
     }
 
@@ -102,10 +133,10 @@ impl<'a> Modules<'a> {
         export: &'a Export,
         symbols: &'a FileSymbols,
         type_lookup: bool,
-        active: &mut FxHashSet<(&'a Path, &'a str)>,
+        resolution: &mut Resolution<'a>,
     ) -> Binding<'a> {
         if let ExportKind::ReExport { source, imported } = &export.kind {
-            return self.follow(file, source, imported, type_lookup, active);
+            return self.follow(file, source, imported, type_lookup, resolution);
         }
         let local = export.local.as_deref().unwrap_or(&export.name);
         if type_lookup
@@ -120,7 +151,13 @@ impl<'a> Modules<'a> {
             .iter()
             .find(|item| item.local == local && (type_lookup || !item.is_type_only))
         {
-            return self.follow(file, &import.source, &import.imported, type_lookup, active);
+            return self.follow(
+                file,
+                &import.source,
+                &import.imported,
+                type_lookup,
+                resolution,
+            );
         }
         Binding::Local(file, local)
     }
@@ -131,30 +168,13 @@ impl<'a> Modules<'a> {
         specifier: &str,
         name: &'a str,
         type_lookup: bool,
-        active: &mut FxHashSet<(&'a Path, &'a str)>,
+        resolution: &mut Resolution<'a>,
     ) -> Binding<'a> {
         match self.target(file, specifier) {
-            Some(ImportTarget::File(target)) => self.resolve(target, name, type_lookup, active),
+            Some(ImportTarget::File(target)) => self.resolve(target, name, type_lookup, resolution),
             Some(ImportTarget::External) => Binding::External,
             _ => Binding::Unknown,
         }
-    }
-}
-
-pub(super) fn export_name(export: &Export) -> &str {
-    if matches!(export.kind, ExportKind::Default) {
-        "default"
-    } else {
-        &export.name
-    }
-}
-
-pub(super) fn star_source(export: &Export) -> Option<&str> {
-    match &export.kind {
-        ExportKind::ReExport { source, imported } if imported == "*" && export.name == "*" => {
-            Some(source)
-        }
-        _ => None,
     }
 }
 

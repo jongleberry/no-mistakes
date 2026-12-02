@@ -75,7 +75,7 @@ fn check_site<'a>(
         .filter(|name| **name != options.canonical_attribute)
     {
         let incoming = flow::site_input(file, site, name);
-        if incoming == Field::Absent {
+        if matches!(incoming, Field::Absent | Field::Replaced) {
             continue;
         }
         let mut flow = Flow::new(modules, name);

@@ -62,8 +62,9 @@ defaults to `data-testid` and `data-pw`.
 The check follows same-name props through direct JSX returns, including
 object rest parameters and chains of imported function components. It can
 read inline object spreads and local constant objects whose references are
-spread-only. Runtime spread sources, opaque component definitions, and
-unresolved imports use the shared `options.unanalyzable` policy. It defaults
+spread-only. Later attributes or spreads can overwrite a forwarded key.
+Accessor properties, runtime spread sources, opaque component definitions,
+and unresolved imports use the shared `options.unanalyzable` policy. It defaults
 to `advise` and accepts `report` or `ignore`. Repository-level `unanalyzable`
 supplies a shared setting.
 

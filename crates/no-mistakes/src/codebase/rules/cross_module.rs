@@ -35,7 +35,12 @@ pub(crate) fn check(
     facts: &CheckFactMap,
     rule_id: &str,
 ) -> Result<AnalysisDiagnostics> {
-    let modules = exports::Modules { graph, facts };
+    let observer = crate::diagnostics::current();
+    let modules = exports::Modules {
+        graph,
+        facts,
+        observer: observer.as_deref(),
+    };
     let root = graph.root();
     let mut output = AnalysisDiagnostics::default();
     for rule in config.rule_applications(rule_id) {

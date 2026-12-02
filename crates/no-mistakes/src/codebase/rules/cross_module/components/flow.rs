@@ -1,23 +1,27 @@
 use super::super::exports::Modules;
 use crate::codebase::ts_source::facts::cross_module::jsx::{
-    Attribute, Component, FileFacts, Parameter, Shape, Site, Tag,
+    Attribute, Component, FileFacts, Parameter, Site, Tag,
 };
-use crate::fx::{fx_set, FxHashSet};
-use oxc_semantic::SymbolId;
+use crate::fx::{fx_map, fx_set, FxHashMap, FxHashSet};
 use std::path::Path;
+
+mod shapes;
+pub(super) use shapes::site_input;
+use shapes::Shapes;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Field {
     Absent,
     Unknown,
     Present,
+    Replaced,
 }
 
 impl Field {
-    fn over(self, previous: Self) -> Self {
+    fn over(self, previous: Self, presence_only: bool) -> Self {
         match (self, previous) {
             (Self::Absent, previous) => previous,
-            (Self::Unknown, Self::Present) => Self::Present,
+            (Self::Unknown, Self::Present) if presence_only => Self::Present,
             (field, _) => field,
         }
     }
@@ -44,6 +48,8 @@ pub(super) struct Flow<'a, 'n> {
     modules: &'n Modules<'a>,
     name: &'n str,
     active: FxHashSet<(&'a Path, usize)>,
+    completed: FxHashMap<(&'a Path, usize), Sink<'a>>,
+    cycle_hits: usize,
 }
 
 impl<'a, 'n> Flow<'a, 'n> {
@@ -52,6 +58,8 @@ impl<'a, 'n> Flow<'a, 'n> {
             modules,
             name,
             active: fx_set(),
+            completed: fx_map(),
+            cycle_hits: 0,
         }
     }
 
@@ -60,11 +68,22 @@ impl<'a, 'n> Flow<'a, 'n> {
             return Sink::Unknown;
         };
         let id = (path, std::ptr::from_ref(component).addr());
+        if let Some(&sink) = self.completed.get(&id) {
+            return sink;
+        }
         if !self.active.insert(id) {
+            self.cycle_hits += 1;
             return Sink::Unknown;
         }
+        if let Some(observer) = self.modules.observer {
+            observer.increment("cross_module.component_resolutions", 1);
+        }
+        let cycle_hits = self.cycle_hits;
         let result = self.forward(path, component);
         self.active.remove(&id);
+        if self.cycle_hits == cycle_hits {
+            self.completed.insert(id, result);
+        }
         result
     }
 
@@ -105,7 +124,7 @@ impl<'a, 'n> Flow<'a, 'n> {
             .attrs
             .iter()
             .fold(Field::Absent, |field, attr| match attr {
-                Attribute::Key(key) if key == self.name => Field::Absent,
+                Attribute::Key(key) if key == self.name => Field::Replaced,
                 Attribute::Spread { shape, .. } => {
                     let flow = Shapes {
                         file,
@@ -114,78 +133,17 @@ impl<'a, 'n> Flow<'a, 'n> {
                         excluded: None,
                     }
                     .field(shape, &mut fx_set());
-                    flow.over(field)
+                    flow.over(field, false)
                 }
-
                 _ => field,
             });
         match forwarding {
-            Field::Absent => Sink::None,
+            Field::Absent | Field::Replaced => Sink::None,
             Field::Unknown => Sink::Unknown,
             Field::Present => match &site.tag {
                 Tag::Intrinsic(tag) => Sink::Intrinsic(path, tag, site.line),
                 tag => self.target(path, tag),
             },
         }
-    }
-}
-
-pub(super) fn site_input(file: &FileFacts, site: &Site, name: &str) -> Field {
-    site.attrs
-        .iter()
-        .fold(Field::Absent, |field, attr| match attr {
-            Attribute::Key(key) if key == name => Field::Absent,
-            Attribute::Spread { offset, shape } => Shapes {
-                file,
-                name,
-                parameter: None,
-                excluded: file.forwarding_spreads.get(offset).copied(),
-            }
-            .field(shape, &mut fx_set())
-            .over(field),
-            _ => field,
-        })
-}
-
-struct Shapes<'a> {
-    file: &'a FileFacts,
-    name: &'a str,
-    parameter: Option<SymbolId>,
-    excluded: Option<SymbolId>,
-}
-
-impl Shapes<'_> {
-    fn field(&self, shape: &Shape, active: &mut FxHashSet<SymbolId>) -> Field {
-        match shape {
-            Shape::Binding(symbol) if self.parameter == Some(*symbol) => Field::Present,
-            Shape::Binding(symbol) if self.excluded == Some(*symbol) => Field::Absent,
-            Shape::Binding(symbol) => self.binding(*symbol, active),
-            Shape::Object(attrs) => attrs.iter().fold(Field::Absent, |field, attr| match attr {
-                Attribute::Key(key) if key == self.name => {
-                    if self.parameter.is_some() {
-                        Field::Absent
-                    } else {
-                        Field::Present
-                    }
-                }
-                Attribute::Spread { shape, .. } => self.field(shape, active).over(field),
-                Attribute::Unknown => Field::Unknown.over(field),
-                _ => field,
-            }),
-            Shape::Unknown => Field::Unknown,
-        }
-    }
-
-    fn binding(&self, symbol: SymbolId, active: &mut FxHashSet<SymbolId>) -> Field {
-        if !active.insert(symbol) {
-            return Field::Unknown;
-        }
-        let field = self
-            .file
-            .objects
-            .get(&symbol)
-            .map_or(Field::Unknown, |shape| self.field(shape, active));
-        active.remove(&symbol);
-        field
     }
 }

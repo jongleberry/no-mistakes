@@ -18,6 +18,18 @@ const Overrides = function (props: Props) {
   return <button {...{ ...props, "data-testid": "static" }} />;
 };
 
+const SpreadOverride = (props: Props) => <button {...props} {...{ "data-testid": "fixed" }} />;
+const UnrelatedSpread = (props: Props) => <button {...props} {...{ role: "button" }} />;
+const OpaqueSpread = (props: Props) => <button {...props} {...loadProps()} />;
+
+const accessorProps = {
+  get drop() {
+    Reflect.deleteProperty(this, "data-testid");
+    return 0;
+  },
+  "data-testid": "save",
+};
+
 const NoParameter = () => <button />;
 const NestedSpread = (props: Props) => <Button {...{ ...props }} />;
 const AddsLegacy = (props: Props) => <Button {...{ ...props, "data-testid": "static" }} />;
@@ -36,6 +48,10 @@ export const EdgeCases = () => <>
   <Chooses {...legacy} />
   <Overrides {...legacy} />
   <DirectOverride {...legacy} />
+  <SpreadOverride {...legacy} />
+  <UnrelatedSpread {...legacy} />
+  <OpaqueSpread {...legacy} />
+  <Button {...accessorProps} />
   <NoParameter {...legacy} />
   <DropsChildren {...legacy} />
   <Recursive {...legacy} />

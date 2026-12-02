@@ -1,6 +1,6 @@
 use super::RULE_ID;
 use crate::codebase::yaml_document::{Document, Kind};
-use crate::fx::FxHashSet;
+use crate::fx::{FxHashMap, FxHashSet};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 const ALIAS_EXPANSION_ALLOWANCE: usize = 100_000;
@@ -21,6 +21,7 @@ pub(super) fn append_images_from_root(
         file,
         findings,
         active: FxHashSet::default(),
+        image_state: FxHashMap::default(),
         remaining: 0,
         retained_bytes: 0,
         limited: false,
@@ -48,6 +49,7 @@ struct ImageWalker<'a> {
     file: &'a str,
     findings: &'a mut Vec<RuleFinding>,
     active: FxHashSet<usize>,
+    image_state: FxHashMap<usize, (bool, bool)>,
     remaining: usize,
     retained_bytes: usize,
     limited: bool,
@@ -142,8 +144,7 @@ impl ImageWalker<'_> {
         let doc = self.document;
         let Some(val) = doc.field(parent, "uses") else { return };
         if let Some(image) = doc.scalar(val).and_then(|uses| uses.trim().strip_prefix("docker://")) {
-            let aliased = alias_line.is_some() || doc.is_alias(val);
-            self.report(parent, "uses", image, alias_line, aliased);
+            self.report(parent, val, "uses", image, alias_line, alias_line.is_some() || doc.is_alias(val));
         }
     }
 
@@ -151,16 +152,18 @@ impl ImageWalker<'_> {
         let doc = self.document;
         let Some(val) = doc.field(parent, key) else { return };
         if let Some(image) = doc.scalar(val) {
-            self.report(parent, key, image, None, doc.is_alias(val));
+            self.report(parent, val, key, image, None, doc.is_alias(val));
         }
     }
 
-    fn report(&mut self, parent: usize, key: &str, image: &str, alias_line: Option<usize>, aliased: bool) {
+    fn report(&mut self, parent: usize, val: usize, key: &str, image: &str, alias_line: Option<usize>, aliased: bool) {
         let image = image.trim();
-        let expression = image.contains("${{");
-        if !expression && pinned(image) {
-            return;
-        }
+        let resolved = self.document.resolved_id(val);
+        let (expression, is_pinned) = *self.image_state.entry(resolved).or_insert_with(|| {
+            let expr = image.contains("${{");
+            (expr, !expr && pinned(image))
+        });
+        if is_pinned { return }
         let line = alias_line.unwrap_or_else(|| match self.document.nodes[parent].kind {
             Kind::Alias(_) => self.document.nodes[parent].line,
             _ => self.document.field_line(parent, key).unwrap_or(self.document.nodes[parent].line),

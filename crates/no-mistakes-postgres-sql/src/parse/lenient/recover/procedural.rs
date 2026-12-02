@@ -17,6 +17,8 @@ pub(crate) fn procedural_values(sql: &str, declarations: bool) -> Vec<sqlparser:
 }
 mod ranges;
 mod sql;
+mod wrapper;
+pub(super) use wrapper::complete as complete_wrapper;
 
 /// Declaration sections last across semicolon chunks, including in nested blocks.
 #[derive(Default)]

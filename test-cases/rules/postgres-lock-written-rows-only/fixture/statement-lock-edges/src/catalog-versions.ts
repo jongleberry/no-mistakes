@@ -60,3 +60,21 @@ export async function opaqueSqlInvalidatesCaller(statement: string) {
   });
   await query("DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE balance > 0 AND payload IS NOT NULL FOR UPDATE)");
 }
+
+export async function callbackFromCallInvalidatesCaller(makeRunner: () => () => Promise<void>) {
+  await beginTransaction(makeRunner());
+  await query("DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE balance > 0 AND payload IS NOT NULL FOR UPDATE)");
+}
+
+export async function staticBlockInvalidatesCallback() {
+  await beginTransaction(async (tx) => {
+    let pending: Promise<unknown> | undefined;
+    class Reset {
+      static {
+        pending = tx.query("DROP INDEX scores_payload_uq");
+      }
+    }
+    await pending;
+    await tx.query("DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE balance > 0 AND payload IS NOT NULL FOR UPDATE)");
+  });
+}

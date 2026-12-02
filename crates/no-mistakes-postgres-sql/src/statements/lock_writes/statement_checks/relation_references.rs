@@ -58,18 +58,7 @@ impl Visitor for ReferenceCount<'_> {
     }
 
     fn pre_visit_statement(&mut self, statement: &Statement) -> ControlFlow<()> {
-        self.writes.push(match statement {
-            Statement::Update(update) => vec![&update.table.relation],
-            Statement::Merge(merge) => vec![&merge.table],
-            Statement::Delete(delete) => {
-                let (FromTable::WithFromKeyword(from) | FromTable::WithoutKeyword(from)) =
-                    &delete.from;
-                from.iter()
-                    .map(|table| &table.relation as *const TableFactor)
-                    .collect()
-            }
-            _ => Vec::new(),
-        });
+        self.writes.push(write_targets(statement));
         ControlFlow::Continue(())
     }
 
@@ -94,6 +83,18 @@ impl Visitor for ReferenceCount<'_> {
             }
         }
         ControlFlow::Continue(())
+    }
+}
+
+pub(super) fn write_targets(statement: &Statement) -> Vec<*const TableFactor> {
+    match statement {
+        Statement::Update(update) => vec![&update.table.relation],
+        Statement::Merge(merge) => vec![&merge.table],
+        Statement::Delete(delete) => {
+            let (FromTable::WithFromKeyword(from) | FromTable::WithoutKeyword(from)) = &delete.from;
+            from.iter().map(|table| &raw const table.relation).collect()
+        }
+        _ => Vec::new(),
     }
 }
 

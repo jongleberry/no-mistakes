@@ -85,3 +85,6 @@ await query("UPDATE scores SET balance = 0 WHERE EXISTS (SELECT 1 FROM (jobs j J
 await query("WITH locked AS (SELECT id FROM scores WHERE balance > 0 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = 0 FROM locked AS l WHERE s.id = l.id RETURNING l.id");
 await query("WITH locked AS (SELECT id FROM scores WHERE balance > 0 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = l.id FROM locked AS l WHERE s.id = l.id");
 await query("WITH locked AS (SELECT id FROM scores WHERE balance > 0 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = 0 FROM locked AS l WHERE s.id = l.id RETURNING s.id");
+await query("DELETE FROM jobs WHERE EXISTS (SELECT 1 FROM (scores a CROSS JOIN (VALUES (1)) v(n)) j, guards a FOR UPDATE FOR UPDATE OF a SKIP LOCKED)");
+await query("WITH scores AS (SELECT id FROM scores FOR UPDATE), changed AS (UPDATE scores SET balance = 0 RETURNING id) DELETE FROM guards WHERE id IN (SELECT id FROM changed)");
+await query("WITH scores AS (SELECT id FROM scores FOR UPDATE), changed AS (UPDATE scores AS s SET balance = 0 FROM scores AS locked WHERE s.id = locked.id RETURNING s.id) DELETE FROM guards WHERE id IN (SELECT id FROM changed)");

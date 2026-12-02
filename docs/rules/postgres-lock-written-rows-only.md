@@ -60,7 +60,9 @@ concurrent update changes the row before the delete takes its lock.
 DELETE FROM links WHERE expired AND id IS NOT NULL;
 ```
 
-A `SKIP LOCKED` claim is exempt for the rows it covers. The guard check
+A `SKIP LOCKED` claim is exempt for the rows it covers. A named lock applies
+to the first matching range entry in PostgreSQL's order. Write targets resolve
+to base relations even when a CTE has the same name. The guard check
 follows locks in `LIMIT` and `OFFSET` expressions even when a literal `LIMIT 0`
 skips the query body. PostgreSQL can also discard scalar projections and sorts
 while simplifying an `EXISTS` subquery.
@@ -78,9 +80,14 @@ state is enabled or unknown.
 `TABLESAMPLE` can omit rows that match the filter, so sampled sources keep
 the guard finding. An index or schema drop can invalidate catalog evidence
 in its execution scope and across connected scopes of configured transaction
-callbacks and their callers.
+callbacks and their callers, including class static blocks that run within
+those scopes.
 When a configured callback or SQL it runs cannot be resolved, the rule
 withholds rewrite advice that depends on catalog evidence in those scopes.
+
+Trigger lock checks follow executed queries. A plain `CREATE VIEW` stores its
+query definition for later use. Escaped string continuations can contribute
+bytes to one UTF-8 character, and source locations track those continuations.
 
 Verify that any `RETURNING old.column` rewrite retains the required lock
 strength, row selection, and returned columns. This includes the join key

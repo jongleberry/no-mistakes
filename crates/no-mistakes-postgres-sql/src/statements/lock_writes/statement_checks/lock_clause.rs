@@ -3,9 +3,11 @@ use sqlparser::ast::{
     Expr, LimitClause, LockType, NonBlock, ObjectName, Query, SetExpr, TableFactor, TableWithJoins,
     Value,
 };
+use std::collections::BTreeSet;
 
 mod skip_scope;
 pub(super) use skip_scope::skipped_subqueries;
+use skip_scope::{join_ranges, range_name};
 
 pub(super) fn bounds_rows(query: &Query) -> bool {
     query.limit_clause.as_ref().is_some_and(|limit| {
@@ -101,12 +103,21 @@ fn has_source(
                 .map(sqlparser::ast::ObjectNamePart::Identifier)
                 .collect(),
         );
-        return !is_cte(&relation) && applies_to(Some(ident_key(name)), skipped, target);
+        let name = ident_key(name);
+        return !is_cte(&relation)
+            && target.is_none_or(|target| target == name)
+            && !skipped.contains(&Some(name));
     }
+    let mut remaining: BTreeSet<_> = skipped.iter().flatten().map(String::as_str).collect();
     from(query)
         .iter()
-        .flat_map(join_factors)
-        .any(|table| unskipped(table, skipped, is_cte, target, respect_wait_policy))
+        .flat_map(join_ranges)
+        .filter(|table| target.is_none_or(|target| range_name(table).as_deref() == Some(target)))
+        .take(if target.is_some() { 1 } else { usize::MAX })
+        .any(|table| {
+            !range_name(table).is_some_and(|name| remaining.remove(name.as_str()))
+                && source_can_lock(table, is_cte, respect_wait_policy)
+        })
 }
 
 fn from(query: &Query) -> &[TableWithJoins] {
@@ -116,47 +127,20 @@ fn from(query: &Query) -> &[TableWithJoins] {
     }
 }
 
-fn join_factors(join: &TableWithJoins) -> impl Iterator<Item = &TableFactor> {
-    std::iter::once(&join.relation).chain(join.joins.iter().map(|join| &join.relation))
-}
-
-fn unskipped(
+fn source_can_lock(
     table: &TableFactor,
-    skipped: &[Option<String>],
     is_cte: &dyn Fn(&ObjectName) -> bool,
-    target: Option<&str>,
     respect_wait_policy: bool,
 ) -> bool {
     match table {
         TableFactor::Table {
-            name,
-            alias,
-            args: None,
-            ..
-        } => {
-            let range = alias
-                .as_ref()
-                .map(|alias| &alias.name)
-                .or_else(|| object_name_ident(name));
-            !is_cte(name) && applies_to(range.map(ident_key), skipped, target)
+            name, args: None, ..
+        } => !is_cte(name),
+        TableFactor::Derived { subquery, .. } => {
+            has_unskipped_source(subquery, is_cte, &[], None, respect_wait_policy)
         }
-        TableFactor::Derived {
-            subquery, alias, ..
-        } => {
-            let range = alias.as_ref().map(|alias| ident_key(&alias.name));
-            applies_to(range, skipped, target)
-                && has_unskipped_source(subquery, is_cte, &[], None, respect_wait_policy)
-        }
-        TableFactor::NestedJoin {
-            table_with_joins, ..
-        } => join_factors(table_with_joins)
-            .any(|table| unskipped(table, skipped, is_cte, target, respect_wait_policy)),
         _ => false,
     }
-}
-
-fn applies_to(range: Option<String>, skipped: &[Option<String>], target: Option<&str>) -> bool {
-    target.is_none_or(|target| range.as_deref() == Some(target)) && !skipped.contains(&range)
 }
 
 fn has_unskipped_source(

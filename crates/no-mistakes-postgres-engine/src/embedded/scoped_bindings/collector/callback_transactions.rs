@@ -28,7 +28,8 @@ pub(super) fn candidate(
         Expression::Identifier(_)
         | Expression::StaticMemberExpression(_)
         | Expression::ComputedMemberExpression(_)
-        | Expression::ConditionalExpression(_) => None,
+        | Expression::ConditionalExpression(_)
+        | Expression::CallExpression(_) => None,
         _ => return None,
     };
     let binding = params

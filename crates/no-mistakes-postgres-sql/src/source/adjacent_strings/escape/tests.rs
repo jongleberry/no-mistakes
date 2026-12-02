@@ -1,5 +1,7 @@
 #[test]
-fn incomplete_escape_sequence_never_becomes_literal_text() {
+fn invalid_escapes_never_become_literal_text() {
     let source = crate::source::tests::fixture("truncated-escape-value.txt");
-    assert!(super::decode(source.trim_end()).is_none());
+    for invalid in source.lines() {
+        assert!(super::decode(invalid).is_none(), "{invalid}");
+    }
 }

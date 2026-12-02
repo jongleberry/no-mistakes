@@ -102,3 +102,26 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE FUNCTION create_lock_views() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  CREATE VIEW plain_lock_view AS SELECT id FROM jobs FOR UPDATE;
+  CREATE MATERIALIZED VIEW materialized_lock_view AS SELECT id FROM jobs FOR SHARE;
+  RETURN NEW;
+END;
+$$;
+
+CREATE FUNCTION escaped_byte_continuation() RETURNS trigger LANGUAGE plpgsql AS
+E'BEGIN RAISE NOTICE '''
+'\xC3'
+'\xA9'
+''';\nPERFORM id FROM jobs FOR UPDATE; RETURN NEW; END;';
+
+CREATE FUNCTION execute_with_surrogate_pair() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE E'SELECT id FROM jobs /*\uD83D\uDE00*/ FOR UPDATE';
+  EXECUTE E'SELECT id FROM jobs /*'
+          '\uD83D\uDE00*/ FOR SHARE';
+  RETURN NEW;
+END;
+$$;

@@ -2,22 +2,6 @@ use super::*;
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::tokenizer::Tokenizer;
 
-fn characters(value: &str) -> Vec<char> {
-    value.chars().collect()
-}
-
-#[test]
-fn measures_escaped_string_widths() {
-    assert_eq!(escaped_width(&characters("\\u0041"), 0), 6);
-    assert_eq!(escaped_width(&characters("\\U0001F600"), 0), 10);
-    assert_eq!(escaped_width(&characters("\\x41"), 0), 4);
-    assert_eq!(escaped_width(&characters("\\x4z"), 0), 3);
-    assert_eq!(escaped_width(&characters("\\xz"), 0), 2);
-    assert_eq!(escaped_width(&characters("\\101"), 0), 4);
-    assert_eq!(escaped_width(&characters("\\8"), 0), 2);
-    assert_eq!(escaped_width(&characters("\\"), 0), 1);
-}
-
 #[test]
 fn maps_plain_raw_escaped_and_unicode_literal_bytes() {
     assert_eq!(
@@ -29,8 +13,8 @@ fn maps_plain_raw_escaped_and_unicode_literal_bytes() {
         Some(vec![4, 4, 5])
     );
     assert_eq!(
-        map_decoded_source_bytes("\\x41", "A", LiteralEscape::Escaped, 6),
-        Some(vec![6])
+        map_decoded_source_bytes("\\x41", "\\x41", LiteralEscape::Escaped, 6),
+        Some(vec![6; 4])
     );
     assert_eq!(
         map_decoded_source_bytes("a''!0041", "a'!0041", LiteralEscape::Unicode('!'), 7),
@@ -53,9 +37,7 @@ fn maps_escaped_dollar_and_unicode_literal_source_bytes() {
         "SELECT U&'!0041' UESCAPE '!'",
         "SELECT 'a''b'",
     ] {
-        let tokens = Tokenizer::new(&PostgreSqlDialect {}, sql)
-            .tokenize_with_location()
-            .expect("tokenize literal sql");
+        let tokens = crate::parse::unicode::tokenize_escape_continuations(sql, true);
         for token in &tokens {
             let decoded = match &token.token {
                 sqlparser::tokenizer::Token::SingleQuotedString(value)

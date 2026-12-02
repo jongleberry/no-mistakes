@@ -1,10 +1,10 @@
 use super::ScopeVisitor;
 
 impl ScopeVisitor<'_> {
-    pub(in crate::embedded::walk) fn enter_function(&mut self, start: u32) {
+    pub(in crate::embedded::walk) fn enter_function(&mut self, start: u32, executes_now: bool) {
         let proof = &mut self.member_query_proof;
         proof.next_function_id += 1;
-        if self.scoped.transaction_callback_starts.contains(&start) {
+        if executes_now || self.scoped.transaction_callback_starts.contains(&start) {
             let parent = proof.function_ids.last().copied().unwrap_or(0);
             proof
                 .transaction_callbacks

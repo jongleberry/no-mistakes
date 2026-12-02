@@ -1,7 +1,7 @@
 mod provenance;
 
 use super::*;
-use provenance::{has_block_comment, literal_source_bytes, unicode_source_bytes, LiteralEscape};
+use provenance::{append_literal, has_block_comment, unicode_source_bytes, LiteralEscape};
 use std::borrow::Cow;
 
 #[derive(Debug)]
@@ -20,7 +20,7 @@ pub(super) fn string_expression(
     let token_count = tokens.len();
     let (tokens, unicode_escape) = split_string_expression(tokens)?;
     let escape = LiteralEscape::from_token(&tokens.first()?.token, unicode_escape)?;
-    let mut sql = String::new();
+    let mut bytes = Vec::new();
     let mut source_bytes = Vec::new();
     let mut previous: Option<&TokenWithSpan> = None;
     for &token in tokens {
@@ -34,14 +34,10 @@ pub(super) fn string_expression(
             }
         }
         let value = string_token(&token.token, escape)?;
-        source_bytes.extend(
-            source
-                .and_then(|source| literal_source_bytes(source, token, &value, escape))
-                .unwrap_or_else(|| vec![token.span.start.line as usize; value.len()]),
-        );
-        sql.push_str(&value);
+        append_literal(&mut bytes, &mut source_bytes, source, token, &value, escape)?;
         previous = Some(token);
     }
+    let mut sql = String::from_utf8(bytes).ok()?;
     if let LiteralEscape::Unicode(marker) = escape {
         (sql, source_bytes) = unicode_source_bytes(&sql, &source_bytes, marker)?;
     }
@@ -120,9 +116,6 @@ fn string_token(token: &Token, escape: LiteralEscape) -> Option<Cow<'_, str>> {
     match escape {
         LiteralEscape::Unicode(_) if matches!(token, Token::UnicodeStringLiteral(_)) => {
             Some(Cow::Owned(value.replace("''", "'")))
-        }
-        LiteralEscape::Escaped if matches!(token, Token::SingleQuotedString(_)) => {
-            crate::source::adjacent_strings::escape::decode(value).map(Cow::Owned)
         }
         _ => Some(Cow::Borrowed(value)),
     }

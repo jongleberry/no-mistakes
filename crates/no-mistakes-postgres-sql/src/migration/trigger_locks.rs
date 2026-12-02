@@ -22,7 +22,9 @@ pub(crate) fn body_facts(
             }
         }
         for statement in executed {
-            let _ = statement.visit_erased(&mut locks);
+            if !matches!(statement, Statement::CreateView(view) if !view.materialized) {
+                let _ = statement.visit_erased(&mut locks);
+            }
         }
         if procedural {
             locks.0.extend(value_lines(sql, declarations));

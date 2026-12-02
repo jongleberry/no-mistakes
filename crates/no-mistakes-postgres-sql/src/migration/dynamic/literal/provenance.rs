@@ -46,7 +46,33 @@ impl LiteralEscape {
     }
 }
 
-pub(super) fn literal_source_bytes(
+pub(super) fn append_literal(
+    out: &mut Vec<u8>,
+    source_bytes: &mut Vec<usize>,
+    source: Option<&str>,
+    token: &TokenWithSpan,
+    value: &str,
+    escape: LiteralEscape,
+) -> Option<()> {
+    let line = token.span.start.line as usize;
+    let origins = source.and_then(|source| literal_source_bytes(source, token, value, escape));
+    if matches!(escape, LiteralEscape::Escaped) {
+        crate::source::adjacent_strings::escape::append(value, out, |at, width| {
+            let origin = origins.as_ref().map_or(line, |lines| lines[at]);
+            source_bytes.extend(std::iter::repeat_n(origin, width));
+        })?;
+    } else {
+        out.extend_from_slice(value.as_bytes());
+        if let Some(origins) = origins {
+            source_bytes.extend(origins);
+        } else {
+            source_bytes.extend(std::iter::repeat_n(line, value.len()));
+        }
+    }
+    Some(())
+}
+
+fn literal_source_bytes(
     source: &str,
     token: &TokenWithSpan,
     decoded: &str,
@@ -76,20 +102,14 @@ fn map_decoded_source_bytes(
 ) -> Option<Vec<usize>> {
     let raw = raw.chars().collect::<Vec<_>>();
     let mut at = 0usize;
+    let mut escaped = false;
     let mut source_bytes = Vec::with_capacity(decoded.len());
     for character in decoded.chars() {
-        let doubled_quote = raw.get(at) == Some(&'\'') && raw.get(at + 1) == Some(&'\'');
-        let width = match escape {
-            LiteralEscape::Raw => 1,
-            LiteralEscape::Plain | LiteralEscape::Escaped | LiteralEscape::Unicode(_)
-                if doubled_quote =>
-            {
-                2
-            }
-            LiteralEscape::Plain | LiteralEscape::Unicode(_) => 1,
-            LiteralEscape::Escaped if raw.get(at) == Some(&'\\') => escaped_width(&raw, at),
-            LiteralEscape::Escaped => 1,
-        };
+        let doubled_quote =
+            !escaped && raw.get(at) == Some(&'\'') && raw.get(at + 1) == Some(&'\'');
+        let width = usize::from(doubled_quote && !matches!(escape, LiteralEscape::Raw)) + 1;
+        escaped =
+            matches!(escape, LiteralEscape::Escaped) && !escaped && raw.get(at) == Some(&'\\');
         let consumed = raw.get(at..at.checked_add(width)?)?;
         source_bytes.extend(std::iter::repeat_n(source_line, character.len_utf8()));
         source_line += consumed
@@ -99,29 +119,6 @@ fn map_decoded_source_bytes(
         at += width;
     }
     (at == raw.len()).then_some(source_bytes)
-}
-
-fn escaped_width(raw: &[char], at: usize) -> usize {
-    match raw.get(at + 1).copied() {
-        Some('u') => 6,
-        Some('U') => 10,
-        Some('x') => {
-            2 + raw[at + 2..]
-                .iter()
-                .take(2)
-                .take_while(|character| character.is_ascii_hexdigit())
-                .count()
-        }
-        Some(character) if character.is_digit(8) => {
-            1 + raw[at + 1..]
-                .iter()
-                .take(3)
-                .take_while(|character| character.is_digit(8))
-                .count()
-        }
-        Some(_) => 2,
-        None => 1,
-    }
 }
 
 #[cfg(test)]

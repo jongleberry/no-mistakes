@@ -1,7 +1,7 @@
 use crate::erased_visit::VisitErased;
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
 use crate::statements::limit::is_zero_limited;
-use sqlparser::ast::{Expr, ObjectName, Query, SetExpr, TableFactor, Visit, Visitor};
+use sqlparser::ast::{Expr, ObjectName, Query, SetExpr, Statement, TableFactor, Visit, Visitor};
 use std::{
     collections::{BTreeMap, BTreeSet},
     ops::ControlFlow,
@@ -38,6 +38,7 @@ pub(super) fn contains_guard_bindings(node: &impl Visit, guards: &BTreeMap<Strin
     node.visit_erased(&mut Guard {
         initial: guards,
         scopes: Vec::new(),
+        write_targets: Vec::new(),
         discarded_queries: BTreeSet::new(),
     })
     .is_break()
@@ -54,6 +55,7 @@ struct Scope {
 struct Guard<'a> {
     initial: &'a BTreeMap<String, bool>,
     scopes: Vec<Scope>,
+    write_targets: Vec<Vec<*const TableFactor>>,
     discarded_queries: BTreeSet<*const Query>,
 }
 
@@ -134,12 +136,29 @@ impl Visitor for Guard<'_> {
         ControlFlow::Continue(())
     }
 
+    fn pre_visit_statement(&mut self, statement: &Statement) -> ControlFlow<()> {
+        self.write_targets
+            .push(super::relation_references::write_targets(statement));
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_statement(&mut self, _: &Statement) -> ControlFlow<()> {
+        self.write_targets.pop();
+        ControlFlow::Continue(())
+    }
+
     fn pre_visit_table_factor(&mut self, relation: &TableFactor) -> ControlFlow<()> {
         if let TableFactor::Table {
             name, args: None, ..
         } = relation
         {
-            if !self.ignored() && self.bindings().get(&object_name_identity(name)) == Some(&true) {
+            if !self.ignored()
+                && self.bindings().get(&object_name_identity(name)) == Some(&true)
+                && !self
+                    .write_targets
+                    .iter()
+                    .any(|targets| targets.contains(&(relation as *const TableFactor)))
+            {
                 return ControlFlow::Break(());
             }
         }

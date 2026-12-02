@@ -110,7 +110,7 @@ fn prepare_postgres_tokens_inner(
 ) -> PreparedPostgresTokens {
     let normalized = normalize_copy_data(sql);
     let separated = distinct_group::separate_distinct_grouping(&normalized);
-    let escaped = source_escape::prepare(&separated);
+    let escaped = source_escape::prepare(&separated, false);
     let boundary = operator_boundary::Prepared::new(&escaped.sql);
     let mut tokens = Vec::new();
     let mut lexical_error =

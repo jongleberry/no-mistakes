@@ -1,4 +1,4 @@
-use super::{from, ident_key, join_factors, object_name_ident, Query, SetExpr, TableFactor};
+use super::{from, ident_key, object_name_ident, Query, SetExpr, TableFactor, TableWithJoins};
 use std::collections::BTreeSet;
 
 pub(in super::super) fn skipped_subqueries(
@@ -15,47 +15,48 @@ pub(in super::super) fn skipped_subqueries(
     }
     if inherited_skip || !targets.is_empty() {
         let mut remaining: BTreeSet<_> = targets.iter().flatten().map(String::as_str).collect();
-        for table in from(query).iter().flat_map(join_factors) {
-            select_skipped_subqueries(table, all, &mut remaining, &mut selected);
+        for table in from(query).iter().flat_map(join_ranges) {
+            let applies =
+                all || range_name(table).is_some_and(|name| remaining.remove(name.as_str()));
+            if applies {
+                if let TableFactor::Derived { subquery, .. } = table {
+                    selected.push(subquery.as_ref());
+                }
+            }
         }
     }
     selected
 }
 
-fn select_skipped_subqueries(
-    table: &TableFactor,
-    all: bool,
-    remaining: &mut BTreeSet<&str>,
-    out: &mut Vec<*const Query>,
-) {
-    match table {
-        TableFactor::Derived {
-            subquery, alias, ..
-        } => {
-            if all
-                || alias
-                    .as_ref()
-                    .is_some_and(|alias| remaining.remove(ident_key(&alias.name).as_str()))
-            {
-                out.push(subquery.as_ref());
-            }
-        }
-        TableFactor::NestedJoin {
+pub(super) fn join_ranges(join: &TableWithJoins) -> Vec<&TableFactor> {
+    let mut ranges = Vec::new();
+    append_ranges(join, &mut ranges);
+    ranges
+}
+
+fn append_ranges<'a>(join: &'a TableWithJoins, ranges: &mut Vec<&'a TableFactor>) {
+    let factors =
+        std::iter::once(&join.relation).chain(join.joins.iter().map(|join| &join.relation));
+    for table in factors {
+        if let TableFactor::NestedJoin {
             table_with_joins, ..
-        } => {
-            for table in join_factors(table_with_joins) {
-                select_skipped_subqueries(table, all, remaining, out);
-            }
+        } = table
+        {
+            append_ranges(table_with_joins, ranges);
+        } else {
+            ranges.push(table);
         }
-        TableFactor::Table { name, alias, .. } => {
-            if let Some(name) = alias
-                .as_ref()
-                .map(|alias| &alias.name)
-                .or_else(|| object_name_ident(name))
-            {
-                remaining.remove(ident_key(name).as_str());
-            }
-        }
-        _ => {}
+    }
+}
+
+pub(super) fn range_name(table: &TableFactor) -> Option<String> {
+    match table {
+        TableFactor::Table { name, alias, .. } => alias
+            .as_ref()
+            .map(|alias| &alias.name)
+            .or_else(|| object_name_ident(name))
+            .map(ident_key),
+        TableFactor::Derived { alias, .. } => alias.as_ref().map(|alias| ident_key(&alias.name)),
+        _ => None,
     }
 }

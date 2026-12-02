@@ -82,7 +82,7 @@ fn collect_spread_keys<'a>(
             for property in &object.properties {
                 match property {
                     ObjectPropertyKind::ObjectProperty(property) => {
-                        if let Some(key) = own_data_key(property) {
+                        if let Some(key) = spread_own_key(property) {
                             out.insert(key);
                         }
                     }
@@ -104,6 +104,14 @@ fn collect_spread_keys<'a>(
             true
         },
     )
+}
+
+// A setter-only spread copies an own `undefined` data property, replacing an earlier getter.
+fn spread_own_key(property: &ObjectProperty<'_>) -> Option<String> {
+    if property.kind == PropertyKind::Set {
+        return crate::ast::property_key_name(&property.key).map(Cow::into_owned);
+    }
+    own_data_key(property)
 }
 
 // A setter preserves a getter for the same key, and a prototype initializer is not an own property.

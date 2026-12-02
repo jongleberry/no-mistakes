@@ -332,6 +332,12 @@ export async function cases(): Promise<void> {
   await queue.add("spread-getter-setter-then-spread", {}, {
     deduplication: { id: "gr4", ...{ mode: "debounce", get ttl() { return 500; }, set ttl(_v: number) {}, ...{ ttl: 1000 } } },
   });
+  await queue.add("spread-setter-only-replaces-getter", {}, {
+    deduplication: { id: "gr5", ...{ get touch() { this.mode = "throttle"; return 0; }, ...{ set touch(_v: number) {} }, mode: "debounce", ttl: 1000 } },
+  });
+  await queue.add("spread-direct-setter-keeps-getter", {}, {
+    deduplication: { id: "gu8", ...{ get touch() { this.mode = "throttle"; return 0; }, set touch(_v: number) {}, mode: "debounce", ttl: 1000 } },
+  });
   await queue.add("spread-getter-taints-replacement-binding", {}, {
     deduplication: {
       id: "gt1",

@@ -54,6 +54,7 @@ fn review_cases_find_known_ttl_and_abstain_when_unknown() {
         "spread-replaced-getter-binding",
         "spread-replaced-getter-nested",
         "spread-getter-setter-then-spread",
+        "spread-setter-only-replaces-getter",
     ] {
         assert!(
             findings.iter().any(|line| line.contains(marker)),
@@ -120,6 +121,7 @@ fn review_cases_find_known_ttl_and_abstain_when_unknown() {
         "spread-getter-noop-spread",
         "spread-getter-opaque-spread",
         "spread-getter-nested-opaque-spread",
+        "spread-direct-setter-keeps-getter",
         "flow-undeclared",
     ] {
         assert!(

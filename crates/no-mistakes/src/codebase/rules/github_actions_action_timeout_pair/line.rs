@@ -48,11 +48,12 @@ pub(super) fn nested_timeout_line(
     index: usize,
     nested_input: &str,
 ) -> usize {
-    super::super::github_actions_workflow_files::step_lines::first_key_line(
+    super::super::github_actions_workflow_files::step_lines::first_input_key_line(
         source,
         job_id,
         index,
-        &[nested_input, "uses", "with"],
+        nested_input,
+        &["uses", "with"],
     )
 }
 

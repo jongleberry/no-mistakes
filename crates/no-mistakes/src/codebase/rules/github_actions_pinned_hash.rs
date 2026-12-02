@@ -1,10 +1,10 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_source::relative_slash_path;
+use crate::codebase::yaml_document::Document;
 use anyhow::Result;
 use globset::{Glob, GlobSet, GlobSetBuilder};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use regex::Regex;
 use serde::Deserialize;
-use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 mod execution;
@@ -91,70 +91,49 @@ fn check_source(
     let (uses_re, sha_re, version_re) = patterns;
     let file = relative_slash_path(root, path);
     let mut findings = Vec::new();
-    // Lines the regex already accepted or flagged. Parsed `uses` values must
-    // not report those lines again.
-    let mut seen_lines = BTreeSet::new();
 
-    for (i, line) in content.lines().enumerate() {
-        let line_num = i + 1;
-        if !line.contains("uses:") {
-            continue;
+    match sources.parse_yaml_documents_path(path) {
+        Ok(_) => {
+            let (doc, incomplete_line) = Document::parse_with_comments(content);
+            yaml_uses::append_uses(&doc, content, &file, sha_re, version_re, &mut findings);
+            if images {
+                yaml_images::append_images(&doc, &file, &mut findings);
+            }
+            if let Some(line) = incomplete_line {
+                append_malformed_uses(
+                    content,
+                    &file,
+                    uses_re,
+                    sha_re,
+                    version_re,
+                    line,
+                    &mut findings,
+                );
+                findings.push(super::source_access::unanalyzable_source(
+                    root,
+                    path,
+                    RULE_ID,
+                    "cannot parse YAML with comment locations".to_string(),
+                ));
+            }
         }
-        let Some(caps) = uses_re.captures(line) else {
-            continue;
-        };
-        let raw = caps.get(1).map_or("", |m| m.as_str());
-        if images && raw.trim_start_matches(['"', '\'']).starts_with("docker://") {
-            seen_lines.insert(line_num);
-            continue;
-        }
-        // Anchors, aliases, and block-scalar headers are resolved by the parsed walk.
-        if raw.starts_with('&') || raw.starts_with('*') || yaml_uses::is_block_header(raw) {
-            continue;
-        }
-        seen_lines.insert(line_num);
-        let uses_value = raw
-            .strip_prefix('"')
-            .and_then(|s| s.strip_suffix('"'))
-            .or_else(|| raw.strip_prefix('\'').and_then(|s| s.strip_suffix('\'')))
-            .unwrap_or(raw);
-        let trailing = caps.get(2).map_or("", |m| m.as_str()).trim();
-
-        if yaml_uses::exempt(uses_value) {
-            continue;
-        }
-        if let Some(finding) =
-            yaml_uses::unpinned_finding(&file, line_num, uses_value, sha_re, version_re, trailing)
-        {
-            findings.push(finding);
-        }
-    }
-
-    // Parse failures keep the line-scan findings. Each document that parses
-    // is walked, including a flow `uses` in a later document.
-    let documents = match sources.parse_yaml_documents_path(path) {
-        Ok(documents) => Some(documents),
         Err(error) => {
+            append_malformed_uses(
+                content,
+                &file,
+                uses_re,
+                sha_re,
+                version_re,
+                1,
+                &mut findings,
+            );
             findings.push(super::source_access::unanalyzable_source(
                 root,
                 path,
                 RULE_ID,
                 format!("cannot parse YAML: {error}"),
             ));
-            None
         }
-    };
-    yaml_uses::append_parsed_uses(
-        content,
-        documents.as_deref().unwrap_or(&[]),
-        &file,
-        sha_re,
-        version_re,
-        &seen_lines,
-        &mut findings,
-    );
-    if images && documents.is_some() {
-        yaml_images::append_images(content, &file, &mut findings);
     }
     findings.sort_by(|left, right| {
         left.line
@@ -162,6 +141,42 @@ fn check_source(
             .then(left.message.cmp(&right.message))
     });
     findings
+}
+
+// Fallback when YAML fails to parse: keep simple `uses:` findings alongside the unanalyzable diagnostic.
+fn append_malformed_uses(
+    content: &str,
+    file: &str,
+    uses_re: &Regex,
+    sha_re: &Regex,
+    version_re: &Regex,
+    first_line: usize,
+    findings: &mut Vec<RuleFinding>,
+) {
+    for (i, line) in content
+        .lines()
+        .enumerate()
+        .skip(first_line.saturating_sub(1))
+    {
+        let Some(caps) = uses_re.captures(line) else {
+            continue;
+        };
+        let raw = caps.get(1).map_or("", |m| m.as_str());
+        let uses_value = raw
+            .strip_prefix('"')
+            .and_then(|s| s.strip_suffix('"'))
+            .or_else(|| raw.strip_prefix('\'').and_then(|s| s.strip_suffix('\'')))
+            .unwrap_or(raw);
+        if yaml_uses::exempt(uses_value) {
+            continue;
+        }
+        let trailing = caps.get(2).map_or("", |m| m.as_str()).trim();
+        if let Some(finding) =
+            yaml_uses::unpinned_finding(file, i + 1, uses_value, sha_re, version_re, trailing)
+        {
+            findings.push(finding);
+        }
+    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

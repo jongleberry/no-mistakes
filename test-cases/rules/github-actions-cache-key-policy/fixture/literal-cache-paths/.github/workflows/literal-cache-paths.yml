@@ -1,0 +1,17 @@
+name: Literal cache paths
+on: push
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache@v4
+        with:
+          path: &build_path 'build #1'
+      - uses: actions/cache@v4
+        with:
+          path: '"a"'
+      - uses: ./wrapper
+        with: { uses: actions/cache@v4, path: 'build #1' }
+      - uses: actions/cache@v4
+        with:
+          path: [*build_path]

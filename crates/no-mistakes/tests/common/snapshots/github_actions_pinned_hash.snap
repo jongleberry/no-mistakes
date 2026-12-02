@@ -2,6 +2,34 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "alias-budget": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "cannot verify github-actions-pinned-hash: YAML action traversal exceeded its budget; simplify nested aliases so this check can verify the file",
+          "rule": "github-actions-pinned-hash",
+          "sourceLine": "defs:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 33,
+          "message": ".github/workflows/ci.yml:33: `uses: actions/setup-node@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
+          "rule": "github-actions-pinned-hash",
+          "sourceLine": "- uses: actions/setup-node@v4"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "branch-ref": {
     "exitCode": 1,
     "report": {
@@ -335,6 +363,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "non-step-sequence": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 8,
+          "message": ".github/workflows/ci.yml:8: `uses: actions/checkout@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
+          "rule": "github-actions-pinned-hash",
+          "sourceLine": "- uses: actions/checkout@v4"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "numeric-version-comment": {
     "exitCode": 0,
     "report": {
@@ -344,6 +392,61 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "parallel": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/parallel.yml",
+          "line": 8,
+          "message": ".github/workflows/parallel.yml:8: `uses: actions/checkout@v6` — `v6` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
+          "rule": "github-actions-pinned-hash",
+          "sourceLine": "- uses: actions/checkout@v6"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "partial-document": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": ".github/workflows/ci.yml:1: `uses: actions/checkout@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
+          "rule": "github-actions-pinned-hash",
+          "sourceLine": "- { uses: actions/checkout@v4 }"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "cannot verify github-actions-pinned-hash: cannot parse YAML with comment locations; repair source syntax so this check can verify the file",
+          "rule": "github-actions-pinned-hash",
+          "sourceLine": "- { uses: actions/checkout@v4 }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 2,
+          "message": ".github/workflows/ci.yml:2: `uses: actions/setup-node@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
+          "rule": "github-actions-pinned-hash",
+          "sourceLine": "- uses: actions/setup-node@v4"
+        }
+      ],
       "warnings": []
     }
   },
@@ -633,6 +736,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": ".github/workflows/block-header-comment-fail.yml",
+          "line": 11,
+          "message": ".github/workflows/block-header-comment-fail.yml:11: `uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd` — trailing comment must be `# v1.2.3` or `# 1.87.0`, got `` (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
+          "rule": "github-actions-pinned-hash",
+          "sourceLine": "actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd"
+        },
         {
           "file": ".github/workflows/block-header-comment-fail.yml",
           "line": 4,
@@ -1398,6 +1508,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "shapes-with-uses-pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "shared-steps": {
     "exitCode": 0,
     "report": {
       "advisories": [],

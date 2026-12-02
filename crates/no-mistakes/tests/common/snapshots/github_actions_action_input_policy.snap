@@ -2,6 +2,35 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "aliased_job": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/widgets.yml",
+          "line": 10,
+          "message": ".github/workflows/widgets.yml: job \"build\" step \"example/publish-widget@v1\" calls `example/publish-widget` with `keep-days` set to 30. Set `keep-days` to 1. The action policy requires this value on every ref.",
+          "rule": "github-actions-action-input-policy",
+          "sourceLine": "build: *publish",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/widgets.yml",
+          "line": 8,
+          "message": ".github/workflows/widgets.yml: job \"base\" step \"example/publish-widget@v1\" calls `example/publish-widget` with `keep-days` set to 30. Set `keep-days` to 1. The action policy requires this value on every ref.",
+          "rule": "github-actions-action-input-policy",
+          "sourceLine": "keep-days: 30",
+          "target": "base"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "allowlist_merge_keys": {
     "exitCode": 1,
     "report": {

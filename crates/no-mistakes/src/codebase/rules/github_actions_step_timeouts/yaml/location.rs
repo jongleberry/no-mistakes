@@ -1,155 +1,168 @@
-use super::{is_inline_value_line, value_after_anchor, yaml_key_value};
-use std::collections::BTreeMap;
+use crate::codebase::yaml_document::Document;
+use granit_parser::{Scanner, StrInput, TokenType};
 
-mod parallel;
-use parallel::parallel_child_lines;
-mod block;
-use block::{find_jobs_line, find_steps_line, index_job_lines};
-mod flow;
-use flow::{flow_sequence_item_lines, locate_job_steps, RootFlowIndex};
-
-fn indent(line: &str) -> usize {
-    line.len() - line.trim_start_matches(' ').len()
+#[derive(Clone, Copy)]
+pub(crate) struct StepLocation {
+    pub(crate) line: usize,
+    pub(crate) node: Option<usize>,
 }
 
-fn is_content(line: &str) -> bool {
-    let line = line.split('#').next().unwrap_or("").trim();
-    !line.is_empty() && !(line.starts_with('&') && line.split_whitespace().count() == 1)
-}
-
-fn is_document_marker(line: &str) -> bool {
-    let text = line.trim_start().trim_start_matches('\u{feff}');
-    let Some(rest) = text.strip_prefix("---") else {
-        return false;
-    };
-    rest.is_empty()
-        || (rest.starts_with(char::is_whitespace)
-            && (rest.trim_start().is_empty() || rest.trim_start().starts_with('#')))
-}
-
-pub(super) fn has_child_inline_value(lines: &[&str], key: (usize, usize), opening: char) -> bool {
-    lines
-        .iter()
-        .skip(key.0 + 1)
-        .find(|line| is_content(line))
-        .is_some_and(|line| {
-            let value = value_after_anchor(line.trim_start());
-            indent(line) > key.1 && (value.starts_with(opening) || value.starts_with('*'))
-        })
-}
-
-pub(super) fn sequence_item_lines(lines: &[&str], key: (usize, usize), count: usize) -> Vec<usize> {
-    let mut item_indent = None;
-    let mut result = Vec::with_capacity(count);
-    for (index, line) in lines.iter().enumerate().skip(key.0 + 1) {
-        if !is_content(line) {
-            continue;
-        }
-        let depth = indent(line);
-        let trimmed = line.trim_start();
-        let is_item = trimmed.starts_with("- ") || trimmed == "-";
-        if depth < key.1 || (depth == key.1 && !is_item) {
-            break;
-        }
-        if !is_item {
-            continue;
-        }
-        let item_depth = *item_indent.get_or_insert(depth);
-        if depth == item_depth {
-            result.push(index + 1);
-            if result.len() == count {
-                break;
-            }
-        }
-    }
-    result.resize(count, 1);
-    result
-}
-
-// Return an inline declaration for aliases and flow collections; otherwise
-// locate the authored sequence item so line suppressions remain precise.
+// Return an inline declaration for aliases and single-line next-line flow
+// collections; otherwise locate the authored sequence item for precise suppressions.
 pub(crate) struct StepLocations<'a> {
     lines: Vec<&'a str>,
-    jobs: Option<(usize, usize)>,
-    job_lines: BTreeMap<String, (usize, usize)>,
-    root_flow: Option<RootFlowIndex>,
+    doc: Option<Document>,
 }
 
 impl<'a> StepLocations<'a> {
     pub(crate) fn new(source: &'a str) -> Self {
-        let lines: Vec<_> = source.lines().collect();
-        let jobs = find_jobs_line(&lines);
-        let root_flow = if flow::is_root_flow(&lines) {
-            Some(RootFlowIndex::new(&lines))
-        } else {
-            jobs.and_then(|jobs| flow::jobs_flow_start(&lines, jobs))
-                .map(|(line, column)| RootFlowIndex::jobs_flow(&lines, line, column))
-        };
-        let job_lines = jobs
-            .map(|jobs| index_job_lines(&lines, jobs))
-            .unwrap_or_default();
         Self {
-            lines,
-            jobs,
-            job_lines,
-            root_flow,
+            lines: source.lines().collect(),
+            doc: Document::parse(source),
         }
     }
 
-    pub(crate) fn job_steps(&self, job_id: &str, count: usize) -> Vec<usize> {
-        if let Some(root_flow) = &self.root_flow {
-            return root_flow.job_steps(&self.lines, job_id, count);
+    pub(crate) fn job_steps(&self, job_id: &str, count: usize) -> Vec<StepLocation> {
+        self.job_steps_opt(job_id, count)
+            .unwrap_or_else(|| fallback(1, count))
+    }
+
+    fn job_steps_opt(&self, job_id: &str, count: usize) -> Option<Vec<StepLocation>> {
+        let doc = self.doc.as_ref()?;
+        let &root = doc.roots().first()?;
+        let (jobs_key, jobs_val) = doc.last_field_pair_merged(root, "jobs")?;
+        let jobs_decl = self.declaration_line(doc, jobs_key, jobs_val);
+        if self.collapses_to_declaration(doc, jobs_val, jobs_decl) {
+            return Some(fallback(jobs_decl, count));
         }
-        let Some(jobs) = self.jobs else {
-            return vec![1; count];
+        let (job_key, job_val) = doc.last_field_pair_merged(jobs_val, job_id)?;
+        let job_decl = self.declaration_line(doc, job_key, job_val);
+        if self.collapses_to_declaration(doc, job_val, job_decl) {
+            return Some(fallback(job_decl, count));
+        }
+        let (steps_key, steps_val) = doc.last_field_pair_merged(job_val, "steps")?;
+        let steps_decl = self.declaration_line(doc, steps_key, steps_val);
+        Some(self.sequence_locations(doc, steps_decl, steps_val, count))
+    }
+
+    pub(crate) fn parallel_steps(&self, parent: StepLocation, count: usize) -> Vec<StepLocation> {
+        self.parallel_steps_opt(parent, count)
+            .unwrap_or_else(|| fallback(parent.line, count))
+    }
+
+    fn parallel_steps_opt(&self, parent: StepLocation, count: usize) -> Option<Vec<StepLocation>> {
+        let doc = self.doc.as_ref()?;
+        let parent_id = parent.node?;
+        let (key, val) = doc.last_field_pair_merged(parent_id, "parallel")?;
+        let decl = self.declaration_line(doc, key, val);
+        Some(self.sequence_locations(doc, decl, val, count))
+    }
+
+    fn sequence_locations(
+        &self,
+        doc: &Document,
+        decl_line: usize,
+        seq_val: usize,
+        count: usize,
+    ) -> Vec<StepLocation> {
+        if self.collapses_to_declaration(doc, seq_val, decl_line) {
+            return fallback(decl_line, count);
+        }
+        let Some(items) = doc.sequence(seq_val) else {
+            return fallback(decl_line, count);
         };
-        if is_inline_value_line(self.lines[jobs.0])
-            || has_child_inline_value(&self.lines, jobs, '{')
+        let block_seq = !doc.nodes[seq_val].flow;
+        let mut floor_line = decl_line;
+        let mut result = Vec::with_capacity(count);
+        for &item_id in items.iter().take(count) {
+            let item_line = doc.nodes[item_id].line;
+            let line = if block_seq {
+                self.block_item_line(item_line, floor_line)
+            } else {
+                item_line
+            };
+            floor_line = item_line;
+            let node = (!doc.is_alias(item_id)).then_some(item_id);
+            result.push(StepLocation { line, node });
+        }
+        result.resize(
+            count,
+            StepLocation {
+                line: decl_line,
+                node: None,
+            },
+        );
+        result
+    }
+
+    fn block_item_line(&self, item_line: usize, floor_line: usize) -> usize {
+        if self
+            .lines
+            .get(item_line.saturating_sub(1))
+            .is_some_and(|line| is_sequence_dash(line.trim_start()))
         {
-            return vec![jobs.0 + 1; count];
+            return item_line;
         }
-        let Some(job) = self.job_lines.get(job_id).copied() else {
-            return vec![1; count];
-        };
-        if let Some((_, value)) = yaml_key_value(self.lines[job.0]) {
-            if value_after_anchor(value).starts_with('{') {
-                if let Some(column) = self.lines[job.0].find('{') {
-                    return locate_job_steps(&self.lines, job.0, column, count);
-                }
+        let end = item_line.min(self.lines.len() + 1);
+        for line_no in (floor_line + 1..end).rev() {
+            let trimmed = self.lines[line_no - 1].trim();
+            if trimmed.is_empty() || trimmed.starts_with('#') || is_standalone_anchor(trimmed) {
+                continue;
             }
+            if is_sequence_dash(trimmed) {
+                return line_no;
+            }
+            break;
         }
-        if is_inline_value_line(self.lines[job.0]) || has_child_inline_value(&self.lines, job, '{')
-        {
-            return vec![job.0 + 1; count];
-        }
-        let Some(steps) = find_steps_line(&self.lines, job) else {
-            return vec![1; count];
-        };
-        if is_inline_value_line(self.lines[steps.0])
-            || has_child_inline_value(&self.lines, steps, '[')
-        {
-            return flow_sequence_item_lines(&self.lines, steps, count);
-        }
-        sequence_item_lines(&self.lines, steps, count)
+        item_line
     }
 
-    pub(crate) fn parallel_steps(&self, parent_line: usize, count: usize) -> Vec<usize> {
-        let Some(parent) = parent_line
-            .checked_sub(1)
-            .filter(|index| *index < self.lines.len())
-        else {
-            return vec![1; count];
-        };
-        let key = (parent, indent(self.lines[parent]));
-        let item = self.lines[parent].trim_start();
-        let item = item.strip_prefix("- ").unwrap_or(item);
-        if value_after_anchor(item).starts_with('{')
-            || is_inline_value_line(self.lines[parent])
-            || has_child_inline_value(&self.lines, key, '[')
-            || has_child_inline_value(&self.lines, key, '{')
+    fn declaration_line(&self, doc: &Document, key: usize, val: usize) -> usize {
+        let key_line = doc.nodes[key].line;
+        let val_line = doc.nodes[val].line;
+        if val_line > key_line
+            && self
+                .lines
+                .get(val_line - 1)
+                .is_some_and(|line| line.trim_start().starts_with(':'))
         {
-            return flow_sequence_item_lines(&self.lines, key, count);
+            val_line
+        } else {
+            key_line
         }
-        parallel_child_lines(&self.lines, parent_line, count)
+    }
+
+    fn collapses_to_declaration(&self, doc: &Document, val: usize, decl_line: usize) -> bool {
+        if doc.is_alias(val) {
+            return true;
+        }
+        let node = &doc.nodes[val];
+        node.flow && node.line > decl_line && node.end_line == node.line
     }
 }
+
+fn is_sequence_dash(trimmed: &str) -> bool {
+    trimmed == "-" || trimmed.starts_with("- ") || trimmed.starts_with("-\t")
+}
+
+fn is_standalone_anchor(line: &str) -> bool {
+    if !line.starts_with('&') {
+        return false;
+    }
+    let options = granit_parser::options! { emit_comments: false };
+    let mut tokens = Scanner::with_options(StrInput::new(line), options);
+    let _ = tokens.next();
+    let Some(Ok(anchor)) = tokens.next() else {
+        return false;
+    };
+    matches!(anchor.token_type(), TokenType::Anchor(_))
+        && matches!(tokens.next(), Some(Ok(end)) if matches!(end.token_type(), TokenType::StreamEnd))
+}
+
+fn fallback(line: usize, count: usize) -> Vec<StepLocation> {
+    vec![StepLocation { line, node: None }; count]
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "location_tests.rs"]
+mod tests;

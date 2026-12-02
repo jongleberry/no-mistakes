@@ -1,0 +1,21 @@
+name: Shared steps
+on: push
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps: &checks
+      - uses: actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa # v1.2.3
+      - run: echo prepare
+      - run: echo install
+      - run: echo lint
+      - run: echo build
+      - run: echo test
+      - run: echo report
+      - run: echo verify
+      - run: echo collect
+      - run: echo finish
+  types: {runs-on: ubuntu-latest, steps: *checks}
+  lint: {runs-on: ubuntu-latest, steps: *checks}
+  browser: {runs-on: ubuntu-latest, steps: *checks}
+  integration: {runs-on: ubuntu-latest, steps: *checks}
+  docs: {runs-on: ubuntu-latest, steps: *checks}

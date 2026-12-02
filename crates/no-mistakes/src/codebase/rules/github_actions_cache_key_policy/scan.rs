@@ -79,6 +79,11 @@ fn map_step(step: step_lines::Step) -> Step {
             "id" => out.id = Some(field.value),
             "uses" => out.uses = Some(field.value),
             "run" => out.run = Some(field.value),
+            _ => {}
+        }
+    }
+    for field in step.inputs {
+        match field.name.as_str() {
             "path" => out.path = make_field(field),
             "key" => out.key = make_field(field),
             "restore-keys" => out.restore_keys = make_field(field),

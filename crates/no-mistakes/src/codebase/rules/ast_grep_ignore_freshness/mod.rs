@@ -1,9 +1,9 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use crate::codebase::structured_value::YamlDocuments;
 use crate::codebase::ts_source::{relative_slash_path, FileInventory, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
-use serde_yaml::Value;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -12,7 +12,6 @@ pub const RULE_ID: &str = "ast-grep-ignore-freshness";
 
 mod entries;
 mod globs;
-mod lines;
 mod scan;
 mod select;
 
@@ -75,7 +74,7 @@ fn scan(
             findings.extend(ignore_findings(
                 &item.relative,
                 &item.source,
-                &item.documents.values,
+                &item.documents,
                 &item.project,
                 &tracked,
             ));
@@ -87,11 +86,11 @@ fn scan(
 fn ignore_findings(
     relative: &str,
     source: &str,
-    documents: &[Value],
+    documents: &YamlDocuments,
     project: &str,
     tracked: &[String],
 ) -> Vec<RuleFinding> {
-    entries::ignores_all(documents, source)
+    entries::ignores_all(documents.indexed_values(), source)
         .into_iter()
         .filter_map(|entry| ignore_finding(relative, project, entry, tracked))
         .collect()

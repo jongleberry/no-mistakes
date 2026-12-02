@@ -1,0 +1,201 @@
+use super::Document;
+
+#[test]
+fn plain_radix_scalars_respect_sign_and_range() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/yaml/scalar-radix.yml"
+    ));
+    let doc = Document::parse_with_scalars(source).expect("valid yaml");
+    let root = doc.roots()[0];
+
+    for (field, expected) in [
+        ("binary", "0b10"),
+        ("signed_binary", "-0b10"),
+        ("signed_hex", "+0x1a"),
+        ("signed_oct", "-0o7"),
+        ("negative_limit", "-0x80000000000000000000000000000000"),
+    ] {
+        let value = doc.field(root, field).expect(field);
+        assert_eq!(doc.scalar(value), None, "{field}");
+        assert_eq!(doc.scalar_or_primitive(value), Some(expected), "{field}");
+    }
+    for (field, expected) in [
+        ("negative_overflow", "-0x80000000000000000000000000000001"),
+        ("quoted", "+0x1a"),
+        ("misplaced_sign", "0b+10"),
+    ] {
+        let value = doc.field(root, field).expect(field);
+        assert_eq!(doc.scalar(value), Some(expected), "{field}");
+    }
+}
+
+#[test]
+fn plain_scalars_outside_the_numeric_range_remain_strings() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/yaml/scalar-overflow.yml"
+    ));
+    let doc = Document::parse_with_scalars(source).expect("valid yaml");
+    let root = doc.roots()[0];
+
+    for (field, expected) in [
+        ("hex", "0x100000000000000000000000000000000"),
+        ("oct", "0o4000000000000000000000000000000000000000000"),
+        ("decimal", "1e999"),
+    ] {
+        let value = doc.field(root, field).expect(field);
+        assert_eq!(doc.scalar(value), Some(expected), "{field}");
+    }
+}
+
+#[test]
+fn plain_scalars_preserve_document_markers_and_distinguish_primitives() {
+    let source = "\
+dash: ---
+dots: ...
+version: 1.2.3
+quoted_bool: \"true\"
+quoted_num: \"42\"
+quoted_null: \"null\"
+bool_t: true
+bool_f: FALSE
+null_t: ~
+null_word: null
+int_val: -42
+hex_val: 0x1a
+oct_val: 0o755
+float_val: 1.5e2
+inf_val: -.Inf
+nan_val: .NaN
+not_hex: 0x
+not_oct: 0o9
+lead_zero: 01
+signed_lead_zero: -01
+zero_int: 0
+zero_float: 0.5
+";
+    let doc = Document::parse_with_scalars(source).expect("valid yaml");
+    let root = doc.roots()[0];
+
+    for (key, expected) in [
+        ("dash", "---"),
+        ("dots", "..."),
+        ("version", "1.2.3"),
+        ("quoted_bool", "true"),
+        ("quoted_num", "42"),
+        ("quoted_null", "null"),
+        ("not_hex", "0x"),
+        ("not_oct", "0o9"),
+        ("lead_zero", "01"),
+        ("signed_lead_zero", "-01"),
+    ] {
+        let val = doc.field(root, key).expect(key);
+        assert_eq!(doc.scalar(val), Some(expected), "{key}");
+        assert_eq!(doc.scalar_or_primitive(val), Some(expected), "{key}");
+    }
+    for (key, expected) in [
+        ("bool_t", Some("true")),
+        ("bool_f", Some("false")),
+        ("null_t", None),
+        ("null_word", None),
+        ("int_val", Some("-42")),
+        ("zero_int", Some("0")),
+        ("zero_float", Some("0.5")),
+        ("hex_val", Some("0x1a")),
+        ("oct_val", Some("0o755")),
+        ("float_val", Some("1.5e2")),
+        ("inf_val", Some("-.Inf")),
+        ("nan_val", Some(".NaN")),
+    ] {
+        let val = doc.field(root, key).expect(key);
+        assert_eq!(doc.scalar(val), None, "{key} should not be a string");
+        assert_eq!(doc.scalar_or_primitive(val), expected, "{key}");
+    }
+}
+
+#[test]
+fn explicit_tags_merges_and_lenient_parsing_behave_as_expected() {
+    let source = "\
+base1: &b1
+  a: !!bool true
+  b: !!int 7
+  c: !!null \"\"
+  d: !!str 99
+  e: !local 42
+  f: !<tag:example.com,2026:raw> 42
+base2: &b2
+  g: ok
+merged_seq:
+  <<: [*b1, *b2]
+merged_single:
+  <<: *b2
+arr: [1, 2]
+";
+    let doc = Document::parse_with_scalars(source).expect("valid yaml");
+    let root = doc.roots()[0];
+    let merged_seq = doc.field(root, "merged_seq").unwrap();
+    let (_, a_val) = doc.field_pair_merged(merged_seq, "a").unwrap();
+    assert_eq!(doc.scalar_or_primitive(a_val), Some("true"));
+    let (_, d_val) = doc.field_pair_merged(merged_seq, "d").unwrap();
+    assert_eq!(doc.scalar(d_val), Some("99"));
+    let (_, e_val) = doc.field_pair_merged(merged_seq, "e").unwrap();
+    assert_eq!(doc.scalar_or_primitive(e_val), Some("42"));
+    let (_, f_val) = doc.field_pair_merged(merged_seq, "f").unwrap();
+    assert_eq!(doc.scalar(f_val), Some("42"));
+    assert!(doc.field_pair_merged(merged_seq, "g").is_some());
+    let merged_single = doc.field(root, "merged_single").unwrap();
+    assert!(doc.field_pair_merged(merged_single, "g").is_some());
+
+    let arr = doc.field(root, "arr").unwrap();
+    assert!(doc.mapping(arr).is_none());
+    assert!(doc.sequence(root).is_none());
+    assert!(doc.scalar_or_primitive(arr).is_none());
+
+    // Self-referential merge hits the depth guard without recursing forever.
+    let cycle = "a: &a\n  <<: *a\n";
+    let cycle_doc = Document::parse(cycle).expect("valid yaml");
+    let a = cycle_doc.field(cycle_doc.roots()[0], "a").unwrap();
+    assert!(cycle_doc.field_pair_merged(a, "missing").is_none());
+
+    // Lenient parsing keeps nodes parsed before an error.
+    let broken = Document::parse_lenient("good: 1\nbad: [\n");
+    assert_eq!(broken.roots().len(), 1);
+    assert!(Document::parse("bad: [").is_none());
+}
+
+#[test]
+fn shared_merge_paths_cache_misses_and_keep_precedence() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/yaml/merge-reuse.yml"
+    ));
+    let doc = Document::parse_with_scalars(source).expect("valid yaml");
+    let root = doc.roots()[0];
+    let choice = doc.field(root, "choice").expect("choice mapping");
+    let direct = doc.field(root, "direct").expect("direct mapping");
+    let mut misses = crate::fx::FxHashSet::default();
+
+    let (_, value) = doc
+        .field_pair_merged_in(choice, "name", false, 0, &mut misses)
+        .expect("inherited field");
+    assert_eq!(doc.scalar(value), Some("inherited"));
+    assert_eq!(misses.len(), 4);
+
+    let (_, value) = doc
+        .last_field_pair_merged(direct, "name")
+        .expect("direct field");
+    assert_eq!(doc.scalar(value), Some("direct"));
+
+    let classified = doc.field(root, "classified").expect("classified mapping");
+    let (_, value) = doc
+        .field_pair_merged(classified, "name")
+        .expect("plain merge field");
+    assert_eq!(doc.scalar(value), Some("inherited"));
+
+    let mixed = doc.field(root, "mixed").expect("mixed merge");
+    let (_, value) = doc
+        .field_pair_merged(mixed, "name")
+        .expect("mapping after scalar");
+    assert_eq!(doc.scalar(value), Some("inherited"));
+}

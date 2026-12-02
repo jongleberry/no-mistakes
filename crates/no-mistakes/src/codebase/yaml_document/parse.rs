@@ -1,0 +1,171 @@
+use super::number::is_yaml_number;
+use super::{Document, Kind, Node};
+use granit_parser::{Event, Parser, Placement, ScalarStyle, StructureStyle, Tag};
+
+pub(super) fn parse_internal(
+    source: &str,
+    values: bool,
+    comments: bool,
+) -> (Document, Option<(usize, usize)>) {
+    let mut document = Document::empty();
+    let mut stack: Vec<usize> = Vec::new();
+    let mut complete_roots = 0;
+    let mut document_start = 1;
+    let options = granit_parser::options! { emit_comments: comments };
+    for event in Parser::new_from_str_with_options(source, options) {
+        let (event, span) = match event {
+            Ok(pair) => pair,
+            Err(_) => return (document, Some((complete_roots, document_start))),
+        };
+        if let Event::Comment(_, placement) = event {
+            if placement == Placement::Right {
+                if let Some(raw) = span.slice(source) {
+                    document
+                        .comments
+                        .entry(span.start.line())
+                        .or_insert_with(|| raw.trim().to_owned());
+                }
+            }
+            continue;
+        }
+        if let Event::DocumentStart(..) = event {
+            document_start = span.start.line();
+            document.anchors.clear();
+            stack.clear();
+            continue;
+        }
+        if matches!(event, Event::DocumentEnd) {
+            complete_roots = document.roots.len();
+            continue;
+        }
+        if matches!(event, Event::MappingEnd | Event::SequenceEnd) {
+            if let Some(id) = stack.pop() {
+                document.nodes[id].end_line = span.end.line();
+            }
+            continue;
+        }
+        let is_key = stack.last().is_some_and(|&parent| {
+            matches!(&document.nodes[parent].kind, Kind::Mapping(children) if children.len() % 2 == 0)
+        });
+        let Some(built) = build_node(event, &document, values || is_key) else {
+            continue;
+        };
+        let id = document.nodes.len();
+        let line = span.tag_start().unwrap_or(span.start).line();
+        let end_line = span.end.line();
+        document.nodes.push(Node {
+            kind: built.kind,
+            line,
+            end_line,
+            flow: built.flow,
+            scalar_style: built.scalar_style,
+            merge_key: built.merge_key,
+            primitive: built.primitive,
+        });
+        if built.anchor != 0 {
+            document.anchors.insert(built.anchor, id);
+        }
+        if let Some(&parent) = stack.last() {
+            if let Kind::Mapping(children) | Kind::Sequence(children) =
+                &mut document.nodes[parent].kind
+            {
+                children.push(id);
+            }
+        } else {
+            document.roots.push(id);
+        }
+        if built.container {
+            stack.push(id);
+        }
+    }
+    (document, None)
+}
+
+struct BuiltNode {
+    kind: Kind,
+    anchor: usize,
+    container: bool,
+    flow: bool,
+    scalar_style: Option<ScalarStyle>,
+    merge_key: bool,
+    primitive: Option<String>,
+}
+
+fn build_node(event: Event<'_>, document: &Document, decode_scalar: bool) -> Option<BuiltNode> {
+    match event {
+        Event::MappingStart(style, anchor, _) => Some(BuiltNode {
+            kind: Kind::Mapping(Vec::new()),
+            anchor,
+            container: true,
+            flow: style == StructureStyle::Flow,
+            scalar_style: None,
+            merge_key: false,
+            primitive: None,
+        }),
+        Event::SequenceStart(style, anchor, _) => Some(BuiltNode {
+            kind: Kind::Sequence(Vec::new()),
+            anchor,
+            container: true,
+            flow: style == StructureStyle::Flow,
+            scalar_style: None,
+            merge_key: false,
+            primitive: None,
+        }),
+        Event::Scalar(text, style, anchor, tag) => {
+            let (kind, primitive) = if decode_scalar || anchor != 0 {
+                classify_scalar(&text, style, tag.as_deref())
+            } else {
+                (Kind::Other, None)
+            };
+            Some(BuiltNode {
+                kind,
+                anchor,
+                container: false,
+                flow: false,
+                scalar_style: Some(style),
+                merge_key: text == "<<" && style == ScalarStyle::Plain && tag.is_none(),
+                primitive,
+            })
+        }
+        Event::Alias(anchor) => Some(BuiltNode {
+            kind: Kind::Alias(*document.anchors.get(&anchor)?),
+            anchor: 0,
+            container: false,
+            flow: false,
+            scalar_style: None,
+            merge_key: false,
+            primitive: None,
+        }),
+        _ => None,
+    }
+}
+
+fn classify_scalar(text: &str, style: ScalarStyle, tag: Option<&Tag>) -> (Kind, Option<String>) {
+    if let Some(tag) = tag {
+        match tag.core_suffix() {
+            Some("bool" | "int" | "float") => return (Kind::Other, Some(text.to_owned())),
+            Some("null") => return (Kind::Other, None),
+            Some(_) => return (Kind::String(text.to_owned()), None),
+            None => {}
+        }
+        // serde_yaml unwraps local custom tags and preserves implicit scalar types;
+        // unknown global tags instead deserialize their scalar payload as strings.
+        if tag.handle().chars().chain(tag.suffix().chars()).next() != Some('!') {
+            return (Kind::String(text.to_owned()), None);
+        }
+    }
+    if style != ScalarStyle::Plain {
+        return (Kind::String(text.to_owned()), None);
+    }
+    classify_plain_scalar(text)
+}
+
+fn classify_plain_scalar(text: &str) -> (Kind, Option<String>) {
+    match text {
+        "" | "~" | "null" | "Null" | "NULL" => (Kind::Other, None),
+        "true" | "True" | "TRUE" => (Kind::Other, Some("true".to_owned())),
+        "false" | "False" | "FALSE" => (Kind::Other, Some("false".to_owned())),
+        _ if is_yaml_number(text) => (Kind::Other, Some(text.to_owned())),
+        _ => (Kind::String(text.to_owned()), None),
+    }
+}

@@ -40,6 +40,31 @@ fn github_actions_pinned_hash_json_matches_snapshot() {
                 rules_path(RULE, "configs", "empty.yml"),
             ),
             (
+                "alias-budget",
+                rules_path(RULE, "fixture", "cases/alias-budget"),
+                rules_path(RULE, "configs", "empty.yml"),
+            ),
+            (
+                "shared-steps",
+                rules_path(RULE, "fixture", "cases/shared-steps"),
+                rules_path(RULE, "configs", "empty.yml"),
+            ),
+            (
+                "partial-document",
+                rules_path(RULE, "fixture", "cases/partial-document"),
+                rules_path(RULE, "configs", "empty.yml"),
+            ),
+            (
+                "parallel",
+                rules_path(RULE, "fixture", "cases/parallel"),
+                rules_path(RULE, "configs", "empty.yml"),
+            ),
+            (
+                "non-step-sequence",
+                rules_path(RULE, "fixture", "cases/non-step-sequence"),
+                rules_path(RULE, "configs", "empty.yml"),
+            ),
+            (
                 "fail-excluded",
                 rules_path(RULE, "fixture", "fail"),
                 rules_path(RULE, "configs", "exclude-ci.yml"),

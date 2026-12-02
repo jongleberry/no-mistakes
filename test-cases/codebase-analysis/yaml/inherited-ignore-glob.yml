@@ -1,0 +1,11 @@
+defaults:
+  ignore: &ignore
+    glob: src/missing.ts
+  empty: &empty
+    glob: ""
+ignores:
+  - <<: *ignore
+    caseInsensitive: true
+  - <<: *empty
+  - <<: *ignore
+    glob: src/own.ts

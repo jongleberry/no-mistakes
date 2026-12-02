@@ -64,6 +64,11 @@ fn github_actions_action_input_policy_json_matches_snapshot() {
                 rules_path(RULE, "fixture", "reusable"),
                 policy.clone(),
             ),
+            (
+                "aliased_job",
+                rules_path(RULE, "fixture", "aliased-job"),
+                policy.clone(),
+            ),
             // 3 findings: an unlisted cache input, a missing required-present
             // retention-days, and an unlisted overwrite input.
             (

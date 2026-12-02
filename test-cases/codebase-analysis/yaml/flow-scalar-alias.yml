@@ -1,0 +1,17 @@
+jobs:
+  unit:
+    steps:
+      - {name: &p .cache/widgets, uses: actions/cache@v4, with: {path: *p, key: widgets}}
+      - {env: &w {path: .cache/other, key: other, restore-keys: [other-]}, uses: actions/cache@v4, with: *w}
+      - name: &prefix widgets-
+        1: ignored
+        uses: actions/cache@v4
+        with:
+          2: ignored
+          path: [*p, *w, '']
+          key: [*prefix]
+          restore-keys:
+            - *prefix
+            - fallback-
+      - {uses: actions/cache@v4, with: {path: &paths [.cache/other]}}
+      - {uses: actions/cache@v4, with: {path: *paths}}

@@ -1,0 +1,10 @@
+jobs:
+  build:
+    steps:
+      # dash belongs to the following mapping
+      -
+        &script
+        # step body
+        run: echo first
+        name: First
+      - run: echo second

@@ -1,6 +1,5 @@
-use super::lines;
+use crate::codebase::yaml_document::Document;
 use serde_yaml::Value;
-use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) struct IgnoreEntry {
     pub(super) line: usize,
@@ -21,81 +20,85 @@ pub(super) fn rule_directories(value: &Value) -> Vec<String> {
     }
 }
 
-pub(super) fn ignores_all(documents: &[Value], source: &str) -> Vec<IgnoreEntry> {
-    let mut used = BTreeSet::new();
-    let mut seen = BTreeMap::new();
+pub(super) fn ignores_all<'a>(
+    documents: impl IntoIterator<Item = (usize, &'a Value)>,
+    source: &str,
+) -> Vec<IgnoreEntry> {
+    let doc = Document::parse_lenient(source);
     let mut entries = Vec::new();
-    for value in documents {
+    for (doc_index, value) in documents {
+        let root = doc.roots().get(doc_index).copied();
         match value {
             Value::Sequence(items) => {
-                for item in items {
-                    collect_rule(item, source, &mut used, &mut seen, &mut entries);
+                let nodes = root.and_then(|id| doc.sequence(id));
+                for (index, item) in items.iter().enumerate() {
+                    let node = nodes.and_then(|list| list.get(index).copied());
+                    collect_rule(item, &doc, node, &mut entries);
                 }
             }
-            Value::Mapping(_) => collect_rule(value, source, &mut used, &mut seen, &mut entries),
+            Value::Mapping(_) => collect_rule(value, &doc, root, &mut entries),
             _ => {}
         }
     }
     entries
 }
 
-fn collect_rule(
-    value: &Value,
-    source: &str,
-    used: &mut BTreeSet<usize>,
-    seen: &mut BTreeMap<String, usize>,
-    out: &mut Vec<IgnoreEntry>,
-) {
+fn collect_rule(value: &Value, doc: &Document, node: Option<usize>, out: &mut Vec<IgnoreEntry>) {
     let Some(ignores) = value.get("ignores") else {
         return;
     };
+    let pair = node.and_then(|id| doc.field_pair_merged(id, "ignores"));
+    let alias_line = node
+        .filter(|&id| doc.is_alias(id))
+        .or_else(|| pair.map(|(_, val)| val).filter(|&id| doc.is_alias(id)))
+        .map(|id| doc.nodes[id].line);
     let Some(items) = ignores.as_sequence() else {
-        out.push(invalid(
-            lines::take_line(source, "ignores:", used),
-            String::new(),
-            false,
-        ));
+        let line = alias_line
+            .or_else(|| pair.map(|(key, _)| doc.nodes[key].line))
+            .unwrap_or(1);
+        out.push(invalid(line, String::new(), false));
         return;
     };
-    for item in items {
-        out.push(entry(item, source, used, seen));
+    let item_nodes = pair.and_then(|(_, val)| doc.sequence(val));
+    for (index, item) in items.iter().enumerate() {
+        let item_node = item_nodes.and_then(|list| list.get(index).copied());
+        out.push(entry(item, doc, item_node, alias_line));
     }
 }
 
 fn entry(
     item: &Value,
-    source: &str,
-    used: &mut BTreeSet<usize>,
-    seen: &mut BTreeMap<String, usize>,
+    doc: &Document,
+    node: Option<usize>,
+    alias_line: Option<usize>,
 ) -> IgnoreEntry {
+    let line = alias_line
+        .or_else(|| node.and_then(|id| doc.node_line(id)))
+        .unwrap_or(1);
     match item {
         Value::String(pattern) => IgnoreEntry {
-            line: lines::take_pattern_line(source, pattern, seen, used),
+            line,
             pattern: pattern.clone(),
             case_insensitive: false,
             invalid_shape: false,
         },
-        Value::Mapping(_) => mapping_entry(item, source, used, seen),
-        Value::Bool(flag) => {
-            let needle = if *flag { "- true" } else { "- false" };
-            invalid(lines::take_line(source, needle, used), String::new(), false)
-        }
-        _ => {
-            let needle = serde_yaml::to_string(item).unwrap_or_default();
-            invalid(
-                lines::take_line(source, needle.trim(), used),
-                String::new(),
-                false,
-            )
-        }
+        Value::Mapping(_) => mapping_entry(
+            item,
+            doc,
+            node,
+            line,
+            alias_line.is_some() || node.is_some_and(|id| doc.is_alias(id)),
+        ),
+        _ => invalid(line, String::new(), false),
     }
 }
 
 fn mapping_entry(
     item: &Value,
-    source: &str,
-    used: &mut BTreeSet<usize>,
-    seen: &mut BTreeMap<String, usize>,
+    doc: &Document,
+    node: Option<usize>,
+    fallback_line: usize,
+    from_alias: bool,
 ) -> IgnoreEntry {
     let pattern = item
         .get("glob")
@@ -106,15 +109,17 @@ fn mapping_entry(
         .get("caseInsensitive")
         .and_then(Value::as_bool)
         .unwrap_or(false);
+    let glob = node
+        .filter(|_| !from_alias)
+        .and_then(|id| doc.field_pair_merged(id, "glob"));
+    let line = glob
+        .and_then(|(key, value)| doc.node_line(if pattern.is_empty() { key } else { value }))
+        .unwrap_or(fallback_line);
     if pattern.is_empty() {
-        return invalid(
-            lines::take_line(source, "glob:", used),
-            pattern,
-            case_insensitive,
-        );
+        return invalid(line, pattern, case_insensitive);
     }
     IgnoreEntry {
-        line: lines::take_pattern_line(source, &pattern, seen, used),
+        line,
         pattern,
         case_insensitive,
         invalid_shape: false,

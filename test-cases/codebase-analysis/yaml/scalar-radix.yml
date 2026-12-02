@@ -1,0 +1,8 @@
+binary: 0b10
+signed_binary: -0b10
+signed_hex: +0x1a
+signed_oct: -0o7
+negative_limit: -0x80000000000000000000000000000000
+negative_overflow: -0x80000000000000000000000000000001
+quoted: '+0x1a'
+misplaced_sign: 0b+10

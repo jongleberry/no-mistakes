@@ -56,6 +56,7 @@ pub mod workflow_topology;
 #[doc(hidden)]
 pub mod workspace_resolution;
 pub mod workspaces;
+pub(crate) mod yaml_document;
 
 pub use dependencies::{Direction, TraverseArgs, TraverseProjection};
 pub use symbols::SymbolsArgs;

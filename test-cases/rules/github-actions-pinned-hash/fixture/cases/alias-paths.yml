@@ -1,0 +1,10 @@
+name: ci
+---
+jobs:
+  build:
+    steps:
+      - &parent
+        parallel: [*parent]
+        uses: actions/checkout@v4
+      - *parent
+      - *parent

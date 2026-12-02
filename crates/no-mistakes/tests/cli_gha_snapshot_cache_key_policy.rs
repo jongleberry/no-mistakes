@@ -4,21 +4,27 @@ const RULE: &str = "github-actions-cache-key-policy";
 
 #[test]
 fn github_actions_cache_key_policy_json_matches_snapshot() {
-    let cases: Vec<_> = ["policy", "restore-ok", "hash-off", "unreadable"]
-        .into_iter()
-        .map(|fixture| {
-            let config = if fixture == "unreadable" {
-                "policy"
-            } else {
-                fixture
-            };
-            (
-                fixture,
-                rules_path(RULE, "fixture", fixture),
-                rules_path(RULE, "configs", &format!("{config}.yml")),
-            )
-        })
-        .collect();
+    let cases: Vec<_> = [
+        "policy",
+        "restore-ok",
+        "hash-off",
+        "unreadable",
+        "literal-cache-paths",
+    ]
+    .into_iter()
+    .map(|fixture| {
+        let config = if fixture == "unreadable" {
+            "policy"
+        } else {
+            fixture
+        };
+        (
+            fixture,
+            rules_path(RULE, "fixture", fixture),
+            rules_path(RULE, "configs", &format!("{config}.yml")),
+        )
+    })
+    .collect();
     assert_saved_fixture("github_actions_cache_key_policy", &cases);
 }
 

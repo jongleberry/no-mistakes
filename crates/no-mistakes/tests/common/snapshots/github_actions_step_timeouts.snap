@@ -440,6 +440,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "anchored-step-dash": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 10,
+          "message": ".github/workflows/ci.yml: job \"build\" step \"step #2\" has no timeout-minutes and can stall until its job deadline; add a positive literal number",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "-",
+          "target": ".github/workflows/ci.yml#build#2"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "bad-yaml": {
     "exitCode": 1,
     "report": {

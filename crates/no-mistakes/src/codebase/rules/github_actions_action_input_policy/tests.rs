@@ -1,7 +1,7 @@
 use super::policy;
 use super::{check_with_files, scan, Options, RULE_ID};
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::config::v2::NoMistakesConfig;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde_yaml::Value;
 use std::path::PathBuf;
 
@@ -326,6 +326,58 @@ fn absent_jobs_and_unknown_job_lines_stay_inert() {
         ),
         1
     );
+    let aliases = "\
+defs:
+  j: &j
+    uses: example/reuse@v1
+    with:
+      keep-days: 1
+  s: &s
+    - uses: example/publish@v1
+  step: &step
+    uses: example/publish@v1
+jobs:
+  aliased: *j
+  flow_with:
+    steps:
+      - uses: example/publish@v1
+        with: { keep-days: 1 }
+      - *step
+  aliased_steps:
+    steps: *s
+  direct:
+    uses: example/reuse@v1
+";
+    assert_eq!(super::lines::job_input_line("jobs: [", "direct", "k"), 1);
+    assert_eq!(
+        super::lines::job_input_line(aliases, "aliased", "keep-days"),
+        11
+    );
+    assert_eq!(
+        super::lines::job_input_line(aliases, "direct", "keep-days"),
+        20
+    );
+    assert_eq!(
+        super::lines::input_line(aliases, "flow_with", 0, "keep-days"),
+        14
+    );
+    assert_eq!(
+        super::lines::input_line(aliases, "flow_with", 1, "keep-days"),
+        16
+    );
+    assert_eq!(
+        super::lines::input_line(aliases, "aliased_steps", 0, "keep-days"),
+        1
+    );
+    assert_eq!(
+        super::lines::input_line(
+            "runs:\n  using: composite\n  steps:\n    - uses: a/b@v1\n      with:\n        k: 1\n",
+            "(composite)",
+            0,
+            "k"
+        ),
+        6
+    );
 }
 
 #[test]
@@ -361,10 +413,49 @@ rules:
     super::collect_config_errors(root, Some(&config_path), &config, &mut with_location);
     assert_eq!(
         with_location,
-        errors.iter().map(|error| format!(".no-mistakes.yml: {error}")).collect::<Vec<_>>()
+        errors
+            .iter()
+            .map(|error| format!(".no-mistakes.yml: {error}"))
+            .collect::<Vec<_>>()
     );
     let joined = errors.join("\n");
     assert!(joined.contains("[unclosed"), "{joined}");
     assert!(joined.contains("options.include"), "{joined}");
     assert!(joined.contains("options.actions"), "{joined}");
+}
+
+#[test]
+fn aliased_composite_runs_use_the_fallback_location() {
+    let source = include_str!(
+        "../../../../../../test-cases/rules/github-actions-action-input-policy/fixture/aliased-composite.yml"
+    );
+    assert_eq!(
+        super::lines::input_line(source, "(composite)", 0, "keep-days"),
+        1
+    );
+}
+
+#[test]
+fn falls_back_when_step_input_locations_are_missing() {
+    let empty = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/yaml/empty-workflow.yml"
+    ));
+    let malformed = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/github-actions-pinned-hash/fixture/malformed/.github/workflows/malformed.yml"
+    ));
+    let workflow = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/yaml/workflow-location-fallbacks.yml"
+    ));
+    for (source, job, step, line) in [
+        (empty, "build", 0, 1),
+        (malformed, "build", 0, 1),
+        (workflow, "missing", 0, 1),
+        (workflow, "build", 4, 1),
+        (workflow, "build", 0, 8),
+    ] {
+        assert_eq!(super::lines::input_line(source, job, step, "path"), line);
+    }
 }

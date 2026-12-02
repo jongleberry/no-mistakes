@@ -1,7 +1,7 @@
+use super::hit;
 use super::options::Options;
 use super::scan::Step;
-use super::text::norm_path;
-use super::hit;
+use super::text::norm_literal_path;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 pub(super) fn check(
@@ -23,7 +23,7 @@ pub(super) fn check(
         .map(str::trim)
         .or(rule_message);
     for raw in &options.forbidden_paths {
-        let path = norm_path(raw);
+        let path = norm_literal_path(raw);
         if !paths.iter().any(|entry| entry == &path) {
             continue;
         }

@@ -1,27 +1,24 @@
 use super::RULE_ID;
+use crate::codebase::yaml_document::{Document, Kind};
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::rules::github_actions_workflow_files::job_lines::document::{Document, Kind};
 
-pub(super) fn append_images(content: &str, file: &str, findings: &mut Vec<RuleFinding>) {
-    let Some(document) = Document::parse_with_scalars(content) else {
-        return;
-    };
+pub(super) fn append_images(document: &Document, file: &str, findings: &mut Vec<RuleFinding>) {
     for &root in document.roots() {
         if let Some(jobs) = document
             .field(root, "jobs")
             .and_then(|id| document.mapping(id))
         {
             for job in jobs.as_chunks::<2>().0 {
-                inspect_job(&document, job[1], file, findings);
+                inspect_job(document, job[1], file, findings);
             }
         } else if let Some(steps) = document.sequence(root) {
-            inspect_steps(&document, steps, file, findings);
+            inspect_steps(document, steps, file, findings);
         } else if let Some(steps) = document
             .field(root, "runs")
             .and_then(|runs| document.field(runs, "steps"))
             .and_then(|steps| document.sequence(steps))
         {
-            inspect_steps(&document, steps, file, findings);
+            inspect_steps(document, steps, file, findings);
         }
     }
 }

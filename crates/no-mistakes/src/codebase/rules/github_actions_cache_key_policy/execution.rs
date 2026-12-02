@@ -1,9 +1,9 @@
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use super::super::{self as rules};
 use super::{collect_config_errors, hit, judge, local_action, options, scan, text, RULE_ID};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
@@ -21,7 +21,11 @@ pub fn diagnostics_with_files_and_sources(
     for rule in config.rule_applications(RULE_ID) {
         let application = Application {
             options: rule.try_rule_options()?,
-            message: rule.message.as_deref().map(str::trim).filter(|msg| !msg.is_empty()),
+            message: rule
+                .message
+                .as_deref()
+                .map(str::trim)
+                .filter(|msg| !msg.is_empty()),
             unanalyzable: config.effective_rule_analysis(rule)?.unanalyzable,
         };
         options::validate(&application.options)?;
@@ -88,9 +92,16 @@ fn evaluate(
     sources: &SourceStore,
 ) -> AnalysisDiagnostics {
     let options = &application.options;
-    let configured: Vec<String> = options.caches.iter()
-        .map(|cache| text::norm_path(&cache.path))
-        .chain(options.forbidden_paths.iter().map(|path| text::norm_path(path)))
+    let configured: Vec<String> = options
+        .caches
+        .iter()
+        .map(|cache| text::norm_literal_path(&cache.path))
+        .chain(
+            options
+                .forbidden_paths
+                .iter()
+                .map(|path| text::norm_literal_path(path)),
+        )
         .collect();
     let finding = match scan::analyze(source, action, &configured) {
         scan::Document::Ignored => return AnalysisDiagnostics::default(),
@@ -115,7 +126,10 @@ fn evaluate(
             );
         }
     };
-    AnalysisDiagnostics { findings: vec![finding], ..Default::default() }
+    AnalysisDiagnostics {
+        findings: vec![finding],
+        ..Default::default()
+    }
 }
 
 fn read_local_action(root: &Path, sources: &SourceStore, uses: &str) -> Option<String> {

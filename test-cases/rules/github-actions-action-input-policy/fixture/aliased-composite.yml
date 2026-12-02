@@ -1,0 +1,7 @@
+definition: &actions
+  using: composite
+  steps:
+    - uses: owner/action@v1
+      with:
+        keep-days: 5
+runs: *actions

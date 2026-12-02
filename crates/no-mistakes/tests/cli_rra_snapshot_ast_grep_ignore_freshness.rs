@@ -131,6 +131,14 @@ fn ast_grep_ignore_freshness_json_matches_snapshot() {
     assert_eq!(report["sgconfig_yaml"]["exitCode"], 0);
     assert_ne!(report["tracked"]["exitCode"], 0);
     let tracked = targets(&report["tracked"]);
+    assert_eq!(
+        finding(
+            &report["tracked"],
+            "rules/failed-merge-next-document.yml",
+            "src/missing-after-merge.ts"
+        )["line"],
+        5
+    );
     for fresh in [
         "rules/widgets.yml:src/items.ts",
         "rules/widgets.yml:src/orders/**/*.ts",

@@ -8,18 +8,21 @@ use sqlparser::ast::{JoinConstraint, TableFactor, TableWithJoins};
 pub(super) struct Inputs {
     pub(super) qualifiers: FxHashSet<String>,
     pub(super) columns: FxHashSet<String>,
+    pub(super) unknown_columns: bool,
 }
 
 impl Inputs {
     fn extend(&mut self, other: Self) {
         self.qualifiers.extend(other.qualifiers);
         self.columns.extend(other.columns);
+        self.unknown_columns |= other.unknown_columns;
     }
 
     fn with(&self, other: &Self) -> Self {
         let mut combined = self.clone();
         combined.qualifiers.extend(other.qualifiers.iter().cloned());
         combined.columns.extend(other.columns.iter().cloned());
+        combined.unknown_columns |= other.unknown_columns;
         combined
     }
 }
@@ -78,10 +81,13 @@ impl LocalScope {
         }
         if let Some(columns) = derived_columns(factor) {
             current.columns.extend(columns);
-        } else if let Some(alias) = factor_alias(factor) {
-            current
-                .columns
-                .extend(alias.columns.iter().map(|column| ident_key(&column.name)));
+        } else {
+            current.unknown_columns = true;
+            if let Some(alias) = factor_alias(factor) {
+                current
+                    .columns
+                    .extend(alias.columns.iter().map(|column| ident_key(&column.name)));
+            }
         }
         if let TableFactor::Table {
             name, alias: None, ..

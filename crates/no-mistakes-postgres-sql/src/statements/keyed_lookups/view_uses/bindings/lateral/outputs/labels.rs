@@ -7,7 +7,11 @@ use sqlparser::ast::{Distinct, Expr, GroupByExpr, OrderByKind, Query, Select, Va
 impl OutputUses {
     pub(in super::super) fn add_order_labels(&mut self, query: &Query) {
         let limits_rows = query.limit_clause.is_some() || query.fetch.is_some();
-        if let Some(select) = query.body.as_select().filter(|_| limits_rows) {
+        if let Some(select) = query
+            .body
+            .as_select()
+            .filter(|select| limits_rows || matches!(select.distinct, Some(Distinct::On(_))))
+        {
             self.add_group_ordinals(select);
             if matches!(select.distinct, Some(Distinct::Distinct)) {
                 self.shared_outputs.extend(

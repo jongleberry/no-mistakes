@@ -35,6 +35,14 @@ impl<'a> Bindings<'a> {
             let mut right_operand = self.register(&join.relation, true);
             let right_end = self.candidates.len();
             let (limits_left, limits_right) = limited_sides(&join.join_operator);
+            let limits_left_id = |index| {
+                limits_left
+                    && right_operand.dependencies.as_ref().is_none_or(|output| {
+                        !output
+                            .for_column(Some("id"))
+                            .any(|dependency| *dependency == index)
+                    })
+            };
             if let Some(JoinConstraint::On(predicate)) = constraint {
                 let mut prefix = self.scope.snapshot();
                 prefix
@@ -88,7 +96,7 @@ impl<'a> Bindings<'a> {
                             candidate.natural_join_peers.push(evidence(
                                 renamed_left,
                                 &right,
-                                limits_left && !right_operand.dependencies.contains(&index),
+                                limits_left_id(index),
                             ));
                         }
                         for candidate in later {
@@ -107,7 +115,7 @@ impl<'a> Bindings<'a> {
                             first_candidate..right_start,
                             left,
                             &columns,
-                            |index| limits_left && !right_operand.dependencies.contains(&index),
+                            limits_left_id,
                             &left_using,
                         );
                         let right_sources = self.record_using(
@@ -129,7 +137,9 @@ impl<'a> Bindings<'a> {
             left_using.append(&mut right_operand.merged_using);
             left_using.extend(output);
             self.scope.merged_using = left_using;
-            dependencies.extend(right_operand.dependencies);
+            if let Some(output) = right_operand.dependencies {
+                dependencies.extend(&output.all);
+            }
         }
         dependencies
     }

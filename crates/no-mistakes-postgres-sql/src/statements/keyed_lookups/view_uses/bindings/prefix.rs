@@ -2,6 +2,7 @@ use super::nested::JoinOutput;
 use crate::fx::{FxHashMap, FxHashSet};
 use crate::statement_facts::SqlBareViewRowScope;
 use sqlparser::ast::{Expr, TableFactor};
+use std::sync::Arc;
 
 #[derive(Default)]
 pub(in super::super) struct Scope {
@@ -11,7 +12,7 @@ pub(in super::super) struct Scope {
     pub(in super::super) nested_joins: FxHashMap<*const TableFactor, Scope>,
     pub(in super::super) predicates: FxHashMap<*const Expr, Scope>,
     pub(in super::super) preceding: FxHashMap<*const TableFactor, Scope>,
-    pub(super) lateral_outputs: FxHashMap<String, FxHashSet<usize>>,
+    pub(super) lateral_outputs: FxHashMap<String, Arc<super::lateral::LateralDependencies>>,
     pub(in super::super) using_aliases:
         FxHashMap<String, std::sync::Arc<super::using::UsingSources>>,
     pub(in super::super) merged_using: super::using::UsingSources,

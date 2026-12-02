@@ -53,3 +53,32 @@ CROSS JOIN (VALUES (ROW(1)::no_alias_columns)) p(v) WHERE v.id = 1;
 
 -- The unnamed predicate output has the ordinary ?column? label.
 SELECT to_jsonb(v) FROM view_people v CROSS JOIN (SELECT 1 IS NULL) d WHERE v.id = 1;
+
+-- The key can be independent even when another output reads the view.
+SELECT d.payload FROM view_people v
+CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS payload, 1 AS lookup_id) d
+WHERE v.id = d.lookup_id;
+SELECT d.payload FROM view_people v
+CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS payload, v.id AS lookup_id) d
+WHERE v.id = d.lookup_id;
+SELECT d.payload FROM view_people v
+JOIN LATERAL (SELECT to_jsonb(v.*) AS payload, 1 AS id) d USING (id);
+
+-- Resolve a preceding input column, including a column from an earlier lateral input.
+SELECT to_jsonb(v.*) FROM view_people v CROSS JOIN (VALUES (1)) p(k)
+CROSS JOIN LATERAL (SELECT k) d WHERE v.id = d.k;
+SELECT d.payload FROM view_people v
+CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS payload, 1 AS lookup_id) d
+CROSS JOIN LATERAL (SELECT lookup_id) k WHERE v.id = k.lookup_id;
+SELECT d.payload FROM view_people v
+CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS payload, v.id AS lookup_id) d
+CROSS JOIN LATERAL (SELECT lookup_id) k WHERE v.id = k.lookup_id;
+
+-- Sorting labels refer to output expressions, whose inputs still carry dependencies.
+SELECT to_jsonb(v.*) FROM view_people v
+CROSS JOIN LATERAL (SELECT 1 AS k ORDER BY k) d WHERE v.id = d.k;
+SELECT to_jsonb(v.*) FROM view_people v
+CROSS JOIN LATERAL (SELECT DISTINCT ON (k) 1 AS k) d WHERE v.id = d.k;
+SELECT d.payload FROM view_people v
+CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS payload, (to_jsonb(v.*)->>'id')::int AS k ORDER BY k) d
+WHERE v.id = d.k;

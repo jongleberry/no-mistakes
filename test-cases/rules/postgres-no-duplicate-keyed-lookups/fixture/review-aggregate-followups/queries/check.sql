@@ -96,3 +96,16 @@ SELECT (
   FROM orders i WHERE FALSE
 )
 FROM orders o;
+
+SELECT (
+  SELECT current_setting('search_path')
+      || (SELECT a.n FROM accounts a WHERE a.id = o.account_id)::text
+      || (SELECT b.n FROM accounts b WHERE b.id = o.account_id)::text
+  FROM orders i WHERE FALSE
+)
+FROM orders o;
+
+SELECT count(*) FROM orders o
+WHERE (FALSE AND o.id = 1)
+  AND (SELECT a.n FROM accounts a WHERE a.id = o.account_id)
+    = (SELECT b.n FROM accounts b WHERE b.id = o.account_id);

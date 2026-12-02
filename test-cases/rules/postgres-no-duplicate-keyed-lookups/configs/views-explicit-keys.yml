@@ -1,0 +1,8 @@
+rules:
+  - rule: postgres-no-duplicate-keyed-lookups
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["followups/explicit-keys.sql"]
+      views:
+        plain: [view_people]

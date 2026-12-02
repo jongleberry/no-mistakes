@@ -4,6 +4,47 @@ use super::super::{analyze, Lexer, Shell};
 use crate::fx::FxHashSet;
 
 #[test]
+fn case_insensitive_invalidation_preserves_empty_arrays_and_unrelated_derivations() {
+    let mut state = State::default();
+    state.write("ITEMS", false);
+    state.write("Items", true);
+    state.write("unrelated", true);
+    state.record_derivation("items", "source", false);
+    state.record_derivation("alias", "ITEMS", true);
+    state.record_derivation("kept", "unrelated", true);
+
+    let mut direct = state.clone();
+    direct.touch_ci_empty("items");
+    assert!(direct.arrays["ITEMS"] == ArrayState::Empty);
+    assert!(direct.arrays["Items"] == ArrayState::MaybeEmpty);
+
+    state.invalidate_ci(&FxHashSet::from_iter(["items".to_owned()]));
+    assert!(state.arrays["ITEMS"] == ArrayState::Empty);
+    assert!(state.arrays["Items"] == ArrayState::MaybeEmpty);
+    assert!(state.arrays["unrelated"] == ArrayState::Nonempty);
+    assert_eq!(state.derived_from.len(), 1);
+    assert_eq!(state.derived_from["kept"], ("unrelated".to_owned(), true));
+}
+
+#[test]
+fn local_redeclaration_remains_in_the_write_summary() {
+    let mut state = State::collect_writes();
+    state.redeclare_local("items", false);
+    state.redeclare_local("items", true);
+    assert!(state.arrays["items"] == ArrayState::Empty);
+    assert!(state.into_writes().locals.contains("items"));
+}
+
+#[test]
+fn local_visibility_changes_weaken_loop_entry_facts() {
+    let before = State::default();
+    let mut with_local = before.clone();
+    with_local.declare_local("items", false);
+    assert!(before.weakened_by(&with_local));
+    assert!(with_local.weakened_by(&before));
+}
+
+#[test]
 fn global_array_declaration_starts_empty_inside_a_function() {
     let result = analyze(include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),

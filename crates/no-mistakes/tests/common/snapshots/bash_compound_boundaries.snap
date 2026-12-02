@@ -556,6 +556,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "failed-function-call-redirection.sh",
+          "line": 9,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if [[ $flag == 1 ]]; then printf '%s\\n' \"${items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
           "file": "failed-group-redirection.sh",
           "line": 7,
           "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
@@ -682,6 +690,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "bash-empty-array-nounset",
           "sourceLine": "printf '%s\\n' \"${items[@]}\"",
           "target": "unanalyzable"
+        },
+        {
+          "file": "numeric-arithmetic-results.sh",
+          "line": 10,
+          "message": "Array `other` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${other[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${other[@]}\"",
+          "target": "other"
+        },
+        {
+          "file": "numeric-arithmetic-results.sh",
+          "line": 14,
+          "message": "Cannot prove bash array safety: array `changed` safety could not be proved after arithmetic array write; guard with ${changed[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${changed[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "numeric-arithmetic-results.sh",
+          "line": 19,
+          "message": "Cannot prove bash array safety: array `concatenated` safety could not be proved after arithmetic array write; guard with ${concatenated[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${concatenated[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "numeric-arithmetic-results.sh",
+          "line": 6,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "items"
         },
         {
           "file": "numeric-test-conditions.sh",

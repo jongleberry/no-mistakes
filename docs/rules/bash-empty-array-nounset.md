@@ -176,6 +176,7 @@ rule accounts for both the function's effects and the path where the body
 never runs. A redirection attached to the function definition is part of
 every call, so that call keeps the same failure path. An unconditional
 direct call can establish that an array is nonempty before a later expansion.
+Writes from call-site redirection expansions also affect the failure path.
 Functions in a subshell can call functions defined later in the same subshell
 once those definitions have run. Their effects stay inside the subshell.
 A redirection on `if`, `case`, a brace group, or a loop keeps the path
@@ -209,6 +210,8 @@ array facts uncertain. The rule treats arithmetic aliases
 declared with case-changing attributes like
 `declare -l` or `typeset -u` as uncertain. Display options such as `declare -p`
 preserve the recorded alias value.
+A scalar assigned an exact numeric expansion such as `$((count + 1))` stores
+its result. The rule tracks writes during the assignment expression itself.
 A command predicate, an indirect expansion such as `${!name}`, or a file test
 such as unary `-a` does not correlate, because the result can change with no
 tracked write. A dynamic test operator, a computed `-v` or `-R` target, and

@@ -104,6 +104,14 @@ fn numeric_expansion(raw: &str) -> bool {
     length_parameter(raw).is_some()
 }
 
+pub(super) fn numeric_assignment(raw: &str) -> bool {
+    let raw = raw
+        .strip_prefix('"')
+        .and_then(|body| body.strip_suffix('"'))
+        .unwrap_or(raw);
+    raw.split_once('=').is_some_and(|(_, rhs)| numeric_expansion(rhs))
+}
+
 pub(super) fn named_length_expansion(raw: &str) -> bool {
     length_parameter(raw.trim_matches('"'))
         .is_some_and(|parameter| identifier(parameter.split('[').next().unwrap_or(parameter)))

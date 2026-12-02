@@ -2,7 +2,8 @@ use super::super::super::lex::{command_words, Word};
 use super::super::assign::{array_assignment, has_expansion, single_word};
 use super::super::case_unset::extract_single_var;
 use super::arithmetic_words::{
-    binary_comparison, named_length_expansion, visit_arithmetic, visit_variable_test_subscripts,
+    binary_comparison, named_length_expansion, numeric_assignment, visit_arithmetic,
+    visit_variable_test_subscripts,
 };
 use super::vars::{arith_body, collect_arithmetic_reads, scan_arith_writes};
 use crate::codebase::command_lex::heredoc::unquote_bash_word;
@@ -39,16 +40,20 @@ impl ArithmeticValues {
         let Some((name, append)) = array_assignment(raw) else {
             return;
         };
-        let Some((_, rhs)) = raw.split_once('=') else {
-            return;
-        };
         let possible_elements = word.array_literal.is_some_and(|literal| {
             literal || word.array_dynamic || !word.array_copies.is_empty()
         });
-        if append || possible_elements || raw[name.len()..].starts_with('[') || has_expansion(word.raw) {
+        if append || possible_elements || raw[name.len()..].starts_with('[') {
             self.opaque.insert(name.to_owned());
             return;
         }
+        if has_expansion(word.raw) {
+            if !numeric_assignment(word.raw) {
+                self.opaque.insert(name.to_owned());
+            }
+            return;
+        }
+        let rhs = &raw[name.len() + 1..];
         let decoded_value;
         let value = if decoded.is_some() {
             rhs

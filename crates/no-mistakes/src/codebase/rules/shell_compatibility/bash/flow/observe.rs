@@ -2,10 +2,11 @@ use super::{
     super::{
         super::lex::Boundary,
         case_unset::CaseUnsetCtx,
+        condition,
         frames::{has_dead_arm, Frame},
         guard::Leave,
         state::{ArrayState, State},
-        write_sets::WriteSets,
+        write_sets::{Command, WriteSets},
     },
     Flow,
 };
@@ -67,7 +68,7 @@ impl<'a> Flow<'a> {
 
     pub(super) fn run_command(
         &mut self,
-        (index, line): (usize, Option<usize>),
+        (index, command): (usize, &Command<'a>),
         outgoing: Boundary<'a>,
         redirected: bool,
         (leave, returning): (Leave, bool),
@@ -114,12 +115,19 @@ impl<'a> Flow<'a> {
             self.state.record_dynamic_unset();
         }
         if let Some(called) = called {
-            if let Some(line) = line.filter(|_| write_sets.call_may_define_nested_function(index)) {
-                self.report_nested_function_definition(line, called);
+            if let Some(word) = command.words.first().filter(|_| write_sets.call_may_define_nested_function(index)) {
+                self.report_nested_function_definition(word.line, called);
             }
             self.apply_function_call(called, conditional, write_sets);
         }
         if let Some(mut before) = before {
+            if redirected {
+                let mut write = |name: Option<&str>| before.apply_arithmetic_write(name, |_| {});
+                for word in command.words.iter().filter(|word| word.redirect) {
+                    condition::collect_word_writes(word, &mut write);
+                    write_sets.arithmetic_dependencies.inline_written_by(word, &mut write);
+                }
+            }
             let gained = active_cond.filter(|cond| {
                 outgoing == Boundary::End
                     && !redirected

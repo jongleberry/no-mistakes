@@ -91,9 +91,14 @@ pub fn analyze_contracts_with_prepared(
     let mut client_refs = Vec::new();
     let mut mismatches = Vec::new();
     {
+        let patterns: Vec<_> = route_report
+            .routes
+            .iter()
+            .map(|route| (route, route.optional_matching_pattern()))
+            .collect();
         let mut collector = ClientContractCollector {
             root,
-            route_report,
+            patterns: &patterns,
             client_refs: &mut client_refs,
             mismatches: &mut mismatches,
         };

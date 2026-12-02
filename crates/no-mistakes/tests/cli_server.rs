@@ -114,6 +114,29 @@ fn server_contracts_reports_client_query_mismatches() {
 }
 
 #[test]
+fn server_edges_and_contracts_match_omitted_optional_parameters() {
+    let root = server_fixture("optional-parameters");
+    let root = root.to_str().unwrap();
+    let report = |command| {
+        let output = run(&["server", "--root", root, "--json", command]);
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        serde_json::from_str::<serde_json::Value>(&stdout(&output)).unwrap()
+    };
+    let result = serde_json::json!({
+        "edges": report("edges"),
+        "contracts": report("contracts"),
+    });
+    insta::assert_snapshot!(
+        "server_optional_parameters",
+        serde_json::to_string_pretty(&result).unwrap()
+    );
+}
+
+#[test]
 fn server_contracts_public_api_reports_client_query_mismatches() {
     let root = server_fixture("express");
     let route_report = no_mistakes::server_routes::analyze_project(&root, None, &[])

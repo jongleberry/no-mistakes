@@ -11,6 +11,8 @@ no-mistakes server contracts --format md
 The report lists each extracted route, the query params the backend handler
 appears to read, static client references with query strings, and advisory
 mismatches where a client sends query params the matched handler does not read.
+Matching accepts an omitted `:name?` route segment and reports the same
+normalized route as a request that supplies it.
 
 This check is intentionally conservative. It only reports statically visible
 route refs and statically visible query param reads such as `req.query.foo`,

@@ -16,6 +16,15 @@ pub struct ServerRoute {
     pub framework: Framework,
 }
 
+impl ServerRoute {
+    pub(super) fn optional_matching_pattern(&self) -> Option<String> {
+        self.raw_path
+            .split('/')
+            .any(|part| part.starts_with(':') && part.ends_with('?'))
+            .then(|| super::normalize::normalize_route_for_matching(&self.raw_path))
+    }
+}
+
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum EdgeKind {

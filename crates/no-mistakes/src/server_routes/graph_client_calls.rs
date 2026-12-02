@@ -5,6 +5,10 @@ fn client_call_relationships(
     inputs: ClientRelationshipInputs<'_>,
     routes: &[ServerRoute],
 ) -> Vec<RelationshipEdge> {
+    let patterns: Vec<_> = routes
+        .iter()
+        .map(|route| (&route.route, route.optional_matching_pattern()))
+        .collect();
     let mut relationships = Vec::new();
     for path in inputs.source_paths {
         let Some(file_facts) = inputs.facts.get(path) else {
@@ -28,14 +32,17 @@ fn client_call_relationships(
             );
         for reference in references {
             relationships.extend(
-                routes
+                patterns
                     .iter()
-                    .filter(|route| {
-                        crate::codebase::ts_routes::matcher::matches(&reference, &route.route)
+                    .filter(|(route, optional_pattern)| {
+                        crate::codebase::ts_routes::matcher::matches(
+                            &reference,
+                            optional_pattern.as_deref().unwrap_or(route),
+                        )
                     })
-                    .map(|route| RelationshipEdge {
+                    .map(|(route, _)| RelationshipEdge {
                         from: RelationshipNode::File(path.clone()),
-                        to: RelationshipNode::Route(route.route.clone()),
+                        to: RelationshipNode::Route((*route).clone()),
                         kind: EdgeKind::ClientCall,
                     }),
             );
@@ -60,7 +67,14 @@ fn stored_client_call_relationships(
     }
     let patterns: Vec<_> = routes
         .iter()
-        .map(|route| (&route.route, normalize_route_pattern(&route.route)))
+        .map(|route| {
+            (
+                &route.route,
+                route
+                    .optional_matching_pattern()
+                    .unwrap_or_else(|| normalize_route_pattern(&route.route)),
+            )
+        })
         .collect();
     let mut relationships = Vec::new();
     for (path, file_facts) in callers {

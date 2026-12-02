@@ -1,0 +1,82 @@
+---
+source: crates/no-mistakes/tests/cli_server.rs
+expression: "serde_json::to_string_pretty(&result).unwrap()"
+---
+{
+  "edges": [
+    {
+      "from": "backend/profiles.ts",
+      "to": "/api/team/*/profiles/*",
+      "kind": "server-route"
+    },
+    {
+      "from": "client.go",
+      "to": "/api/team/*/profiles/*",
+      "kind": "client-call"
+    },
+    {
+      "from": "web/client.ts",
+      "to": "/api/team/*/profiles/*",
+      "kind": "client-call"
+    },
+    {
+      "from": "web/present.ts",
+      "to": "/api/team/*/profiles/*",
+      "kind": "client-call"
+    }
+  ],
+  "contracts": {
+    "routes": [
+      {
+        "file": "backend/profiles.ts",
+        "line": 5,
+        "method": "get",
+        "route": "/api/team/*/profiles/*",
+        "queryParams": [
+          "limit"
+        ]
+      }
+    ],
+    "clientRefs": [
+      {
+        "file": "web/client.ts",
+        "line": 2,
+        "route": "/api/team/profiles",
+        "queryParams": [
+          "include",
+          "limit"
+        ],
+        "matchedRoute": "/api/team/*/profiles/*"
+      },
+      {
+        "file": "web/client.ts",
+        "line": 6,
+        "route": "/api/team/profiles/1/orders",
+        "queryParams": [
+          "include"
+        ],
+        "matchedRoute": null
+      },
+      {
+        "file": "web/present.ts",
+        "line": 2,
+        "route": "/api/team/v1/profiles/42",
+        "queryParams": [
+          "limit"
+        ],
+        "matchedRoute": "/api/team/*/profiles/*"
+      }
+    ],
+    "mismatches": [
+      {
+        "file": "web/client.ts",
+        "line": 2,
+        "route": "/api/team/profiles",
+        "matchedRoute": "/api/team/*/profiles/*",
+        "missingParams": [
+          "include"
+        ]
+      }
+    ]
+  }
+}

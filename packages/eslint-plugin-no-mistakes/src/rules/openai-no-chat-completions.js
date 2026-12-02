@@ -5,7 +5,7 @@ const { ruleSuppression } = require("../rule-suppression");
 const {
   bindingPattern,
   elementOrigin,
-  forOfBinding,
+  forOfBindings,
   nestedObjectPatterns,
 } = require("./openai-chat-iterable");
 const {
@@ -184,15 +184,14 @@ module.exports = {
       },
       ForOfStatement(node) {
         const left = node.left;
-        const pattern = bindingPattern(
+        const leftPattern = bindingPattern(
           left?.type === "VariableDeclaration" ? left.declarations[0]?.id : left,
         );
-        if (!pattern || !patternMayMatch(pattern, chain)) return;
-        const binding = forOfBinding(node, context, modules, classify);
-        if (!binding) return;
-        markForOfDefaults(binding.pattern, node.right, context, defaultStates);
-        if (binding.status === OTHER) return;
-        walk(binding.pattern, binding.segments, binding.status);
+        if (!leftPattern || !patternMayMatch(leftPattern, chain)) return;
+        markForOfDefaults(leftPattern, node.right, context, defaultStates);
+        for (const binding of forOfBindings(node, context, modules, classify)) {
+          walk(binding.pattern, binding.segments, binding.status);
+        }
       },
       AssignmentExpression(node) {
         if (node.operator === "=") checkBinding(node.left, node.right);

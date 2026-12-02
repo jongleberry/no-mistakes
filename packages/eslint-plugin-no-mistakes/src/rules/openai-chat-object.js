@@ -3,6 +3,7 @@
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { isReassigned, resolveVariable, staticImportSource } = require("./async-target-bindings");
 const { literalString } = require("./ast-property-name");
+const { arrayIndex, arraySlot, stableVariable } = require("./openai-chat-array");
 const { isExternalBinding } = require("./openai-chat-external-binding");
 const { propertyBlocked, singleInit } = require("./openai-chat-writes");
 const {
@@ -21,18 +22,25 @@ function unwrap(node) {
   return unwrapSequence(unwrapExpression(node));
 }
 
-function objectExpression(node, context, seen, variables = [], base = [], depth = 0) {
+function literalContainer(node, context, seen, includeArray = false, variables = [], depth = 0) {
   node = unwrap(node);
   if (!node) return null;
   if (depth > MAX_DEPTH) return { hitDepth: true };
-  if (node.type === "ObjectExpression") return { object: node, variables, base };
+  if (node.type === "ObjectExpression" || (includeArray && node.type === "ArrayExpression")) {
+    return { object: node, variables, base: [] };
+  }
   if (seen.has(node) || node.type !== "Identifier") return null;
-  const resolved = resolveVariable(node, context);
-  if (!resolved || resolved.defs.length !== 1 || isReassigned(node, context)) return null;
-  const def = resolved.defs[0];
-  if (def.type !== "Variable" || def.node?.id?.type !== "Identifier") return null;
+  const resolved = stableVariable(node, context);
+  if (!resolved) return null;
   const next = new Set(seen).add(node);
-  return objectExpression(def.node.init, context, next, variables.concat(resolved), [], depth + 1);
+  return literalContainer(
+    resolved.defs[0].node.init,
+    context,
+    next,
+    includeArray,
+    variables.concat(resolved),
+    depth + 1,
+  );
 }
 
 function staticKey(prop, context) {
@@ -52,8 +60,7 @@ function staticKey(prop, context) {
 }
 
 // A later data property wins. A spread, `__proto__`, getter, write, or unknown key does not.
-function lookup(found, name, context) {
-  const path = found.base.concat(name);
+function lookup(found, name, context, path = found.base.concat(name)) {
   if (found.variables.some((variable) => propertyBlocked(variable, path, context)))
     return undefined;
   let value = null;
@@ -118,9 +125,9 @@ function read(node, segments, index, tools, seen, binding, depth = 0) {
     return other();
   }
   const found =
-    node.type === "ObjectExpression"
+    node.type === "ObjectExpression" || node.type === "ArrayExpression"
       ? { object: node, variables: binding?.variables ?? [], base: binding?.base ?? [] }
-      : objectExpression(node, context, seen);
+      : literalContainer(node, context, seen, true);
   if (found?.hitDepth) return unresolved(segments, true);
   if (!found) {
     const origin = classify(node, context, modules, seen, depth + 1);
@@ -133,7 +140,12 @@ function read(node, segments, index, tools, seen, binding, depth = 0) {
   const next = new Set(seen).add(found.object);
   const segment = segments[index];
   if (segment == null) return unresolved(segments);
-  const value = lookup(found, segment, context);
+  const base = found.base.concat(segment);
+  const path = found.base.concat(segments.slice(index));
+  const value =
+    found.object.type === "ArrayExpression"
+      ? readArraySlot(found, segment, path, context)
+      : lookup(found, segment, context, path);
   if (value === undefined) return unresolved(segments);
   if (value === null) return other();
   return read(
@@ -144,12 +156,21 @@ function read(node, segments, index, tools, seen, binding, depth = 0) {
     next,
     {
       variables: found.variables,
-      base: found.base.concat(segment),
+      base,
     },
     depth + 1,
   );
 }
 
+function readArraySlot(found, segment, path, context) {
+  if (!arrayIndex(segment)) return null;
+  if (found.variables.some((v) => propertyBlocked(v, path, context))) return undefined;
+  return arraySlot(found.object, Number(segment));
+}
+
+function objectPath(root, segments, context, modules, seen, classify, depth = 0) {
+  const found = literalContainer(root, context, seen, true);
+  if (!found) return null;
 function objectPath(root, segments, seen, tools, depth = 0) {
   const found = objectExpression(root, tools.context, seen);
   if (!found) {
@@ -186,9 +207,9 @@ function memberOrigin(node, context, modules, seen, classify, depth = 0, observe
 }
 
 module.exports = {
+  literalContainer,
   lookup,
   memberOrigin,
-  objectExpression,
   objectPath,
   externalDestructureHops,
 };

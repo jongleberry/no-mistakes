@@ -8,7 +8,7 @@ const {
   patternSegment,
 } = require("./openai-chat-iterable");
 const { isProperPrefix, matchKind, missingHead } = require("./openai-chat-match");
-const { lookup, objectExpression } = require("./openai-chat-object");
+const { lookup, literalContainer } = require("./openai-chat-object");
 const { conditionalProperty } = require("./openai-chat-conditional-property");
 const { isExternalBinding } = require("./openai-chat-origin");
 const { OTHER, SDK, UNKNOWN } = require("./openai-chat-path");
@@ -25,7 +25,7 @@ function arrayElementNode(source, index, context) {
 function propertyValue(root, name, context) {
   if (root === "unresolved") return root;
   if (!root || typeof name !== "string") return null;
-  const found = objectExpression(root, context, new Set());
+  const found = literalContainer(root, context, new Set());
   if (!found) return null;
   if (found.hitDepth) return "unresolved";
   const value = lookup(found, name, context);

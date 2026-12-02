@@ -125,9 +125,14 @@ unknown and `[new OpenAI()] || [new OpenAI()]` is the SDK; local-only
 branches stay quiet. A `for...of` array pattern on an iterable this file
 cannot trace is unknown. The same pattern on a known client stays quiet,
 because it matches each element and does not read that client's `chat`.
-`for...of` unwraps one array level, so
-`for (const [{ chat }] of [[new OpenAI()]])` reads the inner client; deeper
-array nesting and an object pattern nested under an array parameter report
+`for...of` unwraps literal nested arrays by position, so
+`for (const [{ chat }] of [[new OpenAI()]])` and deeper literal rows
+(`for (const [[{ chat }]] of [[[new OpenAI()]]])`) read the inner client, and
+for sibling patterns in literal rows, each pattern uses the element at its own
+position across the rows (`for (const [[ignored], [{ chat }]] of [[[{}], [new OpenAI()]]])`
+traces `chat` to the second element). A local sibling stays quiet, a sibling
+whose element is unknown reports `unanalyzable` when its pattern could read the
+configured chain, and an object pattern nested under an array parameter reports
 `unanalyzable`. `import OpenAI = require("openai")`,
 `require("openai")`, and `await import("openai")` are the same module when
 the specifier is listed. A named export keeps that name, so
@@ -157,13 +162,19 @@ Nested destructuring reads that property, so
 the SDK. A nested local object stays quiet. A numeric or BigInt literal key is
 its string form, so `{ 0: new OpenAI() }` then `const { 0: { chat: { completions } } }`
 is the SDK.
+A static index selects its element from a literal array, so
+`const clients = [new OpenAI()]; clients[0].chat.completions.create()` reports
+the SDK chain. An assignment, `delete`, or `++`/`--` update to the selected
+element or a dynamic index makes the origin unknown. A write to a different
+index leaves the selected origin intact, and selecting a local element stays
+quiet.
+
 Deeper object and class shapes are not traced and report `unanalyzable` when a
 call looks like the configured path (use direct local shapes such as
 `const client = new OpenAI(); client.responses.create(...)` instead):
-a later write to that property (including a destructuring target such as
-`({ client: holder.client } = { client: new OpenAI() })` or a write through a
-sub-object alias such as `const nested = holder.box; nested.client = ...` or
-`const { box: nested } = holder; nested.client = ...`),
+a later write to that property (an assignment, `delete`, or `++`/`--`, including
+a destructuring target such as `({ client: holder.client } = { client: new OpenAI() })`
+or a write through an alias such as `const { box: nested } = holder; nested.client = ...`),
 a getter or setter, an object spread (`{ ...other }`), a class with an explicit
 constructor `return`, a class's own static properties, constructing a non-class
 function or member property with `new` (`new factories.Client()` or

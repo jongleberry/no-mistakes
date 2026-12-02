@@ -21,22 +21,15 @@ function unknown() {
   return { status: UNKNOWN, segments: [] };
 }
 
-function constString(node, context) {
-  const current = unwrapExpression(node);
-  if (current?.type !== "Identifier") return null;
-  const variable = resolveVariable(current, context);
-  if (!variable || variable.defs.length !== 1 || isReassigned(current, context)) return null;
+function stablePropertyValue(node, context) {
+  const variable = resolveVariable(node, context);
+  if (!variable || variable.defs.length !== 1 || isReassigned(node, context)) return null;
   const def = variable.defs[0];
   if (def.type !== "Variable" || def.node?.id?.type !== "Identifier") return null;
-  return literalString(def.node.init);
+  return unwrapExpression(def.node.init);
 }
 
-function segmentName(member, context) {
-  if (!member.computed) {
-    if (member.property?.type === "PrivateIdentifier") return `#${member.property.name}`;
-    return member.property.name;
-  }
-  const property = unwrapExpression(member.property);
+function literalPropertyName(property) {
   const literal = literalString(property);
   if (literal != null) return literal;
   if (
@@ -47,11 +40,24 @@ function segmentName(member, context) {
   ) {
     return String(property.value);
   }
-  if (property?.type === "Identifier") {
-    const resolved = constString(property, context);
-    return resolved == null ? null : resolved;
-  }
   return null;
+}
+
+function computedName(node, context, includeNumericBinding = false) {
+  const property = unwrapExpression(node);
+  if (property?.type === "Identifier") {
+    const value = stablePropertyValue(property, context);
+    return includeNumericBinding ? literalPropertyName(value) : literalString(value);
+  }
+  return literalPropertyName(property);
+}
+
+function segmentName(member, context) {
+  if (!member.computed) {
+    if (member.property?.type === "PrivateIdentifier") return `#${member.property.name}`;
+    return member.property.name;
+  }
+  return computedName(member.property, context, true);
 }
 
 function pathOf(node, context, includeCalls) {
@@ -175,7 +181,7 @@ module.exports = {
   sdk,
   other,
   unknown,
-  constString,
+  computedName,
   segmentName,
   pathOf,
   moduleDefault,

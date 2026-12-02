@@ -25,6 +25,12 @@ function isAssigned(node) {
     ) {
       return true;
     }
+    if (
+      parent.type === "UpdateExpression" ||
+      (parent.type === "UnaryExpression" && parent.operator === "delete")
+    ) {
+      return true;
+    }
     if (parent.type === "ForOfStatement" && unwrapTransparentParent(parent.left) === current) {
       return true;
     }
@@ -84,7 +90,7 @@ function writtenPath(identifier, context, array) {
 function blocksProperty(write, path) {
   const limit = Math.min(write.length, path.length);
   for (let index = 0; index < limit; index += 1) {
-    if (write[index] !== path[index]) return false;
+    if (path[index] != null && write[index] !== path[index]) return false;
   }
   return true;
 }

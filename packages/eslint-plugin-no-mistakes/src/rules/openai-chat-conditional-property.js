@@ -2,7 +2,7 @@
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { defaultPresence } = require("./openai-chat-default-presence");
-const { lookup, objectExpression } = require("./openai-chat-object");
+const { lookup, literalContainer } = require("./openai-chat-object");
 const { merge, other, unknown } = require("./openai-chat-path");
 
 function conditionalProperty(node, name, tools) {
@@ -11,7 +11,7 @@ function conditionalProperty(node, name, tools) {
   const { context, modules, combine } = tools;
   const select = (branch) => {
     if (branch === null || branch === "unresolved") return branch;
-    const object = objectExpression(branch, context, new Set());
+    const object = literalContainer(branch, context, new Set());
     if (object?.hitDepth) return "unresolved";
     if (!object) return undefined;
     const value = lookup(object, name, context);

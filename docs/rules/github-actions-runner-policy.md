@@ -1,0 +1,164 @@
+# `github-actions-runner-policy`
+
+## Why and when
+
+Enforces an explicit runner label policy across GitHub Actions workflow files
+under `.github/workflows/`. `actionlint` accepts every GitHub-hosted runner
+label, so it cannot express an exact allowlist, per-job label pins, exact job
+sets for specialized runners, or restrictions on `services:` and `uses:`
+prefixes for sensitive or constrained runner fleets.
+
+## Configuration
+
+The rule is opt-in (off by default) and configured under `rules:` in
+`.no-mistakes.yml`:
+
+```yaml
+rules:
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      allowedLabels:
+        - fleet-small
+        - fleet-large
+        - fleet-gpu
+      requiredJobs:
+        "ci.yml:build": fleet-large
+        deploy: fleet-large
+      exactLabelJobs:
+        fleet-gpu:
+          - ci.yml:train
+          - nightly.yml:eval
+      restrictedLabels:
+        fleet-small:
+          disallowServices: true
+          disallowedActionPrefixes:
+            - "docker://"
+            - "third-party/"
+      excludePaths:
+        - ".github/workflows/legacy.yml"
+```
+
+### Options
+
+| Option | Type | Meaning |
+| --- | --- | --- |
+| `allowedLabels` | `string[]` (optional) | Exact allowlist of permitted runner labels. Any other label fails, including GitHub-hosted labels such as `ubuntu-latest`. When specified, must be non-empty. |
+| `requiredJobs` | `Record<string, string>` | Maps a job identifier (`<workflow-file>:<job-id>` such as `ci.yml:build`, or a bare `<job-id>`) to its only permitted runner label. Reports a finding when the job uses another label or is missing. |
+| `exactLabelJobs` | `Record<string, string[]>` | Maps a runner label to the exact set of workflow-qualified jobs (`<workflow-file>:<job-id>`, such as `ci.yml:test`) permitted to run on that label. Reports both unexpected jobs running on that label and expected jobs not running on it. |
+| `restrictedLabels` | `Record<string, { disallowServices?: boolean, disallowedActionPrefixes?: string[] }>` | Per-label restrictions. When `disallowServices: true`, jobs on that label may not declare `services:`. Any step whose `uses:` starts with an entry in `disallowedActionPrefixes` (case-insensitive prefix match) is reported. |
+| `excludePaths` | `string[]` | Workflow-relative globs excluded from runner policy checks. |
+
+The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
+(`report` | `advise` | `ignore`, default `report`) settings also apply.
+
+## What it catches
+
+- Any job whose `runs-on` resolves to a label outside `allowedLabels`.
+- Any job using a YAML sequence `runs-on: [...]` array (directly, under a
+  mapping's `labels: [...]`, or via a `strategy.matrix` value), because GitHub
+  matches label arrays as AND-sets that bypass single-label allowlists.
+- Static `strategy.matrix` candidates referenced by `runs-on: ${{ matrix.<key> }}`
+  (including nested `matrix.<obj>.<field>`, interpolated strings such as
+  `fleet-${{ matrix.size }}`, and static `matrix.include` / `matrix.exclude`).
+  Unresolved dynamic expressions (such as `${{ inputs.runner }}`), non-string
+  `runs-on` mappings, YAML merge keys (`<<`), or invalid workflow YAML follow
+  the `unanalyzable` policy.
+- Reusable workflow caller jobs (`uses:` with no `runs-on:`) are skipped; the
+  called workflow's own jobs are checked directly.
+- Jobs violating `requiredJobs`, `exactLabelJobs`, or `restrictedLabels`
+  (`services:` or `disallowedActionPrefixes`).
+
+## Counterexample
+
+```yaml
+# .github/workflows/ci.yml
+name: CI
+on: push
+jobs:
+  hosted:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo test
+  array-job:
+    runs-on: [self-hosted, linux]
+    steps:
+      - run: echo test
+  constrained:
+    runs-on: fleet-small
+    services:
+      db:
+        image: postgres:16
+    steps:
+      - uses: docker://alpine:3.20
+```
+
+## Valid example
+
+```yaml
+# .github/workflows/ci.yml
+name: CI
+on: push
+jobs:
+  lint:
+    runs-on: fleet-small
+    steps:
+      - uses: actions/checkout@v4
+  build:
+    runs-on: fleet-large
+    services:
+      db:
+        image: postgres:16
+    steps:
+      - uses: actions/checkout@v4
+  deploy:
+    runs-on: fleet-large
+    steps:
+      - uses: actions/checkout@v4
+  train:
+    runs-on: fleet-gpu
+    steps:
+      - uses: actions/checkout@v4
+```
+
+```yaml
+# .github/workflows/nightly.yml
+name: Nightly
+on: workflow_dispatch
+jobs:
+  eval:
+    runs-on: fleet-gpu
+    steps:
+      - uses: actions/checkout@v4
+```
+
+## Fix
+
+- Replace disallowed or array `runs-on` values with a single label from
+  `allowedLabels`.
+- Align `runs-on` with `requiredJobs` and `exactLabelJobs` (or update the
+  configured job lists when intentionally moving jobs).
+- Move jobs needing `services:` or disallowed actions onto an unrestricted
+  runner label, or remove the disallowed `services:` / `uses:` entry.
+
+## Suppression
+
+Use `no-mistakes-disable-file github-actions-runner-policy` for a workflow
+file, or `no-mistakes-disable-line` / `no-mistakes-disable-next-line` on the
+offending `runs-on:`, `services:`, or `uses:` line:
+
+```yaml
+jobs:
+  legacy:
+    # no-mistakes-disable-next-line github-actions-runner-policy: approved exception
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo legacy
+```
+
+CLI: `no-mistakes check --root . --format json`. Node API: `check()`.
+
+## Related rules
+
+- [`github-actions-job-permissions`](github-actions-job-permissions.md)
+- [`github-actions-reusable-workflow-permissions`](github-actions-reusable-workflow-permissions.md)

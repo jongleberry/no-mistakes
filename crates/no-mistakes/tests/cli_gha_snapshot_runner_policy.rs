@@ -1,0 +1,19 @@
+use super::check_json_snapshot::{assert_saved_fixture, rules_path};
+
+const RULE: &str = "github-actions-runner-policy";
+
+#[test]
+fn runner_policy_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "main");
+    assert_saved_fixture(
+        "github_actions_runner_policy",
+        &[
+            (
+                "report",
+                root.clone(),
+                rules_path(RULE, "configs", "default.yml"),
+            ),
+            ("advise", root, rules_path(RULE, "configs", "advise.yml")),
+        ],
+    );
+}

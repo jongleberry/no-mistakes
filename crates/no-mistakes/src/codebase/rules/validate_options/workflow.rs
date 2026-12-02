@@ -6,6 +6,9 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::github_actions_reusable_workflow_permissions::RULE_ID,
         decode::<rules::github_actions_reusable_workflow_permissions::Options>,
     ),
+    (rules::github_actions_runner_policy::RULE_ID, |rule, _| {
+        rules::github_actions_runner_policy::validate_rule(rule)
+    }),
     (
         rules::github_actions_action_timeout_pair::RULE_ID,
         action_timeout_pair,

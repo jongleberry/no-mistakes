@@ -178,7 +178,8 @@ impl SharedCheckContext {
         })?;
         results.incomplete.extend(session.check_failures());
         if baseline.is_some() {
-            results.finish_baseline(baseline, BaselineCoverage::planned(&self.root, &self.plan))?;
+            let coverage = BaselineCoverage::planned(&self.root, config, &self.plan)?;
+            results.finish_baseline(baseline, coverage)?;
         }
         Ok(results)
     }

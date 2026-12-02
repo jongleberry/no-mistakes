@@ -2,8 +2,7 @@ mod attribution;
 use attribution::move_line;
 
 use super::{PostgresFindings, RuleFinding};
-use crate::codebase::postgres::statements::SqlFactSite;
-use crate::codebase::postgres::SqlStatementFileFacts;
+use crate::codebase::postgres::{statements::SqlFactSite, SqlStatementFileFacts};
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::{FxHashMap, FxHashSet};
 use std::path::{Path, PathBuf};
@@ -35,7 +34,19 @@ impl<'a> VariantFindingDedup<'a> {
         facts: &SqlStatementFileFacts,
         site: SqlFactSite,
         source: Option<&str>,
+        finding: RuleFinding,
+    ) {
+        self.push_and_record(output, facts, site, source, finding, |_| {});
+    }
+
+    pub(crate) fn push_and_record(
+        &mut self,
+        output: &mut PostgresFindings,
+        facts: &SqlStatementFileFacts,
+        site: SqlFactSite,
+        source: Option<&str>,
         mut finding: RuleFinding,
+        record: impl FnOnce(&RuleFinding),
     ) {
         if let Some(locations) = &facts.variant_locations {
             if let Some(position) = locations.position(site) {
@@ -44,6 +55,7 @@ impl<'a> VariantFindingDedup<'a> {
                         self.caller_suppression(facts, locations, &finding.rule)
                     {
                         move_line(&mut finding, Some(file), line);
+                        record(&finding);
                         output.push_at(finding, None);
                         return;
                     }
@@ -55,16 +67,15 @@ impl<'a> VariantFindingDedup<'a> {
                     .filter(|file| *file != finding.file);
                 let disabled_call = retarget.is_none()
                     && source.is_some_and(|source| {
+                        let line = position
+                            .source_path
+                            .as_ref()
+                            .map_or(locations.original_call_line, |_| {
+                                position.source_line as u32
+                            });
                         crate::codebase::ts_source::matching_disable_directive(
                             source,
-                            Some(
-                                position
-                                    .source_path
-                                    .as_ref()
-                                    .map_or(locations.original_call_line, |_| {
-                                        position.source_line as u32
-                                    }),
-                            ),
+                            Some(line),
                             &finding.rule,
                         )
                         .is_some()
@@ -75,6 +86,7 @@ impl<'a> VariantFindingDedup<'a> {
                     position.source_line
                 };
                 move_line(&mut finding, retarget, line);
+                record(&finding);
                 // Keep disabled executions for suppression accounting, without
                 // hiding another execution of the same SQL token.
                 if !disabled_call && !self.keep_at(&finding, position.source_offset) {
@@ -84,6 +96,7 @@ impl<'a> VariantFindingDedup<'a> {
                 return;
             }
         }
+        record(&finding);
         output.push(finding);
     }
 
@@ -121,10 +134,11 @@ impl<'a> VariantFindingDedup<'a> {
             return;
         };
         if foreign.is_some() {
-            let locations = facts.variant_locations.as_ref();
-            let caller = locations
-                .and_then(|locations| self.caller_suppression(facts, locations, &finding.rule));
-            if let Some((file, line)) = caller {
+            if let Some((file, line)) = facts
+                .variant_locations
+                .as_ref()
+                .and_then(|loc| self.caller_suppression(facts, loc, &finding.rule))
+            {
                 move_line(&mut finding, Some(file), line);
                 output.push_at(finding, None);
                 return;
@@ -178,11 +192,9 @@ pub(crate) fn index_sql_variants(
 ) -> FxHashMap<(usize, usize), &SqlStatementFileFacts> {
     statements
         .iter()
-        .filter_map(|statement| {
-            statement
-                .variant_locations
-                .as_ref()
-                .map(|locations| ((locations.call_index, locations.variant_index), statement))
+        .filter_map(|s| {
+            let loc = s.variant_locations.as_ref()?;
+            Some(((loc.call_index, loc.variant_index), s))
         })
         .collect()
 }

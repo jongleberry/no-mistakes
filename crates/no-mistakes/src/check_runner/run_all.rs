@@ -107,9 +107,11 @@ fn run(
     );
     set_timeout_phase("check.parse");
     check_timeout()?;
-    let coverage = baseline.as_ref().map_or(BaselineCoverage::Incomplete, |_| {
-        BaselineCoverage::planned(&root, &check_plan.plan)
-    });
+    let coverage = baseline
+        .as_ref()
+        .map(|_| BaselineCoverage::planned(&root, config, &check_plan.plan))
+        .transpose()?
+        .unwrap_or(BaselineCoverage::Incomplete);
     let ((fs_files, mut facts), facts_duration) =
         fact_collection::collect(fact_collection::CollectInput {
             session: &session,

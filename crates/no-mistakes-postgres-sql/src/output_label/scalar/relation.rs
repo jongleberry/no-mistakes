@@ -25,6 +25,7 @@ pub(super) fn single_relation_label(
     };
     let visible = Ctes {
         relations: &[],
+        active: ctes.active,
         ..*owner
     };
     let (output, alias) = match relation {

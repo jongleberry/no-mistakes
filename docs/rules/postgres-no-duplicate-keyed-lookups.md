@@ -33,6 +33,7 @@ Use `pg_catalog.to_jsonb(v)`, `pg_catalog.row_to_json(v)`, or
 `pg_catalog.to_json(v)` when a custom overload is visible.
 A `COALESCE` key can depend on whether an outer join matched when it reads
 the side that receives NULLs for unmatched rows.
+A full join can constrain a view ID through a separate predicate on the merged key.
 The optional formatting argument to `row_to_json` is supported. Use a qualified
 whole-row argument such as `to_jsonb(v.*)` when a view or peer column shares the alias, or when column ownership is
 unknown. When the relation has a column alias list, the

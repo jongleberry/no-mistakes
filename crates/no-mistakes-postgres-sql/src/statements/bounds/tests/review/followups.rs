@@ -144,3 +144,16 @@ fn qualified_scalar_functions_and_unknown_record_layouts_preserve_ownership() {
     assert_eq!(shapes[0], "delete: accounts");
     assert!(shapes[1..].iter().all(|shape| shape.contains("[id=")));
 }
+
+#[test]
+fn qualified_unnest_keeps_scalar_and_composite_layouts_distinct() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-bounded-statements/fixture/catalog/qualified-unnest-layout.sql"
+    ));
+    let shapes = shape(sql);
+    assert_eq!(shapes.len(), 3);
+    assert_eq!(shapes[0], "delete: accounts");
+    assert!(shapes[1].contains("[id="), "{shapes:?}");
+    assert_eq!(shapes[2], "delete: accounts[id=(capped other)]");
+}

@@ -89,7 +89,7 @@ fn scalar_and_conditional_output_labels_preserve_only_known_postgresql_names() {
             Some("score".into()),
             Some("inner_score".into()),
             None,
-            None,
+            Some("n".into()),
             Some("score".into()),
             Some("score".into()),
         ]
@@ -121,6 +121,9 @@ fn scalar_wildcard_labels_follow_visible_select_inputs() {
             Some("score".into()),
             Some("local_score".into()),
             None,
+            Some("score".into()),
+            Some("score".into()),
+            Some("score".into()),
             Some("score".into())
         ]
     );

@@ -52,7 +52,7 @@ fn bare_aggregate_arguments_follow_their_visible_input_columns() {
         "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-aggregate-demand/bare-outer-arguments.sql"
     ));
     let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
-    let current_owns: Vec<_> = statements
+    let owners: Vec<_> = statements
         .iter()
         .map(|statement| {
             let Statement::Query(root) = statement else {
@@ -70,11 +70,30 @@ fn bare_aggregate_arguments_follow_their_visible_input_columns() {
             };
             let mut current = WildcardOwners::default();
             current.enter_select(select);
-            current_argument(function, &current)
+            (
+                qualified_outer_argument(function),
+                current_argument(function, &current),
+            )
         })
         .collect();
     assert_eq!(
-        current_owns,
-        [false, false, true, true, true, true, true, false]
+        owners,
+        [
+            (true, false),
+            (true, false),
+            (true, true),
+            (true, true),
+            (true, true),
+            (true, true),
+            (true, true),
+            (true, false),
+            (true, false),
+            (true, false),
+            (true, true),
+            (false, false),
+            (false, false),
+            (false, false),
+            (false, false)
+        ]
     );
 }

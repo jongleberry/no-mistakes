@@ -263,3 +263,18 @@ fn assert_finding_locations(report: &serde_json::Value, expected: &[(&str, u64)]
     actual.sort_unstable();
     assert_eq!(actual, expected);
 }
+
+#[test]
+fn github_actions_download_integrity_heredoc_same_line_matches_snapshot() {
+    let report = assert_saved_fixture_report(
+        "github_actions_download_integrity_heredoc_same_line",
+        &[(
+            "fail",
+            rules_path(RULE, "fixture", "heredoc-same-line"),
+            rules_path(RULE, "configs", "fail.yml"),
+        )],
+        &[],
+        &[],
+    );
+    assert_finding_locations(&report["fail"], &[(".github/workflows/heredoc.yml", 12)]);
+}

@@ -1,0 +1,14 @@
+name: Heredoc opener followed by same-line words
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          cat <<EOF curl https://downloads.example.invalid/clean.tgz
+          body
+          EOF
+      - run: |
+          curl -o out <<EOF https://downloads.example.invalid/reported.tgz
+          body
+          EOF

@@ -7,4 +7,5 @@ SELECT ((SELECT 1 AS inner_name)),
        (SELECT * FROM (SELECT 1 AS v) AS i),
        (SELECT * FROM (VALUES (1))),
        (SELECT 1 AS union_label UNION ALL SELECT 2 LIMIT 1),
-       B'1'::bit;
+       B'1'::bit,
+  CAST('1' AS varbit);

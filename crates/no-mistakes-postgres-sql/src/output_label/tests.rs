@@ -36,7 +36,8 @@ fn scalar_and_conditional_output_labels_preserve_only_known_postgresql_names() {
             Some("v".into()),
             Some("column1".into()),
             Some("union_label".into()),
-            Some("bit".into())
+            Some("bit".into()),
+            Some("varbit".into()),
         ]
     );
 }

@@ -1,7 +1,9 @@
 mod lateral_columns;
 mod peers;
 
-use super::{key, key_proofs, lateral::RowDependencies, using, Bindings};
+use super::{
+    key, key_proofs, lateral::RowDependencies, null_extension::NullExtension, using, Bindings,
+};
 use crate::statements::keyed_lookups::join::join_constraint;
 pub(super) use peers::JoinColumns;
 use peers::{append, evidence, renamed_join_output};
@@ -32,6 +34,7 @@ impl<'a> Bindings<'a> {
         let mut dependencies =
             self.register_root(&table.relation, candidate || !table.joins.is_empty());
         for join in &table.joins {
+            let null_extension = NullExtension::before_join(&self.scope, &join.join_operator);
             self.scope.row_selecting_join |= !matches!(
                 join.join_operator,
                 JoinOperator::CrossJoin(JoinConstraint::None)
@@ -90,6 +93,9 @@ impl<'a> Bindings<'a> {
                 self.scope
                     .predicates
                     .insert(std::ptr::from_ref(predicate), prefix);
+            }
+            if let Some(null_extension) = null_extension {
+                null_extension.apply(&mut self.scope);
             }
             let value_dependencies = lateral_columns::merge(
                 join,

@@ -28,6 +28,8 @@ Tables and materialized views can project, filter, and sort columns as usual.
 
 For a plain view, pass the view alias as the whole row to `to_jsonb(v)`,
 `row_to_json(v)`, or `to_json(v)` and look it up by equality on its ID.
+A `COALESCE` key can depend on whether an outer join matched when it reads
+the side that receives NULLs for unmatched rows.
 The optional formatting argument to `row_to_json` is supported. Use a qualified
 whole-row argument such as `to_jsonb(v.*)` when a view or peer column shares the alias, or when column ownership is
 unknown. When the relation has a column alias list, the

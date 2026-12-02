@@ -4,6 +4,7 @@ mod key_proofs;
 mod lateral;
 mod natural;
 mod nested;
+mod null_extension;
 mod prefix;
 mod using;
 

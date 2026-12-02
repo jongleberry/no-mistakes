@@ -47,6 +47,9 @@ pub(super) fn record(
                             .iter()
                             .any(|scope| scope.bindings.contains_key(qualifier))
                 },
+                may_be_null_extended: &|qualifier| {
+                    super::may_be_null_extended(scope, outer, qualifier)
+                },
             };
             let proof = key::proof(predicate, &target, id_refs);
             if !constrained.contains(&index) {

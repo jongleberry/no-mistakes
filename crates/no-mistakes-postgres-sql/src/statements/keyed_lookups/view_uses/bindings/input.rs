@@ -70,6 +70,13 @@ impl<'a> Bindings<'a> {
                     .derived_columns
                     .insert(qualifier.clone(), columns);
             }
+        } else if let TableFactor::Derived {
+            alias: Some(alias), ..
+        } = factor
+        {
+            self.scope
+                .known_columns
+                .extend(alias.columns.iter().map(|column| ident_key(&column.name)));
         }
         let dependencies = if lateral {
             let prefix = &self.scope.preceding[&std::ptr::from_ref(factor)];

@@ -46,11 +46,34 @@ module.exports = rule(
       active.add(fn);
       let returned = [];
 
+      function awaitedOperand(node, current, member) {
+        if (node?.type === "ChainExpression" || current.length === 0) return current;
+        node = unwrapExpression(node);
+        if (node?.type === "AwaitExpression") return expression(node, current, true, member);
+        if (node?.type === "MemberExpression" && !node.optional) {
+          current = awaitedOperand(node.object, current, member);
+          return node.computed ? awaitedOperand(node.property, current, member) : current;
+        }
+        if (node?.type === "SpreadElement") return awaitedOperand(node.argument, current, member);
+        return node?.type === "CallExpression" && !node.optional
+          ? awaitedCallOperands(node, current, member)
+          : current;
+      }
+
+      function awaitedCallOperands(node, current, member) {
+        current = awaitedOperand(node.callee, current, member);
+        for (const argument of node.arguments) current = awaitedOperand(argument, current, member);
+        return current;
+      }
+
       function expression(node, current, waits = false, member = concurrent) {
+        if (node?.type === "ChainExpression") return current;
         node = unwrapExpression(node);
         if (node?.type === "AwaitExpression")
           return expression(node.argument, current, true, member);
         if (node?.type !== "CallExpression" || node.optional) return current;
+        current = awaitedCallOperands(node, current, member);
+        if (current.length === 0) return current;
         const event = waits && navigationEvent(node, scope, bindings);
         const emit = member
           ? (pending) => member.expired.add(pending)

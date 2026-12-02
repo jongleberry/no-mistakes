@@ -68,7 +68,8 @@ resolved, the rule skips navigation and assertion detection inside it.
 A diagnostic for a navigation in an imported helper points to the helper call in the
 linted file. For a same-file helper, it points to the navigation itself.
 
-The rule analyzes statement order and explicit `if` branches. Each path
+The rule analyzes statement order, awaited call arguments, and explicit `if`
+branches. Each path
 where an action runs needs a destination assertion after its URL check.
 A branch join keeps up to 32 action combinations distinct and summarizes any
 additional paths, retaining their pending checks and possible actions.

@@ -1034,17 +1034,22 @@ test("check exports component test ID rule options", () => {
 
 test("check baseline has named public report types and an asynchronous writer", () => {
   const report = readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8");
+  const baseline = readFileSync(join(packageRoot, "check-baseline-types.d.ts"), "utf8");
   const index = readFileSync(join(packageRoot, "index.d.ts"), "utf8");
   assert.match(
-    report,
+    baseline,
     /export type CheckBaselineKind = "unanalyzable" \| "unproven-query" \| `advisory:\$\{string\}`/,
   );
+  assert.match(
+    readFileSync(join(packageRoot, "report-types.d.ts"), "utf8"),
+    /export type \* from "\.\/check-baseline-types";/,
+  );
   assert.match(report, /baselineRatchet\?: CheckBaselineReport;/);
-  assert.match(report, /counts: Partial<Record<CheckBaselineKind, CheckBaselineCounts>>;/);
-  assert.match(report, /new: CheckBaselineSite\[\];/);
-  assert.match(report, /baselined: CheckBaselineSite\[\];/);
-  assert.match(report, /exempted: CheckBaselineSite\[\];/);
-  assert.match(report, /stale: CheckBaselineEntry\[\];/);
+  assert.match(baseline, /counts: Partial<Record<CheckBaselineKind, CheckBaselineCounts>>;/);
+  assert.match(baseline, /new: CheckBaselineSite\[\];/);
+  assert.match(baseline, /baselined: CheckBaselineSite\[\];/);
+  assert.match(baseline, /exempted: CheckBaselineSite\[\];/);
+  assert.match(baseline, /stale: CheckBaselineEntry\[\];/);
   assert.match(
     index,
     /export function writeCheckBaseline\(\s+options\?: WithInvocationOptions<CheckOptions>,\s+\): Promise<WithInvocationResult<CheckReport>>;/,

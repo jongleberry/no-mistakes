@@ -1,3 +1,4 @@
+import type { CheckBaselineReport } from "./check-baseline-types";
 import type { PostgresRawSqlTag } from "./postgres-raw-sql-tag-types";
 import type { PostgresSqlIdentifierAssertion } from "./postgres-sql-identifier-assertion-types";
 import type { QueueCheckFinding } from "./queue-report-types";
@@ -51,41 +52,6 @@ export interface UnprovenMemberQuerySite {
   line: number;
   /** Source text of the receiver expression. */
   receiver: string;
-}
-
-export type CheckBaselineKind = "unanalyzable" | "unproven-query" | `advisory:${string}`;
-
-export interface CheckBaselineEntry {
-  kind: CheckBaselineKind;
-  file: string;
-  fingerprint: string;
-  count: number;
-}
-
-export interface CheckBaselineSite {
-  kind: CheckBaselineKind;
-  file: string;
-  line: number;
-  fingerprint: string;
-  exemption?: string;
-  message?: string;
-}
-
-export interface CheckBaselineCounts {
-  new: number;
-  baselined: number;
-  exempted: number;
-  stale: number;
-}
-
-export interface CheckBaselineReport {
-  baselineFile: string;
-  baselineUpdated: boolean;
-  counts: Partial<Record<CheckBaselineKind, CheckBaselineCounts>>;
-  new: CheckBaselineSite[];
-  baselined: CheckBaselineSite[];
-  exempted: CheckBaselineSite[];
-  stale: CheckBaselineEntry[];
 }
 
 export interface CheckReport {

@@ -271,9 +271,27 @@ fn postgres_catalog_view_and_write_columns_snapshot() {
 #[test]
 fn postgres_generated_column_catalog_identity_snapshot() {
     let root = rules_path("postgres-explicit-columns", "fixture", "catalog-generated-identity");
-    assert_saved_fixture(
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
         "postgres_generated_column_catalog_identity",
         &[("catalog", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &reports["catalog"]["report"];
+    let mut sites: Vec<_> = report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|entry| {
+            let line = entry["line"].as_u64()?;
+            (line >= 14).then(|| (line, entry["target"].as_str().unwrap()))
+        })
+        .collect();
+    sites.sort_unstable();
+    assert_eq!(
+        sites,
+        [(14, "derived"), (15, "derived"), (17, "unanalyzable"), (19, "derived"), (20, "derived")],
+        "{report}"
     );
 }
 

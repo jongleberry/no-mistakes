@@ -193,7 +193,7 @@ fn repository_deleted_declaration_still_selects_whole_scope_validation() {
 #[test]
 fn repository_package_module_variants_and_runner_config_select_lint_and_format() {
     for file in [
-        "packages/no-mistakes/index.js",
+        "packages/no-mistakes/scripts/native-package.js",
         "packages/no-mistakes/index.jsx",
         "packages/no-mistakes/test-timeout-policy/index.mjs",
         "packages/no-mistakes/index.d.cts",

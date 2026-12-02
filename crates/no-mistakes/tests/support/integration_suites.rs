@@ -1,5 +1,5 @@
 //! Keep explicit Cargo test registration complete as integration modules are added.
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 #[path = "integration_registration.rs"]
@@ -257,4 +257,137 @@ fn rule_kernel_changes_select_only_focused_rust_commands() {
         .collect::<Vec<_>>();
     assert!(fixture_checks.contains(&crate_suite), "{fixture_checks:?}");
     assert!(fixture_checks.contains(&contract), "{fixture_checks:?}");
+}
+
+#[test]
+fn napi_changes_select_only_focused_rust_commands() {
+    let crate_suite = serde_json::json!([
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "no-mistakes-napi",
+        "--lib",
+        "--features",
+        "test-instrumentation"
+    ]);
+    let contract = serde_json::json!([
+        "node",
+        "--test",
+        "crates/no-mistakes/tests/napi-contract.cjs"
+    ]);
+    for file in [
+        "crates/no-mistakes-napi/src/lib.rs",
+        "crates/no-mistakes-napi/Cargo.toml",
+    ] {
+        let report = repository_routes(&[file]);
+        assert_eq!(report["warnings"], serde_json::json!([]), "{file}");
+        assert_eq!(report["fallback_triggered"], false, "{file}");
+        let selected = report["checks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|check| check["command"][0] == "cargo" || check["command"][0] == "node")
+            .map(|check| check["command"].clone())
+            .collect::<Vec<_>>();
+        assert_eq!(
+            selected,
+            vec![crate_suite.clone(), contract.clone()],
+            "{file}"
+        );
+    }
+
+    for contract_file in [
+        "crates/no-mistakes/tests/napi-contract.cjs",
+        "packages/no-mistakes/index.js",
+        "fixtures/napi/real-addon-dependencies/entry.ts",
+    ] {
+        let report = repository_routes(&[contract_file]);
+        assert_eq!(report["fallback_triggered"], false, "{contract_file}");
+        let selected = report["checks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|check| check["command"][0] == "cargo" || check["command"][0] == "node")
+            .map(|check| check["command"].clone())
+            .collect::<Vec<_>>();
+        assert_eq!(selected, vec![contract.clone()], "{contract_file}");
+    }
+
+    for fixture_file in [
+        "fixtures/napi/derived-resolve-batching/fixture.ts",
+        "fixtures/napi/derived-resolve-fact-parity/invalid-utf8.ts",
+        "fixtures/napi/collect-diagnostics/reports.json",
+        "fixtures/napi-api/invalid-project-config/.no-mistakes.yml",
+        "fixtures/napi/analyze-project-symbol-graph-only/entry.ts",
+        "test-cases/codebase-analysis/analyze-serialize-once/requests.json",
+    ] {
+        let fixture_report = repository_routes(&[fixture_file]);
+        assert_eq!(
+            fixture_report["fallback_triggered"], false,
+            "{fixture_file}"
+        );
+        let fixture_checks = fixture_report["checks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|check| check["command"][0] == "cargo" || check["command"][0] == "node")
+            .map(|check| check["command"].clone())
+            .collect::<Vec<_>>();
+        assert_eq!(fixture_checks, vec![crate_suite.clone()], "{fixture_file}");
+    }
+}
+
+#[test]
+fn napi_dedicated_fixtures_are_covered_by_validation_scope() {
+    let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let napi_src = repo_root.join("crates/no-mistakes-napi/src");
+    let mut stack = vec![napi_src];
+    let mut referenced = BTreeSet::new();
+    let mut all_source = String::new();
+    while let Some(dir) = stack.pop() {
+        for entry in std::fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                stack.push(path);
+            } else if path.extension().and_then(|ext| ext.to_str()) == Some("rs") {
+                all_source.push_str(&std::fs::read_to_string(&path).unwrap());
+                all_source.push('\n');
+            }
+        }
+    }
+    for base in ["fixtures/napi", "fixtures/napi-api"] {
+        for entry in std::fs::read_dir(repo_root.join(base)).unwrap() {
+            let entry = entry.unwrap();
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if entry.path().is_dir() && all_source.contains(&name) {
+                referenced.insert(format!("{base}/{name}/probe.ts"));
+            }
+        }
+    }
+    assert!(
+        referenced.len() >= 12,
+        "expected all N-API fixture directories referenced in crates/no-mistakes-napi/src, found {referenced:?}"
+    );
+    let probes: Vec<&str> = referenced.iter().map(String::as_str).collect();
+    let report = repository_routes(&probes);
+    let validation_files: BTreeSet<String> = report["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|check| check["name"] == "rust-napi-validation")
+        .expect("rust-napi-validation must be selected")["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|value| value.as_str().unwrap().to_owned())
+        .collect();
+    let missing: Vec<&String> = referenced
+        .iter()
+        .filter(|path| !validation_files.contains(*path))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "N-API fixture directories missing from rust-napi-validation: {missing:?}"
+    );
 }

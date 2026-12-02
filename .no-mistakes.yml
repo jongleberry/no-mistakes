@@ -211,17 +211,61 @@ checks:
         - crates/no-mistakes/src/codebase/rules/path_filter.rs
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "rule_kernel_contract::"]
       fileArgs: none
+    - name: rust-napi-validation
+      include:
+        - "crates/no-mistakes-napi/**"
+        - "fixtures/napi/**"
+        - "fixtures/napi-api/**"
+        - "fixtures/diagnostics/public-output-parity/**"
+        - "fixtures/node-api/planning-parity/**"
+        - "fixtures/check/suppression-accounting/**"
+        - "fixtures/check/suppression-directive-precedence/**"
+        - "fixtures/check/suppression-react-all-multiple/**"
+        - "fixtures/check/suppression-react-component-order/**"
+        - "fixtures/check/suppression-rust-combined/**"
+        - "fixtures/codebase/dependencies/target-module-closure/**"
+        - fixtures/config/postgres-executor-names/excluded-all.ts
+        - "fixtures/queries/call-sites-malformed-runner-helper/**"
+        - "fixtures/queries/call-sites-ordinary-scope/**"
+        - "fixtures/queries/partial-call-sites-ordinary-scope/**"
+        - "fixtures/rules/finite-set-consistency/call-literals/napi-parity/**"
+        - "fixtures/rules/finite-set-consistency/call-literals/production-import-overlap/**"
+        - "fixtures/test-reliability/wrapped-coverage/**"
+        - "fixtures/tsconfig/provenance-cache/**"
+        - "test-cases/codebase-analysis/analyze-serialize-once/**"
+        - "test-cases/codebase-analysis/analyze-typed-options/**"
+        - "test-cases/rules/options-audit/fixture/issue-3958-fragment/**"
+        - "test-cases/rules/options-audit/fixture/issue-3958-malformed-fragment/**"
+        - "test-cases/rules/options-audit/fixture/issue-3958-valid-fragment/**"
+        - "test-cases/rules/postgres-require-query-annotation/fixture/receiver-advice/**"
+        - "test-cases/rules/production-dependency-declarations/prepared-runner-projection-parity/**"
+      exclude:
+        - "fixtures/napi/real-addon-dependencies/**"
+        - fixtures/napi/test-addon.js
+      command: [cargo, test, --locked, -p, no-mistakes-napi, --lib, --features, test-instrumentation]
+      fileArgs: none
+    - name: rust-napi-contract
+      include:
+        - "crates/no-mistakes-napi/**"
+        - crates/no-mistakes/tests/napi-contract.cjs
+        - "fixtures/napi/real-addon-dependencies/**"
+        - packages/no-mistakes/index.js
+        - packages/no-mistakes/index.mjs
+        - packages/no-mistakes/diagnostics.js
+        - packages/no-mistakes/planning.js
+        - packages/no-mistakes/package.json
+        - packages/no-mistakes/scripts/api-tests/context.js
+      command: [node, --test, crates/no-mistakes/tests/napi-contract.cjs]
+      fileArgs: none
     # Explicit opt-in: integration sources are modules of shared Cargo suites.
     - name: rust-integration-validation
       include:
         - "crates/no-mistakes/tests/**/*.rs"
-        - "crates/no-mistakes-napi/**/*.rs"
         - "crates/no-mistakes-ts-facts/**/*.rs"
         - "test-cases/rules/complexity/fixture/**"
         - "test-cases/rules/crap/fixture/**"
         - "test-cases/rules/duplication/fixture/**"
         - crates/no-mistakes/Cargo.toml
-        - crates/no-mistakes-napi/Cargo.toml
         - crates/no-mistakes-ts-facts/Cargo.toml
         - Cargo.toml
         - Cargo.lock
@@ -238,10 +282,8 @@ checks:
     - name: rust-architecture-validation
       include:
         - "crates/no-mistakes/src/**/*.rs"
-        - "crates/no-mistakes-napi/src/**/*.rs"
         - "crates/no-mistakes-ts-facts/**/*.rs"
         - crates/no-mistakes/Cargo.toml
-        - crates/no-mistakes-napi/Cargo.toml
         - crates/no-mistakes-ts-facts/Cargo.toml
         - Cargo.toml
         - Cargo.lock

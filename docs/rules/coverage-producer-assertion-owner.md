@@ -252,6 +252,11 @@ as direct imports. Rewrite an ambiguous barrel to an explicit named
 re-export, or add an assertion-bearing owner or genuine ownership contract.
 Modeled Node I/O through a proven star still requires an assertion owner.
 
+Calls on `this.field` use the shared
+[class-field proof](queue-no-enqueue-in-transaction.md#class-field-receivers).
+An annotated field with an opaque initializer, later write, or escaping use
+leaves the call and any callback dispatch unproven.
+
 A built-in that invokes a callback keeps the proof: `map`, `filter`, `forEach`,
 `flatMap`, `reduce`, `some`, `every`, `find`, `findIndex`, `findLast`, `findLastIndex`, `sort`, `then`,
 `catch`, `finally`, `replace` / `replaceAll` (second argument), `Array.from` (second argument), `AsyncLocalStorage.run` /

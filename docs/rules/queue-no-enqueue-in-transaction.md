@@ -38,14 +38,13 @@ belongs only to the transaction whose parameter the call uses. Built-in static m
 `String.*`, `Object.*`, `Array.*`, `Promise.*`, and similar global built-in
 objects when not shadowed) and standard `Array`, `String`, `Map`, `Set`, `Promise`, `Number`,
 `Date`, and `RegExp` prototype methods on locals are known not to publish.
-A method on `this.field` is in that set only when the field's annotation is one
-of those built-in values; an untyped or structural `this.queue.push` is
-unanalyzable. Passing a leaf built-in such as `Math.abs` as a callback is
-clean, and passing a callback-invoking built-in such as `Promise.try` is
-unanalyzable. Callbacks passed to built-in methods such as `rows.map(...)`, `flatMap(...)`,
-`filter(...)`, `reduce(...)`, `forEach(...)`, `Array.from(...)`, and `.then(...)`
-are analyzed in the same transaction scope so an enqueue inside them is still
-flagged. An optional callback argument (`JSON.stringify` replacer, or the
+
+An untyped or structural `this.queue.push` is unanalyzable. Passing a leaf
+built-in such as `Math.abs` as a callback is clean, and passing a
+callback-invoking built-in such as `Promise.try` is unanalyzable. Callbacks passed
+to built-in methods such as `rows.map(...)`, `flatMap(...)`, `filter(...)`,
+`reduce(...)`, `forEach(...)`, `Array.from(...)`, and `.then(...)` are analyzed in
+the same transaction scope so an enqueue inside them is still flagged. An optional callback argument (`JSON.stringify` replacer, or the
 replacement passed to `replace` / `replaceAll`) is skipped when it is `null`,
 `undefined`, an array, or an object. A conditional argument is checked on each
 arm, so a configured publisher in one arm is still reported. Separate nested functions, deferred callbacks, and class instance field
@@ -58,6 +57,54 @@ applies `unanalyzable` to publishes
 after an `await` in an async executor, where settlement depends on when
 the executor calls `resolve` or `reject`. If another built-in calls the same
 function, the rule checks that invocation separately.
+
+### Class-field receivers
+
+A class-field method needs a statically named instance field with a matching
+built-in annotation and an initializer from this list.
+
+- Array, string, template, number, boolean, bigint, and regular-expression literals.
+- Global constructors `new Array`, `new Promise`, `new Map`, `new Set`, and
+  `new RegExp`. `ReadonlyMap` accepts `new Map` and `ReadonlySet` accepts
+  `new Set`.
+- Global methods `Array.from` and `Array.of`, plus `Promise.resolve` when
+  called without an argument or with a proven primitive argument. Local
+  bindings that shadow these names leave constructor and factory calls
+  unproven.
+- `split`, `replace`, or `replaceAll` on a proven string with a proven
+  primitive pattern or a regular-expression literal.
+- Unary `+`, `-`, `~`, `!`, `typeof`, and `delete` with a known result kind,
+  arithmetic on operands proven to have the same numeric kind, and `+` with a
+  proven string operand.
+- A conditional or logical expression whose possible results prove the same
+  array, primitive, or promise kind. Parentheses and TypeScript expression
+  wrappers preserve the inner evidence. An assertion alone supplies no evidence.
+
+`Map` and `Set` require a direct constructor call. `RegExp` requires a direct
+constructor call or a regular-expression literal.
+
+A union annotation leaves the concrete built-in constructor unproven. The
+rule checks uses of the field in the constructor, instance methods, and
+initializers. A field keeps its proof only for these direct method calls on `this.field`.
+
+- An expression statement can discard the result of array `push`, `pop`,
+  `shift`, `unshift`, `reverse`, `sort`, or `splice`, collection `set`,
+  `add`, `delete`, or `clear`. A concise arrow returns its expression result.
+- The result can be used for `toString`, primitive `valueOf`, number
+  `toFixed`, `toExponential`, and `toPrecision`, string `split`, `replace`,
+  `replaceAll`, `toUpperCase`, `toLowerCase`, and `trim`, array `flat`,
+  `slice`, and `join`, collection `get` and `has`, and regular-expression
+  `test` and `exec`. These results do not expose the original receiver.
+- Array `map`, `filter`, and `flatMap` also keep proof when the callback is an
+  inline arrow with at most two parameters and no rest parameter. The method
+  can pass the array itself as a third callback argument.
+
+Every other field use leaves it unproven. For example, storing or passing
+the result of `Map.set` exposes the original map. An escaping `this`, a
+computed `this` lookup, a computed member key, inheritance, or a decorator on
+the class or an instance member leaves the class's fields unproven. This check
+covers the class body. Code outside the class can still mutate a public field
+at runtime.
 
 ### Scoped transaction handles
 

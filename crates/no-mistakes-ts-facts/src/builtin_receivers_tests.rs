@@ -80,61 +80,82 @@ fn async_hooks_storage_import_is_built_in() {
 
 #[test]
 fn annotated_instance_fields_prove_this_receivers() {
-    let source = concat!(
-        "class Runner {\n",
-        "  items: string[] = []\n",
-        "  text: string = ''\n",
-        "  pending: Promise<string>\n",
-        "  queue: { push(job: string): void } = { push(_job: string) {} }\n",
-        "  loose = []\n",
-        "  dyn: string\n",
-        "  static hidden: string[] = [];\n",
-        "  [computedKey]: string = '';\n",
-        "  dup: string = ''\n",
-        "  dup: string = ''\n",
-        "  conflict: string = ''\n",
-        "  conflict: number = 0\n",
-        "  read = () => this.items.map((item: string) => item)\n",
-        "  run() {\n",
-        "    this.items.map((item: string) => item)\n",
-        "    this.text.replace('a', 'b')\n",
-        "    this.dyn.trim()\n",
-        "    this.dyn.map((item: string) => item)\n",
-        "    this.pending.then(() => 1)\n",
-        "    this.queue.push('job')\n",
-        "    this.loose.push(1)\n",
-        "    this.hidden.push(1)\n",
-        "    this.dup.trim()\n",
-        "    this.conflict.trim()\n",
-        "    function nested() { this.items.map((item: string) => item) }\n",
-        "    class Inner extends this.items.slice() {\n",
-        "      [this.text.trim()] = 1\n",
-        "      static items = { map: enqueue }\n",
-        "      static result = this.items.map(job)\n",
-        "      static { this.items.map(job) }\n",
-        "    }\n",
-        "  }\n",
-        "  wrapped() {\n",
-        "    return withTx(async (query: string) => {\n",
-        "      this.items.map((item: string) => item)\n",
-        "    })\n",
-        "  }\n",
-        "  static stat() { this.items.map((item: string) => item) }\n",
-        "}\n",
-        "class Child { run() { this.items.map((item: string) => item) } }",
+    let source = include_str!(
+        "../../../test-cases/typescript/builtin-receivers/fixture/proven-class-fields.ts"
     );
-    let found = proven(source);
     assert_eq!(
-        found,
+        proven(source),
+        ["this.items.map", "this.text.replace", "this.items.map"]
+    );
+}
+
+#[test]
+fn computed_and_decorated_fields_stay_unproven() {
+    let computed = include_str!(
+        "../../../test-cases/typescript/builtin-receivers/fixture/computed-class-fields.ts"
+    );
+    let unproven = include_str!(
+        "../../../test-cases/typescript/builtin-receivers/fixture/unproven-class-fields.ts"
+    );
+    for source in [computed, unproven] {
+        let calls = proven(source);
+        assert!(
+            calls.iter().all(|call| !call.starts_with("this.")),
+            "{calls:?}"
+        );
+    }
+}
+
+#[test]
+fn class_field_initializers_require_matching_runtime_values() {
+    let source = include_str!(
+        "../../../test-cases/typescript/builtin-receivers/fixture/class-field-initializers.ts"
+    );
+    let receiver_calls: Vec<_> = proven(source)
+        .into_iter()
+        .filter(|call| call.starts_with("this."))
+        .collect();
+    assert_eq!(
+        receiver_calls,
         [
-            "this.items.map",
-            "this.items.map",
-            "this.text.replace",
-            "this.dyn.trim",
-            "this.dup.trim",
-            "this.items.slice",
-            "this.text.trim",
-            "this.items.map"
+            "this.pattern.test",
+            "this.constructedPattern.exec",
+            "this.set.has",
+            "this.map.get",
+            "this.mapWrites.set",
+            "this.setWrites.add",
+            "this.signed.toFixed",
+            "this.big.valueOf",
+            "this.flag.valueOf",
+            "this.typeName.trim",
+            "this.combined.toUpperCase",
+            "this.labeled.toLowerCase",
+            "this.logical.trim",
+            "this.replaced.trim",
+            "this.split.join",
+            "this.array.push",
+            "this.counted.toExponential",
+        ]
+    );
+}
+
+#[test]
+fn only_consistent_fields_and_supported_receiver_uses_are_proven() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/queue-no-enqueue-in-transaction/fixture/review-gaps/src/class-field-edge-cases.ts"
+    ));
+    let receiver_calls: Vec<_> = proven(source)
+        .into_iter()
+        .filter(|call| call.starts_with("this."))
+        .collect();
+    assert_eq!(
+        receiver_calls,
+        [
+            "this.repeated.trim",
+            "this.stringResult.replace",
+            "this.grouped.toFixed",
+            "this.items.push"
         ]
     );
 }

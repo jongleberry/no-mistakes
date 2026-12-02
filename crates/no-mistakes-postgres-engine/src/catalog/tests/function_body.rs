@@ -349,7 +349,12 @@ fn parameter_names_are_not_modes_and_defensive_clauses_parse() {
     );
     assert_eq!(super::super::function_body::skip_as_gap("abc", 10), 10);
     assert_eq!(
-        super::super::function_body::language_name("  sql", 0).as_deref(),
+        function_from_definition(
+            "f()",
+            "CREATE FUNCTION f() RETURNS int LANGUAGE  sql AS $$ SELECT 1 $$",
+        )
+        .language
+        .as_deref(),
         Some("sql")
     );
     assert_eq!(

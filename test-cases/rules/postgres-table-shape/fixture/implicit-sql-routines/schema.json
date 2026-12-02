@@ -1,0 +1,25 @@
+{
+  "formatVersion": 2,
+  "schema": "public",
+  "coverage": "complete",
+  "tables": {
+    "jobs": {
+      "columns": {
+        "atomic_note": { "dataType": "text" },
+        "return_note": { "dataType": "text" },
+        "write_only_note": { "dataType": "text" }
+      }
+    }
+  },
+  "functions": {
+    "read_atomic()": {
+      "definition": "CREATE FUNCTION public.read_atomic() RETURNS SETOF text BEGIN /* SQL body */ ATOMIC SELECT atomic_note FROM jobs; END"
+    },
+    "read_return()": {
+      "definition": "CREATE FUNCTION public.read_return() RETURNS text RETURN (SELECT return_note FROM jobs LIMIT 1)"
+    },
+    "external_note()": {
+      "definition": "CREATE FUNCTION public.external_note() RETURNS text LANGUAGE plpython3u AS $$ return plpy.execute('SELECT write_only_note FROM jobs')[0]['write_only_note'] $$"
+    }
+  }
+}

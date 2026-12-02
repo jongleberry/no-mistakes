@@ -1,0 +1,61 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "constraint_only_lowercase_table": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Users.users_note",
+          "line": 1,
+          "message": "stale postgres-redundant-index allowedIndexes entry: Users.users_note",
+          "rule": "postgres-redundant-index",
+          "target": "Users.users_note"
+        },
+        {
+          "file": "constraint-only.sql",
+          "line": 3,
+          "message": "\"Users\".users_note: redundant index — its columns are a strict prefix of users_note_and_id with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX users_note ON \"Users\" (note);",
+          "target": "\"Users\".users_note"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "explicit_indexes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Users.users_note",
+          "line": 1,
+          "message": "stale postgres-redundant-index allowedIndexes entry: Users.users_note",
+          "rule": "postgres-redundant-index",
+          "target": "Users.users_note"
+        },
+        {
+          "file": "schema.sql",
+          "line": 5,
+          "message": "\"Users\".users_note: redundant index — its columns are a strict prefix of users_note_and_id with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX users_note ON \"Users\" (note);",
+          "target": "\"Users\".users_note"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

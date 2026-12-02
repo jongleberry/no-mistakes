@@ -160,6 +160,7 @@ pub struct CatalogFunction {
     pub returns_event_trigger: bool,
     pub definition: String,
     pub body: Option<String>,
+    pub(super) body_is_expression: bool,
     pub body_span: Option<(usize, usize)>,
     pub null_input: String,
     pub security: String,

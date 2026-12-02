@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      sqlInclude: [schema.sql]
+      allowedIndexes:
+        - Users.users_region
+        - Users.users_note
+        - '"Users".quoted_region'

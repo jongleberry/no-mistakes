@@ -12,6 +12,7 @@ fn function(language: Option<&str>, body: Option<&str>) -> CatalogFunction {
         returns_event_trigger: false,
         definition: String::new(),
         body: body.map(Into::into),
+        body_is_expression: false,
         body_span: None,
         null_input: String::new(),
         security: String::new(),

@@ -487,11 +487,15 @@ the application’s repository or project file inventory. Use
   `DELETE ... USING`. An `ORDER BY` name that matches a select-list output
   alias, and a `name => value` argument label, are not column reads.
   A `PREPARE` parameter type and `EXECUTE` argument expressions count as
-  references.
+  references. Routines with a SQL-standard `BEGIN ATOMIC` or `RETURN` body
+  default to `sql` when they omit `LANGUAGE`.
   A `sql` or `plpgsql` routine whose body is missing from the catalog or
   fails to parse fails the check with "could not verify column reads in
   function" rather than reporting advisories the routine might contradict.
   Fix the routine definition, or turn the option off.
+
+Both checks count references and writes to a partition toward all of its
+logical partition ancestors. Wildcard reads also cover all of those ancestors.
 
 Set an exact catalog-object entry in `allow` for a preserved audit column or
 an object whose caller lives outside the selected SQL scope.

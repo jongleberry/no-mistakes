@@ -1,20 +1,38 @@
-use super::model::CatalogFunction;
+use super::{function_body::BodyForm, model::CatalogFunction};
+use std::borrow::Cow;
+
+impl CatalogFunction {
+    pub fn body_as_statements(&self) -> Option<Cow<'_, str>> {
+        let body = self.body.as_deref()?;
+        Some(if self.body_is_expression {
+            Cow::Owned(format!("SELECT {body}"))
+        } else {
+            Cow::Borrowed(body)
+        })
+    }
+}
 
 pub(super) fn function_from_definition(key: &str, definition: &str) -> CatalogFunction {
     let (name, signature) = split_key(key);
-    let (header, body, body_span) = super::function_body::split_body(definition);
+    let (header, body, body_span, form) = match super::function_body::split_body(definition) {
+        Some(((header, body, span), form)) => (header, Some(body), Some(span), Some(form)),
+        None => (definition.to_string(), None, None, None),
+    };
     let plain = strip_quotes_and_comments(&header);
     let modes = super::function_clauses::header_modes(definition, body_span);
     CatalogFunction {
         key: key.to_string(),
         name,
         signature,
-        language: language(definition, body_span),
+        language: language(definition, body_span).or_else(|| {
+            matches!(form, Some(BodyForm::Atomic | BodyForm::Return)).then(|| "sql".to_string())
+        }),
         returns_set: None,
         returns_trigger: returns_clause(&plain, "trigger"),
         returns_event_trigger: returns_clause(&plain, "event_trigger"),
         definition: definition.to_string(),
         body,
+        body_is_expression: matches!(form, Some(BodyForm::Return)),
         null_input: modes.null_input,
         security: modes.security,
         parallel: modes.parallel,
@@ -70,13 +88,33 @@ fn language(definition: &str, span: Option<(usize, usize)>) -> Option<String> {
         }
         if depth == 0 && is_word_at(definition, index, "language") {
             let cursor = super::function_body::skip_as_gap(definition, index + "language".len());
-            if let Some(name) = super::function_body::language_name(definition, cursor) {
+            if let Some(name) = language_name(definition, cursor) {
                 return Some(name);
             }
         }
         index += definition[index..].chars().next()?.len_utf8();
     }
     None
+}
+
+fn language_name(definition: &str, mut cursor: usize) -> Option<String> {
+    let rest = definition.get(cursor..)?;
+    if rest.starts_with('\'') || rest.starts_with('"') {
+        let quote = rest.chars().next()?;
+        let end = super::function_comment::skip_quoted(definition, cursor, quote);
+        let inner =
+            definition.get(cursor + quote.len_utf8()..end.saturating_sub(quote.len_utf8()))?;
+        return Some(if quote == '"' {
+            inner.to_string()
+        } else {
+            inner.to_ascii_lowercase()
+        });
+    }
+    let start = cursor;
+    while definition.as_bytes().get(cursor).is_some_and(is_ident_byte) {
+        cursor += 1;
+    }
+    (cursor > start).then(|| definition[start..cursor].to_ascii_lowercase())
 }
 
 fn strip_quotes_and_comments(text: &str) -> String {

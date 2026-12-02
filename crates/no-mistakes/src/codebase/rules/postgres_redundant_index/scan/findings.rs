@@ -1,4 +1,3 @@
-use super::allow::CaseGroups;
 use super::{CompiledOptions, RULE_ID};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
@@ -6,15 +5,13 @@ use std::collections::BTreeSet;
 pub(super) fn stale_allowlist(
     opts: &CompiledOptions,
     used: &BTreeSet<String>,
-    groups: &CaseGroups,
 ) -> Vec<RuleFinding> {
     opts.allowed_indexes
         .iter()
         .filter(|entry| !used.contains(*entry))
         .map(|entry| {
             let message = format!(
-                "stale postgres-redundant-index allowedIndexes entry: {entry}{}",
-                groups.stale_note(entry)
+                "stale postgres-redundant-index allowedIndexes entry: {entry}"
             );
             finding(entry, 1, message, entry)
         })

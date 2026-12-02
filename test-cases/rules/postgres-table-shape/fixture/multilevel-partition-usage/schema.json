@@ -1,0 +1,37 @@
+{
+  "formatVersion": 2,
+  "schema": "public",
+  "coverage": "complete",
+  "tables": {
+    "jobs": {
+      "relationKind": "partitioned table",
+      "physicalPartition": { "key": "RANGE (id)" },
+      "columns": { "id": { "dataType": "integer" }, "note": { "dataType": "text" } }
+    },
+    "jobs_2026": {
+      "relationKind": "partitioned table",
+      "partitionOf": "public.jobs",
+      "physicalPartition": { "key": "RANGE (id)" },
+      "columns": { "id": { "dataType": "integer" }, "note": { "dataType": "text" } }
+    },
+    "jobs_2026_01": {
+      "partitionOf": "public.jobs_2026",
+      "columns": { "id": { "dataType": "integer" }, "note": { "dataType": "text" } }
+    },
+    "tasks": {
+      "relationKind": "partitioned table",
+      "physicalPartition": { "key": "RANGE (id)" },
+      "columns": { "id": { "dataType": "integer" }, "detail": { "dataType": "text" } }
+    },
+    "tasks_2026": {
+      "relationKind": "partitioned table",
+      "partitionOf": "public.tasks",
+      "physicalPartition": { "key": "RANGE (id)" },
+      "columns": { "id": { "dataType": "integer" }, "detail": { "dataType": "text" } }
+    },
+    "tasks_2026_01": {
+      "partitionOf": "public.tasks_2026",
+      "columns": { "id": { "dataType": "integer" }, "detail": { "dataType": "text" } }
+    }
+  }
+}

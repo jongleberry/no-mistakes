@@ -70,18 +70,10 @@ Same-line `-- allowDirective:` comments (default `redundant-index-allow`) skip
 that create (the comment must sit on the `CREATE INDEX` keyword line, which
 may be above a wrapped name). `allowedIndexes` entries are `table.index`,
 including any schema qualifier. In SQL-file mode, unquoted identifiers fold
-to lowercase and double-quoted identifiers keep their case. An entry written
-without quotes still names a quoted table when it uses the table's exact
-case, so `Events.idx_a` suppresses an index on `"Events"` but `events.idx_a`
-does not. Case is ignored only to detect ambiguity: when the checked SQL has
-indexes on more than one table that differ only in case (for example
-`"Events"` and `events`), an unquoted entry is ambiguous and does not match
-the case-variant table. Write the exact quoted form, `"Events".idx_a`.
-The finding names that quoted target and says the entry is ambiguous, and a
-stale unquoted entry gets the same explanation. Ambiguity is detected from
-tables that still have a `CREATE INDEX` after later drops, so a table
-dropped before its case variant is created does not count. Stale allowlist entries are
-findings.
+to lowercase and double-quoted table identifiers keep their case and
+qualification. `Events.idx_a` refers to `events`. Use `"Events".idx_a` for
+the mixed-case table `"Events"`, even when it is the only table in scope.
+Stale allowlist entries are findings.
 
 Counterexample: `events.idx_events__topic_id` is a prefix of
 `idx_events__topic_id__created_at`.

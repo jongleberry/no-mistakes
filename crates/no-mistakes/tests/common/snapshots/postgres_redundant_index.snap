@@ -38,14 +38,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Events.idx_a",
           "line": 1,
-          "message": "stale postgres-redundant-index allowedIndexes entry: Events.idx_a (ambiguous: tables \"Events\", events differ only in case; write the quoted target, for example \"Events\".idx_a)",
+          "message": "stale postgres-redundant-index allowedIndexes entry: Events.idx_a",
           "rule": "postgres-redundant-index",
           "target": "Events.idx_a"
         },
         {
           "file": "migrations/001.sql",
           "line": 1,
-          "message": "\"Events\".idx_a: redundant index — its columns are a strict prefix of idx_a_b with the same predicate; drop it. An allowedIndexes entry without quotes is ambiguous here: tables \"Events\", events differ only in case; allow it as \"Events\".idx_a",
+          "message": "\"Events\".idx_a: redundant index — its columns are a strict prefix of idx_a_b with the same predicate; drop it",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX idx_a ON \"Events\" (a);",
           "target": "\"Events\".idx_a"
@@ -154,14 +154,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "dropped_case_variant_table_allowed_index": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "Events.idx_a",
+          "line": 1,
+          "message": "stale postgres-redundant-index allowedIndexes entry: Events.idx_a",
+          "rule": "postgres-redundant-index",
+          "target": "Events.idx_a"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 3,
+          "message": "\"Events\".idx_a: redundant index — its columns are a strict prefix of idx_a_b with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX idx_a ON \"Events\" (a);",
+          "target": "\"Events\".idx_a"
+        }
+      ],
       "warnings": []
     }
   },
@@ -289,26 +305,58 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "quoted_table_allowed_indexes": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "Events.idx_a",
+          "line": 1,
+          "message": "stale postgres-redundant-index allowedIndexes entry: Events.idx_a",
+          "rule": "postgres-redundant-index",
+          "target": "Events.idx_a"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 1,
+          "message": "\"Events\".idx_a: redundant index — its columns are a strict prefix of idx_a_b with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX idx_a ON \"Events\" (a);",
+          "target": "\"Events\".idx_a"
+        }
+      ],
       "warnings": []
     }
   },
   "quoted_table_primary_key_allowed_index": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "Events.idx_a",
+          "line": 1,
+          "message": "stale postgres-redundant-index allowedIndexes entry: Events.idx_a",
+          "rule": "postgres-redundant-index",
+          "target": "Events.idx_a"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 2,
+          "message": "\"Events\".idx_a: redundant index — its columns are a strict prefix of idx_a_b with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX idx_a ON \"Events\" (a);",
+          "target": "\"Events\".idx_a"
+        }
+      ],
       "warnings": []
     }
   },

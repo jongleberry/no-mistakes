@@ -11,3 +11,8 @@ SELECT (
   WITH RECURSIVE c(score) AS (VALUES (1) UNION ALL SELECT score + 1 FROM c WHERE score < 1)
   SELECT c.* FROM c
 );
+SELECT (
+  SELECT i.*
+  FROM XMLTABLE('/r' PASSING XMLPARSE(DOCUMENT '<r>1</r>') COLUMNS local_score int PATH '.') AS i
+)
+FROM (VALUES (1)) AS i(score);

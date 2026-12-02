@@ -1,5 +1,5 @@
-use crate::idents::{ident_key, unwrap_expr};
-use sqlparser::ast::{Expr, SelectItem, TableFactor};
+use crate::idents::ident_key;
+use sqlparser::ast::TableFactor;
 
 pub(in crate::statements::keyed_lookups) fn derived_columns(
     factor: &TableFactor,
@@ -27,27 +27,15 @@ pub(in crate::statements::keyed_lookups) fn derived_columns(
     else {
         return None;
     };
-    let select = crate::output_label::leftmost_output(&subquery.body).as_select()?;
-    select
-        .projection
-        .iter()
+    crate::output_label::query_projection_labels(subquery)?
+        .into_iter()
         .enumerate()
-        .map(|(index, item)| {
-            let expr = match item {
-                SelectItem::ExprWithAlias { expr, .. } | SelectItem::UnnamedExpr(expr) => expr,
-                _ => return None,
-            };
-            if matches!(
-                unwrap_expr(expr),
-                Expr::Wildcard(_) | Expr::QualifiedWildcard(_, _)
-            ) {
-                return None;
-            }
+        .map(|(index, label)| {
             alias
                 .as_ref()
                 .and_then(|alias| alias.columns.get(index))
                 .map(|column| ident_key(&column.name))
-                .or_else(|| super::output_label(item, &select.from))
+                .or(label)
         })
         .collect()
 }

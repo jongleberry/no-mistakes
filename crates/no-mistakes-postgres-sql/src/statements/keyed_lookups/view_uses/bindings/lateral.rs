@@ -28,10 +28,11 @@ pub(super) fn dependencies(
     outer_cte: &dyn Fn(&str) -> bool,
 ) -> LateralDependencies {
     let mut references = References::new(prefix, ancestors, outer, outer_cte);
-    references.outputs = OutputUses::for_factor(factor);
+    let (outputs, select) = OutputUses::for_factor(factor);
+    references.outputs = outputs;
+    references.windows = windows::NamedWindows::from_select(select);
     if let TableFactor::Derived { subquery, .. } = factor {
         references.root_query = Some(std::ptr::from_ref(subquery.as_ref()));
-        references.windows = windows::NamedWindows::from_select(subquery.body.as_select());
     }
     let _ = factor.visit_erased(&mut references);
     references.outputs.finish(references.candidates)

@@ -1,6 +1,7 @@
 use super::{OutputUses, RowDependencies};
 use crate::fx::FxHashSet;
 use crate::statements::keyed_lookups::{
+    query::selects_rows,
     select_item_expr,
     table::{derived_columns, output_label},
 };
@@ -24,20 +25,36 @@ fn can_separate_wildcards(factor: &TableFactor, select: &Select) -> bool {
 }
 
 impl OutputUses {
-    pub(in super::super) fn for_factor(factor: &TableFactor) -> Self {
+    pub(in super::super) fn for_factor(factor: &TableFactor) -> (Self, Option<&Select>) {
         let TableFactor::Derived { subquery, .. } = factor else {
-            return Self::default();
+            return (Self::default(), None);
         };
         let mut query = subquery.as_ref();
         let mut projection_depth = 1;
         let mut has_order = query.order_by.is_some();
+        let mut limits = selects_rows(query);
+        let mut inherited_limits = FxHashSet::default();
         while let SetExpr::Query(inner) = query.body.as_ref() {
             query = inner;
             projection_depth += 1;
             has_order |= query.order_by.is_some();
+            if limits {
+                inherited_limits.insert(std::ptr::from_ref(query));
+            }
+            limits |= selects_rows(query);
         }
         let Some(select) = query.body.as_select() else {
-            return Self::default();
+            return (Self::default(), None);
+        };
+        let fallback = || {
+            (
+                Self {
+                    projection_depth,
+                    inherited_limits: inherited_limits.clone(),
+                    ..Self::default()
+                },
+                Some(select),
+            )
         };
         let (names, wildcard_columns) = match derived_columns(factor) {
             Some(names) => (names, None),
@@ -49,7 +66,7 @@ impl OutputUses {
                     .collect(),
                 Some(RowDependencies::default()),
             ),
-            None => return Self::default(),
+            None => return fallback(),
         };
         let unique: FxHashSet<_> = names.iter().collect();
         if unique.len() != names.len()
@@ -60,7 +77,7 @@ impl OutputUses {
                 .count()
                 != names.len()
         {
-            return Self::default();
+            return fallback();
         }
         let projection = select
             .projection
@@ -69,12 +86,16 @@ impl OutputUses {
             .map(std::ptr::from_ref)
             .zip(names)
             .collect();
-        Self {
-            projection,
-            wildcard_columns,
-            root_select: Some(std::ptr::from_ref(select)),
-            projection_depth,
-            ..Self::default()
-        }
+        (
+            Self {
+                projection,
+                wildcard_columns,
+                root_select: Some(std::ptr::from_ref(select)),
+                projection_depth,
+                inherited_limits,
+                ..Self::default()
+            },
+            Some(select),
+        )
     }
 }

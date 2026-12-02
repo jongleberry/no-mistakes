@@ -74,6 +74,7 @@ impl LateralDependencies {
         let derived = scope
             .derived_columns
             .iter()
+            .chain(&scope.explicit_columns)
             .flat_map(|(qualifier, labels)| labels.iter().map(move |label| (qualifier, label)));
         let joined = scope.join_outputs.iter().flat_map(|(qualifier, output)| {
             output

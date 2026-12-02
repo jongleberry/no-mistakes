@@ -18,12 +18,13 @@ pub(super) fn shared_names(
     join: &JoinOperator,
 ) -> Vec<String> {
     let left_names: FxHashSet<_> = explicit_names(left).collect();
-    let retained_catalog_columns = is_left(join) && has_catalog_inputs(left);
+    let full = matches!(join, JoinOperator::FullOuter(_));
+    let retained_catalog_columns = (is_left(join) || full) && has_catalog_inputs(left);
     let mut common: Vec<_> = explicit_names(right)
         .filter(|column| retained_catalog_columns || left_names.contains(column))
         .cloned()
         .collect();
-    if is_right(join) && has_catalog_inputs(right) {
+    if (is_right(join) || full) && has_catalog_inputs(right) {
         common.extend(left_names.into_iter().cloned());
     }
     common.sort_unstable();

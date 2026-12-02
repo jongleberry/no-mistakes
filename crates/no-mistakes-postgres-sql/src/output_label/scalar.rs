@@ -76,16 +76,60 @@ impl<'a> Ctes<'a> {
     }
 }
 
-fn single_output(query: &Query, parent: Option<&Ctes<'_>>) -> Option<SingleOutput> {
+fn query_scope<'a>(query: &'a Query, parent: Option<&'a Ctes<'a>>) -> Ctes<'a> {
     let with = query.with.as_ref();
-    let ctes = Ctes {
+    Ctes {
         local: with.map_or(&[], |with| &with.cte_tables),
         relations: &[],
         recursive: with.is_some_and(|with| with.recursive),
         parent,
         active: parent.and_then(|scope| scope.active),
+    }
+}
+
+fn single_output(query: &Query, parent: Option<&Ctes<'_>>) -> Option<SingleOutput> {
+    single_body_output(&query.body, &query_scope(query, parent))
+}
+
+pub(crate) fn query_projection_labels(query: &Query) -> Option<Vec<Option<String>>> {
+    projection_labels(&query.body, &query_scope(query, None))
+}
+
+fn projection_labels(body: &SetExpr, ctes: &Ctes<'_>) -> Option<Vec<Option<String>>> {
+    match body {
+        SetExpr::Query(query) => {
+            return projection_labels(&query.body, &query_scope(query, Some(ctes)))
+        }
+        SetExpr::SetOperation { left, .. } => return projection_labels(left, ctes),
+        _ => {}
+    }
+    let select = body.as_select()?;
+    let visible = Ctes {
+        relations: &select.from,
+        ..*ctes
     };
-    single_body_output(&query.body, &ctes)
+    select
+        .projection
+        .iter()
+        .map(|item| {
+            let (expr, alias) = match item {
+                SelectItem::ExprWithAlias { expr, alias } => (expr, Some(alias)),
+                SelectItem::UnnamedExpr(expr) => (expr, None),
+                _ => return None,
+            };
+            if matches!(
+                unwrap_expr(expr),
+                Expr::Wildcard(_) | Expr::QualifiedWildcard(_, _)
+            ) {
+                return None;
+            }
+            Some(
+                alias
+                    .map(ident_key)
+                    .or_else(|| output_label(expr, Some(&visible)).map(|(name, _)| name)),
+            )
+        })
+        .collect()
 }
 
 fn single_body_output(body: &SetExpr, ctes: &Ctes<'_>) -> Option<SingleOutput> {

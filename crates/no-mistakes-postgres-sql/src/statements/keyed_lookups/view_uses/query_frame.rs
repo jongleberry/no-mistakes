@@ -1,7 +1,7 @@
 use super::{QueryFrame, Scope};
 mod values;
 use crate::fx::FxHashSet;
-use crate::idents::unwrap_expr;
+use crate::idents::{relation_suffix_key, unwrap_expr};
 use crate::statement_facts::SqlBareViewRowScope;
 use crate::statements::keyed_lookups::query::outputs::wildcard_owners::local_relation_key;
 use crate::statements::keyed_lookups::table::output_label;
@@ -85,17 +85,42 @@ pub(super) fn collect_output_labels(current: &mut Scope, select: &Select, outer:
             continue;
         };
         let key = local_relation_key(name);
-        if let Some(scope) = scopes
-            .clone()
-            .find(|scope| scope.bindings.contains_key(&key))
-        {
-            scope.collect_wildcard(&key, &mut aliases, &mut relations);
-        } else {
-            relations.opaque_peer = true;
+        match wildcard_owner(scopes.clone(), &key) {
+            Some(WildcardOwner::Binding(scope)) => {
+                scope.collect_wildcard(&key, &mut aliases, &mut relations)
+            }
+            Some(WildcardOwner::DefaultSchema) => relations.peers.push(key),
+            None => relations.opaque_peer = true,
         }
     }
     current.output_aliases = aliases;
     current.wildcard_relations = relations;
+}
+
+enum WildcardOwner<'a> {
+    Binding(&'a Scope),
+    DefaultSchema,
+}
+
+fn wildcard_owner<'a>(
+    mut scopes: impl Iterator<Item = &'a Scope>,
+    key: &str,
+) -> Option<WildcardOwner<'a>> {
+    let short = relation_suffix_key(key);
+    scopes.find_map(|scope| {
+        if scope.bindings.contains_key(key) {
+            Some(WildcardOwner::Binding(scope))
+        } else if short != key
+            && scope
+                .physical_inputs
+                .iter()
+                .any(|input| input.unqualified && input.relation == short)
+        {
+            Some(WildcardOwner::DefaultSchema)
+        } else {
+            None
+        }
+    })
 }
 
 impl Scope {
@@ -108,6 +133,10 @@ impl Scope {
         if let Some(columns) = self.derived_columns.get(key) {
             aliases.extend(columns.iter().cloned());
         } else if let Some(output) = self.join_outputs.get(key) {
+            if output.renamed {
+                relations.opaque_peer = true;
+                return;
+            }
             aliases.extend(output.known_columns.iter().cloned());
             aliases.extend(
                 output

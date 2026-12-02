@@ -34,13 +34,16 @@ Use `pg_catalog.to_jsonb(v)`, `pg_catalog.row_to_json(v)`, or
 A `COALESCE` key can depend on whether an outer join matched when it reads
 the side that receives NULLs for unmatched rows.
 A full join can constrain a view ID through a separate predicate on the merged key.
+A view without an alias can use a schema-qualified ID when the qualifier names
+the catalog's default schema.
 The optional formatting argument to `row_to_json` is supported. Use a qualified
 whole-row argument such as `to_jsonb(v.*)` when a view or peer column shares the alias, or when column ownership is
 unknown. When the relation has a column alias list, the
 catalog must show that the view's original ID remains exposed as `id`.
 In a `LATERAL` item, only preceding inputs in the same query can affect the
 whole-row alias binding. Output labels and key dependencies also follow
-parenthesized lateral queries. An implicit `UNNEST` column stays uncertain
+parenthesized lateral queries. A row limit on the wrapper can make the inner
+ordering or distinct output affect the key. An implicit `UNNEST` column stays uncertain
 when the rule cannot establish whether the array elements are scalar or composite.
 
 ```sql

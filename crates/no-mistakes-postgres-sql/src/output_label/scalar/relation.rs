@@ -78,6 +78,12 @@ fn find_relation<'a>(chains: &'a [TableWithJoins], qualifier: &str) -> Option<&'
             | TableFactor::UNNEST {
                 alias: Some(alias), ..
             }
+            | TableFactor::XmlTable {
+                alias: Some(alias), ..
+            }
+            | TableFactor::JsonTable {
+                alias: Some(alias), ..
+            }
             | TableFactor::NestedJoin {
                 alias: Some(alias), ..
             } if ident_key(&alias.name) == qualifier => Some(factor),

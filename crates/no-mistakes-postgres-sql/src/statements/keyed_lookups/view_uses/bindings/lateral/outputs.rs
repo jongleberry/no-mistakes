@@ -2,7 +2,7 @@ use super::{LateralDependencies, RowDependencies};
 use crate::fx::{FxHashMap, FxHashSet};
 use crate::statement_facts::SqlViewKeyDependencies;
 use crate::statements::keyed_lookups::query::outputs::wildcard_owners::WildcardOwners;
-use sqlparser::ast::{Expr, Select};
+use sqlparser::ast::{Expr, Query, Select};
 
 mod labels;
 mod projection;
@@ -12,6 +12,7 @@ pub(super) struct OutputUses {
     projection: FxHashMap<*const Expr, String>,
     root_select: Option<*const Select>,
     pub(super) projection_depth: usize,
+    inherited_limits: FxHashSet<*const Query>,
     direct_grouping: FxHashSet<*const Expr>,
     active_grouping: Option<(*const Expr, RowDependencies)>,
     active: Option<(*const Expr, String, RowDependencies)>,

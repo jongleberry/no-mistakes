@@ -387,6 +387,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "FROM view_ids v CROSS JOIN pg_catalog.unnest(ARRAY[(SELECT (to_jsonb(v.*)->>'id')::bigint)]) AS k",
           "target": "whole-row-view-use"
+        },
+        {
+          "file": "followups/review-wrapped-inputs.sql",
+          "line": 70,
+          "message": "followups/review-wrapped-inputs.sql:70: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot verify unqualified column ownership or ID aliases for the view: view_payload",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_payload v",
+          "target": "whole-row-view-use"
         }
       ],
       "codebase": [],
@@ -1800,6 +1808,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "followups/review-merged-columns.sql:5: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "FROM view_ids v NATURAL FULL JOIN (VALUES (1)) p(id);",
+          "target": "view_ids"
+        },
+        {
+          "file": "followups/review-wrapped-inputs.sql",
+          "line": 11,
+          "message": "followups/review-wrapped-inputs.sql:11: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_ids v CROSS JOIN other.view_ids",
+          "target": "view_ids"
+        },
+        {
+          "file": "followups/review-wrapped-inputs.sql",
+          "line": 20,
+          "message": "followups/review-wrapped-inputs.sql:20: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_ids v JOIN LATERAL ((",
+          "target": "view_ids"
+        },
+        {
+          "file": "followups/review-wrapped-inputs.sql",
+          "line": 40,
+          "message": "followups/review-wrapped-inputs.sql:40: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_ids v JOIN LATERAL (",
+          "target": "view_ids"
+        },
+        {
+          "file": "followups/review-wrapped-inputs.sql",
+          "line": 48,
+          "message": "followups/review-wrapped-inputs.sql:48: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_ids v JOIN LATERAL (",
+          "target": "view_ids"
+        },
+        {
+          "file": "followups/review-wrapped-inputs.sql",
+          "line": 54,
+          "message": "followups/review-wrapped-inputs.sql:54: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_ids v JOIN LATERAL (",
+          "target": "view_ids"
+        },
+        {
+          "file": "followups/review-wrapped-inputs.sql",
+          "line": 60,
+          "message": "followups/review-wrapped-inputs.sql:60: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_ids v NATURAL FULL JOIN (VALUES (1)) p(id)",
           "target": "view_ids"
         },
         {

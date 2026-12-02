@@ -6,7 +6,7 @@ use crate::erased_visit::VisitErased;
 use crate::fx::FxHashSet;
 use crate::idents::ident_key;
 use crate::statement_facts::SqlDuplicateKeyedLookupFact;
-use sqlparser::ast::{Cte, Expr, Query, SetExpr, Visitor};
+use sqlparser::ast::{Cte, Expr, Query, SetExpr, Visitor, With};
 
 pub(super) fn walk_reachable(
     query: &Query,
@@ -14,9 +14,14 @@ pub(super) fn walk_reachable(
     scopes: &mut ScopeStack,
     out: &mut Vec<SqlDuplicateKeyedLookupFact>,
 ) {
-    let Some(with) = &query.with else {
-        return;
-    };
+    if let Some(with) = &query.with {
+        for index in reachable_ctes(query, with, zero_limit).into_iter().rev() {
+            walk_query(&with.cte_tables[index].query, scopes, out);
+        }
+    }
+}
+
+pub(crate) fn reachable_ctes(query: &Query, with: &With, zero_limit: bool) -> Vec<usize> {
     let mut uses = RelationUses::default();
     if zero_limit {
         uses.frames.push(QueryUses::new(query, None));
@@ -29,9 +34,7 @@ pub(super) fn walk_reachable(
     } else {
         let _ = query.visit_erased(&mut uses);
     }
-    for index in uses.root_reachable.into_iter().rev() {
-        walk_query(&with.cte_tables[index].query, scopes, out);
-    }
+    uses.root_reachable
 }
 
 #[derive(Default)]

@@ -99,3 +99,4 @@ await query("UPDATE scores w SET balance = 1 FROM jobs s TABLESAMPLE BERNOULLI (
 await query("WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR KEY SHARE) UPDATE scores w SET balance = w.balance + 1 FROM prior p WHERE w.id = p.id RETURNING p.balance");
 await query("WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR SHARE) UPDATE scores s SET balance = (SELECT count(*)::int FROM jobs TABLESAMPLE BERNOULLI ((SELECT p.balance)) CROSS JOIN (VALUES (0)) AS p(spare)) FROM prior p WHERE s.id = p.id RETURNING p.balance");
 await query("WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR SHARE) UPDATE scores s SET balance = (SELECT count(*)::int FROM jobs TABLESAMPLE BERNOULLI (10) CROSS JOIN (VALUES (0)) AS p(spare)) FROM prior p WHERE s.id = p.id RETURNING p.balance");
+await query("DELETE FROM jobs WHERE EXISTS (SELECT 1 AS one WINDOW w AS (ORDER BY (SELECT id FROM scores LIMIT 1 FOR UPDATE)))");

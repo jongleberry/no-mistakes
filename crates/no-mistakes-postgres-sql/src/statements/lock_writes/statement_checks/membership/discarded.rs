@@ -23,6 +23,10 @@ pub(crate) fn collect(expr: &Expr, queries: &mut BTreeSet<*const Query>) {
         .visit_erased(&mut projection)
         .is_continue()
         && select.distinct.visit_erased(&mut projection).is_continue()
+        && select
+            .named_window
+            .visit_erased(&mut projection)
+            .is_continue()
         && subquery
             .order_by
             .visit_erased(&mut projection)

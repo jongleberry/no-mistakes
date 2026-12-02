@@ -1112,6 +1112,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "schema.sql",
+          "line": 276,
+          "message": "schema.sql:276: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "FETCH ABSOLUTE (SELECT id FROM jobs WHERE id = 1 FOR UPDATE) FROM as INTO v;",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 285,
+          "message": "schema.sql:285: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "EXECUTE 'WITH used AS (SELECT id FROM jobs FOR UPDATE) SELECT id FROM used';",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 287,
+          "message": "schema.sql:287: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "EXECUTE 'WITH locked AS (SELECT id FROM jobs FOR SHARE), changed AS (UPDATE jobs SET id = 1 WHERE id IN (SELECT id FROM locked) RETURNING id) SELECT id FROM changed LIMIT 0';",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
           "line": 35,
           "message": "schema.sql:35: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
           "rule": "postgres-lock-written-rows-only",

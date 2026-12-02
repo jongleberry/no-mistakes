@@ -99,9 +99,14 @@ fn value_ranges(code: &[&Token], origin: usize, ranges: &mut RangeList, state: &
         execute_values(&body[start..], offset + start, ranges);
         None
     } else if word(first, "FETCH") || word(first, "MOVE") {
-        let end = boundary(body, "INTO").unwrap_or(body.len());
+        let multiple = word(first, "MOVE");
+        let source = if multiple {
+            Some(tail)
+        } else {
+            super::commands::fetch_into(tail).map(|into| &tail[..into])
+        };
         if let Some((start, count)) =
-            super::commands::cursor_count(&body[1..end], word(first, "MOVE"))
+            source.and_then(|source| super::commands::cursor_count(source, multiple))
         {
             let start = offset + 1 + start;
             ranges.push(start..start + count.len());

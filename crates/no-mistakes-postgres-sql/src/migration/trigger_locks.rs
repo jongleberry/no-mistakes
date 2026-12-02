@@ -1,6 +1,6 @@
 use crate::erased_visit::VisitErased;
-use crate::statements::is_zero_limited;
 use crate::statements::lock_writes::collect_discarded_exists_queries;
+use crate::statements::{is_zero_limited, reachable_ctes};
 use sqlparser::ast::{Expr, Query, Spanned, Statement, Visitor};
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
@@ -98,10 +98,25 @@ impl Visitor for Locks<'_> {
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
         let mut ignored = self.ignored.last().copied().unwrap_or(false)
             || self.discarded.contains(&std::ptr::from_ref(query));
-        if !ignored && is_zero_limited(query) {
-            let _ = query.with.visit_erased(self);
-            let _ = query.limit_clause.visit_erased(self);
-            ignored = true;
+        if !ignored {
+            let zero_limit = is_zero_limited(query);
+            if let Some(with) = &query.with {
+                let reachable: BTreeSet<_> = reachable_ctes(query, with, zero_limit)
+                    .into_iter()
+                    .collect();
+                self.discarded.extend(
+                    with.cte_tables
+                        .iter()
+                        .enumerate()
+                        .filter(|(index, _)| !reachable.contains(index))
+                        .map(|(_, cte)| std::ptr::from_ref(cte.query.as_ref())),
+                );
+            }
+            if zero_limit {
+                let _ = query.with.visit_erased(self);
+                let _ = query.limit_clause.visit_erased(self);
+                ignored = true;
+            }
         }
         self.ignored.push(ignored);
         if !ignored && !query.locks.is_empty() {

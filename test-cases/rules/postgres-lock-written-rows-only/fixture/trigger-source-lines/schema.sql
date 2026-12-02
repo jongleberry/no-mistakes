@@ -266,3 +266,26 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE FUNCTION keyword_cursor_locks() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  as SCROLL CURSOR FOR SELECT id FROM jobs;
+  v bigint;
+BEGIN
+  OPEN as;
+  FETCH ABSOLUTE (SELECT id FROM jobs WHERE id = 1 FOR UPDATE) FROM as INTO v;
+  RETURN NEW;
+END;
+$$;
+
+CREATE FUNCTION evaluated_cte_locks() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE 'WITH unused AS (SELECT id FROM jobs FOR UPDATE), also_unused AS (SELECT id FROM unused) SELECT 1';
+  EXECUTE 'WITH scoped AS (SELECT id FROM jobs FOR UPDATE) SELECT (WITH scoped AS (SELECT 1) SELECT * FROM scoped)';
+  EXECUTE 'WITH used AS (SELECT id FROM jobs FOR UPDATE) SELECT id FROM used';
+  EXECUTE 'WITH skipped AS (SELECT id FROM jobs FOR UPDATE) SELECT id FROM skipped LIMIT 0';
+  EXECUTE 'WITH locked AS (SELECT id FROM jobs FOR SHARE), changed AS (UPDATE jobs SET id = 1 WHERE id IN (SELECT id FROM locked) RETURNING id) SELECT id FROM changed LIMIT 0';
+  PERFORM EXISTS (SELECT 1 AS one WINDOW w AS (ORDER BY (SELECT id FROM jobs LIMIT 1 FOR UPDATE)));
+  RETURN NEW;
+END;
+$$;

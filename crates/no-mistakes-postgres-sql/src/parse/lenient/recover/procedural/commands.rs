@@ -4,7 +4,7 @@ use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::Token;
 mod cursor;
-pub(super) use cursor::{bound_cursor_args, cursor_arg_value, cursor_count};
+pub(super) use cursor::{bound_cursor_args, cursor_arg_value, cursor_count, fetch_into};
 use cursor::{cursor_move, cursor_reference_len, fetch, open, static_execute};
 mod loops;
 pub(super) use loops::{for_header, foreach_array_start, foreach_header};

@@ -1,4 +1,3 @@
-use super::super::boundary;
 use super::super::labels::identifier;
 use super::{assignment, query, word, Token};
 
@@ -85,14 +84,17 @@ pub(super) fn static_execute(code: &[&Token]) -> bool {
 }
 
 pub(super) fn fetch(code: &[&Token]) -> bool {
-    let Some(into) = boundary(code, "INTO") else {
-        return false;
-    };
-    let source = &code[..into];
-    let target = &code[into + 1..];
-    cursor_source(source, false)
-        && assignment::comma_parts(target)
-            .is_some_and(|parts| parts.into_iter().all(assignment::target))
+    fetch_into(code).is_some()
+}
+
+pub(in super::super) fn fetch_into(code: &[&Token]) -> Option<usize> {
+    code.iter().enumerate().rev().find_map(|(at, token)| {
+        (word(token, "INTO")
+            && cursor_source(&code[..at], false)
+            && assignment::comma_parts(&code[at + 1..])
+                .is_some_and(|parts| parts.into_iter().all(assignment::target)))
+        .then_some(at)
+    })
 }
 
 pub(super) fn cursor_move(code: &[&Token]) -> bool {

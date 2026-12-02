@@ -59,6 +59,14 @@ SELECT count(i.*) FILTER (WHERE i.x > 0),
        count(i.*) FILTER (WHERE (SELECT z.z_value) > 0),
        count(i.*) FILTER (WHERE (
          SELECT z.* FROM (VALUES (2)) AS z(z_value)
-       ) > 0)
+       ) > 0),
+       count(i.*) FILTER (WHERE EXISTS (
+         SELECT 1 FROM (SELECT (p.*) FROM (VALUES (1, 2)) p(a, x)) d(renamed)
+         WHERE x > 0
+       )),
+       count(i.*) FILTER (WHERE EXISTS (
+         SELECT 1 FROM (SELECT p.a FROM (VALUES (1, 2)) p(a, x)) d(renamed)
+         WHERE x > 0
+       ))
 FROM (VALUES (1, 1, 1, 'x')) AS i(x, column1, column2, relname)
 CROSS JOIN (VALUES (1)) AS z(z_value);

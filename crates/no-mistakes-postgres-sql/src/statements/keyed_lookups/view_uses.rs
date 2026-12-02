@@ -13,6 +13,7 @@ use crate::fx::{FxHashMap, FxHashSet};
 use crate::idents::{ident_key, relation_part_key};
 use crate::statement_facts::{
     SqlBareViewRowRead, SqlNaturalJoinPeers, SqlQualifiedViewKey, SqlSchemaQualifiedViewRead,
+    SqlUsingViewRowRead,
 };
 use bindings::{collect_bindings, Scope};
 use sqlparser::ast::{Expr, Query, Select, Statement, TableFactor, Visitor};
@@ -61,6 +62,7 @@ struct Candidate {
     schema_qualified_reads: Vec<SqlSchemaQualifiedViewRead>,
     row_arguments: Vec<SqlBareViewRowRead>,
     bare_row_reads: Vec<SqlBareViewRowRead>,
+    using_row_reads: Vec<SqlUsingViewRowRead>,
     correlated_columns: Vec<SqlBareViewRowRead>,
     natural_join_peers: Vec<SqlNaturalJoinPeers>,
     line: usize,

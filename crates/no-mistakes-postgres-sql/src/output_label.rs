@@ -1,76 +1,13 @@
 use crate::idents::{ident_key, unwrap_expr};
 use sqlparser::ast::{
     AccessExpr, ArrayElemTypeDef, DataType, ExactNumberInfo, Expr, Function, FunctionArguments,
-    ObjectName, Query, Select, SelectItem, SelectItemQualifiedWildcardKind, SetExpr, TableFactor,
-    TableWithJoins, TimezoneInfo,
+    TimezoneInfo,
 };
 mod syntax;
 
-pub(super) fn scalar_subquery(query: &Query) -> Option<(String, bool)> {
-    let body = leftmost_output(&query.body);
-    if let SetExpr::Values(values) = body {
-        return values
-            .rows
-            .first()
-            .is_some_and(|row| row.len() == 1)
-            .then(|| ("column1".to_owned(), true));
-    }
-    let select = body.as_select()?;
-    match select.projection.as_slice() {
-        [SelectItem::ExprWithAlias { alias, .. }] => Some((super::idents::ident_key(alias), true)),
-        [SelectItem::UnnamedExpr(expr)] => output_label(expr).map(|(name, _)| (name, true)),
-        [SelectItem::Wildcard(options)] if *options == Default::default() => {
-            single_derived_label(select, None).map(|name| (name, true))
-        }
-        [SelectItem::QualifiedWildcard(
-            SelectItemQualifiedWildcardKind::ObjectName(name),
-            options,
-        )] if *options == Default::default() => {
-            single_derived_label(select, Some(name)).map(|name| (name, true))
-        }
-        _ => None,
-    }
-}
-
-fn single_derived_label(select: &Select, qualifier: Option<&ObjectName>) -> Option<String> {
-    let [TableWithJoins { relation, joins }] = select.from.as_slice() else {
-        return None;
-    };
-    let TableFactor::Derived {
-        subquery, alias, ..
-    } = relation
-    else {
-        return None;
-    };
-    if !joins.is_empty() {
-        return None;
-    }
-    if let Some(qualifier) = qualifier {
-        let [part] = qualifier.0.as_slice() else {
-            return None;
-        };
-        if ident_key(part.as_ident()?) != ident_key(&alias.as_ref()?.name) {
-            return None;
-        }
-    }
-    let (label, _) = scalar_subquery(subquery)?;
-    Some(
-        alias
-            .as_ref()
-            .and_then(|alias| alias.columns.first())
-            .map_or(label, |column| ident_key(&column.name)),
-    )
-}
-
-pub(crate) fn leftmost_output(mut body: &SetExpr) -> &SetExpr {
-    loop {
-        match body {
-            SetExpr::Query(query) => body = &query.body,
-            SetExpr::SetOperation { left, .. } => body = left,
-            _ => return body,
-        }
-    }
-}
+mod scalar;
+pub(crate) use scalar::leftmost_output;
+use scalar::scalar_subquery;
 
 pub(super) fn function_label(function: &Function) -> Option<String> {
     let name = super::idents::object_name_ident(&function.name)?;

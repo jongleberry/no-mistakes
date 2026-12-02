@@ -3,6 +3,7 @@ use super::{
     qualified, Audit, Scope,
 };
 use crate::idents::relation_part_key;
+use crate::statement_facts::{SqlBareViewRowRead, SqlUsingViewRowRead};
 use sqlparser::ast::Expr;
 
 impl Audit {
@@ -89,9 +90,12 @@ impl Audit {
     fn record_row_alias(&mut self, position: usize, name: &str, qualifier: &str) {
         let scope = &self.selects[position];
         for index in row_candidates(scope, qualifier) {
-            record_bare_row_read(
-                &mut self.candidates[index],
+            record_row_read(
+                scope,
+                qualifier,
+                index,
                 bare_read(&self.selects, index, name.to_owned()),
+                &mut self.candidates[index],
             );
         }
     }
@@ -113,15 +117,39 @@ impl Audit {
         for index in self.selects.iter().flat_map(visible_candidates) {
             let mut read = bare_read(&self.selects, index, name.to_owned());
             read.scopes.insert(0, outputs.clone());
-            if row_scope
-                .is_some_and(|scope| row_candidates(scope, &qualifier).any(|id| id == index))
+            if let Some(scope) =
+                row_scope.filter(|scope| row_candidates(scope, &qualifier).any(|id| id == index))
             {
-                record_bare_row_read(&mut self.candidates[index], read);
+                record_row_read(scope, &qualifier, index, read, &mut self.candidates[index]);
             } else {
                 add_column_read(&mut self.candidates[index], read);
             }
         }
         true
+    }
+}
+
+fn record_row_read(
+    scope: &Scope,
+    qualifier: &str,
+    index: usize,
+    binding: SqlBareViewRowRead,
+    candidate: &mut super::super::Candidate,
+) {
+    let Some(columns) = scope.using_aliases.get(qualifier) else {
+        record_bare_row_read(candidate, binding);
+        return;
+    };
+    for (name, sources) in columns.iter() {
+        for source in sources.iter().filter(|source| source.index == index) {
+            let read = SqlUsingViewRowRead {
+                binding: binding.clone(),
+                column: (!source.is_sole()).then(|| source.read(name)),
+            };
+            if !candidate.using_row_reads.contains(&read) {
+                candidate.using_row_reads.push(read);
+            }
+        }
     }
 }
 

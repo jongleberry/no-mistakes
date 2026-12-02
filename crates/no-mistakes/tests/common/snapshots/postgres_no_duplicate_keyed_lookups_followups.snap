@@ -740,6 +740,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "followups/lateral-row-selection.sql",
+          "line": 101,
+          "message": "followups/lateral-row-selection.sql:101: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/lateral-row-selection.sql",
+          "line": 107,
+          "message": "followups/lateral-row-selection.sql:107: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/lateral-row-selection.sql",
           "line": 19,
           "message": "followups/lateral-row-selection.sql:19: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
           "rule": "postgres-no-duplicate-keyed-lookups",
@@ -824,6 +840,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "followups/lateral-row-selection.sql:87: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/lateral-row-selection.sql",
+          "line": 97,
+          "message": "followups/lateral-row-selection.sql:97: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v CROSS JOIN LATERAL (",
           "target": "view_people"
         },
         {

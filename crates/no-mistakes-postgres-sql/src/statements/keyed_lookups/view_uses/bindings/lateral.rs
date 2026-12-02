@@ -108,6 +108,7 @@ impl Visitor for References<'_> {
     fn pre_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
         self.nested.enter_select(select);
         self.outputs.add_distinct_labels(select);
+        self.outputs.add_group_labels(select, &self.nested);
         for item in &select.projection {
             if let SelectItem::QualifiedWildcard(
                 SelectItemQualifiedWildcardKind::ObjectName(name),

@@ -83,3 +83,16 @@ CROSS JOIN LATERAL (SELECT j.id AS lookup_id) d WHERE j.id = d.lookup_id;
 
 SELECT to_jsonb(v) FROM view_people v
 CROSS JOIN (SELECT NULL::tsvector, NULL::tsquery) d WHERE v.id = 1;
+
+SELECT to_jsonb(v) FROM view_people v CROSS JOIN (
+  SELECT (SELECT d.* FROM (
+    SELECT (SELECT i.* FROM (VALUES (1)) i(v) CROSS JOIN (VALUES (2)) j(w))
+  ) d(x))
+) p WHERE v.id = 1;
+
+SELECT to_jsonb(v.*) FROM (view_people v CROSS JOIN no_alias_columns n)
+JOIN (VALUES (1)) fixed(owner_id) USING (owner_id) AS merged
+WHERE v.id = 1 ORDER BY merged;
+SELECT n.*, to_jsonb(v.*) FROM (view_people v CROSS JOIN no_alias_columns n)
+JOIN (VALUES (1)) fixed(owner_id) USING (owner_id) AS merged
+WHERE v.id = 1 ORDER BY merged;

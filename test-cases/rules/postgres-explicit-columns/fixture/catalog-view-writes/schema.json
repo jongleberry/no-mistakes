@@ -3,12 +3,20 @@
   "coverage": "complete",
   "schema": "public",
   "tables": {
+    "conditional_items": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 },
+        "note": { "dataType": "integer", "nullable": true, "ordinalPosition": 2 }
+      }
+    },
     "items": {
       "relationKind": "table",
       "columns": {
         "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 },
         "quantity": { "dataType": "integer", "nullable": false, "ordinalPosition": 2 },
-        "doubled": { "dataType": "integer", "nullable": true, "ordinalPosition": 3, "generated": "stored" }
+        "doubled": { "dataType": "integer", "nullable": true, "ordinalPosition": 3, "generated": "stored" },
+        "note": { "dataType": "integer", "nullable": true, "ordinalPosition": 4, "generated": "stored" }
       }
     },
     "archive": {

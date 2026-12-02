@@ -36,7 +36,7 @@ pub(super) fn scan(
     let baseline = snapshot.map_or_else(super::catalog::LiveTables::new, |snapshot| {
         let snapshot = super::catalog::SnapshotTables::new(snapshot);
         snapshot.overlay(&mut tables);
-        snapshot.untouched(&schema)
+        snapshot.before_migrations(&schema)
     });
     let finals = Catalogs::build(&tables, opts);
     let mut findings = crate::codebase::rules::PostgresFindings::default();

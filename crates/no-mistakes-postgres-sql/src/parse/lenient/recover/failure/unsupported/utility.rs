@@ -2,6 +2,7 @@
 use super::cursor::Cursor;
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
+use std::borrow::Cow;
 mod create;
 pub(crate) use create::extension_has_version;
 mod declaration;
@@ -14,7 +15,8 @@ mod tests;
 mod transfer;
 
 pub(super) fn valid(original: &[TokenWithSpan]) -> bool {
-    let tokens = code_tokens(original);
+    let code = code_tokens(original);
+    let tokens: Vec<_> = code.iter().map(Cow::as_ref).collect();
     [
         maintenance::valid,
         create::valid,
@@ -44,7 +46,8 @@ pub(in super::super::super) fn quiet(original: &[TokenWithSpan]) -> bool {
     if head.quote_style.is_some() || !matches!(head.keyword, Keyword::VACUUM | Keyword::SET) {
         return false;
     }
-    let tokens = code_tokens(original);
+    let code = code_tokens(original);
+    let tokens: Vec<_> = code.iter().map(Cow::as_ref).collect();
     let mut cursor = Cursor {
         tokens: &tokens,
         at: 0,
@@ -57,12 +60,27 @@ pub(in super::super::super) fn quiet(original: &[TokenWithSpan]) -> bool {
     matched && cursor.at == tokens.len()
 }
 
-fn code_tokens(original: &[TokenWithSpan]) -> Vec<&Token> {
-    original
+fn code_tokens(original: &[TokenWithSpan]) -> Vec<Cow<'_, Token>> {
+    let mut code: Vec<Cow<'_, Token>> = Vec::new();
+    let mut previous_end = 0;
+    for token in original
         .iter()
-        .map(|item| &item.token)
-        .filter(|token| !matches!(token, Token::Whitespace(_)))
-        .collect()
+        .filter(|item| !matches!(item.token, Token::Whitespace(_)))
+    {
+        if token.span.start.line > previous_end {
+            if let (Some(prior), Token::SingleQuotedString(next)) = (code.last_mut(), &token.token)
+            {
+                if let Token::SingleQuotedString(text) = prior.as_ref() {
+                    *prior = Cow::Owned(Token::SingleQuotedString(format!("{text}{next}")));
+                    previous_end = token.span.end.line;
+                    continue;
+                }
+            }
+        }
+        code.push(Cow::Borrowed(&token.token));
+        previous_end = token.span.end.line;
+    }
+    code
 }
 
 fn token(cursor: &mut Cursor<'_>, expected: Token) -> bool {
@@ -108,13 +126,33 @@ fn boolean(cursor: &mut Cursor<'_>) -> bool {
 }
 
 fn string(cursor: &mut Cursor<'_>) -> bool {
-    let matched = cursor
-        .tokens
-        .get(cursor.at)
-        .and_then(|token| string_value(token))
-        .is_some();
-    cursor.at += usize::from(matched);
-    matched
+    take_string(cursor).is_some()
+}
+
+fn take_string<'a>(cursor: &mut Cursor<'a>) -> Option<&'a str> {
+    let start = cursor.at;
+    let token = *cursor.tokens.get(start)?;
+    let value = string_value(token)?;
+    cursor.at += 1;
+    if matches!(token, Token::UnicodeStringLiteral(_)) && cursor.word("UESCAPE") {
+        let valid = matches!(cursor.tokens.get(cursor.at), Some(Token::SingleQuotedString(text))
+            if valid_unicode_escape(text));
+        if !valid {
+            cursor.at = start;
+            return None;
+        }
+        cursor.at += 1;
+    }
+    Some(value)
+}
+
+fn valid_unicode_escape(text: &str) -> bool {
+    let mut chars = text.chars();
+    chars.next().is_some_and(|character| {
+        !character.is_ascii_hexdigit()
+            && !character.is_whitespace()
+            && !matches!(character, '+' | '\'' | '"')
+    }) && chars.next().is_none()
 }
 
 fn string_value(token: &Token) -> Option<&str> {

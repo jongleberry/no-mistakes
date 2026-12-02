@@ -33,6 +33,12 @@
     },
     {
       "kind": "unanalyzable",
+      "file": "db/row-lock.sql",
+      "fingerprint": "90c91f7c4a15ad54b2dcd22313b2ae17",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
       "file": "src/orders.ts",
       "fingerprint": "1e250867ffb032d6ea114cd7bdfb78f5",
       "count": 1

@@ -44,8 +44,9 @@ pub(crate) fn collect(
                 record_queries(embedded, statements, &mut proven, &mut gaps);
                 unproven.extend(
                     embedded
-                        .unproven_member_queries
+                        .ratchet_unproven
                         .iter()
+                        .flatten()
                         .map(|site| (site.span, site.line as usize)),
                 );
             }

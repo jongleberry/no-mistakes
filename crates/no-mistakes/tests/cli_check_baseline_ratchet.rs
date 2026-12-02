@@ -44,12 +44,12 @@ fn baseline_ratchet_check_json_snapshot() {
     assert_eq!(report["rules"], json!([]), "{report}");
     assert_eq!(
         report["baselineRatchet"]["counts"]["unanalyzable"],
-        json!({"new": 3, "baselined": 3, "exempted": 2, "stale": 4}),
+        json!({"new": 4, "baselined": 3, "exempted": 2, "stale": 5}),
         "{report}"
     );
     assert_eq!(
         report["baselineRatchet"]["counts"]["unproven-query"],
-        json!({"new": 4, "baselined": 5, "exempted": 1, "stale": 3}),
+        json!({"new": 5, "baselined": 5, "exempted": 2, "stale": 3}),
         "{report}"
     );
     assert_eq!(
@@ -57,7 +57,12 @@ fn baseline_ratchet_check_json_snapshot() {
         json!({"new": 1, "baselined": 1, "exempted": 1, "stale": 1}),
         "{report}"
     );
-    assert!(reports["legacy"]["report"].get("baselineRatchet").is_none());
+    let legacy = &reports["legacy"]["report"];
+    assert!(legacy.get("baselineRatchet").is_none());
+    assert_eq!(
+        report["unprovenMemberQuerySites"],
+        legacy["unprovenMemberQuerySites"]
+    );
 }
 
 #[test]

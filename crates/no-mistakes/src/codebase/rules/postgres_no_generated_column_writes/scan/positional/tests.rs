@@ -150,6 +150,6 @@ fn embedded_file(calls: Vec<EmbeddedSqlCall>) -> EmbeddedSqlFileFacts {
         unproven_member_queries: Vec::new(),
         postgres_rule_ids: Vec::new(),
         record_unproven_spans: true,
-        ratchet_unproven_spans: false,
+        ratchet_unproven: None,
     }
 }

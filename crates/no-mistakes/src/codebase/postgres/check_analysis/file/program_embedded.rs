@@ -48,7 +48,7 @@ pub(super) fn prepared_with_scopes(
                     crate::codebase::postgres::embedded::scoped_bindings::collect(program, &options)
                 }),
             );
-            facts.ratchet_unproven_spans = plan.baseline_ratchet;
+            facts.ratchet_unproven = plan.baseline_ratchet.then(Vec::new);
             assign_unproven_rules(
                 &mut facts,
                 plan.embedded_sql_rule_ids.get(&options).map(Vec::as_slice),

@@ -30,7 +30,7 @@ pub(crate) fn fingerprints(
             file.call_spans
                 .iter()
                 .copied()
-                .chain(file.unproven_member_queries.iter().map(|site| site.span))
+                .chain(file.ratchet_unproven.iter().flatten().map(|site| site.span))
                 .chain(file.pending_relative.call_spans.values().copied())
                 .chain(
                     file.pending_relative

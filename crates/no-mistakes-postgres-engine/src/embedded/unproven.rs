@@ -32,8 +32,8 @@ pub fn keep_unproven_span(source: &str, span: (u32, u32), rule_ids: &[String]) -
 }
 
 pub fn retain_unproven_spans(facts: &mut EmbeddedSqlFileFacts, source: &str) {
-    if facts.ratchet_unproven_spans {
-        return;
+    if let Some(sites) = &mut facts.ratchet_unproven {
+        sites.extend(facts.unproven_member_queries.iter().cloned());
     }
     let rule_ids = facts.postgres_rule_ids.clone();
     facts

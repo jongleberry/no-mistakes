@@ -49,7 +49,7 @@ fn facts(path: &Path, profile: &EmbeddedSqlOptions, calls: Vec<EmbeddedSqlCall>)
             unproven_member_queries: Vec::new(),
             postgres_rule_ids: Vec::new(),
             record_unproven_spans: true,
-            ratchet_unproven_spans: false,
+            ratchet_unproven: None,
         },
     ));
     facts.ts.insert(path.to_path_buf(), Arc::new(file));

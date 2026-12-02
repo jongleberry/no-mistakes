@@ -32,6 +32,7 @@ mod paths;
 mod projection_cache;
 mod relation_identity;
 mod resolve;
+mod row_security;
 mod scalar_functions;
 mod search_path;
 mod snapshot;
@@ -43,15 +44,12 @@ mod trigger;
 mod trigger_body_kinds;
 mod trigger_functions;
 mod trigger_writes;
-pub use trigger_body_kinds::CatalogTriggerBodyKind;
-pub use trigger_writes::{CatalogTriggerWrite, CatalogTriggerWrites};
 mod view_definition;
 mod view_relation;
 
 use arbiter::ArbiterTable;
 pub use arbiter::{CanonicalIndex, CanonicalOrderKey, ResolvedArbiter};
-pub use bounded::canonical_bound_expr;
-pub use bounded::BoundedUniqueIndex;
+pub use bounded::{canonical_bound_expr, BoundedUniqueIndex};
 pub use count_owners::{CatalogCountOwnerAnalysis, CatalogCountOwners};
 pub use expressions::{
     expression_matches, normalize_expression, order_prefix_matches, parse_postgres_expression,
@@ -65,9 +63,13 @@ pub use model::{
     GeneratedKind, PartitionKey, PartitionKeyElement, PartitionStrategy, RelationKind,
     TriggerEvent, TriggerTiming,
 };
+pub use names::{decoded_parts, normalize_identifier};
 use paths::catalog_path;
 pub use paths::normalize_catalog_path;
+pub use row_security::{CatalogRowSecurity, PolicyCommand};
 use snapshot::Snapshot;
+pub use trigger_body_kinds::CatalogTriggerBodyKind;
+pub use trigger_writes::{CatalogTriggerWrite, CatalogTriggerWrites};
 
 #[derive(Debug, Clone, Default)]
 pub struct SchemaCatalog {
@@ -77,6 +79,7 @@ pub struct SchemaCatalog {
     current_database: Option<String>,
     tables: BTreeMap<String, ArbiterTable>,
     model_tables: BTreeMap<String, CatalogTable>,
+    row_security: BTreeMap<String, CatalogRowSecurity>,
     descendant_presence: BTreeMap<String, bool>,
     relation_fallback: std::sync::OnceLock<fallback::RelationFallback>,
     functions: BTreeMap<String, CatalogFunction>,
@@ -140,18 +143,6 @@ impl SchemaCatalog {
         self.model_tables.values()
     }
 
-    pub fn table_line(&self, table: &str) -> usize {
-        self.locations.tables.get(table).copied().unwrap_or(1)
-    }
-
-    pub fn column_line(&self, table: &str, column: &str) -> usize {
-        self.locations
-            .columns
-            .get(&(table.to_string(), column.to_string()))
-            .copied()
-            .unwrap_or(1)
-    }
-
     /// Tables are indexed by normalized name, so a quoted key such as `"Order Items"` is found
     /// by its quoted or unquoted spelling, the way it round-trips from the generator.
     pub fn table(&self, name: &str) -> Option<&CatalogTable> {
@@ -198,5 +189,3 @@ impl SchemaCatalog {
         self.views.values()
     }
 }
-
-pub use names::{decoded_parts, normalize_identifier};

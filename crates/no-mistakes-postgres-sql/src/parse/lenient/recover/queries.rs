@@ -4,6 +4,7 @@ use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::keywords::Keyword;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan, Word};
+mod case_action;
 pub(super) mod loop_header;
 pub(super) use loop_header::loop_action_start;
 
@@ -13,6 +14,9 @@ pub(super) fn recover(
     procedural_body: bool,
 ) -> Vec<(Statement, bool)> {
     let mut at = next(tokens, 0);
+    if procedural_body {
+        at = case_action::skip_empty_declarations(tokens, at);
+    }
     let begin = tokens
         .get(at)
         .is_some_and(|token| word(token, "BEGIN") || word(token, "ELSE"));
@@ -38,10 +42,15 @@ pub(super) fn recover(
         at = next(tokens, then + 1);
     }
     let mut looped = false;
+    let mut case_branch = false;
     if procedural_body {
         if let Ok(Some(action)) = loop_header::loop_action_start(tokens) {
             at = action;
             looped = true;
+        }
+        while let Some(action) = case_action::start(tokens, at) {
+            case_branch = true;
+            at = action;
         }
     }
     let Some(first) = tokens.get(at) else {
@@ -49,7 +58,7 @@ pub(super) fn recover(
     };
     let mut replace = word(first, "PERFORM") || word(first, "RETURN");
     let query = word(first, "SELECT") || word(first, "WITH");
-    if !(replace || query && (begin || guarded || looped)) {
+    if !(replace || query && (begin || guarded || looped || case_branch)) {
         return result;
     }
     let mut start = if replace { next(tokens, at + 1) } else { at };

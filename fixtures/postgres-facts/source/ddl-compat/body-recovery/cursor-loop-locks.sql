@@ -84,3 +84,17 @@ BEGIN
   RETURN NEW;
 END "cursor block";
 $$;
+
+CREATE FUNCTION empty_declarations_and_case() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+BEGIN
+  RAISE NOTICE 'locked %', (SELECT id FROM jobs FOR UPDATE);
+  RAISE NOTICE 'locked again %', (SELECT id FROM jobs FOR UPDATE);
+  CASE WHEN true THEN
+    PERFORM (SELECT id FROM jobs FOR UPDATE);
+  WHEN false THEN
+    PERFORM id FROM jobs FOR UPDATE;
+  END CASE;
+  RETURN NEW;
+END;
+$$;

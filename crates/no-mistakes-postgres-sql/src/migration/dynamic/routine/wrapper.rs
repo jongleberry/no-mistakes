@@ -65,7 +65,13 @@ fn parse_with_header_options(mut tokens: Vec<TokenWithSpan>) -> Option<CreateFun
                 return None;
             }
         } else if header_keyword(&next, "SUPPORT") {
-            parser.parse_object_name(false).ok()?;
+            let name = parser.parse_object_name(false).ok()?;
+            if !name.0.iter().all(|part| {
+                part.as_ident()
+                    .is_some_and(|ident| matches!(ident.quote_style, None | Some('"')))
+            }) {
+                return None;
+            }
         } else if header_keyword(&next, "NOT") && header_keyword(&parser.peek_token(), "LEAKPROOF")
         {
             parser.next_token();

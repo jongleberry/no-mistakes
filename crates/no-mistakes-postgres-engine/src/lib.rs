@@ -27,9 +27,9 @@ pub use catalog::{
     parse_postgres_expression, require_catalog_path, AllowEntry, AllowList, CanonicalIndex,
     CanonicalOrderKey, CatalogCheck, CatalogColumn, CatalogCoverage, CatalogEnum,
     CatalogForeignKey, CatalogFunction, CatalogIndexInfo, CatalogIndexKey, CatalogObjectRef,
-    CatalogTable, CatalogTrigger, CatalogUnique, CatalogView, GeneratedKind, PartitionKey,
-    PartitionKeyElement, PartitionStrategy, RelationKind, ResolvedArbiter, SchemaCatalog,
-    TriggerEvent, TriggerTiming,
+    CatalogRowSecurity, CatalogTable, CatalogTrigger, CatalogUnique, CatalogView, GeneratedKind,
+    PartitionKey, PartitionKeyElement, PartitionStrategy, PolicyCommand, RelationKind,
+    ResolvedArbiter, SchemaCatalog, TriggerEvent, TriggerTiming,
 };
 pub use embedded::{
     executed_query_text, executor_bindings, extract_embedded_sql_from_program,

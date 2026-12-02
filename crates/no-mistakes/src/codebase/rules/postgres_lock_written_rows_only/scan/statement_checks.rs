@@ -87,9 +87,9 @@ fn proves_key(
 }
 
 fn row_security_disabled(catalog: &SchemaCatalog, relation: &str) -> bool {
-    catalog.relation(relation).is_some_and(|table| {
-        table.row_security.as_ref().is_some_and(|security| !security.enabled)
-    })
+    catalog
+        .relation_row_security(relation)
+        .is_some_and(|security| !security.enabled)
 }
 
 fn proves_returning(catalog: &SchemaCatalog, relation: &str, outputs: &[String]) -> bool {

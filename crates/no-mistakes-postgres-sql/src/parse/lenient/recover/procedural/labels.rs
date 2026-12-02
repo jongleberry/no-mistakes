@@ -1,4 +1,5 @@
 use super::word;
+use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::Token;
 
 pub(super) fn unlabeled<'a>(code: &'a [&'a Token]) -> &'a [&'a Token] {
@@ -13,4 +14,17 @@ pub(super) fn unlabeled<'a>(code: &'a [&'a Token]) -> &'a [&'a Token] {
         }
     }
     code
+}
+
+pub(super) fn ending(code: &[&Token]) -> bool {
+    match code {
+        [] => true,
+        [kind] => ["IF", "LOOP", "CASE"].iter().any(|name| word(kind, name)) || label(kind),
+        [kind, name] => word(kind, "LOOP") && label(name),
+        _ => false,
+    }
+}
+
+fn label(token: &Token) -> bool {
+    matches!(token, Token::Word(word) if word.quote_style.is_some() || word.keyword == Keyword::NoKeyword)
 }

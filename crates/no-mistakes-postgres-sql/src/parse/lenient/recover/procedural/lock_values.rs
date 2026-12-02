@@ -40,7 +40,11 @@ fn value_ranges(code: &[&Token], origin: usize, ranges: &mut RangeList, state: &
     let Some((first, tail)) = body.split_first() else {
         return;
     };
-    let value = if word(first, "DECLARE") {
+    let value = if word(first, "DECLARE") && tail.first().is_some_and(|token| word(token, "BEGIN"))
+    {
+        value_ranges(tail, offset + 1, ranges, state);
+        None
+    } else if word(first, "DECLARE") {
         state.declarations = true;
         declaration_value(tail).map(|at| at + 1)
     } else if word(first, "BEGIN") {

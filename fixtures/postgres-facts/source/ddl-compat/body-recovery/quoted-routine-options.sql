@@ -25,3 +25,17 @@ BEGIN
   RETURN NEW;
 END;
 $$ COST +1;
+
+CREATE FUNCTION invalid_support_name() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM id FROM jobs FOR UPDATE;
+  RETURN NEW;
+END;
+$$ SUPPORT pg_catalog.'varchar_support';
+
+CREATE FUNCTION quoted_support_name() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM id FROM jobs FOR UPDATE;
+  RETURN NEW;
+END;
+$$ SUPPORT "pg_catalog"."varchar_support";

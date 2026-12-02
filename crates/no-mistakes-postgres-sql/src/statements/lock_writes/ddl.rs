@@ -67,6 +67,12 @@ pub(super) fn collect(
             out.ddl_events
                 .extend(names.iter().filter_map(identity).map(DdlEvent::Change));
         }
+        Statement::Drop {
+            object_type: ObjectType::Index,
+            ..
+        } => {
+            out.index_dropped = true;
+        }
         Statement::CreateTable(table) => {
             if let Some(name) = identity(&table.name) {
                 let parents = table

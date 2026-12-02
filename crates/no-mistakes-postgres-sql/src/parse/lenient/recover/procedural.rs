@@ -1,6 +1,5 @@
 //! Recognize procedural-only chunks inside an already identified PL/pgSQL body.
 use sqlparser::ast::Statement;
-use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::sync::Arc;
 mod assignment;
@@ -17,7 +16,6 @@ pub(crate) fn procedural_values(sql: &str, declarations: bool) -> Vec<sqlparser:
         .collect()
 }
 mod ranges;
-use labels::unlabeled;
 mod sql;
 
 /// Declaration sections last across semicolon chunks, including in nested blocks.
@@ -81,14 +79,19 @@ impl BodyState {
             .map(|token| &token.token)
             .filter(|token| !matches!(token, Token::Whitespace(_) | Token::SemiColon))
             .collect();
-        self.control(unlabeled(&code))
+        self.control(&code)
     }
 
     fn control(&mut self, code: &[&Token]) -> bool {
-        let code = unlabeled(code);
+        let code = labels::unlabeled(code);
         if code.first().is_some_and(|token| word(token, "DECLARE")) {
             self.declarations = true;
-            return code.len() == 1 || declaration::matches(&code[1..]);
+            let tail = &code[1..];
+            return if tail.first().is_some_and(|token| word(token, "BEGIN")) {
+                self.control(tail)
+            } else {
+                tail.is_empty() || declaration::matches(tail)
+            };
         }
         if code.first().is_some_and(|token| word(token, "BEGIN")) {
             self.declarations = false;
@@ -96,7 +99,7 @@ impl BodyState {
         }
         if code.first().is_some_and(|token| word(token, "END")) {
             self.declarations = false;
-            return ending(&code[1..]);
+            return labels::ending(&code[1..]);
         }
         if self.declarations {
             return declaration::matches(code);
@@ -156,18 +159,6 @@ impl BodyState {
     }
 }
 
-fn ending(code: &[&Token]) -> bool {
-    match code {
-        [] => true,
-        [kind] => ["IF", "LOOP", "CASE"].iter().any(|name| word(kind, name)) || label(kind),
-        [kind, name] => word(kind, "LOOP") && label(name),
-        _ => false,
-    }
-}
-
-fn label(token: &Token) -> bool {
-    matches!(token, Token::Word(word) if word.quote_style.is_some() || word.keyword == Keyword::NoKeyword)
-}
 fn boundary(code: &[&Token], expected: &str) -> Option<usize> {
     let mut depth = 0usize;
     let mut cases = 0usize;

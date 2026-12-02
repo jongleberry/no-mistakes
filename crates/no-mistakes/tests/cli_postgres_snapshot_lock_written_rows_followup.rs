@@ -160,6 +160,11 @@ fn issue_4768_lock_placement_edges_5154_snapshot() {
             ".no-mistakes.yml",
         ),
         ("guard-fail", "statement-lock-edges", "guard-fail.yml"),
+        (
+            "catalog-versions",
+            "statement-lock-edges",
+            "catalog-versions.yml",
+        ),
     ]
     .map(|(name, fixture, config)| {
         let root = rules_path(RULE, "fixture", fixture);
@@ -205,4 +210,6 @@ fn issue_4768_lock_placement_edges_5154_snapshot() {
         .as_array()
         .unwrap()
         .is_empty());
+    assert_eq!(lines("catalog-versions", "redundant-subquery-lock"), [5]);
+    assert_eq!(lines("catalog-versions", "guard-exists-lock"), [10]);
 }

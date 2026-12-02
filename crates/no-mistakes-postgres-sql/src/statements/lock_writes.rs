@@ -40,6 +40,7 @@ pub struct LockWriteFacts {
     pub table_locks: Vec<Option<String>>,
     pub transaction_boundary: bool,
     pub relation_identity_changed: bool,
+    pub index_dropped: bool,
     pub dynamic_setting_name: bool,
     pub advisory_keys: Vec<Vec<AdvisoryKey>>,
     pub linked_cte_locks: BTreeMap<usize, CteWriteLink>,

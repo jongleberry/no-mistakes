@@ -1,0 +1,11 @@
+import { query } from "@example/db";
+
+export async function catalogPreserved(drop: boolean) {
+  await query(drop ? "SELECT 1" : "SELECT 2");
+  await query("DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE payload IS NOT NULL FOR UPDATE)");
+}
+
+export async function catalogInvalidated(drop: boolean) {
+  await query(drop ? "DROP INDEX scores_payload_uq" : "SELECT 1");
+  await query("DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE payload IS NOT NULL FOR UPDATE)");
+}

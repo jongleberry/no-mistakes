@@ -1,6 +1,3 @@
-mod row_security;
-pub use row_security::CatalogRowSecurity;
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RelationKind {
     Table,
@@ -29,7 +26,6 @@ pub struct CatalogTable {
     pub indexes: Vec<CatalogIndexInfo>,
     pub triggers: Vec<CatalogTrigger>,
     pub partition_key: Option<PartitionKey>,
-    pub row_security: Option<CatalogRowSecurity>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

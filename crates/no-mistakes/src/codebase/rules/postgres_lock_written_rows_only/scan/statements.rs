@@ -72,6 +72,7 @@ impl<'a> CatalogInvalidations<'a> {
                 || versions.iter().any(|facts| {
                     facts.parse_failed
                         || facts.lock_writes.relation_identity_changed
+                        || facts.lock_writes.index_dropped
                         || facts.lock_writes.dynamic_setting_name
                         || facts
                             .setting_uses

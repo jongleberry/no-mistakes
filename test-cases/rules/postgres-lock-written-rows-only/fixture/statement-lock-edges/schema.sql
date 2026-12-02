@@ -1,6 +1,7 @@
 CREATE SCHEMA lock_edges;
 SET search_path TO lock_edges;
 CREATE TABLE scores (id integer PRIMARY KEY, balance integer, payload jsonb);
+CREATE UNIQUE INDEX scores_payload_uq ON scores (payload);
 CREATE TABLE secured (id integer PRIMARY KEY, balance integer);
 CREATE TABLE jobs (id integer PRIMARY KEY);
 CREATE TABLE guards (id integer PRIMARY KEY);

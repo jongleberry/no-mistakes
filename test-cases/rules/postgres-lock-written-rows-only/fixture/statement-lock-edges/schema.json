@@ -196,6 +196,30 @@
           "ready": true,
           "unique": true,
           "valid": true
+        },
+        "scores_payload_uq": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE UNIQUE INDEX scores_payload_uq ON lock_edges.scores USING btree (payload)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "payload",
+              "descending": false,
+              "expression": "payload",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.jsonb_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": true,
+          "valid": true
         }
       },
       "physicalPartition": null,

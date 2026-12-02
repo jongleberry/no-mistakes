@@ -3,6 +3,12 @@
   "coverage": "complete",
   "schema": "public",
   "tables": {
+    "quoted_items": {
+      "relationKind": "table",
+      "columns": {
+        "Key": { "dataType": "integer", "ordinalPosition": 1 }
+      }
+    },
     "items": {
       "relationKind": "table",
       "columns": {
@@ -13,6 +19,12 @@
     }
   },
   "views": {
+    "bare_records": {
+      "definition": "SELECT 1 AS key",
+      "columns": {
+        "key": { "dataType": "integer", "ordinalPosition": 1 }
+      }
+    },
     "legacy_records": { "definition": "SELECT * FROM items" },
     "typed_records": {
       "definition": "SELECT CAST(NULL AS uuid) AS \"Key\"",

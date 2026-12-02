@@ -54,11 +54,7 @@ pub(super) fn relation_has_column(
     column: &str,
 ) -> Option<bool> {
     if let Some(info) = catalog.relation(relation) {
-        return Some(
-            info.columns
-                .iter()
-                .any(|info| info.name.eq_ignore_ascii_case(column)),
-        );
+        return Some(info.columns.iter().any(|info| info.name == column));
     }
     if let Some(names) = catalog.view_column_names(relation) {
         return Some(names.contains(column));

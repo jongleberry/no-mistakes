@@ -244,6 +244,7 @@ fn postgres_catalog_view_and_write_columns_snapshot() {
             ("migration-additive.sql", 3),
             ("migration-additive.sql", 3),
             ("migration-additive.sql", 4),
+            ("migration-conditional.sql", 4),
             ("migration-temp.sql", 4),
             ("migration-temp.sql", 7),
             ("migration.sql", 3),
@@ -314,7 +315,18 @@ fn postgres_catalog_system_width_uncertainty_snapshot() {
     let root = rules_path("postgres-explicit-columns", "fixture", "system-width");
     let report = assert_saved_fixture_report(
         "postgres_catalog_system_width_uncertainty",
-        &[("width", root.clone(), root.join(".no-mistakes.yml"))],
+        &[
+            ("width", root.clone(), root.join(".no-mistakes.yml")),
+            (
+                "inheritance",
+                root,
+                rules_path(
+                    "postgres-explicit-columns",
+                    "configs",
+                    "system-inheritance-width.yml",
+                ),
+            ),
+        ],
         &[],
         &[],
     );
@@ -333,4 +345,12 @@ fn postgres_catalog_system_width_uncertainty_snapshot() {
         .map(|advisory| advisory["line"].as_u64().unwrap())
         .collect();
     assert!(widths.contains(&3) && widths.contains(&7), "{summary}");
+    let inheritance = &report["inheritance"]["report"];
+    assert!(inheritance["rules"].as_array().unwrap().is_empty());
+    let advisories = inheritance["advisories"].as_array().unwrap();
+    assert_eq!(advisories.len(), 1, "{inheritance}");
+    assert!(advisories[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("unknown-relation-width"));
 }

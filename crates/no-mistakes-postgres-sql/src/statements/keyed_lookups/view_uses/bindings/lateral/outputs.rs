@@ -21,7 +21,7 @@ pub(super) struct OutputUses {
     pub(super) labels: FxHashSet<*const Expr>,
     shared_outputs: FxHashSet<*const Expr>,
     aggregate_outputs: FxHashSet<*const Expr>,
-    aggregate_names: Vec<String>,
+    aggregate_names: Vec<(String, bool)>,
     grouping_outputs: FxHashSet<*const Expr>,
     conditional_shared_outputs: FxHashMap<*const Expr, SqlViewKeyDependencies>,
     conditional_grouping_outputs: FxHashMap<*const Expr, SqlViewKeyDependencies>,
@@ -141,15 +141,19 @@ impl OutputUses {
                     }));
             }
             if self.aggregate_outputs.contains(&pointer) {
-                self.aggregate_names.push(name.clone());
+                self.aggregate_names
+                    .push((name.clone(), self.shared_outputs.contains(&pointer)));
             }
             self.columns
                 .insert(name, std::mem::replace(dependencies, shared));
         }
     }
 
-    pub(super) fn finish(mut self, shared: RowDependencies) -> LateralDependencies {
-        for name in self.aggregate_names {
+    pub(super) fn finish(mut self, mut shared: RowDependencies) -> LateralDependencies {
+        for (name, shares_grouping) in self.aggregate_names {
+            if shares_grouping {
+                shared.extend(self.group_dependencies.iter().cloned());
+            }
             self.columns
                 .entry(name)
                 .or_default()

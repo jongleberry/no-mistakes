@@ -50,3 +50,14 @@ FROM (VALUES (2)) AS o(outer_n);
 SELECT (SELECT count((SELECT DISTINCT ON (inner_n) 1 AS inner_n))
         FROM (VALUES (1)) AS i(inner_n))
 FROM (VALUES (2)) AS o(outer_n);
+
+SELECT (
+  SELECT sum((SELECT 1 ORDER BY outer_n))
+  FROM (VALUES (1)) AS i(inner_n)
+)
+FROM (VALUES (2)) AS o(outer_n);
+SELECT (
+  SELECT sum((SELECT 1 AS outer_n ORDER BY outer_n))
+  FROM (VALUES (1)) AS i(inner_n)
+)
+FROM (VALUES (2), (3)) AS o(outer_n);

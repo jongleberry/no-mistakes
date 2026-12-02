@@ -78,12 +78,16 @@ impl<'a> Bindings<'a> {
                 _ if null_extension.is_some() => lateral_columns::match_dependencies(
                     &left_dependencies,
                     &right_operand,
-                    right
-                        .as_ref()
-                        .filter(|_| matches!(constraint, Some(JoinConstraint::Natural))),
+                    right.as_ref(),
+                    matches!(constraint, Some(JoinConstraint::Natural)),
+                    self.candidates[right_start..right_end]
+                        .iter()
+                        .enumerate()
+                        .map(|(offset, candidate)| (right_start + offset, candidate)),
                 ),
                 _ => RowDependencies::default(),
             };
+            let extends_left = null_extension.is_some() && limits_left;
             if let Some(extension) = null_extension {
                 if let (Some(JoinConstraint::Natural), Some(left), Some(right)) =
                     (constraint, left.as_ref(), right.as_ref())
@@ -119,6 +123,7 @@ impl<'a> Bindings<'a> {
                     .enumerate()
                     .take(right_end)
                     .skip(right_start),
+                extends_left.then_some(&match_dependencies),
             );
             let mut left_using = std::mem::take(&mut self.scope.merged_using);
             let mut output = using::UsingSources::new();

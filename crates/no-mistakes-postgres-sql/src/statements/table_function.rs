@@ -4,7 +4,7 @@ use sqlparser::ast::{
     TableFactor, Value,
 };
 
-pub(super) fn scalar_factor_columns(factor: &TableFactor) -> Option<Vec<String>> {
+pub(crate) fn scalar_factor_columns(factor: &TableFactor) -> Option<Vec<String>> {
     let (column, ordinality, alias) = match factor {
         TableFactor::Table {
             name,
@@ -66,7 +66,7 @@ pub(super) fn scalar_factor_columns(factor: &TableFactor) -> Option<Vec<String>>
 pub(super) fn could_expose_unnest_alias(factor: &TableFactor) -> bool {
     let is_builtin = |name: &ObjectName| {
         object_name_ident(name).is_some_and(|name| ident_key(name) == "unnest")
-            && scalar_column(name, None).is_some()
+            && catalog_function(name).is_some()
     };
     match factor {
         TableFactor::Table {
@@ -85,46 +85,28 @@ fn scalar_call_column(
     args: &[FunctionArg],
     alias: Option<&TableAlias>,
 ) -> Option<String> {
-    let function = object_name_ident(name)?;
-    if ident_key(function) == "unnest"
-        && !matches!(args, [arg] if function_arg_expr(arg).is_some_and(scalar_array))
-    {
-        return None;
-    }
-    scalar_column(name, alias)
-}
-
-/// Scalar built-ins use their declared OUT name, or otherwise the alias/function name.
-/// Functions with unspecified record layouts remain unknown.
-pub(super) fn scalar_column(name: &ObjectName, alias: Option<&TableAlias>) -> Option<String> {
-    let function = match name.0.as_slice() {
-        [ObjectNamePart::Identifier(function)] => function,
-        [ObjectNamePart::Identifier(schema), ObjectNamePart::Identifier(function)]
-            if ident_key(schema) == "pg_catalog" =>
+    let function = catalog_function(name)?;
+    let arity = match function.as_str() {
+        "generate_series" => 2..=4,
+        "generate_subscripts" | "string_to_table" | "regexp_split_to_table" | "regexp_matches" => {
+            2..=3
+        }
+        "jsonb_path_query" | "jsonb_path_query_tz" => 2..=4,
+        "json_array_elements"
+        | "json_array_elements_text"
+        | "jsonb_array_elements"
+        | "jsonb_array_elements_text"
+        | "json_object_keys"
+        | "jsonb_object_keys" => 1..=1,
+        "unnest"
+            if matches!(args, [FunctionArg::Unnamed(_)]
+            if function_arg_expr(&args[0]).is_some_and(scalar_array)) =>
         {
-            function
+            1..=1
         }
         _ => return None,
     };
-    let function = ident_key(function);
-    if ![
-        "generate_series",
-        "generate_subscripts",
-        "unnest",
-        "json_array_elements",
-        "json_array_elements_text",
-        "jsonb_array_elements",
-        "jsonb_array_elements_text",
-        "json_object_keys",
-        "jsonb_object_keys",
-        "jsonb_path_query",
-        "jsonb_path_query_tz",
-        "string_to_table",
-        "regexp_split_to_table",
-        "regexp_matches",
-    ]
-    .contains(&function.as_str())
-    {
+    if !arity.contains(&args.len()) {
         return None;
     }
     let declared = matches!(
@@ -141,6 +123,19 @@ pub(super) fn scalar_column(name: &ObjectName, alias: Option<&TableAlias>) -> Op
             .map(|alias| ident_key(&alias.name))
             .unwrap_or(function)
     })
+}
+
+fn catalog_function(name: &ObjectName) -> Option<String> {
+    let function = match name.0.as_slice() {
+        [ObjectNamePart::Identifier(function)] => function,
+        [ObjectNamePart::Identifier(schema), ObjectNamePart::Identifier(function)]
+            if ident_key(schema) == "pg_catalog" =>
+        {
+            function
+        }
+        _ => return None,
+    };
+    Some(ident_key(function))
 }
 
 pub(super) fn scalar_array(expr: &Expr) -> bool {
@@ -168,3 +163,6 @@ fn scalar_type(array: &ArrayElemTypeDef) -> bool {
         _ => false,
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -19,7 +19,6 @@ pub(super) use bare::{possible_columns, preceding_column};
 pub(super) use dependencies::LateralDependencies;
 pub(in super::super) use dependencies::{RowDependencies, RowDependency};
 use outputs::OutputUses;
-
 pub(super) fn dependencies(
     factor: &TableFactor,
     prefix: &Scope,
@@ -28,9 +27,8 @@ pub(super) fn dependencies(
     outer_cte: &dyn Fn(&str) -> bool,
 ) -> LateralDependencies {
     let mut references = References::new(prefix, ancestors, outer, outer_cte);
-    let (outputs, select) = OutputUses::for_factor(factor);
-    references.outputs = outputs;
-    references.windows = windows::NamedWindows::from_select(select);
+    references.outputs = OutputUses::for_factor(factor);
+    references.windows = windows::NamedWindows::for_factor(factor);
     if let TableFactor::Derived { subquery, .. } = factor {
         references.root_query = Some(std::ptr::from_ref(subquery.as_ref()));
     }
@@ -92,6 +90,7 @@ impl Visitor for References<'_> {
 
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
         self.nested.enter_query(query);
+        self.windows.enter_query(query);
         self.ctes.push(CteScope::new(query));
         self.outputs
             .add_order_labels(query, self.root_query == Some(std::ptr::from_ref(query)));
@@ -112,6 +111,7 @@ impl Visitor for References<'_> {
         let outer_cte = self.outer_cte;
         let is_cte = |name: &str| ctes.iter().any(|cte| cte.contains(name)) || outer_cte(name);
         self.nested.enter_catalog_select(select, Some(&is_cte));
+        self.windows.register_inactive(select, &[]);
         self.outputs.add_distinct_labels(select);
         self.outputs.add_group_labels(select, &self.nested);
         let isolate_wildcards = self.ctes.len() == self.outputs.projection_depth

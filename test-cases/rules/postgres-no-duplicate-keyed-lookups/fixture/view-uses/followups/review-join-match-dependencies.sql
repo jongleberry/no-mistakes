@@ -1,0 +1,119 @@
+CREATE FUNCTION public.sum(boolean) RETURNS SETOF integer
+LANGUAGE sql IMMUTABLE AS 'SELECT 1 WHERE $1';
+
+SELECT to_jsonb(v.*)
+FROM view_ids v
+JOIN LATERAL (
+    SELECT p.k AS id, sum(p.k = (to_jsonb(v.*)->>'id')::bigint) AS payload
+    FROM (VALUES (1), (2)) p(k)
+) d USING (id);
+
+SELECT to_jsonb(v.*)
+FROM view_people v
+JOIN LATERAL (
+    SELECT p.k AS id,
+           generate_series(2::bigint, count(*)) AS payload,
+           CASE WHEN p.k = (to_jsonb(v.*)->>'id')::bigint THEN 0 ELSE p.n END AS bucket
+    FROM (VALUES (1,1), (1,2), (2,3), (2,4)) p(k,n)
+    GROUP BY 1, 3
+) d USING (id);
+
+SELECT to_jsonb(v.*)
+FROM view_ids v,
+     LATERAL (SELECT 1 AS k, (to_jsonb(v.*)->>'id')::bigint AS owner_id) l
+     NATURAL RIGHT JOIN notes p
+     CROSS JOIN LATERAL (
+         SELECT CASE WHEN k IS NULL THEN 2 ELSE k END AS lookup
+     ) d
+WHERE v.id = d.lookup;
+
+SELECT to_jsonb(v.*)
+FROM view_ids v,
+     LATERAL (SELECT (to_jsonb(v.*)->>'id')::bigint AS owner_id) l
+     NATURAL LEFT JOIN right_peer p
+     CROSS JOIN LATERAL (
+         SELECT CASE WHEN p.k IS NULL THEN 2 ELSE 1 END AS lookup
+     ) d
+WHERE v.id = d.lookup;
+
+SELECT to_jsonb(v.*)
+FROM (VALUES (1, 1)) p(id, n)
+RIGHT JOIN view_ids v USING (id)
+JOIN LATERAL (
+    SELECT CASE WHEN p.n IS NULL THEN 2 ELSE 1 END AS id
+) d USING (id);
+
+SELECT j.payload, j.id
+FROM (
+    no_alias_columns NATURAL JOIN right_peer
+    CROSS JOIN view_ids v
+    CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS payload) p
+) j
+WHERE j.id = 1;
+
+SELECT to_jsonb(v.*)
+FROM view_people v(id, column3, enabled)
+CROSS JOIN ((VALUES (1, 10)) p(k, n) JOIN (VALUES (1, 20)) q(k, n) USING (k)) j
+WHERE v.id = 1 AND EXISTS (VALUES (j.*) ORDER BY column3);
+
+SELECT to_jsonb(v.*)
+FROM view_people v
+JOIN (
+    (VALUES (1)) p(id) LEFT JOIN (VALUES (2)) q(n) ON false
+) j(k, m) ON v.id = COALESCE(j.k, 0);
+
+SELECT to_jsonb(v.*)
+FROM view_people v
+JOIN (
+    (VALUES (1)) p(id) LEFT JOIN (VALUES (2)) q(n) ON false
+) j(k, m) ON v.id = COALESCE(j.m, 1);
+
+SELECT to_jsonb(v.*)
+FROM view_people v(id, column3, enabled)
+CROSS JOIN ((VALUES (1, 10)) p(k, n) NATURAL JOIN (VALUES (1, 10, 1)) q(k, n, m)) j
+WHERE v.id = 1 AND EXISTS (VALUES (j.*) ORDER BY column3);
+
+SELECT to_jsonb(v.*)
+FROM view_people v
+JOIN (
+    ((VALUES (1)) p(id) CROSS JOIN (VALUES (2)) q(n)) nested(k, m)
+    LEFT JOIN (VALUES (0)) r(o) ON false
+) j(k) ON v.id = COALESCE(j.o, 1);
+
+SELECT to_jsonb(v.*)
+FROM view_ids v
+JOIN LATERAL (
+    SELECT pg_catalog.row_number() OVER w AS id
+    WINDOW w AS (ROWS BETWEEN (SELECT (to_jsonb(v.*)->>'id')::bigint) PRECEDING AND CURRENT ROW)
+) d USING (id);
+
+SELECT to_jsonb(v.*)
+FROM view_ids v
+JOIN LATERAL (
+    SELECT pg_catalog.first_value(n) OVER w AS id
+    FROM (VALUES (1), (2)) p(n)
+    WINDOW w AS (ORDER BY n ROWS BETWEEN (SELECT (to_jsonb(v.*)->>'id')::bigint) PRECEDING AND CURRENT ROW)
+) d USING (id);
+
+SELECT to_jsonb(v.*)
+FROM view_ids v
+JOIN LATERAL (
+    SELECT pg_catalog.row_number() OVER w AS id, pg_catalog.first_value(n) OVER w AS payload
+    FROM (VALUES (1), (2)) p(n)
+    WINDOW w AS (ORDER BY n ROWS BETWEEN (SELECT (to_jsonb(v.*)->>'id')::bigint) PRECEDING AND CURRENT ROW)
+) d USING (id);
+
+SELECT to_jsonb(v.*)
+FROM view_ids v
+JOIN LATERAL (
+    SELECT (SELECT 1 FROM (VALUES (1)) p(n)
+            WINDOW unused AS (ORDER BY (SELECT (to_jsonb(v.*)->>'id')::bigint))) AS id
+) d USING (id);
+
+SELECT to_jsonb(v.*)
+FROM view_ids v
+JOIN LATERAL (
+    SELECT (SELECT pg_catalog.row_number() OVER w
+            FROM (VALUES (1)) p(n)
+            WINDOW w AS (ORDER BY (SELECT (to_jsonb(v.*)->>'id')::bigint))) AS id
+) d USING (id);

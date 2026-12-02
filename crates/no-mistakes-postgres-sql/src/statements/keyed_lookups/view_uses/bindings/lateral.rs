@@ -1,7 +1,7 @@
 use super::Scope;
 use crate::erased_visit::VisitErased;
 use crate::fx::FxHashSet;
-use crate::idents::{ident_key, relation_suffix_key};
+use crate::idents::{ident_key, relation_part_key, relation_suffix_key};
 use crate::statements::keyed_lookups::query::outputs::wildcard_owners::{
     factor_wildcards, function_wildcards, local_relation_key, WildcardOwners,
 };
@@ -11,8 +11,9 @@ use sqlparser::ast::{
 };
 use std::ops::ControlFlow;
 mod outputs;
+pub(super) use outputs::preceding_column;
 pub(super) use outputs::LateralDependencies;
-use outputs::{preceding_column, OutputUses};
+use outputs::OutputUses;
 
 pub(super) fn dependencies(
     factor: &TableFactor,
@@ -25,6 +26,7 @@ pub(super) fn dependencies(
         nested: WildcardOwners::default(),
         candidates: FxHashSet::default(),
         outputs: OutputUses::for_factor(factor),
+        query_depth: 0,
     };
     let _ = factor.visit_erased(&mut references);
     references.outputs.finish(references.candidates)
@@ -36,6 +38,7 @@ struct References<'a> {
     nested: WildcardOwners,
     candidates: FxHashSet<usize>,
     outputs: OutputUses,
+    query_depth: usize,
 }
 
 impl References<'_> {
@@ -109,12 +112,14 @@ impl Visitor for References<'_> {
     type Break = ();
 
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
+        self.query_depth += 1;
         self.nested.enter_query(query);
         self.outputs.add_order_labels(query);
         ControlFlow::Continue(())
     }
 
     fn post_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
+        self.query_depth -= 1;
         self.nested.leave_query();
         ControlFlow::Continue(())
     }
@@ -158,7 +163,9 @@ impl Visitor for References<'_> {
         match expr {
             Expr::Identifier(name) if !self.outputs.labels.contains(&std::ptr::from_ref(expr)) => {
                 let name = ident_key(name);
-                if !self.nested.contains_column(&name) {
+                if !self.nested.contains_column(&name)
+                    && !self.nested.contains(&relation_part_key(&name))
+                {
                     self.bare(&name);
                 }
             }
@@ -169,6 +176,9 @@ impl Visitor for References<'_> {
             }
             Expr::QualifiedWildcard(name, _) => self.qualified(&local_relation_key(name), None),
             Expr::Function(function) => {
+                if self.query_depth == 1 {
+                    self.outputs.include_row_function(function);
+                }
                 for name in function_wildcards(function) {
                     self.qualified(&local_relation_key(name), None);
                 }

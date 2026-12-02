@@ -59,6 +59,15 @@ fn scalar_and_conditional_output_labels_preserve_only_known_postgresql_names() {
             Some("?column?".into()),
             Some("?column?".into()),
             Some("?column?".into()),
+            Some("extract".into()),
+            Some("substring".into()),
+            Some("btrim".into()),
+            Some("ltrim".into()),
+            Some("rtrim".into()),
+            Some("overlay".into()),
+            Some("position".into()),
+            Some("ceil".into()),
+            Some("floor".into()),
         ]
     );
 }

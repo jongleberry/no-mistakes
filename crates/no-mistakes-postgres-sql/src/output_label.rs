@@ -4,6 +4,7 @@ use sqlparser::ast::{
     ObjectName, Query, Select, SelectItem, SelectItemQualifiedWildcardKind, SetExpr, TableFactor,
     TableWithJoins, TimezoneInfo,
 };
+mod syntax;
 
 pub(super) fn scalar_subquery(query: &Query) -> Option<(String, bool)> {
     let body = leftmost_output(&query.body);
@@ -186,7 +187,7 @@ fn output_label(expr: &Expr) -> Option<(String, bool)> {
         Expr::Tuple(_) => Some(("row".into(), true)),
         Expr::Exists { .. } => Some(("exists".into(), true)),
         Expr::Subquery(query) => scalar_subquery(query),
-        _ => None,
+        expr => syntax::label(expr).map(|name| (name.into(), true)),
     }
 }
 

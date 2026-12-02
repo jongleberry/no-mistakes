@@ -88,3 +88,13 @@ SELECT to_jsonb(v) FROM view_people v CROSS JOIN (SELECT (ARRAY[1])[1]) d WHERE 
 SELECT to_jsonb(v) FROM view_people v CROSS JOIN (SELECT 1 BETWEEN 0 AND 2) d WHERE v.id = 1;
 SELECT to_jsonb(v) FROM view_people v CROSS JOIN (SELECT 1 IN (1, 2)) d WHERE v.id = 1;
 SELECT to_jsonb(v) FROM view_people v CROSS JOIN (SELECT 'a' LIKE 'a') d WHERE v.id = 1;
+SELECT to_jsonb(v) FROM view_people v
+CROSS JOIN (SELECT EXTRACT(year FROM DATE '2024-01-01')) d WHERE v.id = 1;
+
+-- A wildcard label wins when it exists. Otherwise, j is the whole join row.
+SELECT n.*, j.embedded FROM notes n
+CROSS JOIN (view_people v CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS embedded) p) j
+WHERE j.id = 1 ORDER BY j;
+SELECT n.*, j.embedded FROM (VALUES (1)) n(j)
+CROSS JOIN (view_people v CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS embedded) p) j
+WHERE j.id = 1 ORDER BY j;

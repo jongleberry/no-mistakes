@@ -103,3 +103,13 @@ pub(super) fn catalog_scalar_name(name: &str) -> bool {
         });
     NAMES.contains(name)
 }
+
+pub(super) fn catalog_set_returning_name(name: &str) -> bool {
+    static NAMES: std::sync::LazyLock<crate::fx::FxHashSet<&str>> =
+        std::sync::LazyLock::new(|| {
+            include_str!("catalog-set-returning-names.txt")
+                .split_ascii_whitespace()
+                .collect()
+        });
+    NAMES.contains(name)
+}

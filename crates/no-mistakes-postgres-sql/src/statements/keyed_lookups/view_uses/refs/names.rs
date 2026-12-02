@@ -119,10 +119,18 @@ impl Audit {
         }
         let qualifier = relation_part_key(name);
         let row_owner = self.candidate(&qualifier);
+        let join_owner = self
+            .selects
+            .iter()
+            .rev()
+            .find(|scope| scope.bindings.contains_key(&qualifier))
+            .and_then(|scope| scope.join_outputs.get(&qualifier));
         for index in self.selects.iter().flat_map(visible_candidates) {
             let mut read = bare_read(&self.selects, index, name.to_owned());
             read.scopes.insert(0, outputs.clone());
-            if row_owner == Some(index) {
+            if row_owner == Some(index)
+                || join_owner.is_some_and(|output| output.candidates.contains(&index))
+            {
                 record_bare_row_read(&mut self.candidates[index], read);
             } else {
                 add_column_read(&mut self.candidates[index], read);

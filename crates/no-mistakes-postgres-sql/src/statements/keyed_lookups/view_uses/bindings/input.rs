@@ -1,4 +1,5 @@
 use super::{lateral, using::UsingSources, Bindings, Candidate, FxHashSet, PhysicalInput};
+use crate::fx::FxHashMap;
 use crate::idents::{ident_key, relation_part_key};
 use crate::statements::keyed_lookups::query::outputs::wildcard_owners::local_relation_key;
 use crate::statements::keyed_lookups::table::{derived_columns, factor_alias, factor_qualifier};
@@ -9,6 +10,7 @@ use std::sync::Arc;
 pub(super) struct Operand {
     pub(super) merged_using: UsingSources,
     pub(super) dependencies: Option<Arc<lateral::LateralDependencies>>,
+    pub(super) merged_value_dependencies: FxHashMap<String, FxHashSet<usize>>,
 }
 
 impl<'a> Bindings<'a> {
@@ -19,6 +21,9 @@ impl<'a> Bindings<'a> {
     ) -> FxHashSet<usize> {
         let operand = self.register(factor, candidate);
         super::using::append_outputs(&mut self.scope.merged_using, operand.merged_using);
+        self.scope
+            .merged_value_dependencies
+            .extend(operand.merged_value_dependencies);
         operand
             .dependencies
             .map(|dependencies| dependencies.all.clone())

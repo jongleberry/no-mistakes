@@ -33,3 +33,31 @@ fn joined_outputs_keep_filters_from_alias_free_lateral_inputs() {
         .collect();
     assert_eq!(proofs, [None, Some(Vec::new())]);
 }
+
+#[test]
+fn catalog_only_merge_keeps_other_join_input_candidates() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/catalog-only-joined-columns.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let [Statement::Query(query)] = statements.as_slice() else {
+        panic!("expected one saved SELECT");
+    };
+    let mut candidates = Vec::new();
+    let scope = collect_bindings(
+        query.body.as_select().unwrap(),
+        true,
+        |_| false,
+        &[],
+        &mut candidates,
+        &mut FxHashSet::default(),
+    );
+    let output = &scope.join_outputs["j"];
+    assert!(super::super::super::catalog_only(
+        &output.merged_using["id"]
+    ));
+    assert!(output
+        .column_candidates(Some("id"))
+        .any(|index| candidates[index].relation == "view_ids"));
+}

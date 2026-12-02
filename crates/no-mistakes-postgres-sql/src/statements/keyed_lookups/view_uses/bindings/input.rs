@@ -141,6 +141,7 @@ impl<'a> Bindings<'a> {
                 relation: local_relation_key(name),
                 column_aliases,
                 unqualified: alias.is_none() && name.0.len() == 1,
+                bare_system_columns: false,
             });
         }
         self.scope.bindings.insert(qualifier, index);

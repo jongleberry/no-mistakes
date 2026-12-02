@@ -76,6 +76,7 @@ pub(in super::super) struct PhysicalInput {
     pub(in super::super) relation: String,
     pub(in super::super) column_aliases: Vec<String>,
     pub(in super::super) unqualified: bool,
+    pub(in super::super) bare_system_columns: bool,
 }
 
 impl PhysicalInput {

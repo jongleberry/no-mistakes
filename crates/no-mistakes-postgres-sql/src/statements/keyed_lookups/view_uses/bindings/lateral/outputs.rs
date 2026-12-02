@@ -1,12 +1,11 @@
 use super::{LateralDependencies, RowDependencies};
 use crate::fx::{FxHashMap, FxHashSet};
 use crate::statement_facts::SqlViewKeyDependencies;
-use crate::statements::keyed_lookups::{
-    query::outputs::wildcard_owners::WildcardOwners, table::derived_columns,
-};
-use sqlparser::ast::{Expr, Select, TableFactor};
+use crate::statements::keyed_lookups::query::outputs::wildcard_owners::WildcardOwners;
+use sqlparser::ast::{Expr, Select};
 
 mod labels;
+mod projection;
 
 #[derive(Default)]
 pub(super) struct OutputUses {
@@ -16,6 +15,7 @@ pub(super) struct OutputUses {
     active_grouping: Option<(*const Expr, RowDependencies)>,
     active: Option<(*const Expr, String, RowDependencies)>,
     columns: FxHashMap<String, RowDependencies>,
+    pub(super) wildcard_columns: Option<RowDependencies>,
     pub(super) labels: FxHashSet<*const Expr>,
     shared_outputs: FxHashSet<*const Expr>,
     aggregate_outputs: FxHashSet<*const Expr>,
@@ -30,34 +30,6 @@ pub(super) struct OutputUses {
 }
 
 impl OutputUses {
-    pub(super) fn for_factor(factor: &TableFactor) -> Self {
-        let TableFactor::Derived { subquery, .. } = factor else {
-            return Self::default();
-        };
-        let Some(select) = subquery.body.as_select() else {
-            return Self::default();
-        };
-        let Some(names) = derived_columns(factor) else {
-            return Self::default();
-        };
-        let unique: FxHashSet<_> = names.iter().collect();
-        if unique.len() != names.len() {
-            return Self::default();
-        }
-        let projection = select
-            .projection
-            .iter()
-            .filter_map(crate::statements::keyed_lookups::select_item_expr)
-            .map(std::ptr::from_ref)
-            .zip(names)
-            .collect();
-        Self {
-            projection,
-            root_select: Some(std::ptr::from_ref(select)),
-            ..Self::default()
-        }
-    }
-
     pub(super) fn enter(&mut self, expression: &Expr, dependencies: &mut RowDependencies) {
         let pointer = std::ptr::from_ref(expression);
         if self.direct_grouping.remove(&pointer) {
@@ -181,6 +153,10 @@ impl OutputUses {
                 .or_default()
                 .extend(self.group_dependencies.iter().cloned());
         }
-        LateralDependencies::with_columns(shared, self.columns)
+        let mut result = LateralDependencies::with_columns(shared, self.columns);
+        result
+            .all
+            .extend(self.wildcard_columns.into_iter().flatten());
+        result
     }
 }

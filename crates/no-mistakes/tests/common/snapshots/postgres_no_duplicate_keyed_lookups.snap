@@ -846,6 +846,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "|| (SELECT b.n FROM accounts b WHERE b.id = o.account_id)::text",
           "target": "accounts"
+        },
+        {
+          "file": "queries/scalar-aggregate-name-overloads.sql",
+          "line": 7,
+          "message": "queries/scalar-aggregate-name-overloads.sql:7: duplicate keyed lookup of `accounts` on `id = o.account_id` (already looked up at line 6). Verify that consolidation preserves row multiplicity and unmatched rows.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "|| (SELECT b.n FROM accounts b WHERE b.id = o.account_id)::text",
+          "target": "accounts"
         }
       ],
       "warnings": []

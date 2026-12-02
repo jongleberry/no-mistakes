@@ -4,8 +4,8 @@ use crate::fx::FxHashSet;
 use crate::idents::{dot_field_names, ident_key, relation_part_key, unwrap_expr};
 use crate::statements::keyed_lookups::{grouping::grouping_keys, query::values_column_ordinal};
 use sqlparser::ast::{
-    Distinct, Expr, GroupByExpr, ObjectName, OrderByKind, Query, Select, SetExpr, TableFactor,
-    Values, Visitor,
+    Distinct, Expr, GroupByExpr, ObjectName, OrderByKind, Query, Select, SelectItem,
+    SelectItemQualifiedWildcardKind, SetExpr, TableFactor, Values, Visitor,
 };
 use std::ops::ControlFlow;
 mod labels;
@@ -103,6 +103,13 @@ impl Visitor for FilterReferences<'_> {
 
     fn pre_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
         self.nested.enter_select(select);
+        if select.projection.iter().any(|item| {
+            matches!(item, SelectItem::QualifiedWildcard(
+                SelectItemQualifiedWildcardKind::ObjectName(name), _
+            ) if self.reads_local(&local_relation_key(name)))
+        }) {
+            return ControlFlow::Break(());
+        }
         if let Some(Distinct::On(expressions)) = &select.distinct {
             self.mark_labels(select, expressions.iter());
         }

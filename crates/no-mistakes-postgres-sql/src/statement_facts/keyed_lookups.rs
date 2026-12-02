@@ -146,6 +146,8 @@ pub struct SqlBareViewRowScope {
     /// Physical peers whose catalog columns can claim this name.
     pub peers: Vec<String>,
     pub aliased_peers: Vec<SqlAliasedViewPeer>,
+    /// Direct FROM items that can own an explicit bare system-column read.
+    pub system_column_peers: Vec<String>,
     /// At least one peer has unknown output names.
     pub opaque_peer: bool,
 }

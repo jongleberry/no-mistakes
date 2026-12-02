@@ -28,8 +28,8 @@ impl JoinOutput {
         column: Option<&str>,
     ) -> impl Iterator<Item = usize> + '_ {
         let merged = column.and_then(|column| self.merged_using.get(column));
-        let may_read_input =
-            merged.is_none() && column.is_none_or(|column| !self.known_columns.contains(column));
+        let may_read_input = merged.is_none_or(|sources| super::catalog_only(sources))
+            && column.is_none_or(|column| !self.known_columns.contains(column));
         let inputs = self.candidates.as_slice();
         merged
             .into_iter()

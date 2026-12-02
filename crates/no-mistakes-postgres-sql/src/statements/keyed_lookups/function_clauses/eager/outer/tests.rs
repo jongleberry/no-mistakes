@@ -73,5 +73,8 @@ fn bare_aggregate_arguments_follow_their_visible_input_columns() {
             current_argument(function, &current)
         })
         .collect();
-    assert_eq!(current_owns, [false, false, true, true, true]);
+    assert_eq!(
+        current_owns,
+        [false, false, true, true, true, true, true, false]
+    );
 }

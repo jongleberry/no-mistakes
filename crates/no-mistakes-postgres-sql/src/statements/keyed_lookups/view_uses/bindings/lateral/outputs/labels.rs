@@ -162,5 +162,6 @@ fn output_ordinal(expression: &Expr) -> Option<usize> {
     let Value::Number(number, _) = &value.value else {
         return None;
     };
-    number.parse::<usize>().ok()?.checked_sub(1)
+    let number = crate::numeric_literal::integer(number).ok()?;
+    usize::try_from(number.checked_sub(1)?).ok()
 }

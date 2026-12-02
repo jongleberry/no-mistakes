@@ -2,6 +2,7 @@ use super::{Bindings, UsingSources};
 use crate::fx::FxHashMap;
 use crate::statement_facts::{
     SqlAliasedViewPeer, SqlBareViewRowRead, SqlBareViewRowScope, SqlNaturalJoinPeers,
+    SqlViewKeyCondition,
 };
 use std::{ops::Range, sync::Arc};
 
@@ -30,6 +31,26 @@ impl UsingSource {
 
     pub(in crate::statements::keyed_lookups::view_uses) fn requires_catalog(&self) -> bool {
         self.operand.requires_catalog || !self.replaces.is_empty()
+    }
+
+    pub(in crate::statements::keyed_lookups::view_uses) fn column_presence(
+        &self,
+        column: &str,
+    ) -> Option<SqlViewKeyCondition> {
+        let position = self.own_relation.filter(|_| !self.is_sole())?;
+        let peer = if let Some(relation) = self.operand.relations.get(position) {
+            SqlAliasedViewPeer {
+                relation: relation.clone(),
+                column_aliases: Vec::new(),
+            }
+        } else {
+            self.operand.aliased[position - self.operand.relations.len()].clone()
+        };
+        Some(SqlViewKeyCondition::Column {
+            peer,
+            column: column.to_owned(),
+            present: true,
+        })
     }
 
     pub(super) fn replaced_by(&mut self, peers: &Arc<SqlNaturalJoinPeers>) {
@@ -75,6 +96,7 @@ impl UsingSource {
                     )
                     .collect(),
                 opaque_peer: self.operand.opaque || self.replaces.iter().any(|peer| peer.opaque),
+                system_column_peers: Vec::new(),
             }],
         }
     }

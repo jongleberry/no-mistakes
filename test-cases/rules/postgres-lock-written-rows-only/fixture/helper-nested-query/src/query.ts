@@ -72,3 +72,13 @@ export async function reverseDeclarationOrder(key: string) {
   const tx = await beginTransaction();
   await reverseWrapper(tx.query, key);
 }
+
+async function commitAndLock(query: TransactionQuery) {
+  await query("COMMIT");
+  await query("SELECT id FROM claims WHERE id = 1 FOR UPDATE");
+}
+
+export async function localAfterCommit() {
+  const tx = await beginTransaction();
+  await commitAndLock(tx.query);
+}

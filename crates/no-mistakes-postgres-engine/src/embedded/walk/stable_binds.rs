@@ -42,8 +42,7 @@ fn origins(
                 }
             }
             Expression::StaticMemberExpression(member) => {
-                let Some(identity) = use_span
-                    .and_then(|span| visitor.stable_member_identity(member, span, tag.span))
+                let Some(identity) = visitor.stable_member_identity(member, use_span, tag.span)
                 else {
                     return Vec::new();
                 };
@@ -89,7 +88,14 @@ pub(super) fn annotate(
             visitor
                 .binding(id.name.as_str())
                 .and_then(|binding| binding.value_identity)
-                .and_then(|id| visitor.const_bind_origins.get(&id).cloned())
+                .and_then(|id| visitor.const_bind_origins.get(&id))
+                .filter(|proof| {
+                    proof
+                        .origins
+                        .iter()
+                        .all(|&(_, _, id)| visitor.stable_bind_origin_is_live(id))
+                })
+                .cloned()
         }
         Expression::TaggedTemplateExpression(tag) => {
             project(visitor, argument, tag, Some(call.span), transaction)

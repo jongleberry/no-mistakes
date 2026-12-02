@@ -145,6 +145,7 @@ fn output_label(expr: &Expr) -> Option<(String, bool)> {
             })
         }
         Expr::Collate { expr, .. } => output_label(expr),
+        Expr::IsNormalized { negated: false, .. } => Some(("is_normalized".into(), true)),
         Expr::Case { else_result, .. } => {
             let Some(fallback) = else_result.as_deref() else {
                 return Some(("case".into(), false));
@@ -159,6 +160,18 @@ fn output_label(expr: &Expr) -> Option<(String, bool)> {
         Expr::Value(_)
         | Expr::BinaryOp { .. }
         | Expr::UnaryOp { .. }
+        | Expr::IsNull(_)
+        | Expr::IsNotNull(_)
+        | Expr::IsTrue(_)
+        | Expr::IsNotTrue(_)
+        | Expr::IsFalse(_)
+        | Expr::IsNotFalse(_)
+        | Expr::IsUnknown(_)
+        | Expr::IsNotUnknown(_)
+        | Expr::IsDistinctFrom(..)
+        | Expr::IsNotDistinctFrom(..)
+        | Expr::IsJson { .. }
+        | Expr::IsNormalized { .. }
         | Expr::Exists { negated: true, .. } => Some(("?column?".into(), false)),
         Expr::Array(_) => Some(("array".into(), true)),
         Expr::Tuple(_) => Some(("row".into(), true)),

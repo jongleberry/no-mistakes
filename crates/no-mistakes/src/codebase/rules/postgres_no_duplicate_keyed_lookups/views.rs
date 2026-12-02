@@ -113,7 +113,7 @@ impl Classification {
 pub(super) fn catalog_name<'a>(catalog: &SchemaCatalog, name: &'a str) -> Cow<'a, str> {
     if relation_suffix_key(name) == name {
         let qualified = format!("{}.{name}", default_schema(Some(catalog)));
-        if catalog_kind(catalog, &qualified).is_some() {
+        if catalog.declared_schema().is_some() || catalog_kind(catalog, &qualified).is_some() {
             return Cow::Owned(qualified);
         }
     }

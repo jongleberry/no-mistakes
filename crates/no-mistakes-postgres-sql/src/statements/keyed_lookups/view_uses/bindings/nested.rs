@@ -48,8 +48,8 @@ impl<'a> Bindings<'a> {
                 )
                 .copied()
                 .collect();
-            let renamed = !alias.columns.is_empty();
-            let known_columns = if renamed {
+            let renames_columns = !alias.columns.is_empty();
+            let known_columns = if renames_columns {
                 Default::default()
             } else {
                 inner
@@ -64,8 +64,9 @@ impl<'a> Bindings<'a> {
                     .cloned()
                     .collect()
             };
-            let renamed = renamed || inner.join_outputs.values().any(|output| output.renamed);
-            let merged_using = if renamed {
+            let renamed =
+                renames_columns || inner.join_outputs.values().any(|output| output.renamed);
+            let merged_using = if renames_columns {
                 Default::default()
             } else {
                 inner.merged_using.clone()

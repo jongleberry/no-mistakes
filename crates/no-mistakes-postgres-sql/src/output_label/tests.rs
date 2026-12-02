@@ -38,6 +38,19 @@ fn scalar_and_conditional_output_labels_preserve_only_known_postgresql_names() {
             Some("union_label".into()),
             Some("bit".into()),
             Some("varbit".into()),
+            Some("?column?".into()),
+            Some("?column?".into()),
+            Some("?column?".into()),
+            Some("?column?".into()),
+            Some("?column?".into()),
+            Some("?column?".into()),
+            Some("?column?".into()),
+            Some("?column?".into()),
+            Some("?column?".into()),
+            Some("?column?".into()),
+            Some("?column?".into()),
+            Some("?column?".into()),
+            Some("is_normalized".into()),
         ]
     );
 }

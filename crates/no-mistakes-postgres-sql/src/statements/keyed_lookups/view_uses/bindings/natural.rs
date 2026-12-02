@@ -66,6 +66,21 @@ impl<'a> Bindings<'a> {
                 let renamed_right = renamed_join_output(&join.relation);
                 match constraint {
                     Some(JoinConstraint::Natural) => {
+                        output = match (limits_left, limits_right) {
+                            (false, true) => self.preserved_natural_sources(
+                                first_candidate..right_start,
+                                left,
+                                &right,
+                                &left_using,
+                            ),
+                            (true, false) => self.preserved_natural_sources(
+                                right_start..right_end,
+                                &right,
+                                left,
+                                &right_operand.merged_using,
+                            ),
+                            _ => using::UsingSources::new(),
+                        };
                         let (earlier, later) = self.candidates.split_at_mut(right_start);
                         for (index, candidate) in
                             earlier.iter_mut().enumerate().skip(first_candidate)

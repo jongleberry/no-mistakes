@@ -1,7 +1,11 @@
 import { dirname, resolve } from "node:path";
 import tsParser from "@typescript-eslint/parser";
-import { expect, it } from "vitest";
-import { snapshotDocument, snapshotSuite } from "./diagnostic-snapshot.mjs";
+import { expect, it, vi } from "vitest";
+import {
+  languageOptionsFindings,
+  snapshotDocument,
+  snapshotSuite,
+} from "./diagnostic-snapshot.mjs";
 import { __dirname, fixture } from "./helpers.mjs";
 
 const languageOptions = {
@@ -43,3 +47,23 @@ it("snapshots postgres-no-executor-adapter diagnostics", async () => {
     snapshotDocument(snapshotSuite("postgres-no-executor-adapter", languageOptions, suite)),
   ).toMatchFileSnapshot("snapshots/postgres-no-executor-adapter-options.snap");
 }, 30_000);
+
+// tests/js/setup.js pins single-run off so a CI=true runner matches a local run.
+it("keeps type information when a CI runner parses one fixture repeatedly", () => {
+  const lintTyped = () =>
+    languageOptionsFindings({
+      code,
+      rule: "postgres-no-executor-adapter",
+      options: [option],
+      filename,
+      languageOptions: { ...languageOptions, ...optionsCase(true).languageOptions },
+    });
+  vi.stubEnv("CI", "true");
+  try {
+    const first = lintTyped();
+    expect(lintTyped()).toEqual(first);
+    expect(first.filter((finding) => finding.line >= 10 && finding.line <= 12)).toEqual([]);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});

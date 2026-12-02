@@ -29,6 +29,7 @@ pub(super) fn reject_incompatible(
     produced.retain(|item| {
         recursive_views.validate(&item.statement).is_ok()
             && !owned::reject(&item.statement, original)
+            && !(procedural_body && owned::multi_row_fetch(&item.statement))
     });
     if rejected {
         produced.extend(original.and_then(|tokens| rejected_schema(tokens, procedural_body)));

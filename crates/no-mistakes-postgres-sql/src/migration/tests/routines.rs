@@ -36,14 +36,14 @@ fn cursor_counts_keep_lock_reads_and_malformed_commands_distinct() {
         "../../../../../fixtures/postgres-facts/source/ddl-compat/body-recovery/cursor-count-locks.sql"
     );
     let facts = extract_migration_facts(sql);
-    assert_eq!(facts.trigger_row_lock_lines, [6]);
+    assert_eq!(facts.trigger_row_lock_lines, [6, 27, 28, 29, 30]);
     assert_eq!(
         facts
             .unanalyzable_statements
             .iter()
             .map(|failure| failure.line)
             .collect::<Vec<_>>(),
-        [7, 8, 9, 10, 14],
+        [7, 8, 9, 10, 14, 31, 32, 33, 34, 35, 36, 37],
         "{facts:?}"
     );
 }

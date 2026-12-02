@@ -106,7 +106,9 @@ fn value_ranges(code: &[&Token], origin: usize, ranges: &mut RangeList, state: &
         None
     } else if word(first, "FETCH") || word(first, "MOVE") {
         let end = boundary(body, "INTO").unwrap_or(body.len());
-        if let Some((start, count)) = super::commands::cursor_count(&body[1..end]) {
+        if let Some((start, count)) =
+            super::commands::cursor_count(&body[1..end], word(first, "MOVE"))
+        {
             let start = offset + 1 + start;
             ranges.push(start..start + count.len());
         }

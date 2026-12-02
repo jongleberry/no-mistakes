@@ -91,24 +91,33 @@ pub(super) fn fetch(code: &[&Token]) -> bool {
     };
     let source = &code[..into];
     let target = &code[into + 1..];
-    cursor_source(source)
+    cursor_source(source, false)
         && assignment::comma_parts(target)
             .is_some_and(|parts| parts.into_iter().all(assignment::target))
 }
 
 pub(super) fn cursor_move(code: &[&Token]) -> bool {
-    cursor_source(code)
+    cursor_source(code, true)
 }
 
-fn cursor_source(code: &[&Token]) -> bool {
+fn cursor_source(code: &[&Token], allow_multiple_rows: bool) -> bool {
     let Some((direction, separator)) = cursor_direction(code) else {
         return false;
     };
-    direction.is_empty()
-        || separator
-            && (fixed_direction(direction)
-                || count_expression(direction)
-                    .is_some_and(|(_, count)| assignment::expression(count)))
+    (allow_multiple_rows || single_row_direction(direction))
+        && (direction.is_empty()
+            || separator
+                && (fixed_direction(direction)
+                    || count_expression(direction)
+                        .is_some_and(|(_, count)| assignment::expression(count))))
+}
+
+fn single_row_direction(direction: &[&Token]) -> bool {
+    match direction {
+        [] => true,
+        [first] => fixed_direction(direction) && !word(first, "ALL"),
+        [first, ..] => word(first, "ABSOLUTE") || word(first, "RELATIVE"),
+    }
 }
 
 fn fixed_direction(direction: &[&Token]) -> bool {
@@ -137,9 +146,13 @@ fn cursor_direction<'a>(code: &'a [&'a Token]) -> Option<(&'a [&'a Token], bool)
 
 pub(in super::super) fn cursor_count<'a>(
     code: &'a [&'a Token],
+    allow_multiple_rows: bool,
 ) -> Option<(usize, &'a [&'a Token])> {
     let (direction, separator) = cursor_direction(code)?;
-    (separator && !fixed_direction(direction)).then_some(())?;
+    (separator
+        && !fixed_direction(direction)
+        && (allow_multiple_rows || single_row_direction(direction)))
+    .then_some(())?;
     count_expression(direction)
 }
 

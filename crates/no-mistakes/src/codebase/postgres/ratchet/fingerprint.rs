@@ -50,6 +50,7 @@ pub(crate) fn fingerprints(
                         .values()
                         .flat_map(|calls| calls.iter().map(|call| call.span)),
                 )
+                .chain(facts.ratchet_members.iter().map(|(span, _, _)| *span))
         }))
         .collect::<BTreeSet<_>>();
     if spans.is_empty() {

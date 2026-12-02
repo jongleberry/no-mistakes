@@ -6,16 +6,39 @@ pub struct UnprovenMemberQuery {
     pub span: (u32, u32),
     pub line: u32,
     pub receiver: String,
+    pub recovered_sql: Vec<String>,
 }
 
 impl UnprovenMemberQuery {
-    pub(super) fn new(call: Span, line: u32, receiver: Span, source: &str) -> Self {
-        Self {
+    pub(super) fn from_call(
+        call: Span,
+        receiver: Span,
+        source: &str,
+        recovered: &super::EmbeddedSqlCall,
+        retain_sql: bool,
+    ) -> Option<Self> {
+        let mut sql = recovered
+            .sql_text
+            .iter()
+            .chain(recovered.variants.iter().map(|variant| &variant.sql_text))
+            .filter(|sql| has_diagnostic_leading_statement(sql));
+        let first = sql.next()?;
+        Some(Self {
             span: (call.start, call.end),
-            line,
+            line: recovered.line,
             receiver: source[receiver.start as usize..receiver.end as usize].to_owned(),
-        }
+            recovered_sql: if retain_sql {
+                std::iter::once(first).chain(sql).cloned().collect()
+            } else {
+                Vec::new()
+            },
+        })
     }
+}
+
+#[doc(hidden)]
+pub fn has_diagnostic_leading_statement(sql: &str) -> bool {
+    super::walk::scope::has_diagnostic_leading_statement(sql)
 }
 
 /// Keep a span unless every rule that shares this profile suppresses its line.

@@ -49,12 +49,12 @@ fn baseline_ratchet_check_json_snapshot() {
     );
     assert_eq!(
         report["baselineRatchet"]["counts"]["unproven-query"],
-        json!({"new": 5, "baselined": 5, "exempted": 2, "stale": 3}),
+        json!({"new": 6, "baselined": 6, "exempted": 2, "stale": 4}),
         "{report}"
     );
     assert_eq!(
         report["baselineRatchet"]["counts"]["advisory:no-empty-or-comments-only-files"],
-        json!({"new": 1, "baselined": 1, "exempted": 1, "stale": 1}),
+        json!({"new": 2, "baselined": 1, "exempted": 1, "stale": 1}),
         "{report}"
     );
     let legacy = &reports["legacy"]["report"];
@@ -104,6 +104,21 @@ fn baseline_ratchet_preserves_low_effort_uncertainty_from_multiple_consumers() {
         "{report}"
     );
     assert_eq!(report["rules"], json!([]), "{report}");
+}
+
+#[test]
+fn baseline_ratchet_reports_sql_looking_member_calls_in_low_only_scope() {
+    let (status, report) = check(&fixture("low-member"), &[]);
+    assert_eq!(status, 1, "{report}");
+    assert_eq!(report["rules"], json!([]), "{report}");
+    let mut lines = Vec::new();
+    for site in report["baselineRatchet"]["new"].as_array().unwrap() {
+        assert_eq!(site["kind"], "unproven-query", "{report}");
+        assert_eq!(site["file"], "src/client.ts", "{report}");
+        lines.push(site["line"].as_u64().unwrap());
+    }
+    lines.sort_unstable();
+    assert_eq!(lines, [4, 5], "{report}");
 }
 
 #[test]

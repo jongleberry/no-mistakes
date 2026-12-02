@@ -25,3 +25,26 @@ fn normalize_input(mut value: Input, syntax: &Syntax, owners: &Owners<'_>) -> In
     }
     value
 }
+
+pub(super) fn ratchet_members(
+    syntax: &mut Syntax,
+    owners: &Owners<'_>,
+) -> Vec<(Span, u32, String)> {
+    syntax
+        .ratchet_members
+        .take()
+        .into_iter()
+        .flatten()
+        .filter(|(span, _)| !syntax.recovery.sinks.values().any(|sinks| sinks.contains(span)))
+        .filter_map(|(span, input)| {
+            let input = normalize_input(input, syntax, owners);
+            let Input::Sql { text, .. } = input else {
+                return None;
+            };
+            super::super::super::embedded::has_diagnostic_leading_statement(&text).then(|| {
+                let line = crate::codebase::ts_source::byte_offset_to_line(syntax.source, span.0 as usize);
+                (span, line, text)
+            })
+        })
+        .collect()
+}

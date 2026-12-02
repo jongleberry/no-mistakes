@@ -92,7 +92,13 @@ pub(super) fn collect_with_scopes(
         .into_iter()
         .collect::<std::collections::BTreeMap<_, _>>();
     let mut facts = sql_identifier_syntax::collect_with_scopes(
-        program, ts, source, &profiles, &typed, &factories, scopes,
+        program,
+        ts,
+        source,
+        &profiles,
+        (&typed, &factories),
+        scopes,
+        plan.baseline_ratchet,
     );
     register(root, path, plan, &mut facts);
     Some(facts)

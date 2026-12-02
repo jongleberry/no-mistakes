@@ -9,3 +9,8 @@ export async function catalogInvalidated(drop: boolean) {
   await query(drop ? "DROP INDEX scores_payload_uq" : "SELECT 1");
   await query("DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE payload IS NOT NULL FOR UPDATE)");
 }
+
+export async function schemaInvalidated(drop: boolean) {
+  await query(drop ? "DROP SCHEMA public CASCADE" : "SELECT 1");
+  await query("DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE payload IS NOT NULL FOR UPDATE)");
+}

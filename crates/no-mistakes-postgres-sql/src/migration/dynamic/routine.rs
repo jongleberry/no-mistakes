@@ -1,4 +1,4 @@
-use super::literal::leading_string_expression;
+use super::literal::{leading_string_expression, raw_string_token};
 use super::*;
 mod query_payload;
 mod wrapper;
@@ -46,11 +46,13 @@ pub(super) fn bodies(sql: &str) -> Vec<RoutineBody> {
                     1
                 }
             } else {
-                code.iter()
-                    .position(|token| word(token, "AS"))
-                    .map_or(code.len(), |index| index + 1)
+                code.windows(2).position(|pair| {
+                    matches!(&pair[0].token, Token::Word(word) if word.quote_style.is_none() && word.value.eq_ignore_ascii_case("AS"))
+                        && raw_string_token(&pair[1].token).is_some()
+                })? + 1
             };
-            let decoded = leading_string_expression(&code[start..], Some(sql))?;
+            let (offset, decoded) = leading_string_expression(&code[start..], Some(sql))?;
+            let start = start + offset;
             let parsed = routine
                 .then(|| wrapper::routine(&code, start, &decoded))
                 .flatten();

@@ -51,7 +51,7 @@ pub(super) fn string_expression(
 pub(super) fn leading_string_expression(
     tokens: &[&TokenWithSpan],
     source: Option<&str>,
-) -> Option<DecodedString> {
+) -> Option<(usize, DecodedString)> {
     let start = tokens
         .iter()
         .position(|token| raw_string_token(&token.token).is_some())?;
@@ -68,7 +68,7 @@ pub(super) fn leading_string_expression(
     } else {
         literal_end
     };
-    string_expression(&tokens[start..end], source)
+    Some((start, string_expression(&tokens[start..end], source)?))
 }
 
 fn split_string_expression<'a>(
@@ -118,7 +118,7 @@ fn string_token(token: &Token, unicode_escape: Option<char>) -> Option<Cow<'_, s
     }
 }
 
-fn raw_string_token(token: &Token) -> Option<&str> {
+pub(super) fn raw_string_token(token: &Token) -> Option<&str> {
     match token {
         Token::SingleQuotedString(value)
         | Token::EscapedStringLiteral(value)

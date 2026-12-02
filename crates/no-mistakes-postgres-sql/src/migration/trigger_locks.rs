@@ -19,14 +19,21 @@ pub(crate) fn body_facts(
             let _ = statement.statement.visit_erased(&mut locks);
         }
         if procedural {
-            for value in crate::parse::procedural_values(sql, declarations) {
-                let _ = value.visit_erased(&mut locks);
-            }
+            locks.0.extend(value_lines(sql, declarations));
         }
     }
-    let mut facts = super::recovery::extract_located_migration_facts(sql, located, procedural);
+    let mut facts =
+        super::recovery::extract_located_migration_facts(sql, located, procedural, trigger);
     facts.trigger_row_lock_lines.extend(locks.0);
     facts
+}
+
+pub(super) fn value_lines(sql: &str, declarations: bool) -> Vec<usize> {
+    let mut locks = Locks(Vec::new());
+    for value in crate::parse::procedural_values(sql, declarations) {
+        let _ = value.visit_erased(&mut locks);
+    }
+    locks.0
 }
 
 struct Locks(Vec<usize>);

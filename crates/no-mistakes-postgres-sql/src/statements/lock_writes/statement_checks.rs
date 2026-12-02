@@ -3,7 +3,8 @@ use crate::idents::unwrap_expr;
 use crate::statements::limit::is_zero_limited;
 use cte_scope::VisibleCte;
 use sqlparser::ast::{
-    BinaryOperator, Expr, FromTable, InTarget, Query, SetExpr, Statement, TableWithJoins,
+    BinaryOperator, Expr, FromTable, InTarget, Query, SetExpr, Statement, TableFactor,
+    TableWithJoins,
 };
 use std::collections::BTreeMap;
 mod cte_scope;
@@ -180,5 +181,13 @@ fn simple_select_table(query: &Query) -> Option<&TableWithJoins> {
     let SetExpr::Select(select) = query.body.as_ref() else {
         return None;
     };
-    single(&select.from)
+    single(&select.from).filter(|table| {
+        !matches!(
+            table.relation,
+            TableFactor::Table {
+                sample: Some(_),
+                ..
+            }
+        )
+    })
 }

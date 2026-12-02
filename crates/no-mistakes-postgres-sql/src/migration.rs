@@ -20,7 +20,7 @@ pub use recovery::recovery_failures;
 pub(crate) use trigger_locks::body_facts as extract_migration_body_facts;
 pub fn extract_migration_facts(sql: &str) -> SqlSchemaFileFacts {
     let parsed = super::parse::parse_postgres_sql_with_function_sources(sql);
-    recovery::extract_located_migration_facts(sql, parsed, false)
+    recovery::extract_located_migration_facts(sql, parsed, false, false)
 }
 
 #[doc(hidden)]
@@ -39,6 +39,7 @@ pub fn extract_from_parsed_with_failures(
         tokens,
         statement_locations,
         false,
+        false,
     );
     facts.function_calls.extend_from_slice(functions);
     facts
@@ -55,6 +56,7 @@ fn extract_parsed_migration_facts(
     tokens: &[&[sqlparser::tokenizer::TokenWithSpan]],
     statement_locations: Option<&[sqlparser::tokenizer::Location]>,
     procedural_body: bool,
+    trigger: bool,
 ) -> SqlSchemaFileFacts {
     let mut facts = SqlSchemaFileFacts {
         unanalyzable_statements: failures
@@ -151,7 +153,7 @@ fn extract_parsed_migration_facts(
     if !procedural_body {
         barriers.finish(&mut facts.definition_events);
     }
-    dynamic_merge::append(sql, &mut facts);
+    dynamic_merge::append(sql, &mut facts, trigger);
     facts.trigger_row_lock_lines.sort_unstable();
     facts.trigger_row_lock_lines.dedup();
     if let Some(ddl) = &mut facts.ddl_projection {

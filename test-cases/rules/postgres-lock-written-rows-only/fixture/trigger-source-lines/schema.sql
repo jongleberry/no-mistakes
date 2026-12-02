@@ -13,3 +13,39 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE FUNCTION "AS"() RETURNS trigger LANGUAGE plpgsql AS
+'BEGIN PERFORM id FROM jobs WHERE id = 1 FOR UPDATE; '
+'RETURN NEW; END;';
+
+CREATE FUNCTION keyword_type_initializer() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  default integer;
+  typed default%TYPE := (SELECT id FROM jobs WHERE id = 1 FOR UPDATE);
+  ordinary integer DEFAULT (SELECT id FROM jobs WHERE id = 2 FOR SHARE);
+BEGIN
+  RETURN NEW;
+END;
+$$;
+
+CREATE FUNCTION trigger_executes_do() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE $command$
+    DO $inner$ BEGIN
+      ASSERT (SELECT id FROM jobs WHERE id = 1 FOR UPDATE) IS NOT NULL;
+      EXECUTE 'SELECT id FROM jobs WHERE id = 1 FOR SHARE';
+    END $inner$;
+  $command$;
+  EXECUTE 'DO ''BEGIN ASSERT (SELECT id FROM jobs WHERE id = 1 FOR UPDATE) IS NOT NULL; END''';
+  EXECUTE $command$ DO $nested$ BEGIN
+    EXECUTE 'SELECT id FROM jobs WHERE id = 1 FOR SHARE';
+  END $nested$ $command$;
+  RETURN NEW;
+END;
+$$;
+
+INSERT INTO jobs VALUES (1);
+
+DO $$ BEGIN
+  ASSERT (SELECT id FROM jobs WHERE id = 1 FOR UPDATE) IS NOT NULL;
+END $$;

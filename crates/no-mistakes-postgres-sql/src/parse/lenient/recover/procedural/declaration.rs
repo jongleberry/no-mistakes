@@ -34,8 +34,13 @@ fn cursor_position(tail: &[&Token]) -> Option<usize> {
 }
 
 pub(super) fn initializer(tail: &[&Token]) -> Option<usize> {
-    tail.iter()
-        .position(|token| word(token, "DEFAULT") || matches!(token, Token::Assignment | Token::Eq))
+    tail.iter().enumerate().find_map(|(at, token)| {
+        (matches!(token, Token::Assignment | Token::Eq)
+            || word(token, "DEFAULT")
+                && !matches!(tail[..at].last(), Some(Token::Period))
+                && !matches!(tail.get(at + 1), Some(Token::Period | Token::Mod)))
+        .then_some(at)
+    })
 }
 
 fn cursor(tail: &[&Token], cursor: usize) -> bool {

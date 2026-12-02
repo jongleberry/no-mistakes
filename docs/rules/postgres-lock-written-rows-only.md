@@ -75,6 +75,10 @@ disabled row-level security on the target. Regenerate older catalogs to
 capture that evidence. Guard findings remain visible when the row-security
 state is enabled or unknown.
 
+`TABLESAMPLE` can omit rows that match the filter, so sampled sources keep
+the guard finding. Dropping a schema makes prior catalog evidence uncertain
+for later statements in the same execution scope.
+
 Verify that any `RETURNING old.column` rewrite retains the required lock
 strength, row selection, and returned columns. This includes the join key
 and any row limit. An explicit limit must preserve the first matching row for

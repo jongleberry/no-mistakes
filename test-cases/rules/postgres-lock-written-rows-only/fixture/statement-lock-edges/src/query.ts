@@ -77,3 +77,5 @@ await query("DELETE FROM scores s USING generate_series(1, (SELECT id FROM guard
 await query("WITH prior AS (SELECT id, balance, payload AS prior_payload FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING balance, p.prior_payload");
 await query("WITH prior AS (SELECT id, balance, payload AS prior_payload FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING p.prior_payload, balance");
 await query("WITH prior AS (SELECT id, balance AS previous, payload AS prior_payload FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING previous, p.prior_payload");
+await query("DELETE FROM scores WHERE id IN (SELECT id FROM scores TABLESAMPLE BERNOULLI (10) WHERE balance > 0 FOR UPDATE)");
+await query("WITH prior AS (SELECT id, balance FROM scores TABLESAMPLE BERNOULLI (10) WHERE id = 1 FOR SHARE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING p.balance");

@@ -3,7 +3,7 @@ use crate::types::SqlSchemaFileFacts;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Merge the already discovered routine body SQL and static EXECUTE SQL.
-pub(super) fn append(sql: &str, facts: &mut SqlSchemaFileFacts) {
+pub(super) fn append(sql: &str, facts: &mut SqlSchemaFileFacts, trigger: bool) {
     let bodies = dynamic::schema_bodies(sql);
     // Each routine contributes many chunks. Clear owned wrappers in one pass,
     // rather than scanning every existing marker once per chunk.
@@ -30,18 +30,27 @@ pub(super) fn append(sql: &str, facts: &mut SqlSchemaFileFacts) {
                 .map(|range| (source.source_order.clone(), range))
         })
         .collect();
-    for source in bodies {
+    for mut source in bodies {
+        source.trigger_function |= trigger && !source.stored_routine;
         let owned = (!source.query_payload)
             .then(|| call_owners.get(&source.source_order).copied())
             .flatten();
         append_one(facts, source, true, owned);
     }
-    // Peeled DO bodies already contribute direct SQL; only their cursor/FOR query payloads
-    // need a separate AST projection after their procedural wrappers were filtered.
-    for source in dynamic::peeled_schema_bodies(sql)
+    // Peeled DO bodies already contribute direct SQL. Project their missing cursor/FOR queries and trigger expressions.
+    for mut source in dynamic::peeled_schema_bodies(sql)
         .into_iter()
-        .filter(|source| source.query_payload)
+        .filter(|source| trigger || source.query_payload)
     {
+        if !source.query_payload {
+            let lines =
+                super::trigger_locks::value_lines(&source.sql, source.starts_in_declarations);
+            facts
+                .trigger_row_lock_lines
+                .extend(lines.into_iter().map(|line| source.source_line(line)));
+            continue;
+        }
+        source.trigger_function |= trigger;
         if let Some((start, end)) = source.call_range.and_then(|range| range.physical) {
             facts.function_calls.retain(|call| {
                 let position = (call.line, call.column);
@@ -50,7 +59,8 @@ pub(super) fn append(sql: &str, facts: &mut SqlSchemaFileFacts) {
         }
         append_one(facts, source, true, None);
     }
-    for source in dynamic::extract(sql) {
+    for mut source in dynamic::extract(sql) {
+        source.trigger_function |= trigger && !source.stored_routine;
         // A peeled DO body can leave an opaque PL/pgSQL EXECUTE wrapper marker.
         // The exact statement path proves that the static expression was projected.
         clear_execute_wrapper(facts, &source);

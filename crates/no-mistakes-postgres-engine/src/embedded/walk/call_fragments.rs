@@ -7,6 +7,7 @@ use oxc_span::GetSpan;
 
 mod append_pieces;
 mod authored_origins;
+mod boundary;
 mod collect;
 mod inline;
 mod inline_append;
@@ -160,7 +161,7 @@ impl ScopeVisitor<'_> {
         let runtime_append = self.runtime_loop_append(&key, receiver, decl_depth, param_builder);
         runtime_loop::keep_unknown(self, call, &mut recovered, runtime_append);
         let runtime_pieces = runtime_append.then(|| recovered.clone());
-        let added = match append_pieces(self, call.span.start, arg, recovered, true) {
+        let mut added = match append_pieces(self, call.span.start, arg, recovered, true) {
             AppendPieces::Opaque(marker) => {
                 if binding.initialized {
                     let prefix = (!deferred).then_some(context).flatten();
@@ -191,7 +192,7 @@ impl ScopeVisitor<'_> {
         if !deferred && trace.prefix.is_none() {
             trace.prefix = context;
         }
-        trace::extend_prefix(trace, &added, straight_line);
+        boundary::update(trace, &mut added, straight_line);
         trace.fragments.extend(added);
     }
 }

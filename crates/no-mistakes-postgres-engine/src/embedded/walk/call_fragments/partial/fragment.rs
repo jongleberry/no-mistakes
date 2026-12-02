@@ -27,26 +27,16 @@ pub(super) fn push_clean(
 
 pub(super) fn preceding_tokens(context: Option<&str>, alternatives: &[String]) -> CallSqlPrefixEnd {
     let context = context.unwrap_or_default();
-    let mut states = alternatives.iter().map(|prefix| {
-        if context.len() + prefix.len() > super::super::MAX_PREFIX_BYTES {
-            return CallSqlPrefixEnd::Unclosed;
-        }
-        CallSqlPrefixEnd::from_sql(&format!("{context}{prefix}"))
-    });
-    let first = states.next().unwrap_or(CallSqlPrefixEnd::Unclosed);
-    if states.all(|state| state == first) {
-        if first == CallSqlPrefixEnd::TokenBoundary
-            && alternatives
-                .iter()
-                .all(|prefix| prefix.ends_with(|character: char| character.is_ascii_whitespace()))
-        {
-            CallSqlPrefixEnd::WhitespaceBoundary
-        } else {
-            first
-        }
-    } else {
-        CallSqlPrefixEnd::Unclosed
-    }
+    alternatives
+        .iter()
+        .map(|prefix| {
+            if context.len() + prefix.len() > super::super::MAX_PREFIX_BYTES {
+                return CallSqlPrefixEnd::Unclosed;
+            }
+            CallSqlPrefixEnd::from_sql(&format!("{context}{prefix}"))
+        })
+        .reduce(CallSqlPrefixEnd::merge)
+        .unwrap_or(CallSqlPrefixEnd::Unclosed)
 }
 
 pub(super) fn fill_literal_origins(

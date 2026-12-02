@@ -8,6 +8,7 @@ use crate::embedded::{
 pub(super) struct BuilderTrace {
     pub(super) prefix: Option<String>,
     pub(super) alt_prefixes: Vec<String>,
+    pub(super) opaque_end: bool,
     pub(super) fragments: Vec<CallSqlFragment>,
     pub(super) decl_depth: (usize, usize),
 }
@@ -18,6 +19,10 @@ impl BuilderTrace {
             .iter()
             .filter(|item| item.assembly != CallSqlFragmentAssembly::TrailingPiece);
         if executable.clone().any(|item| item.append_site.is_some()) {
+            let opaque_end = executable
+                .clone()
+                .next_back()
+                .is_some_and(|item| item.assembly == CallSqlFragmentAssembly::Opaque);
             let prefix = executable.try_fold(String::new(), |mut prefix, item| {
                 if prefix.len() + item.sql.len() > MAX_PREFIX_BYTES {
                     return None;
@@ -28,6 +33,7 @@ impl BuilderTrace {
             return Self {
                 prefix: prefix.filter(|prefix| !prefix.is_empty()),
                 alt_prefixes: Vec::new(),
+                opaque_end,
                 fragments,
                 decl_depth: (0, 0),
             };
@@ -45,7 +51,7 @@ impl BuilderTrace {
             prefix,
             alt_prefixes,
             fragments,
-            decl_depth: (0, 0),
+            ..Default::default()
         }
     }
 
@@ -73,6 +79,7 @@ impl BuilderTrace {
             self.alt_prefixes = prefixes;
         }
         self.fragments.extend(other.fragments);
+        self.opaque_end |= other.opaque_end;
     }
 }
 
@@ -177,6 +184,7 @@ impl ScopeVisitor<'_> {
         if trace.prefix.is_none() {
             trace.prefix = prefix;
         }
+        trace.opaque_end = true;
         trace.fragments.push(marker);
     }
 }

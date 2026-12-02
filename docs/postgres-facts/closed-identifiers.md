@@ -19,8 +19,9 @@ non-key column can still be unbounded.
   arm keeps the choices of the arguments that selected it. A record field and
   a helper selected by the same literal-union argument therefore stay on one
   alternative, and composition drops the pairs that cannot run together.
-- Local immutable lookup records composed of string literals and nested
-  records. A literal-union key can select a record before reading its fields.
+- Local immutable lookup records composed of string literals,
+  no-substitution templates, and nested records. A literal-union key can
+  select a record before reading its fields.
   Related fields retain the same key choice, and repeated uses of one value
   retain the same alternative. Structured values may flow through tracked
   immutable aliases and scalar field reads. An untracked object-valued read

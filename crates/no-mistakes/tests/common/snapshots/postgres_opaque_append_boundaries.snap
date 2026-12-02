@@ -1,0 +1,106 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "boundaries": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "query.ts",
+          "line": 14,
+          "message": "query.ts:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "q.append(\" OFFSET 20\");",
+          "target": "offset"
+        },
+        {
+          "file": "query.ts",
+          "line": 27,
+          "message": "query.ts:27: function call \"lower\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "q.append(\"lower(note)\");",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "query.ts",
+          "line": 35,
+          "message": "query.ts:35: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "q.append(\" GROUP BY category OFFSET 30\");",
+          "target": "offset#2"
+        },
+        {
+          "file": "query.ts",
+          "line": 42,
+          "message": "query.ts:42: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "q.append(` OFFSET 40;",
+          "target": "offset#3"
+        },
+        {
+          "file": "query.ts",
+          "line": 43,
+          "message": "query.ts:43: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT lower(note) FROM entries OFFSET 41`);",
+          "target": "offset#4"
+        },
+        {
+          "file": "query.ts",
+          "line": 43,
+          "message": "query.ts:43: function call \"lower\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT lower(note) FROM entries OFFSET 41`);",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "query.ts",
+          "line": 51,
+          "message": "query.ts:51: COUNT(*) compared with 0/1 counts every matching row to test existence; use EXISTS (SELECT 1 FROM … WHERE …)",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "(SELECT COUNT(*) FROM blocked) > 0",
+          "target": "count-for-existence"
+        },
+        {
+          "file": "query.ts",
+          "line": 52,
+          "message": "query.ts:52: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 50`);",
+          "target": "offset#5"
+        },
+        {
+          "file": "query.ts",
+          "line": 60,
+          "message": "query.ts:60: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "\"OFFSET 60 \" + suffix + \" \");",
+          "target": "offset#6"
+        },
+        {
+          "file": "query.ts",
+          "line": 80,
+          "message": "query.ts:80: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(q.append(filter).append(\"OFFSET 90\").append(\" OFFSET 91\"));",
+          "target": "offset#7"
+        },
+        {
+          "file": "query.ts",
+          "line": 85,
+          "message": "query.ts:85: function call \"lower\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "q.append(filter + \" WHERE (\" + \"lower(note) = 'archived'\" + \")\");",
+          "target": "banned-function-call"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

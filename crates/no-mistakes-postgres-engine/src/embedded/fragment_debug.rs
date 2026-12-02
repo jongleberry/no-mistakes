@@ -32,11 +32,11 @@ pub struct CallSqlFragment {
     pub append_owner: Option<u32>,
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum CallSqlFragmentAssembly {
     #[default]
     Whole,
-    OpaqueConcatenation,
+    OpaqueConcatenation(Option<Box<CallSqlFragment>>),
     TrailingPiece,
     /// Marks an `append` whose argument cannot be recovered. It carries no
     /// SQL (`sql` is empty) and sits at the append's position in the list.
@@ -60,43 +60,8 @@ impl CallSqlFragment {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CallSqlPrefixEnd {
-    TokenBoundary,
-    WhitespaceBoundary,
-    LineComment,
-    Unclosed,
-}
-
-impl CallSqlPrefixEnd {
-    pub fn from_sql(sql: &str) -> Self {
-        use sqlparser::dialect::PostgreSqlDialect;
-        use sqlparser::tokenizer::{Token, Whitespace};
-        match no_mistakes_postgres_sql::parse::operator_boundary::tokenize(
-            &PostgreSqlDialect {},
-            sql,
-        ) {
-            Ok(tokens)
-                if matches!(
-                    tokens.last(),
-                    Some(Token::Whitespace(Whitespace::SingleLineComment { .. }))
-                ) =>
-            {
-                Self::LineComment
-            }
-            Ok(_) => Self::TokenBoundary,
-            Err(_) => Self::Unclosed,
-        }
-    }
-
-    pub fn active_sql_start(self, sql: &str) -> Option<usize> {
-        match self {
-            Self::TokenBoundary | Self::WhitespaceBoundary => Some(0),
-            Self::LineComment => sql.find(['\r', '\n']),
-            Self::Unclosed => None,
-        }
-    }
-}
+mod prefix_end;
+pub use prefix_end::CallSqlPrefixEnd;
 
 /// Embedded-SQL facts for one source file.
 #[derive(Clone, Default, PartialEq, Eq)]

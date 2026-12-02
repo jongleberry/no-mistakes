@@ -285,6 +285,17 @@ that test returns early while the rest of the suite passes (CI sets it via
 coverage`, and instrumented workspace coverage keeps collecting
 `no-mistakes-napi`.
 
+Changes under `crates/no-mistakes-ts-analysis/` (or its saved fixtures under
+`fixtures/tsconfig/`, `fixtures/test-plan/resource-impact/`,
+`crates/no-mistakes/fixtures/{fetch-http-helpers,ts-resolver,workspaces}/`, and
+`test-cases/{codebase-analysis/ts-resolver,ast-snippets/ts-{http-calls,queues,routes}}/`)
+select `cargo test --locked -p no-mistakes-ts-analysis` plus
+`cargo test --locked -p no-mistakes --test suite_contracts ts_analysis_contract::`,
+which verifies the `AnalysisHooks`, `AnalysisSession`, `SourceStore`, resolver, and
+route-collection seam. The dedicated `ts-analysis-tests` CI job feeds
+`Tests with coverage`, and instrumented workspace coverage keeps collecting
+`no-mistakes-ts-analysis`.
+
 Production Rust changes under `crates/no-mistakes/src/` also select
 `cargo test --locked -p no-mistakes --lib architecture` to validate prepared
 analysis ownership and canonical graph reuse, even when only a source file changes.

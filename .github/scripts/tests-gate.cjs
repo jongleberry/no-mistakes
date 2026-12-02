@@ -11,6 +11,7 @@ const rustJobs = new Set([
   "coverage-tests",
   "rule-kernel-tests",
   "napi-tests",
+  "ts-analysis-tests",
 ]);
 const crateJobEnv = {
   "lockfile-tests": "LOCKFILE_REQUIRED",

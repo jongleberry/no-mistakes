@@ -43,6 +43,10 @@ impl Audit {
             .rposition(|scope| scope.bindings.contains_key(&qualifier));
         for position in (0..self.selects.len()).rev() {
             let scope = &self.selects[position];
+            if let Some(sources) = scope.merged_using.get(name) {
+                qualified::record_using_read(name, sources, &mut self.candidates);
+                return;
+            }
             if scope.known_columns.contains(name) {
                 return;
             }

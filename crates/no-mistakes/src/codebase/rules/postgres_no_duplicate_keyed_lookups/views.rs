@@ -76,7 +76,7 @@ impl Classification {
             }
             let bare = relation_suffix_key(name);
             let qualified = format!("{schema}.{bare}");
-            if catalog_kind(catalog, bare).is_none() || catalog_kind(catalog, &qualified).is_none() {
+            if catalog_kind(catalog, &qualified).is_none() {
                 bail!("{RULE_ID} option views: {qualified} is listed as both plain and materialized");
             }
         }

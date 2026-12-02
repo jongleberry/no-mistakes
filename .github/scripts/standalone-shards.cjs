@@ -49,6 +49,8 @@ function testTargets(shard) {
       "no-mistakes-postgres-sql",
       "--exclude",
       "no-mistakes-lockfile",
+      "--exclude",
+      "no-mistakes-coverage",
       "--lib",
     ];
   }

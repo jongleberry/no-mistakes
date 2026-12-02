@@ -241,6 +241,14 @@ plus `cargo test --locked -p no-mistakes --test suite_contracts postgres_engine_
 which projects one saved TypeScript fixture through the executed-SQL API. Engine
 behavior tests, including the embedded statement API, live in the crate.
 
+Changes under `crates/no-mistakes-coverage/` or `fixtures/coverage/` select
+`cargo test --locked -p no-mistakes-coverage` plus
+`cargo test --locked -p no-mistakes-rules-quality --test coverage_contract`,
+which checks saved LCOV shard merging and diagnostics across the direct
+`no-mistakes-rules-quality` consumer boundary. The dedicated `coverage-tests`
+CI job feeds `Tests with coverage`, and instrumented workspace coverage keeps
+collecting `no-mistakes-coverage`.
+
 Production Rust changes under `crates/no-mistakes/src/` also select
 `cargo test --locked -p no-mistakes --lib architecture` to validate prepared
 analysis ownership and canonical graph reuse, even when only a source file changes.

@@ -132,6 +132,21 @@ checks:
         - "test-cases/rules/postgres-sql-verdicts/**"
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "postgres_sql_contract::"]
       fileArgs: none
+    - name: rust-coverage-validation
+      include:
+        - "crates/no-mistakes-coverage/**"
+        - "fixtures/coverage/**"
+      command: [cargo, test, --locked, -p, no-mistakes-coverage]
+      fileArgs: none
+    - name: rust-coverage-contract
+      include:
+        - "crates/no-mistakes-coverage/**"
+        - "fixtures/coverage/**"
+        - crates/no-mistakes-rules-quality/src/coverage_patch.rs
+        - crates/no-mistakes-rules-quality/src/crap/coverage.rs
+        - crates/no-mistakes-rules-quality/tests/coverage_contract.rs
+      command: [cargo, test, --locked, -p, no-mistakes-rules-quality, --test, coverage_contract]
+      fileArgs: none
     - name: rust-complexity-validation
       include:
         - "crates/no-mistakes-metrics/**"
@@ -148,9 +163,6 @@ checks:
         - "crates/no-mistakes-napi/**/*.rs"
         - "crates/no-mistakes-ts-facts/**/*.rs"
         - "crates/no-mistakes-rule-kernel/**/*.rs"
-        - "crates/no-mistakes-coverage/**/*.rs"
-        - "crates/no-mistakes-coverage/**/*.snap"
-        - "fixtures/coverage/**"
         - "test-cases/rules/complexity/fixture/**"
         - "test-cases/rules/crap/fixture/**"
         - "test-cases/rules/duplication/fixture/**"
@@ -158,7 +170,6 @@ checks:
         - crates/no-mistakes-napi/Cargo.toml
         - crates/no-mistakes-ts-facts/Cargo.toml
         - crates/no-mistakes-rule-kernel/Cargo.toml
-        - crates/no-mistakes-coverage/Cargo.toml
         - Cargo.toml
         - Cargo.lock
         - .no-mistakes.yml

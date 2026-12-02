@@ -358,3 +358,38 @@ fn repository_quality_metric_changes_select_only_focused_rust_tests() {
         );
     }
 }
+
+#[test]
+fn repository_coverage_changes_select_the_crate_and_consumer_contract() {
+    for file in [
+        "crates/no-mistakes-coverage/src/parse.rs",
+        "crates/no-mistakes-coverage/Cargo.toml",
+        "crates/no-mistakes-coverage/tests/snapshots/lcov_parse_edge_cases__standard_records.snap",
+        "fixtures/coverage/standard_records.lcov",
+    ] {
+        let report = repository_report(&[file]);
+        assert!(!report.fallback_triggered, "{file}");
+        let commands: Vec<_> = report
+            .checks
+            .into_iter()
+            .map(|check| check.command)
+            .filter(|command| command.first().is_some_and(|program| program == "cargo"))
+            .collect();
+        assert_eq!(
+            commands,
+            [
+                vec!["cargo", "test", "--locked", "-p", "no-mistakes-coverage"],
+                vec![
+                    "cargo",
+                    "test",
+                    "--locked",
+                    "-p",
+                    "no-mistakes-rules-quality",
+                    "--test",
+                    "coverage_contract",
+                ],
+            ],
+            "{file}"
+        );
+    }
+}

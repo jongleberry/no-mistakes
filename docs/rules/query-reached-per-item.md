@@ -240,7 +240,7 @@ loop update and the slice end; an inline clamp must repeat the same operands.
 The rule treats the cap as the chunk bound. It does not prove the runtime value is
 above one, so keep the cap and the configured size meaningful. An unclamped runtime
 size (`i += size`), a `let` binding, `Math.max`, a cap of one or less, a shadowed
-`Math`, a write to global `Math` anywhere in the file, a sequence or call operand,
+`Math`, a direct write to global `Math` anywhere in the file (writes through `globalThis` are not tracked), a sequence or call operand,
 and an operand the loop reassigns, rebinds, or passes to another call keep the call
 reported.
 

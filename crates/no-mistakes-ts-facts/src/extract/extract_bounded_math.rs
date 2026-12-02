@@ -127,9 +127,6 @@ impl<'a> Visit<'a> for MathWriteScanner {
     fn visit_class(&mut self, class: &Class<'a>) {
         if class.id.as_ref().is_some_and(|id| id.name == "Math") {
             self.visit_decorators(&class.decorators);
-            if let Some(super_class) = class.heritage_expression() {
-                self.visit_expression(super_class);
-            }
             return;
         }
         walk::walk_class(self, class);

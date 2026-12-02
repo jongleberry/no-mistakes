@@ -53,7 +53,7 @@ fn later_math_writes_untrust_earlier_clamped_loops() {
         ("switch case", "export function f(n: number, x: any) { switch (n) { case 1: Math.min = x; } }"),
         ("switch discriminant outside shadow", "export function f(x: any) { switch (Math.min = x) { case 1: const Math = {}; } }"),
         ("class static block", "export class C { static { Math.min = (a: number) => a; } }"),
-        ("class extends before id shadow", "declare class Base {} export const C = class Math extends ((Math.min = (a: number) => a), Base) {};"),
+        ("unnamed class extends", "declare class Base {} export const C = class extends ((Math.min = (a: number) => a), Base) {};"),
         ("namespace body", "export namespace N { Math.min = (a: number) => a; }"),
     ];
     for (label, tail) in cases {
@@ -82,7 +82,7 @@ fn shadowed_math_writes_and_unrelated_ops_preserve_clamped_loops() {
         ("for-in shadow", "export function f(o: any) { for (const Math in o) { (Math as any).min = () => 1; } }"),
         ("for-of shadow", "export function f(xs: any[]) { for (const Math of xs) { Math.min = () => 1; } }"),
         ("switch case shadow", "export function f(n: number) { switch (n) { case 1: const Math: any = {}; Math.min = () => 1; } }"),
-        ("class id shadow with extends", "declare class Base {} export const C = class Math extends Base { static { (Math as any).min = () => 1; } };"),
+        ("class id shadow with extends", "declare class Base {} export const C = class Math extends ((Math.min = (a: number) => a), Base) { static { (Math as any).min = () => 1; } };"),
         ("class id shadow without extends", "export const C = class Math { static { (Math as any).min = () => 1; } };"),
         ("static block shadow", "export class C { static { const Math: any = {}; Math.min = () => 1; } }"),
         ("namespace shadow", "export namespace N { const Math: any = {}; Math.min = () => 1; }"),

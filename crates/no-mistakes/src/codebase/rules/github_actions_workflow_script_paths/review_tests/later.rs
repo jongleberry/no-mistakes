@@ -209,4 +209,14 @@ fn ruby_octal_clusters_and_bash_option_boundaries_cover_edges() {
         win_nested.iter().any(invocation("scripts/win.sh")),
         "{win_nested:?}"
     );
+    let empty_rcfile = super::super::scripts::scan_run(
+        ": | cd scripts\n./empty-rc.sh\n",
+        Some("bash --rcfile \"\" -O lastpipe {0}"),
+        WorkingDir::Known(String::new()),
+        &dirs(),
+    );
+    assert!(
+        empty_rcfile.iter().any(invocation("scripts/empty-rc.sh")),
+        "{empty_rcfile:?}"
+    );
 }

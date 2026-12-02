@@ -22,6 +22,7 @@ pub(super) fn control_depth(words: &[words::Word]) -> (usize, usize) {
 pub(super) fn shell_tokens(shell: &str) -> Vec<String> {
     let mut words = Vec::new();
     let mut current = String::new();
+    let mut started = false;
     let mut quote = None;
     for ch in shell.chars() {
         if matches!(ch, '\'' | '"') {
@@ -29,20 +30,23 @@ pub(super) fn shell_tokens(shell: &str) -> Vec<String> {
                 quote = None;
             } else if quote.is_none() {
                 quote = Some(ch);
+                started = true;
             } else {
                 current.push(ch);
             }
             continue;
         }
         if ch.is_whitespace() && quote.is_none() {
-            if !current.is_empty() {
+            if started {
                 words.push(std::mem::take(&mut current));
+                started = false;
             }
         } else {
             current.push(ch);
+            started = true;
         }
     }
-    if !current.is_empty() {
+    if started {
         words.push(current);
     }
     words

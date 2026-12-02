@@ -177,6 +177,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": ".github/workflows/nested-bash-monitor-order.yml",
+          "line": 24,
+          "message": ".github/workflows/nested-bash-monitor-order.yml:24: job `monitor` step 6 may enable Bash job control, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "set -m +m -o -m",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/nested-bash-monitor-order.yml",
+          "line": 26,
+          "message": ".github/workflows/nested-bash-monitor-order.yml:26: job `monitor` step 6 runs `./after-set-o-before-m.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./after-set-o-before-m.sh",
+          "target": "unanalyzable"
+        },
+        {
           "file": ".github/workflows/piped-if-cd.yml",
           "line": 19,
           "message": ".github/workflows/piped-if-cd.yml:19: job `piped` step 3 runs `./scripts/after-nested-piped-if.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",

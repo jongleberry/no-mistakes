@@ -69,7 +69,8 @@ pub(in super::super) fn enables_monitor<'a>(options: impl Iterator<Item = &'a st
     monitor_may_be_enabled(options.map(|text| (text, false, false)))
 }
 
-fn monitor_may_be_enabled<'a>(mut options: impl Iterator<Item = (&'a str, bool, bool)>) -> bool {
+fn monitor_may_be_enabled<'a>(options: impl Iterator<Item = (&'a str, bool, bool)>) -> bool {
+    let mut options = options.peekable();
     let mut enabled = false;
     while let Some((option, dynamic, may_split)) = options.next() {
         if dynamic || may_split {
@@ -93,12 +94,15 @@ fn monitor_may_be_enabled<'a>(mut options: impl Iterator<Item = (&'a str, bool, 
             match flag {
                 'm' => enabled = is_minus,
                 'o' => {
-                    if let Some((name, dynamic, may_split)) = options.next() {
+                    if let Some(&(name, dynamic, may_split)) = options.peek() {
                         if dynamic || may_split {
                             return true;
                         }
-                        if name == "monitor" {
-                            enabled = is_minus;
+                        if !name.starts_with(['-', '+']) {
+                            options.next();
+                            if name == "monitor" {
+                                enabled = is_minus;
+                            }
                         }
                     }
                 }

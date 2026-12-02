@@ -18,3 +18,9 @@ jobs:
         run: |
           set -o
           ./scripts/after-set-o-list.sh
+      - run: |
+          shopt -s lastpipe
+          cd scripts
+          set -m +m -o -m
+          : | cd ..
+          ./after-set-o-before-m.sh

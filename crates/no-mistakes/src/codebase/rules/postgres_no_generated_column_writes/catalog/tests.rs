@@ -140,3 +140,27 @@ ALTER TABLE cascade_drop DROP COLUMN a CASCADE;";
     assert!(catalog.get("cascade_drop").unwrap().column_order.is_none());
     assert!(!tables["cascade_drop"].is_complete());
 }
+
+#[test]
+fn unqualified_alter_does_not_remove_catalog_generated_column_when_migration_adds_peer_schema() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-explicit-columns/fixture/catalog-generated-identity",
+    );
+    let sources = crate::codebase::rules::source_store_for_files(&[root.join("schema.json")]);
+    let catalog =
+        crate::codebase::postgres::SchemaCatalog::load(&root, "schema.json", &sources).unwrap();
+    let migration = "\
+CREATE TABLE other_schema.ordered_items (id integer);
+ALTER TABLE ordered_items ADD COLUMN derived integer GENERATED ALWAYS AS (id + 1) STORED;";
+    let facts = crate::codebase::postgres::extract_migration_facts(migration);
+    let baseline = super::snapshot::before_migrations(&catalog, &[&facts]).unwrap();
+    assert!(
+        baseline
+            .get("ordered_items")
+            .unwrap()
+            .columns
+            .iter()
+            .any(|column| column.name == "derived" && column.generated),
+        "ambiguous unqualified ALTER must not strip catalog generated column"
+    );
+}

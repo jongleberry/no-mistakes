@@ -109,7 +109,9 @@ fn judge(
                     let effective = columns::effective_columns(relations, index, Some(catalog));
                     if !effective.present.contains(*required) {
                         if effective.uncertain.contains(*required)
-                            || columns::unknown_peer(relations, index, catalog) {
+                            || (relation.unqualified_columns.iter().any(|c| c == *required)
+                                && columns::unknown_peer(relations, index, catalog))
+                        {
                             return SqlBranchJudgment::abstain("unknown-relation-owner");
                         }
                         return SqlBranchJudgment::violation(false);
@@ -151,13 +153,19 @@ fn judge(
                         return SqlBranchJudgment::abstain("expression-partition-key");
                     }
                     let effective = columns::effective_columns(relations, index, Some(catalog));
-                    let mut missing = key.elements.iter()
+                    let missing: Vec<_> = key
+                        .elements
+                        .iter()
                         .filter_map(super::catalog::column_element)
                         .filter(|column| !effective.present.contains(*column))
-                        .peekable();
-                    if missing.peek().is_some() {
-                        if missing.all(|column| effective.uncertain.contains(column))
-                            || columns::unknown_peer(relations, index, catalog) {
+                        .collect();
+                    if !missing.is_empty() {
+                        let unknown_peer = columns::unknown_peer(relations, index, catalog);
+                        if missing.iter().all(|column| {
+                            effective.uncertain.contains(*column)
+                                || (unknown_peer
+                                    && relation.unqualified_columns.iter().any(|c| c == *column))
+                        }) {
                             return SqlBranchJudgment::abstain("unknown-relation-owner");
                         }
                         return SqlBranchJudgment::violation(false);

@@ -73,15 +73,16 @@ Changed files may also be passed as positional arguments.
 - Commands are deduped and sorted. If the test-plan engine triggers a fallback
   (such as a global config change, an unresolved Vitest setup/`extends`
   declaration, or a fallback Playwright matcher), `fallback_triggered` is set
-  and human/markdown output includes `note: full-suite fallback triggered`.
+  and human/Markdown output includes `note: test selection fallback triggered`.
+  A fallback can be limited to affected projects.
 - `impacted-checks` (and Node `impactedChecks()`) inherit
   [`testPlan.unresolvedConfig`](../configuration/test-plan.md#unresolved-runner-config)
-  from configuration with no per-call override. When an unresolved runner-config
-  fallback occurs under the default `warn`, the report succeeds with
-  `test-config-fallback` in `warnings` and `fallback_triggered: true`. Only
-  when `testPlan.unresolvedConfig` is `error` and an unresolved runner-config
-  fallback is triggered does the command exit non-zero (and `impactedChecks()`
-  reject) with the unresolved-config diagnostic instead of writing a report.
+  from configuration with no per-call override. When the changed files trigger
+  an unresolved runner-config fallback, the default `warn` returns a report
+  with `test-config-fallback` in `warnings` and `fallback_triggered: true`.
+  Under the same condition, `error` exits non-zero (and `impactedChecks()`
+  rejects) with the unresolved-config diagnostic. Ordinary changes without
+  that fallback return a report under either policy.
   Pass `--generic-only` (`genericOnly: true`) to bypass test-framework planning
   and report only matching `checks.commands` entries.
 

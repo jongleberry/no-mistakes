@@ -1,10 +1,15 @@
 use crate::common::{fixture, run, stdout};
+use crate::saved_fixture::materialize_path;
 use no_mistakes::config::v2::load_v2_config;
 use no_mistakes::fetch::configured_http_client_helpers;
 use serde_json::{json, Value};
+use std::path::Path;
 
 fn report_in(fixture_name: &str, args: &[&str]) -> Value {
-    let root = fixture(fixture_name);
+    report_at(&fixture(fixture_name), args)
+}
+
+fn report_at(root: &Path, args: &[&str]) -> Value {
     let mut args = args.to_vec();
     args.extend(["--root", root.to_str().unwrap(), "--json"]);
     let output = run(&args);
@@ -95,6 +100,40 @@ fn warns_when_sampling_is_the_only_selection_for_a_backend_change() {
         json!(["backend/obsolete.ts", "backend/update.ts"])
     );
     assert_eq!(with_deletion["warnings"], plan["warnings"]);
+}
+
+#[test]
+fn deleting_a_reached_backend_file_does_not_warn_it_is_unreachable() {
+    let fixture = materialize_path(&fixture("playwright-http-wrappers"));
+    let root = fixture.path();
+    let backend = "backend/service.ts";
+    let before = report_at(
+        root,
+        &["tests", "plan", "playwright", "--changed-file", backend],
+    );
+    assert_eq!(
+        before["groups"][0]["selected"],
+        json!(["e2e/catalog.spec.ts"])
+    );
+
+    std::fs::remove_file(root.join(backend)).unwrap();
+    let deletion = root.join("delete-service.diff");
+    let after = report_at(
+        root,
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--diff",
+            deletion.to_str().unwrap(),
+        ],
+    );
+    assert_eq!(after["changed_files"], json!([backend]));
+    assert_eq!(after["fallback_triggered"], false);
+    insta::assert_snapshot!(
+        "playwright_deleted_backend_warnings",
+        serde_json::to_string_pretty(&after["warnings"]).unwrap()
+    );
 }
 
 #[test]

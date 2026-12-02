@@ -1,0 +1,5 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_playwright_http_wrappers.rs
+expression: "serde_json::to_string_pretty(&after[\"warnings\"]).unwrap()"
+---
+[]

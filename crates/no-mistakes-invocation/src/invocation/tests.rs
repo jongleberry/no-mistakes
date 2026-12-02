@@ -196,16 +196,26 @@ fn lock_released_after_deadline_still_times_out() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("invocation.lock");
     let held = acquire_lock(&path, None, false).unwrap();
+    // Prove a second handle in the same process cannot bypass the held lock before waiting.
+    let busy = acquire_lock(&path, Some(Duration::ZERO), true).unwrap_err();
+    assert_eq!(
+        busy.downcast_ref::<InvocationError>().unwrap().kind(),
+        InvocationErrorKind::LockBusy
+    );
+    let (release_tx, release_rx) = std::sync::mpsc::channel();
     let release = std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_millis(10));
+        let _ = release_rx.recv();
         drop(held);
     });
     let error = acquire_lock(&path, Some(Duration::from_millis(1)), false).unwrap_err();
+    release_tx.send(()).unwrap();
     release.join().unwrap();
     assert_eq!(
         error.downcast_ref::<InvocationError>().unwrap().kind(),
         InvocationErrorKind::LockTimeout
     );
+    let acquired = acquire_lock(&path, Some(Duration::from_secs(1)), false).unwrap();
+    drop(acquired);
 }
 
 #[test]

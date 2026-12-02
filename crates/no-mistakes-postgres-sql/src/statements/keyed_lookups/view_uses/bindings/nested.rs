@@ -69,9 +69,10 @@ impl<'a> Bindings<'a> {
                 .insert(ptr, self.lateral_ancestors.pop().unwrap());
             let inner = std::mem::replace(&mut self.scope, outer);
             let values_width = inner.values_width();
-            let dependencies = joined_dependencies(&inner, !alias.columns.is_empty(), dependencies);
+            let renames_columns = !alias.columns.is_empty();
+            let dependencies = joined_dependencies(&inner, renames_columns, dependencies);
             let qualifier = relation_part_key(&ident_key(&alias.name));
-            let nullable = NullableJoinOutput::from_scope(&inner, !alias.columns.is_empty());
+            let nullable = NullableJoinOutput::from_scope(&inner, renames_columns, &values_width);
             let candidates = inner
                 .candidates
                 .iter()
@@ -83,7 +84,6 @@ impl<'a> Bindings<'a> {
                 )
                 .copied()
                 .collect();
-            let renames_columns = !alias.columns.is_empty();
             let known_columns = if renames_columns {
                 Default::default()
             } else {

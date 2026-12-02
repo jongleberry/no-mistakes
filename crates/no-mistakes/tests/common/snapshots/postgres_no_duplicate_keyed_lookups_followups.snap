@@ -249,6 +249,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "followups/explicit-keys.sql",
+          "line": 17,
+          "message": "followups/explicit-keys.sql:17: cannot verify unqualified column ownership or ID aliases for `view_people`; qualify the column references or provide the view definition in the schema catalog",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "followups/explicit-keys.sql",
           "line": 4,
           "message": "followups/explicit-keys.sql:4: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
           "rule": "postgres-no-duplicate-keyed-lookups",
@@ -1552,6 +1560,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "followups/nested-cross-join-keys.sql:19: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/nested-cross-join-keys.sql",
+          "line": 34,
+          "message": "followups/nested-cross-join-keys.sql:34: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/nested-cross-join-keys.sql",
+          "line": 48,
+          "message": "followups/nested-cross-join-keys.sql:48: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
           "target": "view_people"
         },
         {

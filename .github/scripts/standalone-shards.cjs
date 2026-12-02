@@ -63,7 +63,7 @@ function testTargets(shard) {
     ];
   }
   if (shard === 1) {
-    return ["--locked", "-p", "no-mistakes", "-p", "no-mistakes-napi", "--lib"];
+    return ["--locked", "-p", "no-mistakes", "--lib"];
   }
   return [
     "--locked",

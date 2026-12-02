@@ -258,3 +258,70 @@ fn rule_kernel_changes_select_only_focused_rust_commands() {
     assert!(fixture_checks.contains(&crate_suite), "{fixture_checks:?}");
     assert!(fixture_checks.contains(&contract), "{fixture_checks:?}");
 }
+
+#[test]
+fn napi_changes_select_only_focused_rust_commands() {
+    let crate_suite = serde_json::json!([
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "no-mistakes-napi",
+        "--lib",
+        "--features",
+        "test-instrumentation"
+    ]);
+    let contract = serde_json::json!([
+        "node",
+        "--test",
+        "crates/no-mistakes/tests/napi-contract.cjs"
+    ]);
+    for file in [
+        "crates/no-mistakes-napi/src/lib.rs",
+        "crates/no-mistakes-napi/Cargo.toml",
+    ] {
+        let report = repository_routes(&[file]);
+        assert_eq!(report["warnings"], serde_json::json!([]), "{file}");
+        assert_eq!(report["fallback_triggered"], false, "{file}");
+        let selected = report["checks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|check| check["command"][0] == "cargo" || check["command"][0] == "node")
+            .map(|check| check["command"].clone())
+            .collect::<Vec<_>>();
+        assert_eq!(
+            selected,
+            vec![crate_suite.clone(), contract.clone()],
+            "{file}"
+        );
+    }
+
+    for contract_file in [
+        "crates/no-mistakes/tests/napi-contract.cjs",
+        "packages/no-mistakes/index.js",
+        "fixtures/napi/real-addon-dependencies/entry.ts",
+    ] {
+        let report = repository_routes(&[contract_file]);
+        assert_eq!(report["fallback_triggered"], false, "{contract_file}");
+        let selected = report["checks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|check| check["command"][0] == "cargo" || check["command"][0] == "node")
+            .map(|check| check["command"].clone())
+            .collect::<Vec<_>>();
+        assert_eq!(selected, vec![contract.clone()], "{contract_file}");
+    }
+
+    let fixture_report = repository_routes(&["fixtures/napi/derived-resolve-batching/fixture.ts"]);
+    assert_eq!(fixture_report["fallback_triggered"], false);
+    let fixture_checks = fixture_report["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|check| check["command"][0] == "cargo" || check["command"][0] == "node")
+        .map(|check| check["command"].clone())
+        .collect::<Vec<_>>();
+    assert_eq!(fixture_checks, vec![crate_suite]);
+}

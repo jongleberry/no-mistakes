@@ -10,6 +10,7 @@ const rustJobs = new Set([
   "complexity-tests",
   "coverage-tests",
   "rule-kernel-tests",
+  "napi-tests",
 ]);
 const mergeGroupSkipped = new Set(["packages", "javascript-coverage", "tests"]);
 const macosJobs = new Set(["native-rust-tests-macos", "native-api-tests-macos"]);

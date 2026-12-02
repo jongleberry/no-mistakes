@@ -976,6 +976,12 @@ jobs:
           # An inherited Git directory must not redirect fixture commands.
           GIT_DIR: ${{ github.workspace }}/target/debug/no-mistakes.node
         run: node --test crates/no-mistakes/tests/lockfile-contract.cjs
+      - name: Check the Node N-API package contract
+        if: ${{ matrix.shard == 1 }}
+        timeout-minutes: 1
+        env:
+          NO_MISTAKES_TEST_NAPI_ADDON_PATH: target/debug/no-mistakes.node
+        run: node --test crates/no-mistakes/tests/napi-contract.cjs
       - name: Run real N-API API test
         timeout-minutes: 4
         id: real-napi
@@ -2162,6 +2168,36 @@ jobs:
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-rule-kernel
 
+  napi-tests:
+    name: N-API crate tests
+    needs: changes
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with: *standalone-rust
+      - name: Cache Linux runtime artifacts
+        if: ${{ env.COLD_BUILD != 'true' }}
+        timeout-minutes: 3
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          shared-key: linux-runtime-v1
+          cache-workspace-crates: false
+          cache-on-failure: false
+          workspaces: . -> target
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Test the N-API crate
+        timeout-minutes: 12
+        run: cargo test --locked -p no-mistakes-napi --lib --features test-instrumentation
+
   standalone-pr:
     name: Standalone PR library shard (${{ matrix.shard }}/3)
     needs: changes
@@ -3048,6 +3084,7 @@ jobs:
         complexity-tests,
         coverage-tests,
         rule-kernel-tests,
+        napi-tests,
       ]
     if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !cancelled() }}
     runs-on: ubuntu-slim

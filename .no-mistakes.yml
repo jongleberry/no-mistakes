@@ -211,17 +211,35 @@ checks:
         - crates/no-mistakes/src/codebase/rules/path_filter.rs
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "rule_kernel_contract::"]
       fileArgs: none
+    - name: rust-napi-validation
+      include:
+        - "crates/no-mistakes-napi/**"
+        - "fixtures/napi/analyze-project-import-usages-scope/**"
+        - "fixtures/napi/derived-resolve-batching/**"
+      command: [cargo, test, --locked, -p, no-mistakes-napi, --lib, --features, test-instrumentation]
+      fileArgs: none
+    - name: rust-napi-contract
+      include:
+        - "crates/no-mistakes-napi/**"
+        - crates/no-mistakes/tests/napi-contract.cjs
+        - "fixtures/napi/real-addon-dependencies/**"
+        - packages/no-mistakes/index.js
+        - packages/no-mistakes/index.mjs
+        - packages/no-mistakes/diagnostics.js
+        - packages/no-mistakes/planning.js
+        - packages/no-mistakes/package.json
+        - packages/no-mistakes/scripts/api-tests/context.js
+      command: [node, --test, crates/no-mistakes/tests/napi-contract.cjs]
+      fileArgs: none
     # Explicit opt-in: integration sources are modules of shared Cargo suites.
     - name: rust-integration-validation
       include:
         - "crates/no-mistakes/tests/**/*.rs"
-        - "crates/no-mistakes-napi/**/*.rs"
         - "crates/no-mistakes-ts-facts/**/*.rs"
         - "test-cases/rules/complexity/fixture/**"
         - "test-cases/rules/crap/fixture/**"
         - "test-cases/rules/duplication/fixture/**"
         - crates/no-mistakes/Cargo.toml
-        - crates/no-mistakes-napi/Cargo.toml
         - crates/no-mistakes-ts-facts/Cargo.toml
         - Cargo.toml
         - Cargo.lock
@@ -238,10 +256,8 @@ checks:
     - name: rust-architecture-validation
       include:
         - "crates/no-mistakes/src/**/*.rs"
-        - "crates/no-mistakes-napi/src/**/*.rs"
         - "crates/no-mistakes-ts-facts/**/*.rs"
         - crates/no-mistakes/Cargo.toml
-        - crates/no-mistakes-napi/Cargo.toml
         - crates/no-mistakes-ts-facts/Cargo.toml
         - Cargo.toml
         - Cargo.lock

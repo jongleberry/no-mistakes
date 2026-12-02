@@ -272,6 +272,15 @@ which verifies the `no-mistakes` `SourceStore` and re-export seam. The dedicated
 `rule-kernel-tests` CI job feeds `Tests with coverage`, and instrumented workspace
 coverage keeps collecting `no-mistakes-rule-kernel`.
 
+Changes under `crates/no-mistakes-napi/` select
+`cargo test --locked -p no-mistakes-napi --lib --features test-instrumentation`
+plus `node --test crates/no-mistakes/tests/napi-contract.cjs`, which verifies
+the `packages/no-mistakes` CommonJS, ESM, native export, and async JSON seams
+against a compiled addon (built locally or supplied via
+`NO_MISTAKES_TEST_NAPI_ADDON_PATH` in CI `linux-api-tests`). The dedicated
+`napi-tests` CI job feeds `Tests with coverage`, and instrumented workspace
+coverage keeps collecting `no-mistakes-napi`.
+
 Production Rust changes under `crates/no-mistakes/src/` also select
 `cargo test --locked -p no-mistakes --lib architecture` to validate prepared
 analysis ownership and canonical graph reuse, even when only a source file changes.

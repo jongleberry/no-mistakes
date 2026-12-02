@@ -178,6 +178,7 @@ test("required names and every full test family remain in the aggregate", () => 
     "complexity-tests",
     "coverage-tests",
     "rule-kernel-tests",
+    "napi-tests",
     "timeout-policy-browser-tests",
   ])
     assert.ok(needs.includes(name), name);

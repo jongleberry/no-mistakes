@@ -15,6 +15,12 @@
     },
     {
       "kind": "unanalyzable",
+      "file": "db/action-list.sql",
+      "fingerprint": "96158cd25dc4c8ff62531776899dcf87",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
       "file": "db/broken.sql",
       "fingerprint": "3d9929cf0125074cffa39e5c06b6f449",
       "count": 1

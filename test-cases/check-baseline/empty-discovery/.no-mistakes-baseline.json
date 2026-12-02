@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "unanalyzable",
+      "file": "src/deleted.ts",
+      "fingerprint": "9a5833918cbaa487395202063f447fed",
+      "count": 1
+    }
+  ]
+}

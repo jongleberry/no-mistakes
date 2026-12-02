@@ -26,6 +26,7 @@ static HOOKS: Hooks = Hooks {
     count_unproven: relative_scope::count_unproven_in_view,
     ratchet_sites: postgres::ratchet::collect,
     ratchet_sql_digest: postgres::ratchet::advisory_digest,
+    ratchet_sql_line_digest: postgres::ratchet::line_digest,
     unproven_sites: relative_scope::unproven_sites,
     needs_import_support: file::needs_import_support,
     configure_profiles: check_analysis::configure_profiles,

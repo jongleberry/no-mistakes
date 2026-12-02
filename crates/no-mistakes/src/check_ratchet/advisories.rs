@@ -1,4 +1,5 @@
 use super::{fingerprint, BaselineSite};
+use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::rules::{RuleFinding, SuppressedFinding};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
@@ -28,16 +29,35 @@ impl SqlFingerprints {
             .insert(fingerprint(parts));
     }
 
-    fn get(&self, rule: &str, file: &str, line: usize, message: &str) -> Option<String> {
-        self.0
+    fn get(
+        &self,
+        root: &Path,
+        facts: &CheckFactMap,
+        (rule, file, line, message): (&str, &str, usize, &str),
+        span: Option<(u32, u32)>,
+    ) -> Option<String> {
+        if !rule.starts_with("postgres-") {
+            return None;
+        }
+        if let Some(parts) = self
+            .0
             .get(&(rule.into(), file.into(), line, message.into()))
-            .map(fingerprint)
+        {
+            return Some(fingerprint(parts));
+        }
+        let locate = crate::codebase::postgres_analysis::hooks().ratchet_sql_line_digest;
+        let statement = locate(&root.join(file), facts, line, span)?;
+        Some(fingerprint([
+            statement.as_str(),
+            detail(file, line, message),
+        ]))
     }
 }
 
 pub fn sites(
     root: &Path,
     sources: &SourceStore,
+    facts: &CheckFactMap,
     config: &NoMistakesConfig,
     advisories: &[RuleFinding],
     suppressed: &[SuppressedFinding],
@@ -48,7 +68,7 @@ pub fn sites(
         .iter()
         .map(|finding| {
             let file = relative_slash_path(root, Path::new(&finding.file));
-            let source = line_at(&mut files, sources, root, &file, finding.line);
+            let (source, span) = line_at(&mut files, sources, root, &file, finding.line);
             site(
                 &finding.rule,
                 file,
@@ -56,7 +76,12 @@ pub fn sites(
                 source,
                 &finding.message,
                 None,
-                sql.get(&finding.rule, &finding.file, finding.line, &finding.message),
+                sql.get(
+                    root,
+                    facts,
+                    (&finding.rule, &finding.file, finding.line, &finding.message),
+                    span,
+                ),
             )
         })
         .collect();
@@ -66,7 +91,7 @@ pub fn sites(
     {
         let line = finding.line.unwrap_or(1).max(1);
         let file = relative_slash_path(root, Path::new(&finding.file));
-        let directive = line_at(
+        let (directive, _) = line_at(
             &mut files,
             sources,
             root,
@@ -78,7 +103,7 @@ pub fn sites(
             .map(|(_, reason)| reason.trim())
             .filter(|reason| !reason.is_empty())
             .map(str::to_owned);
-        let source = line_at(&mut files, sources, root, &file, line);
+        let (source, span) = line_at(&mut files, sources, root, &file, line);
         sites.push(site(
             &finding.rule,
             file,
@@ -86,7 +111,12 @@ pub fn sites(
             source,
             &finding.reason,
             reason,
-            sql.get(&finding.rule, &finding.file, line, &finding.reason),
+            sql.get(
+                root,
+                facts,
+                (&finding.rule, &finding.file, line, &finding.reason),
+                span,
+            ),
         ));
     }
     sites
@@ -101,8 +131,7 @@ fn site(
     exemption: Option<String>,
     sql: Option<String>,
 ) -> BaselineSite {
-    let location = format!("{file}:{line}: ");
-    let detail = message.strip_prefix(&location).unwrap_or(message);
+    let detail = detail(&file, line, message);
     let source = source
         .split_once("no-mistakes-disable-line")
         .map_or(source, |(source, _)| source);
@@ -117,6 +146,11 @@ fn site(
     }
 }
 
+fn detail<'a>(file: &str, line: usize, message: &'a str) -> &'a str {
+    let location = format!("{file}:{line}: ");
+    message.strip_prefix(&location).unwrap_or(message)
+}
+
 #[derive(Default)]
 struct Lines {
     source: Arc<str>,
@@ -129,7 +163,7 @@ fn line_at<'a>(
     root: &Path,
     file: &str,
     line: usize,
-) -> &'a str {
+) -> (&'a str, Option<(u32, u32)>) {
     let file = files.entry(file.to_owned()).or_insert_with(|| {
         let Ok(source) = sources.read_source_path(&root.join(file)) else {
             return Lines::default();
@@ -140,8 +174,11 @@ fn line_at<'a>(
         Lines { source, starts }
     });
     let Some(start) = line.checked_sub(1).and_then(|index| file.starts.get(index)) else {
-        return "";
+        return ("", None);
     };
     let end = file.starts.get(line).copied().unwrap_or(file.source.len());
-    file.source[*start..end].trim()
+    (
+        file.source[*start..end].trim(),
+        Some((*start as u32, end as u32)),
+    )
 }

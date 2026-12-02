@@ -83,6 +83,8 @@ impl SharedCheckContext {
         let baseline = no_mistakes::check_ratchet::BaselineRun::load(
             &self.root, &sources, &self.prepared.visible_paths, config.baseline_ratchet.as_deref(), false,
         )?;
+        let baseline_checks_enabled = baseline.is_some()
+            && config.rules.iter().any(|rule| config.rule_configured(&rule.rule));
         if self.fact_files.is_empty()
             && self.graph_files.is_empty()
             && !self.filesystem_rules_enabled
@@ -90,6 +92,7 @@ impl SharedCheckContext {
             && !self.graph_rules_enabled
             && !self.prepared.config.audits_disable_directives()
             && self.disable_directives.is_empty()
+            && !baseline_checks_enabled
         {
             let mut results = no_mistakes::check_runner::empty_results([None]);
             results

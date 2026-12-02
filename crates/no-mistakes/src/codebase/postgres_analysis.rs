@@ -71,10 +71,12 @@ pub(crate) type SqlGapSites =
 pub(crate) type SqlGapSink = Arc<dashmap::DashMap<std::path::PathBuf, SqlGapSites>>;
 type RatchetSites = fn(&Path, &SourceStore, &CheckFactMap) -> Vec<RatchetSqlSite>;
 type RatchetSqlDigest = fn(&Path, &CheckFactMap, &verdict::SqlObligationVerdict) -> Option<String>;
+type RatchetSqlLineDigest = fn(&Path, &CheckFactMap, usize, Option<(u32, u32)>) -> Option<String>;
 
 pub struct Hooks {
     pub ratchet_sites: RatchetSites,
     pub ratchet_sql_digest: RatchetSqlDigest,
+    pub ratchet_sql_line_digest: RatchetSqlLineDigest,
     pub(crate) collect_program: CollectProgram,
     pub retain_source: FileSelection,
     pub recover_program: fn(FileInput<'_, '_>, RecoveryPath) -> FilePayload,

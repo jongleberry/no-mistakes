@@ -238,9 +238,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "unanalyzable": {
             "baselined": 3,
-            "exempted": 2,
-            "new": 4,
-            "stale": 5
+            "exempted": 3,
+            "new": 5,
+            "stale": 6
           },
           "unproven-query": {
             "baselined": 5,
@@ -276,6 +276,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "sourceLine": "SELECT id FROM where;"
           },
           {
+            "exemption": "The imported validation sample includes a lexer error.",
+            "file": "db/lexical-exempt.sql",
+            "fingerprint": "ec20224ca15a7e9e74bfb61c385d5b0c",
+            "kind": "unanalyzable",
+            "line": 2,
+            "sourceLine": "SELECT id FROM 'unclosed"
+          },
+          {
             "exemption": "This is a search client.",
             "file": "src/orders.ts",
             "fingerprint": "d35c122f601f5db9f59ad181e83909af",
@@ -293,6 +301,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           }
         ],
         "new": [
+          {
+            "file": "db/action-list.sql",
+            "fingerprint": "5876d945f68d009f13f93bd46d46ac76",
+            "kind": "unanalyzable",
+            "line": 1,
+            "sourceLine": "CREATE RULE r AS ON invalid TO orders DO (SELECT 1 SELECT 2);"
+          },
           {
             "file": "db/lexical-edit.sql",
             "fingerprint": "ef79983254d0967ce76cd0b34a4fd063",
@@ -366,6 +381,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           }
         ],
         "stale": [
+          {
+            "count": 1,
+            "file": "db/action-list.sql",
+            "fingerprint": "96158cd25dc4c8ff62531776899dcf87",
+            "kind": "unanalyzable"
+          },
           {
             "count": 1,
             "file": "db/lexical-edit.sql",

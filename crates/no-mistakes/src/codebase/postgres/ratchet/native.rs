@@ -2,11 +2,42 @@ use super::fingerprint::reason;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres_analysis::RatchetSqlSite;
 use crate::codebase::ts_source::relative_slash_path;
+use no_mistakes_postgres_sql::parse::fingerprint_text;
 use sqlparser::tokenizer::{Token, TokenWithSpan, Whitespace};
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::Path,
 };
+
+#[derive(Clone)]
+pub(crate) struct RatchetNativeFile {
+    pub(crate) statements: Vec<((usize, usize), String)>,
+    reasons: BTreeMap<usize, String>,
+}
+
+pub(crate) fn prepare(
+    source: &str,
+    tokens: &[TokenWithSpan],
+    has_failures: bool,
+) -> RatchetNativeFile {
+    let retained;
+    let tokens = if tokens.is_empty() && has_failures {
+        retained = fingerprint_text::lex_with_prefix(source).0;
+        retained.as_slice()
+    } else {
+        tokens
+    };
+    RatchetNativeFile {
+        statements: fingerprint_text::statements(tokens)
+            .map(|(lines, parts)| (lines, crate::check_ratchet::fingerprint(parts)))
+            .collect(),
+        reasons: if has_failures {
+            reasons(source, tokens)
+        } else {
+            BTreeMap::new()
+        },
+    }
+}
 
 pub(super) fn collect(root: &Path, facts: &CheckFactMap) -> Vec<RatchetSqlSite> {
     let postgres = facts.postgres();
@@ -34,19 +65,19 @@ pub(super) fn collect(root: &Path, facts: &CheckFactMap) -> Vec<RatchetSqlSite> 
         .filter(|(_, rows)| !rows.is_empty())
         .flat_map(|(path, rows)| {
             let file = relative_slash_path(root, path);
-            let reasons = postgres.ratchet_native_reasons.get(path);
+            let prepared = postgres.ratchet_native_files.get(path);
             rows.into_iter().map(move |(line, _, key)| RatchetSqlSite {
                 file: file.clone(),
                 line,
                 fingerprint: crate::check_ratchet::fingerprint([key]),
                 unproven: false,
-                exemption: reasons.and_then(|reasons| reasons.get(&line)).cloned(),
+                exemption: prepared.and_then(|file| file.reasons.get(&line)).cloned(),
             })
         })
         .collect()
 }
 
-pub(crate) fn reasons(source: &str, tokens: &[TokenWithSpan]) -> BTreeMap<usize, String> {
+fn reasons(source: &str, tokens: &[TokenWithSpan]) -> BTreeMap<usize, String> {
     let lines = source.lines().collect::<Vec<_>>();
     tokens
         .iter()

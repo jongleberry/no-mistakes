@@ -5,21 +5,50 @@ use sqlparser::{
 
 pub(crate) fn canonical(
     tokens: &[TokenWithSpan],
-    ignore_semicolons: bool,
+    trim_terminators: bool,
 ) -> impl Iterator<Item = String> + '_ {
-    tokens.iter().filter_map(move |token| match &token.token {
+    let end = if trim_terminators {
+        tokens
+            .iter()
+            .rposition(|token| !matches!(token.token, Token::Whitespace(_) | Token::SemiColon))
+            .map_or(0, |index| index + 1)
+    } else {
+        tokens.len()
+    };
+    tokens[..end].iter().filter_map(|token| match &token.token {
         Token::Whitespace(_) => None,
-        Token::SemiColon if ignore_semicolons => None,
         Token::Word(word) if word.quote_style.is_none() => Some(word.value.to_ascii_lowercase()),
         token => Some(token.to_string()),
     })
 }
 
-pub fn from_source(sql: &str, ignore_semicolons: bool) -> Vec<String> {
+pub fn lex_with_prefix(sql: &str) -> (Vec<TokenWithSpan>, bool) {
     let mut parsed = Vec::new();
-    let result =
-        Tokenizer::new(&PostgreSqlDialect {}, sql).tokenize_with_location_into_buf(&mut parsed);
-    let tail = result.err().map(|_| {
+    let failed = Tokenizer::new(&PostgreSqlDialect {}, sql)
+        .tokenize_with_location_into_buf(&mut parsed)
+        .is_err();
+    (parsed, failed)
+}
+
+pub fn statements(
+    tokens: &[TokenWithSpan],
+) -> impl Iterator<Item = ((usize, usize), Vec<String>)> + '_ {
+    super::lenient::located_chunks(tokens).filter_map(|chunk| {
+        let mut code = chunk
+            .iter()
+            .filter(|item| !matches!(item.token, Token::Whitespace(_)));
+        let first = code.next()?;
+        let last = code.next_back().unwrap_or(first);
+        Some((
+            (first.span.start.line as usize, last.span.end.line as usize),
+            canonical(chunk, false).collect(),
+        ))
+    })
+}
+
+pub fn from_source(sql: &str, trim_terminators: bool) -> Vec<String> {
+    let (parsed, failed) = lex_with_prefix(sql);
+    let tail = failed.then(|| {
         let offset = parsed
             .last()
             .and_then(|token| {
@@ -29,5 +58,7 @@ pub fn from_source(sql: &str, ignore_semicolons: bool) -> Vec<String> {
             .unwrap_or(0);
         sql[offset..].trim().to_owned()
     });
-    canonical(&parsed, ignore_semicolons).chain(tail).collect()
+    canonical(&parsed, trim_terminators && !failed)
+        .chain(tail)
+        .collect()
 }

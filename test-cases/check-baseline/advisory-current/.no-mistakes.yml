@@ -8,3 +8,25 @@ rules:
       executorNames: [execute]
       schemaCatalogPath: schema.json
       bannedShapes: [vacuous-not-null-or]
+  - rule: postgres-no-offset
+    scope: repository
+    severity: advisory
+    options:
+      sqlInclude: ['db/*.sql']
+      include: ['src/*.ts']
+      importSpecifier: '@example/db'
+      executorNames: [execute]
+  - rule: postgres-no-offset
+    scope: repository
+    severity: advisory
+    options:
+      include: ['src/*.rs']
+      importSpecifier: sqlx
+      executorNames: [query]
+  - rule: postgres-no-offset
+    scope: repository
+    severity: advisory
+    options:
+      include: ['src/*.py']
+      importSpecifier: psycopg
+      executorNames: [execute]

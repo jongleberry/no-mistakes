@@ -70,14 +70,19 @@ fn fingerprint_call(source: &str, rust: bool) -> String {
         trim_rust_call_comma(&mut tokens);
         crate::check_ratchet::fingerprint(tokens)
     } else {
-        crate::check_ratchet::fingerprint(python_tokens(source).filter_map(|(token, span)| {
-            use ruff_python_ast::token::TokenKind;
-            (!matches!(
-                token,
-                TokenKind::Comment | TokenKind::Newline | TokenKind::NonLogicalNewline
-            ))
-            .then_some(slice(source, span))
-        }))
+        use ruff_python_ast::token::TokenKind;
+        let mut tokens: Vec<_> = python_tokens(source)
+            .filter(|(token, _)| {
+                !matches!(
+                    token,
+                    TokenKind::Comment | TokenKind::Newline | TokenKind::NonLogicalNewline
+                )
+            })
+            .collect();
+        if let [.., (TokenKind::Comma, _), (TokenKind::Rpar, _)] = tokens.as_slice() {
+            tokens.remove(tokens.len() - 2);
+        }
+        crate::check_ratchet::fingerprint(tokens.into_iter().map(|(_, span)| slice(source, span)))
     }
 }
 

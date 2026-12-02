@@ -124,6 +124,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "sourceLine": "SELECT id FROM orders OFFSET 1;"
           },
           {
+            "file": "src/opaque.py",
+            "fingerprint": "958e97da95a7b6497fb11263bd89fcbd",
+            "kind": "unanalyzable",
+            "line": 4,
+            "sourceLine": "connection.execute("
+          },
+          {
             "file": "src/opaque.rs",
             "fingerprint": "4021f5f3d2ef51438d4f18a474b516e8",
             "kind": "unanalyzable",
@@ -161,10 +168,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "stale": 2
           },
           "unanalyzable": {
-            "baselined": 1,
+            "baselined": 2,
             "exempted": 0,
-            "new": 1,
-            "stale": 1
+            "new": 2,
+            "stale": 2
           }
         },
         "exempted": [],
@@ -202,6 +209,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "sourceLine": "execute('SELECT id FROM orders OFFSET 3');"
           },
           {
+            "file": "src/opaque.py",
+            "fingerprint": "423cf096c683d2f99a392ce951aed12b",
+            "kind": "unanalyzable",
+            "line": 8,
+            "sourceLine": "connection.execute(render((statement)))"
+          },
+          {
             "file": "src/opaque.rs",
             "fingerprint": "a410296e51e44624be014a8700d5d5e4",
             "kind": "unanalyzable",
@@ -231,6 +245,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "file": "db/queries.sql",
             "fingerprint": "c675df1385afff22c375aab7a976ba1a",
             "kind": "advisory:postgres-no-offset"
+          },
+          {
+            "count": 1,
+            "file": "src/opaque.py",
+            "fingerprint": "ff4cd8ad068e358daf85ad56faee5164",
+            "kind": "unanalyzable"
           },
           {
             "count": 1,

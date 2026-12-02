@@ -26,7 +26,7 @@ impl Catalogs {
         combined.extend_from(&catalog);
         let known_tables = tables
             .iter()
-            .map(|(name, table)| (name.clone(), table.complete))
+            .map(|(name, table)| (name.clone(), table.is_complete()))
             .collect();
         Self {
             catalog,

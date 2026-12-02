@@ -5,3 +5,4 @@ query("SELECT t.key FROM items t CROSS JOIN typed_records v WHERE key = $1 AND t
 query("SELECT t.key FROM items t CROSS JOIN pg_inherits i WHERE key = $1");
 query("SELECT t.key FROM items t CROSS JOIN pg_class c WHERE key = $1 AND relname::text = $2");
 query("SELECT i.inhrelid FROM pg_catalog.pg_inherits i WHERE i.inhparent::text = $1 LIMIT 1");
+query("SELECT token FROM partially_typed_records WHERE token::text = $1 LIMIT 1");

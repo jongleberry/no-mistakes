@@ -34,6 +34,7 @@ pub(super) fn create<'a>(
                 .map(|column| LiveColumn {
                     name: &column.name,
                     generated: column.is_generated,
+                    generated_after_guard: None,
                 })
                 .collect(),
             complete,
@@ -65,10 +66,16 @@ pub(super) fn add<'a>(
         ordered: false,
         temporary: key.starts_with("pg_temp."),
     });
-    let column = LiveColumn { name, generated };
+    let column = LiveColumn {
+        name,
+        generated,
+        generated_after_guard: None,
+    };
     if let Some(existing) = entry.columns.iter_mut().find(|column| column.name == name) {
         if !if_not_exists {
             *existing = column;
+        } else if let Some(generated) = existing.generated_after_guard.take() {
+            existing.generated = generated;
         }
     } else {
         entry.columns.push(column);

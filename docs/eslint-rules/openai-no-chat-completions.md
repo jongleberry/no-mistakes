@@ -183,7 +183,10 @@ the object that function returns, so
 `function Base() { return new OpenAI(); }` then `class Client extends Base`
 is the SDK. A function with no body, such as `declare function getClient()`,
 is unknown. A stable alias of that function or class (`const Alias = Factory`)
-is the same value, including a chain of aliases. An alias cycle is unknown.
+is the same value, including a chain of aliases. Constructing a property of a
+local object or class (such as `new factories.Client()` or `new Holder.Client()`)
+traces the selected function or class property, while external non-configured
+package constructors stay quiet. An alias cycle is unknown.
 A return the rule cannot
 trace, a constructor that only sometimes returns, and a class that extends
 itself are unknown. An object pattern on a function parameter is an unknown

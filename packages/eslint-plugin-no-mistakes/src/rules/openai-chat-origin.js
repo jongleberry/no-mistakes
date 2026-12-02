@@ -4,6 +4,7 @@ const { isFunction, traverse, unwrapExpression, unwrapSequence } = require("./as
 const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const { classOrigin: originOfClass } = require("./openai-chat-class");
 const { resolveModuleBinding } = require("./module-binding");
+const { classifyNew } = require("./openai-chat-new");
 const { memberOrigin } = require("./openai-chat-object");
 const {
   SDK,
@@ -87,35 +88,33 @@ function classifyCall(node, context, modules, seen) {
   const binding = resolveModuleBinding(node, context);
   if (binding) return moduleOrigin(binding, modules);
   const callee = unwrapSequence(unwrapExpression(node.callee));
+  if (node.type === "NewExpression") {
+    return classifyNew(callee, context, modules, seen, {
+      classify,
+      classOrigin,
+      functionResult,
+      localCallable,
+    });
+  }
   const local = localCallable(callee, context);
   if (local?.kind === "function") return functionResult(local.node, context, modules, seen);
-  if (local?.kind === "class") {
-    return node.type === "NewExpression"
-      ? classOrigin(local.node, context, modules, seen)
-      : unknown();
-  }
+  if (local?.kind === "class") return unknown();
   const origin = classify(callee, context, modules, seen);
-  if (node.type === "NewExpression") {
-    if (origin.status === SDK) return sdk();
-    return origin.status === OTHER ? other() : unknown();
-  }
   if (origin.status === SDK && origin.segments.length === 0) return sdk();
   return unknown();
 }
 
-function concreteOther(node) {
-  return (
-    node.type === "Literal" ||
-    node.type === "TemplateLiteral" ||
-    node.type === "ObjectExpression" ||
-    node.type === "ArrayExpression" ||
-    node.type === "JSXElement" ||
-    node.type === "JSXFragment" ||
-    node.type === "BinaryExpression" ||
-    node.type === "UnaryExpression" ||
-    node.type === "UpdateExpression"
-  );
-}
+const CONCRETE_OTHER = new Set([
+  "Literal",
+  "TemplateLiteral",
+  "ObjectExpression",
+  "ArrayExpression",
+  "JSXElement",
+  "JSXFragment",
+  "BinaryExpression",
+  "UnaryExpression",
+  "UpdateExpression",
+]);
 
 function restInitializer(def, name) {
   const pattern = def.node?.id;
@@ -134,8 +133,7 @@ function classifyIdentifier(node, context, modules, seen) {
   if ((def.type === "FunctionName" || def.type === "ClassName") && hasLaterWrite(node, context)) {
     return unknown();
   }
-  if (def.type === "FunctionName") return other();
-  if (def.type === "ClassName") return other();
+  if (def.type === "FunctionName" || def.type === "ClassName") return other();
   const fact = resolveModuleBinding(node, context);
   if (fact) return moduleOrigin(fact, modules);
   if (def.type === "Parameter" || def.type === "CatchClause") return unknown();
@@ -177,26 +175,15 @@ function classify(node, context, modules, seen = new Set()) {
     return logical ? merge(classify(node.left, context, modules, seen), right) : right;
   }
   if (node.type === "ConditionalExpression" || node.type === "LogicalExpression") {
-    return merge(
-      classify(
-        node.type === "ConditionalExpression" ? node.consequent : node.left,
-        context,
-        modules,
-        seen,
-      ),
-      classify(
-        node.type === "ConditionalExpression" ? node.alternate : node.right,
-        context,
-        modules,
-        seen,
-      ),
-    );
+    const left = node.type === "ConditionalExpression" ? node.consequent : node.left;
+    const right = node.type === "ConditionalExpression" ? node.alternate : node.right;
+    return merge(classify(left, context, modules, seen), classify(right, context, modules, seen));
   }
   if (node.type === "ImportExpression") return importOrigin(node, modules);
   if (node.type === "MemberExpression") {
     return memberOrigin(node, context, modules, seen, classify);
   }
-  if (concreteOther(node) || isFunction(node)) return other();
+  if (CONCRETE_OTHER.has(node.type) || isFunction(node)) return other();
   if (node.type === "ClassExpression") return other();
   if (node.type === "Identifier") return classifyIdentifier(node, context, modules, seen);
   return unknown();

@@ -114,10 +114,11 @@ function unresolved(segments) {
   return { status: UNKNOWN, segments };
 }
 
-function read(node, segments, index, context, modules, seen, classify, binding) {
+function read(node, segments, index, tools, seen, binding) {
+  const { context, modules, classify, leaf } = tools;
   // The last property's value is the receiver. An object keeps walking.
   if (index >= segments.length) {
-    const origin = classify(node, context, modules, seen);
+    const origin = leaf(node, context, modules, seen);
     if (origin.status === SDK) return sdk(origin.segments);
     if (origin.status === UNKNOWN) return unresolved(segments);
     return other();
@@ -141,7 +142,7 @@ function read(node, segments, index, context, modules, seen, classify, binding) 
   const value = lookup(found, segment, context, next);
   if (value === undefined) return unresolved(segments);
   if (value === null) return other();
-  return read(unwrap(value), segments, index + 1, context, modules, next, classify, {
+  return read(unwrap(value), segments, index + 1, tools, next, {
     variable: found.variable,
     base: found.base.concat(segment),
   });
@@ -168,18 +169,26 @@ function tracedProperty(source, name, segments, status, tools) {
   return { segments: combined.segments, status: combined.status, source: property };
 }
 
-function classStaticPath(root, segments, context, modules, seen, classify) {
-  const found = classStaticMember(root, segments[0], context, modules, seen, classify);
+function classStaticPath(root, segments, tools, seen) {
+  const found = classStaticMember(
+    root,
+    segments[0],
+    tools.context,
+    tools.modules,
+    seen,
+    tools.classify,
+  );
   if (!found) return null;
   if (found.state === "unknown") return unresolved(segments);
   if (found.state !== "value") return other();
-  return read(unwrap(found.node), segments, 1, context, modules, seen, classify, null);
+  return read(unwrap(found.node), segments, 1, tools, seen, null);
 }
 
-function objectPath(root, segments, context, modules, seen, classify) {
+function objectPath(root, segments, context, modules, seen, classify, leaf = classify) {
+  const tools = { context, modules, classify, leaf };
   const found = objectExpression(root, context, seen);
-  if (found) return read(found.object, segments, 0, context, modules, seen, classify, found);
-  return classStaticPath(root, segments, context, modules, seen, classify);
+  if (found) return read(found.object, segments, 0, tools, seen, found);
+  return classStaticPath(root, segments, tools, seen);
 }
 
 function memberOrigin(node, context, modules, seen, classify) {

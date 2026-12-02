@@ -131,7 +131,20 @@ const cases = [
   ],
   ["extends.mjs", [`4:${violation}`, `5:${violation}`, `10:${unknown}`]],
   ["factory-object.mjs", []],
-  ["factory.mjs", [`8:${violation}`, `9:${violation}`, `11:${violation}`]],
+  [
+    "factory.mjs",
+    [
+      `8:${violation}`,
+      `9:${violation}`,
+      `11:${violation}`,
+      `21:${violation}`,
+      `24:${violation}`,
+      `30:${unknown}`,
+      `35:${violation}`,
+      `37:${unknown}`,
+      `47:${unknown}`,
+    ],
+  ],
   ["file-specifier.mjs", [`4:${unknown}`, `5:${unknown}`]],
   [
     "for-of.mjs",

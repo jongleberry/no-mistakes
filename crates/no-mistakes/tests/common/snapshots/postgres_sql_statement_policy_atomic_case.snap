@@ -1,0 +1,42 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "case_operands": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/case_operands.sql",
+          "line": 12,
+          "message": "migrations/case_operands.sql:12: SQL files matching this rule must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "TRUNCATE asymmetric_target;",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "migrations/case_operands.sql",
+          "line": 19,
+          "message": "migrations/case_operands.sql:19: SQL files matching this rule must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "TRUNCATE variadic_target;",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "migrations/case_operands.sql",
+          "line": 5,
+          "message": "migrations/case_operands.sql:5: SQL files matching this rule must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "TRUNCATE symmetric_target;",
+          "target": "TRUNCATE"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

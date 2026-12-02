@@ -1,5 +1,24 @@
-use super::SUPPORTED_KINDS;
+use super::{SUPPORTED_KINDS, TRANSACTION_CONTROL_KINDS};
+use crate::fx::FxHashSet;
+use sqlparser::keywords::{Keyword, ALL_KEYWORDS, ALL_KEYWORDS_INDEX};
 use sqlparser::tokenizer::{Token, TokenWithSpan};
+use std::sync::LazyLock;
+
+pub(super) fn has_atomic_ast_head(token: &TokenWithSpan) -> bool {
+    static HEADS: LazyLock<FxHashSet<Keyword>> = LazyLock::new(|| {
+        SUPPORTED_KINDS
+            .iter()
+            .chain(TRANSACTION_CONTROL_KINDS)
+            .map(|kind| kind.split_once(' ').map_or(*kind, |(head, _)| head))
+            .filter_map(|head| ALL_KEYWORDS.binary_search(&head).ok())
+            .map(|index| ALL_KEYWORDS_INDEX[index])
+            .filter(|head| !matches!(head, Keyword::BEGIN | Keyword::END))
+            // sqlparser classifies PostgreSQL ABORT as ROLLBACK.
+            .chain([Keyword::ABORT])
+            .collect()
+    });
+    matches!(&token.token, Token::Word(word) if word.quote_style.is_none() && HEADS.contains(&word.keyword))
+}
 
 pub(super) fn new_kind(code: &[&TokenWithSpan]) -> Option<&'static str> {
     let first = *code.first()?;

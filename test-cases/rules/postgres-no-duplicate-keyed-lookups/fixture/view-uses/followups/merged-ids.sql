@@ -25,3 +25,11 @@ WHERE j.id = j.id;
 SELECT to_jsonb(v.*), id
 FROM (view_people v LEFT JOIN (VALUES (99)) p(id) USING (id))
 WHERE v.id = 1;
+
+-- A renamed child join leaves the other operand's merged key visible.
+SELECT j.payload
+FROM (
+  ((VALUES (0)) p(x) CROSS JOIN (VALUES (0)) q(y)) r(a, b)
+  CROSS JOIN (view_people v LEFT JOIN (VALUES (99)) z(id) USING (id))
+  CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS payload) d
+) j WHERE j.id = 1;

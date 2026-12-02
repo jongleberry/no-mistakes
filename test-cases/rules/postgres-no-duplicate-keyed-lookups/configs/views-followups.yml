@@ -3,6 +3,6 @@ rules:
     scope: repository
     options:
       executorNames: []
-      sqlInclude: ["followups/followups.sql", "followups/merged-ids.sql", "followups/lexical-bindings.sql"]
+      sqlInclude: ["followups/followups.sql", "followups/merged-ids.sql", "followups/lexical-bindings.sql", "followups/natural-ids.sql"]
       schemaCatalogPath: schema.json
       unanalyzable: advise

@@ -62,6 +62,6 @@ fn predicates_constrain_the_retained_using_source() {
         .collect();
     assert_eq!(
         proof,
-        [true, true, true, false, false, true, true, true, false, true]
+        [true, true, true, false, false, true, true, true, false, true, true]
     );
 }

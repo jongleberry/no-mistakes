@@ -50,3 +50,6 @@ SELECT to_jsonb(v.*), (v).display_name FROM view_people v
 CROSS JOIN (VALUES (1)) p(dummy) WHERE v.id = 1;
 SELECT to_jsonb(v.*), (v).owner_id FROM view_people v
 CROSS JOIN (VALUES (ROW(1)::no_alias_columns)) p(v) WHERE v.id = 1;
+
+-- The unnamed predicate output has the ordinary ?column? label.
+SELECT to_jsonb(v) FROM view_people v CROSS JOIN (SELECT 1 IS NULL) d WHERE v.id = 1;

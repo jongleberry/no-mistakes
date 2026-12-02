@@ -155,6 +155,11 @@ fn issue_4768_lock_placement_edges_5154_snapshot() {
             ".no-mistakes.yml",
         ),
         (
+            "trigger-source-lines",
+            "trigger-source-lines",
+            ".no-mistakes.yml",
+        ),
+        (
             "legacy-row-security",
             "legacy-row-security",
             ".no-mistakes.yml",
@@ -201,6 +206,10 @@ fn issue_4768_lock_placement_edges_5154_snapshot() {
     assert_eq!(
         lines("trigger-value-edges", "row-lock-in-trigger-function"),
         [10, 11, 12, 13, 14, 16, 19, 22, 23, 24, 26, 29, 30]
+    );
+    assert_eq!(
+        lines("trigger-source-lines", "row-lock-in-trigger-function"),
+        [5, 6, 7]
     );
     assert_eq!(lines("legacy-row-security", "guard-exists-lock"), [3, 4, 5]);
     assert!(lines("legacy-row-security", "redundant-subquery-lock").is_empty());

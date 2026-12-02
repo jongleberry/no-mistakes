@@ -152,6 +152,8 @@ fn extract_parsed_migration_facts(
         barriers.finish(&mut facts.definition_events);
     }
     dynamic_merge::append(sql, &mut facts);
+    facts.trigger_row_lock_lines.sort_unstable();
+    facts.trigger_row_lock_lines.dedup();
     if let Some(ddl) = &mut facts.ddl_projection {
         ddl.unanalyzable_statements.sort_by_key(|item| item.line);
         table_positions.apply_transaction_projection(&mut ddl.table_events);

@@ -71,6 +71,15 @@ fn continued_raise_and_nested_block_actions_keep_lock_locations() {
 }
 
 #[test]
+fn remapped_trigger_locks_are_unique_in_source_order() {
+    let facts = extract_migration_facts(include_str!(
+        "../../../../../test-cases/rules/postgres-lock-written-rows-only/fixture/trigger-source-lines/schema.sql"
+    ));
+    assert_eq!(facts.trigger_row_lock_lines, [5, 6, 7]);
+    assert!(facts.unanalyzable_statements.is_empty(), "{facts:?}");
+}
+
+#[test]
 fn dynamic_plpgsql_sql_contributes_add_column_and_statement_facts() {
     let facts = extract_migration_facts(include_str!(
         "../../../../../fixtures/rules/postgres-dynamic-sql/fixture.sql"

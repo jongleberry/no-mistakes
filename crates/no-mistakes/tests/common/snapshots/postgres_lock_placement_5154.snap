@@ -574,6 +574,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "trigger-source-lines": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 5,
+          "message": "schema.sql:5: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "PERFORM id FROM jobs WHERE id = 1 FOR UPDATE;",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql:6: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "EXECUTE E'SELECT id FROM jobs WHERE id = 2\\nFOR UPDATE;\\nSELECT id FROM jobs WHERE id = 3\\nFOR SHARE';",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 7,
+          "message": "schema.sql:7: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "PERFORM id FROM jobs WHERE id = 4 FOR SHARE;",
+          "target": "row-lock-in-trigger-function"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "trigger-value-edges": {
     "exitCode": 1,
     "report": {

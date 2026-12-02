@@ -94,7 +94,7 @@ pub(super) fn trailing_comment(line: &str, initial_quote: Option<char>) -> Optio
                     quote = None;
                 }
             }
-            Some('\'') => {
+            Some(_) => {
                 if ch == '\'' {
                     if chars.peek().is_some_and(|&(_, next)| next == '\'') {
                         chars.next();
@@ -103,7 +103,6 @@ pub(super) fn trailing_comment(line: &str, initial_quote: Option<char>) -> Optio
                     }
                 }
             }
-            Some(_) => {}
             None => {
                 let prev_ws = prev.is_none_or(char::is_whitespace);
                 if ch == '#' && prev_ws {

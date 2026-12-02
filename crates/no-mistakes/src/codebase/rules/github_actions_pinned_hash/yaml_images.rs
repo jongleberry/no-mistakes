@@ -140,22 +140,22 @@ impl ImageWalker<'_> {
 
     fn inspect_docker_use(&mut self, parent: usize, alias_line: Option<usize>) {
         let doc = self.document;
-        if let Some(image) = doc
-            .field(parent, "uses")
-            .and_then(|v| doc.scalar(v))
-            .and_then(|uses| uses.trim().strip_prefix("docker://"))
-        {
-            self.report(parent, "uses", image, alias_line);
+        let Some(val) = doc.field(parent, "uses") else { return };
+        if let Some(image) = doc.scalar(val).and_then(|uses| uses.trim().strip_prefix("docker://")) {
+            let aliased = alias_line.is_some() || doc.is_alias(val);
+            self.report(parent, "uses", image, alias_line, aliased);
         }
     }
 
     fn inspect_field(&mut self, parent: usize, key: &str) {
-        if let Some(image) = self.document.field(parent, key).and_then(|v| self.document.scalar(v)) {
-            self.report(parent, key, image, None);
+        let doc = self.document;
+        let Some(val) = doc.field(parent, key) else { return };
+        if let Some(image) = doc.scalar(val) {
+            self.report(parent, key, image, None, doc.is_alias(val));
         }
     }
 
-    fn report(&mut self, parent: usize, key: &str, image: &str, alias_line: Option<usize>) {
+    fn report(&mut self, parent: usize, key: &str, image: &str, alias_line: Option<usize>, aliased: bool) {
         let image = image.trim();
         let expression = image.contains("${{");
         if !expression && pinned(image) {
@@ -170,7 +170,7 @@ impl ImageWalker<'_> {
         } else {
             format!("{}:{line}: `{key}` image `{image}` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest", self.file)
         };
-        if alias_line.is_some() {
+        if aliased || self.document.is_alias(parent) {
             let next_bytes = self.retained_bytes.saturating_add(message.len());
             if next_bytes > MAX_ALIAS_FINDING_BYTES {
                 self.limited = true;

@@ -306,3 +306,45 @@ fn wide_alias_step_mapping_charges_field_scan_budget() {
         .message
         .contains("YAML image traversal exceeded its budget"));
 }
+
+#[test]
+fn value_level_uses_alias_charges_alias_finding_byte_budget() {
+    let huge_image = format!("docker://example.com/{}:latest", "a".repeat(40_000));
+    let mut source = format!("x-defs:\n  img: &img {huge_image}\njobs:\n  build:\n    steps:\n");
+    for _ in 0..40 {
+        source.push_str("      - uses: *img\n");
+    }
+    let (doc, incomplete) = Document::parse_with_comments(&source);
+    assert_eq!(incomplete, None);
+    let mut findings = Vec::new();
+    yaml_images::append_images(&doc, ".github/workflows/ci.yml", &mut findings);
+    let unanalyzable: Vec<_> = findings
+        .iter()
+        .filter(|finding| finding.target.as_deref() == Some("unanalyzable"))
+        .collect();
+    assert_eq!(unanalyzable.len(), 1);
+    let image_findings = findings.len() - unanalyzable.len();
+    assert!(
+        (20..40).contains(&image_findings),
+        "got {image_findings}"
+    );
+}
+
+#[test]
+fn fallback_helpers_cover_block_headers_and_quoted_trailing_comments() {
+    assert!(fallback::is_yaml_syntax_token("|2"));
+    assert!(fallback::is_yaml_syntax_token(">-2"));
+    assert!(!fallback::is_yaml_syntax_token("|bad"));
+    assert_eq!(
+        fallback::trailing_comment("uses: \"a\\\" # b\" # comment", None),
+        Some("# comment")
+    );
+    assert_eq!(
+        fallback::trailing_comment("uses: 'a'' # b' # comment", None),
+        Some("# comment")
+    );
+    assert_eq!(
+        fallback::trailing_comment("still '' in quote' # after", Some('\'')),
+        Some("# after")
+    );
+}

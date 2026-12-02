@@ -81,9 +81,7 @@ pub(super) fn annotate(
         || (fact.lock_scope_analysis && fact.transaction_id.is_some());
     let proof = match unwrap_ts_wrappers(argument) {
         Expression::Identifier(id)
-            if transaction
-                && fact.kind == super::super::EmbeddedSqlKind::ImmutableLocal
-                && !visitor.append_crosses_function(id.name.as_str()) =>
+            if transaction && fact.kind == super::super::EmbeddedSqlKind::ImmutableLocal =>
         {
             visitor
                 .binding(id.name.as_str())

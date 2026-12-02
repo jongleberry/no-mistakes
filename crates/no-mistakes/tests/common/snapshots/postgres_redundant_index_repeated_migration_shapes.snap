@@ -1,0 +1,59 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "repeated-alter-table-index-rename": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0002.sql",
+          "line": 2,
+          "message": "index \"public\".\"items_value_idx\" was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX items_value_idx ON public.items (value);",
+          "target": "repeated-migration-definition"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "repeated-incomplete-inheritance": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0005.sql",
+          "line": 3,
+          "message": "index \"public\".\"fresh_idx\" was already created in migrations/0003.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX fresh_idx ON fresh_child (removed);",
+          "target": "repeated-migration-definition"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "repeated-incomplete-rollback": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

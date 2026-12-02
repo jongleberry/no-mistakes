@@ -1,6 +1,7 @@
 use super::{
-    index_effects::{LiveDefinitions, TableParents},
+    index_effects::LiveDefinitions,
     search_path::SearchPath,
+    table_parents::TableParents,
 };
 use crate::codebase::postgres::SqlSchemaFileFacts;
 use no_mistakes_postgres_sql::types::SqlMigrationDefinitionEvent as Event;
@@ -22,7 +23,7 @@ impl FileAnalysis {
         let analysis = Self::classify(file);
         if let Some(invalidate_path) = analysis.path_barrier() {
             live.clear();
-            *parents = TableParents::default();
+            *parents = TableParents::unknown();
             *transaction_parents = None;
             if invalidate_path {
                 search_path.invalidate();
@@ -72,4 +73,22 @@ impl FileAnalysis {
     pub(super) fn permits(&self, identity_known: bool) -> bool {
         matches!(self, Self::Complete) && identity_known
     }
+
+    pub(super) fn permits_relation(&self, qualified: bool, path: &SearchPath) -> bool {
+        self.permits(qualified || path.known())
+    }
+}
+
+pub(super) fn end_transaction(
+    live: &mut LiveDefinitions<'_>,
+    parents: &mut TableParents,
+    original_parents: &mut Option<TableParents>,
+    chain: bool,
+    rolled_back: bool,
+) {
+    if rolled_back {
+        live.clear();
+        *parents = original_parents.take().unwrap_or_else(TableParents::unknown);
+    }
+    *original_parents = chain.then(|| parents.clone());
 }

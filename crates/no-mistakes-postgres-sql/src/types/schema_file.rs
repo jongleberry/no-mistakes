@@ -58,6 +58,10 @@ pub enum SqlMigrationDefinitionEvent {
     ResetDefinitions,
     ResetFunctions,
     ResetIndexes,
+    TableCreated {
+        table: [String; 2],
+        qualified: bool,
+    },
     TableInheritance {
         table: [String; 2],
         parent: [String; 2],

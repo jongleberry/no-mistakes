@@ -421,6 +421,26 @@ fn postgres_redundant_index_repeated_relationships_and_barriers() {
 }
 
 #[test]
+fn postgres_redundant_index_repeated_migration_shapes_check_json_snapshot() {
+    let fixtures = [
+        "repeated-alter-table-index-rename",
+        "repeated-incomplete-inheritance",
+        "repeated-incomplete-rollback",
+    ]
+    .map(|name| {
+        let root = rules_path("postgres-redundant-index", "fixture", name);
+        let config = root.join(".no-mistakes.yml");
+        (name, root, config)
+    });
+    super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_redundant_index_repeated_migration_shapes",
+        &fixtures,
+        &[],
+        &[],
+    );
+}
+
+#[test]
 fn postgres_redundant_index_filesystem_runner_uses_only_selected_migrations() {
     use no_mistakes::codebase::rules::run_filesystem_rules_with_files;
 

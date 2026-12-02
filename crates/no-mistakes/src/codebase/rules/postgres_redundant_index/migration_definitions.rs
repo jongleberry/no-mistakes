@@ -1,11 +1,12 @@
 mod file_analysis;
 mod index_effects;
 mod search_path;
+mod table_parents;
 
 use self::{
-    file_analysis::FileAnalysis,
-    index_effects::{LiveDefinition, LiveDefinitions, TableParents},
+    index_effects::{LiveDefinition, LiveDefinitions},
     search_path::SearchPath,
+    table_parents::TableParents,
 };
 use super::{findings::finding, order::cmp_sql_rel, sql_rel, CompiledOptions};
 use crate::codebase::postgres::SqlSchemaFileFacts;
@@ -13,8 +14,7 @@ use no_mistakes_postgres_sql::types::{
     SqlMigrationDefinition, SqlMigrationDefinitionEvent as Event, SqlMigrationIndexOwner,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use std::collections::BTreeMap;
-use std::path::Path;
+use std::{collections::BTreeMap, path::Path};
 
 pub(super) fn scan(
     root: &Path,
@@ -36,7 +36,7 @@ pub(super) fn scan(
     let mut search_path = SearchPath::default();
     for (rel, file) in &files {
         let mut temporary_tables = BTreeMap::<&String, bool>::new();
-        let analysis = FileAnalysis::prepare(
+        let analysis = file_analysis::FileAnalysis::prepare(
             file,
             &mut live,
             &mut parents,
@@ -60,18 +60,17 @@ pub(super) fn scan(
                 Event::TransactionEnd { chain, rolled_back } => {
                     search_path.end(*chain, *rolled_back);
                     temporary_tables.retain(|_, on_commit_drop| !*on_commit_drop);
-                    let original_parents = transaction_parents.take();
-                    if *rolled_back {
-                        live.clear();
-                        parents = original_parents.unwrap_or_default();
-                    }
-                    if *chain {
-                        transaction_parents = Some(parents.clone());
-                    }
+                    file_analysis::end_transaction(
+                        &mut live,
+                        &mut parents,
+                        &mut transaction_parents,
+                        *chain,
+                        *rolled_back,
+                    );
                 }
                 Event::Reset => {
                     live.clear();
-                    parents = TableParents::default();
+                    parents = TableParents::unknown();
                     search_path.barrier();
                 }
                 Event::ResetDefinitions => {
@@ -83,6 +82,11 @@ pub(super) fn scan(
                 } => {
                     temporary_tables.insert(name, *on_commit_drop);
                 }
+                Event::TableCreated { table, qualified } => {
+                    if analysis.permits_relation(*qualified, &search_path) {
+                        parents.created(table);
+                    }
+                }
                 Event::TableInheritance {
                     table,
                     parent,
@@ -90,7 +94,7 @@ pub(super) fn scan(
                     partition,
                     qualified,
                 } => {
-                    if analysis.permits(*qualified || search_path.known()) {
+                    if analysis.permits_relation(*qualified, &search_path) {
                         parents.update(table, parent, *add, *partition);
                     }
                 }
@@ -99,7 +103,7 @@ pub(super) fn scan(
                     if *qualified || search_path.known() {
                         parents.drop_table(table);
                     } else {
-                        parents = TableParents::default();
+                        parents = TableParents::unknown();
                     }
                 }
                 Event::AlterIndexOwner {
@@ -107,7 +111,7 @@ pub(super) fn scan(
                     effect,
                     qualified,
                 } => {
-                    if analysis.permits(*qualified || search_path.known()) {
+                    if analysis.permits_relation(*qualified, &search_path) {
                         index_effects::apply(&mut live, table, effect, &mut parents);
                     }
                 }

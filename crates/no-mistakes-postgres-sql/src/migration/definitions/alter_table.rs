@@ -42,6 +42,13 @@ impl Visitor for IndexColumns {
 
 pub(super) fn record_parents(table: &CreateTable, name: [String; 2], out: &mut Vec<Event>) {
     let table_qualified = table.name.0.len() == 2;
+    let parents = table.inherits.iter().flatten().chain(&table.partition_of);
+    if !table.if_not_exists {
+        out.push(Event::TableCreated {
+            table: name.clone(),
+            qualified: table_qualified && parents.clone().all(|parent| parent.0.len() == 2),
+        });
+    }
     for parent in table.inherits.iter().flatten() {
         out.push(inheritance(&name, parent, true, false, table_qualified));
     }

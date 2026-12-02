@@ -59,7 +59,16 @@ fn normalize_route_inner(path: &str, preserve_params: bool) -> String {
 }
 
 fn clean_path(path: &str) -> String {
-    let path = path.split(['?', '#']).next().unwrap_or(path).trim();
+    let path = path.split('#').next().unwrap_or(path).trim();
+    let path = path
+        .match_indices('?')
+        .find_map(|(index, _)| {
+            let segment = path[..index].rsplit('/').next().unwrap_or_default();
+            let at_segment_end = matches!(path.as_bytes().get(index + 1), None | Some(b'/'));
+            (!(at_segment_end && segment.starts_with(':'))).then_some(&path[..index])
+        })
+        .unwrap_or(path)
+        .trim_end();
     let path = if path.starts_with('/') {
         path.to_string()
     } else {

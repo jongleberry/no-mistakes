@@ -266,3 +266,53 @@ fn warns_about_skipped_helpers_and_unreachable_changes_with_a_rootless_server() 
         serde_json::to_string_pretty(&plan["warnings"]).unwrap()
     );
 }
+
+#[test]
+fn indexes_optional_and_repeating_route_parameters_for_playwright() {
+    let fixture = "playwright-http-wrappers-boundaries";
+    let sources = [
+        "web/http/no-segments.ts",
+        "web/http/one-segment.ts",
+        "web/http/multiple-segments.ts",
+    ];
+    let edges = sources.map(|source| {
+        let report = report_in(fixture, &["dependencies", "--relationship", "http", source]);
+        let targets: Vec<_> = report["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entry| entry["path"].as_str().unwrap())
+            .collect();
+        json!({ "source": source, "handlers": targets })
+    });
+    insta::assert_snapshot!(
+        "playwright_http_route_parameters",
+        serde_json::to_string_pretty(&edges).unwrap()
+    );
+
+    let plan = report_in(
+        fixture,
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "backend/optional.ts",
+            "--changed-file",
+            "backend/plus.ts",
+            "--changed-file",
+            "backend/star.ts",
+        ],
+    );
+    assert_eq!(plan["fallback_triggered"], false);
+    assert_eq!(plan["groups"][0]["selected"], json!(["e2e/users.spec.ts"]));
+    let reasons = plan["selected_tests"][0]["reasons"].as_array().unwrap();
+    let changed_files: Vec<_> = reasons
+        .iter()
+        .map(|reason| &reason["changed_file"])
+        .collect();
+    assert_eq!(
+        changed_files,
+        vec!["backend/optional.ts", "backend/plus.ts", "backend/star.ts"]
+    );
+}

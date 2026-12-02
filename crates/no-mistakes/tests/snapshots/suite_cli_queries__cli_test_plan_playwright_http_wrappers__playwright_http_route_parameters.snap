@@ -1,0 +1,29 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_playwright_http_wrappers.rs
+expression: "serde_json::to_string_pretty(&edges).unwrap()"
+---
+[
+  {
+    "source": "web/http/no-segments.ts",
+    "handlers": [
+      "backend/optional.ts",
+      "backend/star.ts"
+    ]
+  },
+  {
+    "source": "web/http/one-segment.ts",
+    "handlers": [
+      "backend/optional.ts",
+      "backend/plus.ts",
+      "backend/star.ts",
+      "backend/user.ts"
+    ]
+  },
+  {
+    "source": "web/http/multiple-segments.ts",
+    "handlers": [
+      "backend/plus.ts",
+      "backend/star.ts"
+    ]
+  }
+]

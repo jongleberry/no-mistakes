@@ -1,0 +1,15 @@
+true	/files	/files/:path*
+true	/files/a	/files/:path*
+true	/files/a/b	/files/:path*
+false	/files//b	/files/:path*
+true	/	/:path*
+false	/files	/files/:path+
+true	/files/a	/files/:path+
+true	/files/a/b	/files/:path+
+false	/files/a//b	/files/:path+
+false	/	/:path+
+false	/files/a/b/edit	/files/:path*/edit
+true	/files/a/edit	/files/:path*/edit
+false	/files/a/b/edit	/files/:path+/edit
+true	/files/a/edit	/files/:path+/edit
+false	/files/a/b	/files/:id

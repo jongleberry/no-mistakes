@@ -97,7 +97,7 @@ impl Visitor for References<'_> {
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
         self.query_depth += 1;
         self.nested.enter_query(query);
-        self.outputs.add_order_labels(query);
+        self.outputs.add_order_labels(query, self.query_depth == 1);
         ControlFlow::Continue(())
     }
 
@@ -159,7 +159,7 @@ impl Visitor for References<'_> {
             Expr::QualifiedWildcard(name, _) => self.qualified(&local_relation_key(name), None),
             Expr::Function(function) => {
                 if self.query_depth == 1 {
-                    self.outputs.include_row_function(function);
+                    self.outputs.include_row_function(expr, function);
                 }
                 for name in function_wildcards(function) {
                     self.qualified(&local_relation_key(name), None);

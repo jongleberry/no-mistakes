@@ -55,7 +55,7 @@ enum Phase {
     GuardSelection,
 }
 
-fn could_be_custom_aggregate(function: &Function) -> bool {
+pub(in crate::statements::keyed_lookups) fn could_be_custom_aggregate(function: &Function) -> bool {
     matches!(&function.args, FunctionArguments::List(list) if !list.args.is_empty())
         && !matches!(function.name.0.as_slice(), [.., schema, _]
             if schema.as_ident().is_some_and(|schema| ident_key(schema) == "pg_catalog"))

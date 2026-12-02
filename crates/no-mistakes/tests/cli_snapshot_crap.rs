@@ -15,6 +15,11 @@ fn crap_json_matches_snapshot() {
                 root.join("invalid-baseline.yml"),
             ),
             (
+                "malformed-baseline",
+                root.clone(),
+                root.join("malformed-baseline.yml"),
+            ),
+            (
                 "missing-scope-path",
                 root.clone(),
                 root.join("missing-scope-path.yml"),
@@ -42,6 +47,21 @@ fn crap_json_matches_snapshot() {
                 .as_str()
                 .unwrap()
                 .contains("unsupported baseline version")));
+    assert!(findings
+        .iter()
+        .any(|finding| finding["target"] == "deliveryFee"));
+    let malformed = &result["malformed-baseline"];
+    assert_eq!(malformed["exitCode"], 1, "{malformed}");
+    let findings = malformed["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 2, "{malformed}");
+    assert!(findings
+        .iter()
+        .any(|finding| finding["file"] == "malformed-baseline.json"
+            && finding["target"] == "invalid-baseline"
+            && finding["message"]
+                .as_str()
+                .unwrap()
+                .contains("invalid baseline contents")));
     assert!(findings
         .iter()
         .any(|finding| finding["target"] == "deliveryFee"));

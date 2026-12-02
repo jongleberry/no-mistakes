@@ -250,7 +250,10 @@ fn evaluate_routes_unanalyzable_by_policy_and_skips_stale_checks_for_broken_file
     });
     assert!(advise.findings.is_empty());
     assert_eq!(advise.advisories.len(), 1);
-    assert_eq!(advise.advisories[0].message, "custom error");
+    assert_eq!(
+        advise.advisories[0].message,
+        "custom error: cannot verify complexity: parse error"
+    );
 
     let ignore = evaluate(EvaluateRequest {
         files: &inputs,
@@ -363,4 +366,55 @@ fn evaluate_skips_stale_checks_for_unanalyzed_files_and_distinguishes_scoped_sym
     assert!(custom.findings.iter().any(|f| f.file == "src/inline.ts"
         && f.line == 4
         && f.target.as_deref() == Some("stale-baseline")));
+}
+
+#[test]
+fn evaluate_preserves_same_line_opaque_macro_findings_with_custom_message() {
+    let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/complexity/fixture/rust-same-line-macros/src/two_macros.rs");
+    let source = std::fs::read_to_string(&fixture).unwrap();
+    let file = "src/two_macros.rs";
+    let report = no_mistakes_metrics::collect_rust_complexity_report(&source, file).unwrap();
+    assert_eq!(report.opaque_macro_locations.len(), 2);
+    assert_eq!(
+        report.opaque_macro_locations[0].0,
+        report.opaque_macro_locations[1].0
+    );
+    let unanalyzable = report
+        .opaque_macro_locations
+        .into_iter()
+        .map(|(line, column)| RuleFinding {
+            rule: RULE_ID.to_string(),
+            file: file.to_string(),
+            line,
+            message: format!(
+                "cannot verify complexity: could not analyze Rust macro arguments on line {line}, column {column}; repair source syntax so this check can verify the file"
+            ),
+            import: None,
+            target: Some("unanalyzable".to_string()),
+            causes: Vec::new(),
+        })
+        .collect();
+    let options = CompiledComplexityOptions::compile(ComplexityRuleOptions::default()).unwrap();
+    let baseline = BaselineIndex::build(RULE_ID, None, &[]).unwrap();
+    let inputs = [FileComplexityInput {
+        file: file.to_string(),
+        functions: report.functions,
+        unanalyzable,
+    }];
+    let diag = evaluate(EvaluateRequest {
+        files: &inputs,
+        options: &options,
+        baseline: &baseline,
+        baseline_file: None,
+        unanalyzable_policy: Unanalyzable::Report,
+        custom_message: Some("Review opaque Rust macros."),
+        in_scope: &|_| true,
+    });
+    assert_eq!(diag.findings.len(), 2, "{:#?}", diag.findings);
+    assert!(diag.findings.iter().all(|finding| finding.file == file
+        && finding.line == 2
+        && finding.target.as_deref() == Some("unanalyzable")
+        && finding.message.starts_with("Review opaque Rust macros.: ")));
+    assert_ne!(diag.findings[0].message, diag.findings[1].message);
 }

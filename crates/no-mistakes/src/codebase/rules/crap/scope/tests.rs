@@ -2,6 +2,14 @@ use super::*;
 use crate::test_support::{git_commit_all, git_init, materialize_saved_fixture};
 use git2::Repository;
 
+fn changed_lines(
+    root: &Path,
+    base: &str,
+    paths: &[PathBuf],
+) -> Result<BTreeMap<String, ChangedLines>> {
+    crate::codebase::rules::changed_lines::changed_lines(root, base, paths, "CRAP")
+}
+
 #[test]
 fn diff_scope_selects_changed_function_spans() {
     assert_diff_scope("delivery.ts", "", "src/delivery.ts", None, &["deliveryFee"]);
@@ -78,6 +86,7 @@ fn assert_diff_scope(
             base: "HEAD".to_owned(),
         },
         &[root.join(relative)],
+        None,
     )
     .unwrap();
     assert!(scope.includes_file(relative));
@@ -153,12 +162,12 @@ fn diff_scope_requires_a_repository_and_a_commit() {
     let compiled = CompiledCrapOptions::compile(raw).unwrap();
     let target = root.join("src/delivery.ts");
     let paths = [target];
-    let error = Selection::prepare(root, &compiled.scope, &paths)
+    let error = Selection::prepare(root, &compiled.scope, &paths, None)
         .err()
         .expect("directory without a Git repository must fail");
     assert_eq!(error.to_string(), "open repository for CRAP diff scope");
     git_init(root);
-    let error = Selection::prepare(root, &compiled.scope, &paths)
+    let error = Selection::prepare(root, &compiled.scope, &paths, None)
         .err()
         .expect("repository without a base commit must fail");
     assert_eq!(error.to_string(), "resolve CRAP diff base");

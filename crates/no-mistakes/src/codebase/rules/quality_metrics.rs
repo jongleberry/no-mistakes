@@ -25,7 +25,8 @@ pub(super) fn diagnostics_with_files(
     files: &[PathBuf],
     evaluate: EvaluateMetrics,
 ) -> Result<AnalysisDiagnostics> {
-    let complexity_paths = super::complexity::required_files(root, config, files)?;
+    let session = AnalysisSession::new(None);
+    let complexity_paths = super::complexity::required_files(root, config, files, Some(&session))?;
     let sources = super::source_store_for_files(files);
     let facts = collect_check_facts_with_graph_files_playwright_and_sources(
         root,
@@ -38,7 +39,15 @@ pub(super) fn diagnostics_with_files(
         None,
         Arc::clone(&sources),
     );
-    evaluate(root, config, files, Some(&facts), &sources, None, false)
+    evaluate(
+        root,
+        config,
+        files,
+        Some(&facts),
+        &sources,
+        Some(&session),
+        false,
+    )
 }
 
 macro_rules! metric_rule {
@@ -75,7 +84,7 @@ macro_rules! metric_rule {
                 sources,
                 session,
                 defer_suppression,
-                |rule| $evaluate(&root, config, files, facts, sources, rule),
+                |rule| $evaluate(&root, config, files, facts, sources, session, rule),
             )
         }
     };

@@ -1,30 +1,31 @@
-use super::super::changed_lines::ChangedLines;
+use super::super::changed_lines::{changed_lines_cached, ChangedLines};
+use crate::codebase::analysis_session::AnalysisSession;
 use anyhow::Result;
 use no_mistakes_metrics::FunctionComplexity;
 use no_mistakes_rules_quality::crap::CrapScope;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 pub(super) enum Selection {
     Project,
     Files(BTreeSet<PathBuf>),
-    Diff(BTreeMap<String, ChangedLines>),
-}
-
-fn changed_lines(
-    root: &Path,
-    base: &str,
-    paths: &[PathBuf],
-) -> Result<BTreeMap<String, ChangedLines>> {
-    super::super::changed_lines::changed_lines(root, base, paths, "CRAP")
+    Diff(Arc<BTreeMap<String, ChangedLines>>),
 }
 
 impl Selection {
-    pub(super) fn prepare(root: &Path, scope: &CrapScope, paths: &[PathBuf]) -> Result<Self> {
+    pub(super) fn prepare(
+        root: &Path,
+        scope: &CrapScope,
+        paths: &[PathBuf],
+        session: Option<&AnalysisSession>,
+    ) -> Result<Self> {
         Ok(match scope {
             CrapScope::Project => Self::Project,
             CrapScope::File { paths } => Self::Files(paths.iter().map(PathBuf::from).collect()),
-            CrapScope::Diff { base } => Self::Diff(changed_lines(root, base, paths)?),
+            CrapScope::Diff { base } => {
+                Self::Diff(changed_lines_cached(session, root, base, paths, "CRAP")?)
+            }
         })
     }
 

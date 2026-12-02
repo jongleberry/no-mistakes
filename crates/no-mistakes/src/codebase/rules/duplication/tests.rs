@@ -11,7 +11,7 @@ fn duplication_and_complexity_share_scoped_parser_tokens() {
         .unwrap();
     let files = ["src/send.ts", "src/refund.ts"].map(|file| root.join(file));
     let config = crate::config::v2::load_v2_config(&root, None).unwrap();
-    let paths = super::super::complexity::required_files(&root, &config, &files).unwrap();
+    let paths = super::super::complexity::required_files(&root, &config, &files, None).unwrap();
     let facts = collect_check_facts_with_graph_files_playwright_and_sources(
         &root,
         files.to_vec(),
@@ -65,7 +65,7 @@ fn missing_prepared_tokens_report_unsuppressed_sources() {
         .into_iter()
         .next()
         .unwrap();
-    let result = evaluate_application(&root, &config, &files, None, &sources, rule).unwrap();
+    let result = evaluate_application(&root, &config, &files, None, &sources, None, rule).unwrap();
     assert_eq!(result.findings.len(), 1, "{:?}", result.findings);
     assert_eq!(result.findings[0].file, "src/send.ts");
     assert!(result.findings[0]
@@ -107,7 +107,7 @@ fn duplication_reports_errors_from_direct_rule_applications() {
     let rules = config.rule_applications(RULE_ID);
     assert_eq!(rules.len(), expected.len());
     for (rule, detail) in rules.into_iter().zip(expected) {
-        let error = evaluate_application(&root, &config, &files, None, &sources, rule)
+        let error = evaluate_application(&root, &config, &files, None, &sources, None, rule)
             .err()
             .expect("invalid application should fail");
         assert!(format!("{error:#}").contains(detail), "{error:#}");

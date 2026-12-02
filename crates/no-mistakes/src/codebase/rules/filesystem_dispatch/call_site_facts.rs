@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use super::finite_set_consistency;
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{
     collect_check_facts_with_graph_files_playwright_and_sources, CheckFactMap, CheckFactPlan,
 };
@@ -34,6 +35,7 @@ pub(super) fn prepare_call_site_facts(
     config: &NoMistakesConfig,
     files: &[PathBuf],
     sources: &Arc<SourceStore>,
+    session: Option<&AnalysisSession>,
 ) -> Result<Option<CheckFactMap>> {
     let call_site_files = finite_set_consistency::try_required_call_site_fact_files(root, config)?;
     let catalog_paths = crate::codebase::postgres::configured_schema_catalog_paths(
@@ -60,7 +62,7 @@ pub(super) fn prepare_call_site_facts(
         super::vitest_default_excludes::required_files(root, config, files)?;
     plan.csp_allowed_origins_paths =
         super::csp_allowed_origins::required_files(root, config, files)?;
-    plan.complexity_paths = super::complexity::required_files(root, config, files)?;
+    plan.complexity_paths = super::complexity::required_files(root, config, files, session)?;
     plan.nested_control_paths =
         super::nested_controls::required_files(root, config, files, sources)?;
     plan.test_reliability_paths =

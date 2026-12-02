@@ -111,7 +111,7 @@ rules:
 "#,
     )
     .unwrap();
-    let required = required_files(&root, &config, std::slice::from_ref(&ts_file)).unwrap();
+    let required = required_files(&root, &config, std::slice::from_ref(&ts_file), None).unwrap();
     assert_eq!(
         required.get(&ts_file),
         Some(&ComplexityDemand {

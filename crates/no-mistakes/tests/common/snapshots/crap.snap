@@ -43,6 +43,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "malformed-baseline": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "malformed-baseline.json",
+          "line": 1,
+          "message": "could not use CRAP baseline: read crap baseline `malformed-baseline.json`: invalid baseline contents: EOF while parsing an object at line 2 column 0",
+          "rule": "crap",
+          "sourceLine": "{",
+          "target": "invalid-baseline"
+        },
+        {
+          "file": "src/delivery.ts",
+          "line": 1,
+          "message": "function `deliveryFee` has CRAP score 2.50 (complexity 2, 50.0% line coverage), above limit 2; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "export function deliveryFee(express: boolean) {",
+          "target": "deliveryFee"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "missing": {
     "exitCode": 0,
     "report": {

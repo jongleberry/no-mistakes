@@ -1,5 +1,6 @@
 use super::complexity::{is_ts_source, ComplexityDemand};
 use super::path_filter::RulePathFilter;
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
@@ -51,6 +52,7 @@ fn evaluate_application(
     files: &[PathBuf],
     facts: Option<&CheckFactMap>,
     sources: &SourceStore,
+    _session: Option<&AnalysisSession>,
     rule: &RuleDef,
 ) -> Result<AnalysisDiagnostics> {
     let filter = RulePathFilter::new(root, config, rule)?;

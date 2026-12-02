@@ -37,6 +37,7 @@ impl PreparedFactDemand {
         config: &NoMistakesConfig,
         files: &[PathBuf],
         sources: &no_mistakes::codebase::ts_source::SourceStore,
+        session: Option<&no_mistakes::codebase::analysis_session::AnalysisSession>,
         plan: &mut CheckFactPlan,
     ) -> Result<()> {
         no_mistakes::codebase::rules::required_companion_imports::configure_fact_plan(
@@ -59,7 +60,7 @@ impl PreparedFactDemand {
         plan.csp_allowed_origins_paths =
             no_mistakes::codebase::rules::csp_allowed_origins::required_files(root, config, files)?;
         plan.complexity_paths =
-            no_mistakes::codebase::rules::complexity::required_files(root, config, files)?;
+            no_mistakes::codebase::rules::complexity::required_files(root, config, files, session)?;
         plan.nested_control_paths = no_mistakes::codebase::rules::nested_controls::required_files(
             root, config, files, sources,
         )?;

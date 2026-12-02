@@ -267,6 +267,7 @@ fn include_discovered_files_overwrites_vitest_default_excludes_from_prepare() {
             &factories_config,
             &factories_files,
             &factories_sources,
+            None,
             &mut plan,
         )
         .unwrap();
@@ -317,6 +318,7 @@ fn include_discovered_files_overwrites_vitest_default_excludes_from_prepare() {
             &overlap_config,
             &overlap_files,
             &overlap_sources,
+            None,
             &mut overlap_plan,
         )
         .unwrap();

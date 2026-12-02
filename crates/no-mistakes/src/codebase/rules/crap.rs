@@ -1,5 +1,6 @@
 use super::complexity::{collect_inputs, is_supported_source, is_ts_source, ComplexityDemand};
 use super::path_filter::RulePathFilter;
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
@@ -26,25 +27,38 @@ pub(super) fn validate_options(options: CrapRuleOptions) -> Result<CompiledCrapO
     CompiledCrapOptions::compile(options)
 }
 
+fn eligible_paths(files: &[PathBuf], filter: &RulePathFilter) -> Vec<PathBuf> {
+    files
+        .iter()
+        .map(|path| normalize_path(path))
+        .filter(|path| is_supported_source(path) && filter.is_match(path))
+        .collect()
+}
+
 pub(super) fn add_demands(
     root: &Path,
     config: &NoMistakesConfig,
     files: &[PathBuf],
+    session: Option<&AnalysisSession>,
     demands: &mut BTreeMap<PathBuf, ComplexityDemand>,
 ) -> Result<()> {
+    let root = normalize_path(root);
     for rule in config.rule_applications(RULE_ID) {
         let options = validate_options(rule.try_rule_options()?)?;
         let demand =
             ComplexityDemand::for_optional_chaining(options.limits.count_optional_chaining);
-        let filter = RulePathFilter::new(root, config, rule)?;
-        for path in files
-            .iter()
-            .filter(|path| is_ts_source(path) && filter.is_match(path))
-        {
-            demands
-                .entry(normalize_path(path))
-                .or_default()
-                .include(demand);
+        let filter = RulePathFilter::new(&root, config, rule)?;
+        let paths = eligible_paths(files, &filter);
+        if !paths.iter().any(|path| is_ts_source(path)) {
+            continue;
+        }
+        let Ok(selection) = Selection::prepare(&root, &options.scope, &paths, session) else {
+            continue;
+        };
+        for path in paths.into_iter().filter(|path| {
+            is_ts_source(path) && selection.includes_file(&relative_slash_path(&root, path))
+        }) {
+            demands.entry(path).or_default().include(demand);
         }
     }
     Ok(())
@@ -58,16 +72,13 @@ fn run_application(
     files: &[PathBuf],
     facts: Option<&CheckFactMap>,
     sources: &SourceStore,
+    session: Option<&AnalysisSession>,
     rule: &RuleDef,
 ) -> Result<AnalysisDiagnostics> {
     let options = validate_options(rule.try_rule_options()?)?;
     let filter = RulePathFilter::new(root, config, rule)?;
-    let mut paths: Vec<_> = files
-        .iter()
-        .map(|path| normalize_path(path))
-        .filter(|path| is_supported_source(path) && filter.is_match(path))
-        .collect();
-    let selection = Selection::prepare(root, &options.scope, &paths)?;
+    let mut paths = eligible_paths(files, &filter);
+    let selection = Selection::prepare(root, &options.scope, &paths, session)?;
     paths.retain(|path| selection.includes_file(&relative_slash_path(root, path)));
     let inputs = collect_inputs(
         root,

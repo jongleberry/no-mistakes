@@ -66,5 +66,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "same-line-custom-message": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/two_macros.rs",
+          "line": 2,
+          "message": "Review opaque Rust macros.: cannot verify complexity: could not analyze Rust macro arguments on line 2, column 42; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "(matches!(left, Some(flag) if flag), matches!(right, Some(flag) if flag))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/two_macros.rs",
+          "line": 2,
+          "message": "Review opaque Rust macros.: cannot verify complexity: could not analyze Rust macro arguments on line 2, column 6; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "(matches!(left, Some(flag) if flag), matches!(right, Some(flag) if flag))",
+          "target": "unanalyzable"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
   }
 }

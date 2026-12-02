@@ -62,12 +62,17 @@ describe("untraceable Playwright bindings and attributes", () => {
     assert.deepEqual(ids("playwright-consistent-attribute component-spreads.tsx"), [
       [10, "unanalyzable"],
       [11, "unanalyzable"],
+      [12, "unanalyzable"],
+      [13, "unanalyzable"],
     ]);
     assert.deepEqual(ids("playwright-consistent-attribute untraceable-suppressed.tsx"), [
       [6, "unanalyzable"],
     ]);
     assert.deepEqual(ids("playwright-defaults untraceable.tsx"), [[6, "unanalyzable"]]);
-    assert.deepEqual(ids("playwright-defaults ordinary-prop-spreads.tsx"), [[12, "unanalyzable"]]);
+    assert.deepEqual(ids("playwright-defaults ordinary-prop-spreads.tsx"), [
+      [12, "unanalyzable"],
+      [14, "unanalyzable"],
+    ]);
     assert.deepEqual(ids("playwright-defaults untraceable-suppressed.tsx"), [[8, "unanalyzable"]]);
   });
 

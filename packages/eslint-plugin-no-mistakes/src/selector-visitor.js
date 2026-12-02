@@ -55,25 +55,34 @@ function propertyName(prop) {
 }
 
 function spreadSelectorShape(node, attrs, canonical) {
-  const arg = unwrapExpression(node.argument);
-  if (arg?.type !== "ObjectExpression") return { kind: "opaque", sawSelector: false };
-  let nonCanonical = false;
-  let dynamicValue = false;
-  let sawSelector = false;
-  let opaque = false;
-  for (const prop of arg.properties) {
+  const shape = { opaque: false, sawSelector: false, nonCanonical: false, dynamicValue: false };
+  collectSelectorProperties(node.argument, attrs, canonical, shape);
+  const { opaque, sawSelector, nonCanonical, dynamicValue } = shape;
+  if (opaque) return { kind: "opaque", dynamicValue, sawSelector };
+  return sawSelector ? { kind: "selector", nonCanonical, dynamicValue } : null;
+}
+
+function collectSelectorProperties(expression, attrs, canonical, shape) {
+  const object = unwrapExpression(expression);
+  if (object?.type !== "ObjectExpression") {
+    shape.opaque = true;
+    return;
+  }
+  for (const prop of object.properties) {
+    if (prop.type === "SpreadElement") {
+      collectSelectorProperties(prop.argument, attrs, canonical, shape);
+      continue;
+    }
     const key = prop.type === "Property" ? propertyName(prop) : null;
     if (!key) {
-      opaque = true;
+      shape.opaque = true;
       continue;
     }
     if (!attrs.includes(key)) continue;
-    sawSelector = true;
-    if (key !== canonical) nonCanonical = true;
-    if (literalString(prop.value) === null) dynamicValue = true;
+    shape.sawSelector = true;
+    if (key !== canonical) shape.nonCanonical = true;
+    if (literalString(prop.value) === null) shape.dynamicValue = true;
   }
-  if (opaque) return { kind: "opaque", dynamicValue, sawSelector };
-  return sawSelector ? { kind: "selector", nonCanonical, dynamicValue } : null;
 }
 
 module.exports = {

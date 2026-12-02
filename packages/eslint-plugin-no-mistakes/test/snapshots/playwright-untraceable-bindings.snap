@@ -23,6 +23,28 @@
         "messageId": "unanalyzable",
         "ruleId": "no-mistakes/playwright-consistent-attribute",
         "severity": 2
+      },
+      {
+        "column": 16,
+        "endColumn": 53,
+        "endLine": 12,
+        "file": "component-spreads.tsx",
+        "line": 12,
+        "message": "Cannot tell whether this JSX spread or namespaced name sets a non-canonical test ID. Write the test ID as a static attribute.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/playwright-consistent-attribute",
+        "severity": 2
+      },
+      {
+        "column": 16,
+        "endColumn": 77,
+        "endLine": 13,
+        "file": "component-spreads.tsx",
+        "line": 13,
+        "message": "Cannot tell whether this JSX spread or namespaced name sets a non-canonical test ID. Write the test ID as a static attribute.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/playwright-consistent-attribute",
+        "severity": 2
       }
     ],
     "name": "playwright-consistent-attribute component-spreads.tsx",
@@ -109,6 +131,17 @@
         "endLine": 12,
         "file": "ordinary-prop-spreads.tsx",
         "line": 12,
+        "message": "Cannot tell whether this JSX spread passes a test ID without a literal default. Write the test ID as a static attribute.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/playwright-defaults",
+        "severity": 2
+      },
+      {
+        "column": 15,
+        "endColumn": 44,
+        "endLine": 14,
+        "file": "ordinary-prop-spreads.tsx",
+        "line": 14,
         "message": "Cannot tell whether this JSX spread passes a test ID without a literal default. Write the test ID as a static attribute.",
         "messageId": "unanalyzable",
         "ruleId": "no-mistakes/playwright-defaults",

@@ -11,6 +11,7 @@ to search, configure, and connect in static coverage analysis.
 <>
   <button data-testid="save">Save</button>
   <button {...{ "data-testid": "save" }}>Save</button>
+  <Content {...{ ...{ "data-testid": "save" } }} />
   <button ns:data-testid="save">Save</button>
 </>
 ```
@@ -22,9 +23,9 @@ and a namespaced name whose local name is a configured selector attribute, are
 
 An unreadable spread on a component element (a name starting with an uppercase
 letter or a member expression, such as `<Content {...props} />` or
-`<Foo.Bar {...props} />`) stays quiet. A test ID inside it is written as an
-attribute where the props are built, and the rule checks it there. A spread
-object that visibly names a selector attribute is still checked.
+`<Foo.Bar {...props} />`) stays quiet, even if `props` is an object literal
+declared in the same file. The rule checks JSX attributes and selector keys
+written in inline JSX spread objects, including nested inline object spreads.
 
 ## Allowed
 

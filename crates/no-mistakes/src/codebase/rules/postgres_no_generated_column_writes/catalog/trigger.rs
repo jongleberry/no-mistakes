@@ -24,7 +24,7 @@ pub(crate) fn trigger_catalog_from_tables(
                 GeneratedTable {
                     name: catalog.display_name(key, table.name),
                     generated: maintained,
-                    column_order: table.ordered.then(|| {
+                    column_order: table.has_known_order().then(|| {
                         table
                             .columns
                             .iter()

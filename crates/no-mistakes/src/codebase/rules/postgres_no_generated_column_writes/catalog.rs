@@ -28,7 +28,7 @@ pub(super) fn catalog_from_tables(
             GeneratedTable {
                 name: catalog.display_name(key, table.name),
                 generated,
-                column_order: table.ordered.then(|| {
+                column_order: table.has_known_order().then(|| {
                     table
                         .columns
                         .iter()

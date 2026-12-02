@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "entries": [
+    { "file": "src/delivery.ts", "symbol": "deliveryFee", "max": 5 },
+    { "file": "src/delivery.ts", "symbol": "removedSymbol", "max": 5 }
+  ]
+}

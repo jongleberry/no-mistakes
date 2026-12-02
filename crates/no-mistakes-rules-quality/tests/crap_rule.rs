@@ -402,3 +402,52 @@ fn preserves_same_line_opaque_macro_findings_with_custom_message() {
         && finding.message.starts_with("Review opaque Rust macros.: ")));
     assert_ne!(output.findings[0].message, output.findings[1].message);
 }
+
+#[test]
+fn preserves_distinct_stale_baseline_findings_with_custom_message() {
+    let file = "fixtures/metrics/crap/ceiling.rs";
+    let functions = collect_rust_complexity(&fixture("ceiling.rs"), file).unwrap();
+    let doc = parse_baseline_json(RULE_ID, &fixture("stale-baseline.json")).unwrap();
+    let baseline = BaselineIndex::build(RULE_ID, Some(&doc), &[]).unwrap();
+    let mut coverage = LineCoverage::new("/repository");
+    coverage.add_lcov(fixture("ceiling.lcov").as_bytes());
+    let options = CompiledCrapOptions::compile(CrapRuleOptions {
+        max: Some(33),
+        baseline_file: Some("stale-baseline.json".to_owned()),
+        ..Default::default()
+    })
+    .unwrap();
+    let files = [FileComplexityInput {
+        file: file.to_owned(),
+        functions,
+        unanalyzable: Vec::new(),
+    }];
+    let output = evaluate(EvaluateRequest {
+        files: &files,
+        coverage: &coverage,
+        options: &options,
+        baseline: &baseline,
+        unanalyzable: Unanalyzable::Report,
+        message: Some("Keep CRAP baselines current."),
+        includes: &|_| true,
+    });
+    assert_eq!(output.findings.len(), 2, "{:#?}", output.findings);
+    assert!(output.findings.iter().all(|finding| {
+        finding.rule == RULE_ID
+            && finding.file == "stale-baseline.json"
+            && finding.line == 1
+            && finding.target.as_deref() == Some("stale-baseline")
+            && finding
+                .message
+                .starts_with("Keep CRAP baselines current.: stale baseline entry for ")
+    }));
+    assert!(output
+        .findings
+        .iter()
+        .any(|finding| finding.message.contains("`classify`")));
+    assert!(output
+        .findings
+        .iter()
+        .any(|finding| finding.message.contains("`removed`")));
+    assert_ne!(output.findings[0].message, output.findings[1].message);
+}

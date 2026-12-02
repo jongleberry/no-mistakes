@@ -27,18 +27,11 @@ pub fn evaluate_with_diagnostic_filter(
 ) -> AnalysisDiagnostics {
     let mut output = AnalysisDiagnostics::default();
     let mut stale = BTreeMap::new();
-    let mut analyzed = BTreeMap::new();
+    let mut analyzed: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
     for input in request.files {
         if input.unanalyzable.is_empty() {
-            let names = analyzed
-                .entry(input.file.as_str())
-                .or_insert_with(BTreeSet::new);
-            names.extend(
-                input
-                    .functions
-                    .iter()
-                    .map(|function| function.name.as_str()),
-            );
+            let names = analyzed.entry(input.file.as_str()).or_default();
+            names.extend(input.functions.iter().map(|f| f.name.as_str()));
         }
         for mut failure in input
             .unanalyzable
@@ -47,9 +40,7 @@ pub fn evaluate_with_diagnostic_filter(
             .cloned()
         {
             failure.rule = RULE_ID.to_owned();
-            if let Some(message) = request.message {
-                failure.message = format!("{message}: {}", failure.message);
-            }
+            failure.message = prefix_message(request.message, failure.message);
             output.unanalyzable(request.unanalyzable, failure);
         }
         for function in &input.functions {
@@ -118,7 +109,7 @@ fn append_missing(
             rule: RULE_ID.to_owned(),
             file: file.clone(),
             line: 1,
-            message: request.message.unwrap_or(&message).to_owned(),
+            message: prefix_message(request.message, message),
             import: None,
             target: Some("stale-baseline".to_owned()),
             causes: Vec::new(),
@@ -175,7 +166,7 @@ fn append_stale(
         "stale baseline entry for `{}` in `{}`: CRAP score {score:.2} is within threshold {threshold}; remove the entry",
         function.name, function.file,
     );
-    let mut result = finding(function, request.message.unwrap_or(&message));
+    let mut result = finding(function, prefix_message(request.message, message));
     result.target = Some("stale-baseline".to_owned());
     let saved = request.baseline.get(&function.file, &function.name);
     if let (Some(BaselineSource::File), Some(file)) = (
@@ -187,12 +178,18 @@ fn append_stale(
     }
     output.findings.push(result);
 }
-fn finding(function: &FunctionComplexity, message: &str) -> RuleFinding {
+fn prefix_message(custom: Option<&str>, detail: String) -> String {
+    match custom {
+        Some(prefix) => format!("{prefix}: {detail}"),
+        None => detail,
+    }
+}
+fn finding(function: &FunctionComplexity, message: impl Into<String>) -> RuleFinding {
     RuleFinding {
         rule: RULE_ID.to_owned(),
         file: function.file.clone(),
         line: function.start_line as usize,
-        message: message.to_owned(),
+        message: message.into(),
         import: None,
         target: Some(function.name.clone()),
         causes: Vec::new(),

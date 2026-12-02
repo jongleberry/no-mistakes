@@ -1,11 +1,11 @@
-use super::check_json_snapshot::{assert_saved_fixture, rules_path};
+use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 
 #[test]
 fn complexity_json_matches_snapshot() {
     let mixed = rules_path("complexity", "fixture", "mixed");
     let baseline = rules_path("complexity", "fixture", "baseline");
     let unanalyzable = rules_path("complexity", "fixture", "unanalyzable");
-    assert_saved_fixture(
+    let result = assert_saved_fixture_report(
         "complexity",
         &[
             ("mixed", mixed.clone(), mixed.join(".no-mistakes.yml")),
@@ -24,6 +24,11 @@ fn complexity_json_matches_snapshot() {
                 "baseline",
                 baseline.clone(),
                 baseline.join(".no-mistakes.yml"),
+            ),
+            (
+                "baseline-custom-message",
+                baseline.clone(),
+                baseline.join("custom-message.yml"),
             ),
             (
                 "invalid-baseline",
@@ -46,7 +51,26 @@ fn complexity_json_matches_snapshot() {
                 unanalyzable.join("ignore.yml"),
             ),
         ],
+        &[],
+        &[],
     );
+    let custom_rules = result["baseline-custom-message"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    let stale: Vec<_> = custom_rules
+        .iter()
+        .filter(|finding| finding["target"] == "stale-baseline")
+        .collect();
+    assert_eq!(stale.len(), 2, "{custom_rules:#?}");
+    assert!(stale.iter().all(|finding| {
+        finding["file"] == "complexity-baseline.json"
+            && finding["line"] == 1
+            && finding["message"]
+                .as_str()
+                .unwrap()
+                .starts_with("Keep complexity baselines current.: stale baseline entry for ")
+    }));
+    assert_ne!(stale[0]["message"], stale[1]["message"]);
 }
 
 #[test]

@@ -1,6 +1,6 @@
 use no_mistakes_metrics::FunctionComplexity;
 use no_mistakes_rule_kernel::baseline::{
-    BaselineEntry, BaselineFile, BaselineIndex, BASELINE_VERSION,
+    parse_baseline_json, BaselineEntry, BaselineFile, BaselineIndex, BASELINE_VERSION,
 };
 use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -359,13 +359,23 @@ fn evaluate_skips_stale_checks_for_unanalyzed_files_and_distinguishes_scoped_sym
         in_scope: &|_| true,
     });
     assert_eq!(custom.findings.len(), 3);
-    assert!(custom
-        .findings
-        .iter()
-        .all(|f| f.message == "custom complexity message"));
-    assert!(custom.findings.iter().any(|f| f.file == "src/inline.ts"
-        && f.line == 4
-        && f.target.as_deref() == Some("stale-baseline")));
+    assert!(custom.findings.iter().any(|f| {
+        f.target.as_deref() == Some("regressed") && f.message == "custom complexity message"
+    }));
+    assert!(custom.findings.iter().any(|f| {
+        f.file == "src/inline.ts"
+            && f.line == 4
+            && f.target.as_deref() == Some("stale-baseline")
+            && f.message
+                .starts_with("custom complexity message: stale baseline entry for `cleanNow`")
+    }));
+    assert!(custom.findings.iter().any(|f| {
+        f.file == "src/inline.ts"
+            && f.line == 1
+            && f.target.as_deref() == Some("stale-baseline")
+            && f.message
+                .starts_with("custom complexity message: stale baseline entry for `goneNow`")
+    }));
 }
 
 #[test]
@@ -416,5 +426,54 @@ fn evaluate_preserves_same_line_opaque_macro_findings_with_custom_message() {
         && finding.line == 2
         && finding.target.as_deref() == Some("unanalyzable")
         && finding.message.starts_with("Review opaque Rust macros.: ")));
+    assert_ne!(diag.findings[0].message, diag.findings[1].message);
+}
+
+#[test]
+fn evaluate_preserves_distinct_stale_baseline_findings_with_custom_message() {
+    let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/complexity/fixture/baseline/complexity-baseline.json");
+    let doc = parse_baseline_json(RULE_ID, &std::fs::read_to_string(&fixture).unwrap()).unwrap();
+    let baseline = BaselineIndex::build(RULE_ID, Some(&doc), &[]).unwrap();
+    let options = CompiledComplexityOptions::compile(ComplexityRuleOptions {
+        max: Some(3),
+        ..Default::default()
+    })
+    .unwrap();
+    let inputs = [FileComplexityInput {
+        file: "src/legacy.ts".to_string(),
+        functions: vec![
+            func("src/legacy.ts", "grandfatheredOk", 1, 5),
+            func("src/legacy.ts", "grandfatheredExceeded", 8, 4),
+            func("src/legacy.ts", "nowClean", 19, 2),
+        ],
+        unanalyzable: Vec::new(),
+    }];
+    let diag = evaluate(EvaluateRequest {
+        files: &inputs,
+        options: &options,
+        baseline: &baseline,
+        baseline_file: Some("complexity-baseline.json"),
+        unanalyzable_policy: Unanalyzable::Report,
+        custom_message: Some("Keep complexity baselines current."),
+        in_scope: &|_| true,
+    });
+    assert_eq!(diag.findings.len(), 2, "{:#?}", diag.findings);
+    assert!(diag.findings.iter().all(|finding| {
+        finding.file == "complexity-baseline.json"
+            && finding.line == 1
+            && finding.target.as_deref() == Some("stale-baseline")
+            && finding
+                .message
+                .starts_with("Keep complexity baselines current.: stale baseline entry for ")
+    }));
+    assert!(diag
+        .findings
+        .iter()
+        .any(|finding| finding.message.contains("`nowClean`")));
+    assert!(diag
+        .findings
+        .iter()
+        .any(|finding| finding.message.contains("`removedSymbol`")));
     assert_ne!(diag.findings[0].message, diag.findings[1].message);
 }

@@ -24,6 +24,11 @@ fn crap_json_matches_snapshot() {
                 root.clone(),
                 root.join("missing-scope-path.yml"),
             ),
+            (
+                "stale-custom-message",
+                root.clone(),
+                root.join("stale-custom-message.yml"),
+            ),
         ],
         &[],
         &[],
@@ -71,4 +76,18 @@ fn crap_json_matches_snapshot() {
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0]["file"], "src/absent.ts");
     assert_eq!(findings[0]["target"], "unanalyzable");
+    let stale = &result["stale-custom-message"];
+    assert_eq!(stale["exitCode"], 1, "{stale}");
+    let findings = stale["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 2, "{stale}");
+    assert!(findings.iter().all(|finding| {
+        finding["file"] == "stale-baseline.json"
+            && finding["line"] == 1
+            && finding["target"] == "stale-baseline"
+            && finding["message"]
+                .as_str()
+                .unwrap()
+                .starts_with("Keep CRAP baselines current.: stale baseline entry for ")
+    }));
+    assert_ne!(findings[0]["message"], findings[1]["message"]);
 }

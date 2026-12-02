@@ -31,7 +31,7 @@ expression: "serde_json::to_string_pretty(&[default_findings, findings]).unwrap(
       "rule": "crap",
       "file": "src/before.ts",
       "line": 1,
-      "message": "Review this source.",
+      "message": "Review this source.: stale baseline entry for `removed` in `src/before.ts`: function no longer exists; remove the entry",
       "target": "stale-baseline"
     },
     {

@@ -39,6 +39,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "baseline-custom-message": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "complexity-baseline.json",
+          "line": 1,
+          "message": "Keep complexity baselines current.: stale baseline entry for `nowClean` in `src/legacy.ts`: cyclomatic complexity 2 is already within threshold 3; remove it from the complexity baseline",
+          "rule": "complexity",
+          "sourceLine": "{",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "complexity-baseline.json",
+          "line": 1,
+          "message": "Keep complexity baselines current.: stale baseline entry for `removedSymbol` in `src/legacy.ts`: function no longer exists; remove it from the complexity baseline",
+          "rule": "complexity",
+          "sourceLine": "{",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "src/legacy.ts",
+          "line": 8,
+          "message": "Keep complexity baselines current.",
+          "rule": "complexity",
+          "sourceLine": "export function grandfatheredExceeded(a: boolean, b: boolean, c: boolean, d: boolean): number {",
+          "target": "grandfatheredExceeded"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "default-off": {
     "exitCode": 0,
     "report": {

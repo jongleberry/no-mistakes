@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "entries": [
+    { "file": "fixtures/metrics/crap/ceiling.rs", "symbol": "classify", "max": 40 },
+    { "file": "fixtures/metrics/crap/ceiling.rs", "symbol": "removed", "max": 40 }
+  ]
+}

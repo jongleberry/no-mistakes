@@ -31,13 +31,15 @@ line entries are outside the denominator. When a scoped changed file has no
 LCOV record, the rule parses Rust (`.rs`) and TypeScript/JavaScript
 (`.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs`, including
 `.d.ts`) sources and reports the file as unanalyzable only when at least one
-added or modified line falls inside an executable construct. Declaration-only
-changes — such as Rust `mod`, `use`, `type`, `struct`, `enum`, `union`,
-`extern`, trait signatures without default bodies, attributes, and comments, or
-TypeScript type/interface/ambient declarations and `.d.ts` files — pass without
-an LCOV record. Unreadable files, unparseable sources, and unsupported
-extensions still report as unanalyzable. Configure `options.unanalyzable` using
-the [analysis policy](../configuration/rules.md); it defaults to `report`.
+added or modified line falls inside an executable construct (such as a function
+body, runtime statement, or runtime TypeScript `namespace` header).
+Declaration-only changes outside executable bodies — such as Rust `mod`, `use`,
+`type`, `struct`, `enum`, `union`, `extern`, trait signatures without default
+bodies, attributes, and comments, or TypeScript type/interface/ambient
+declarations, type-only namespaces, and `.d.ts` files — pass without an LCOV
+record. Unreadable files, unparseable sources, and unsupported extensions still
+report as unanalyzable. Configure `options.unanalyzable` using the
+[analysis policy](../configuration/rules.md); it defaults to `report`.
 
 ### Branch records
 

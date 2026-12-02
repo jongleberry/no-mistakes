@@ -69,7 +69,14 @@ fn collect_declaration(
         Declaration::TSExternalModuleDeclaration(module) if module.declare => {}
         Declaration::TSNamespaceDeclaration(namespace) => {
             if !namespace.declare {
-                collect_namespace_body(&namespace.body, line_starts, spans);
+                let before = spans.len();
+                let header_end = collect_namespace_body(&namespace.body, line_starts, spans);
+                if spans.len() > before {
+                    spans.insert(
+                        before,
+                        span_lines(line_starts, Span::new(outer_span.start, header_end)),
+                    );
+                }
             }
         }
         Declaration::FunctionDeclaration(func) if func.declare || func.body.is_none() => {}
@@ -85,13 +92,14 @@ fn collect_namespace_body(
     body: &TSNamespaceDeclarationBody<'_>,
     line_starts: &[usize],
     spans: &mut Vec<(u32, u32)>,
-) {
+) -> u32 {
     match body {
         TSNamespaceDeclarationBody::TSNamespaceDeclaration(nested) => {
-            collect_namespace_body(&nested.body, line_starts, spans);
+            collect_namespace_body(&nested.body, line_starts, spans)
         }
         TSNamespaceDeclarationBody::TSModuleBlock(block) => {
             collect_statements(&block.body, line_starts, spans);
+            block.span.start
         }
     }
 }

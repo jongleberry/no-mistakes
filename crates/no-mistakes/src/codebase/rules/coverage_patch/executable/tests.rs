@@ -199,10 +199,14 @@ fn typescript_executable_constructs_report_line_spans() {
         "class Runtime {}\n",                       // 15
         "enum Kind { A }\n",                        // 16
         "namespace Nested.Exec {\n",                // 17
-        "  export const y = 2;\n",                  // 18
-        "}\n",                                      // 19
-        "void def;\n",                              // 20
-        "void LegacyVal;\n",                        // 21
+        "  export type OnlyType = number;\n",       // 18 (non-exec)
+        "  export const y = 2;\n",                  // 19
+        "}\n",                                      // 20
+        "export namespace SingleExec {\n",          // 21
+        "  export const z = 3;\n",                  // 22
+        "}\n",                                      // 23
+        "void def;\n",                              // 24
+        "void LegacyVal;\n",                        // 25
     );
     assert_eq!(
         typescript::executable_spans(Path::new("src/exec.ts"), Arc::from(source)),
@@ -221,9 +225,12 @@ fn typescript_executable_constructs_report_line_spans() {
             (12, 14),
             (15, 15),
             (16, 16),
-            (18, 18),
-            (20, 20),
+            (17, 17),
+            (19, 19),
             (21, 21),
+            (22, 22),
+            (24, 24),
+            (25, 25),
         ])
     );
 }

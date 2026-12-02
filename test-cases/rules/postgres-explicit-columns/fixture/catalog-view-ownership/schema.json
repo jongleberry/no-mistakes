@@ -1,0 +1,22 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "items": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 },
+        "token": { "dataType": "uuid", "nullable": false, "ordinalPosition": 2 }
+      }
+    }
+  },
+  "views": {
+    "typed_records": {
+      "definition": "SELECT CAST(NULL AS uuid) AS \"Key\"",
+      "columns": {
+        "Key": { "dataType": "uuid", "ordinalPosition": 1 }
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+import { query } from "@example/db";
+
+query('SELECT v."Key" FROM typed_records v WHERE v."Key"::text = $1 LIMIT 1');
+query("SELECT t.id FROM items t CROSS JOIN typed_records v WHERE id = $1 AND token::text = $2");
+query("SELECT t.id FROM items t CROSS JOIN pg_inherits i WHERE id = $1");
+query("SELECT t.id FROM items t CROSS JOIN pg_class c WHERE id = $1 AND relname::text = $2");
+query("SELECT i.inhrelid FROM pg_catalog.pg_inherits i WHERE i.inhparent::text = $1 LIMIT 1");

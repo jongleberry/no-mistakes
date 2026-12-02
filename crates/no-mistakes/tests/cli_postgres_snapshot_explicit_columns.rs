@@ -240,7 +240,6 @@ fn postgres_catalog_view_and_write_columns_snapshot() {
     assert_eq!(
         lines("rules"),
         [
-            ("queries.mts", 3),
             ("queries.mts", 4),
             ("queries.mts", 5),
             ("queries.mts", 12),
@@ -253,4 +252,32 @@ fn postgres_catalog_view_and_write_columns_snapshot() {
         lines("advisories"),
         [("queries.mts", 6), ("queries.mts", 14)]
     );
+}
+
+#[test]
+fn postgres_catalog_view_and_system_column_ownership_snapshot() {
+    use super::check_json_snapshot::assert_saved_fixture_report;
+
+    let root = rules_path(
+        "postgres-explicit-columns",
+        "fixture",
+        "catalog-view-ownership",
+    );
+    let report = assert_saved_fixture_report(
+        "postgres_catalog_view_and_system_column_ownership",
+        &[("catalog", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let summary = &report["catalog"]["report"];
+    assert!(
+        summary["advisories"].as_array().unwrap().is_empty(),
+        "{summary}"
+    );
+    let findings = summary["rules"].as_array().unwrap();
+    let targets: Vec<_> = findings
+        .iter()
+        .map(|finding| finding["target"].as_str().unwrap())
+        .collect();
+    assert_eq!(targets, ["typed_records.Key", "items.token"], "{summary}");
 }

@@ -90,7 +90,6 @@ fn has_unknown_relation(
         SqlBoundItemKind::Table(name) => {
             catalog.bounded_relation(name).is_none()
                 && catalog.builtin_relation(name).is_none()
-                && catalog.view_relation(name).is_none()
                 && views.get(name, catalog).is_none()
                 && super::super::evaluate::visible_key(catalog, name).is_none()
         }

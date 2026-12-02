@@ -102,6 +102,39 @@ fn baseline_ratchet_preserves_low_effort_uncertainty_from_multiple_consumers() {
 }
 
 #[test]
+fn baseline_ratchet_gates_shared_sql_gaps_and_preserves_definite_violations() {
+    let (status, report) = check(&fixture("shared"), &[]);
+    assert_eq!(status, 1, "{report}");
+    let new = report["baselineRatchet"]["new"].as_array().unwrap();
+    let sites: Vec<_> = new
+        .iter()
+        .map(|site| {
+            (
+                site["file"].as_str().unwrap(),
+                site["line"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        sites,
+        [
+            ("db/migration.sql", 1),
+            ("src/append.ts", 6),
+            ("src/copy.ts", 5),
+            ("src/locks.ts", 3),
+            ("src/low-columns.ts", 4),
+            ("src/low-uuid.ts", 4),
+        ],
+        "{report}"
+    );
+    let rules = report["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 1, "{report}");
+    assert_eq!(rules[0]["rule"], "postgres-lock-ordering");
+    assert_eq!(rules[0]["line"], 4);
+    assert_eq!(report["advisories"], json!([]), "{report}");
+}
+
+#[test]
 fn baseline_ratchet_rejects_invalid_paths_and_documents_before_writing() {
     let root = fixture("errors");
     for (config, error) in [
@@ -133,4 +166,9 @@ fn baseline_ratchet_path_and_text_formats_show_failing_sites() {
             assert!(out.contains("Stale unproven-query in"), "{out}");
         }
     }
+    let fixture = super::saved_fixture::materialize_path(&fixture("initial"));
+    let output = invoke(fixture.path(), "human", &["--write-baseline"]);
+    assert!(output.status.success());
+    assert!(String::from_utf8_lossy(&output.stdout)
+        .contains("Updated check baseline .no-mistakes/.baseline.json"));
 }

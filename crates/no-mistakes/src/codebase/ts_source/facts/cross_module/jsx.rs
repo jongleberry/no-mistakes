@@ -1,7 +1,7 @@
 mod render;
 mod syntax;
 
-use crate::fx::{FxHashMap, FxHashSet};
+use crate::fx::FxHashMap;
 use oxc_ast::ast::*;
 use oxc_ast::AstKind;
 use oxc_ast_visit::{walk, Visit};
@@ -15,7 +15,7 @@ pub(crate) struct FileFacts {
     pub(crate) components: FxHashMap<SymbolId, Component>,
     pub(crate) default_component: Option<Component>,
     pub(crate) uses: Vec<Site>,
-    pub(crate) forwarding_spreads: FxHashSet<u32>,
+    pub(crate) forwarding_spreads: FxHashMap<u32, SymbolId>,
 }
 
 #[derive(Clone, Debug)]

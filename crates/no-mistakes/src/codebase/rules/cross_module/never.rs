@@ -1,5 +1,6 @@
 use super::exports::{export_name, star_source, Binding, Modules};
 use super::{AnalysisDiagnostics, Reporter};
+use crate::codebase::dependencies::graph::ImportTarget;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::codebase::ts_symbols::ExportKind;
 use crate::fx::{fx_set, FxHashSet};
@@ -47,9 +48,13 @@ fn check_star<'a>(
     line: u32,
     source: &str,
 ) {
-    let Some(target) = modules.target(reporter.path, source) else {
-        unknown(reporter, output, line, source);
-        return;
+    let target = match modules.target(reporter.path, source) {
+        Some(ImportTarget::File(target)) => target,
+        Some(ImportTarget::External) => return,
+        _ => {
+            unknown(reporter, output, line, source);
+            return;
+        }
     };
     let mut names = BTreeSet::new();
     let mut complete = collect_star_names(modules, target, &mut fx_set(), &mut names);
@@ -89,9 +94,13 @@ fn collect_star_names<'a>(
     let mut complete = true;
     for export in &symbols.exports {
         if let Some(source) = star_source(export) {
-            complete &= modules
-                .target(file, source)
-                .is_some_and(|target| collect_star_names(modules, target, seen, names));
+            complete &= match modules.target(file, source) {
+                Some(ImportTarget::File(target)) => {
+                    collect_star_names(modules, target, seen, names)
+                }
+                Some(ImportTarget::External) => true,
+                _ => false,
+            };
         } else if export_name(export) != "default" {
             names.insert(export_name(export));
         }

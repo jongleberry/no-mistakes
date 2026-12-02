@@ -14,6 +14,7 @@ pub(super) struct Modules<'a> {
 pub(super) enum Binding<'a> {
     Local(&'a Path, &'a str),
     Namespace(&'a Path),
+    External,
     Missing,
     Unknown,
 }
@@ -27,11 +28,8 @@ impl<'a> Modules<'a> {
         Some((file.symbols.as_deref()?, file.cross_module.as_deref()?))
     }
 
-    pub(super) fn target(&self, file: &Path, specifier: &str) -> Option<&'a Path> {
-        match self.graph.import_target(file, specifier)? {
-            ImportTarget::File(path) => Some(path),
-            _ => None,
-        }
+    pub(super) fn target(&self, file: &Path, specifier: &str) -> Option<&'a ImportTarget> {
+        self.graph.import_target(file, specifier)
     }
 
     pub(super) fn imported(
@@ -41,10 +39,7 @@ impl<'a> Modules<'a> {
         name: &'a str,
         type_lookup: bool,
     ) -> Binding<'a> {
-        self.target(file, specifier)
-            .map_or(Binding::Unknown, |target| {
-                self.named(target, name, type_lookup)
-            })
+        self.follow(file, specifier, name, type_lookup, &mut fx_set())
     }
 
     pub(super) fn named(&self, file: &'a Path, name: &'a str, type_lookup: bool) -> Binding<'a> {
@@ -138,10 +133,11 @@ impl<'a> Modules<'a> {
         type_lookup: bool,
         active: &mut FxHashSet<(&'a Path, &'a str)>,
     ) -> Binding<'a> {
-        self.target(file, specifier)
-            .map_or(Binding::Unknown, |target| {
-                self.resolve(target, name, type_lookup, active)
-            })
+        match self.target(file, specifier) {
+            Some(ImportTarget::File(target)) => self.resolve(target, name, type_lookup, active),
+            Some(ImportTarget::External) => Binding::External,
+            _ => Binding::Unknown,
+        }
     }
 }
 

@@ -52,8 +52,10 @@ outside the finding scope. Unresolved explicitly typed re-exports use
 `options.unanalyzable`. It defaults to `advise` and accepts `report` or
 `ignore`. Repository-level `unanalyzable` supplies a shared setting.
 
-The check detects aliases declared directly as `never`. Computed type
-expressions, including conditional types, require the TypeScript compiler.
+The check detects aliases declared directly as `never`, including
+parenthesized forms. It inspects declarations from the project graph and
+leaves external package declarations outside its scope. Computed types,
+including conditional types, require the TypeScript compiler.
 
 ## Suppression
 

@@ -49,5 +49,9 @@ fn never_alias<'a>(statement: &'a Statement<'a>) -> Option<String> {
         },
         _ => return None,
     };
-    matches!(alias.type_annotation, TSType::TSNeverKeyword(_)).then(|| alias.id.name.to_string())
+    let mut annotation = &alias.type_annotation;
+    while let TSType::TSParenthesizedType(inner) = annotation {
+        annotation = &inner.type_annotation;
+    }
+    matches!(annotation, TSType::TSNeverKeyword(_)).then(|| alias.id.name.to_string())
 }

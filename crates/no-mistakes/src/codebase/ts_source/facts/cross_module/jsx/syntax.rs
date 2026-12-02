@@ -8,15 +8,17 @@ impl Collector<'_, '_> {
             attrs: opening
                 .attributes
                 .iter()
-                .map(|item| match item {
+                .filter_map(|item| match item {
                     JSXAttributeItem::Attribute(attr) => match &attr.name {
-                        JSXAttributeName::Identifier(id) => Attribute::Key(id.name.to_string()),
-                        JSXAttributeName::NamespacedName(_) => Attribute::Unknown,
+                        JSXAttributeName::Identifier(id) => {
+                            Some(Attribute::Key(id.name.to_string()))
+                        }
+                        JSXAttributeName::NamespacedName(_) => None,
                     },
-                    JSXAttributeItem::SpreadAttribute(spread) => Attribute::Spread {
+                    JSXAttributeItem::SpreadAttribute(spread) => Some(Attribute::Spread {
                         offset: spread.span.start,
                         shape: self.shape(&spread.argument),
-                    },
+                    }),
                 })
                 .collect(),
         }

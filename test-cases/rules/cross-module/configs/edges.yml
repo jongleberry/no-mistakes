@@ -1,7 +1,7 @@
 rules:
   - rule: no-placeholder-never-type-reexports
     scope: repository
-    include: [type-edge.ts, type-incomplete.ts, type-broken.ts]
+    include: [type-edge.ts, type-external.ts, type-external-entry.ts, type-incomplete.ts, type-broken.ts]
   - rule: playwright-consistent-component-attribute
     scope: repository
     include: [component-edge.tsx]

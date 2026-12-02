@@ -111,11 +111,12 @@ impl<'a, 'n> Flow<'a, 'n> {
                         file,
                         name: self.name,
                         parameter: Some(parameter.binding),
+                        excluded: None,
                     }
                     .field(shape, &mut fx_set());
                     flow.over(field)
                 }
-                Attribute::Unknown => Field::Unknown,
+
                 _ => field,
             });
         match forwarding {
@@ -130,18 +131,18 @@ impl<'a, 'n> Flow<'a, 'n> {
 }
 
 pub(super) fn site_input(file: &FileFacts, site: &Site, name: &str) -> Field {
-    let shapes = Shapes {
-        file,
-        name,
-        parameter: None,
-    };
     site.attrs
         .iter()
         .fold(Field::Absent, |field, attr| match attr {
             Attribute::Key(key) if key == name => Field::Absent,
-            Attribute::Spread { offset, shape } if !file.forwarding_spreads.contains(offset) => {
-                shapes.field(shape, &mut fx_set()).over(field)
+            Attribute::Spread { offset, shape } => Shapes {
+                file,
+                name,
+                parameter: None,
+                excluded: file.forwarding_spreads.get(offset).copied(),
             }
+            .field(shape, &mut fx_set())
+            .over(field),
             _ => field,
         })
 }
@@ -150,12 +151,14 @@ struct Shapes<'a> {
     file: &'a FileFacts,
     name: &'a str,
     parameter: Option<SymbolId>,
+    excluded: Option<SymbolId>,
 }
 
 impl Shapes<'_> {
     fn field(&self, shape: &Shape, active: &mut FxHashSet<SymbolId>) -> Field {
         match shape {
             Shape::Binding(symbol) if self.parameter == Some(*symbol) => Field::Present,
+            Shape::Binding(symbol) if self.excluded == Some(*symbol) => Field::Absent,
             Shape::Binding(symbol) => self.binding(*symbol, active),
             Shape::Object(attrs) => attrs.iter().fold(Field::Absent, |field, attr| match attr {
                 Attribute::Key(key) if key == self.name => {

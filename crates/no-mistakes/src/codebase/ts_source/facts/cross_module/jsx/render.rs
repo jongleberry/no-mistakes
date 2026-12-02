@@ -28,14 +28,10 @@ impl Collector<'_, '_> {
         if let Some(parameter) = &parameter {
             for site in &sites {
                 for attribute in &site.attrs {
-                    if let Attribute::Spread {
-                        offset,
-                        shape: Shape::Binding(binding),
-                    } = attribute
-                    {
-                        if *binding == parameter.binding {
-                            self.facts.forwarding_spreads.insert(*offset);
-                        }
+                    if let Attribute::Spread { offset, .. } = attribute {
+                        self.facts
+                            .forwarding_spreads
+                            .insert(*offset, parameter.binding);
                     }
                 }
             }

@@ -73,4 +73,22 @@ impl FileAnalysis {
     pub(super) fn permits(&self, identity_known: bool) -> bool {
         matches!(self, Self::Complete) && identity_known
     }
+
+    pub(super) fn permits_relation(&self, qualified: bool, path: &SearchPath) -> bool {
+        self.permits(qualified || path.known())
+    }
+}
+
+pub(super) fn end_transaction(
+    live: &mut LiveDefinitions<'_>,
+    parents: &mut TableParents,
+    original_parents: &mut Option<TableParents>,
+    chain: bool,
+    rolled_back: bool,
+) {
+    if rolled_back {
+        live.clear();
+        *parents = original_parents.take().unwrap_or_else(TableParents::unknown);
+    }
+    *original_parents = chain.then(|| parents.clone());
 }

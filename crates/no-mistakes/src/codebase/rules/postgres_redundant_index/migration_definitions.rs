@@ -60,14 +60,13 @@ pub(super) fn scan(
                 Event::TransactionEnd { chain, rolled_back } => {
                     search_path.end(*chain, *rolled_back);
                     temporary_tables.retain(|_, on_commit_drop| !*on_commit_drop);
-                    let original_parents = transaction_parents.take();
-                    if *rolled_back {
-                        live.clear();
-                        parents = original_parents.unwrap_or_else(TableParents::unknown);
-                    }
-                    if *chain {
-                        transaction_parents = Some(parents.clone());
-                    }
+                    file_analysis::end_transaction(
+                        &mut live,
+                        &mut parents,
+                        &mut transaction_parents,
+                        *chain,
+                        *rolled_back,
+                    );
                 }
                 Event::Reset => {
                     live.clear();
@@ -84,7 +83,7 @@ pub(super) fn scan(
                     temporary_tables.insert(name, *on_commit_drop);
                 }
                 Event::TableCreated { table, qualified } => {
-                    if analysis.permits(*qualified || search_path.known()) {
+                    if analysis.permits_relation(*qualified, &search_path) {
                         parents.created(table);
                     }
                 }
@@ -95,7 +94,7 @@ pub(super) fn scan(
                     partition,
                     qualified,
                 } => {
-                    if analysis.permits(*qualified || search_path.known()) {
+                    if analysis.permits_relation(*qualified, &search_path) {
                         parents.update(table, parent, *add, *partition);
                     }
                 }
@@ -112,7 +111,7 @@ pub(super) fn scan(
                     effect,
                     qualified,
                 } => {
-                    if analysis.permits(*qualified || search_path.known()) {
+                    if analysis.permits_relation(*qualified, &search_path) {
                         index_effects::apply(&mut live, table, effect, &mut parents);
                     }
                 }

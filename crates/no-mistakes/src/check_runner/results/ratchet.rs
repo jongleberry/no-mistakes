@@ -1,6 +1,6 @@
 use super::{CheckResults, SuppressedFinding};
 use anyhow::Result;
-use no_mistakes::check_ratchet::{advisories, BaselineRun, BaselineSite};
+use no_mistakes::check_ratchet::{advisories, BaselineCoverage, BaselineRun, BaselineSite};
 use no_mistakes::codebase::check_facts::CheckFactMap;
 use no_mistakes::codebase::ts_source::SourceStore;
 use no_mistakes::config::v2::NoMistakesConfig;
@@ -45,13 +45,21 @@ pub(super) fn sites(
 }
 
 impl CheckResults {
-    pub fn finish_baseline(&mut self, baseline: Option<BaselineRun>, analyzed: bool) -> Result<()> {
+    pub fn finish_baseline(
+        &mut self,
+        baseline: Option<BaselineRun>,
+        coverage: BaselineCoverage,
+    ) -> Result<()> {
         if let Some(baseline) = baseline {
-            let complete = analyzed
-                && self.incomplete.is_empty()
-                && self.warnings.len() == self.analysis_warning_count;
+            let coverage = if self.incomplete.is_empty()
+                && self.warnings.len() == self.analysis_warning_count
+            {
+                coverage
+            } else {
+                BaselineCoverage::Incomplete
+            };
             self.baseline_ratchet =
-                Some(baseline.finish(std::mem::take(&mut self.baseline_sites), complete)?);
+                Some(baseline.finish(std::mem::take(&mut self.baseline_sites), coverage)?);
         }
         Ok(())
     }

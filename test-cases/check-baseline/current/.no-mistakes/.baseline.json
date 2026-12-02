@@ -28,7 +28,7 @@
     {
       "kind": "unanalyzable",
       "file": "db/lexical-edit.sql",
-      "fingerprint": "ec20224ca15a7e9e74bfb61c385d5b0c",
+      "fingerprint": "732af445310b168452aa34a5328f264b",
       "count": 1
     },
     {
@@ -65,6 +65,12 @@
       "kind": "unanalyzable",
       "file": "src/orders.ts",
       "fingerprint": "f1ad1956f0b0b76dfab447860a4f190a",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/raw-template.ts",
+      "fingerprint": "2bfa387d8042be31df52a83b78a0b63e",
       "count": 1
     },
     {

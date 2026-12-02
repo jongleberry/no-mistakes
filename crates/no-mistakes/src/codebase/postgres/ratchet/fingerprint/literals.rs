@@ -1,6 +1,8 @@
 use super::Span;
+use crate::codebase::postgres::embedded::is_string_raw_tag_spelling;
 use oxc_ast::ast::{
-    Argument, CallExpression, Program, StringLiteral, TemplateElement, TemplateLiteral,
+    Argument, CallExpression, Program, StringLiteral, TaggedTemplateExpression, TemplateElement,
+    TemplateLiteral,
 };
 use oxc_ast_visit::{walk, Visit};
 use std::collections::{BTreeMap, BTreeSet};
@@ -47,11 +49,17 @@ impl<'a> Literals<'a, '_> {
         }
     }
 
-    fn sql_template(&mut self, template: &TemplateLiteral<'a>) {
+    fn sql_template(&mut self, template: &TemplateLiteral<'a>, raw: bool) {
         let Some(parts) = template
             .quasis
             .iter()
-            .map(|part| part.value.cooked.and_then(|cooked| cooked.as_str()))
+            .map(|part| {
+                if raw {
+                    Some(part.value.raw.as_str())
+                } else {
+                    part.value.cooked.and_then(|cooked| cooked.as_str())
+                }
+            })
             .collect::<Option<Vec<_>>>()
         else {
             return;
@@ -76,9 +84,9 @@ impl<'a> Visit<'a> for Literals<'a, '_> {
                             .insert(literal.span.start, super::sql_fingerprint(text));
                     }
                 }
-                Some(Argument::TemplateLiteral(template)) => self.sql_template(template),
+                Some(Argument::TemplateLiteral(template)) => self.sql_template(template, false),
                 Some(Argument::TaggedTemplateExpression(tagged)) => {
-                    self.sql_template(&tagged.quasi)
+                    self.sql_template(&tagged.quasi, is_string_raw_tag_spelling(&tagged.tag))
                 }
                 _ => {}
             }
@@ -88,6 +96,15 @@ impl<'a> Visit<'a> for Literals<'a, '_> {
 
     fn visit_string_literal(&mut self, literal: &StringLiteral<'a>) {
         self.insert(literal.span.start, literal.value.as_str());
+    }
+
+    fn visit_tagged_template_expression(&mut self, tagged: &TaggedTemplateExpression<'a>) {
+        walk::walk_tagged_template_expression(self, tagged);
+        if is_string_raw_tag_spelling(&tagged.tag) {
+            for quasi in &tagged.quasi.quasis {
+                self.insert(quasi.span.start - 1, Some(quasi.value.raw.as_str()));
+            }
+        }
     }
 
     fn visit_template_element(&mut self, quasi: &TemplateElement<'a>) {

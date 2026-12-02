@@ -1,1 +1,2 @@
-SELECT id FROM 'relocated
+SELECT id FROM 'unclosed
+    value

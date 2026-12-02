@@ -44,7 +44,7 @@ fn baseline_ratchet_check_json_snapshot() {
     assert_eq!(report["rules"], json!([]), "{report}");
     assert_eq!(
         report["baselineRatchet"]["counts"]["unanalyzable"],
-        json!({"new": 5, "baselined": 3, "exempted": 3, "stale": 6}),
+        json!({"new": 6, "baselined": 3, "exempted": 3, "stale": 7}),
         "{report}"
     );
     assert_eq!(
@@ -145,6 +145,39 @@ fn baseline_ratchet_preserves_entries_when_no_checks_run() {
     assert!(String::from_utf8_lossy(&output.stderr)
         .contains("cannot write the check baseline without enabled checks"));
     assert_eq!(fs::read(path).unwrap(), original);
+}
+
+#[test]
+fn baseline_ratchet_advisory_only_refresh_preserves_sql_entries() {
+    let current = super::saved_fixture::materialize_path(&fixture("current"));
+    let path = current.path().join(".no-mistakes/.baseline.json");
+    let sql_entries = || {
+        let document: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        document["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|entry| {
+                matches!(
+                    entry["kind"].as_str(),
+                    Some("unanalyzable" | "unproven-query")
+                )
+            })
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    let original = sql_entries();
+    let config = "baseline-advisory-only.yml";
+    let (_, report) = check(current.path(), &["--config", config]);
+    let stale = report["baselineRatchet"]["stale"].as_array().unwrap();
+    assert_eq!(stale.len(), 1, "{report}");
+    assert_eq!(stale[0]["kind"], "advisory:no-empty-or-comments-only-files");
+    let (status, refreshed) = check(current.path(), &["--config", config, "--write-baseline"]);
+    assert_eq!(status, 1, "{refreshed}");
+    assert_eq!(refreshed["baselineRatchet"]["baselineUpdated"], true);
+    assert_eq!(refreshed["baselineRatchet"]["stale"], json!([]));
+    assert!(!original.is_empty());
+    assert_eq!(sql_entries(), original);
 }
 
 #[test]

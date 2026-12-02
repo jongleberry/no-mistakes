@@ -3,6 +3,8 @@ use std::collections::BTreeMap;
 
 #[doc(hidden)]
 pub mod advisories;
+mod coverage;
+pub use coverage::BaselineCoverage;
 mod io;
 pub use io::BaselineRun;
 
@@ -67,8 +69,8 @@ impl BaselineReport {
         file: String,
         baseline: Vec<BaselineEntry>,
         mut sites: Vec<BaselineSite>,
-        current_is_complete: bool,
-    ) -> Self {
+        coverage: BaselineCoverage,
+    ) -> (Self, Vec<BaselineEntry>) {
         sites.sort_by(|a, b| {
             (&a.kind, &a.file, a.line, &a.fingerprint).cmp(&(
                 &b.kind,
@@ -103,13 +105,16 @@ impl BaselineReport {
                 report.new.push(site);
             }
         }
-        if current_is_complete {
-            report.stale = entries(remaining);
+        let mut unchecked = Vec::new();
+        if let BaselineCoverage::Complete { .. } = coverage {
+            (report.stale, unchecked) = entries(remaining)
+                .into_iter()
+                .partition(|entry| coverage.checked(entry));
             for entry in &report.stale {
                 report.counts.entry(entry.kind.clone()).or_default().stale += entry.count;
             }
         }
-        report
+        (report, unchecked)
     }
 
     fn document(&self, initialize: bool) -> BaselineDocument {

@@ -57,6 +57,7 @@ impl SharedCheckContext {
         include_sql_verdicts: bool,
     ) -> Result<no_mistakes::check_runner::CheckResults> {
         use no_mistakes::check_parallel::{run_domain_checks, DomainCheckInputs};
+        use no_mistakes::check_ratchet::BaselineCoverage;
         let session = self.session.clone();
         facts.register_fact_panics(
             &session,
@@ -108,7 +109,7 @@ impl SharedCheckContext {
                 .skipped_rules
                 .clone_from(&self.prepared.config.skipped_rules);
             results.runner_config_deadlines = runner_config_deadlines;
-            results.finish_baseline(baseline, false)?;
+            results.finish_baseline(baseline, BaselineCoverage::Incomplete)?;
             return Ok(results);
         }
         let scoped_facts = self
@@ -191,7 +192,7 @@ impl SharedCheckContext {
             },
         )?;
         results.incomplete = session.check_failures();
-        results.finish_baseline(baseline, true)?;
+        results.finish_baseline(baseline, BaselineCoverage::planned(&self.plan))?;
         Ok(results)
     }
 }

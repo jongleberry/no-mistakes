@@ -176,6 +176,8 @@ rule accounts for both the function's effects and the path where the body
 never runs. A redirection attached to the function definition is part of
 every call, so that call keeps the same failure path. An unconditional
 direct call can establish that an array is nonempty before a later expansion.
+Functions in a subshell can call functions defined later in the same subshell
+once those definitions have run. Their effects stay inside the subshell.
 A redirection on `if`, `case`, a brace group, or a loop keeps the path
 where that compound does not run. The rule accounts for arithmetic side
 effects in a brace group's redirection before analyzing its body.
@@ -192,8 +194,10 @@ When a scalar is assigned a literal arithmetic expression, the rule also
 tracks the variables that expression may read or write, including in positional
 substring offsets such as `${1:offset}`. It tracks writes in indexed `-v`
 operands such as `test -v 'table[arr[0]=1]'`, including parameter assignments such as
-`${name:=value}` in those arithmetic expressions. Command substitution output used
-as arithmetic can also make facts about empty arrays uncertain. The rule treats
+`${name:=value}` and `${name==1}`. A write in an arithmetic expansion also affects
+references in later command words. A populated array used as an arithmetic alias
+or command substitution output used as arithmetic can make array facts uncertain.
+The rule treats
 arithmetic aliases declared with case-changing attributes like
 `declare -l` or `typeset -u` as uncertain. Display options such as `declare -p`
 preserve the recorded alias value.

@@ -111,8 +111,8 @@ impl WriteSets {
         self.calls.get(&index).is_some_and(|(_, _, is_cb)| *is_cb)
     }
 
-    pub fn is_known_function(&self, name: &str) -> bool {
-        self.all_functions.contains(name)
+    pub fn is_known_function(&self, caller: usize, name: &str) -> bool {
+        self.all_functions.contains(name) || self.scoped_functions.contains(caller, name)
     }
 
     pub fn has_dynamic_unset(&self, fn_index: usize) -> bool {

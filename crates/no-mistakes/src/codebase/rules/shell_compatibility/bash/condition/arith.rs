@@ -154,7 +154,7 @@ pub(super) fn scan_inline_arith_writes(
 }
 
 pub(super) fn is_parameter_assignment(suffix: &[u8]) -> bool {
-    suffix.starts_with(b":=") || (suffix.starts_with(b"=") && !suffix.starts_with(b"=="))
+    suffix.starts_with(b":=") || suffix.starts_with(b"=")
 }
 
 pub(super) fn matching_arith_end(body: &str) -> Option<usize> {

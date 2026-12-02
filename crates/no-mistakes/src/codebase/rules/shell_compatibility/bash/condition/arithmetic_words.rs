@@ -18,8 +18,12 @@ pub(in super::super) fn collect_pattern_writes(
     mut on_write: impl FnMut(Option<&str>),
 ) {
     for word in words.iter().take_while(|word| word.raw != "*") {
-        super::arith::scan_inline_arith_writes(word.raw, &mut on_write, scan_arith_writes);
+        collect_word_writes(word, &mut on_write);
     }
+}
+
+pub(in super::super) fn collect_word_writes(word: &Word<'_>, on_write: &mut dyn FnMut(Option<&str>)) {
+    super::arith::scan_inline_arith_writes(word.raw, on_write, scan_arith_writes);
 }
 
 pub(super) fn visit_arithmetic(

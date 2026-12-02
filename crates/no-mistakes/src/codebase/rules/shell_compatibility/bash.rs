@@ -112,6 +112,7 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
                                 .get_or_insert_with(|| state.clone())
                                 .apply_arithmetic_write(name, |_| {});
                         };
+                        condition::collect_word_writes(word, &mut write);
                         if !case_pattern && head.is_none() && !word.redirect {
                             write_sets
                                 .arithmetic_dependencies

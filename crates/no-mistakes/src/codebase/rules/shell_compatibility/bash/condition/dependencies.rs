@@ -23,7 +23,7 @@ impl ArithmeticValues {
     pub fn record_command(&mut self, words: &[Word<'_>]) {
         let mut words = command_words(words).peekable();
         while let Some(word) = words.next_if(|word| assignment(word.raw).is_some()) {
-            self.record(word);
+            self.record_value(word, None);
         }
         let Some(head) = words.next() else { return };
         if matches!(
@@ -34,26 +34,23 @@ impl ArithmeticValues {
         }
     }
 
-    fn record(&mut self, word: &Word<'_>) {
-        if word.array_literal.is_some() {
-            return;
-        }
-        self.record_value(word.raw, None);
-    }
-
-    fn record_value(&mut self, raw: &str, decoded_expansion: Option<bool>) {
+    fn record_value(&mut self, word: &Word<'_>, decoded: Option<&str>) {
+        let raw = decoded.unwrap_or(word.raw);
         let Some((name, append)) = assignment(raw) else {
             return;
         };
         let Some((_, rhs)) = raw.split_once('=') else {
             return;
         };
-        if append || decoded_expansion.unwrap_or_else(|| has_expansion(rhs)) {
+        let possible_elements = word.array_literal.is_some_and(|literal| {
+            literal || word.array_dynamic || !word.array_copies.is_empty()
+        });
+        if append || possible_elements || has_expansion(word.raw) {
             self.opaque.insert(name.to_owned());
             return;
         }
         let decoded_value;
-        let value = if decoded_expansion.is_some() {
+        let value = if decoded.is_some() {
             rhs
         } else {
             let Some(value) = literal_word(rhs) else {

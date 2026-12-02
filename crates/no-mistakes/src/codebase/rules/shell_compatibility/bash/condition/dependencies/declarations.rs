@@ -1,4 +1,4 @@
-use super::{assignment, has_expansion, literal_word, ArithmeticValues, Word};
+use super::{assignment, literal_word, ArithmeticValues, Word};
 use crate::codebase::rules::shell_compatibility::{bash::guard::flag, lex::identifier};
 
 impl ArithmeticValues {
@@ -10,16 +10,18 @@ impl ArithmeticValues {
         let mut options = true;
         let mut transform = false;
         for word in words {
-            let Some(value) = literal_word(word.raw) else {
+            let decoded = literal_word(word.raw);
+            if decoded.is_none() && word.array_literal.is_none() {
                 options = false;
                 continue;
-            };
+            }
+            let value = decoded.as_deref().unwrap_or(word.raw);
             if options {
                 if value == "--" {
                     options = false;
                     continue;
                 }
-                if let Some((enable, flags)) = flag(&value) {
+                if let Some((enable, flags)) = flag(value) {
                     if enable && flags.contains(['p', 'f', 'F']) {
                         return;
                     }
@@ -29,14 +31,14 @@ impl ArithmeticValues {
                 options = false;
             }
             if transform {
-                let name = assignment(&value)
+                let name = assignment(value)
                     .map(|(name, _)| name)
-                    .or_else(|| identifier(&value).then_some(value.as_str()));
+                    .or_else(|| identifier(value).then_some(value));
                 if let Some(name) = name {
                     self.opaque.insert(name.to_owned());
                 }
-            } else if word.array_literal.is_none() {
-                self.record_value(&value, Some(has_expansion(word.raw)));
+            } else {
+                self.record_value(word, decoded.as_deref());
             }
         }
     }

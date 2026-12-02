@@ -34,6 +34,7 @@ pub(super) struct WriteSets {
     dynamic_scalar_scopes: FxHashSet<usize>,
     dynamic_unset_scopes: FxHashSet<usize>,
     all_functions: FxHashSet<String>,
+    scoped_functions: command_facts::ScopedFunctions,
     functions_with_nested_definitions: FxHashSet<usize>,
     forward_called: FxHashSet<String>,
     calls: FxHashMap<usize, (usize, String, bool)>,
@@ -51,9 +52,10 @@ pub(super) struct WriteSets {
 
 impl WriteSets {
     pub fn new(commands: &[Command<'_>]) -> Self {
-        let (all_functions, arithmetic_dependencies) = command_facts::collect(commands);
+        let (all_functions, scoped_functions, arithmetic_dependencies) = command_facts::collect(commands);
         let mut summary = Self {
             all_functions,
+            scoped_functions,
             arithmetic_dependencies,
             ..Self::default()
         };

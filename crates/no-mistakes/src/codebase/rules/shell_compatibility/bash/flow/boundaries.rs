@@ -159,10 +159,11 @@ impl<'a> Flow<'a> {
             if let Some(saved) = group.saved_fns.take() {
                 self.restore_fns(saved);
             }
-            if let Some(name) = group
-                .definition_name
-                .filter(|name| self.frames.is_empty() && !self.redefined_functions.contains(name))
-            {
+            if let Some(name) = group.definition_name.filter(|name| {
+                self.frames.last().is_none_or(|frame| {
+                    matches!(frame, Frame::Group(parent) if parent.isolated && !parent.enters_function)
+                }) && !self.redefined_functions.contains(name)
+            }) {
                 self.deferred_expansions.insert(
                     group.open_index,
                     std::mem::take(&mut group.deferred_expansions),

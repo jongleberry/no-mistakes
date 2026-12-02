@@ -41,7 +41,7 @@ impl Flow<'_> {
                     .map(|name| (name, false))
             });
         let Some((callee, is_cb)) = target.filter(|(c, _)| {
-            write_sets.is_known_function(c)
+            write_sets.is_known_function(group.open_index, c)
                 && ((!self.active_functions.contains_key(c.as_str())
                     && !self.isolated_deferred.contains_key(c.as_str()))
                     || self.fn_pending_calls.contains_key(c.as_str()))

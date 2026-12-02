@@ -1,13 +1,39 @@
 use super::super::condition::ArithmeticValues;
 use super::{Boundary, Command};
-use crate::fx::FxHashSet;
+use crate::fx::{FxHashMap, FxHashSet};
 
-pub(super) fn collect(commands: &[Command<'_>]) -> (FxHashSet<String>, ArithmeticValues) {
+#[derive(Default)]
+pub(super) struct ScopedFunctions {
+    scopes: FxHashMap<usize, FunctionScope>,
+}
+
+struct FunctionScope {
+    parent: Option<usize>,
+    names: FxHashSet<String>,
+}
+
+impl ScopedFunctions {
+    pub(super) fn contains(&self, function: usize, name: &str) -> bool {
+        let mut parent = self.scopes.get(&function).and_then(|scope| scope.parent);
+        while let Some(scope) = parent.and_then(|index| self.scopes.get(&index)) {
+            if scope.names.contains(name) {
+                return true;
+            }
+            parent = scope.parent;
+        }
+        false
+    }
+}
+
+pub(super) fn collect(
+    commands: &[Command<'_>],
+) -> (FxHashSet<String>, ScopedFunctions, ArithmeticValues) {
     let mut dependencies = ArithmeticValues::default();
     let mut scopes = Vec::new();
-    let mut isolated_depth = 0;
+    let mut scoped = ScopedFunctions::default();
+    let mut parent = None;
     let mut names = FxHashSet::default();
-    for command in commands {
+    for (index, command) in commands.iter().enumerate() {
         if command.boundary != Boundary::CasePattern {
             dependencies.record_command(&command.words);
         }
@@ -18,20 +44,23 @@ pub(super) fn collect(commands: &[Command<'_>]) -> (FxHashSet<String>, Arithmeti
                 enters_function,
                 ..
             } => {
-                if isolated_depth == 0 {
-                    if let Some((name, _)) = function {
-                        names.insert(name.to_owned());
-                    }
+                if let Some((name, _)) = function {
+                    let visible = parent
+                        .and_then(|index| scoped.scopes.get_mut(&index))
+                        .map_or(&mut names, |scope| &mut scope.names);
+                    visible.insert(name.to_owned());
                 }
-                let scoped = isolated || enters_function;
-                scopes.push(scoped);
-                isolated_depth += usize::from(scoped);
+                scopes.push(parent);
+                if isolated || enters_function {
+                    scoped.scopes.insert(index, FunctionScope { parent, names: FxHashSet::default() });
+                    parent = Some(index);
+                }
             }
             Boundary::Close { .. } => {
-                isolated_depth -= usize::from(scopes.pop().unwrap_or(false));
+                parent = scopes.pop().flatten();
             }
             _ => {}
         }
     }
-    (names, dependencies)
+    (names, scoped, dependencies)
 }

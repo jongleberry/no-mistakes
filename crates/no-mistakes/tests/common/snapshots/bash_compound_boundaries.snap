@@ -52,6 +52,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "arithmetic-array-alias.sh",
+          "line": 14,
+          "message": "Cannot prove bash array safety: array `other` safety could not be proved after arithmetic array write; guard with ${other[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if (( options )); then printf '%s\\n' \"${other[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-array-alias.sh",
+          "line": 8,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if (( expr )); then printf '%s\\n' \"${items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
           "file": "arithmetic-assignment-arguments.sh",
           "line": 11,
           "message": "Cannot prove bash array safety: array `volatile_items` safety could not be proved under guarding condition; guard with ${volatile_items[@]+...}",
@@ -468,6 +484,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "arr"
         },
         {
+          "file": "direct-arithmetic-expansion-order.sh",
+          "line": 4,
+          "message": "Array `before` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${before[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${before[@]}\" \"$((before[0]=1))\"",
+          "target": "before"
+        },
+        {
+          "file": "direct-arithmetic-expansion-order.sh",
+          "line": 6,
+          "message": "Cannot prove bash array safety: array `after` safety could not be proved after arithmetic array write; guard with ${after[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"$((after[0]=1))\" \"${after[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
           "file": "elif-length.sh",
           "line": 9,
           "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
@@ -506,6 +538,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "bash-empty-array-nounset",
           "sourceLine": "if [[ $flag == 1 ]]; then printf '%s\\n' \"${items[@]}\"; fi",
           "target": "unanalyzable"
+        },
+        {
+          "file": "forward-call-refill.sh",
+          "line": 12,
+          "message": "Array `missing` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${missing[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${missing[@]}\"",
+          "target": "missing"
         },
         {
           "file": "forward-nested-definition.sh",
@@ -564,6 +604,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "items"
         },
         {
+          "file": "isolated-forward-function-call.sh",
+          "line": 8,
+          "message": "Array `arr` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${arr[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${arr[@]}\"",
+          "target": "arr"
+        },
+        {
           "file": "isolated-function-call.sh",
           "line": 7,
           "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
@@ -577,6 +625,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Cannot prove bash array safety: array `items` safety could not be proved after dynamic `unset`; guard with ${items[@]+...}",
           "rule": "bash-empty-array-nounset",
           "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "opaque-loop-redirection.sh",
+          "line": 8,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "parameter-assignment-equals-word.sh",
+          "line": 5,
+          "message": "Cannot prove bash array safety: array `direct` safety could not be proved after arithmetic array write; guard with ${direct[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${direct[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "parameter-assignment-equals-word.sh",
+          "line": 9,
+          "message": "Cannot prove bash array safety: array `indexed` safety could not be proved after arithmetic array write; guard with ${indexed[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${indexed[@]}\"",
           "target": "unanalyzable"
         },
         {

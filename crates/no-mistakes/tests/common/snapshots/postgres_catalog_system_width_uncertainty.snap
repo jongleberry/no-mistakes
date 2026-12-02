@@ -2,6 +2,27 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "inheritance": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "inheritance.mts",
+          "line": 3,
+          "message": "inheritance.mts:3: postgres-explicit-columns application #0 has unresolved SQL for select-star: unknown-relation-width",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(\"SELECT * FROM pg_catalog.pg_inherits\");",
+          "target": "select-star"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "width": {
     "exitCode": 0,
     "report": {

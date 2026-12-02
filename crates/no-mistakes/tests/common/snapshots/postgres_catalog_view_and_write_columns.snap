@@ -65,6 +65,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "note"
         },
         {
+          "file": "migration-conditional.sql",
+          "import": "items.doubled",
+          "line": 4,
+          "message": "migration-conditional.sql:4: do not write generated column `items.doubled`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.items SET doubled = 10 WHERE id = 1;",
+          "target": "doubled"
+        },
+        {
           "file": "migration-temp.sql",
           "import": "items.after_temp",
           "line": 7,
@@ -129,7 +138,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.mts",
           "line": 5,
-          "message": "queries.mts:5: SELECT * reads all 4 columns of pg_catalog.pg_inherits (limit 1); list the columns the caller uses",
+          "message": "queries.mts:5: SELECT * reads at least 3 columns of pg_catalog.pg_inherits (limit 1); list the columns the caller uses",
           "rule": "postgres-explicit-columns",
           "sourceLine": "query(\"SELECT i.* FROM pg_catalog.pg_inherits i\");",
           "target": "pg_catalog.pg_inherits"

@@ -1,0 +1,21 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_unresolved_config.rs
+expression: report
+---
+Test plan: 1 selected test(s)
+Fallback: triggered
+Fallback reason: `pnpm-lock.yaml` changed transitive dependency `typescript`; falling back to full test suite
+
+Changed files (2):
+- pnpm-lock.yaml
+- unit/setup.ts
+
+Test: unit/example.test.ts
+Confidence: 🟢 High
+Reason: pnpm-lock.yaml
+  Path: `pnpm-lock.yaml` ➔ [transitive dependency] ➔ `unit/example.test.ts`
+
+Warnings (3):
+- package-dependency-untraceable (pnpm-lock.yaml): `pnpm-lock.yaml` changed `typescript` without a causal path to a configured test; full-suite selection requires global fallback opt-in
+- test-config-fallback (vitest.config.ts:14): Test plan fell back because a runner config could not be read statically. Vitest `setupFiles` expression `readSetupFiles()` could not be resolved statically. Use a literal array of resolvable setup module paths.
+- vitest-setup-dynamic (vitest.config.ts:14): Vitest `setupFiles` for project `unit` in `vitest.config.ts` at line 14 is dynamic.

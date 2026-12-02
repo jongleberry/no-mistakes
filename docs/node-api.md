@@ -1405,6 +1405,9 @@ which defaults to `"warn"` and returns the plan with `fallback_triggered: true`,
 `testPlan.unresolvedConfig` from configuration with no per-call override and
 rejects under `"error"` unless `genericOnly: true` is set.
 
+`testsImpact()` includes the same `test-config-fallback` diagnostic in `warnings`
+when unresolved Vitest setup adds a test to the impact report.
+
 
 ## Categorized local changes
 

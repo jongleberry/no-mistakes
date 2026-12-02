@@ -1,0 +1,41 @@
+---
+source: crates/no-mistakes/tests/cli_tests_impact/vitest_setup.rs
+expression: "serde_json::to_string_pretty(&plan).unwrap()"
+---
+{
+  "changed_files": [],
+  "selected_tests": [
+    {
+      "test_file": "unit/example.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "unit/setup.ts",
+          "path": [
+            "unit/setup.ts",
+            "unit/example.test.ts"
+          ],
+          "via": [
+            "Vitest setup fallback"
+          ]
+        }
+      ]
+    }
+  ],
+  "warnings": [
+    {
+      "type": "test-config-fallback",
+      "message": "Test plan fell back because a runner config could not be read statically. Vitest `setupFiles` expression `readSetupFiles()` could not be resolved statically. Use a literal array of resolvable setup module paths.",
+      "file": "vitest.config.ts",
+      "line": 14
+    },
+    {
+      "type": "vitest-setup-dynamic",
+      "message": "Vitest `setupFiles` for project `unit` in `vitest.config.ts` at line 14 is dynamic.",
+      "file": "vitest.config.ts",
+      "line": 14
+    }
+  ],
+  "fallback_triggered": true,
+  "fallback_reason": "Vitest setup dependencies could not be resolved statically; selected owning project tests"
+}

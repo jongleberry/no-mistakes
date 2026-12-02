@@ -1,7 +1,7 @@
 use crate::idents::object_name_identity;
 use sqlparser::ast::{
     Expr, Function, FunctionArg, FunctionArgExpr, FunctionArgumentClause, FunctionArguments,
-    ObjectName, Query, Select, TableWithJoins,
+    ObjectName, Query, Select, TableFactor, TableWithJoins,
 };
 mod bindings;
 mod filter;
@@ -149,6 +149,23 @@ pub(in crate::statements::keyed_lookups) fn function_wildcards(
         FunctionArguments::List(list) => list.args.as_slice(),
         _ => &[],
     };
+    argument_wildcards(args)
+}
+
+pub(in crate::statements::keyed_lookups) fn factor_wildcards(
+    factor: &TableFactor,
+) -> impl Iterator<Item = &ObjectName> {
+    let args = match factor {
+        TableFactor::Function { args, .. } => args.as_slice(),
+        TableFactor::Table {
+            args: Some(args), ..
+        } => args.args.as_slice(),
+        _ => &[],
+    };
+    argument_wildcards(args)
+}
+
+fn argument_wildcards(args: &[FunctionArg]) -> impl Iterator<Item = &ObjectName> {
     args.iter().filter_map(|arg| match argument_expr(arg) {
         FunctionArgExpr::QualifiedWildcard(name) => Some(name),
         _ => None,

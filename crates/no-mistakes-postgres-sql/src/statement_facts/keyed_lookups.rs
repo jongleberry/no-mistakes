@@ -62,8 +62,15 @@ pub struct SqlQualifiedViewKey {
 pub struct SqlNaturalJoinPeers {
     pub known_columns: Vec<String>,
     pub relations: Vec<String>,
+    pub aliased_relations: Vec<SqlAliasedNaturalJoinPeer>,
     pub opaque: bool,
     pub constrains_id: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SqlAliasedNaturalJoinPeer {
+    pub relation: String,
+    pub column_aliases: Vec<String>,
 }
 
 /// A bare reference sharing a name with a view's whole-row alias.

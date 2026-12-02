@@ -1,6 +1,11 @@
 use super::{fallback, names, CatalogTable, CatalogView, SchemaCatalog};
 
 impl SchemaCatalog {
+    pub fn has_exact_relation(&self, name: &str) -> bool {
+        let key = names::normalize_table_name(name);
+        self.model_tables.contains_key(&key) || self.views.contains_key(&key)
+    }
+
     pub fn bounded_view_relation(&self, name: &str) -> Option<&CatalogView> {
         self.view_relation(name)
     }

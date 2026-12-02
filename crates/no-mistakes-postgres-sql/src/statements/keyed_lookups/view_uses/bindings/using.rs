@@ -17,6 +17,7 @@ pub(in super::super) struct UsingSource {
 
 struct UsingOperand {
     relations: Vec<String>,
+    unaliased_count: usize,
     opaque: bool,
     requires_catalog: bool,
 }
@@ -33,6 +34,7 @@ impl UsingSource {
             .operand
             .relations
             .iter()
+            .take(self.operand.unaliased_count)
             .enumerate()
             .filter(|(index, _)| self.own_relation != Some(*index))
             .map(|(_, relation)| relation.clone())
@@ -43,7 +45,9 @@ impl UsingSource {
                 view_input: true,
                 known_peer_column: false,
                 peers,
-                opaque_peer: self.operand.opaque,
+                opaque_peer: self.operand.opaque
+                    || (self.operand.unaliased_count..self.operand.relations.len())
+                        .any(|index| self.own_relation != Some(index)),
             }],
         }
     }
@@ -108,17 +112,19 @@ impl Bindings<'_> {
         let mut conditional = None;
         peer.known_columns
             .iter()
+            .map(String::as_str)
+            .chain(std::iter::once("id"))
             .filter_map(|column| {
                 let sources = if let Some(sources) = merged.get(column) {
                     sources
-                } else if preserved.known_columns.contains(column) {
+                } else if preserved.known_columns.iter().any(|known| known == column) {
                     return None;
                 } else {
                     conditional.get_or_insert_with(|| {
                         self.using_operand_sources(indices.clone(), preserved, true)
                     })
                 };
-                Some((column.clone(), sources.clone()))
+                Some((column.to_owned(), sources.clone()))
             })
             .collect()
     }
@@ -130,7 +136,13 @@ impl Bindings<'_> {
         requires_catalog: bool,
     ) -> Vec<UsingSource> {
         let shared = Arc::new(UsingOperand {
-            relations: operand.relations.clone(),
+            relations: operand
+                .relations
+                .iter()
+                .chain(operand.aliased_relations.iter().map(|peer| &peer.relation))
+                .cloned()
+                .collect(),
+            unaliased_count: operand.relations.len(),
             opaque: operand.opaque,
             requires_catalog,
         });

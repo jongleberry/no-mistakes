@@ -1,4 +1,7 @@
-use super::{input::Operand, using::UsingSources, Bindings, FxHashSet, PhysicalInput};
+use super::{
+    input::Operand, lateral::LateralDependencies, using::UsingSources, Bindings, FxHashSet,
+    PhysicalInput,
+};
 use crate::idents::{ident_key, relation_part_key};
 use sqlparser::ast::{TableAlias, TableFactor, TableWithJoins};
 use std::sync::Arc;
@@ -30,7 +33,7 @@ impl<'a> Bindings<'a> {
                 .expect("aliased joins have a preceding scope");
             self.lateral_ancestors.push(prefix);
             let finished_roots = std::mem::take(&mut self.finished_roots);
-            let dependencies = self.join_chain(join, candidate);
+            let dependencies = joined_dependencies(self.join_chain(join, candidate));
             self.finished_roots = finished_roots;
             outer
                 .preceding
@@ -89,10 +92,10 @@ impl<'a> Bindings<'a> {
                     .join_outputs
                     .values()
                     .any(|output| output.opaque_input);
-            if !dependencies.is_empty() {
+            if let Some(dependencies) = &dependencies {
                 self.scope
                     .lateral_outputs
-                    .insert(qualifier.clone(), dependencies.clone());
+                    .insert(qualifier.clone(), Arc::clone(dependencies));
             }
             self.scope.join_outputs.insert(
                 qualifier.clone(),
@@ -119,7 +122,7 @@ impl<'a> Bindings<'a> {
             let previous_roots = std::mem::take(&mut self.finished_roots);
             self.finished_roots = previous_roots.snapshot();
             self.finished_roots.merge(outer.snapshot());
-            let dependencies = self.join_chain(join, candidate);
+            let dependencies = joined_dependencies(self.join_chain(join, candidate));
             let mut inner = std::mem::take(&mut self.scope);
             let merged_using = std::mem::take(&mut inner.merged_using);
             outer.merge(inner);
@@ -131,4 +134,8 @@ impl<'a> Bindings<'a> {
             }
         }
     }
+}
+
+fn joined_dependencies(dependencies: FxHashSet<usize>) -> Option<Arc<LateralDependencies>> {
+    (!dependencies.is_empty()).then(|| Arc::new(LateralDependencies::whole(dependencies)))
 }

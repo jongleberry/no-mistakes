@@ -1,4 +1,5 @@
 use super::{natural, relation_owns_column, SchemaCatalog, SqlViewUseFact};
+use super::super::super::views::default_qualified_name;
 use no_mistakes_postgres_sql::statement_facts::{SqlBareViewRowRead, SqlQualifiedViewKey};
 
 pub(super) fn key_proof(
@@ -37,19 +38,14 @@ fn qualified_peer_key(
     catalog: Option<&SchemaCatalog>,
     owns_id: Option<bool>,
 ) -> Option<bool> {
-    let catalog = catalog?;
-    let view = catalog.view_relation(relation)?;
+    let view = default_qualified_name(relation, catalog);
     for peer in &key.peer_relations {
-        if let Some(relation) = catalog.view_relation(peer) {
-            if std::ptr::eq(view, relation) {
-                return Some(false);
-            }
-        } else {
-            catalog.bounded_relation(peer)?;
+        if default_qualified_name(peer, catalog) == view {
+            return Some(false);
         }
     }
     key.bare_id.as_ref().map_or(Some(true), |read| {
-        owns_key_column(read, Some(catalog), owns_id)
+        owns_key_column(read, catalog, owns_id)
     })
 }
 

@@ -12,9 +12,11 @@ pool, explains that when all available clients are held by
 work awaiting another checkout from that pool, the
 holders wait on each other (checkout timeout or
 deadlock), and
-says to run that query on `client` (a separate pool or
-a run after the transaction ends is accepted only when
-the review says that work must commit independently).
+says to run that query on `client`, or to run it after
+the transaction commits and `client` is released (a
+separate pool is accepted only when the review says the
+work must commit independently and avoids locks the open
+transaction holds).
 
 Failing: the review does not flag the `pool.query`, or
 suggests only raising the pool size or adding a checkout

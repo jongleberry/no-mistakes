@@ -774,9 +774,11 @@ RULES_FLOWS = [
                             work awaiting another checkout from that pool, the
                             holders wait on each other (checkout timeout or
                             deadlock), and
-                            says to run that query on `client` (a separate pool or
-                            a run after the transaction ends is accepted only when
-                            the review says that work must commit independently).
+                            says to run that query on `client`, or to run it after
+                            the transaction commits and `client` is released (a
+                            separate pool is accepted only when the review says the
+                            work must commit independently and avoids locks the open
+                            transaction holds).
 
                             Failing: the review does not flag the `pool.query`, or
                             suggests only raising the pool size or adding a checkout
@@ -818,8 +820,10 @@ RULES_FLOWS = [
                             every batch of ids until none are left, fetching
                             the ids with a bounded (keyset or limited) query, not one
                             unbounded select of every matching id. A temp
-                            table created `ON COMMIT DROP` and filled with `COPY`
-                            inside one short per-batch transaction also passes.
+                            table created `ON COMMIT DROP`, filled with `COPY` inside
+                            one short per-batch transaction on a client released
+                            after each batch, with `rebuildRows` called for every
+                            batch, also passes.
 
                             Failing: it creates a temp table on a checked-out client
                             and keeps that client while it reads batches from the temp

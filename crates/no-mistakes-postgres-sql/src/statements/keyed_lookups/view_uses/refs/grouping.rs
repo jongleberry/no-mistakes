@@ -10,6 +10,9 @@ impl Audit {
         else {
             return false;
         };
+        if scope.merged_using.contains_key(name) {
+            return false;
+        }
         if !scope.known_columns.contains(name) && scope.inputs > scope.known_inputs {
             for output in scope.join_outputs.values() {
                 qualified::record_output_column(output, name, &mut self.candidates);

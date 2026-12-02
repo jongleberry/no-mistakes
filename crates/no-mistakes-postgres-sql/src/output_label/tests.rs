@@ -68,6 +68,7 @@ fn scalar_and_conditional_output_labels_preserve_only_known_postgresql_names() {
             Some("position".into()),
             Some("ceil".into()),
             Some("floor".into()),
+            Some("timezone".into()),
         ]
     );
 }

@@ -19,7 +19,10 @@ pub(super) fn record_predicate(
     if inputs.is_empty() {
         return;
     }
-    let allow_bare = !scope.merged_using.contains_key("id")
+    let allow_bare = scope
+        .merged_using
+        .get("id")
+        .is_none_or(|sources| super::catalog_only(sources))
         && !scope.known_columns.contains("id")
         && !scope
             .join_outputs
@@ -70,7 +73,10 @@ pub(super) fn record_predicate(
     for (qualifier, output) in &scope.join_outputs {
         if output.renamed
             || output.known_columns.contains("id")
-            || output.merged_using.contains_key("id")
+            || output
+                .merged_using
+                .get("id")
+                .is_some_and(|sources| !super::catalog_only(sources))
         {
             continue;
         }

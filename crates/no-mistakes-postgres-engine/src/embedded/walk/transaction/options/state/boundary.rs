@@ -1,7 +1,7 @@
 use super::{unwrap_ts_wrappers, Expression, ScopeVisitor};
 use oxc_ast::ast::{
-    ArrowFunctionExpression, CallExpression, Function, IdentifierReference, ObjectProperty,
-    VariableDeclarator,
+    ArrowFunctionExpression, BlockStatement, CallExpression, Function, IdentifierReference,
+    ObjectProperty, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
@@ -100,6 +100,11 @@ pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>
             }
             self.shadowed.push(names);
             self.visit_arrow_function_body(&arrow.body);
+            self.shadowed.pop();
+        }
+        fn visit_block_statement(&mut self, block: &BlockStatement<'a>) {
+            self.shadowed.push(Vec::new());
+            walk::walk_block_statement(self, block);
             self.shadowed.pop();
         }
         fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {

@@ -44,24 +44,24 @@ fn fold(tokens: &mut Vec<TokenWithSpan>, raw_escapes: bool) {
                 let newline = gap
                     .iter()
                     .any(|part| part.span.end.line > part.span.start.line);
-                let continuation = input.peek().filter(|_| newline).and_then(|next| {
-                    let Token::SingleQuotedString(part) = &next.token else {
-                        return None;
-                    };
-                    if decode_bytes {
-                        let start = bytes.len();
-                        if escape::append(part, &mut bytes, |_, _| {}).is_some() {
-                            Some(String::new())
-                        } else {
-                            bytes.truncate(start);
-                            None
+                let continuation =
+                    input
+                        .peek()
+                        .filter(|_| newline)
+                        .and_then(|next| match &next.token {
+                            Token::SingleQuotedString(part) => Some(part),
+                            _ => None,
+                        });
+                let continuation = match continuation {
+                    Some(part) if decode_bytes => {
+                        if escape::append(part, &mut bytes, |_, _| {}).is_none() {
+                            return;
                         }
-                    } else if escaped {
-                        escape::decode(part)
-                    } else {
-                        Some(part.clone())
+                        Some(String::new())
                     }
-                });
+                    Some(part) if escaped => escape::decode(part),
+                    part => part.cloned(),
+                };
                 if let Some(part) = continuation {
                     let next = input.next().unwrap();
                     value.push_str(&part);

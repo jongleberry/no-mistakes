@@ -391,3 +391,50 @@ fn napi_dedicated_fixtures_are_covered_by_validation_scope() {
         "N-API fixture directories missing from rust-napi-validation: {missing:?}"
     );
 }
+
+#[test]
+fn ts_analysis_changes_select_only_focused_rust_commands() {
+    let crate_suite =
+        serde_json::json!(["cargo", "test", "--locked", "-p", "no-mistakes-ts-analysis"]);
+    let contract = serde_json::json!([
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "no-mistakes",
+        "--test",
+        "suite_contracts",
+        "ts_analysis_contract::"
+    ]);
+    for file in [
+        "crates/no-mistakes-ts-analysis/src/ts_resolver.rs",
+        "crates/no-mistakes-ts-analysis/Cargo.toml",
+        "fixtures/tsconfig/workspace-resolution/apps/web/src/entry.ts",
+    ] {
+        let report = repository_routes(&[file]);
+        assert_eq!(report["fallback_triggered"], false, "{file}");
+        let rust_checks = report["checks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|check| check["command"][0] == "cargo")
+            .map(|check| check["command"].clone())
+            .collect::<Vec<_>>();
+        assert_eq!(
+            rust_checks,
+            vec![contract.clone(), crate_suite.clone()],
+            "{file}"
+        );
+    }
+
+    let contract_only = repository_routes(&["crates/no-mistakes/tests/ts_analysis_contract.rs"]);
+    assert_eq!(contract_only["fallback_triggered"], false);
+    let contract_checks = contract_only["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|check| check["command"][0] == "cargo")
+        .map(|check| check["command"].clone())
+        .collect::<Vec<_>>();
+    assert_eq!(contract_checks, vec![contract]);
+}

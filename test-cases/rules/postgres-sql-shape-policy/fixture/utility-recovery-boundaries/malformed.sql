@@ -5,3 +5,6 @@ VACUUM VERBOSE FREEZE events;
 VACUUM (VERBOSE 'yes') events;
 VACUUM (INDEX_CLEANUP 'AUTO' true) events;
 VACUUM ANALYSE ANALYZE events;
+VACUUM (BUFFER_USAGE_LIMIT "1GB" "2GB") events;
+VACUUM (VERBOSE) ONLY events *;
+VACUUM (VERBOSE) events * garbage;

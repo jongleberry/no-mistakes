@@ -124,6 +124,7 @@ fn binds_qualifier(factor: &TableFactor, qualifier: &str) -> bool {
         | TableFactor::NestedJoin {
             alias: Some(alias), ..
         } => ident_key(&alias.name) == qualifier,
+        TableFactor::UNNEST { alias: None, .. } => qualifier == "unnest",
         TableFactor::Table { name, alias, .. } => {
             let named = alias
                 .as_ref()

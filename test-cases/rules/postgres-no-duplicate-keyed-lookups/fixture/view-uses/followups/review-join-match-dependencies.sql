@@ -146,3 +146,54 @@ JOIN (
    (VALUES (1),(2)) p(id) INNER JOIN LATERAL (SELECT to_jsonb(v.*) AS payload) d
    ON p.id = (d.payload->>'id')::bigint
 ) j USING (id);
+
+SELECT to_jsonb(v.*)
+FROM view_people v
+JOIN LATERAL (
+    SELECT 1 AS id
+    FROM (VALUES (1), (2)) p(n)
+    GROUP BY p.n
+    ORDER BY pg_catalog.sum(p.n * (SELECT (to_jsonb(v.*)->>'id')::bigint))
+) d USING (id);
+
+SELECT to_jsonb(v.*)
+FROM view_people v
+JOIN LATERAL (
+    SELECT p.n AS id
+    FROM (VALUES (1), (2)) p(n)
+    GROUP BY p.n
+    ORDER BY pg_catalog.sum(CASE WHEN p.n = (SELECT (to_jsonb(v.*)->>'id')::bigint) THEN 0 ELSE 1 END)
+    LIMIT 1
+) d USING (id);
+
+SELECT to_jsonb(v.*)
+FROM view_people v
+CROSS JOIN (VALUES (0)) fallback(pick)
+JOIN LATERAL (
+    WITH s AS (SELECT 1 AS pick)
+    SELECT p.k AS id, (SELECT * FROM s WHERE p.k = (SELECT (to_jsonb(v.*)->>'id')::bigint))
+    FROM (VALUES (1), (2)) p(k)
+    ORDER BY pick DESC NULLS LAST
+    LIMIT 1
+) d USING (id);
+
+SELECT to_jsonb(v.*)
+FROM (VALUES (1, 1)) l(id, marker)
+NATURAL RIGHT JOIN view_people v
+JOIN LATERAL (
+    SELECT CASE WHEN l.marker IS NULL THEN 2 ELSE 1 END AS id
+) d USING (id);
+
+SELECT to_jsonb(v.*)
+FROM view_people v
+JOIN (
+    ((VALUES (1)) p(id) LEFT JOIN (VALUES (2)) q(n) ON false) x(k, m)
+    CROSS JOIN (VALUES (0)) r(t)
+) j ON v.id = COALESCE(j.k, 0);
+
+SELECT to_jsonb(v.*)
+FROM view_people v
+JOIN (
+    ((VALUES (1)) p(id) LEFT JOIN (VALUES (2)) q(n) ON false) x(k, m)
+    CROSS JOIN (VALUES (0)) r(t)
+) j ON v.id = COALESCE(j.m, 1);

@@ -85,3 +85,20 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE FUNCTION nested_static_loops() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  a record;
+  b record;
+  c record;
+BEGIN
+  FOR a IN SELECT 1 LOOP
+    FOR b IN SELECT id FROM jobs FOR UPDATE LOOP
+      FOR c IN SELECT id FROM jobs FOR SHARE LOOP
+        NULL;
+      END LOOP;
+    END LOOP;
+  END LOOP;
+  RETURN NEW;
+END;
+$$;

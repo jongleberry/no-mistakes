@@ -869,6 +869,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "\"elseif\" text := 'SELECT id FROM jobs FOR UPDATE';",
           "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 96,
+          "message": "schema.sql:96: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "FOR b IN SELECT id FROM jobs FOR UPDATE LOOP",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 97,
+          "message": "schema.sql:97: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "FOR c IN SELECT id FROM jobs FOR SHARE LOOP",
+          "target": "row-lock-in-trigger-function"
         }
       ],
       "warnings": []

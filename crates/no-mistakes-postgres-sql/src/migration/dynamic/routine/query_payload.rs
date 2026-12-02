@@ -20,36 +20,56 @@ pub(super) fn push_query_payload(
     if complete_sql_declare(&code) {
         return;
     }
-    let Some(at) = code.windows(2).position(|pair| {
-        (keyword(pair[0], "FOR") || keyword(pair[0], "IN") || keyword(pair[0], "IS"))
-            && (keyword(pair[1], "SELECT")
-                || keyword(pair[1], "WITH")
-                || keyword(pair[0], "IN")
-                    && ["INSERT", "UPDATE", "DELETE"]
-                        .iter()
-                        .any(|kind| keyword(pair[1], kind)))
-    }) else {
-        return;
-    };
-    let query = code[at + 1];
-    let start = location_offset(&body.sql, query.span.start.line, query.span.start.column)
-        .expect("query token belongs to the routine body");
-    let loop_at = if keyword(code[at], "IN") {
-        crate::parse::procedural_boundary::find(
-            code.iter()
-                .map(|token| &token.token)
-                .enumerate()
-                .skip(at + 2),
-            "LOOP",
-        )
-    } else {
-        None
-    };
-    let end = loop_at.map_or(chunk_end, |at| {
-        let token = code[at];
-        location_offset(&body.sql, token.span.start.line, token.span.start.column)
-            .expect("loop token belongs to the routine body")
-    });
+    let mut remaining = code.as_slice();
+    while let Some(at) = remaining.windows(2).position(query_start) {
+        let query = remaining[at + 1];
+        let loop_at = if keyword(remaining[at], "IN") {
+            crate::parse::procedural_boundary::find(
+                remaining
+                    .iter()
+                    .map(|token| &token.token)
+                    .enumerate()
+                    .skip(at + 2),
+                "LOOP",
+            )
+        } else {
+            None
+        };
+        let end = loop_at.map_or(chunk_end, |at| token_offset(body, remaining[at]));
+        // A declared cursor's query is parsed now but runs only when opened later.
+        let executed = executed && !remaining[..at].iter().any(|token| keyword(token, "CURSOR"));
+        push_payload(body, query, end, ordinal, executed, result);
+        let Some(loop_at) = loop_at else {
+            break;
+        };
+        remaining = &remaining[loop_at + 1..];
+    }
+}
+
+fn query_start(pair: &[&TokenWithSpan]) -> bool {
+    (keyword(pair[0], "FOR") || keyword(pair[0], "IN") || keyword(pair[0], "IS"))
+        && (keyword(pair[1], "SELECT")
+            || keyword(pair[1], "WITH")
+            || keyword(pair[0], "IN")
+                && ["INSERT", "UPDATE", "DELETE"]
+                    .iter()
+                    .any(|kind| keyword(pair[1], kind)))
+}
+
+fn token_offset(body: &RoutineBody, token: &TokenWithSpan) -> usize {
+    location_offset(&body.sql, token.span.start.line, token.span.start.column)
+        .expect("token belongs to the routine body")
+}
+
+fn push_payload(
+    body: &RoutineBody,
+    query: &TokenWithSpan,
+    end: usize,
+    ordinal: usize,
+    executed: bool,
+    result: &mut Vec<DynamicSql>,
+) {
+    let start = token_offset(body, query);
     assert!(start < end, "validated query starts before its chunk end");
     push_schema_statement(body, start, end, ordinal, executed, (false, false), result);
     let payload = result.last_mut().expect("query payload was just added");
@@ -74,8 +94,6 @@ pub(super) fn push_query_payload(
             )
         }),
     });
-    // A declared cursor's query is parsed now but runs only when opened later.
-    payload.executed &= !code.iter().any(|token| keyword(token, "CURSOR"));
 }
 
 fn physical_position(body: &RoutineBody, first_column_offset: usize, at: usize) -> (usize, usize) {

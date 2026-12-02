@@ -24,32 +24,17 @@ pub(super) fn recover(
         at = next(tokens, at + 1);
     }
     let mut result = Vec::new();
-    let guarded = tokens
-        .get(at)
-        .is_some_and(|token| word(token, "IF") || word(token, "ELSIF") || word(token, "ELSEIF"));
-    if guarded {
-        let Some(then) = control_end(tokens, at + 1, "THEN") else {
-            return result;
-        };
-        if let Some(condition) = select(
-            &tokens[at + 1..then],
-            original.map(|tokens| &tokens[at + 1..then]),
-            true,
-            procedural_body,
-        ) {
-            result.push((condition, true));
-        }
-        at = next(tokens, then + 1);
-    }
-    let mut looped = false;
-    let mut case_branch = false;
+    let action_start = at;
+    let Some(action) = case_action::peel(tokens, original, at, procedural_body, &mut result) else {
+        return result;
+    };
+    at = action;
     if procedural_body {
-        if let Ok(Some(action)) = loop_header::loop_action_start(tokens) {
-            at = action;
-            looped = true;
-        }
-        while let Some(action) = case_action::start(tokens, at) {
-            case_branch = true;
+        if let Ok(Some(loop_action)) = loop_header::loop_action_start(tokens) {
+            let Some(action) = case_action::peel(tokens, original, loop_action, true, &mut result)
+            else {
+                return result;
+            };
             at = action;
         }
     }
@@ -58,7 +43,7 @@ pub(super) fn recover(
     };
     let mut replace = word(first, "PERFORM") || word(first, "RETURN");
     let query = word(first, "SELECT") || word(first, "WITH");
-    if !(replace || query && (begin || guarded || looped || case_branch)) {
+    if !(replace || query && (begin || at != action_start)) {
         return result;
     }
     let mut start = if replace { next(tokens, at + 1) } else { at };

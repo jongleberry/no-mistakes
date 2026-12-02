@@ -25,7 +25,7 @@ fn cursor_queries_and_loop_expressions_keep_row_locks() {
     let facts = extract_migration_facts(sql);
     assert_eq!(
         facts.trigger_row_lock_lines,
-        [7, 9, 12, 15, 26, 38, 40, 42, 43, 53, 55, 65, 78, 79, 81, 91, 92, 94, 96, 111, 114]
+        [7, 9, 12, 15, 26, 38, 40, 42, 43, 53, 55, 65, 78, 79, 81, 91, 92, 94, 96, 111, 114, 123]
     );
     assert!(facts.unanalyzable_statements.is_empty(), "{facts:?}");
 }

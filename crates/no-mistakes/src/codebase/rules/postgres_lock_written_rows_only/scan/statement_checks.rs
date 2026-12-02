@@ -96,7 +96,7 @@ fn proves_returning(catalog: &SchemaCatalog, relation: &str, outputs: &[String])
     outputs.is_empty()
         || catalog.bounded_relation(relation).is_some_and(|table| {
             !table.columns.is_empty()
-                && outputs.iter().any(|output| {
+                && outputs.iter().all(|output| {
                     !matches!(
                         output.as_str(),
                         "ctid" | "tableoid" | "xmin" | "xmax" | "cmin" | "cmax"

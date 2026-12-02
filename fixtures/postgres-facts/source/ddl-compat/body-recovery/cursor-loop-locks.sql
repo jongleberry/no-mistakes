@@ -115,3 +115,14 @@ WHEN OTHERS THEN
   RETURN NEW;
 END data;
 $$;
+
+CREATE FUNCTION nested_case_if_lock() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  CASE WHEN true THEN
+    IF true THEN
+      PERFORM id FROM jobs FOR UPDATE;
+    END IF;
+  END CASE;
+  RETURN NEW;
+END;
+$$;

@@ -1,5 +1,12 @@
 use super::names::FromScope;
+use sqlparser::ast::TableFactor;
 use std::ops::Range;
+
+pub(super) struct SourceScope {
+    pub(super) factor: *const TableFactor,
+    pub(super) restriction: ScopeRestriction,
+    pub(super) join_group: bool,
+}
 
 pub(super) struct ScopeRestriction {
     start: usize,

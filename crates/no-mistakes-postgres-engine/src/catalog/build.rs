@@ -17,9 +17,13 @@ pub(super) fn from_snapshot(path: &str, snapshot: Snapshot) -> Result<SchemaCata
     let mut descendant_presence = BTreeMap::new();
     let mut trigger_function_identities = BTreeMap::new();
     for (name, table) in snapshot.tables {
+        let key = normalize_table_name(&name);
+        anyhow::ensure!(
+            !model_tables.contains_key(&key),
+            "schemaCatalogPath {path} has duplicate table keys for {key}. Regenerate it with `no-mistakes postgres catalog`"
+        );
         let identities = trigger_function_identities.entry(name.clone()).or_default();
         let model = model_table(path, &name, &table, identities)?;
-        let key = normalize_table_name(&name);
         if let Some(present) = table.has_descendants {
             descendant_presence.insert(key.clone(), present);
         }

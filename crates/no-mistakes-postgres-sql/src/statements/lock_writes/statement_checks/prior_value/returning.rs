@@ -6,7 +6,7 @@ use std::ops::ControlFlow;
 mod names;
 mod visibility;
 use names::{wildcard, FromScope, QueryOrder};
-use visibility::ScopeRestriction;
+use visibility::{ScopeRestriction, SourceScope};
 
 pub(super) fn prior_reads(
     update: &Update,
@@ -19,6 +19,7 @@ pub(super) fn prior_reads(
         prior,
         exposed,
         assignments: true,
+        qualified: false,
         unqualified: Vec::new(),
         scopes: Vec::new(),
         order: Vec::new(),
@@ -30,14 +31,13 @@ pub(super) fn prior_reads(
     }
     reads.assignments = false;
     let items = update.returning.as_ref()?;
-    if items
+    reads.qualified = items
         .iter()
-        .any(|item| matches!(item, SelectItem::Wildcard(_)) || wildcard::item(item, alias))
-        || items.visit_erased(&mut reads).is_break()
-    {
-        return Some(Vec::new());
+        .any(|item| matches!(item, SelectItem::Wildcard(_)) || wildcard::item(item, alias));
+    if items.visit_erased(&mut reads).is_break() {
+        return None;
     }
-    (!reads.unqualified.is_empty()).then_some(reads.unqualified)
+    (reads.qualified || !reads.unqualified.is_empty()).then_some(reads.unqualified)
 }
 
 struct Referenced<'a> {
@@ -45,17 +45,12 @@ struct Referenced<'a> {
     prior: &'a [String],
     exposed: &'a [String],
     assignments: bool,
+    qualified: bool,
     unqualified: Vec<String>,
     scopes: Vec<FromScope>,
     order: Vec<QueryOrder>,
     source_scopes: Vec<SourceScope>,
     join_conditions: Vec<(*const Expr, ScopeRestriction)>,
-}
-
-struct SourceScope {
-    factor: *const TableFactor,
-    restriction: ScopeRestriction,
-    join_group: bool,
 }
 
 impl Referenced<'_> {
@@ -69,12 +64,18 @@ impl Referenced<'_> {
         if !(column || row) || self.scopes.iter().any(|scope| scope.has_column(&name)) {
             return ControlFlow::Continue(());
         }
+        if self.assignments || self.scopes.iter().any(FromScope::unknown_columns) {
+            return ControlFlow::Break(());
+        }
+        self.unqualified.push(name);
+        ControlFlow::Continue(())
+    }
+
+    fn reads_qualified(&mut self) -> ControlFlow<()> {
         if self.assignments {
             return ControlFlow::Break(());
         }
-        if !self.scopes.iter().any(FromScope::unknown_columns) {
-            self.unqualified.push(name);
-        }
+        self.qualified = true;
         ControlFlow::Continue(())
     }
 }
@@ -100,6 +101,7 @@ impl Visitor for Referenced<'_> {
                 .projection
                 .iter()
                 .any(|item| wildcard::item(item, self.alias))
+            && self.reads_qualified().is_break()
         {
             return ControlFlow::Break(());
         }
@@ -177,7 +179,7 @@ impl Visitor for Referenced<'_> {
                 .is_some_and(|column| self.prior.contains(&column))
                 || wildcard::expression(expr, self.alias))
         {
-            return ControlFlow::Break(());
+            return self.reads_qualified();
         }
         ControlFlow::Continue(())
     }

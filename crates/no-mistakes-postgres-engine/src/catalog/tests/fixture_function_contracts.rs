@@ -74,6 +74,8 @@ fn inline_sql_body_delimiters_ignore_keywords_used_as_identifiers() {
         ("keyword_result_type", " 1;\n"),
         ("qualified_keyword_result_type", " 2;\n"),
         ("keyword_routine_setting", " 3;\n"),
+        ("language_routine_setting", " 4;\n"),
+        ("language_result_type", " 5;\n"),
         (
             "atomic_keyword_columns",
             "\n  SELECT begin + if + loop + CASE WHEN true THEN 1 ELSE 0 END FROM jobs;\n",

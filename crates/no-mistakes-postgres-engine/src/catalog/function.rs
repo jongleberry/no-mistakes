@@ -20,13 +20,18 @@ pub(super) fn function_from_definition(key: &str, definition: &str) -> CatalogFu
     };
     let plain = strip_quotes_and_comments(&header);
     let modes = super::function_clauses::header_modes(definition, body_span);
+    let routine_language = if matches!(form, Some(BodyForm::Atomic | BodyForm::Return)) {
+        inline_language(super::function_outputs::after_parameter_list(&header))
+            .or_else(|| body_span.and_then(|(_, end)| inline_language(&definition[end..])))
+            .or_else(|| Some("sql".to_string()))
+    } else {
+        language(definition, body_span)
+    };
     CatalogFunction {
         key: key.to_string(),
         name,
         signature,
-        language: language(definition, body_span).or_else(|| {
-            matches!(form, Some(BodyForm::Atomic | BodyForm::Return)).then(|| "sql".to_string())
-        }),
+        language: routine_language,
         returns_set: None,
         returns_trigger: returns_clause(&plain, "trigger"),
         returns_event_trigger: returns_clause(&plain, "event_trigger"),
@@ -116,6 +121,11 @@ fn language_name(definition: &str, mut cursor: usize) -> Option<String> {
         cursor += 1;
     }
     (cursor > start).then(|| definition[start..cursor].to_ascii_lowercase())
+}
+
+fn inline_language(tail: &str) -> Option<String> {
+    let after_keyword = no_mistakes_postgres_sql::source::inline_language_keyword(tail)?;
+    language_name(tail, super::function_body::skip_as_gap(tail, after_keyword))
 }
 
 fn strip_quotes_and_comments(text: &str) -> String {

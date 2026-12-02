@@ -14,6 +14,14 @@ pub fn catalog_atomic_close(source: &str) -> Option<usize> {
 }
 
 pub fn inline_return_keyword(after_parameters: &str) -> Option<Range<usize>> {
+    option_keyword(after_parameters, Keyword::RETURN)
+}
+
+pub fn inline_language_keyword(after_parameters: &str) -> Option<usize> {
+    option_keyword(after_parameters, Keyword::LANGUAGE).map(|keyword| keyword.end)
+}
+
+fn option_keyword(after_parameters: &str, target: Keyword) -> Option<Range<usize>> {
     let mut parser = Parser::new(&PostgreSqlDialect {})
         .try_with_sql(after_parameters)
         .ok()?;
@@ -30,7 +38,7 @@ pub fn inline_return_keyword(after_parameters: &str) -> Option<Range<usize>> {
             Token::EOF => return None,
             Token::Word(word) if parentheses == 0 && word.quote_style.is_none() => {
                 match word.keyword {
-                    Keyword::RETURN => {
+                    keyword if keyword == target => {
                         let span = Locations::new(after_parameters).span(token.span)?;
                         return Some(span.start.offset..span.end.offset);
                     }

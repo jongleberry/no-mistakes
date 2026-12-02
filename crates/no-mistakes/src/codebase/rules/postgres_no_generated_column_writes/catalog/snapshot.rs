@@ -41,26 +41,41 @@ pub(crate) fn before_migrations<'a>(
             }
             Entry::Vacant(entry) => entry,
         };
-        let ordered = table.columns.iter().enumerate()
+        let ordered = table
+            .columns
+            .iter()
+            .enumerate()
             .all(|(index, column)| column.ordinal_position as usize == index + 1);
-        let catalog_order = ordered.then(|| Arc::new(table.columns.iter().enumerate()
-            .map(|(index, column)| (column.name.as_str(), index))
-            .collect()));
+        let catalog_order = ordered.then(|| {
+            Arc::new(
+                table
+                    .columns
+                    .iter()
+                    .enumerate()
+                    .map(|(index, column)| (column.name.as_str(), index))
+                    .collect(),
+            )
+        });
         entry.insert(LiveTable {
-                name: table.name.as_str(),
-                columns,
-                complete: true,
-                ordered,
-                catalog_order,
-                unreplayed_drops: BTreeSet::new(),
-                temporary: false,
-                can_qualify: false,
-            });
+            name: table.name.as_str(),
+            columns,
+            complete: true,
+            ordered,
+            catalog_order,
+            unreplayed_drops: BTreeSet::new(),
+            temporary: false,
+            can_qualify: false,
+        });
     }
-    let mut seen = BTreeSet::new();
-    let ambiguous: BTreeSet<_> = tables
+    let distinct_keys: BTreeSet<&str> = tables
         .keys()
-        .map(|key| relation_suffix_key(key))
+        .map(String::as_str)
+        .chain(changes.qualified_keys())
+        .collect();
+    let mut seen = BTreeSet::new();
+    let ambiguous: BTreeSet<_> = distinct_keys
+        .into_iter()
+        .map(relation_suffix_key)
         .filter(|suffix| !seen.insert(*suffix))
         .map(str::to_owned)
         .collect();

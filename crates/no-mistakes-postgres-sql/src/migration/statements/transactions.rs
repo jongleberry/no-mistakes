@@ -22,11 +22,11 @@ pub(in crate::migration) fn record_migration_policy(
     facts: &mut SqlSchemaFileFacts,
     sources: Option<Sources<'_>>,
 ) -> Vec<Span> {
-    let do_spans = super::record_new(sql, facts);
+    let spans = super::record_new(sql, facts);
     if let Some((statements, tokens, locations)) = sources {
-        record_transactions(facts, statements, tokens, locations, &do_spans);
+        record_transactions(facts, statements, tokens, locations, &spans);
     }
-    do_spans
+    spans.do_blocks
 }
 
 fn record_transactions(
@@ -34,7 +34,7 @@ fn record_transactions(
     statements: &[Statement],
     tokens: &[&[TokenWithSpan]],
     locations: Option<&[Location]>,
-    do_spans: &[Span],
+    spans: &super::policy::PolicySpans,
 ) {
     use Transaction::{OneStatement, Other, Outside, Started};
 
@@ -79,8 +79,7 @@ fn record_transactions(
                 },
             ) => {
                 let commit = statement_position(index, statement);
-                let next_do = do_spans.get(do_spans.partition_point(|span| span.start < start));
-                if next_do.is_none_or(|span| span.start > commit) {
+                if !spans.has_barrier_between(start, commit) {
                     facts
                         .single_statement_transactions
                         .push(start.line.max(1) as usize);

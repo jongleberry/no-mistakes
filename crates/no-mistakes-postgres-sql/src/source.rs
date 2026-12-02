@@ -27,6 +27,7 @@ mod copy_stdin;
 mod ddl;
 mod diagnostics;
 mod dialect;
+pub(crate) use dialect::dialect_for;
 mod drop_facts;
 mod execute;
 mod execute_preparation;

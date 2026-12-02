@@ -1,6 +1,6 @@
 //! Native SQL projections from one prepared parse per selected source.
 use super::*;
-use crate::codebase::postgres::parse::PreparedSql;
+use crate::codebase::postgres::parse::{LocatedStatement, PreparedSql};
 use rayon::prelude::*;
 use sqlparser::keywords::Keyword;
 
@@ -51,6 +51,7 @@ pub(super) fn collect(
             }
             let mut statement_locations = Vec::new();
             let mut no_complete_statements = false;
+            let mut complete_utility_recovery = false;
             let parsed = prepared.map(|(source, prepared)| {
                 let parsed = prepared.parse_policy_with_locations(Some(&mut statement_locations));
                 let failed = parsed.is_err();
@@ -67,6 +68,7 @@ pub(super) fn collect(
                         );
                         no_complete_statements = plan.postgres_lock_inventory
                             && !recovered.iter().any(|statement| statement.complete_for_inventory());
+                        complete_utility_recovery = LocatedStatement::is_complete_utility_recovery(&recovered);
                         let failures = crate::codebase::postgres::migration::recovery_failures(&recovered);
                         let (mut located, functions) = crate::codebase::postgres::parse::partition_function_sources(recovered);
                         prepared.adopt_recovered_arbiters(&mut located);
@@ -150,7 +152,7 @@ pub(super) fn collect(
                             source.as_ref().unwrap(),
                             prepared,
                             statements,
-                            *failed,
+                            *failed && !complete_utility_recovery,
                             plan.postgres_bounds,
                             None,
                             crate::codebase::postgres::statements::StatementPolicySources {

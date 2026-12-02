@@ -450,3 +450,6 @@ mod cli_unreadable_rule_inputs;
 
 #[path = "cli_test_correspondence.rs"]
 mod cli_test_correspondence;
+
+#[path = "cli_snapshot_cross_module.rs"]
+mod cli_snapshot_cross_module;

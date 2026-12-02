@@ -246,6 +246,7 @@
   "PhaseResourceDiagnostic",
   "PlanningImpactArtifacts",
   "PlatformConsumedExports",
+  "PlaywrightConsistentComponentAttributeOptions",
   "PlaywrightCoverageFetch",
   "PlaywrightCoverageReport",
   "PlaywrightCoverageRoute",

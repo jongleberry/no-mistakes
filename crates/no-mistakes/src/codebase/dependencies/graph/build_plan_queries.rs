@@ -1,4 +1,13 @@
 impl GraphBuildPlan {
+    /// Minimal plan for import-only traversal (no routes, queues, http, etc.).
+    pub fn imports_and_workspace() -> Self {
+        Self {
+            imports: true,
+            workspace: true,
+            ..Self::default()
+        }
+    }
+
     pub fn with_symbols(mut self, symbols: bool) -> Self {
         self.symbols = symbols;
         self
@@ -37,7 +46,13 @@ impl GraphBuildPlan {
             identifier_provenance: self.identifier_provenance,
             scoped_transaction_handles: self.scoped_transaction_handles,
             resources: self.resources,
-            symbols: self.symbols || self.symbol_import_selectors || self.queues,
+            symbols: self.symbols
+                || self.symbol_import_selectors
+                || self.queues
+                || self.never_reexports
+                || self.component_spreads,
+            never_reexports: self.never_reexports,
+            component_spreads: self.component_spreads,
             react: self.react,
             route_refs: self.routes,
             backend_routes: self.routes || self.http,

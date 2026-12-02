@@ -39,6 +39,8 @@ fn all_ts_and_primary_check_families_keep_full_integration_findings() {
             call_sites: true,
             resources: true,
             symbols: true,
+            never_reexports: true,
+            component_spreads: true,
             source: true,
             route_refs: true,
             backend_routes: true,

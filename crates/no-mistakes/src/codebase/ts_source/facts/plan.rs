@@ -1,4 +1,45 @@
-use super::TsFactPlan;
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct TsFactPlan {
+    pub module_bindings: bool,
+    /// Opt-in finite literal argument summaries for call-policy predicates.
+    pub call_arguments: bool,
+    /// Opt-in lexical call-execution exclusions for assertion ownership.
+    pub call_eligibility: bool,
+    pub builtin_receivers: bool,
+    pub imports: bool,
+    pub function_calls: bool,
+    /// Value provenance needed by canonical call and effect consumers.
+    pub value_flow: bool,
+    /// Opt-in scalar provenance consumed by SQL identifier proofs.
+    #[doc(hidden)]
+    pub identifier_provenance: bool,
+    #[doc(hidden)]
+    pub scoped_transaction_handles: bool,
+    /// Per-item invocation positions, collected with canonical call facts.
+    pub per_item_calls: bool,
+    pub call_sites: bool,
+    pub resources: bool,
+    pub symbols: bool,
+    #[doc(hidden)]
+    pub never_reexports: bool,
+    #[doc(hidden)]
+    pub component_spreads: bool,
+    pub source: bool,
+    pub route_refs: bool,
+    pub backend_routes: bool,
+    pub queue_usage: bool,
+    pub queue_factory: bool,
+    pub queue_project: bool,
+    pub http_calls: bool,
+    pub project_http_calls: bool,
+    pub process_spawns: bool,
+    pub server_routes: bool,
+    pub react: bool,
+    pub effect_calls: bool,
+    pub rsc_environment: bool,
+    pub trpc_router: bool,
+    pub trpc_calls: bool,
+}
 
 impl TsFactPlan {
     pub fn include(&mut self, other: Self) {
@@ -15,6 +56,8 @@ impl TsFactPlan {
         self.call_sites |= other.call_sites;
         self.resources |= other.resources;
         self.symbols |= other.symbols;
+        self.never_reexports |= other.never_reexports;
+        self.component_spreads |= other.component_spreads;
         self.source |= other.source;
         self.route_refs |= other.route_refs;
         self.backend_routes |= other.backend_routes;
@@ -75,6 +118,8 @@ impl TsFactPlan {
             && !self.per_item_calls
             && !self.call_sites
             && !self.resources
+            && !self.never_reexports
+            && !self.component_spreads
             && !self.symbols
             && !self.source
             && !self.route_refs
@@ -110,7 +155,7 @@ impl TsFactPlan {
 
     pub fn covers(self, required: Self) -> bool {
         self.covers_syntax_facts(required)
-            & self.covers_backend_facts(required)
+            & self.covers_cross_file_facts(required)
             & self.covers_runtime_facts(required)
     }
 
@@ -131,13 +176,15 @@ impl TsFactPlan {
             && (!required.source || self.source)
     }
 
-    fn covers_backend_facts(self, required: Self) -> bool {
+    fn covers_cross_file_facts(self, required: Self) -> bool {
         (!required.route_refs || self.route_refs)
             && (!required.backend_routes || self.backend_routes)
             && (!required.queue_usage || self.queue_usage)
             && (!required.queue_factory || self.queue_factory)
             && (!required.queue_project || self.queue_project)
             && (!required.server_routes || self.server_routes)
+            && (!required.never_reexports || self.never_reexports)
+            && (!required.component_spreads || self.component_spreads)
     }
 
     fn covers_runtime_facts(self, required: Self) -> bool {

@@ -133,6 +133,7 @@ explains which checks compose well and which one owns an overlapping concern.
 | [`no-sparse-checkout`](no-sparse-checkout.md)                                 | Ban sparse Git checkouts in selected CI YAML.                                   |
 | [`no-test-git-sha`](no-test-git-sha.md)                                       | Ban embedded full Git SHA literals in selected test sources.                    |
 | [`no-mistakes-config`](no-mistakes-config.md)                                 | Lint `.no-mistakes.yml` paths, empty globs, and env-level `limit` with `direct`. |
+| [`no-placeholder-never-type-reexports`](no-placeholder-never-type-reexports.md) | Trace re-exported type placeholders to their declaring modules. |
 | [`no-raw-ephemeral-port`](no-raw-ephemeral-port.md)                           | Ban raw ephemeral port 0 binds and Node `listen(0)` calls.                      |
 | [`no-single-enqueue-in-loop`](no-single-enqueue-in-loop.md)                   | Report a configured single enqueue inside an open per-item loop or callback.   |
 | [`queue-no-enqueue-in-transaction`](queue-no-enqueue-in-transaction.md)         | Report independently durable publishes before a configured transaction closes. |
@@ -188,6 +189,7 @@ explains which checks compose well and which one owns an overlapping concern.
 | [`postgres-identifier-length`](postgres-identifier-length.md)                 | Flag declared PostgreSQL identifiers longer than the 63-byte name limit.       |
 | [`postgres-object-naming`](postgres-object-naming.md)                         | Check PostgreSQL object names against configured patterns, plurals, and tokens. |
 | [`postgres-require-query-annotation`](postgres-require-query-annotation.md)   | Require a leading /* name */ annotation on executed PostgreSQL SQL.             |
+| [`playwright-consistent-component-attribute`](playwright-consistent-component-attribute.md) | Check test-ID attributes forwarded through JSX prop spreads. |
 | [`playwright-coverage`](playwright-coverage.md)                               | Require Playwright route/selector coverage.                                     |
 | [`playwright-no-serial`](playwright-no-serial.md)                             | Report Playwright settings that force serial execution.                         |
 | [`playwright-prefer-test-id-locators`](playwright-prefer-test-id-locators.md) | Prefer test ID locators when matched app elements expose test IDs.              |

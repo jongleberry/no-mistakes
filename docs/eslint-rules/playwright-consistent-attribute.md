@@ -67,3 +67,9 @@ Directive-looking string literals do not.
   values.
 - [`playwright-prefer-get-by-test-id`](playwright-prefer-get-by-test-id.md)
   uses the same attribute list in tests.
+
+## Cross-module checks
+
+Rust `check` follows component prop spreads to the intrinsic elements that
+receive them.
+[`playwright-consistent-component-attribute`](../rules/playwright-consistent-component-attribute.md)

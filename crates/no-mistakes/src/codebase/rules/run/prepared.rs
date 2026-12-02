@@ -67,6 +67,10 @@ fn graph_plan_with_forbidden(
 ) -> Option<GraphBuildPlan> {
     let mut plan = GraphBuildPlan::default();
     let mut needed = false;
+    if let Some(cross_module) = super::super::cross_module::graph_plan(config) {
+        plan.include(cross_module);
+        needed = true;
+    }
     if let Some(test_plan) = super::super::test_correspondence::graph_plan(config) {
         plan.include(test_plan);
         needed = true;
@@ -142,7 +146,8 @@ fn graph_plan_with_forbidden(
 pub fn canonical_graph_requires_full_file_universe(
     config: &crate::config::v2::NoMistakesConfig,
 ) -> bool {
-    config.rule_configured(super::super::coverage_producer_assertion_owner::RULE_ID)
+    super::super::cross_module::configured(config)
+        || config.rule_configured(super::super::coverage_producer_assertion_owner::RULE_ID)
         || config.rule_configured(query_reached_per_item::RULE_ID)
         || config.rule_configured(queue_no_enqueue_in_transaction::RULE_ID)
         || postgres_sql_cross_file::needs_deep_analysis(config)

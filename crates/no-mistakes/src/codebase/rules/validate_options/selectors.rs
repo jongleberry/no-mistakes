@@ -2,6 +2,9 @@ use super::RuleValidator;
 use crate::codebase::rules;
 
 pub(super) const VALIDATORS: &[RuleValidator] = &[
+    (rules::cross_module::COMPONENT_SPREADS, |rule, _| {
+        rules::cross_module::selector_options(rule).map(drop)
+    }),
     (rules::DEPENDABOT_COOLDOWN_POLICY, |rule, _| {
         rules::dependabot_cooldown_policy::compile_options(&rule.strict_rule_options()?).map(drop)
     }),

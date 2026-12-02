@@ -18,12 +18,14 @@ use cache_types::{
 };
 pub(crate) use no_mistakes_ts_analysis::call_sites;
 mod collect;
+pub(crate) mod cross_module;
 pub(crate) mod domain;
 mod map;
 mod map_iter;
 pub(crate) mod queue_facts;
 pub use map_iter::{TsFactMapIntoIter, TsFactMapIter, TsFactMapIterMut};
 mod plan;
+pub use plan::TsFactPlan;
 pub(crate) mod react_analysis;
 pub use call_sites::CallSiteFact;
 pub(crate) use collect::{
@@ -36,44 +38,6 @@ pub use collect::{
     collect_ts_facts_with_session_and_context,
 };
 pub use domain::{BackendRouteFact, EffectCallFact, RscEnvironmentFact, TsFactContext};
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct TsFactPlan {
-    pub module_bindings: bool,
-    /// Opt-in finite literal argument summaries for call-policy predicates.
-    pub call_arguments: bool,
-    /// Opt-in lexical call-execution exclusions for assertion ownership.
-    pub call_eligibility: bool,
-    pub builtin_receivers: bool,
-    pub imports: bool,
-    pub function_calls: bool,
-    /// Value provenance needed by canonical call and effect consumers.
-    pub value_flow: bool,
-    /// Opt-in scalar provenance consumed by SQL identifier proofs.
-    #[doc(hidden)]
-    pub identifier_provenance: bool,
-    #[doc(hidden)]
-    pub scoped_transaction_handles: bool,
-    /// Per-item invocation positions, collected with canonical call facts.
-    pub per_item_calls: bool,
-    pub call_sites: bool,
-    pub resources: bool,
-    pub symbols: bool,
-    pub source: bool,
-    pub route_refs: bool,
-    pub backend_routes: bool,
-    pub queue_usage: bool,
-    pub queue_factory: bool,
-    pub queue_project: bool,
-    pub http_calls: bool,
-    pub project_http_calls: bool,
-    pub process_spawns: bool,
-    pub server_routes: bool,
-    pub react: bool,
-    pub effect_calls: bool,
-    pub rsc_environment: bool,
-    pub trpc_router: bool,
-    pub trpc_calls: bool,
-}
 #[derive(Debug, Clone, Default)]
 pub struct TsFileFacts {
     /// Call start offsets whose receiver is a provable built-in value.
@@ -150,6 +114,7 @@ pub struct TsFileFacts {
     pub namespaces: crate::codebase::dependencies::extract::NamespaceFacts,
     pub has_unknown_top_level_call: bool,
     pub symbols: Option<Arc<FileSymbols>>,
+    pub(crate) cross_module: Option<Arc<cross_module::FileFacts>>,
     pub route_refs: Vec<RouteRef>,
     pub route_helpers: Vec<RouteHelper>,
     pub route_helper_imports: Vec<RouteHelperImport>,

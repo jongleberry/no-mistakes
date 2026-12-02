@@ -195,6 +195,13 @@ export type Effort = "low" | "max";
 /** Policy for rule inputs that the selected effort cannot analyze. */
 export type Unanalyzable = "report" | "advise" | "ignore";
 
+/** YAML options for the opt-in playwright-consistent-component-attribute rule. */
+export interface PlaywrightConsistentComponentAttributeOptions {
+  canonicalAttribute?: string;
+  selectorAttributes?: string[];
+  unanalyzable?: Unanalyzable;
+}
+
 export interface CheckOptions extends ProjectOptions {
   /** Include ordered phase and rule timings in the check report. */
   timings?: boolean;

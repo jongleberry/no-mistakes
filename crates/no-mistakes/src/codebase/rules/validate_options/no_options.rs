@@ -13,6 +13,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     ),
     (rules::MARKDOWN_MERMAID_VALIDATION, decode::<NoOptions>),
     (rules::NO_MISTAKES_CONFIG, decode::<NoOptions>),
+    (rules::cross_module::NEVER_REEXPORTS, decode::<NoOptions>),
     (rules::PNPM_OVERRIDES_BAN, decode::<NoOptions>),
     (rules::NEXTJS_NO_API_ROUTES, decode::<NoOptions>),
     (rules::NEXTJS_NO_CACHING, decode::<NoOptions>),

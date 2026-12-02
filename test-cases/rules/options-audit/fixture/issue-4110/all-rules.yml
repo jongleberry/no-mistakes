@@ -67,6 +67,7 @@ rules:
   - {rule: no-empty-or-comments-only-files, scope: repository, options: {bogusOption: true}}
   - {rule: no-git-identity-mutation, scope: repository, options: {bogusOption: true}}
   - {rule: no-mistakes-config, scope: repository, options: {bogusOption: true}}
+  - {rule: no-placeholder-never-type-reexports, scope: repository, options: {bogusOption: true}}
   - {rule: no-raw-ephemeral-port, scope: repository, options: {bogusOption: true}}
   - {rule: no-single-enqueue-in-loop, scope: repository, options: {bogusOption: true}}
   - {rule: no-sparse-checkout, scope: repository, options: {bogusOption: true}}
@@ -76,6 +77,7 @@ rules:
   - {rule: package-json-registry-only, scope: repository, options: {bogusOption: true}}
   - {rule: package-json-required-fields, scope: repository, options: {bogusOption: true}}
   - {rule: package-json-workspace-coverage, scope: repository, options: {bogusOption: true}}
+  - {rule: playwright-consistent-component-attribute, scope: repository, options: {bogusOption: true}}
   - {rule: playwright-coverage, scope: repository, options: {bogusOption: true}}
   - {rule: playwright-no-serial, scope: repository, options: {bogusOption: true}}
   - {rule: playwright-prefer-test-id-locators, scope: repository, options: {bogusOption: true}}

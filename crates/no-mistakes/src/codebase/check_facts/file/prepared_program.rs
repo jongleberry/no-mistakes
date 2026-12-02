@@ -48,6 +48,7 @@ pub(super) fn collect<'a>(
             && (testing_analysis::hooks().has_vitest_candidate_exports)(program));
     let semantic = (collect_vitest
         || reliability_demand.is_some()
+        || (plan.ts.component_spreads && program.source_type.is_jsx())
         || fixture_has_initializers
         || playwright.and_then(|plan| plan.file(path)).is_some())
     .then(|| {

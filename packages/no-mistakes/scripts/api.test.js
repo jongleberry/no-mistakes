@@ -1019,3 +1019,15 @@ test("test correspondence exports its configuration types", () => {
     /export type \* from "\.\/test-correspondence-types";/,
   );
 });
+
+test("check exports component test ID rule options", () => {
+  const declarations = readFileSync(join(packageRoot, "traversal-types.d.ts"), "utf8");
+  assert.match(
+    declarations,
+    /export interface PlaywrightConsistentComponentAttributeOptions \{[^}]*canonicalAttribute\?: string;[^}]*selectorAttributes\?: string\[\];[^}]*unanalyzable\?: Unanalyzable;/,
+  );
+  assert.match(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
+    /export \* from "\.\/traversal-types";/,
+  );
+});

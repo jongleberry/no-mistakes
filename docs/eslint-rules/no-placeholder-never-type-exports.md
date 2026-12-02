@@ -64,3 +64,5 @@ Directive-looking string literals do not.
 
 - [`ts-no-export-renaming`](ts-no-export-renaming.md) keeps exported value
   identities direct.
+- [`no-placeholder-never-type-reexports`](../rules/no-placeholder-never-type-reexports.md)
+  follows type exports across modules in Rust `check`.

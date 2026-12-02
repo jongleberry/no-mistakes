@@ -1,0 +1,7 @@
+rules:
+  - rule: no-placeholder-never-type-reexports
+    scope: repository
+    include: [type-diamond-entry.ts, type-diamond-cycle-entry.ts]
+  - rule: playwright-consistent-component-attribute
+    scope: repository
+    include: [component-diamond-entry.tsx]

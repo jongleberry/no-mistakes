@@ -30,7 +30,14 @@ pub(in super::super) fn compare_keys(
     }
     let (lock_column, lock_key) = proven_key(lock, lock_call)?;
     let (write_column, write_key) = proven_key(write, write_call)?;
-    (lock_column == write_column).then_some(lock_key == write_key)
+    if lock_column != write_column {
+        return None;
+    }
+    compare_proven_values(&lock_key, &write_key)
+}
+
+pub(super) fn compare_proven_values(left: &str, right: &str) -> Option<bool> {
+    (left.starts_with("literal:") == right.starts_with("literal:")).then_some(left == right)
 }
 
 pub(in super::super) fn proven_key<'a>(

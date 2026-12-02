@@ -102,3 +102,17 @@ export async function operatorClassConflictTarget(id: number) {
     [id],
   );
 }
+
+export async function literalLockBindingWrite(id: number) {
+  await using query = await beginTransaction();
+  await query("SELECT 1 FROM ONLY jobs WHERE id = 1 FOR UPDATE");
+  await query(`INSERT INTO jobs (id, state) VALUES ($1, 'done')
+    ON CONFLICT (id) DO UPDATE SET state = EXCLUDED.state`, [id]);
+}
+
+export async function bindingLockLiteralWrite(id: number) {
+  await using query = await beginTransaction();
+  await query("SELECT 1 FROM ONLY jobs WHERE id = $1 FOR UPDATE", [id]);
+  await query(`INSERT INTO jobs (id, state) VALUES (1, 'done')
+    ON CONFLICT (id) DO UPDATE SET state = EXCLUDED.state`);
+}

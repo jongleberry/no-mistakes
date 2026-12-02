@@ -2,7 +2,7 @@ use super::*;
 use crate::codebase::postgres::statements::lock_writes::{CteWriteLink, LockWriteFacts, RowAccess};
 mod keys;
 pub(super) use keys::{compare_keys, constant_key, proven_key, stable_prelock_key};
-use keys::{key_column, transaction_key};
+use keys::{compare_proven_values, key_column, transaction_key};
 pub(super) fn enabled_for(call: &EmbeddedSqlCall, written: bool, outside: bool) -> bool {
     if call.caller_transaction_id.is_some() {
         written
@@ -155,18 +155,13 @@ fn check(
         if write_column != lock_column {
             continue;
         }
-        match (
-            transaction_key(write, call),
-            transaction_key(lock, site.call),
-        ) {
-            (Some(write), Some(lock)) if write == lock => return,
-            (Some(write), Some(lock))
-                if write.starts_with("literal:") != lock.starts_with("literal:") =>
-            {
-                unknown = true;
-            }
-            (None, _) | (_, None) => unknown = true,
-            _ => {}
+        match transaction_key(write, call)
+            .zip(transaction_key(lock, site.call))
+            .and_then(|(write, lock)| compare_proven_values(&write, &lock))
+        {
+            Some(true) => return,
+            Some(false) => {}
+            None => unknown = true,
         }
     }
     if candidates.is_empty() && output.write_set(site, relation) {

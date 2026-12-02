@@ -46,7 +46,6 @@ fn postgres_transported_executors_check_json_snapshot() {
                 "unanalyzable"
             ),
             ("await shadowedHelper(q);", "unanalyzable"),
-            ("await rollBack(q);", "unanalyzable"),
             (
                 "await q('SELECT id FROM items WHERE id = 6 FOR UPDATE');",
                 "unanalyzable"

@@ -676,6 +676,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "followups/column-and-row-resolution.sql",
+          "line": 416,
+          "message": "followups/column-and-row-resolution.sql:416: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/column-and-row-resolution.sql",
+          "line": 422,
+          "message": "followups/column-and-row-resolution.sql:422: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/column-and-row-resolution.sql",
+          "line": 440,
+          "message": "followups/column-and-row-resolution.sql:440: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v CROSS JOIN right_peer",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/column-and-row-resolution.sql",
           "line": 5,
           "message": "followups/column-and-row-resolution.sql:5: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
           "rule": "postgres-no-duplicate-keyed-lookups",

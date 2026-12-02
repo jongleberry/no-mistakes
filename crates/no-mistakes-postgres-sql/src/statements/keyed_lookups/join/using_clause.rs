@@ -67,9 +67,11 @@ fn preserves_left(op: &JoinOperator) -> bool {
     )
 }
 
-pub(super) fn column_name(column: &ObjectName) -> Option<String> {
-    let [part] = column.0.as_slice() else {
-        return None;
-    };
-    part.as_ident().map(ident_key)
+pub(in crate::statements::keyed_lookups) fn column_name(column: &ObjectName) -> Option<String> {
+    let parts = column.0.as_slice();
+    parts
+        .first()
+        .filter(|_| parts.len() == 1)?
+        .as_ident()
+        .map(ident_key)
 }

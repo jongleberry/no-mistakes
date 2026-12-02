@@ -42,7 +42,11 @@ function testCase(name) {
 
 it("proves omitted optional fields and safe Date binds in forwarding-only mode", async () => {
   const rows = snapshotSuite(rule, languageOptions, {
-    valid: [testCase("datefields.mts"), testCase("unbound-optionals.mts")],
+    valid: [
+      testCase("datefields.mts"),
+      testCase("unbound-optionals.mts"),
+      testCase("date-bind-identity.mts"),
+    ],
     invalid: [
       testCase("controls.mts"),
       testCase("bound-controls.mts"),
@@ -53,6 +57,7 @@ it("proves omitted optional fields and safe Date binds in forwarding-only mode",
     ],
   });
   expect(rows.map((row) => row.findings.map(({ line }) => line))).toEqual([
+    [],
     [],
     [],
     [15, 21, 28, 36, 45, 51, 58],

@@ -36,9 +36,15 @@ function nullishGuardRead(identifier, context) {
   return guard !== null && outerLogicalTest(guard).parent.type === "IfStatement";
 }
 
-function booleanGuardRead(value, context) {
+function booleanRead(value, context) {
+  const parent = value.parent;
+  if (
+    parent.type === "BinaryExpression" &&
+    (parent.operator === "===" || parent.operator === "!==")
+  )
+    return true;
   const test = outerLogicalTest(guardTest(value, context) ?? value);
   return test.parent.test === test;
 }
 
-module.exports = { nullishGuardRead, booleanGuardRead };
+module.exports = { nullishGuardRead, booleanRead };

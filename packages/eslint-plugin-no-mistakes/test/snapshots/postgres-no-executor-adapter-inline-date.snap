@@ -48,6 +48,30 @@
     ]
   },
   {
+    "file": "test-cases/eslint-snippets/fixture/executor-inline-date/date-bind-identity.mts",
+    "findings": [],
+    "kind": "valid",
+    "options": [
+      {
+        "executorFactoryNames": [
+          "beginTransaction",
+          "beginBoundedTransaction"
+        ],
+        "executorTypeNames": [
+          "SessionExecutor"
+        ],
+        "importSpecifier": "./db.mjs",
+        "mode": "forwarding-only",
+        "trustedSqlTags": [
+          {
+            "module": "./sql.mjs",
+            "name": "default"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "file": "test-cases/eslint-snippets/fixture/executor-inline-date/controls.mts",
     "findings": [
       {

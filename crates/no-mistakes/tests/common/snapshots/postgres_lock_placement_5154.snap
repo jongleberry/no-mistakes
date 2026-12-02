@@ -617,6 +617,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, balance FROM scores TABLESAMPLE BERNOULLI (10) WHERE id = 1 FOR SHARE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING p.balance\");",
           "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 82,
+          "message": "src/query.ts:82: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"UPDATE scores SET balance = 0 WHERE EXISTS (SELECT 1 FROM (jobs j JOIN guards g ON true) AS joined FOR UPDATE OF j)\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 83,
+          "message": "src/query.ts:83: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"UPDATE scores SET balance = 0 WHERE EXISTS (SELECT 1 FROM (jobs j JOIN guards g ON true) AS joined, (SELECT id FROM guards FOR UPDATE) j FOR UPDATE OF j SKIP LOCKED)\");",
+          "target": "guard-exists-lock"
         }
       ],
       "warnings": []

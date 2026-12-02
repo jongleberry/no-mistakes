@@ -148,16 +148,9 @@ fn unskipped(
                 && has_unskipped_source(subquery, is_cte, &[], None, respect_wait_policy)
         }
         TableFactor::NestedJoin {
-            table_with_joins,
-            alias,
-        } => {
-            if alias.is_some() && target.is_some() {
-                return false;
-            }
-            let skipped = if alias.is_some() { &[] } else { skipped };
-            join_factors(table_with_joins)
-                .any(|table| unskipped(table, skipped, is_cte, target, respect_wait_policy))
-        }
+            table_with_joins, ..
+        } => join_factors(table_with_joins)
+            .any(|table| unskipped(table, skipped, is_cte, target, respect_wait_policy)),
         _ => false,
     }
 }

@@ -42,3 +42,19 @@ END;
 $$;
 
 FETCH 2 FROM c;
+
+CREATE FUNCTION cursor_names_and_directions() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  "next" SCROLL CURSOR FOR SELECT id FROM jobs;
+  job_id integer;
+BEGIN
+  OPEN "next";
+  MOVE "next";
+  MOVE NEXT FROM "next";
+  FETCH "next" INTO job_id;
+  MOVE NEXT;
+  FETCH ABSOLUTE INTO job_id;
+  CLOSE "next";
+  RETURN NEW;
+END;
+$$;

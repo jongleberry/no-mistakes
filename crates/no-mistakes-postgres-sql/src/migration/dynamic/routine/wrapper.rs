@@ -5,6 +5,7 @@ use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::keywords::Keyword;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::Token;
+use std::collections::BTreeSet;
 
 pub(super) fn routine(
     code: &[&TokenWithSpan],
@@ -46,6 +47,7 @@ pub(super) fn routine(
 }
 
 fn parse_with_header_options(mut tokens: Vec<TokenWithSpan>) -> Option<CreateFunction> {
+    let mut seen = BTreeSet::new();
     loop {
         let mut parser =
             Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens.clone());
@@ -55,6 +57,15 @@ fn parse_with_header_options(mut tokens: Vec<TokenWithSpan>) -> Option<CreateFun
         let next = parser.next_token();
         if next.token == Token::EOF {
             return Some(function);
+        }
+        if let Token::Word(option) = &next.token {
+            let kind = match option.keyword {
+                Keyword::NOT => Keyword::LEAKPROOF,
+                kind => kind,
+            };
+            if !seen.insert(kind) {
+                return None;
+            }
         }
         if header_keyword(&next, "COST") || header_keyword(&next, "ROWS") {
             let mut value = parser.next_token();

@@ -141,6 +141,11 @@ fn cursor_direction<'a>(code: &'a [&'a Token]) -> Option<(&'a [&'a Token], bool)
     {
         return Some((&direction[..direction.len() - 1], true));
     }
+    if direction.is_empty()
+        && (fixed_direction(&code[..1]) || word(code[0], "ABSOLUTE") || word(code[0], "RELATIVE"))
+    {
+        return None;
+    }
     Some((direction, false))
 }
 

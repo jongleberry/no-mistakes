@@ -56,3 +56,24 @@ U&'BEGIN!000A'
 CREATE FUNCTION dollar_then_plain_body() RETURNS trigger LANGUAGE plpgsql AS
 $$BEGIN RETURN NEW; $$
 'END;';
+
+CREATE FUNCTION repeated_cost() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM id FROM jobs FOR UPDATE;
+  RETURN NEW;
+END;
+$$ COST 1 COST 2;
+
+CREATE FUNCTION repeated_leakproof() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM id FROM jobs FOR UPDATE;
+  RETURN NEW;
+END;
+$$ LEAKPROOF NOT LEAKPROOF;
+
+CREATE FUNCTION distinct_header_options() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM id FROM jobs FOR UPDATE;
+  RETURN NEW;
+END;
+$$ COST 2 SUPPORT pg_catalog.varchar_support NOT LEAKPROOF EXTERNAL SECURITY INVOKER;

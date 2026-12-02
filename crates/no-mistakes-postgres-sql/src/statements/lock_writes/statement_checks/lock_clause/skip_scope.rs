@@ -41,9 +41,8 @@ fn select_skipped_subqueries(
             }
         }
         TableFactor::NestedJoin {
-            table_with_joins,
-            alias,
-        } if all || alias.is_none() => {
+            table_with_joins, ..
+        } => {
             for table in join_factors(table_with_joins) {
                 select_skipped_subqueries(table, all, remaining, out);
             }

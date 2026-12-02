@@ -19,11 +19,40 @@ pub(super) fn is_escaped(chars: &[char], index: usize) -> bool {
         != 0
 }
 
+pub(super) fn is_special_parameter(next: Option<&char>) -> bool {
+    matches!(next, Some(&('@' | '*' | '#' | '?' | '-' | '$' | '!')))
+}
+
+pub(super) fn quoted_special_len(
+    quoting: Option<char>,
+    ch: char,
+    next: Option<&char>,
+) -> Option<usize> {
+    if quoting != Some('"') {
+        return None;
+    }
+    if ch == '$' && is_special_parameter(next) {
+        return Some(2);
+    }
+    (ch == '`').then_some(1)
+}
+
 pub(super) fn is_dollar_expansion_starter(next: Option<&char>) -> bool {
-    next.is_some_and(|ch| {
-        ch.is_ascii_alphanumeric()
-            || matches!(ch, '_' | '{' | '(' | '@' | '*' | '#' | '?' | '-' | '$' | '!')
-    })
+    next.is_some_and(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '{' | '('))
+        || is_special_parameter(next)
+}
+
+pub(super) fn quoted_reference_len(after_dollar: &[char]) -> Option<usize> {
+    let braced = after_dollar.first() == Some(&'{');
+    let name = &after_dollar[usize::from(braced)..];
+    let len = name
+        .iter()
+        .take_while(|character| character.is_ascii_alphanumeric() || **character == '_')
+        .count();
+    if len == 0 || (braced && name.get(len) != Some(&'}')) {
+        return None;
+    }
+    Some(len + if braced { 3 } else { 1 })
 }
 
 pub(super) fn is_ansi_c_start(chars: &[char], index: usize) -> bool {

@@ -66,3 +66,7 @@ rules:
           valueFlags: [--mode]
           requireArgs:
             - [--mode, "$MODE$"]
+        - command: [example-tool, literal-special]
+          valueFlags: [--mode]
+          requireArgs:
+            - [--mode, "$?"]

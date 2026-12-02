@@ -410,6 +410,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-run-command-policy",
           "sourceLine": "- run: example-tool write --option $@ --dry-run",
           "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 94,
+          "message": ".github/workflows/expand.yml:94: job `check` step 79 passes dynamic expansion `$?` to `example-tool literal-special`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool literal-special --mode \"$?\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 95,
+          "message": ".github/workflows/expand.yml:95: job `check` step 80 passes dynamic expansion `--mode=$?` to `example-tool literal-special`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool literal-special --mode=\"$?\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 98,
+          "message": ".github/workflows/expand.yml:98: job `check` step 83 passes dynamic expansion ``echo $?`` to `example-tool literal-special`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool literal-special --mode \"`echo $?`\"",
+          "target": "unanalyzable"
         }
       ],
       "warnings": []

@@ -1,5 +1,8 @@
 use super::super::expansion::{take_expansion, ANSI_C};
-use super::super::shell_syntax::{is_ansi_c_start, is_dollar_expansion_starter, is_escaped};
+use super::super::shell_syntax::{
+    is_ansi_c_start, is_dollar_expansion_starter, is_escaped, quoted_reference_len,
+    quoted_special_len,
+};
 use super::super::{flush_word, push_char};
 use super::Scan;
 
@@ -67,6 +70,7 @@ impl Scan<'_> {
         let reference = (ch == '$')
             .then(|| quoted_reference_len(&self.chars[self.index + 1..]))
             .flatten()
+            .or_else(|| quoted_special_len(self.quoting, ch, self.chars.get(self.index + 1)))
             .map(|len| (self.word.len(), len));
         if self.quoting.is_none() {
             self.word_bare_expansion = self.word_bare_expansion.or(reference);
@@ -145,19 +149,6 @@ impl Scan<'_> {
         self.word_quoted_expansion = None;
         self.word_bare_expansion = None;
     }
-}
-
-fn quoted_reference_len(after_dollar: &[char]) -> Option<usize> {
-    let braced = after_dollar.first() == Some(&'{');
-    let name = &after_dollar[usize::from(braced)..];
-    let len = name
-        .iter()
-        .take_while(|character| character.is_ascii_alphanumeric() || **character == '_')
-        .count();
-    if len == 0 || (braced && name.get(len) != Some(&'}')) {
-        return None;
-    }
-    Some(len + if braced { 3 } else { 1 })
 }
 
 fn is_braced_variadic(expansion: &str, prefix: &str) -> bool {

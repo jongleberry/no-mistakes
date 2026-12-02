@@ -91,3 +91,8 @@ jobs:
       - run: example-tool literal-dollar-tail --mode $MODE$
       - run: example-tool write --option $1 --dry-run
       - run: example-tool write --option $@ --dry-run
+      - run: example-tool literal-special --mode "$?"
+      - run: example-tool literal-special --mode="$?"
+      - run: example-tool literal-special --mode '$?'
+      - run: example-tool literal-special --mode='$?'
+      - run: example-tool literal-special --mode "`echo $?`"

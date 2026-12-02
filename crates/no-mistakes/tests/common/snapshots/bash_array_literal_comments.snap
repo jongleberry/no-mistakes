@@ -1,0 +1,50 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "array_literal_comments": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "scripts.sh",
+          "line": 18,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "\"${items[@]}\"",
+          "target": "items"
+        },
+        {
+          "file": "scripts.sh",
+          "line": 28,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "\"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts.sh",
+          "line": 38,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "\"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts.sh",
+          "line": 9,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "\"${items[@]}\"",
+          "target": "items"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

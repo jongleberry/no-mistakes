@@ -269,3 +269,25 @@ printf '%s\n' "${items[@]}"
     );
     assert!(brace_pattern.findings.iter().any(|(n, _)| *n == "items"));
 }
+
+#[test]
+fn inline_arith_write_in_condition_and_unterminated_ansi_c_array_literal() {
+    let cond = analyze(
+        r#"#!/bin/bash
+set -u
+x=0
+items=()
+[[ $((x++)) -eq 0 ]] && items=(ok)
+x=1
+[[ $((x++)) -eq 0 ]] && printf '%s\n' "${items[@]}"
+y=()
+[[ "${x:=1}" == 1 ]] && y=(ok)
+[[ "${x:=1}" == 1 ]] && printf '%s\n' "${y[@]}"
+"#,
+    );
+    assert!(cond.findings.is_empty());
+    assert!(cond.unanalyzable.iter().any(|(line, _)| *line == 7));
+
+    let unterminated = analyze("items=(\n  $'unterminated\n");
+    assert!(unterminated.findings.is_empty());
+}

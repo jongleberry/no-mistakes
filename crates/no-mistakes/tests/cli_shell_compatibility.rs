@@ -175,6 +175,17 @@ fn shell_compatibility_compound_boundaries_match_snapshot() {
 }
 
 #[test]
+fn shell_compatibility_array_literal_comments_match_snapshot() {
+    let cases = [case(
+        "array_literal_comments",
+        "test-cases/rules/shell-compatibility/array-literal-comments",
+        "check.yml",
+    )];
+    let report = assert_saved_fixture_report("bash_array_literal_comments", &cases, &[], &[]);
+    assert_eq!(report["array_literal_comments"]["exitCode"], 1);
+}
+
+#[test]
 fn shell_compatibility_rejects_invalid_file_globs() {
     let (_, root, config) = case("invalid_glob", FIXTURE, "invalid-glob.yml");
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))

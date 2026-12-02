@@ -1,4 +1,5 @@
 use super::Lexer;
+use std::ops::Range;
 
 #[derive(Clone, Copy)]
 pub(in super::super) struct ArrayRef<'a> {
@@ -11,6 +12,7 @@ pub(in super::super) struct Word<'a> {
     pub raw: &'a str,
     pub line: usize,
     pub refs: Vec<ArrayRef<'a>>,
+    pub comment_ranges: Vec<Range<usize>>,
     pub array_literal: Option<bool>,
     pub array_dynamic: bool,
     pub array_copies: Vec<&'a str>,
@@ -24,6 +26,7 @@ impl<'a> Word<'a> {
             raw,
             line,
             refs: Vec::new(),
+            comment_ranges: Vec::new(),
             array_literal: None,
             array_dynamic: false,
             array_copies: Vec::new(),
@@ -86,7 +89,12 @@ impl<'a> Lexer<'a> {
                     self.advance();
                     return literal;
                 }
-                b'#' => self.skip_comment(),
+                b'#' => {
+                    let comment_start = self.offset - word_start;
+                    self.skip_comment();
+                    word.comment_ranges
+                        .push(comment_start..(self.offset - word_start));
+                }
                 byte if byte.is_ascii_whitespace() => self.advance(),
                 byte if is_boundary(byte) => {
                     self.skip_group(b')');
@@ -185,16 +193,4 @@ pub(in super::super) fn assignment(word: &str) -> Option<(&str, bool)> {
     let append = lhs.ends_with('+');
     let name = lhs.strip_suffix('+').unwrap_or(lhs);
     identifier(name).then_some((name, append))
-}
-
-pub(in super::super) fn skip_ansi_quote_bytes(bytes: &[u8], mut i: usize) -> usize {
-    i += 2;
-    while i < bytes.len() {
-        match bytes[i] {
-            b'\\' => i += 2,
-            b'\'' => return i + 1,
-            _ => i += 1,
-        }
-    }
-    i
 }

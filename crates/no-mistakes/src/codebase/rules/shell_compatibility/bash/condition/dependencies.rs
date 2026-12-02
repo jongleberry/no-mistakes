@@ -115,6 +115,7 @@ impl ArithmeticValues {
         }
         super::arith::scan_inline_arith_writes_with_offsets(
             word.raw,
+            &word.comment_ranges,
             &mut |_, _| {},
             |offset, expr, _| {
                 let mut refs = FxHashSet::default();
@@ -164,9 +165,14 @@ impl ArithmeticValues {
             }
         }
         for word in words {
-            super::arith::scan_inline_arith_writes(word.raw, &mut |_| {}, |subscript, _| {
-                collect_arithmetic_reads(subscript, &mut arithmetic);
-            });
+            super::arith::scan_inline_arith_writes(
+                word.raw,
+                &word.comment_ranges,
+                &mut |_| {},
+                |subscript, _| {
+                    collect_arithmetic_reads(subscript, &mut arithmetic);
+                },
+            );
         }
         opaque_operand |= visit_variable_test_subscripts(words, |subscript| {
             collect_arithmetic_reads(subscript, &mut arithmetic);

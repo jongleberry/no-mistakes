@@ -43,7 +43,14 @@ struct Referenced<'a> {
     unqualified: Vec<String>,
     scopes: Vec<FromScope>,
     order: Vec<QueryOrder>,
-    source_scopes: Vec<(*const TableFactor, usize, usize)>,
+    source_scopes: Vec<SourceScope>,
+}
+
+struct SourceScope {
+    factor: *const TableFactor,
+    start: usize,
+    visibility: Vec<usize>,
+    join_group: bool,
 }
 
 impl Referenced<'_> {
@@ -101,24 +108,53 @@ impl Visitor for Referenced<'_> {
     }
 
     fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
-        if let Some(scope) = self.scopes.last_mut() {
-            if let Some(limit) = scope.source_limit(factor) {
-                let previous = std::mem::replace(&mut scope.visible, limit);
-                self.source_scopes
-                    .push((factor, self.scopes.len() - 1, previous));
-            }
+        let Some(limit) = self
+            .scopes
+            .last()
+            .and_then(|scope| scope.source_limit(factor))
+        else {
+            return ControlFlow::Continue(());
+        };
+        let start = if matches!(factor, TableFactor::Derived { lateral: false, .. }) {
+            self.scopes
+                .iter()
+                .rposition(|scope| !scope.join_group)
+                .expect("select scope")
+        } else {
+            self.scopes.len() - 1
+        };
+        let visibility = self.scopes[start..]
+            .iter_mut()
+            .map(|scope| std::mem::take(&mut scope.visible))
+            .collect();
+        self.scopes.last_mut().expect("source scope").visible = limit;
+        let group = FromScope::named_group(factor);
+        self.source_scopes.push(SourceScope {
+            factor,
+            start,
+            visibility,
+            join_group: group.is_some(),
+        });
+        if let Some(group) = group {
+            self.scopes.push(group);
         }
         ControlFlow::Continue(())
     }
 
     fn post_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
-        if self
+        if let Some(source) = self
             .source_scopes
-            .last()
-            .is_some_and(|(source, ..)| std::ptr::eq(*source, factor))
+            .pop_if(|scope| std::ptr::eq(scope.factor, factor))
         {
-            let (_, index, previous) = self.source_scopes.pop().expect("matching source scope");
-            self.scopes[index].visible = previous;
+            if source.join_group {
+                self.scopes.pop();
+            }
+            for (scope, visible) in self.scopes[source.start..]
+                .iter_mut()
+                .zip(source.visibility)
+            {
+                scope.visible = visible;
+            }
         }
         ControlFlow::Continue(())
     }

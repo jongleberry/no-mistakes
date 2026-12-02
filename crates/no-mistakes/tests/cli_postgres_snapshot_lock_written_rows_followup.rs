@@ -155,7 +155,7 @@ fn issue_4768_lock_placement_edges_5154_snapshot() {
     );
     assert_eq!(
         lines("statement-lock-edges", "prelock-to-read-prior-value"),
-        [34, 36, 38, 41, 42, 44, 46, 49]
+        [34, 36, 38, 41, 42, 44, 46, 49, 51, 52, 54]
     );
     assert_eq!(
         lines("trigger-value-edges", "row-lock-in-trigger-function"),

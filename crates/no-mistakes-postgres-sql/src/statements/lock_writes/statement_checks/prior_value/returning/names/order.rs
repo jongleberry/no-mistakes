@@ -1,4 +1,4 @@
-use super::{item_label, leftmost, FromScope};
+use super::{item_label, leftmost, values_labels, FromScope};
 use crate::fx::FxHashSet;
 use crate::idents::{ident_key, unwrap_expr};
 use sqlparser::ast::{Expr, OrderBy, OrderByKind, Query, SetExpr};
@@ -23,10 +23,14 @@ impl QueryOrder {
         if let SetExpr::Select(select) = query.body.as_ref() {
             result.scope = FromScope::new(select);
         }
-        if let (SetExpr::Select(select), OrderByKind::Expressions(order)) =
-            (leftmost(&query.body), &order.kind)
-        {
-            let labels: Vec<_> = select.projection.iter().filter_map(item_label).collect();
+        if let OrderByKind::Expressions(order) = &order.kind {
+            let labels: Vec<_> = match leftmost(&query.body) {
+                SetExpr::Select(select) => {
+                    select.projection.iter().filter_map(item_label).collect()
+                }
+                SetExpr::Values(values) => values_labels(values),
+                _ => Vec::new(),
+            };
             result.output_refs.extend(order.iter().filter_map(|item| {
                 if matches!(unwrap_expr(&item.expr), Expr::Identifier(name) if labels.contains(&ident_key(name))) {
                     Some(std::ptr::from_ref(unwrap_expr(&item.expr)))

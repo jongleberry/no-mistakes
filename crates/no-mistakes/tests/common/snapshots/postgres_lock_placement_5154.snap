@@ -170,6 +170,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"UPDATE scores SET balance = 0 WHERE EXISTS (SELECT 1 FROM jobs LIMIT 0 OFFSET (SELECT id FROM guards FOR UPDATE))\");",
           "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 51,
+          "message": "src/query.ts:51: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR UPDATE) UPDATE scores AS s SET balance = (SELECT p.balance FROM (LATERAL (SELECT 1 AS balance) q CROSS JOIN (VALUES (1)) v(n)) p) FROM prior p WHERE s.id = p.id RETURNING p.balance\");",
+          "target": "prelock-to-read-prior-value"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 52,
+          "message": "src/query.ts:52: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH prior AS (SELECT id, balance AS column1 FROM scores WHERE id = 1 FOR UPDATE) UPDATE scores AS s SET balance = (SELECT v.column1 FROM (VALUES (1) UNION ALL SELECT 2 ORDER BY column1 LIMIT 1) v) FROM prior p WHERE s.id = p.id RETURNING p.column1\");",
+          "target": "prelock-to-read-prior-value"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 54,
+          "message": "src/query.ts:54: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR UPDATE) UPDATE scores AS s SET balance = (SELECT g.balance FROM (VALUES (1)) p(balance), (LATERAL (SELECT p.balance) q CROSS JOIN (VALUES (1)) v(n)) g) FROM prior p WHERE s.id = p.id RETURNING p.balance\");",
+          "target": "prelock-to-read-prior-value"
         }
       ],
       "warnings": []

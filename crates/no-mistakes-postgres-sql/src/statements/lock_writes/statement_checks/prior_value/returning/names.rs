@@ -2,7 +2,7 @@ use crate::fx::FxHashMap;
 use crate::idents::{ident_key, object_name_ident};
 use crate::output_label::implicit_output_label;
 use sqlparser::ast::{
-    JoinConstraint, JoinOperator, Select, SelectItem, SetExpr, TableFactor, TableWithJoins,
+    JoinConstraint, JoinOperator, Select, SelectItem, SetExpr, TableFactor, TableWithJoins, Values,
 };
 
 mod order;
@@ -14,6 +14,7 @@ pub(super) struct FromScope {
     bindings: Vec<Binding>,
     source_limits: FxHashMap<*const TableFactor, usize>,
     pub(super) visible: usize,
+    pub(super) join_group: bool,
 }
 
 struct Binding {
@@ -23,8 +24,29 @@ struct Binding {
 
 impl FromScope {
     pub(super) fn new(select: &Select) -> Self {
-        let mut scope = Self::default();
-        for from in &select.from {
+        Self::for_joins(&select.from, false)
+    }
+
+    pub(super) fn named_group(factor: &TableFactor) -> Option<Self> {
+        let TableFactor::NestedJoin {
+            table_with_joins,
+            alias: Some(_),
+        } = factor
+        else {
+            return None;
+        };
+        Some(Self::for_joins(
+            std::slice::from_ref(table_with_joins),
+            true,
+        ))
+    }
+
+    fn for_joins(joins: &[TableWithJoins], join_group: bool) -> Self {
+        let mut scope = Self {
+            join_group,
+            ..Self::default()
+        };
+        for from in joins {
             scope.add_join(from);
         }
         scope.visible = scope.bindings.len();
@@ -96,6 +118,7 @@ impl FromScope {
         }
         let lateral = match factor {
             TableFactor::Derived { lateral, .. } => Some(*lateral),
+            TableFactor::NestedJoin { .. } => Some(true),
             TableFactor::Function { .. }
             | TableFactor::Table { args: Some(_), .. }
             | TableFactor::UNNEST { .. }
@@ -136,9 +159,7 @@ fn derived_columns(factor: &TableFactor) -> Option<Vec<String>> {
             .iter()
             .map(item_label)
             .collect::<Option<Vec<_>>>()?,
-        SetExpr::Values(values) => (1..=values.rows.first()?.len())
-            .map(|number| format!("column{number}"))
-            .collect(),
+        SetExpr::Values(values) => values_labels(values),
         _ => return None,
     };
     if let Some(alias) = alias {
@@ -147,6 +168,12 @@ fn derived_columns(factor: &TableFactor) -> Option<Vec<String>> {
         }
     }
     Some(labels)
+}
+
+fn values_labels(values: &Values) -> Vec<String> {
+    (1..=values.rows.first().map_or(0, |row| row.len()))
+        .map(|number| format!("column{number}"))
+        .collect()
 }
 
 fn leftmost(mut body: &SetExpr) -> &SetExpr {

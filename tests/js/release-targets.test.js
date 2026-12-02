@@ -496,7 +496,6 @@ test("release publication requires both parallel validation suites", () => {
     sampled +
       'bash "$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh" test-integration',
     sampled + 'bash "$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh" doc',
-    sampled + "cargo publish --dry-run --locked --workspace",
     "pnpm run build:js",
   ])
     assert.ok(rust.includes(`run: ${command}\n`), command);
@@ -516,23 +515,42 @@ test("release publication requires both parallel validation suites", () => {
   assert.doesNotMatch(js, /playwright install --with-deps/);
   assert.match(js, /pnpm --filter "\$pkg" pack --dry-run/);
   assert.doesNotMatch(js, /cargo|Install Rust/);
-  assert.match(gate, /needs:\n {6}- validate-rust\n {6}- validate-js/);
+  assert.match(gate, /needs:\n {6}- validate-rust\n {6}- validate-packages\n {6}- validate-js/);
+  const packages = job("validate-packages");
+  assert.ok(packages);
+  assert.match(packages, /^ {4}needs: prepare$/m);
+  assert.match(packages, /name: release-source/);
+  assert.ok(packages.includes("run: cargo publish --dry-run --locked --workspace\n"));
+  assert.doesNotMatch(packages, /CARGO_BUILD_JOBS|continue-on-error/);
+  assert.doesNotMatch(rust, /cargo publish/);
   assert.match(gate, /if: \$\{\{ always\(\) \}\}/);
   assert.match(gate, /^ {4}runs-on: ubuntu-slim$/m);
   assert.match(gate, /permissions: \{\}/);
   assert.match(gate, /RUST_RESULT: \$\{\{ needs\.validate-rust\.result \}\}/);
+  assert.match(gate, /PACKAGES_RESULT: \$\{\{ needs\.validate-packages\.result \}\}/);
   assert.match(gate, /JS_RESULT: \$\{\{ needs\.validate-js\.result \}\}/);
   const script = gate
     .split("run: |\n")[1]
     ?.trim()
     .replace(/^ {10}/gm, "");
   assert.ok(script);
-  for (const rustResult of ["success", "failure", "cancelled", "skipped"]) {
-    for (const jsResult of ["success", "failure", "cancelled", "skipped"]) {
-      const result = spawnSync("bash", ["-e", "-c", script], {
-        env: { ...process.env, RUST_RESULT: rustResult, JS_RESULT: jsResult },
-      });
-      assert.equal(result.status === 0, rustResult === "success" && jsResult === "success");
+  const results = ["success", "failure", "cancelled", "skipped"];
+  for (const rustResult of results) {
+    for (const packagesResult of results) {
+      for (const jsResult of results) {
+        const result = spawnSync("bash", ["-e", "-c", script], {
+          env: {
+            ...process.env,
+            RUST_RESULT: rustResult,
+            PACKAGES_RESULT: packagesResult,
+            JS_RESULT: jsResult,
+          },
+        });
+        assert.equal(
+          result.status === 0,
+          [rustResult, packagesResult, jsResult].every((value) => value === "success"),
+        );
+      }
     }
   }
   for (const publisher of [

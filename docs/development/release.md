@@ -10,7 +10,9 @@ separate job uploads the GitHub release assets after validation and every build.
 
 Cargo publication depends on validation, but does not consume native artifacts.
 It therefore runs independently of the native builds and npm publication. It
-retains Cargo's package verification and the existing version-resume checks.
+retains the existing version-resume checks. Cargo's package verification runs
+before it, in its own `Validate Cargo packages` job beside the Rust and
+JavaScript suites; the `Validate` gate requires all three.
 The root npm package waits until all four platform packages have been installed
 and have loaded their addons. That keeps `latest` off a version whose platform
 packages are unverified. ESLint plugin publication then waits for the root
@@ -188,7 +190,10 @@ duration of the current release graph.
 
 Rust and JavaScript validation consume the same prepared source archive in
 independent jobs. The Rust job retains formatting, Rust linting, the full Rust suite
-with PostgreSQL 18 fixtures, and Cargo package verification. It still installs
+with PostgreSQL 18 fixtures. Cargo package verification runs in a separate
+parallel job on a clean checkout with default Cargo parallelism, because it
+verify-builds every published crate from scratch and used to exhaust a step
+deadline behind the Rust job's single-worker cap. The Rust job still installs
 and builds the JavaScript fixtures used by Rust tests. The JavaScript job retains
 formatting, lint, spelling, Chromium browser tests, the full coverage-gated test
 suite, and npm package dry runs. Like CI, release runs `pnpm run test:ci` with

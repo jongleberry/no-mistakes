@@ -1,0 +1,8 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_unresolved_config.rs
+expression: text
+---
+- playwright test --config playwright.config.ts --project browser browser/example\.spec\.ts
+warning: playwright.config.ts: Test plan fell back because a runner config could not be read statically. Playwright `testMatch` expression `readMatchers()` could not be resolved statically. Use literal string globs or supported regular expression literals.
+warning: vitest.config.ts: Vitest `setupFiles` for project `unit` in `vitest.config.ts` at line 14 is dynamic.
+note: test selection fallback triggered

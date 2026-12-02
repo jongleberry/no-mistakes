@@ -19,9 +19,11 @@ use std::process::ExitCode;
 
 mod frameworks;
 mod generate;
+mod render;
 pub mod timing;
 pub use generate::generate_impacted_checks;
 pub use generate::generate_impacted_checks_with_timing;
+use render::render;
 
 #[derive(Args)]
 pub struct ImpactedChecksArgs {
@@ -129,7 +131,7 @@ pub struct ImpactedChecksReport {
     pub checks: Vec<CheckCommand>,
     /// Warnings propagated from the test-plan engine.
     pub warnings: Vec<Warning>,
-    /// True when a full-suite fallback was triggered (e.g. global config change).
+    /// True when test selection triggered a scoped or full-suite fallback.
     pub fallback_triggered: bool,
     /// Present only when the successful report has no changed files or checks.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -166,20 +168,6 @@ pub fn run(args: ImpactedChecksArgs) -> Result<ExitCode> {
 
 const _: fn(ImpactedChecksArgs) -> Result<ExitCode> = run;
 
-fn render(report: &ImpactedChecksReport, format: Format) -> Result<String> {
-    Ok(match format {
-        Format::Json => format!("{}\n", serde_json::to_string(report)?),
-        Format::Yml => serde_yaml::to_string(report)?,
-        Format::Paths => report
-            .checks
-            .iter()
-            .map(|check| format!("{}\n", shell_join(&check.command)))
-            .collect(),
-        Format::Md => render_text(report, "- "),
-        Format::Human => render_text(report, ""),
-    })
-}
-
 fn publish_rendered_with_deadline_check(
     report: &ImpactedChecksReport,
     format: Format,
@@ -193,16 +181,6 @@ fn publish_rendered_with_deadline_check(
     Ok(())
 }
 
-/// Join command tokens with POSIX shell quoting so the `paths` output is safe to
-/// `eval` even when a file path contains spaces or shell metacharacters.
-fn shell_join(command: &[String]) -> String {
-    command
-        .iter()
-        .map(|token| shell_quote(token))
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
 pub fn shell_quote(token: &str) -> String {
     let safe = !token.is_empty()
         && token.chars().all(|c| {
@@ -214,23 +192,6 @@ pub fn shell_quote(token: &str) -> String {
     } else {
         format!("'{}'", token.replace('\'', "'\\''"))
     }
-}
-
-fn render_text(report: &ImpactedChecksReport, bullet: &str) -> String {
-    let mut out = String::new();
-    if report.checks.is_empty() {
-        out.push_str("No checks for the changed files.\n");
-    }
-    for check in &report.checks {
-        out.push_str(&format!("{bullet}{}\n", check.command.join(" ")));
-    }
-    for warning in &report.warnings {
-        out.push_str(&format!("warning: {}: {}\n", warning.file, warning.message));
-    }
-    if report.fallback_triggered {
-        out.push_str("note: full-suite fallback triggered\n");
-    }
-    out
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

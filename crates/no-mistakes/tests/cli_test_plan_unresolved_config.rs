@@ -183,3 +183,71 @@ fn impacted_checks_inherits_unresolved_config_policy() {
     let report: serde_json::Value = serde_json::from_str(&stdout(&generic_only)).unwrap();
     assert_eq!(report["fallback_triggered"], false);
 }
+
+#[test]
+fn impacted_checks_describes_scoped_fallback_in_text_formats() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/unresolved-config");
+    for (format, snapshot) in [
+        ("human", "impacted_checks_scoped_fallback_human"),
+        ("md", "impacted_checks_scoped_fallback_markdown"),
+    ] {
+        let output = run(&[
+            "--jobs",
+            "1",
+            "impacted-checks",
+            "--root",
+            root.to_str().unwrap(),
+            "--changed-file",
+            "browser/example.spec.ts",
+            "--format",
+            format,
+        ]);
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let text = stdout(&output);
+        assert!(
+            text.ends_with("note: test selection fallback triggered\n"),
+            "{text}"
+        );
+        insta::assert_snapshot!(snapshot, text);
+    }
+}
+
+#[test]
+fn impacted_checks_reports_ordinary_changes_under_strict_config() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/unresolved-config");
+    let output = run(&[
+        "--jobs",
+        "1",
+        "impacted-checks",
+        "--root",
+        root.to_str().unwrap(),
+        "--config",
+        "strict.yml",
+        "--changed-file",
+        "safe/example.spec.ts",
+        "--json",
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(report["fallback_triggered"], false);
+    let checks = report["checks"].as_array().unwrap();
+    assert_eq!(checks.len(), 1);
+    assert_eq!(
+        checks[0]["files"],
+        serde_json::json!(["safe/example.spec.ts"])
+    );
+    let warnings = report["warnings"].as_array().unwrap();
+    assert!(!warnings
+        .iter()
+        .any(|warning| warning["type"] == "test-config-fallback"));
+}

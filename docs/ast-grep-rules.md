@@ -324,5 +324,5 @@ baseline directly.
 - `no-direct-sqlparser-visit` rejects `node.visit(&mut visitor)` and sqlparser
   closure walkers in PostgreSQL code. Call `visit_erased`, `visit_mut_erased`,
   or `visit_captured` to share the AST walk. Import closure walkers explicitly
-  from `erased_visit_fn` or qualify calls with that module. See
+  from `erased_visit_fn` or use the full shared module path in the call. See
   [compile time](development/compile-time.md).

@@ -159,6 +159,9 @@ impl Visitor for FilterReferences<'_> {
                     && !self.nested.has_unknown_columns()
                     && (self.owners.contains_column(&column)
                         || self.reads_local(&relation_part_key(&column))
+                            && self
+                                .enclosing
+                                .is_none_or(|owners| !owners.contains_column(&column))
                         || self.owners.has_unknown_columns())
             }
             Expr::CompoundFieldAccess { access_chain, .. } => {
@@ -171,6 +174,8 @@ impl Visitor for FilterReferences<'_> {
                 &local_relation_key(&ObjectName::from(parts[..parts.len() - 1].to_vec())),
             ),
             Expr::Function(function) => {
+                self.field_names
+                    .extend(crate::idents::named_argument_labels(function).map(std::ptr::from_ref));
                 function_wildcards(function).any(|name| self.reads_local(&local_relation_key(name)))
             }
             _ => false,

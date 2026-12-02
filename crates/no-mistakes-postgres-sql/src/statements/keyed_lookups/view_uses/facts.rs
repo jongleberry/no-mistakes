@@ -16,7 +16,9 @@ pub(crate) fn collect(statement: &Statement, out: &mut Vec<SqlViewUseFact>) {
                     .natural_join_peers
                     .iter()
                     .any(|peer| peer.constrains_id))
-                && (candidate.embedded || !candidate.row_arguments.is_empty())
+                && (candidate.embedded
+                    || !candidate.row_arguments.is_empty()
+                    || !candidate.schema_qualified_embeddings.is_empty())
                 && !candidate.other_use,
             qualified_embedding: candidate.embedded,
             correlated_bare_id: candidate.correlated_bare_id,
@@ -27,6 +29,7 @@ pub(crate) fn collect(statement: &Statement, out: &mut Vec<SqlViewUseFact>) {
             unqualified_columns: candidate.unqualified_columns,
             unresolved_column_ownership: candidate.unresolved_column_ownership,
             schema_qualified_reads: candidate.schema_qualified_reads,
+            schema_qualified_embeddings: candidate.schema_qualified_embeddings,
             row_arguments: candidate.row_arguments,
             bare_row_reads: candidate.bare_row_reads,
             using_row_reads: candidate.using_row_reads,

@@ -60,6 +60,7 @@ struct Candidate {
     unqualified_columns: Vec<String>,
     unresolved_column_ownership: bool,
     schema_qualified_reads: Vec<SqlSchemaQualifiedViewRead>,
+    schema_qualified_embeddings: Vec<SqlSchemaQualifiedViewRead>,
     row_arguments: Vec<SqlBareViewRowRead>,
     bare_row_reads: Vec<SqlBareViewRowRead>,
     using_row_reads: Vec<SqlUsingViewRowRead>,
@@ -90,6 +91,7 @@ impl Visitor for Audit {
         }
         self.queries
             .push(QueryFrame::new(query, scalar, &self.selects));
+        embedding::named_order_functions(query, &mut self.projection_calls);
         ControlFlow::Continue(())
     }
 

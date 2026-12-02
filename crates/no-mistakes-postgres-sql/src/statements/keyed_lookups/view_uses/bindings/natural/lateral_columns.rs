@@ -99,7 +99,7 @@ pub(super) fn merge<'a>(
     mut columns: FxHashMap<String, RowDependencies>,
     right_layout: Option<&super::JoinColumns>,
     candidates: impl Iterator<Item = (usize, &'a Candidate)> + Clone,
-    left_null_matches: Option<&RowDependencies>,
+    null_matches: &RowDependencies,
 ) -> FxHashMap<String, RowDependencies> {
     for (column, (mut dependencies, left_absent)) in left {
         match &join.join_operator {
@@ -107,6 +107,12 @@ pub(super) fn merge<'a>(
             | JoinOperator::LeftOuter(JoinConstraint::Natural)
                 if !left_absent.is_empty() =>
             {
+                dependencies.extend(
+                    null_matches
+                        .iter()
+                        .cloned()
+                        .map(|dep| dep.guarded(&left_absent)),
+                );
                 if let Some(right) = right {
                     dependencies.extend(
                         right
@@ -122,7 +128,7 @@ pub(super) fn merge<'a>(
                 if let Some(layout) = right_layout
                     .filter(|layout| !explicit_names(layout).any(|name| name == &column))
                 {
-                    dependencies.extend(left_null_matches.into_iter().flatten().cloned());
+                    dependencies.extend(null_matches.iter().cloned());
                     let guards: Vec<_> = right_columns(layout, &column, false).collect();
                     dependencies = dependencies
                         .into_iter()

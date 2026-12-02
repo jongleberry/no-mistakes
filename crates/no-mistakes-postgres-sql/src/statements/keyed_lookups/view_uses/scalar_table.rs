@@ -62,6 +62,7 @@ impl Candidate {
             unqualified_columns: Vec::new(),
             unresolved_column_ownership: false,
             schema_qualified_reads: Vec::new(),
+            schema_qualified_embeddings: Vec::new(),
             row_arguments: Vec::new(),
             bare_row_reads: Vec::new(),
             using_row_reads: Vec::new(),

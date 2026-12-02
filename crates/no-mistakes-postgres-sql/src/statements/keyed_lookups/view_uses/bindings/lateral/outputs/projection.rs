@@ -70,14 +70,12 @@ impl OutputUses {
             ),
             None => return fallback(),
         };
-        let unique: FxHashSet<_> = names.iter().collect();
-        if unique.len() != names.len()
-            || select
-                .projection
-                .iter()
-                .filter_map(select_item_expr)
-                .count()
-                != names.len()
+        if select
+            .projection
+            .iter()
+            .filter_map(select_item_expr)
+            .count()
+            != names.len()
         {
             return fallback();
         }

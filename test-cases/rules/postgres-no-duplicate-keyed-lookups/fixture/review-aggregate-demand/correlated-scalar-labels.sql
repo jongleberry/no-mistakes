@@ -42,3 +42,10 @@ FROM (VALUES (2)) i(outer_score);
 
 SELECT (SELECT unnest.* FROM unnest(ARRAY[1]))
 FROM (VALUES (2)) AS unnest(score);
+
+SELECT (
+    SELECT merged.*
+    FROM (VALUES (1)) a("Score")
+    JOIN (VALUES (1)) b("Score") USING ("Score") AS merged
+)
+FROM (VALUES (2)) AS merged(outer_score);

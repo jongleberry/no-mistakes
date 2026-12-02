@@ -4,10 +4,10 @@ mod names;
 pub(super) mod qualified;
 
 use super::{embedding, Audit, Scope};
-use crate::idents::{ident_key, relation_part_key};
+use crate::idents::{ident_key, named_argument_labels, relation_part_key};
 use crate::statements::keyed_lookups::query::outputs::wildcard_owners::local_relation_key;
 use bare::bare_read;
-use sqlparser::ast::{Expr, Function, FunctionArg, FunctionArguments, SelectItem};
+use sqlparser::ast::{Expr, Function, SelectItem};
 
 impl Audit {
     pub(super) fn candidate(&self, qualifier: &str) -> Option<usize> {
@@ -30,17 +30,8 @@ impl Audit {
 
     pub(super) fn inspect_function(&mut self, expr: *const Expr, function: &Function) {
         use embedding::RowArgument;
-        if let FunctionArguments::List(args) = &function.args {
-            for arg in &args.args {
-                if let FunctionArg::ExprNamed {
-                    name: name @ Expr::Identifier(_),
-                    ..
-                } = arg
-                {
-                    self.row_refs.insert(std::ptr::from_ref(name));
-                }
-            }
-        }
+        self.row_refs
+            .extend(named_argument_labels(function).map(std::ptr::from_ref));
         let mut embedded_wildcard = None;
         if self.projection_calls.remove(&expr) {
             match embedding::whole_row(function) {
@@ -58,16 +49,19 @@ impl Audit {
                         self.row_refs.insert(std::ptr::from_ref(row));
                     }
                 }
-                Some(RowArgument::Qualified(row, name)) => {
-                    if let Some(index) = self.candidate(&local_relation_key(name)) {
-                        self.candidates[index].embedded = true;
-                        embedded_wildcard = Some(std::ptr::from_ref(name));
-                        if let Some(row) = row {
-                            self.row_refs.insert(std::ptr::from_ref(row));
-                        }
+                Some(RowArgument::Qualified(row, name))
+                    if qualified::mark_embedding(
+                        &mut self.candidates,
+                        self.selects.iter().rev(),
+                        &local_relation_key(name),
+                    ) =>
+                {
+                    embedded_wildcard = Some(std::ptr::from_ref(name));
+                    if let Some(row) = row {
+                        self.row_refs.insert(std::ptr::from_ref(row));
                     }
                 }
-                None => {}
+                _ => {}
             }
         }
         for name in embedding::qualified_wildcard_args(function) {

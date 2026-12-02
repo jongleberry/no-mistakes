@@ -2,17 +2,22 @@ use super::number::is_yaml_number;
 use super::{Document, Kind, Node};
 use granit_parser::{Event, Parser, Placement, ScalarStyle, StructureStyle, Tag};
 
+#[derive(Copy, Clone, Default)]
+pub(super) struct ParseOptions {
+    pub(super) decode_scalars: bool,
+    pub(super) emit_comments: bool,
+}
+
 pub(super) fn parse_internal(
     source: &str,
-    values: bool,
-    comments: bool,
+    options: ParseOptions,
 ) -> (Document, Option<(usize, usize)>) {
     let mut document = Document::empty();
     let mut stack: Vec<usize> = Vec::new();
     let mut complete_roots = 0;
     let mut document_start = 1;
-    let options = granit_parser::options! { emit_comments: comments };
-    for event in Parser::new_from_str_with_options(source, options) {
+    let parser_options = granit_parser::options! { emit_comments: options.emit_comments };
+    for event in Parser::new_from_str_with_options(source, parser_options) {
         let (event, span) = match event {
             Ok(pair) => pair,
             Err(_) => return (document, Some((complete_roots, document_start))),
@@ -47,7 +52,7 @@ pub(super) fn parse_internal(
         let is_key = stack.last().is_some_and(|&parent| {
             matches!(&document.nodes[parent].kind, Kind::Mapping(children) if children.len() % 2 == 0)
         });
-        let Some(built) = build_node(event, &document, values || is_key) else {
+        let Some(built) = build_node(event, &document, options.decode_scalars || is_key) else {
             continue;
         };
         let id = document.nodes.len();

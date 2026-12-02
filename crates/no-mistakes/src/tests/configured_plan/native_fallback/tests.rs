@@ -12,7 +12,7 @@ fn unscoped_native_full_suite_fallback_requires_explicit_opt_in() {
     let discovered = DiscoveredTests {
         tests: all_tests.clone(),
         targets_by_path: BTreeMap::new(),
-        used_fallback: false,
+        ..Default::default()
     };
     let changed = vec![root.join("src/App.cs")];
     let visible = no_mistakes::codebase::ts_source::discover_visible_paths(&root);
@@ -180,7 +180,7 @@ fn native_fallback_does_not_trigger_when_every_candidate_is_already_used() {
                 runner_args: Vec::new(),
             }],
         )]),
-        used_fallback: false,
+        ..Default::default()
     };
     let mut selected_map = BTreeMap::new();
     selected_map.insert(
@@ -265,7 +265,7 @@ fn root_swift_manifest_scopes_to_root_package_tests() {
                 }],
             ),
         ]),
-        used_fallback: false,
+        ..Default::default()
     };
 
     assert_eq!(
@@ -316,7 +316,7 @@ fn target_config_matching_normalizes_dot_prefixes() {
                 runner_args: Vec::new(),
             }],
         )]),
-        used_fallback: false,
+        ..Default::default()
     };
 
     assert_eq!(
@@ -361,7 +361,7 @@ fn scoped_fallback_preserves_unscoped_discovered_tests() {
                 }],
             ),
         ]),
-        used_fallback: false,
+        ..Default::default()
     };
 
     assert_eq!(
@@ -392,7 +392,7 @@ fn empty_scoped_configs_do_not_select_unscoped_tests() {
                 runner_args: Vec::new(),
             }],
         )]),
-        used_fallback: false,
+        ..Default::default()
     };
 
     assert!(

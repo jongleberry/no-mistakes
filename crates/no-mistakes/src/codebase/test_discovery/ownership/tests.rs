@@ -40,13 +40,11 @@ fn owning_projects_drops_ancestor_config_for_nested_spec() {
         "playwright.credentialed.config.mts",
         Some("playwright/credentialed"),
     );
-    let matched = vec![&broad, &nested];
-    let owners = owning_projects(&matched);
-    let configs: Vec<_> = owners
-        .iter()
-        .map(|project| project.config.as_deref().unwrap())
+    let matched = [(0, &broad), (1, &nested)];
+    let configs: Vec<_> = owning_projects(&matched)
+        .map(|(index, project)| (index, project.config.as_deref().unwrap()))
         .collect();
-    assert_eq!(configs, vec!["playwright.credentialed.config.mts"]);
+    assert_eq!(configs, vec![(1, "playwright.credentialed.config.mts")]);
 }
 
 #[test]
@@ -55,8 +53,8 @@ fn owning_projects_keeps_sibling_and_equal_scopes() {
     let storybook = scoped_project("playwright.storybook.mts", Some("playwright/storybook"));
     let equal_a = scoped_project("vitest.node.mts", Some("src"));
     let equal_b = scoped_project("vitest.browser.mts", Some("src"));
-    let matched = vec![&web, &storybook, &equal_a, &equal_b];
-    assert_eq!(owning_projects(&matched).len(), 4);
+    let matched = [(0, &web), (1, &storybook), (2, &equal_a), (3, &equal_b)];
+    assert_eq!(owning_projects(&matched).count(), 4);
 }
 
 #[test]
@@ -64,8 +62,8 @@ fn owning_projects_never_drops_policy_projects() {
     let broad = scoped_project("playwright.config.mts", Some("playwright"));
     let mut policy = scoped_project("playwright.credentialed.config.mts", None);
     policy.policy_name = Some("shared".to_string());
-    let matched = vec![&broad, &policy];
+    let matched = [(0, &broad), (1, &policy)];
     // The policy project (scope == None) survives and does not dominate the
     // broad config, so both targets remain.
-    assert_eq!(owning_projects(&matched).len(), 2);
+    assert_eq!(owning_projects(&matched).count(), 2);
 }

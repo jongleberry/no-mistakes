@@ -75,11 +75,7 @@ fn unplanned_changed_file_reason_catches_native_untraceable_warnings() {
             }],
             ..TestPlan::default()
         };
-        let discovered = DiscoveredTests {
-            tests: Vec::new(),
-            targets_by_path: BTreeMap::new(),
-            used_fallback: false,
-        };
+        let discovered = DiscoveredTests::default();
         let reason = unplanned_changed_file_reason(&prepared, None, &discovered, &plan);
         assert_eq!(
             reason.as_deref(),

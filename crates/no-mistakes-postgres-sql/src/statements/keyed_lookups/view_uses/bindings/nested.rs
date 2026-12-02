@@ -19,10 +19,19 @@ impl<'a> Bindings<'a> {
         candidate: bool,
     ) {
         if let Some(alias) = alias {
-            let outer = std::mem::take(&mut self.scope);
+            let mut outer = std::mem::take(&mut self.scope);
+            let ptr = std::ptr::from_ref(factor);
+            let prefix = outer
+                .preceding
+                .remove(&ptr)
+                .expect("aliased joins have a preceding scope");
+            self.lateral_ancestors.push(prefix);
             let finished_roots = std::mem::take(&mut self.finished_roots);
             self.join_chain(join, candidate);
             self.finished_roots = finished_roots;
+            outer
+                .preceding
+                .insert(ptr, self.lateral_ancestors.pop().unwrap());
             let inner = std::mem::replace(&mut self.scope, outer);
             let qualifier = relation_part_key(&ident_key(&alias.name));
             let candidates = inner
@@ -71,10 +80,12 @@ impl<'a> Bindings<'a> {
                     .join_outputs
                     .values()
                     .any(|output| output.opaque_input);
-            if let Some(through) = inner.lateral_outputs.values().copied().max() {
+            let dependencies: FxHashSet<_> =
+                inner.lateral_outputs.values().flatten().copied().collect();
+            if !dependencies.is_empty() {
                 self.scope
                     .lateral_outputs
-                    .insert(qualifier.clone(), through);
+                    .insert(qualifier.clone(), dependencies);
             }
             self.scope.join_outputs.insert(
                 qualifier.clone(),

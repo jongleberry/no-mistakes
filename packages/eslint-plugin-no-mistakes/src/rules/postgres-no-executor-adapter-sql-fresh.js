@@ -2,6 +2,9 @@
 
 const { resolveVariable, unwrapTs } = require("./postgres-query-text");
 const { objectMutation } = require("./postgres-no-executor-adapter-object-mutation");
+const { targetFactsFor } = require("./postgres-no-executor-adapter-facts");
+const { dateRead } = require("./postgres-no-executor-adapter-guard");
+const { hasTrustedSqlTag } = require("./postgres-no-executor-adapter-sql");
 const { primitiveType } = require("./postgres-no-executor-adapter-sql-primitive");
 
 function dateType(type, program) {
@@ -15,10 +18,12 @@ function dateType(type, program) {
 }
 
 // A non-row bind value is a primitive or the built-in Date. Row fields stay primitive-only.
-function bindValueType(type, ts, program, allowUndefined) {
+function bindValueType(type, ts, program, allowUndefined, dateIsUnmutated) {
   if (type.isUnion())
-    return type.types.every((part) => bindValueType(part, ts, program, allowUndefined));
-  return primitiveType(type, ts, allowUndefined) || dateType(type, program);
+    return type.types.every((part) =>
+      bindValueType(part, ts, program, allowUndefined, dateIsUnmutated),
+    );
+  return primitiveType(type, ts, allowUndefined) || (dateType(type, program) && dateIsUnmutated());
 }
 
 // `new Date(...)` holds no row data when every argument is itself a proven scalar.
@@ -32,13 +37,24 @@ function freshDate(node, context, scalar) {
   return !variable?.defs.length && node.arguments.every((arg) => scalar(arg));
 }
 
+function unmutatedDate(variable, reference, context) {
+  return !objectMutation(variable, null, null, reference, context, null, {
+    isBindingRead(value) {
+      const template = value.parent;
+      return (
+        dateRead(value, context) ||
+        (template?.type === "TemplateLiteral" &&
+          hasTrustedSqlTag(template.parent, context, targetFactsFor(context).executorOptions))
+      );
+    },
+  });
+}
+
 // A `const` bound to a fresh Date, unless a later use could write row data into it.
 function freshLocal(variable, declarator, reference, context, scalar) {
   const value = declarator.init && unwrapTs(declarator.init);
   if (value?.type !== "NewExpression") return null;
-  return (
-    freshDate(value, context, scalar) && !objectMutation(variable, null, null, reference, context)
-  );
+  return freshDate(value, context, scalar) && unmutatedDate(variable, reference, context);
 }
 
-module.exports = { bindValueType, freshDate, freshLocal };
+module.exports = { bindValueType, freshDate, freshLocal, unmutatedDate };

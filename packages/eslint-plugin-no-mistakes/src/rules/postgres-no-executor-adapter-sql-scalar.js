@@ -5,6 +5,7 @@ const {
   bindValueType,
   freshDate,
   freshLocal,
+  unmutatedDate,
 } = require("./postgres-no-executor-adapter-sql-fresh");
 const { derivedLocal, derivedValue } = require("./postgres-no-executor-adapter-sql-mapped");
 const { loopBinding } = require("./postgres-no-executor-adapter-sql-loop");
@@ -117,7 +118,8 @@ function destructuredField(variable, def, context, allowUndefined) {
 function scalarArgument(node, context, allowUndefined = true, seen = new Set()) {
   node = unwrapTs(node);
   const scalar = (part) => scalarArgument(part, context, allowUndefined, seen);
-  if (freshDate(node, context, scalar) || derivedValue(node, context, scalar)) return true;
+  const dateScalar = (part) => scalarArgument(part, context, allowUndefined, new Set(seen));
+  if (freshDate(node, context, dateScalar) || derivedValue(node, context, scalar)) return true;
   if (
     node?.type === "MemberExpression" &&
     !node.computed &&
@@ -141,7 +143,7 @@ function scalarArgument(node, context, allowUndefined = true, seen = new Set()) 
         if (def.type === "Variable" && !loopBinding(def)) {
           const field = destructuredField(variable, def, context, allowUndefined);
           if (field) return true;
-          const fresh = freshLocal(variable, def.node, node, context, scalar);
+          const fresh = freshLocal(variable, def.node, node, context, dateScalar);
           if (fresh !== null) return fresh;
           const derived = derivedLocal(variable, def.node, node, context, scalar);
           if (derived !== null) return derived;
@@ -174,6 +176,7 @@ function scalarArgument(node, context, allowUndefined = true, seen = new Set()) 
     ts,
     services.program,
     allowUndefined,
+    () => unmutatedDate(parameter, node, context),
   );
 }
 

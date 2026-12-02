@@ -68,3 +68,19 @@ export function optionalMethodInFluentChain(query: Partial<Builder>, access: str
   else throw new Error("unknown");
   return query;
 }
+
+export function optionalForwarderTerminalInFluentChain(query: Partial<Builder>, access: string) {
+  const add = (text: unknown) => query.append(sql`WHERE true`).append?.(text);
+  if (access === "owned") add(sql`AND account_id = $1`);
+  else if (access === "member") add(sql`AND member_id = $1`);
+  else throw new Error("unknown");
+  return query;
+}
+
+export function optionalForwarderCall(query: Builder, access: string) {
+  const add = (text: unknown) => query.append(text);
+  if (access === "owned") add?.(sql`AND account_id = $1`);
+  else if (access === "member") add(sql`AND member_id = $1`);
+  else throw new Error("unknown");
+  return query;
+}

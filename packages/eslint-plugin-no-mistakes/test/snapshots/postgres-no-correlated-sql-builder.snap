@@ -772,6 +772,28 @@
         "messageId": "correlated",
         "ruleId": "no-mistakes/postgres-no-correlated-sql-builder",
         "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 35,
+        "endLine": 76,
+        "file": "test-cases/eslint-snippets/fixture/postgres-no-correlated-sql-builder/fluent-chains-invalid.ts",
+        "line": 74,
+        "message": "Independent appends on query can leave an unknown or empty path for access. Return a complete statement from one switch (case \"owned\": case \"member\":) with a throwing default. A runtime own-key check, or a default that does not throw, is not judged.",
+        "messageId": "correlated",
+        "ruleId": "no-mistakes/postgres-no-correlated-sql-builder",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 35,
+        "endLine": 84,
+        "file": "test-cases/eslint-snippets/fixture/postgres-no-correlated-sql-builder/fluent-chains-invalid.ts",
+        "line": 82,
+        "message": "Independent appends on query can leave an unknown or empty path for access. Return a complete statement from one switch (case \"owned\": case \"member\":) with a throwing default. A runtime own-key check, or a default that does not throw, is not judged.",
+        "messageId": "correlated",
+        "ruleId": "no-mistakes/postgres-no-correlated-sql-builder",
+        "severity": 2
       }
     ],
     "kind": "invalid",

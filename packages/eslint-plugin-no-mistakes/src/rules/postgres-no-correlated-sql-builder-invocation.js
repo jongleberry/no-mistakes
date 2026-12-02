@@ -47,7 +47,7 @@ function appendInvocation(call, methods, fluentMethods, context) {
     const piece = call.arguments[0];
     if (piece.type === "SpreadElement") return null;
     const { object, optional } = resolveFluentReceiver(node.object, fluentMethods);
-    return { object, optional, piece };
+    return { object, optional: Boolean(optional || call.optional || node.optional), piece };
   }
   if (name !== "call" && name !== "apply") return null;
   if (!methodReference(node.object, methods, context)) return null;
@@ -63,7 +63,9 @@ function appendInvocation(call, methods, fluentMethods, context) {
     piece = array.elements[0];
     if (!piece) return null;
   }
-  return piece.type === "SpreadElement" ? null : { object, optional: false, piece };
+  return piece.type === "SpreadElement"
+    ? null
+    : { object, optional: Boolean(call.optional || node.optional), piece };
 }
 
 module.exports = { appendInvocation };

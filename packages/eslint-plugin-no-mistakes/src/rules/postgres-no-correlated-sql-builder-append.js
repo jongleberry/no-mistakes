@@ -83,7 +83,8 @@ function forwarderAppend(call, methods, fluentMethods, tags, context) {
       ? returnedCall(func)
       : null;
   if (inner?.type === "CallExpression") {
-    return directAppend(inner, methods, fluentMethods, tags, func.params[0].name, context);
+    const result = directAppend(inner, methods, fluentMethods, tags, func.params[0].name, context);
+    return result ? { ...result, optional: Boolean(call.optional || result.optional) } : null;
   }
   return null;
 }

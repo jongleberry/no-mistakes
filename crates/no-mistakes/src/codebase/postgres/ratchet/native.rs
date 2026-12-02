@@ -1,9 +1,10 @@
 use super::fingerprint::reason;
 use crate::codebase::check_facts::CheckFactMap;
+use crate::codebase::check_outcome::CheckFailure;
 use crate::codebase::postgres_analysis::RatchetSqlSite;
 use crate::codebase::ts_source::relative_slash_path;
 use no_mistakes_postgres_sql::parse::fingerprint_text;
-use sqlparser::tokenizer::{Token, TokenWithSpan, Whitespace};
+use sqlparser::tokenizer::{Span, Token, TokenWithSpan, Whitespace};
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::Path,
@@ -11,8 +12,32 @@ use std::{
 
 #[derive(Clone)]
 pub(crate) struct RatchetNativeFile {
-    pub(crate) statements: Vec<((usize, usize), String)>,
+    pub(crate) statements: Vec<(Span, String)>,
     reasons: BTreeMap<usize, String>,
+}
+
+pub(crate) fn input_failures(facts: &CheckFactMap) -> Vec<CheckFailure> {
+    let postgres = facts.postgres();
+    let failed: BTreeMap<_, _> = postgres
+        .schema
+        .iter()
+        .filter_map(|(path, entry)| entry.as_ref().err().map(|error| (path, error)))
+        .chain(
+            postgres
+                .statements
+                .iter()
+                .filter_map(|(path, entry)| entry.as_ref().err().map(|error| (path, error))),
+        )
+        .collect();
+    failed
+        .into_iter()
+        .map(|(path, error)| CheckFailure {
+            consumer: "check.baselineRatchet".to_string(),
+            file: Some(path.clone()),
+            property: None,
+            message: error.message.to_string(),
+        })
+        .collect()
 }
 
 pub(crate) fn prepare(
@@ -100,3 +125,7 @@ fn reasons(source: &str, tokens: &[TokenWithSpan]) -> BTreeMap<usize, String> {
         })
         .collect()
 }
+
+#[cfg(test)]
+#[path = "native_tests.rs"]
+mod tests;

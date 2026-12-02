@@ -1,0 +1,31 @@
+use super::*;
+use crate::codebase::{
+    check_facts::CheckFactPlan, postgres::check_analysis, rules::source_store_for_files,
+};
+use std::path::PathBuf;
+
+#[test]
+fn baseline_ratchet_keeps_selected_sql_read_failures_incomplete() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/check-baseline/current");
+    let unavailable = root.join("db/unavailable.sql");
+    let mut facts = CheckFactMap {
+        files: vec![root.join("db/broken.sql"), unavailable.clone()],
+        ..Default::default()
+    };
+    let sources = source_store_for_files(&facts.files);
+    let plan = CheckFactPlan {
+        baseline_ratchet: true,
+        postgres_schema: true,
+        postgres_dml: true,
+        postgres_sql_include: vec!["db/*.sql".to_string()],
+        ..Default::default()
+    };
+    facts.postgres_payload = check_analysis::prepare(&root, &sources, &plan, &facts);
+    let failures = input_failures(&facts);
+    assert_eq!(failures.len(), 1, "{failures:?}");
+    assert_eq!(failures[0].file.as_ref(), Some(&unavailable));
+    assert!(failures[0]
+        .message
+        .contains("failed to collect PostgreSQL facts"));
+}

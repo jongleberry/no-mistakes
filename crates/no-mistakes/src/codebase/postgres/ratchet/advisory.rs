@@ -7,15 +7,32 @@ pub(crate) fn line_digest(
     facts: &CheckFactMap,
     line: usize,
     span: Option<super::Span>,
+    offset: Option<usize>,
 ) -> Option<String> {
     let postgres = facts.postgres();
     let mut parts = BTreeSet::new();
     if let Some(native) = postgres.ratchet_native_files.get(path) {
+        let position: Option<sqlparser::tokenizer::Location> = offset.and_then(|offset| {
+            let fact = postgres
+                .statements
+                .get(path)?
+                .as_ref()
+                .ok()?
+                .iter()
+                .flat_map(|statement| &statement.offset_uses)
+                .nth(offset)?;
+            (fact.line == line).then(|| (fact.line as u64, fact.column as u64).into())
+        });
         parts.extend(
             native
                 .statements
                 .iter()
-                .filter(|((start, end), _)| *start <= line && line <= *end)
+                .filter(|(range, _)| {
+                    position.map_or_else(
+                        || range.start.line <= line as u64 && (line as u64) <= range.end.line,
+                        |point| range.start <= point && point < range.end,
+                    )
+                })
                 .map(|(_, digest)| digest.clone()),
         );
     }

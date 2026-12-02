@@ -194,7 +194,7 @@ fn run(
         sql_verdicts: facts.sql_verdicts(),
         include_sql_verdicts: options.include_sql_verdicts,
     })?;
-    results.incomplete = session.check_failures();
+    results.incomplete.extend(session.check_failures());
     results.finish_baseline(baseline, coverage)?;
     Ok(results)
 }

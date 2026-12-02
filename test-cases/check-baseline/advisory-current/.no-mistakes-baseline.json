@@ -14,6 +14,18 @@
       "count": 1
     },
     {
+      "kind": "advisory:postgres-no-offset",
+      "file": "db/siblings.sql",
+      "fingerprint": "0bb771e3d7c7a77060bbfc96b79952c0",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-no-offset",
+      "file": "db/siblings.sql",
+      "fingerprint": "eca04d297e973c6d722d784d3392cc92",
+      "count": 1
+    },
+    {
       "kind": "advisory:postgres-sql-shape-policy",
       "file": "src/queries.ts",
       "fingerprint": "c22d85b6b6ed1d6bc91759e9d95539bd",
@@ -23,6 +35,18 @@
       "kind": "advisory:postgres-sql-shape-policy",
       "file": "src/queries.ts",
       "fingerprint": "d6e7aa4222ce931696cb74ae2deb4d4b",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/opaque.rs",
+      "fingerprint": "4021f5f3d2ef51438d4f18a474b516e8",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/opaque.rs",
+      "fingerprint": "fc755fec723f965a3dd72432cbb3d371",
       "count": 1
     }
   ]

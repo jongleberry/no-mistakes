@@ -139,22 +139,29 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
     );
     no_mistakes::codebase::rules::lint_rule_enforcement::coalesce(&mut rules.findings);
     let codebase_findings = codebase.findings.into_iter().map(|p| p.finding).collect();
-    let baseline_sites = config.baseline_ratchet.as_ref().map_or_else(Vec::new, |_| {
-        ratchet::sites(
-            root,
-            sources,
-            facts,
-            config,
-            &advisories,
-            &accounting.suppressed,
-            &advisory_sql,
-        )
-    });
+    let (baseline_sites, incomplete) =
+        config
+            .baseline_ratchet
+            .as_ref()
+            .map_or_else(Default::default, |_| {
+                let sites = ratchet::sites(
+                    root,
+                    sources,
+                    facts,
+                    config,
+                    &advisories,
+                    &accounting.suppressed,
+                    &advisory_sql,
+                );
+                let failures = (no_mistakes::codebase::postgres_analysis::hooks()
+                    .ratchet_input_failures)(facts);
+                (sites, failures)
+            });
     let suppressed = accounting.into_public(include_suppressed);
     Ok(CheckResults {
         baseline_ratchet: None,
         baseline_sites,
-        incomplete: Vec::new(),
+        incomplete,
         timings: empty::timings([
             discover_duration,
             facts_duration,

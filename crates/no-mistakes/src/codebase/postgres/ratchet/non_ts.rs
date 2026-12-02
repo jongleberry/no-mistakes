@@ -55,16 +55,20 @@ pub(super) fn collect(
 
 fn fingerprint_call(source: &str, rust: bool) -> String {
     if rust {
-        crate::check_ratchet::fingerprint(rust_tokens(source).filter_map(|(token, span)| {
-            use ra_ap_rustc_lexer::TokenKind;
-            (!matches!(
-                token,
-                TokenKind::Whitespace
-                    | TokenKind::LineComment { .. }
-                    | TokenKind::BlockComment { .. }
-            ))
-            .then_some(slice(source, span))
-        }))
+        let mut tokens: Vec<_> = rust_tokens(source)
+            .filter_map(|(token, span)| {
+                use ra_ap_rustc_lexer::TokenKind;
+                (!matches!(
+                    token,
+                    TokenKind::Whitespace
+                        | TokenKind::LineComment { .. }
+                        | TokenKind::BlockComment { .. }
+                ))
+                .then_some(slice(source, span))
+            })
+            .collect();
+        trim_rust_call_comma(&mut tokens);
+        crate::check_ratchet::fingerprint(tokens)
     } else {
         crate::check_ratchet::fingerprint(python_tokens(source).filter_map(|(token, span)| {
             use ruff_python_ast::token::TokenKind;
@@ -74,6 +78,28 @@ fn fingerprint_call(source: &str, rust: bool) -> String {
             ))
             .then_some(slice(source, span))
         }))
+    }
+}
+
+fn trim_rust_call_comma(tokens: &mut Vec<&str>) {
+    let [.., ",", ")"] = tokens.as_slice() else {
+        return;
+    };
+    let mut depth = 0;
+    for (index, token) in tokens.iter().enumerate().rev() {
+        match *token {
+            ")" => depth += 1,
+            "(" => {
+                depth -= 1;
+                if depth == 0 {
+                    if index > 0 && tokens[index - 1] != "!" {
+                        tokens.remove(tokens.len() - 2);
+                    }
+                    return;
+                }
+            }
+            _ => {}
+        }
     }
 }
 

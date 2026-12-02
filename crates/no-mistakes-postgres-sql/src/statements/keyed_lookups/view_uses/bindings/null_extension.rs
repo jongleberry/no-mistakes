@@ -1,5 +1,9 @@
-use super::Scope;
+use super::{lateral::RowDependencies, Scope};
 use crate::fx::FxHashSet;
+use crate::idents::relation_suffix_key;
+use crate::statement_facts::{
+    SqlSchemaQualifiedViewRead, SqlViewKeyCondition, SqlViewKeyDependencies,
+};
 use sqlparser::ast::JoinOperator;
 
 pub(super) struct NullExtension {
@@ -23,26 +27,129 @@ impl NullExtension {
         })
     }
 
-    pub(super) fn apply(self, scope: &mut Scope) {
-        scope.null_extended.extend(
-            scope
-                .bindings
-                .keys()
-                .filter(|name| {
-                    if self.preceding.contains(*name) {
-                        self.left
-                    } else {
-                        self.right
-                    }
-                })
-                .cloned(),
-        );
+    pub(super) fn apply(self, scope: &mut Scope, dependencies: &RowDependencies) {
+        for qualifier in scope.bindings.keys().filter(|name| {
+            if self.preceding.contains(*name) {
+                self.left
+            } else {
+                self.right
+            }
+        }) {
+            scope.null_extended.insert(qualifier.clone());
+            if !dependencies.is_empty() {
+                scope
+                    .null_matches
+                    .entry(qualifier.clone())
+                    .or_default()
+                    .extend(dependencies.iter().cloned());
+            }
+        }
     }
 }
 
-pub(super) fn may_be_null_extended(scope: &Scope, outer: &[Scope], qualifier: &str) -> bool {
-    std::iter::once(scope)
-        .chain(outer.iter().rev())
-        .find(|scope| scope.bindings.contains_key(qualifier))
-        .is_some_and(|scope| scope.null_extended.contains(qualifier))
+pub(super) fn may_be_null_extended(
+    scope: &Scope,
+    outer: &[Scope],
+    qualifier: &str,
+    column: &str,
+    conditions: &mut SqlViewKeyDependencies,
+) -> bool {
+    let bare = relation_suffix_key(qualifier);
+    let mut default_binding = false;
+    for scope in std::iter::once(scope).chain(outer.iter().rev()) {
+        if scope.bindings.contains_key(qualifier) {
+            let nullable = scope.null_extended.contains(qualifier)
+                || scope
+                    .join_outputs
+                    .get(qualifier)
+                    .and_then(|output| output.nullable.as_ref())
+                    .is_some_and(|output| output.affects(Some(column)));
+            if nullable && default_binding {
+                conditions.push(vec![schema_guard(qualifier, false)]);
+            }
+            return nullable && !default_binding;
+        }
+        if !default_binding
+            && bare != qualifier
+            && scope
+                .physical_inputs
+                .iter()
+                .any(|input| input.unqualified && input.relation == bare)
+        {
+            default_binding = true;
+            if scope.null_extended.contains(bare) {
+                conditions.push(vec![schema_guard(qualifier, true)]);
+            }
+        }
+    }
+    false
+}
+
+pub(super) fn schema_guard(relation: &str, matches_default_schema: bool) -> SqlViewKeyCondition {
+    SqlViewKeyCondition::Schema(SqlSchemaQualifiedViewRead {
+        relation: relation.to_owned(),
+        matches_default_schema,
+    })
+}
+
+#[derive(Clone)]
+pub(super) struct NullableJoinOutput {
+    preserved: FxHashSet<String>,
+    dependencies: RowDependencies,
+}
+
+impl NullableJoinOutput {
+    pub(super) fn from_scope(scope: &Scope, renamed: bool) -> Option<Self> {
+        let nested = scope
+            .join_outputs
+            .values()
+            .filter_map(|output| output.nullable.as_ref());
+        let dependencies = scope
+            .null_matches
+            .values()
+            .chain(nested.clone().map(|output| &output.dependencies))
+            .flatten()
+            .cloned()
+            .collect();
+        if scope.null_extended.is_empty() && nested.count() == 0 {
+            return None;
+        }
+        let mut preserved = FxHashSet::default();
+        if !renamed && !scope.merged_column_layout && scope.inputs == scope.derived_columns.len() {
+            for (qualifier, columns) in &scope.derived_columns {
+                if !scope.null_extended.contains(qualifier) {
+                    preserved.extend(columns.iter().cloned());
+                }
+            }
+        }
+        Some(Self {
+            preserved,
+            dependencies,
+        })
+    }
+
+    fn affects(&self, column: Option<&str>) -> bool {
+        column.is_none_or(|column| !self.preserved.contains(column))
+    }
+}
+
+impl Scope {
+    pub(super) fn null_match_dependencies(
+        &self,
+        qualifier: &str,
+        column: Option<&str>,
+    ) -> impl Iterator<Item = &super::lateral::RowDependency> {
+        self.null_matches
+            .get(qualifier)
+            .into_iter()
+            .flatten()
+            .chain(
+                self.join_outputs
+                    .get(qualifier)
+                    .and_then(|output| output.nullable.as_ref())
+                    .filter(|output| output.affects(column))
+                    .into_iter()
+                    .flat_map(|output| &output.dependencies),
+            )
+    }
 }

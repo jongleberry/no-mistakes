@@ -27,24 +27,25 @@ pub(super) fn dependencies(
     outer: &[Scope],
     outer_cte: &dyn Fn(&str) -> bool,
 ) -> LateralDependencies {
-    let mut references = References {
-        prefix,
-        ancestors,
-        outer,
-        outer_cte,
-        ctes: Vec::new(),
-        nested: WildcardOwners::default(),
-        candidates: RowDependencies::default(),
-        outputs: OutputUses::for_factor(factor),
-        field_names: FxHashSet::default(),
-        root_query: match factor {
-            TableFactor::Derived { subquery, .. } => Some(std::ptr::from_ref(subquery.as_ref())),
-            _ => None,
-        },
-        query_depth: 0,
-    };
+    let mut references = References::new(prefix, ancestors, outer, outer_cte);
+    references.outputs = OutputUses::for_factor(factor);
+    if let TableFactor::Derived { subquery, .. } = factor {
+        references.root_query = Some(std::ptr::from_ref(subquery.as_ref()));
+    }
     let _ = factor.visit_erased(&mut references);
     references.outputs.finish(references.candidates)
+}
+
+pub(super) fn match_dependencies(
+    predicate: &Expr,
+    scope: &Scope,
+    ancestors: &[Scope],
+    outer: &[Scope],
+    outer_cte: &dyn Fn(&str) -> bool,
+) -> RowDependencies {
+    let mut references = References::new(scope, ancestors, outer, outer_cte);
+    let _ = predicate.visit_erased(&mut references);
+    references.candidates
 }
 
 struct References<'a> {
@@ -59,6 +60,29 @@ struct References<'a> {
     field_names: FxHashSet<*const Expr>,
     root_query: Option<*const Query>,
     query_depth: usize,
+}
+
+impl<'a> References<'a> {
+    fn new(
+        prefix: &'a Scope,
+        ancestors: &'a [Scope],
+        outer: &'a [Scope],
+        outer_cte: &'a dyn Fn(&str) -> bool,
+    ) -> Self {
+        Self {
+            prefix,
+            ancestors,
+            outer,
+            outer_cte,
+            ctes: Vec::new(),
+            nested: WildcardOwners::default(),
+            candidates: RowDependencies::default(),
+            outputs: OutputUses::default(),
+            field_names: FxHashSet::default(),
+            root_query: None,
+            query_depth: 0,
+        }
+    }
 }
 
 impl Visitor for References<'_> {

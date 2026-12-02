@@ -20,7 +20,7 @@ pub(super) struct KeyTarget<'a> {
     pub(super) allow_bare: bool,
     pub(super) depends_on_view: &'a dyn Fn(&str, &str, &mut SqlViewKeyDependencies) -> bool,
     pub(super) has_qualified_peer: &'a dyn Fn(&str) -> bool,
-    pub(super) may_be_null_extended: &'a dyn Fn(&str) -> bool,
+    pub(super) may_be_null_extended: &'a dyn Fn(&str, &str, &mut SqlViewKeyDependencies) -> bool,
 }
 
 #[derive(Default)]
@@ -120,13 +120,15 @@ fn independent_key(
             let Some((column, qualified)) = column_reference(parts) else {
                 return false;
             };
+            let column = ident_key(column);
             if target.qualifiers.contains(&qualified.as_str())
-                || under_coalesce && (target.may_be_null_extended)(&qualified)
-                || (target.depends_on_view)(
-                    &qualified,
-                    &ident_key(column),
-                    &mut conditions.dependencies,
-                )
+                || under_coalesce
+                    && (target.may_be_null_extended)(
+                        &qualified,
+                        &column,
+                        &mut conditions.dependencies,
+                    )
+                || (target.depends_on_view)(&qualified, &column, &mut conditions.dependencies)
             {
                 return false;
             }

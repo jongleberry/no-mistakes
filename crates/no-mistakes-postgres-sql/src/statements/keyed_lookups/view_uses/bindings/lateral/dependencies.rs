@@ -1,7 +1,5 @@
 use crate::fx::{FxHashMap, FxHashSet};
-use crate::statement_facts::{
-    SqlSchemaQualifiedViewRead, SqlViewKeyCondition, SqlViewKeyDependencies,
-};
+use crate::statement_facts::{SqlViewKeyCondition, SqlViewKeyDependencies};
 
 pub(in super::super::super) type RowDependencies = FxHashSet<RowDependency>;
 
@@ -21,16 +19,6 @@ impl From<usize> for RowDependency {
 }
 
 impl RowDependency {
-    pub(super) fn under_schema(index: usize, relation: &str, matches_default_schema: bool) -> Self {
-        Self {
-            index,
-            conditions: vec![SqlViewKeyCondition::Schema(SqlSchemaQualifiedViewRead {
-                relation: relation.to_owned(),
-                matches_default_schema,
-            })],
-        }
-    }
-
     pub(in super::super) fn guarded(mut self, conditions: &[SqlViewKeyCondition]) -> Self {
         if conditions.is_empty() {
             return self;
@@ -73,7 +61,7 @@ impl LateralDependencies {
 
     pub(in super::super) fn cross_join(scope: &super::Scope, all: RowDependencies) -> Self {
         let mut recorded = FxHashSet::default();
-        let mut shared = FxHashSet::default();
+        let mut shared = scope.unbound_lateral.clone();
         for output in scope.lateral_outputs.values() {
             recorded.extend(output.all.iter().cloned());
             shared.extend(output.shared.iter().cloned());
@@ -128,3 +116,6 @@ impl LateralDependencies {
         Some(conditions)
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod tests;

@@ -85,21 +85,21 @@ impl OutputUses {
             .filter_map(|(index, item)| output_label(item).map(|name| (name, index)))
             .collect();
         for expression in expressions.map(unwrap_expr) {
+            let mut guards = Vec::new();
             let ordinal = match expression {
                 Expr::Identifier(name) => {
                     let name = ident_key(name);
                     let Some(&index) = labels.get(&name) else {
                         continue;
                     };
-                    match grouping_inputs
-                        .map_or(Some(false), |inputs| inputs.current_column_exists(&name))
-                    {
-                        Some(true) => continue,
-                        Some(false) => {
-                            self.labels.insert(std::ptr::from_ref(expression));
+                    if let Some(inputs) = grouping_inputs {
+                        match inputs.current_column_exists(&name) {
+                            Some(true) => continue,
+                            None => guards = inputs.current_missing_columns(&name),
+                            Some(false) => {}
                         }
-                        None => {}
                     }
+                    self.labels.insert(std::ptr::from_ref(expression));
                     Some(index)
                 }
                 _ => output_ordinal(expression),
@@ -108,10 +108,21 @@ impl OutputUses {
                 .and_then(|index| select.projection.get(index))
                 .and_then(select_item_expr)
                 .map(std::ptr::from_ref);
-            if selects_rows {
-                self.shared_outputs.extend(projection);
-            } else if grouping_inputs.is_some() {
-                self.grouping_outputs.extend(projection);
+            if let Some(projection) = projection {
+                if guards.is_empty() {
+                    if selects_rows {
+                        self.shared_outputs.insert(projection);
+                    } else if grouping_inputs.is_some() {
+                        self.grouping_outputs.insert(projection);
+                    }
+                } else {
+                    let map = if selects_rows {
+                        &mut self.conditional_shared_outputs
+                    } else {
+                        &mut self.conditional_grouping_outputs
+                    };
+                    map.entry(projection).or_default().push(guards);
+                }
             }
         }
     }

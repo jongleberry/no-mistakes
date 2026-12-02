@@ -58,15 +58,14 @@ impl WildcardOwners {
         &self,
         column: &str,
     ) -> Vec<SqlViewKeyCondition> {
-        self.local
-            .iter()
-            .flat_map(|scope| &scope.inputs.catalog)
-            .map(|input| SqlViewKeyCondition::Column {
-                peer: input.peer.clone(),
-                column: column.to_owned(),
-                present: false,
-            })
-            .collect()
+        missing_columns(self.local.iter(), column)
+    }
+
+    pub(in crate::statements::keyed_lookups) fn current_missing_columns(
+        &self,
+        column: &str,
+    ) -> Vec<SqlViewKeyCondition> {
+        missing_columns(self.local.last(), column)
     }
 
     pub(in crate::statements::keyed_lookups) fn missing_qualifier(
@@ -104,4 +103,19 @@ impl WildcardOwners {
         }
         self.local.push(scope);
     }
+}
+
+fn missing_columns<'a>(
+    scopes: impl IntoIterator<Item = &'a LocalScope>,
+    column: &str,
+) -> Vec<SqlViewKeyCondition> {
+    scopes
+        .into_iter()
+        .flat_map(|scope| &scope.inputs.catalog)
+        .map(|input| SqlViewKeyCondition::Column {
+            peer: input.peer.clone(),
+            column: column.to_owned(),
+            present: false,
+        })
+        .collect()
 }

@@ -1,9 +1,8 @@
 mod lateral_columns;
+mod on;
 mod peers;
 
-use super::{
-    key, key_proofs, lateral::RowDependencies, null_extension::NullExtension, using, Bindings,
-};
+use super::{key, lateral::RowDependencies, null_extension::NullExtension, using, Bindings};
 use crate::statements::keyed_lookups::join::join_constraint;
 pub(super) use peers::JoinColumns;
 use peers::{append, evidence, renamed_join_output};
@@ -69,33 +68,26 @@ impl<'a> Bindings<'a> {
                     |output| output.independence("id", index),
                 )
             };
-            if let Some(JoinConstraint::On(predicate)) = constraint {
-                let mut prefix = self.scope.snapshot();
-                using::append_outputs(&mut prefix.merged_using, right_operand.merged_using.clone());
-                prefix
-                    .merged_value_dependencies
-                    .extend(right_operand.merged_value_dependencies.clone());
-                let start = if limits_left {
-                    first_candidate
-                } else {
-                    right_start
-                };
-                let end = if limits_right { right_end } else { right_start };
-                key_proofs::record_predicate(
-                    &prefix,
-                    self.outer,
-                    predicate,
-                    first_candidate..right_end,
-                    start..end,
-                    self.candidates,
-                    self.id_refs,
-                );
-                self.scope
-                    .predicates
-                    .insert(std::ptr::from_ref(predicate), prefix);
-            }
+            let match_dependencies = match constraint {
+                Some(JoinConstraint::On(predicate)) => {
+                    let start = if limits_left {
+                        first_candidate
+                    } else {
+                        right_start
+                    };
+                    let end = if limits_right { right_end } else { right_start };
+                    self.record_join_on(
+                        predicate,
+                        &right_operand,
+                        first_candidate..right_end,
+                        start..end,
+                        null_extension.is_some(),
+                    )
+                }
+                _ => RowDependencies::default(),
+            };
             if let Some(null_extension) = null_extension {
-                null_extension.apply(&mut self.scope);
+                null_extension.apply(&mut self.scope, &match_dependencies);
             }
             let value_dependencies = lateral_columns::merge(
                 join,
@@ -130,6 +122,9 @@ impl<'a> Bindings<'a> {
                             ),
                             _ => using::UsingSources::new(),
                         };
+                        if limits_left && !limits_right {
+                            using::keep_unmerged_left(&mut left_using, &mut output, &right.peers);
+                        }
                         let (earlier, later) = self.candidates.split_at_mut(right_start);
                         for (index, candidate) in
                             earlier.iter_mut().enumerate().skip(first_candidate)

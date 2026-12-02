@@ -1,6 +1,7 @@
 use super::{
     input::Operand,
     lateral::{LateralDependencies, RowDependencies},
+    null_extension::NullableJoinOutput,
     using::UsingSources,
     Bindings, FxHashSet, PhysicalInput,
 };
@@ -18,6 +19,7 @@ pub(in super::super) struct JoinOutput {
     pub(in super::super) merged_using: Arc<UsingSources>,
     pub(in super::super) renamed: bool,
     pub(in super::super) values_width: SqlViewValuesWidth,
+    pub(super) nullable: Option<NullableJoinOutput>,
 }
 
 impl JoinOutput {
@@ -69,9 +71,7 @@ impl<'a> Bindings<'a> {
             let values_width = inner.values_width();
             let dependencies = joined_dependencies(&inner, !alias.columns.is_empty(), dependencies);
             let qualifier = relation_part_key(&ident_key(&alias.name));
-            if !inner.null_extended.is_empty() {
-                self.scope.null_extended.insert(qualifier.clone());
-            }
+            let nullable = NullableJoinOutput::from_scope(&inner, !alias.columns.is_empty());
             let candidates = inner
                 .candidates
                 .iter()
@@ -144,6 +144,7 @@ impl<'a> Bindings<'a> {
                     merged_using: Arc::new(merged_using.clone()),
                     renamed,
                     values_width,
+                    nullable,
                 },
             );
             self.scope

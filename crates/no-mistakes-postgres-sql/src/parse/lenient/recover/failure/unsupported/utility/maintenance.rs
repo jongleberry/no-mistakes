@@ -151,7 +151,26 @@ fn vacuum_relation(cursor: &mut Cursor<'_>) -> bool {
 }
 
 fn buffer_limit(cursor: &mut Cursor<'_>) -> bool {
-    option_string(cursor).is_some()
+    if option_string(cursor).is_some() {
+        return true;
+    }
+    let start = cursor.at;
+    if !token(cursor, Token::Minus) {
+        token(cursor, Token::Plus);
+    }
+    if matches!(cursor.tokens.get(cursor.at), Some(Token::Number(value, false))
+        if value.bytes().any(|byte| byte.is_ascii_digit())
+            && value.bytes().all(|byte| {
+                byte.is_ascii_digit() || matches!(byte, b'.' | b'e' | b'E' | b'+' | b'-')
+            })
+            && value.parse::<f64>().is_ok())
+    {
+        cursor.at += 1;
+        true
+    } else {
+        cursor.at = start;
+        false
+    }
 }
 
 fn vacuum_boolean(cursor: &mut Cursor<'_>) {

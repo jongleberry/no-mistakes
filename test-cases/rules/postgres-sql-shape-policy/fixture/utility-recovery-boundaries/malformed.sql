@@ -27,3 +27,11 @@ DO $$<<a_block>> DECLARE x integer; <<b_block>> BEGIN NULL; END b_block$$;
 DO $$BEGIN ELSE NULL; END$$;
 DO $$BEGIN <<a_loop>> LOOP EXIT; END LOOP b_loop; END$$;
 DO $$BEGIN NULL; END 123$$;
+VACUUM (VERBOSE 'tr' /* separator */
+'ue') events;
+DO $$BEGIN DECLARE n int; END$$;
+DO $$DECLARE a int; DECLARE b int; BEGIN NULL; END$$;
+DO $$BEGIN ELSIF true THEN NULL; END$$;
+DO $$BEGIN WHEN true THEN NULL; END$$;
+DO $$BEGIN NULL; EXCEPTION NULL; END$$;
+DO $$BEGIN IF true THEN EXCEPTION WHEN OTHERS THEN NULL; END IF; END$$;

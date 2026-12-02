@@ -1,7 +1,7 @@
 //! Complete utility statements which do not contribute schema facts.
 use super::cursor::Cursor;
 use sqlparser::keywords::Keyword;
-use sqlparser::tokenizer::{Token, TokenWithSpan};
+use sqlparser::tokenizer::{Token, TokenWithSpan, Whitespace};
 use std::borrow::Cow;
 mod create;
 pub(crate) use create::extension_has_version;
@@ -62,23 +62,30 @@ pub(in super::super::super) fn quiet(original: &[TokenWithSpan]) -> bool {
 
 fn code_tokens(original: &[TokenWithSpan]) -> Vec<Cow<'_, Token>> {
     let mut code: Vec<Cow<'_, Token>> = Vec::new();
-    let mut previous_end = 0;
-    for token in original
-        .iter()
-        .filter(|item| !matches!(item.token, Token::Whitespace(_)))
-    {
-        if token.span.start.line > previous_end {
-            if let (Some(prior), Token::SingleQuotedString(next)) = (code.last_mut(), &token.token)
-            {
+    let mut saw_newline = false;
+    let mut saw_block_comment = false;
+    for item in original {
+        if let Token::Whitespace(ws) = &item.token {
+            match ws {
+                Whitespace::Newline | Whitespace::SingleLineComment { .. } => saw_newline = true,
+                Whitespace::MultiLineComment(_) => saw_block_comment = true,
+                Whitespace::Space | Whitespace::Tab => {}
+            }
+            continue;
+        }
+        if saw_newline && !saw_block_comment {
+            if let (Some(prior), Token::SingleQuotedString(next)) = (code.last_mut(), &item.token) {
                 if let Token::SingleQuotedString(text) = prior.as_ref() {
                     *prior = Cow::Owned(Token::SingleQuotedString(format!("{text}{next}")));
-                    previous_end = token.span.end.line;
+                    saw_newline = false;
+                    saw_block_comment = false;
                     continue;
                 }
             }
         }
-        code.push(Cow::Borrowed(&token.token));
-        previous_end = token.span.end.line;
+        code.push(Cow::Borrowed(&item.token));
+        saw_newline = false;
+        saw_block_comment = false;
     }
     code
 }

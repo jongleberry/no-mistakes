@@ -5,7 +5,7 @@ use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 #[derive(PartialEq, Eq)]
 enum Block {
-    Begin(Option<String>),
+    Begin(Option<String>, bool),
     If,
     Loop(Option<String>),
     Case,
@@ -20,7 +20,7 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
     let mut pending = code.as_slice();
     let mut blocks = Vec::new();
     let mut began = false;
-    let mut declaring = false;
+    let mut pending_declare = false;
     let mut pending_label = None;
     loop {
         let (opening, code) = split_label(pending);
@@ -45,22 +45,24 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
                 (declared, opened) => declared.or(opened),
             };
             began = true;
-            blocks.push(Block::Begin(block_label));
+            pending_declare = false;
+            blocks.push(Block::Begin(block_label, false));
             pending = rest;
         } else if word(first, "DECLARE") {
-            declaring = true;
+            if pending_declare {
+                return false;
+            }
+            pending_declare = true;
             pending_label = opening;
             pending = if rest.first().is_some_and(|token| word(token, "BEGIN")) {
                 rest
             } else {
                 after_sql_statement(code)
             };
-        } else if !began {
-            if !declaring {
+        } else if word(first, "END") {
+            if pending_declare {
                 return false;
             }
-            pending = after_sql_statement(code);
-        } else if word(first, "END") {
             let end = next_semicolon(rest);
             if blocks
                 .pop()
@@ -70,17 +72,44 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
                 return false;
             }
             pending = rest.get(end + 1..).unwrap_or_default();
+        } else if pending_declare || !began {
+            if !pending_declare {
+                return false;
+            }
+            pending = after_sql_statement(code);
         } else if word(first, "ELSE") {
             if !matches!(blocks.last(), Some(Block::If | Block::Case)) {
                 return false;
             }
             pending = rest;
+        } else if word(first, "EXCEPTION") {
+            let Some(Block::Begin(_, in_exception)) = blocks.last_mut() else {
+                return false;
+            };
+            if *in_exception || !rest.first().is_some_and(|token| word(token, "WHEN")) {
+                return false;
+            }
+            *in_exception = true;
+            pending = rest;
+        } else if word(first, "ELSIF") || word(first, "WHEN") {
+            let valid_owner = if word(first, "ELSIF") {
+                matches!(blocks.last(), Some(Block::If))
+            } else {
+                matches!(blocks.last(), Some(Block::Case | Block::Begin(_, true)))
+            };
+            let Some(at) = valid_owner
+                .then(|| boundary(&code[..next_semicolon(code)], "THEN"))
+                .flatten()
+            else {
+                return false;
+            };
+            pending = &code[at + 1..];
         } else {
             pending = after_control(code, opening, &mut blocks)
                 .unwrap_or_else(|| after_sql_statement(code));
         }
     }
-    began && blocks.is_empty()
+    began && !pending_declare && blocks.is_empty()
 }
 
 fn next_semicolon(code: &[&Token]) -> usize {
@@ -102,8 +131,8 @@ fn ending(rest: &[&Token]) -> Option<Block> {
         [kind] if word(kind, "CASE") => Some(Block::Case),
         [kind] if word(kind, "LOOP") => Some(Block::Loop(None)),
         [kind, name] if word(kind, "LOOP") => closing_name(name).map(|n| Block::Loop(Some(n))),
-        [] => Some(Block::Begin(None)),
-        [name] => closing_name(name).map(|n| Block::Begin(Some(n))),
+        [] => Some(Block::Begin(None, false)),
+        [name] => closing_name(name).map(|n| Block::Begin(Some(n), false)),
         _ => None,
     }
 }
@@ -111,7 +140,7 @@ fn ending(rest: &[&Token]) -> Option<Block> {
 fn matches_end(open: Block, end: Block) -> bool {
     match (open, end) {
         (Block::If, Block::If) | (Block::Case, Block::Case) => true,
-        (Block::Begin(open), Block::Begin(end)) | (Block::Loop(open), Block::Loop(end)) => {
+        (Block::Begin(open, _), Block::Begin(end, _)) | (Block::Loop(open), Block::Loop(end)) => {
             end.is_none() || open == end
         }
         _ => false,
@@ -130,8 +159,6 @@ fn after_control<'a>(
         ("THEN", Some(Block::If))
     } else if word(first, "CASE") {
         ("THEN", Some(Block::Case))
-    } else if word(first, "ELSIF") || word(first, "WHEN") {
-        ("THEN", None)
     } else if ["FOR", "FOREACH", "WHILE"]
         .iter()
         .any(|kind| word(first, kind))
@@ -139,8 +166,6 @@ fn after_control<'a>(
         ("LOOP", Some(Block::Loop(opening)))
     } else if word(first, "LOOP") {
         blocks.push(Block::Loop(opening));
-        return Some(rest);
-    } else if word(first, "EXCEPTION") {
         return Some(rest);
     } else {
         return None;

@@ -41,3 +41,5 @@ mod saved_fixture;
 mod shared_facts;
 #[path = "ts_analysis_contract.rs"]
 mod ts_analysis_contract;
+#[path = "ts_facts_contract.rs"]
+mod ts_facts_contract;

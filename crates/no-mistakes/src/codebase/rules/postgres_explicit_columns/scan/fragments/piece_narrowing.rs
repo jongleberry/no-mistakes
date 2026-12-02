@@ -60,8 +60,10 @@ fn reads_row_whole(sql: &str, aliases: &[String]) -> bool {
         match &token.token {
             Token::Mul => previous.is_some_and(|idx| {
                 let before = &tokens[idx];
-                matches!(before.token, Token::Period | Token::Comma)
-                    || fragment_parse::is_select_star_prev(&tokens, idx, before)
+                matches!(before.token, Token::Period)
+                    || ((matches!(before.token, Token::Comma)
+                        || fragment_parse::is_select_star_prev(&tokens, idx, before))
+                        && !fragment_parse::in_closed_query(&tokens, at))
             }),
             Token::Word(word) if word.keyword == Keyword::NATURAL => true,
             Token::Word(_) => {

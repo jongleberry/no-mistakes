@@ -64,6 +64,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/whole-row-forms.ts",
+          "line": 100,
+          "message": "src/whole-row-forms.ts:100: postgres-explicit-columns application #0 has unresolved SQL for select-star: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM widgets w WHERE w.id = counts.widget_id) w ON TRUE`);",
+          "target": "select-star"
+        },
+        {
+          "file": "src/whole-row-forms.ts",
+          "line": 107,
+          "message": "src/whole-row-forms.ts:107: postgres-explicit-columns application #0 has unresolved SQL for select-star: unresolved relation for SELECT * in SQL fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query.append(sql`(SELECT DISTINCT *`);",
+          "target": "select-star"
+        },
+        {
+          "file": "src/whole-row-forms.ts",
           "line": 31,
           "message": "src/whole-row-forms.ts:31: postgres-explicit-columns application #0 has unresolved SQL for select-star: unresolved relation for SELECT * in SQL fragment",
           "rule": "postgres-explicit-columns",
@@ -178,6 +194,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/whole-row-forms.ts:11: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
           "sourceLine": "JOIN LATERAL (SELECT * FROM widgets d WHERE d.id = counts.widget_id) d ON TRUE`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/whole-row-forms.ts",
+          "line": 110,
+          "message": "src/whole-row-forms.ts:110: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM widgets w WHERE w.id = counts.widget_id) w ON TRUE`);",
           "target": "widgets"
         },
         {

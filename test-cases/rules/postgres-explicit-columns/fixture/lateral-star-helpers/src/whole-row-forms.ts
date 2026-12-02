@@ -93,3 +93,23 @@ export function appendDifferentQuotedRow(query: SQLStatement, listed: boolean): 
   }
   query.append(sql` FROM widgets "C" WHERE "C" IS NOT NULL`);
 }
+
+export function appendNestedQuantifiedStar(query: SQLStatement, listed: boolean): void {
+  if (listed) {
+    query.append(sql` FROM widget_counts counts
+      JOIN LATERAL (SELECT * FROM widgets w WHERE w.id = counts.widget_id) w ON TRUE`);
+    return;
+  }
+  query.append(sql` FROM widgets w WHERE EXISTS (SELECT DISTINCT * FROM widget_counts)`);
+}
+
+export function appendOpenQuantifiedStar(query: SQLStatement, listed: boolean): void {
+  query.append(sql`(SELECT DISTINCT *`);
+  if (listed) {
+    query.append(sql` FROM widget_counts counts
+      JOIN LATERAL (SELECT * FROM widgets w WHERE w.id = counts.widget_id) w ON TRUE`);
+    query.append(sql`)`);
+    return;
+  }
+  query.append(sql` FROM widgets w)`);
+}

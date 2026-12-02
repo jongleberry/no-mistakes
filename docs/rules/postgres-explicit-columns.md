@@ -160,8 +160,10 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
     alternative has enough visible SQL and its other appends leave the row
     narrowed. Whole-row reads include `SELECT DISTINCT *`, `SELECT ALL *`,
     `SELECT DISTINCT ON (...) *`, `c.*`, a bare alias such as `"C" IS NOT NULL`,
-    `ORDER BY c` or `to_jsonb(c)`, and a `NATURAL` join. A raw-text hole or an
-    opaque append outside a select list prevents the fallback.
+    `ORDER BY c` or `to_jsonb(c)`, and a `NATURAL` join. An unqualified star in
+    a subquery fully contained in another append reads that subquery's rows.
+    A raw-text hole or an opaque append outside a select list prevents the
+    fallback.
   - Raw SQL text interpolated into a piece (`` q.append(`, ${columns}`) ``,
     `q.append(", " + columns)`, `` `... ${filter}` `` inside one template) is
     unknown text and can change the projection, so any such hole anywhere in

@@ -24,6 +24,7 @@ use context::extract_context_from_tokens;
 pub(super) use cte_scope::visible_ctes_for_stars;
 use readers::{read_cte_name, read_optional_alias, read_table_and_alias, skip_paren_group};
 pub(super) use readers::is_select_star_prev;
+pub(super) use token_scopes::in_closed_query;
 
 #[derive(Debug, Default)]
 pub(super) struct OuterScope {

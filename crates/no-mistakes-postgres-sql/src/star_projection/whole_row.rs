@@ -1,7 +1,6 @@
 use super::shadow::Shadows;
-use crate::erased_visit::VisitErased;
-use crate::fx::FxHashSet;
 use crate::idents::{ident_key, object_name_key};
+use crate::{erased_visit::VisitErased, fx::FxHashSet};
 use sqlparser::ast::{
     AccessExpr, Expr, FunctionArg, FunctionArgExpr, FunctionArguments, JoinConstraint,
     JoinOperator, OrderByExpr, Query, Select, SelectItem, SelectItemQualifiedWildcardKind,

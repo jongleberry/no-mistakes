@@ -23,9 +23,19 @@ impl<'a> Visit<'a> for Uses {
         walk::walk_export_named_declaration(self, export);
     }
     fn visit_export_declaration(&mut self, export: &ExportDeclaration<'a>) {
-        if let Declaration::FunctionDeclaration(function) = &export.declaration {
-            self.escaped
-                .extend(function.id.iter().map(|name| name.name.to_string()));
+        match &export.declaration {
+            Declaration::FunctionDeclaration(function) => {
+                self.escaped
+                    .extend(function.id.iter().map(|name| name.name.to_string()));
+            }
+            Declaration::VariableDeclaration(declaration) => {
+                for declarator in &declaration.declarations {
+                    super::super::resolve::for_each_bound_name(&declarator.id, &mut |name| {
+                        self.escaped.insert(name.to_string());
+                    });
+                }
+            }
+            _ => {}
         }
         walk::walk_export_declaration(self, export);
     }

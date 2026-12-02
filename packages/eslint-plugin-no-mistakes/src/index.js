@@ -33,6 +33,7 @@ const rules = {
   "no-vitest-sequential": require("./rules/no-vitest-sequential"),
   "playwright-consistent-attribute": require("./rules/playwright-consistent-attribute"),
   "playwright-defaults": require("./rules/playwright-defaults"),
+  "playwright-assert-after-navigation": require("./rules/playwright-assert-after-navigation"),
   "playwright-assertion-timeout-cap": require("./rules/playwright-assertion-timeout-cap"),
   "playwright-test-timeout-cap": require("./rules/playwright-test-timeout-cap"),
   "playwright-literals": require("./rules/playwright-literals"),

@@ -2,11 +2,11 @@
 
 const { isFunction, unwrapExpression } = require("./async-ast");
 const {
-  isLocalRequire,
   isReassigned,
   resolveVariable,
   stableConstInitializer,
 } = require("./async-target-bindings");
+const { requireSource } = require("./async-target-sources");
 const { importRegistrar, untracedCall } = require("./playwright-import-registrar");
 const { literalString } = require("./module-mock-helpers");
 
@@ -30,19 +30,6 @@ function createBrowserBindings(context, modules) {
   function propertyKey(property) {
     if (property.computed) return staticString(property.key);
     return property.key.type === "Identifier" ? property.key.name : literalString(property.key);
-  }
-
-  function requireSource(node) {
-    node = unwrapExpression(node);
-    if (
-      node?.type === "CallExpression" &&
-      node.callee.type === "Identifier" &&
-      node.callee.name === "require" &&
-      !isLocalRequire(node.callee, context)
-    ) {
-      return literalString(node.arguments[0]);
-    }
-    return null;
   }
 
   function patternKeyForName(pattern, name) {
@@ -71,6 +58,7 @@ function createBrowserBindings(context, modules) {
       if (MODIFIERS.has(key)) return { kind: "modifier", key };
       if (HOOKS.has(key)) return { kind: "hook", key };
       if (owner.kind === "test" && key === "extend") return { kind: "extend" };
+      if (owner.kind === "test" && key === "step") return { kind: "step" };
     }
     return null;
   }
@@ -81,7 +69,7 @@ function createBrowserBindings(context, modules) {
       return memberApi(resolveRegistrar(node.object, seen), memberKey(node));
     }
     if (node.type === "CallExpression") {
-      const cjs = requireSource(node);
+      const cjs = requireSource(node, context);
       if (cjs && modules.has(cjs)) return { kind: "namespace", source: cjs };
       const api = resolveRegistrar(node.callee, seen);
       return api?.kind === "extend" || api?.kind === "mergeTests" ? { kind: "test" } : null;
@@ -169,7 +157,7 @@ function createBrowserBindings(context, modules) {
       : { kind: "opaque", node: slot, reason: `unresolved ${kind} callback` };
   }
 
-  function extractCallTarget(callNode) {
+  function extractCallTarget(callNode, { includeHooks = true } = {}) {
     const api = resolveRegistrar(callNode.callee);
     if (!api) return null;
     if (api.kind === "opaque") return { kind: "opaque", node: callNode, reason: api.reason };
@@ -189,7 +177,9 @@ function createBrowserBindings(context, modules) {
       return api.kind === "untraced" ? untracedCall(callNode, slot) : slot;
     }
     if (api.kind === "hook") {
-      return args.length === 0 ? null : callbackSlot(args[args.length - 1], "hook");
+      return !includeHooks || args.length === 0
+        ? null
+        : callbackSlot(args[args.length - 1], "hook");
     }
     if (api.kind === "modifier") {
       if (args.length === 0) return null;
@@ -206,7 +196,13 @@ function createBrowserBindings(context, modules) {
     return null;
   }
 
-  return { extractCallTarget, memberKey, propertyKey };
+  function extractStepTarget(call) {
+    if (call.arguments.length < 2 || resolveRegistrar(call.callee)?.kind !== "step") return null;
+    const target = resolveCallback(call.arguments[1]);
+    return target.kind === "fn" ? target.fn : null;
+  }
+
+  return { extractCallTarget, extractStepTarget, memberKey, propertyKey };
 }
 
 module.exports = { createBrowserBindings };

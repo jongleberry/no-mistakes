@@ -1,0 +1,154 @@
+{
+  "ruleTester": [
+    {
+      "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/suppressed.spec.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": null
+    },
+    {
+      "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/suppressed-file.spec.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": null
+    },
+    {
+      "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/direct.spec.ts",
+      "findings": [
+        {
+          "column": 9,
+          "endColumn": 31,
+          "endLine": 5,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/direct.spec.ts",
+          "line": 5,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 29,
+          "endLine": 9,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/direct.spec.ts",
+          "line": 9,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
+      "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/actions.spec.ts",
+      "findings": [
+        {
+          "column": 9,
+          "endColumn": 34,
+          "endLine": 5,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/actions.spec.ts",
+          "line": 5,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 44,
+          "endLine": 10,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/actions.spec.ts",
+          "line": 10,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 29,
+          "endLine": 25,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/actions.spec.ts",
+          "line": 25,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
+      "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/helpers.spec.ts",
+      "findings": [
+        {
+          "column": 9,
+          "endColumn": 33,
+          "endLine": 6,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/helpers.spec.ts",
+          "line": 6,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 25,
+          "endLine": 16,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/helpers.spec.ts",
+          "line": 16,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
+      "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/flow.spec.ts",
+      "findings": [
+        {
+          "column": 9,
+          "endColumn": 31,
+          "endLine": 16,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/flow.spec.ts",
+          "line": 16,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 26,
+          "endColumn": 48,
+          "endLine": 23,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/flow.spec.ts",
+          "line": 23,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 31,
+          "endLine": 29,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/flow.spec.ts",
+          "line": 29,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    }
+  ]
+}

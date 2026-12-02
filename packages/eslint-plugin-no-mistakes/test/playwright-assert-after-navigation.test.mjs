@@ -1,0 +1,29 @@
+// no-mistakes-disable-file test-correspondence -- exercises the rule through the plugin registry
+import { resolve } from "node:path";
+import tsParser from "@typescript-eslint/parser";
+import { expect, it } from "vitest";
+import { snapshotDocument, snapshotSuite } from "./diagnostic-snapshot.mjs";
+import { __dirname, fixture } from "./helpers.mjs";
+
+const rule = "playwright-assert-after-navigation";
+const fixtureRoot = resolve(__dirname, "../../../test-cases/eslint-snippets/fixture");
+
+function spec(name) {
+  const path = `${rule}/${name}.spec.ts`;
+  return { code: fixture(path), filename: resolve(fixtureRoot, path) };
+}
+
+it("snapshots missing web-first assertions after navigation", async () => {
+  await expect(
+    snapshotDocument({
+      ruleTester: snapshotSuite(
+        rule,
+        { ecmaVersion: 2024, sourceType: "module", parser: tsParser },
+        {
+          valid: [spec("suppressed"), spec("suppressed-file")],
+          invalid: [spec("direct"), spec("actions"), spec("helpers"), spec("flow")],
+        },
+      ),
+    }),
+  ).toMatchFileSnapshot("snapshots/playwright-assert-after-navigation.snap");
+});

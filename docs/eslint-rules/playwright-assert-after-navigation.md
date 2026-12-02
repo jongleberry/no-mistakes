@@ -1,0 +1,95 @@
+# `no-mistakes/playwright-assert-after-navigation`
+
+## Why
+
+A successful navigation can land on an error page or leave the destination UI
+unready. An awaited Playwright assertion checks the URL or the relevant
+destination UI and retries while the page renders.
+
+## Disallowed
+
+```ts
+import { expect, test } from "@playwright/test";
+
+test("opens settings and orders", async ({ page }) => {
+  await page.goto("/settings");
+  expect(await page.getByRole("heading").isVisible()).toBe(true);
+  await page.getByRole("link", { name: "Orders" }).click();
+  await expect(page).toHaveURL("/orders");
+});
+```
+
+The visibility read samples the page once. The URL assertion confirms where
+the click landed, so an assertion on the destination must still follow it.
+
+## Allowed
+
+```ts
+import { expect, test } from "@playwright/test";
+
+test("opens settings and orders", async ({ page }) => {
+  await page.goto("/settings");
+  await expect(page.getByRole("heading")).toHaveText("Settings");
+
+  await page.getByRole("link", { name: "Orders" }).click();
+  await expect(page).toHaveURL("/orders");
+  await expect(page.getByRole("heading")).toHaveText("Orders");
+});
+```
+
+## Fix
+
+Use an awaited web-first matcher on the page or a locator on that page before
+navigating again or finishing the test.
+
+An awaited `page.goto()` starts a navigation. An awaited action such as
+`click()` or `press()` on a page or its locator starts a navigation when
+followed by `page.waitForURL()` or a positive `expect(page).toHaveURL()`.
+The URL check serves as the boundary for that action. A URL assertion after
+a direct `goto()` can itself satisfy the rule.
+
+## Options
+
+Enable the rule with `"no-mistakes/playwright-assert-after-navigation": "error"`.
+It is opt-in. This rule has no options.
+
+## Analysis scope
+
+The rule follows Playwright test callbacks, awaited `test.step()` callbacks,
+and statically resolved function calls. It tracks the built-in page fixture,
+pages opened through the built-in browser and context fixtures, and locators
+derived from those pages. Static aliases and explicit helper arguments
+preserve the page association.
+
+The rule follows named value imports and explicit named re-exports when
+TypeScript can resolve the helper implementation. If a helper cannot be
+resolved, the rule skips navigation and assertion detection inside it. A diagnostic
+for a navigation in an imported helper points to the helper call in the
+linted file. For a same-file helper, it points to the navigation itself.
+
+The rule analyzes statement order and explicit `if` branches. Its scope
+excludes hooks, loops, exception handlers, dynamic calls, and concurrent flows
+such as actions and URL waits coordinated with `Promise.all()`.
+
+## Suppression
+
+```ts
+import { test } from "@playwright/test";
+
+test("captures the settings viewport for manual review", async ({ page }) => {
+  // no-mistakes-disable-next-line playwright-assert-after-navigation -- screenshot for manual review
+  await page.goto("/settings");
+  await page.screenshot({ path: "settings.png" });
+});
+```
+
+The rule also accepts `no-mistakes-disable-line`,
+`no-mistakes-disable-file`, qualified rule names, and standard ESLint
+suppression comments.
+
+## Related rules
+
+- [`playwright-assertion-timeout-cap`](playwright-assertion-timeout-cap.md) caps
+  the timeout on web-first assertions.
+- [`playwright-no-swallowed-visibility`](playwright-no-swallowed-visibility.md)
+  detects visibility checks that turn a failure into a boolean.

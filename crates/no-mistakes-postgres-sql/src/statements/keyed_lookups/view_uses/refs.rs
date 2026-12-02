@@ -4,7 +4,8 @@ mod names;
 pub(super) mod qualified;
 
 use super::{embedding, Audit, Scope};
-use crate::idents::{ident_key, object_name_identity, relation_part_key};
+use crate::idents::{ident_key, relation_part_key};
+use crate::statements::keyed_lookups::query::outputs::wildcard_owners::local_relation_key;
 use bare::bare_read;
 use sqlparser::ast::{Expr, Function, FunctionArg, FunctionArguments, SelectItem};
 
@@ -76,7 +77,7 @@ impl Audit {
                     }
                 }
                 Some(RowArgument::Qualified(row, name)) => {
-                    if let Some(index) = self.candidate(&object_name_identity(name)) {
+                    if let Some(index) = self.candidate(&local_relation_key(name)) {
                         self.candidates[index].embedded = true;
                         embedded_wildcard = Some(std::ptr::from_ref(name));
                         if let Some(row) = row {
@@ -89,7 +90,7 @@ impl Audit {
         }
         for name in embedding::qualified_wildcard_args(function) {
             if embedded_wildcard != Some(std::ptr::from_ref(name)) {
-                self.disallow_wildcard(&object_name_identity(name));
+                self.disallow_wildcard(&local_relation_key(name));
             }
         }
     }
@@ -121,7 +122,7 @@ impl Audit {
                 }
             }
             SelectItem::QualifiedWildcard(Qualified::ObjectName(name), _) => {
-                let qualifier = object_name_identity(name);
+                let qualifier = local_relation_key(name);
                 if scope.bindings.contains_key(&qualifier) {
                     Self::mark_wildcard(&mut self.candidates, scope, &qualifier);
                 } else {

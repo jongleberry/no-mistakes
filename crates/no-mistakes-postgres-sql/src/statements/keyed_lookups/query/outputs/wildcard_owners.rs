@@ -12,7 +12,7 @@ use visibility::{LocalScope, SavedInputs};
 pub(in crate::statements::keyed_lookups) struct WildcardOwners {
     local: Vec<LocalScope>,
     saved: Vec<SavedInputs>,
-    predicates: Vec<(*const Expr, LocalScope)>,
+    predicates: Vec<(*const Expr, Vec<LocalScope>)>,
     queries: Vec<QueryScope>,
 }
 
@@ -63,12 +63,7 @@ impl WildcardOwners {
             ..LocalScope::default()
         };
         for chain in chains {
-            bindings::register_chain(
-                chain,
-                &mut scope.names,
-                &mut scope.prefixes,
-                &mut scope.predicates,
-            );
+            scope.register_chain(chain);
         }
         self.local.push(scope);
     }
@@ -85,7 +80,13 @@ impl WildcardOwners {
         self.local
             .iter()
             .rev()
-            .any(|scope| scope.names.contains(qualifier))
+            .any(|scope| scope.inputs.qualifiers.contains(qualifier))
+    }
+
+    pub(in crate::statements::keyed_lookups) fn contains_column(&self, column: &str) -> bool {
+        self.local
+            .iter()
+            .any(|scope| scope.inputs.columns.contains(column))
     }
 
     pub(in crate::statements::keyed_lookups) fn uses_outside_wildcard(

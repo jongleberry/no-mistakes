@@ -1,13 +1,14 @@
+use super::bindings::Inputs;
 use super::WildcardOwners;
-use crate::fx::{FxHashMap, FxHashSet};
+use crate::fx::FxHashMap;
 use sqlparser::ast::{Expr, TableFactor};
 
 #[derive(Default)]
 pub(super) struct LocalScope {
     pub(super) has_inputs: bool,
-    pub(super) names: FxHashSet<String>,
-    pub(super) predicates: FxHashMap<*const Expr, FxHashSet<String>>,
-    pub(super) prefixes: FxHashMap<*const TableFactor, FxHashSet<String>>,
+    pub(super) inputs: Inputs,
+    pub(super) predicates: FxHashMap<*const Expr, Inputs>,
+    pub(super) prefixes: FxHashMap<*const TableFactor, Inputs>,
 }
 
 pub(super) struct SavedInputs {
@@ -21,21 +22,23 @@ impl WildcardOwners {
         let Some(scope) = self.local.last_mut() else {
             return;
         };
-        let Some(names) = scope.predicates.remove(&std::ptr::from_ref(expr)) else {
+        let Some(inputs) = scope.predicates.remove(&std::ptr::from_ref(expr)) else {
             return;
         };
-        let current = LocalScope {
-            has_inputs: !names.is_empty(),
-            names,
-            ..LocalScope::default()
-        };
+        let depth = self.select_depth();
         self.predicates
-            .push((std::ptr::from_ref(expr), std::mem::replace(scope, current)));
+            .push((std::ptr::from_ref(expr), self.local.split_off(depth)));
+        self.local.push(LocalScope {
+            has_inputs: !inputs.qualifiers.is_empty(),
+            inputs,
+            ..LocalScope::default()
+        });
     }
 
     pub(in crate::statements::keyed_lookups) fn leave_expression(&mut self, expr: &Expr) {
         if let Some((_, scope)) = self.predicates.pop_if(|(ptr, _)| std::ptr::eq(*ptr, expr)) {
-            *self.local.last_mut().unwrap() = scope;
+            self.local.pop();
+            self.local.extend(scope);
         }
     }
 
@@ -46,15 +49,18 @@ impl WildcardOwners {
     pub(in crate::statements::keyed_lookups) fn leave_factor(&mut self, factor: &TableFactor) {
         leave_factor(self, factor);
     }
+
+    fn select_depth(&self) -> usize {
+        self.queries
+            .last()
+            .map_or_else(|| self.local.len().saturating_sub(1), |query| query.depth)
+    }
 }
 
 fn enter_factor(owners: &mut WildcardOwners, factor: &TableFactor) {
     let pointer = std::ptr::from_ref(factor);
     if matches!(factor, TableFactor::Derived { lateral: false, .. }) {
-        let depth = owners
-            .queries
-            .last()
-            .map_or_else(|| owners.local.len().saturating_sub(1), |query| query.depth);
+        let depth = owners.select_depth();
         let scopes = owners.local.split_off(depth);
         owners.saved.push(SavedInputs {
             factor: pointer,
@@ -66,7 +72,7 @@ fn enter_factor(owners: &mut WildcardOwners, factor: &TableFactor) {
     let Some(scope) = owners.local.last_mut() else {
         return;
     };
-    let Some(names) = scope.prefixes.remove(&pointer) else {
+    let Some(inputs) = scope.prefixes.remove(&pointer) else {
         return;
     };
     let depth = owners.local.len() - 1;
@@ -77,8 +83,8 @@ fn enter_factor(owners: &mut WildcardOwners, factor: &TableFactor) {
         depth,
     });
     owners.local.push(LocalScope {
-        has_inputs: !names.is_empty(),
-        names,
+        has_inputs: !inputs.qualifiers.is_empty(),
+        inputs,
         ..LocalScope::default()
     });
     if let TableFactor::NestedJoin {

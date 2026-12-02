@@ -1,4 +1,31 @@
-use sqlparser::ast::{ObjectName, SetExpr, TableAlias, TableFactor, TableInheritance};
+mod derived;
+
+use crate::idents::{ident_key, implicit_output_label, relation_part_key};
+pub(super) use derived::derived_columns;
+use sqlparser::ast::{
+    Ident, ObjectName, SelectItem, SetExpr, TableAlias, TableFactor, TableInheritance,
+};
+
+pub(super) fn output_label(item: &SelectItem) -> Option<String> {
+    match item {
+        SelectItem::ExprWithAlias { alias, .. } => Some(ident_key(alias)),
+        SelectItem::UnnamedExpr(expr) => implicit_output_label(expr),
+        _ => None,
+    }
+}
+
+pub(super) fn column_reference(parts: &[Ident]) -> Option<(&Ident, String)> {
+    let (column, qualifiers) = parts.split_last()?;
+    let qualifiers = &qualifiers[usize::from(qualifiers.len() == 3)..];
+    (!qualifiers.is_empty()).then(|| {
+        let qualifier = qualifiers
+            .iter()
+            .map(|part| relation_part_key(&ident_key(part)))
+            .collect::<Vec<_>>()
+            .join(".");
+        (column, qualifier)
+    })
+}
 
 pub(super) fn lookup_table(factor: &TableFactor) -> Option<(&ObjectName, Option<&TableAlias>)> {
     match factor {

@@ -1,72 +1,99 @@
-use super::local_relation_key;
-use crate::fx::{FxHashMap, FxHashSet};
+use super::{local_relation_key, LocalScope};
+use crate::fx::FxHashSet;
 use crate::idents::{ident_key, relation_part_key};
-use sqlparser::ast::{Expr, JoinConstraint, TableFactor, TableWithJoins};
+use crate::statements::keyed_lookups::table::{derived_columns, factor_alias, factor_qualifier};
+use sqlparser::ast::{JoinConstraint, TableFactor, TableWithJoins};
 
-pub(super) fn register_chain(
-    chain: &TableWithJoins,
-    local: &mut FxHashSet<String>,
-    prefixes: &mut FxHashMap<*const TableFactor, FxHashSet<String>>,
-    predicates: &mut FxHashMap<*const Expr, FxHashSet<String>>,
-) {
-    register_factor(&chain.relation, local, prefixes, predicates);
-    for join in &chain.joins {
-        register_factor(&join.relation, local, prefixes, predicates);
-        match crate::statements::keyed_lookups::join::join_constraint(&join.join_operator) {
-            Some(JoinConstraint::UsingAlias(_, alias)) => {
-                local.insert(relation_part_key(&ident_key(alias)));
-            }
-            Some(JoinConstraint::On(predicate)) => {
-                predicates.insert(std::ptr::from_ref(predicate), local.clone());
-            }
-            _ => {}
-        }
+#[derive(Clone, Default)]
+pub(super) struct Inputs {
+    pub(super) qualifiers: FxHashSet<String>,
+    pub(super) columns: FxHashSet<String>,
+}
+
+impl Inputs {
+    fn extend(&mut self, other: Self) {
+        self.qualifiers.extend(other.qualifiers);
+        self.columns.extend(other.columns);
+    }
+
+    fn with(&self, other: &Self) -> Self {
+        let mut combined = self.clone();
+        combined.qualifiers.extend(other.qualifiers.iter().cloned());
+        combined.columns.extend(other.columns.iter().cloned());
+        combined
     }
 }
 
-fn register_factor(
-    factor: &TableFactor,
-    local: &mut FxHashSet<String>,
-    prefixes: &mut FxHashMap<*const TableFactor, FxHashSet<String>>,
-    predicates: &mut FxHashMap<*const Expr, FxHashSet<String>>,
-) {
-    if matches!(
-        factor,
-        TableFactor::Derived { lateral: true, .. }
-            | TableFactor::NestedJoin { alias: Some(_), .. }
-            | TableFactor::Table { args: Some(_), .. }
-            | TableFactor::TableFunction { .. }
-            | TableFactor::Function { .. }
-            | TableFactor::UNNEST { .. }
-            | TableFactor::XmlTable { .. }
-            | TableFactor::JsonTable { .. }
-    ) {
-        prefixes.insert(std::ptr::from_ref(factor), local.clone());
+impl LocalScope {
+    pub(super) fn register_chain(&mut self, chain: &TableWithJoins) {
+        let preceding = std::mem::take(&mut self.inputs);
+        let current = self.join_inputs(chain, &preceding);
+        self.inputs = preceding;
+        self.inputs.extend(current);
     }
-    match factor {
-        TableFactor::NestedJoin {
+
+    fn join_inputs(&mut self, chain: &TableWithJoins, preceding: &Inputs) -> Inputs {
+        let mut current = Inputs::default();
+        self.register_factor(&chain.relation, preceding, &mut current);
+        for join in &chain.joins {
+            self.register_factor(&join.relation, preceding, &mut current);
+            match crate::statements::keyed_lookups::join::join_constraint(&join.join_operator) {
+                Some(JoinConstraint::UsingAlias(_, alias)) => {
+                    current
+                        .qualifiers
+                        .insert(relation_part_key(&ident_key(alias)));
+                }
+                Some(JoinConstraint::On(predicate)) => {
+                    self.predicates
+                        .insert(std::ptr::from_ref(predicate), current.clone());
+                }
+                _ => {}
+            }
+        }
+        current
+    }
+
+    fn register_factor(&mut self, factor: &TableFactor, preceding: &Inputs, current: &mut Inputs) {
+        if matches!(
+            factor,
+            TableFactor::Derived { lateral: true, .. }
+                | TableFactor::NestedJoin { alias: Some(_), .. }
+                | TableFactor::Table { args: Some(_), .. }
+                | TableFactor::TableFunction { .. }
+                | TableFactor::Function { .. }
+                | TableFactor::UNNEST { .. }
+                | TableFactor::XmlTable { .. }
+                | TableFactor::JsonTable { .. }
+        ) {
+            self.prefixes
+                .insert(std::ptr::from_ref(factor), preceding.with(current));
+        }
+        if let TableFactor::NestedJoin {
             table_with_joins,
             alias: None,
-            ..
-        } => {
-            register_chain(table_with_joins, local, prefixes, predicates);
+        } = factor
+        {
+            current.extend(self.join_inputs(table_with_joins, &preceding.with(current)));
             return;
         }
-        TableFactor::Table {
+        if let Some(columns) = derived_columns(factor) {
+            current.columns.extend(columns);
+        } else if let Some(alias) = factor_alias(factor) {
+            current
+                .columns
+                .extend(alias.columns.iter().map(|column| ident_key(&column.name)));
+        }
+        if let TableFactor::Table {
             name, alias: None, ..
         }
         | TableFactor::Function {
             name, alias: None, ..
-        } => {
-            local.insert(local_relation_key(name));
-            if let Some(ident) = name.0.last().and_then(|part| part.as_ident()) {
-                local.insert(relation_part_key(&ident_key(ident)));
-            }
-            return;
+        } = factor
+        {
+            current.qualifiers.insert(local_relation_key(name));
         }
-        _ => {}
-    }
-    if let Some(qualifier) = crate::statements::keyed_lookups::table::factor_qualifier(factor) {
-        local.insert(relation_part_key(&qualifier));
+        if let Some(qualifier) = factor_qualifier(factor) {
+            current.qualifiers.insert(relation_part_key(&qualifier));
+        }
     }
 }

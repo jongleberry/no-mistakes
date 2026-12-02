@@ -1,0 +1,52 @@
+-- The output label belongs to the preceding table expanded by p.*.
+SELECT d.* FROM (VALUES ('peer')) p(display_name)
+CROSS JOIN LATERAL (
+  SELECT DISTINCT ON (display_name) p.*, to_jsonb(v.*) AS payload
+  FROM view_people v CROSS JOIN (VALUES (1)) i(dummy)
+  WHERE v.id = 1 ORDER BY display_name
+) d;
+
+-- Local columns bound inside a lateral factor do not correlate to the view.
+SELECT to_jsonb(v.*) FROM view_people v
+CROSS JOIN LATERAL (SELECT n AS k FROM (VALUES (1)) p(n)) d WHERE v.id = d.k;
+SELECT to_jsonb(v.*) FROM view_people v
+CROSS JOIN LATERAL (SELECT id AS k) d WHERE v.id = d.k;
+
+-- A lateral USING or NATURAL key must be independent of the view.
+SELECT to_jsonb(v.*) FROM view_people v
+JOIN LATERAL (SELECT (to_jsonb(v.*)->>'id')::int AS id) d USING (id);
+SELECT to_jsonb(v.*) FROM view_people v
+NATURAL JOIN LATERAL (SELECT (to_jsonb(v.*)->>'id')::int AS id) d;
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (SELECT 1 AS id) d USING (id);
+SELECT to_jsonb(v.*) FROM view_people v NATURAL JOIN LATERAL (SELECT 1 AS id) d;
+SELECT to_jsonb(v.*) FROM view_people v JOIN (
+  (VALUES (1)) n(dummy) CROSS JOIN LATERAL (SELECT (to_jsonb(v.*)->>'id')::int AS id) d
+) j USING (id);
+
+-- Database qualification preserves schema and relation identity.
+SELECT to_jsonb(view_people.*) FROM public.view_people
+CROSS JOIN (VALUES (1)) p(dummy)
+WHERE public.view_people.id = COALESCE(postgres.public.view_people.id, 0);
+SELECT to_jsonb(postgres.public.view_people.*) FROM postgres.public.view_people
+CROSS JOIN (VALUES (1)) p(dummy)
+WHERE postgres.public.view_people.id = COALESCE(1, 0);
+SELECT to_jsonb(view_people.*), postgres.public.view_people.display_name FROM public.view_people
+CROSS JOIN (VALUES (1)) p(dummy)
+WHERE public.view_people.id = 1;
+
+-- A reused alias names the visible relation rather than the hidden table.
+SELECT to_jsonb(v.*), no_alias_columns.* FROM view_people v
+CROSS JOIN no_alias_columns hidden CROSS JOIN notes no_alias_columns
+WHERE v.id = 1 ORDER BY display_name;
+
+-- A column takes precedence over a bare join-row alias.
+SELECT to_jsonb(w.*), v FROM view_alias_columns w
+CROSS JOIN ((VALUES (1)) a(id) JOIN (VALUES (1)) b(id) USING (id)) v WHERE w.id = 1;
+SELECT to_jsonb(w.*), v FROM view_people w
+CROSS JOIN ((VALUES (1)) a(id) JOIN (VALUES (1)) b(id) USING (id)) v WHERE w.id = 1;
+
+-- A parenthesized row expression can bind to a composite column instead of an alias.
+SELECT to_jsonb(v.*), (v).display_name FROM view_people v
+CROSS JOIN (VALUES (1)) p(dummy) WHERE v.id = 1;
+SELECT to_jsonb(v.*), (v).owner_id FROM view_people v
+CROSS JOIN (VALUES (ROW(1)::no_alias_columns)) p(v) WHERE v.id = 1;

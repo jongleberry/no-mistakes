@@ -1,0 +1,121 @@
+use super::{lateral, using::UsingSources, Bindings, Candidate, FxHashSet, PhysicalInput};
+use crate::idents::{ident_key, relation_part_key};
+use crate::statements::keyed_lookups::query::outputs::wildcard_owners::local_relation_key;
+use crate::statements::keyed_lookups::table::{derived_columns, factor_alias, factor_qualifier};
+use sqlparser::ast::{Spanned, TableFactor};
+
+#[derive(Default)]
+pub(super) struct Operand {
+    pub(super) merged_using: UsingSources,
+    pub(super) dependencies: FxHashSet<usize>,
+}
+
+impl<'a> Bindings<'a> {
+    pub(in crate::statements::keyed_lookups::view_uses) fn register_root(
+        &mut self,
+        factor: &'a TableFactor,
+        candidate: bool,
+    ) -> FxHashSet<usize> {
+        let operand = self.register(factor, candidate);
+        self.scope.merged_using.extend(operand.merged_using);
+        operand.dependencies
+    }
+
+    pub(super) fn register(&mut self, factor: &'a TableFactor, candidate: bool) -> Operand {
+        let lateral = matches!(
+            factor,
+            TableFactor::Derived { lateral: true, .. }
+                | TableFactor::Table { args: Some(_), .. }
+                | TableFactor::TableFunction { .. }
+                | TableFactor::Function { .. }
+                | TableFactor::UNNEST { .. }
+                | TableFactor::XmlTable { .. }
+                | TableFactor::JsonTable { .. }
+        );
+        if lateral || matches!(factor, TableFactor::NestedJoin { alias: Some(_), .. }) {
+            let mut prefix = self.finished_roots.snapshot();
+            prefix.merge(self.scope.snapshot());
+            self.scope
+                .preceding
+                .insert(std::ptr::from_ref(factor), prefix);
+        }
+        let name = match factor {
+            TableFactor::Table {
+                name, args: None, ..
+            } => Some(name),
+            TableFactor::NestedJoin {
+                table_with_joins,
+                alias,
+            } => {
+                return self.register_nested(factor, table_with_joins, alias.as_ref(), candidate);
+            }
+            _ => None,
+        };
+        self.scope.inputs += 1;
+        let qualifier = factor_qualifier(factor).map(|name| relation_part_key(&name));
+        if let Some(columns) = derived_columns(factor) {
+            self.scope.known_inputs += 1;
+            self.scope.known_columns.extend(columns.iter().cloned());
+            if let Some(qualifier) = &qualifier {
+                self.scope
+                    .derived_columns
+                    .insert(qualifier.clone(), columns);
+            }
+        }
+        let dependencies = if lateral {
+            let prefix = &self.scope.preceding[&std::ptr::from_ref(factor)];
+            lateral::dependencies(factor, prefix, &self.lateral_ancestors)
+        } else {
+            FxHashSet::default()
+        };
+        let operand = Operand {
+            dependencies,
+            ..Operand::default()
+        };
+        let alias = factor_alias(factor);
+        let Some(qualifier) = qualifier else {
+            return operand;
+        };
+        if !operand.dependencies.is_empty() {
+            self.scope
+                .lateral_outputs
+                .insert(qualifier.clone(), operand.dependencies.clone());
+        }
+        let physical = name.filter(|name| {
+            !(name.0.len() == 1
+                && name.0[0]
+                    .as_ident()
+                    .is_some_and(|ident| (self.is_cte)(&ident_key(ident))))
+        });
+        let index = physical.filter(|_| candidate).map(|name| {
+            let relation = local_relation_key(name);
+            let at = name.span().start;
+            let index = self.candidates.len();
+            let mut candidate = Candidate::unembedded(relation, at);
+            candidate.unaliased = (alias.is_none() && name.0.len() == 1).then(|| qualifier.clone());
+            candidate.column_aliases = alias
+                .into_iter()
+                .flat_map(|alias| &alias.columns)
+                .map(|column| ident_key(&column.name))
+                .collect();
+            self.candidates.push(candidate);
+            self.scope.candidates.push(index);
+            index
+        });
+        if let Some(name) = physical {
+            self.scope.physical_inputs.push(PhysicalInput {
+                qualifier: qualifier.clone(),
+                candidate: index,
+                relation: local_relation_key(name),
+                renamed: alias.is_some_and(|alias| !alias.columns.is_empty()),
+            });
+        }
+        self.scope.bindings.insert(qualifier, index);
+        if alias.is_none() {
+            if let Some(name) = name.filter(|name| name.0.len() > 1) {
+                self.scope.bindings.insert(local_relation_key(name), index);
+            }
+        }
+        operand
+    }
+}

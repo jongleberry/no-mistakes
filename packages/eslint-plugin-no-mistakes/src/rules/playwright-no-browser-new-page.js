@@ -2,12 +2,15 @@
 
 const { options, rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
+const { withSourceOwner } = require("./async-source-owner");
 const { createBrowserBindings } = require("./playwright-browser-bindings");
+const { createBrowserHelperResolver } = require("./playwright-browser-helpers");
 const { createBrowserInspector } = require("./playwright-browser-inspect");
 
 const RULE_ID = "playwright-no-browser-new-page";
+const EMPTY_MODULES = new Set();
 
-module.exports = rule(
+const browserNewPageRule = rule(
   {
     type: "problem",
     docs: {
@@ -33,6 +36,8 @@ module.exports = rule(
     ],
     messages: {
       noBrowserNewPage: "{{message}}",
+      helperBrowserNewPage:
+        "Helper `{{helperName}}` calls {{browserFixtureName}}.newPage(). {{message}}",
       unanalyzable:
         "Cannot prove {{reason}} avoids {{browserFixtureName}}.newPage(). Use the shared `{{fixtureName}}` fixture directly, or make the browser usage statically visible.",
     },
@@ -49,6 +54,35 @@ module.exports = rule(
       context,
       new Set(["@playwright/test", ...(option.registrationPackages ?? [])]),
     );
+    const sourceFacts = { sources: null };
+    const helperResolver = createBrowserHelperResolver(
+      context,
+      sourceFacts,
+      (param, helperContext, followInner) => {
+        let best = { kind: "clean", hitCycle: false };
+        let hitCycle = false;
+        const record = (next) => {
+          if (best.kind === "newPage") return;
+          if (next.kind === "newPage" || best.kind === "clean") best = next;
+        };
+        const helperInspector = createBrowserInspector(
+          helperContext,
+          createBrowserBindings(helperContext, EMPTY_MODULES),
+          browserFixtureName,
+          () => record({ kind: "newPage", chain: [] }),
+          (_node, reason, chain = []) => record({ kind: "unanalyzable", reason, chain }),
+          {
+            followCall: followInner,
+            onCycle: () => {
+              hitCycle = true;
+            },
+            onHelperNewPage: (_node, chain) => record({ kind: "newPage", chain }),
+          },
+        );
+        helperInspector.inspectBrowserParam(param);
+        return { ...best, hitCycle };
+      },
+    );
     const calls = [];
     const reported = new Set();
 
@@ -58,23 +92,39 @@ module.exports = rule(
       context.report({ node, messageId: "noBrowserNewPage", data: { message } });
     }
 
+    function reportHelperNewPage(node, chain) {
+      if (reported.has(node) || suppressed(node)) return;
+      reported.add(node);
+      context.report({
+        node,
+        messageId: "helperBrowserNewPage",
+        data: { helperName: chain.join(" -> "), browserFixtureName, message },
+      });
+    }
+
+    function reportUnanalyzable(node, reason, chain) {
+      if (!reportUnanalyzableEnabled || reported.has(node) || suppressed(node)) return;
+      reported.add(node);
+      const formattedReason = chain?.length
+        ? `helper \`${chain.join(" -> ")}\` (${reason})`
+        : reason;
+      context.report({
+        node,
+        messageId: "unanalyzable",
+        data: { reason: formattedReason, browserFixtureName, fixtureName },
+      });
+    }
+
     function reportUntraced(call, fn) {
       let uncertain = false;
       const mark = () => {
         uncertain = true;
       };
-      createBrowserInspector(context, bindings, browserFixtureName, mark, mark)(fn);
+      createBrowserInspector(context, bindings, browserFixtureName, mark, mark, {
+        followCall: (innerCall, argIndex) => helperResolver.evaluate(innerCall, argIndex, context),
+        onHelperNewPage: mark,
+      })(fn);
       if (uncertain) reportUnanalyzable(call, "an untraceable test binding");
-    }
-
-    function reportUnanalyzable(node, reason) {
-      if (!reportUnanalyzableEnabled || reported.has(node) || suppressed(node)) return;
-      reported.add(node);
-      context.report({
-        node,
-        messageId: "unanalyzable",
-        data: { reason, browserFixtureName, fixtureName },
-      });
     }
 
     const inspectCallback = createBrowserInspector(
@@ -83,6 +133,10 @@ module.exports = rule(
       browserFixtureName,
       reportNewPage,
       reportUnanalyzable,
+      {
+        followCall: (call, argIndex) => helperResolver.evaluate(call, argIndex, context),
+        onHelperNewPage: reportHelperNewPage,
+      },
     );
 
     return {
@@ -101,3 +155,5 @@ module.exports = rule(
     };
   },
 );
+
+module.exports = withSourceOwner(browserNewPageRule, ["CallExpression", "Program:exit"]);

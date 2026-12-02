@@ -2,52 +2,13 @@
 
 const { unwrapTransparentParent } = require("./async-ast");
 const { resolveVariable } = require("./async-target-bindings");
-
-const CALL_WRAPPERS = new Set(["call", "apply", "bind"]);
-const PURE_UNARY = new Set(["!", "typeof", "void"]);
-const PURE_BINARY = new Set(["===", "!==", "==", "!=", "instanceof"]);
-const TEST_PARENTS = new Set([
-  "IfStatement",
-  "WhileStatement",
-  "DoWhileStatement",
-  "ForStatement",
-  "ConditionalExpression",
-]);
-
-function hasLaterWrite(variable) {
-  return variable.defs.length > 1 || variable.references.some((ref) => ref.isWrite() && !ref.init);
-}
-
-function isPureCheck(expr, parent) {
-  return (
-    parent.type === "TSTypeQuery" ||
-    (parent.type === "UnaryExpression" && PURE_UNARY.has(parent.operator)) ||
-    (parent.type === "BinaryExpression" && PURE_BINARY.has(parent.operator)) ||
-    (TEST_PARENTS.has(parent.type) && parent.test === expr) ||
-    (parent.type === "LogicalExpression" &&
-      parent.left === expr &&
-      (parent.operator === "&&" || parent.operator === "||") &&
-      (parent.parent.type === "ExpressionStatement" || isPureCheck(parent, parent.parent)))
-  );
-}
-
-function isBoundReceiverArg(expr, parent, bindings, context) {
-  if (
-    parent.type !== "CallExpression" ||
-    parent.arguments[0] !== expr ||
-    parent.callee.type !== "MemberExpression" ||
-    !CALL_WRAPPERS.has(bindings.memberKey(parent.callee)) ||
-    parent.callee.object.type !== "MemberExpression"
-  ) {
-    return false;
-  }
-  const receiver = parent.callee.object.object;
-  return (
-    expr.type === "Identifier" &&
-    receiver.type === "Identifier" &&
-    resolveVariable(expr, context) === resolveVariable(receiver, context)
-  );
-}
+const {
+  CALL_WRAPPERS,
+  dispatchBrowserCallArg,
+  hasLaterWrite,
+  isBoundReceiverArg,
+  isPureCheck,
+} = require("./playwright-browser-helpers");
 
 function createBrowserInspector(
   context,
@@ -55,12 +16,15 @@ function createBrowserInspector(
   browserFixtureName,
   reportNewPage,
   reportUnanalyzable,
+  helperHooks = null,
 ) {
   const visitedFixtures = new Set();
   const visitedBrowsers = new Set();
 
   function inspectNewPageVariable(variable, fallbackNode) {
-    const reads = hasLaterWrite(variable) ? [] : variable.references.filter((ref) => ref.isRead());
+    const reads = hasLaterWrite(variable)
+      ? []
+      : variable.references.filter((ref) => !ref.isWrite());
     if (reads.length === 0) {
       reportNewPage(fallbackNode);
       return;
@@ -134,6 +98,12 @@ function createBrowserInspector(
       return;
     }
     if (
+      target.allowHelperFollow &&
+      dispatchBrowserCallArg(expr, parent, helperHooks, reportUnanalyzable)
+    ) {
+      return;
+    }
+    if (
       !isPureCheck(expr, parent) &&
       !(target.allowBoundThis && isBoundReceiverArg(expr, parent, bindings, context))
     ) {
@@ -149,7 +119,7 @@ function createBrowserInspector(
       return;
     }
     for (const ref of variable.references) {
-      if (ref.isRead()) inspectObjectExpr(ref.identifier, target);
+      if (!ref.isWrite()) inspectObjectExpr(ref.identifier, target);
     }
   }
 
@@ -157,10 +127,18 @@ function createBrowserInspector(
     label: `\`${browserFixtureName}\``,
     member: "newPage",
     allowBoundThis: true,
+    allowHelperFollow: true,
     onMember: inspectNewPageExpr,
     onAlias: (variable) => inspectVariable(variable, visitedBrowsers, browserTarget),
     onPattern: inspectBrowserPattern,
   };
+
+  function inspectBrowserParam(param) {
+    if (param.type === "AssignmentPattern") param = param.left;
+    if (param.type === "Identifier") browserTarget.onAlias(resolveVariable(param, context));
+    else if (param.type === "ObjectPattern") inspectBrowserPattern(param);
+    else reportUnanalyzable(param, `destructuring \`${browserFixtureName}\``);
+  }
 
   function inspectFixturesPattern(pattern) {
     const hasBrowser = pattern.properties.some(
@@ -177,10 +155,7 @@ function createBrowserInspector(
         continue;
       }
       if (key !== browserFixtureName) continue;
-      const value = prop.value.type === "AssignmentPattern" ? prop.value.left : prop.value;
-      if (value.type === "Identifier") browserTarget.onAlias(resolveVariable(value, context));
-      else if (value.type === "ObjectPattern") inspectBrowserPattern(value);
-      else reportUnanalyzable(value, `destructuring \`${browserFixtureName}\``);
+      inspectBrowserParam(prop.value);
     }
   }
 
@@ -193,7 +168,7 @@ function createBrowserInspector(
     onPattern: inspectFixturesPattern,
   };
 
-  return function inspectCallback(fn) {
+  function inspectCallback(fn) {
     const first = fn.params[0]?.type === "Identifier" && fn.params[0].name === "this" ? 1 : 0;
     let param = fn.params[first];
     if (!param) return;
@@ -205,7 +180,10 @@ function createBrowserInspector(
     if (param.type === "ObjectPattern") inspectFixturesPattern(param);
     else if (param.type === "Identifier") fixturesTarget.onAlias(resolveVariable(param, context));
     else reportUnanalyzable(param, "destructuring Playwright fixtures");
-  };
+  }
+
+  inspectCallback.inspectBrowserParam = inspectBrowserParam;
+  return inspectCallback;
 }
 
 module.exports = { createBrowserInspector };

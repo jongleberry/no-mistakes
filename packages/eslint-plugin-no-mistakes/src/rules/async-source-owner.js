@@ -35,20 +35,20 @@ function sourcesUnavailable(context) {
   return activeOwners.get(context)?.sources === false;
 }
 
-function withSourceOwner(rule) {
+const DEFAULT_VISITOR_KEYS = [
+  "Program",
+  "ImportDeclaration",
+  "TSImportEqualsDeclaration",
+  "VariableDeclarator",
+  "CallExpression",
+];
+
+function withSourceOwner(rule, visitorKeys = DEFAULT_VISITOR_KEYS) {
   rule.createOnce = (context) => {
     const owner = { sources: null };
     let visitor;
     return {
-      ...Object.fromEntries(
-        [
-          "Program",
-          "ImportDeclaration",
-          "TSImportEqualsDeclaration",
-          "VariableDeclarator",
-          "CallExpression",
-        ].map((key) => [key, (node) => visitor[key]?.(node)]),
-      ),
+      ...Object.fromEntries(visitorKeys.map((key) => [key, (node) => visitor[key]?.(node)])),
       before() {
         activeOwners.set(context, owner);
         try {

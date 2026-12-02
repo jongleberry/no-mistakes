@@ -31,6 +31,12 @@ fn postgres_redundant_index_quoted_allow_list_identity_check_json_snapshot() {
                 root.clone(),
                 root.join("constraint-only.yml"),
             ),
+            ("quoted_index_target", root.clone(), root.join("quoted-index.yml")),
+            (
+                "allow_reported_index_target",
+                root.clone(),
+                root.join("quoted-index-allowed.yml"),
+            ),
         ],
     );
 }

@@ -92,10 +92,12 @@ fn scan_table(
         if table.is_some_and(|table| opts.record_allowed_sql_index(table, name, used)) {
             continue;
         }
-        let raw_name = shorter.index.raw_name.as_deref().unwrap_or(name);
         let key = match table {
-            Some(table) if table.contains('"') => format!("{table}.{name}"),
-            _ => format!("{}.{raw_name}", shorter.index.table_name),
+            Some(table) => format!("{table}.{name}"),
+            None => {
+                let raw_name = shorter.index.raw_name.as_deref().unwrap_or(name);
+                format!("{}.{raw_name}", shorter.index.table_name)
+            }
         };
         findings.push(finding(
             &shorter.rel,

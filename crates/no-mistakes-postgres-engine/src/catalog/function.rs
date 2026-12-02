@@ -101,13 +101,14 @@ fn language_name(definition: &str, mut cursor: usize) -> Option<String> {
     let rest = definition.get(cursor..)?;
     if rest.starts_with('\'') || rest.starts_with('"') {
         let quote = rest.chars().next()?;
-        let end = super::function_comment::skip_quoted(definition, cursor, quote);
-        let inner =
-            definition.get(cursor + quote.len_utf8()..end.saturating_sub(quote.len_utf8()))?;
-        return Some(if quote == '"' {
-            inner.to_string()
-        } else {
-            inner.to_ascii_lowercase()
+        let end = super::function_comment::quoted_end(definition, cursor, quote)?;
+        let inner = &definition[cursor + quote.len_utf8()..end - quote.len_utf8()];
+        return (!inner.is_empty()).then(|| {
+            if quote == '"' {
+                inner.to_string()
+            } else {
+                inner.to_ascii_lowercase()
+            }
         });
     }
     let start = cursor;

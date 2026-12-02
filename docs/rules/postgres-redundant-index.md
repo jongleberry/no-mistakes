@@ -69,11 +69,12 @@ Skip unnamed/implicit indexes; they cannot be dropped with `DROP INDEX`.
 Same-line `-- allowDirective:` comments (default `redundant-index-allow`) skip
 that create (the comment must sit on the `CREATE INDEX` keyword line, which
 may be above a wrapped name). `allowedIndexes` entries are `table.index`,
-including any schema qualifier. In SQL-file mode, unquoted identifiers fold
-to lowercase and double-quoted table identifiers keep their case and
+including any schema qualifier. In SQL-file mode, unquoted table identifiers
+fold to lowercase and double-quoted table identifiers keep their case and
 qualification. `Events.idx_a` refers to `events`. Use `"Events".idx_a` for
 the mixed-case table `"Events"`, even when it is the only table in scope.
-Stale allowlist entries are findings.
+Copy the finding's target, including quotes such as `events."idx.note"`, into
+`allowedIndexes`. Stale allowlist entries are findings.
 
 Counterexample: `events.idx_events__topic_id` is a prefix of
 `idx_events__topic_id__created_at`.

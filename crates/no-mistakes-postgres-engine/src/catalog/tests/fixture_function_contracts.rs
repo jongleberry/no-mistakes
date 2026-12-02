@@ -45,6 +45,19 @@ fn invalid_or_unclosed_function_literals_leave_the_body_unknown() {
 }
 
 #[test]
+fn invalid_quoted_routine_languages_are_unknown() {
+    for name in [
+        "unclosed_language",
+        "unclosed_language_with_doubled_quote",
+        "empty_language",
+    ] {
+        let definition = source(name);
+        let function = function_from_definition("f()", definition.trim_end());
+        assert_eq!(function.language, None, "{name}");
+    }
+}
+
+#[test]
 fn routine_named_return_keeps_its_real_body_and_language() {
     let procedural = function_from_definition("return()", &source("keyword_routine_name"));
     assert_eq!(procedural.language.as_deref(), Some("plpgsql"));

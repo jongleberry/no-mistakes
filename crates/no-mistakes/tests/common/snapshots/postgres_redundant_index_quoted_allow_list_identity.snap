@@ -2,6 +2,18 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "allow_reported_index_target": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "constraint_only_lowercase_table": {
     "exitCode": 1,
     "report": {
@@ -53,6 +65,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX users_note ON \"Users\" (note);",
           "target": "\"Users\".users_note"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "quoted_index_target": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "quoted-index.sql",
+          "line": 2,
+          "message": "users.\"idx.note\": redundant index — its columns are a strict prefix of idx_note_and_id with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX \"idx.note\" ON users (note);",
+          "target": "users.\"idx.note\""
         }
       ],
       "warnings": []

@@ -1,4 +1,8 @@
 pub(super) fn skip_quoted(definition: &str, index: usize, quote: char) -> usize {
+    quoted_end(definition, index, quote).unwrap_or(definition.len())
+}
+
+pub(super) fn quoted_end(definition: &str, index: usize, quote: char) -> Option<usize> {
     let mut chars = definition[index + quote.len_utf8()..].char_indices();
     while let Some((offset, character)) = chars.next() {
         if character == quote {
@@ -7,10 +11,10 @@ pub(super) fn skip_quoted(definition: &str, index: usize, quote: char) -> usize 
                 chars.next();
                 continue;
             }
-            return index + quote.len_utf8() + offset + quote.len_utf8();
+            return Some(index + quote.len_utf8() + offset + quote.len_utf8());
         }
     }
-    definition.len()
+    None
 }
 
 pub(super) fn skip_block_comment(definition: &str, index: usize) -> usize {

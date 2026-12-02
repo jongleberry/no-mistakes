@@ -22,6 +22,7 @@ fn predeclare_program_value_bindings<'a>(collector: &mut ImportCollector, progra
         }
     }
     scan_program_namespaces(collector, program);
+    collector.record_bounded_math_writes(program);
 }
 
 fn predeclare_hoisted_function_identity(

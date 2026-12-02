@@ -222,6 +222,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "postgres: controlClampOperandEscaped → read"
         },
         {
+          "file": "math-patched-later.mts",
+          "import": "read",
+          "line": 10,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlMathMinConstPatchedLater → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (let i = 0; i < ids.length; i += CHUNK) await read(ids.slice(i, i + CHUNK));",
+          "target": "postgres: controlMathMinConstPatchedLater → read"
+        },
+        {
+          "file": "math-patched-later.mts",
+          "import": "read",
+          "line": 14,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlMathMinInlinePatchedLater → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + Math.min(config.chunkSize, MAX_CHUNK)));",
+          "target": "postgres: controlMathMinInlinePatchedLater → read"
+        },
+        {
+          "file": "math-patched-later.mts",
+          "import": "read",
+          "line": 7,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlMathMinPatchedLater → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (let i = 0; i < ids.length; i += chunk) await read(ids.slice(i, i + chunk));",
+          "target": "postgres: controlMathMinPatchedLater → read"
+        },
+        {
           "file": "math-patched.mts",
           "import": "read",
           "line": 8,

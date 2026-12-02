@@ -32,6 +32,7 @@ include!("extract_bounded_invalidation.rs");
 include!("extract_bounded_bodies.rs");
 include!("extract_bounded_loops.rs");
 include!("extract_bounded_clamp.rs");
+include!("extract_bounded_math.rs");
 include!("extract_bounded_counter_writes.rs");
 include!("extract_bounded_counters.rs");
 include!("extract_bounded_chunk_args.rs");
@@ -99,7 +100,7 @@ include!("extract_resource_scopes.rs");
 include!("extract_type_scope_helpers.rs");
 mod extract_visit_hoist;
 use extract_visit_hoist::{
-    predeclare_function_declarations, predeclare_hoisted_var_bindings,
+    has_hoisted_var_binding, predeclare_function_declarations, predeclare_hoisted_var_bindings,
     walk_arrow_function_with_body_bindings, walk_function_with_body_bindings,
 };
 include!("extract_visit_types.rs");
@@ -119,6 +120,8 @@ mod collector_scope_coverage;
 mod coverage_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod extra_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod extract_bounded_math_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod import_metadata_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

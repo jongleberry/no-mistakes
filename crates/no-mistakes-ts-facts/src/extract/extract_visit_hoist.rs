@@ -5,7 +5,8 @@ use super::{
 };
 use crate::fx::{fx_set, FxHashSet};
 use oxc_ast::ast::{
-    Class, Expression, Statement, TSModuleBlock, VariableDeclaration, VariableDeclarationKind,
+    ArrowFunctionExpression, Class, Expression, Function, Statement, TSModuleBlock,
+    VariableDeclaration, VariableDeclarationKind,
 };
 use oxc_ast_visit::{walk, Visit};
 
@@ -104,6 +105,15 @@ pub(super) fn predeclare_hoisted_var_bindings<'a>(
     }
 }
 
+pub(super) fn has_hoisted_var_binding<'a>(statements: &[Statement<'a>], name: &str) -> bool {
+    let mut names = fx_set();
+    let mut visitor = HoistedVarBindingCollector { names: &mut names };
+    for statement in statements {
+        visitor.visit_statement(statement);
+    }
+    names.contains(name)
+}
+
 struct HoistedVarBindingCollector<'a> {
     names: &'a mut FxHashSet<String>,
 }
@@ -118,27 +128,11 @@ impl<'ast> Visit<'ast> for HoistedVarBindingCollector<'_> {
         walk::walk_variable_declaration(self, declaration);
     }
 
-    // Nested callables own their own `var` environments.
-    fn visit_function(
-        &mut self,
-        _function: &oxc_ast::ast::Function<'ast>,
-        _flags: oxc_syntax::scope::ScopeFlags,
-    ) {
-    }
-
-    fn visit_arrow_function_expression(
-        &mut self,
-        _arrow: &oxc_ast::ast::ArrowFunctionExpression<'ast>,
-    ) {
-    }
-
-    // Class static blocks own their own `var` environment, just like class
-    // methods own their function environments. Neither can hoist into the
-    // surrounding module or function.
-    fn visit_class(&mut self, _class: &Class<'ast>) {}
-
-    // A namespace body is a function-like scope: its `var`s stay inside it.
-    fn visit_ts_module_block(&mut self, _block: &TSModuleBlock<'ast>) {}
+    // Nested callables, classes, and namespaces own their own `var` environments.
+    fn visit_function(&mut self, _: &Function<'ast>, _: oxc_syntax::scope::ScopeFlags) {}
+    fn visit_arrow_function_expression(&mut self, _: &ArrowFunctionExpression<'ast>) {}
+    fn visit_class(&mut self, _: &Class<'ast>) {}
+    fn visit_ts_module_block(&mut self, _: &TSModuleBlock<'ast>) {}
 }
 
 pub(super) fn predeclare_function_declarations<'a>(

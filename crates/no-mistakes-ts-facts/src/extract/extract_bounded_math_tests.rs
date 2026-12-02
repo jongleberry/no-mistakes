@@ -1,0 +1,107 @@
+use super::*;
+use oxc_allocator::Allocator;
+use oxc_parser::Parser;
+use oxc_span::SourceType;
+
+const CLAMPED_PREFIX: &str = r#"
+declare function read(...args: any[]): Promise<any>;
+const MAX_CHUNK = 500;
+export async function run(ids: string[], size: number) {
+  const chunk = Math.min(size, MAX_CHUNK);
+  for (let i = 0; i < ids.length; i += chunk) await read(ids.slice(i, i + chunk));
+}
+"#;
+
+fn per_item_count(source: &str) -> usize {
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
+    assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
+    extract_import_facts_from_program_with_source_and_demands(
+        &parsed.program,
+        source,
+        false,
+        true,
+        false,
+    )
+    .per_item_calls
+    .iter()
+    .filter(|call| call.callee == "read")
+    .count()
+}
+
+#[test]
+fn later_math_writes_untrust_earlier_clamped_loops() {
+    let cases = [
+        ("direct assign", "export function f(x: any) { Math = x; }\nconst after = 1;"),
+        ("member assign", "export function f(x: any) { Math.min = x; }"),
+        ("computed assign", "export function f(x: any) { Math['min'] = x; }"),
+        ("destructure array", "export function f(xs: any[]) { [Math.min] = xs; }"),
+        ("destructure object", "export function f(o: any) { ({ min: Math.min } = o); }"),
+        ("nested expr in target", "export function f(o: any, x: any) { o[Math.min = x] = 1; }"),
+        ("comma short circuit", "export function f(x: any) { return (Math.min = x, 1); }"),
+        ("update expr", "export function f() { (Math as any).min++; }"),
+        ("delete member", "export function f() { delete (Math as any).min; }"),
+        ("delete computed", "export function f() { delete (Math as any)['min']; }"),
+        ("for-in target", "export function f(o: any) { for ((Math as any).min in o) {} }"),
+        ("for-of target", "export function f(xs: any[]) { for (Math.min of xs) {} }"),
+        ("default param before body shadow", "export function f(x = (Math.min = (a: number) => a)) { const Math = {}; return x; }"),
+        ("arrow expr body", "export const f = (x: any) => (Math.min = x);"),
+        ("arrow block body", "export const f = (x: any) => { Math.min = x; };"),
+        ("catch without param", "export function f(x: any) { try {} catch { Math.min = x; } }"),
+        ("catch with other param", "export function f(x: any) { try {} catch (err) { Math.min = x; } }"),
+        ("for loop body", "export function f(x: any) { for (let i = 0; i < 1; i++) { Math.min = x; } }"),
+        ("switch case", "export function f(n: number, x: any) { switch (n) { case 1: Math.min = x; } }"),
+        ("switch discriminant outside shadow", "export function f(x: any) { switch (Math.min = x) { case 1: const Math = {}; } }"),
+        ("class static block", "export class C { static { Math.min = (a: number) => a; } }"),
+        ("unnamed class extends", "declare class Base {} export const C = class extends ((Math.min = (a: number) => a), Base) {};"),
+        ("namespace body", "export namespace N { Math.min = (a: number) => a; }"),
+    ];
+    for (label, tail) in cases {
+        let source = format!("{CLAMPED_PREFIX}\n{tail}\n");
+        assert_eq!(
+            per_item_count(&source),
+            1,
+            "expected untrusted Math for: {label}"
+        );
+    }
+}
+
+#[test]
+fn shadowed_math_writes_and_unrelated_ops_preserve_clamped_loops() {
+    let cases = [
+        ("clean control", "export function f(o: any) { let x = 0; x++; delete o.min; return -x; }"),
+        ("param shadow", "export function f(Math: any) { Math.min = () => 1; }"),
+        ("rest param shadow", "export function f(...Math: any[]) { Math[0] = 1; }"),
+        ("named fn expr shadow", "export const f = function Math() { (Math as any).min = () => 1; };"),
+        ("hoisted var shadow", "export function f(c: boolean) { Math.min = () => 1; if (c) { var Math: any = {}; } }"),
+        ("arrow param shadow", "export const f = (Math: any) => { Math.min = () => 1; };"),
+        ("arrow body shadow", "export const f = () => { const Math: any = {}; Math.min = () => 1; };"),
+        ("block shadow", "export function f() { { const Math: any = {}; Math.min = () => 1; } }"),
+        ("catch param shadow", "export function f() { try {} catch (Math: any) { Math.min = () => 1; } }"),
+        ("for init shadow", "export function f() { for (let Math: any = {}; false; ) { Math.min = () => 1; } }"),
+        ("for-in shadow", "export function f(o: any) { for (const Math in o) { (Math as any).min = () => 1; } }"),
+        ("for-of shadow", "export function f(xs: any[]) { for (const Math of xs) { Math.min = () => 1; } }"),
+        ("switch case shadow", "export function f(n: number) { switch (n) { case 1: const Math: any = {}; Math.min = () => 1; } }"),
+        ("class id shadow with extends", "declare class Base {} export const C = class Math extends ((Math.min = (a: number) => a), Base) { static { (Math as any).min = () => 1; } };"),
+        ("class id shadow without extends", "export const C = class Math { static { (Math as any).min = () => 1; } };"),
+        ("static block shadow", "export class C { static { const Math: any = {}; Math.min = () => 1; } }"),
+        ("namespace shadow", "export namespace N { const Math: any = {}; Math.min = () => 1; }"),
+    ];
+    for (label, tail) in cases {
+        let source = format!("{CLAMPED_PREFIX}\n{tail}\n");
+        assert_eq!(
+            per_item_count(&source),
+            0,
+            "expected trusted Math for: {label}"
+        );
+    }
+}
+
+#[test]
+fn top_level_imported_or_bound_math_skips_pre_pass_and_untrusts_clamp() {
+    let imported = format!("import Math from './math';\n{CLAMPED_PREFIX}");
+    assert_eq!(per_item_count(&imported), 1);
+
+    let bound = format!("const Math: any = {{ min: (a: number) => a }};\n{CLAMPED_PREFIX}");
+    assert_eq!(per_item_count(&bound), 1);
+}

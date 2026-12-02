@@ -13,3 +13,4 @@ jobs:
       - run: ts-node --cwd=scripts -e 'console.log(1)'
       - run: ts-node -T -- scripts/escaped.ts
       - run: ts-node -T
+      - run: ts-node --cwd=scripts --cwd=. ./scripts/override-cwd-dot.ts

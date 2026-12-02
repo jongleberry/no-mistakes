@@ -309,6 +309,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "- run: ts-node -T -- scripts/escaped.ts",
           "target": "scripts/escaped.ts"
+        },
+        {
+          "file": ".github/workflows/ts-node-cwd.yml",
+          "line": 16,
+          "message": ".github/workflows/ts-node-cwd.yml:16: job `ts-node` step 9 runs repository script `scripts/override-cwd-dot.ts`, which is not covered by on.push.paths. Add `scripts/override-cwd-dot.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: ts-node --cwd=scripts --cwd=. ./scripts/override-cwd-dot.ts",
+          "target": "scripts/override-cwd-dot.ts"
         }
       ],
       "warnings": []

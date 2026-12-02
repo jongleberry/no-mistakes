@@ -122,11 +122,12 @@ fn unwrap_ts_node<'a>(words: &'a [Word], mut index: usize) -> Option<ScriptArg<'
             return None;
         }
         if let Some(skip) = noop_directory_flag(words, index, false) {
+            dir_flag = None;
             index += skip;
             continue;
         }
         if directory_flag(text, false) {
-            dir_flag.get_or_insert(word);
+            dir_flag = Some(word);
             index += 1 + usize::from(!text.contains('='));
             continue;
         }

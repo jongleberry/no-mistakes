@@ -588,6 +588,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "indexed-arithmetic-alias.sh",
+          "line": 15,
+          "message": "Cannot prove bash array safety: array `more` safety could not be proved after arithmetic array write; guard with ${more[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if ((other)); then printf '%s\\n' \"${more[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "indexed-arithmetic-alias.sh",
+          "line": 8,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if ((expr)); then printf '%s\\n' \"${items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
           "file": "indexed-arithmetic-parameter-assignment.sh",
           "line": 7,
           "message": "Cannot prove bash array safety: array `arr` safety could not be proved after arithmetic array write; guard with ${arr[@]+...}",

@@ -1,4 +1,4 @@
-use super::{assignment, literal_word, ArithmeticValues, Word};
+use super::{array_assignment, literal_word, ArithmeticValues, Word};
 use crate::codebase::rules::shell_compatibility::{bash::guard::flag, lex::identifier};
 
 impl ArithmeticValues {
@@ -31,7 +31,7 @@ impl ArithmeticValues {
                 options = false;
             }
             if transform {
-                let name = assignment(value)
+                let name = array_assignment(value)
                     .map(|(name, _)| name)
                     .or_else(|| identifier(value).then_some(value));
                 if let Some(name) = name {

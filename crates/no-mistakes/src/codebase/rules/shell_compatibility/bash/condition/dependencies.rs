@@ -1,5 +1,5 @@
-use super::super::super::lex::{assignment, command_words, Word};
-use super::super::assign::{has_expansion, single_word};
+use super::super::super::lex::{command_words, Word};
+use super::super::assign::{array_assignment, has_expansion, single_word};
 use super::super::case_unset::extract_single_var;
 use super::arithmetic_words::{
     binary_comparison, named_length_expansion, visit_arithmetic, visit_variable_test_subscripts,
@@ -22,7 +22,7 @@ pub(in super::super) struct ArithmeticValues {
 impl ArithmeticValues {
     pub fn record_command(&mut self, words: &[Word<'_>]) {
         let mut words = command_words(words).peekable();
-        while let Some(word) = words.next_if(|word| assignment(word.raw).is_some()) {
+        while let Some(word) = words.next_if(|word| array_assignment(word.raw).is_some()) {
             self.record_value(word, None);
         }
         let Some(head) = words.next() else { return };
@@ -36,7 +36,7 @@ impl ArithmeticValues {
 
     fn record_value(&mut self, word: &Word<'_>, decoded: Option<&str>) {
         let raw = decoded.unwrap_or(word.raw);
-        let Some((name, append)) = assignment(raw) else {
+        let Some((name, append)) = array_assignment(raw) else {
             return;
         };
         let Some((_, rhs)) = raw.split_once('=') else {
@@ -45,7 +45,7 @@ impl ArithmeticValues {
         let possible_elements = word.array_literal.is_some_and(|literal| {
             literal || word.array_dynamic || !word.array_copies.is_empty()
         });
-        if append || possible_elements || has_expansion(word.raw) {
+        if append || possible_elements || raw[name.len()..].starts_with('[') || has_expansion(word.raw) {
             self.opaque.insert(name.to_owned());
             return;
         }

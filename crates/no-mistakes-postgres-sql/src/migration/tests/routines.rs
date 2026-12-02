@@ -37,8 +37,25 @@ fn cursor_counts_keep_lock_reads_and_malformed_commands_distinct() {
     );
     let facts = extract_migration_facts(sql);
     assert_eq!(facts.trigger_row_lock_lines, [6]);
-    assert_eq!(facts.unanalyzable_statements.len(), 1, "{facts:?}");
-    assert_eq!(facts.unanalyzable_statements[0].line, 7);
+    assert_eq!(
+        facts
+            .unanalyzable_statements
+            .iter()
+            .map(|failure| failure.line)
+            .collect::<Vec<_>>(),
+        [7, 8, 9, 10],
+        "{facts:?}"
+    );
+}
+
+#[test]
+fn cursor_keyword_types_and_case_loops_keep_row_locks() {
+    let sql = include_str!(
+        "../../../../../fixtures/postgres-facts/source/ddl-compat/body-recovery/cursor-keyword-types-and-case-loops.sql"
+    );
+    let facts = extract_migration_facts(sql);
+    assert_eq!(facts.trigger_row_lock_lines, [5, 10, 17]);
+    assert!(facts.unanalyzable_statements.is_empty(), "{facts:?}");
 }
 
 #[test]

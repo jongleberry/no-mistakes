@@ -101,35 +101,49 @@ pub(super) fn cursor_move(code: &[&Token]) -> bool {
 }
 
 fn cursor_source(code: &[&Token]) -> bool {
-    let Some(direction) = cursor_direction(code) else {
+    let Some((direction, separator)) = cursor_direction(code) else {
         return false;
     };
     direction.is_empty()
-        || direction.len() == 1
-            && [
-                "NEXT", "PRIOR", "FIRST", "LAST", "ALL", "FORWARD", "BACKWARD",
-            ]
-            .iter()
-            .any(|name| word(direction[0], name))
-        || cursor_count(code).is_some_and(|(_, count)| assignment::expression(count))
+        || separator
+            && (fixed_direction(direction)
+                || count_expression(direction)
+                    .is_some_and(|(_, count)| assignment::expression(count)))
 }
 
-fn cursor_direction<'a>(code: &'a [&'a Token]) -> Option<&'a [&'a Token]> {
+fn fixed_direction(direction: &[&Token]) -> bool {
+    match direction {
+        [first] => [
+            "NEXT", "PRIOR", "FIRST", "LAST", "ALL", "FORWARD", "BACKWARD",
+        ]
+        .iter()
+        .any(|name| word(first, name)),
+        [first, all] => (word(first, "FORWARD") || word(first, "BACKWARD")) && word(all, "ALL"),
+        _ => false,
+    }
+}
+
+fn cursor_direction<'a>(code: &'a [&'a Token]) -> Option<(&'a [&'a Token], bool)> {
     let len = cursor_reference_len(code.iter().rev().copied())?;
     let direction = &code[..code.len() - len];
     if direction
         .last()
         .is_some_and(|token| word(token, "FROM") || word(token, "IN"))
     {
-        return Some(&direction[..direction.len() - 1]);
+        return Some((&direction[..direction.len() - 1], true));
     }
-    Some(direction)
+    Some((direction, false))
 }
 
 pub(in super::super) fn cursor_count<'a>(
     code: &'a [&'a Token],
 ) -> Option<(usize, &'a [&'a Token])> {
-    let direction = cursor_direction(code)?;
+    let (direction, separator) = cursor_direction(code)?;
+    (separator && !fixed_direction(direction)).then_some(())?;
+    count_expression(direction)
+}
+
+fn count_expression<'a>(direction: &'a [&'a Token]) -> Option<(usize, &'a [&'a Token])> {
     let [first, count @ ..] = direction else {
         return None;
     };

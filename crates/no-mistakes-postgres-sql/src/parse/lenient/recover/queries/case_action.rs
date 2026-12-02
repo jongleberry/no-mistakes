@@ -48,7 +48,7 @@ pub(super) fn skip_empty_declarations(tokens: &[Token], at: usize) -> usize {
     at
 }
 
-fn start(tokens: &[Token], at: usize) -> Option<usize> {
+pub(super) fn start(tokens: &[Token], at: usize) -> Option<usize> {
     let first = tokens.get(at)?;
     let when = if word(first, "CASE") || word(first, "EXCEPTION") {
         control_end(tokens, at + 1, "WHEN")?

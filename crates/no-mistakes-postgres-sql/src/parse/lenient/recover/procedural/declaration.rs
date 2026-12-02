@@ -12,8 +12,7 @@ pub(super) fn matches(code: &[&Token]) -> bool {
         return tail.len() == 3 && word(tail[1], "FOR") && matches!(tail[2], Token::Placeholder(_));
     }
     let default = initializer(tail);
-    let prefix = default.map_or(tail, |at| &tail[..at]);
-    if let Some(cursor_at) = prefix.iter().position(|token| word(token, "CURSOR")) {
+    if let Some(cursor_at) = cursor_position(tail) {
         return cursor(tail, cursor_at);
     }
     let (datatype, initializer) = match default {
@@ -23,26 +22,31 @@ pub(super) fn matches(code: &[&Token]) -> bool {
     type_shape(datatype) && initializer.is_none_or(assignment::expression)
 }
 
+fn cursor_position(tail: &[&Token]) -> Option<usize> {
+    let at = match tail {
+        [no, scroll, ..] if word(no, "NO") && word(scroll, "SCROLL") => 2,
+        [scroll, ..] if word(scroll, "SCROLL") => 1,
+        _ => 0,
+    };
+    (tail.get(at).is_some_and(|token| word(token, "CURSOR"))
+        && !matches!(tail.get(at + 1), Some(Token::Period | Token::Mod)))
+    .then_some(at)
+}
+
 pub(super) fn initializer(tail: &[&Token]) -> Option<usize> {
     tail.iter()
         .position(|token| word(token, "DEFAULT") || matches!(token, Token::Assignment | Token::Eq))
 }
 
 fn cursor(tail: &[&Token], cursor: usize) -> bool {
-    let prefix = &tail[..cursor];
-    if !prefix.is_empty()
-        && !(prefix.len() == 1 && word(prefix[0], "SCROLL"))
-        && !(prefix.len() == 2 && word(prefix[0], "NO") && word(prefix[1], "SCROLL"))
-    {
-        return false;
-    }
+    let tail = &tail[cursor + 1..];
     let Some(start) = tail
         .iter()
         .position(|token| word(token, "FOR") || word(token, "IS"))
     else {
         return false;
     };
-    let args = &tail[cursor + 1..start];
+    let args = &tail[..start];
     let args_valid = args.is_empty()
         || args.len() >= 3
             && matches!(args.first(), Some(Token::LParen))

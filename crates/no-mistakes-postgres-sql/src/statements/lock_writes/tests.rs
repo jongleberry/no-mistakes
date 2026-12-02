@@ -172,3 +172,18 @@ fn prior_cte_reference_count_includes_merge_source_only() {
         ]
     );
 }
+
+#[test]
+fn prior_cte_limits_must_keep_the_first_row() {
+    let statements = statements("prior-value-cte-limits.sql");
+    let prior_value: Vec<_> = statements
+        .iter()
+        .map(|statement| {
+            collect::<true>(std::slice::from_ref(statement), None, false, None, &[])
+                .statement_checks
+                .iter()
+                .any(|check| matches!(check, super::StatementLockCheck::PriorValue { .. }))
+        })
+        .collect();
+    assert_eq!(prior_value, [false, false, true, true, true]);
+}

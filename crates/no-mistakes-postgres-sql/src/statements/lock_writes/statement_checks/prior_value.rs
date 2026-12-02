@@ -92,13 +92,15 @@ pub(super) fn classify(
             && !lock_clause::bounds_rows(query))
         .then(|| super::key_proof::redundancy(query, relation, target_key, locked_access.only));
     }
-    if order::uses_prior(
-        query,
-        &select.projection,
-        qualifier.as_deref(),
-        &target_key,
-        positions,
-    ) {
+    if !lock_clause::retains_first_row(query.limit_clause.as_ref())
+        || order::uses_prior(
+            query,
+            &select.projection,
+            qualifier.as_deref(),
+            &target_key,
+            positions,
+        )
+    {
         return None;
     }
     let unqualified_outputs = returning::prior_reads(update, &alias, &prior, &exposed)?;

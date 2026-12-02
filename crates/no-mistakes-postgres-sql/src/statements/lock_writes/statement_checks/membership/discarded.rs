@@ -1,5 +1,5 @@
 use crate::erased_visit::VisitErased;
-use sqlparser::ast::{Expr, GroupByExpr, LimitClause, Query, SetExpr, Value, Visitor};
+use sqlparser::ast::{Expr, GroupByExpr, Query, SetExpr, Visitor};
 use std::{collections::BTreeSet, ops::ControlFlow};
 
 pub(super) fn collect(expr: &Expr, queries: &mut BTreeSet<*const Query>) {
@@ -11,7 +11,7 @@ pub(super) fn collect(expr: &Expr, queries: &mut BTreeSet<*const Query>) {
     };
     if !matches!(&select.group_by, GroupByExpr::Expressions(keys, modifiers) if keys.is_empty() && modifiers.is_empty())
         || select.having.is_some()
-        || !projection_independent_limit(subquery.limit_clause.as_ref())
+        || !super::super::lock_clause::retains_first_row(subquery.limit_clause.as_ref())
         || subquery.fetch.is_some()
         || !subquery.locks.is_empty()
     {
@@ -29,22 +29,6 @@ pub(super) fn collect(expr: &Expr, queries: &mut BTreeSet<*const Query>) {
             .is_continue()
     {
         queries.extend(projection.queries);
-    }
-}
-
-fn projection_independent_limit(limit: Option<&LimitClause>) -> bool {
-    match limit {
-        None => true,
-        Some(LimitClause::LimitOffset {
-            limit: Some(limit),
-            offset: None,
-            limit_by,
-        }) if limit_by.is_empty() => matches!(
-            crate::idents::unwrap_expr(limit),
-            Expr::Value(value) if matches!(&value.value, Value::Null)
-                || matches!(&value.value, Value::Number(number, _) if number.parse::<i64>().is_ok_and(|n| n > 0))
-        ),
-        _ => false,
     }
 }
 

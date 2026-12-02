@@ -1,6 +1,7 @@
-use crate::idents::{ident_key, object_name_ident};
+use crate::idents::{ident_key, object_name_ident, unwrap_expr};
 use sqlparser::ast::{
-    LimitClause, LockType, NonBlock, ObjectName, Query, SetExpr, TableFactor, TableWithJoins,
+    Expr, LimitClause, LockType, NonBlock, ObjectName, Query, SetExpr, TableFactor, TableWithJoins,
+    Value,
 };
 
 mod skip_scope;
@@ -10,6 +11,24 @@ pub(super) fn bounds_rows(query: &Query) -> bool {
     query.limit_clause.as_ref().is_some_and(|limit| {
         !matches!(limit, LimitClause::LimitOffset { limit: None, offset: None, limit_by } if limit_by.is_empty())
     })
+}
+
+pub(super) fn retains_first_row(limit: Option<&LimitClause>) -> bool {
+    match limit {
+        None => true,
+        Some(LimitClause::LimitOffset {
+            limit,
+            offset: None,
+            limit_by,
+        }) if limit_by.is_empty() => limit.as_ref().is_none_or(|limit| {
+            matches!(unwrap_expr(limit), Expr::Value(value) if match &value.value {
+                Value::Null => true,
+                Value::Number(number, _) => number.parse::<i64>().is_ok_and(|count| count > 0),
+                _ => false,
+            })
+        }),
+        _ => false,
+    }
 }
 
 pub(super) fn replaceable(query: &Query, covers_update_lock: bool) -> bool {

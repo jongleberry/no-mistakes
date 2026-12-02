@@ -4,6 +4,8 @@
 mod architecture_validation;
 #[path = "ci_complexity_gate.rs"]
 mod ci_complexity_gate;
+#[path = "ci_coverage_patch_gate.rs"]
+mod ci_coverage_patch_gate;
 #[path = "ci_standalone_lib.rs"]
 mod ci_standalone_lib;
 #[path = "docs_coverage.rs"]
@@ -27,5 +29,7 @@ mod postgres_sql_contract;
 mod release_validate_cache;
 #[path = "rule_finding_api.rs"]
 mod rule_finding_api;
+#[path = "common/saved_fixture.rs"]
+mod saved_fixture;
 #[path = "shared_facts.rs"]
 mod shared_facts;

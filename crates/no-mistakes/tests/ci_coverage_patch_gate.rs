@@ -1,0 +1,271 @@
+//! Real-CLI contract tests for `.github/scripts/check-coverage-patch.sh`.
+#![cfg(unix)]
+
+use serde_json::Value;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+fn repo_root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .expect("canonicalize repository root")
+}
+
+fn git(root: &Path, args: &[&str]) -> String {
+    let output = Command::new("git")
+        .args(args)
+        .current_dir(root)
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_COMMON_DIR")
+        .env_remove("GIT_WORK_TREE")
+        .env_remove("GIT_INDEX_FILE")
+        .env_remove("GIT_OBJECT_DIRECTORY")
+        .env_remove("GIT_ALTERNATE_OBJECT_DIRECTORIES")
+        .output()
+        .expect("run git");
+    assert!(
+        output.status.success(),
+        "git {} failed: {}",
+        args.join(" "),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout)
+        .expect("git stdout utf8")
+        .trim()
+        .to_owned()
+}
+
+fn prepare_gate_repo(
+    changed_files: &[&str],
+    rename_mod_list: bool,
+    rust_report: &str,
+) -> (tempfile::TempDir, PathBuf, String) {
+    let source_root = repo_root();
+    let fixture = source_root.join(".github/scripts/fixtures/coverage-patch-gate");
+    let temp = crate::saved_fixture::materialize_path(&fixture.join("base"));
+    let root = temp.path().canonicalize().expect("canonicalize temp repo");
+
+    std::fs::create_dir(root.join(".github")).expect("create .github");
+    std::fs::copy(
+        source_root.join(".github/coverage-patch.yml"),
+        root.join(".github/coverage-patch.yml"),
+    )
+    .expect("copy coverage-patch.yml");
+
+    git(&root, &["init", "-q", "-b", "main"]);
+    git(&root, &["config", "user.email", "ci@example.test"]);
+    git(&root, &["config", "user.name", "CI"]);
+    git(&root, &["add", "."]);
+    git(&root, &["commit", "-q", "-m", "base"]);
+    let base = git(&root, &["rev-parse", "HEAD"]);
+
+    git(&root, &["checkout", "-q", "-b", "pr"]);
+    for rel in changed_files {
+        std::fs::copy(fixture.join("change").join(rel), root.join(rel))
+            .unwrap_or_else(|error| panic!("copy changed fixture {rel}: {error}"));
+    }
+    if rename_mod_list {
+        git(
+            &root,
+            &[
+                "mv",
+                "crates/demo/src/mod_list.rs",
+                "crates/demo/src/mod_renamed.rs",
+            ],
+        );
+    }
+    git(&root, &["add", "-A"]);
+    git(&root, &["commit", "-q", "-m", "change"]);
+
+    git(&root, &["checkout", "-q", "-b", "merge", &base]);
+    git(&root, &["merge", "-q", "--no-ff", "-m", "merge", "pr"]);
+
+    let patch_dir = root.join(".coverage-patch");
+    std::fs::create_dir(&patch_dir).expect("create .coverage-patch");
+    std::fs::create_dir(patch_dir.join("javascript")).expect("create javascript dir");
+    std::fs::create_dir(patch_dir.join("rust")).expect("create rust dir");
+    std::fs::create_dir(patch_dir.join("runtime")).expect("create runtime dir");
+    std::fs::copy(
+        fixture.join("reports/javascript.lcov"),
+        patch_dir.join("javascript/lcov.info"),
+    )
+    .expect("copy javascript.lcov");
+    std::fs::copy(
+        fixture.join("reports").join(rust_report),
+        patch_dir.join("rust/lcov.info"),
+    )
+    .expect("copy rust lcov");
+    std::fs::copy(
+        fixture.join("reports/tests-dir.lcov"),
+        patch_dir.join("rust/tests-dir.lcov"),
+    )
+    .expect("copy tests-dir.lcov");
+    std::fs::copy(
+        env!("CARGO_BIN_EXE_no-mistakes"),
+        patch_dir.join("runtime/no-mistakes"),
+    )
+    .expect("copy built no-mistakes binary");
+
+    (temp, root, base)
+}
+
+fn run_gate(root: &Path, event: &str, merge_group_base: Option<&str>) -> Output {
+    let script = repo_root().join(".github/scripts/check-coverage-patch.sh");
+    let mut cmd = Command::new("bash");
+    cmd.arg(&script)
+        .current_dir(root)
+        .env_remove("PWD")
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_COMMON_DIR")
+        .env_remove("GIT_WORK_TREE")
+        .env_remove("GIT_INDEX_FILE")
+        .env_remove("GIT_OBJECT_DIRECTORY")
+        .env_remove("GIT_ALTERNATE_OBJECT_DIRECTORIES")
+        .env("GITHUB_EVENT_NAME", event)
+        .env("RUST_REQUIRED", "true")
+        .env(
+            "CARGO_BIN_EXE_no-mistakes",
+            env!("CARGO_BIN_EXE_no-mistakes"),
+        );
+    if let Some(base) = merge_group_base {
+        cmd.env("MERGE_GROUP_BASE", base);
+    } else {
+        cmd.env_remove("MERGE_GROUP_BASE");
+    }
+    cmd.output().expect("run check-coverage-patch.sh")
+}
+
+fn parse_report(output: &Output) -> Value {
+    serde_json::from_slice(&output.stdout).unwrap_or_else(|error| {
+        panic!(
+            "invalid JSON stdout ({error}):\nstdout:\n{}\nstderr:\n{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        )
+    })
+}
+
+#[test]
+fn declaration_only_rust_changes_pass_real_cli() {
+    let (_temp, root, base) = prepare_gate_repo(
+        &[
+            "crates/demo/src/lib.rs",
+            "crates/demo/src/traits.rs",
+            "crates/demo/src/types.rs",
+        ],
+        true,
+        "rust.lcov",
+    );
+
+    for (event, merge_base) in [("pull_request", None), ("merge_group", Some(base.as_str()))] {
+        let output = run_gate(&root, event, merge_base);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.code(), Some(0), "{event}: {stderr}");
+        assert_eq!(
+            git(&root, &["rev-parse", "refs/no-mistakes/coverage-base"]),
+            base,
+            "{event}"
+        );
+
+        let merged = std::fs::read_to_string(root.join(".coverage-patch/merged.lcov"))
+            .expect("read merged.lcov");
+        for file in ["lib.rs", "mod_renamed.rs", "traits.rs", "types.rs"] {
+            let record = format!(
+                "SF:{}/crates/demo/src/{file}\nend_of_record",
+                root.display()
+            );
+            assert!(
+                merged.contains(&record),
+                "{event}: missing empty SF record for {file} in:\n{merged}"
+            );
+        }
+
+        let report = parse_report(&output);
+        assert_eq!(report["rules"], serde_json::json!([]), "{event}: {report}");
+        assert_eq!(
+            report["warnings"],
+            serde_json::json!([]),
+            "{event}: {report}"
+        );
+        assert!(report.get("incomplete").is_none(), "{event}: {report}");
+    }
+}
+
+#[test]
+fn uncovered_changed_rust_line_exits_one_with_real_cli() {
+    let (_temp, root, _base) =
+        prepare_gate_repo(&["crates/demo/src/body.rs"], false, "rust-uncovered.lcov");
+
+    let output = run_gate(&root, "pull_request", None);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(1), "stderr: {stderr}");
+
+    let merged = std::fs::read_to_string(root.join(".coverage-patch/merged.lcov"))
+        .expect("read merged.lcov");
+    let synthesized = format!(
+        "SF:{}/crates/demo/src/body.rs\nend_of_record",
+        root.display()
+    );
+    assert!(
+        !merged.contains(&synthesized),
+        "executable file must not receive an empty SF record:\n{merged}"
+    );
+
+    let report = parse_report(&output);
+    assert_eq!(report["warnings"], serde_json::json!([]), "{report}");
+    assert!(report.get("incomplete").is_none(), "{report}");
+    let findings = report["rules"].as_array().expect("rules array");
+    assert_eq!(findings.len(), 1, "{report}");
+    assert_eq!(findings[0]["rule"], "coverage-patch");
+    assert_eq!(findings[0]["file"], "crates/demo/src/body.rs");
+    assert_eq!(findings[0]["line"], 2);
+    assert_eq!(findings[0]["target"], "uncovered-lines");
+}
+
+#[test]
+fn unrecorded_executable_rust_files_exit_one_as_unanalyzable_with_real_cli() {
+    let (_temp, root, _base) = prepare_gate_repo(
+        &[
+            "crates/demo/src/lib.rs",
+            "crates/demo/src/traits.rs",
+            "crates/demo/src/types.rs",
+            "crates/demo/src/array_return.rs",
+            "crates/demo/src/body.rs",
+            "crates/demo/src/nested_array.rs",
+            "crates/demo/src/raw_ident.rs",
+        ],
+        true,
+        "rust.lcov",
+    );
+
+    let output = run_gate(&root, "pull_request", None);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(1), "stderr: {stderr}");
+
+    let report = parse_report(&output);
+    assert_eq!(report["warnings"], serde_json::json!([]), "{report}");
+    assert!(report.get("incomplete").is_none(), "{report}");
+    let findings = report["rules"].as_array().expect("rules array");
+    let mut actual: Vec<_> = findings
+        .iter()
+        .map(|finding| {
+            assert_eq!(finding["rule"], "coverage-patch", "{finding}");
+            (
+                finding["file"].as_str().expect("file string"),
+                finding["target"].as_str().expect("target string"),
+            )
+        })
+        .collect();
+    actual.sort_unstable();
+    assert_eq!(
+        actual,
+        [
+            ("crates/demo/src/array_return.rs", "unanalyzable"),
+            ("crates/demo/src/body.rs", "unanalyzable"),
+            ("crates/demo/src/nested_array.rs", "unanalyzable"),
+            ("crates/demo/src/raw_ident.rs", "unanalyzable"),
+        ],
+        "{report}"
+    );
+}

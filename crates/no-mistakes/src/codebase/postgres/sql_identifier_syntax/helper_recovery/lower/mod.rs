@@ -12,7 +12,7 @@ use super::super::{span, template_binds::TemplateBinds, Span};
 use crate::codebase::postgres::embedded::helpers::program::{Expr, Mark, Program, Stmt};
 use crate::codebase::ts_source::{byte_offset_to_line, module_facts::TypeScriptModuleFacts};
 use crate::fx::{FxHashMap, FxHashSet};
-use oxc_ast::ast::{Expression, Function};
+use oxc_ast::ast::{ArrowFunctionBody, Expression, Function};
 use oxc_span::GetSpan;
 use std::sync::{Arc, OnceLock};
 
@@ -137,7 +137,6 @@ pub(crate) fn function(function: &Function<'_>, ctx: &Context<'_>) -> Option<Low
         references: scope.references,
     })
 }
-
 pub(crate) fn arrow(
     function: &oxc_ast::ast::ArrowFunctionExpression<'_>,
     ctx: &Context<'_>,
@@ -152,13 +151,14 @@ pub(crate) fn arrow(
         references: Vec::new(),
     };
     let (params, mut body) = parameters::lower(&mut scope, &function.params)?;
-    if let Some(expression) = function.body.as_expression() {
+    if let ArrowFunctionBody::FunctionBody(block) = &function.body {
+        body.extend(statements::block(&mut scope, &block.statements)?);
+    } else {
+        let expression = function.body.to_expression();
         body.push(Stmt::Return(
             Some(scope.expression(expression)),
             scope.mark(expression.span()),
         ));
-    } else if let oxc_ast::ast::ArrowFunctionBody::FunctionBody(block) = &function.body {
-        body.extend(statements::block(&mut scope, &block.statements)?);
     }
     Some(Lowered {
         program: Arc::new(Program::new(params, body)),

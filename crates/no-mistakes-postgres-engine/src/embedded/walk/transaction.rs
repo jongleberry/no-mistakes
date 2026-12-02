@@ -5,7 +5,7 @@ use oxc_ast::ast::{ArrayExpressionElement, CallExpression, Expression};
 mod boundary;
 pub(super) mod options;
 mod pending_factory;
-pub(super) use boundary::end_boundary;
+pub(super) use boundary::{end_boundary, note_method_boundary_read};
 pub(super) use pending_factory::annotate_pending_receiver;
 
 pub(super) fn annotate(

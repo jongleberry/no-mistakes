@@ -1,4 +1,5 @@
 """Download exact native runtime artifacts within one verified, bounded invocation."""
+from dataclasses import dataclass, field
 import json
 import os
 from pathlib import Path
@@ -7,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from typing import Optional
 
 SCRIPT_DIR = str(Path(__file__).resolve().parent)
 if SCRIPT_DIR not in sys.path:
@@ -140,11 +142,21 @@ def transfer(url, archive, config, deadline, resume, progress=None, artifact_nam
         time.sleep(min(2 ** attempt, remaining))
 
 
+@dataclass
+class RunState:
+    stage: str = "metadata"
+    success: bool = False
+    completed: list = field(default_factory=list)
+    temporary: Optional[tempfile.TemporaryDirectory] = None
+    active: Optional[str] = None
+    archive: Optional[Path] = None
+    failed: Optional[dict] = None
+
+
 def main(artifact_names=()):
     started = stage_started = time.monotonic()
     timings = {name: 0 for name in ("metadata", "download", "digest", "extraction")}
-    stage, success, completed, temporary, active, archive, failed = (
-        "metadata", False, [], None, None, None, None)
+    state = RunState()
     progress = {"attempts": 0}
     try:
         repo, run_id, token = (os.environ["GITHUB_REPOSITORY"],
@@ -154,44 +166,51 @@ def main(artifact_names=()):
         names = resolve_names(artifact_names, token)
         deadline = Deadline()
         for active in names:
-            archive, progress, artifact_timings = None, {"attempts": 0}, {}
+            state.active = active
+            state.archive = None
+            progress, artifact_timings = {"attempts": 0}, {}
             for stage in timings:
+                state.stage = stage
                 stage_started = time.monotonic()
                 if stage == "metadata":
                     artifact = resolve_artifact(repo, run_id, active, token, deadline)
-                    temporary = tempfile.TemporaryDirectory(prefix="native-runtime-")
-                    archive = Path(temporary.name) / "runtime.zip"
+                    state.temporary = tempfile.TemporaryDirectory(prefix="native-runtime-")
+                    state.archive = Path(state.temporary.name) / "runtime.zip"
                 elif stage == "download":
-                    download(repo, artifact, token, archive, deadline, progress=progress)
+                    download(repo, artifact, token, state.archive, deadline, progress=progress)
                 elif stage == "digest":
-                    verify(archive, artifact["digest"], deadline)
+                    verify(state.archive, artifact["digest"], deadline)
                 else:
-                    extract(archive, Path("target/debug"), deadline)
+                    extract(state.archive, Path("target/debug"), deadline)
                 elapsed = time.monotonic() - stage_started
                 timings[stage] += elapsed
                 artifact_timings[stage] = elapsed
-            temporary.cleanup()
-            temporary = None
-            completed.append({"name": active, "seconds": artifact_timings})
-        success = True
+            state.temporary.cleanup()
+            state.temporary = None
+            state.completed.append({"name": active, "seconds": artifact_timings})
+        state.success = True
         return 0
     except Exception as error:
-        timings[stage] += time.monotonic() - stage_started
+        timings[state.stage] += time.monotonic() - stage_started
         detail = format_error_detail(error, OVERALL_SECONDS)
-        if active is not None:
-            failed = {"name": active, "stage": stage,
-                      "attempts": progress["attempts"], "bytes": partial_bytes(archive)}
-        target = f" for {active}" if active else ""
-        print(f"native runtime download failed during {stage}{target}: "
+        if state.active is not None:
+            state.failed = {
+                "name": state.active,
+                "stage": state.stage,
+                "attempts": progress["attempts"],
+                "bytes": partial_bytes(state.archive),
+            }
+        target = f" for {state.active}" if state.active else ""
+        print(f"native runtime download failed during {state.stage}{target}: "
               f"{type(error).__name__}: {detail}", file=sys.stderr)
         return 1
     finally:
-        if temporary is not None:
-            temporary.cleanup()
-        report = {"success": success, "artifacts": completed,
+        if state.temporary is not None:
+            state.temporary.cleanup()
+        report = {"success": state.success, "artifacts": state.completed,
                   "seconds": {**timings, "total": time.monotonic() - started}}
-        if failed is not None:
-            report["failed"] = failed
+        if state.failed is not None:
+            report["failed"] = state.failed
         print(json.dumps(report), flush=True)
 
 

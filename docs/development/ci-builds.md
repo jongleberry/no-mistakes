@@ -125,15 +125,18 @@ target artifact; Linux supplies its CLI and addon names in one invocation so
 both components share one deadline. Each artifact comes from the validated
 producer run and is verified against its SHA256 metadata. The downloader closes
 network, archive, and temporary-file resources before returning.
-Transfers allow up to three attempts for transient connection failures, per-attempt
-timeouts, and HTTP 5xx responses, with backoff inside the shared 300-second deadline.
-Every transfer attempt enforces a 128 KiB/s / 15-second low-speed stall check.
+Transfers retry transient connection failures, per-attempt timeouts, and HTTP 5xx
+responses up to `DOWNLOAD_ATTEMPTS` with exponential backoff inside the shared
+`OVERALL_SECONDS` deadline (defined in
+[download-native-runtime.py](../../.github/scripts/download-native-runtime.py)).
+Every transfer attempt enforces the script's low-speed stall check
+(`SPEED_LIMIT_BYTES` over `SPEED_TIME_SECONDS`).
 Attempts with resume enabled also bound each non-final attempt to an equal share of
 the remaining deadline and retry per-attempt timeouts while keeping partial bytes, so
 a degraded stream aborts and resumes on a fresh connection instead of consuming the
-full budget on attempt one. Range rejections (curl exit 33 or HTTP 416 with partial bytes)
-discard the partial archive and restart fresh once; other HTTP 4xx responses and
-digest mismatches fail immediately. The downloader reports metadata, transfer,
+full budget on attempt one. Range rejections (`RANGE_UNSUPPORTED` or HTTP 416 with
+partial bytes) discard the partial archive and restart fresh once; other HTTP 4xx
+responses and digest mismatches fail immediately. The downloader reports metadata, transfer,
 checksum, extraction, and total timings—plus active artifact, attempt count, and
 partial bytes on failure—to distinguish network stalls from completion stalls. Its
 internal deadline leaves room before the workflow step deadline; an exhausted

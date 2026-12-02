@@ -17,10 +17,12 @@ on:
 permissions:
   contents: read
 
-# One group per commit: a shared group keeps only one pending run and cancels it
-# when a newer one queues, so a burst of merges would skip commits.
+# Pushes to main share one group without cancelling: a started run finishes,
+# GitHub keeps only the newest pending run, and a burst of merges checks only
+# the newest commit. Manual dispatches use their own group so a dispatch never
+# replaces a pending push run.
 concurrency:
-  group: ${{ github.workflow }}-${{ inputs.source_ref || github.sha }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}', inputs.source_ref || github.run_id) || github.ref }}
   cancel-in-progress: false
 
 env:

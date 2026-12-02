@@ -330,7 +330,11 @@ test("every required aggregate rejects failed, cancelled and skipped dependencie
   for (const name of ["quality", "tests-gate"]) {
     const body = workflowJob(name);
     assert.equal(jobBudgetSeconds(body), 180);
-    assert.ok(body.includes("\n    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !cancelled() }}\n"));
+    assert.ok(
+      body.includes(
+        "\n    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !cancelled() }}\n",
+      ),
+    );
     assert.match(body, /RESULTS: \$\{\{ toJSON\(needs\) \}\}/);
     const needs = body
       .match(/needs:\s*\[([^\]]+)\]/)[1]
@@ -354,7 +358,11 @@ test("every required aggregate rejects failed, cancelled and skipped dependencie
       for (const result of ["failure", "cancelled", "skipped"]) {
         const output = runGate(
           { ...successful, [dependency]: { result } },
-          dependency === "standalone-pr" ? "pull_request" : "push",
+          dependency === "standalone-pr"
+            ? "pull_request"
+            : dependency === "rust-tests-merge-group"
+              ? "merge_group"
+              : "push",
         );
         assert.equal(output.status, 1, `${name} must reject ${dependency}: ${result}`);
         assert.ok(output.stderr.includes(`${dependency}: ${result}`));

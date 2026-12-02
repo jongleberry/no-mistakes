@@ -116,18 +116,21 @@ test("macOS Rust tests use a best-effort dependency cache and retain inventory a
 
 test("dependency caches are main-only, dependency-only and shared across compatible Linux roles", () => {
   const jobs = YAML.parse(workflow).jobs;
-  const dependencyCaches = Object.values(jobs)
-    .flatMap(({ steps = [] }) => steps)
-    .filter(({ uses }) => uses?.startsWith("Swatinem/rust-cache@"));
+  const dependencyCaches = Object.entries(jobs).flatMap(([jobName, { steps = [] }]) =>
+    steps
+      .filter(({ uses }) => uses?.startsWith("Swatinem/rust-cache@"))
+      .map((step) => ({ jobName, step })),
+  );
   assert.ok(dependencyCaches.length > 0);
-  for (const step of dependencyCaches) {
+  for (const { jobName, step } of dependencyCaches) {
     assert.equal(step.with["cache-workspace-crates"], false);
-    assert.equal(
-      step.with["save-if"],
-      step.name === "Cache Rust quality artifacts"
-        ? "${{ github.ref == 'refs/heads/main' && matrix.name != 'default-feature Clippy' && (!(github.event_name == 'push' && github.ref == 'refs/heads/main') || matrix.name != 'PostgreSQL source identities') }}"
-        : "${{ github.ref == 'refs/heads/main' }}",
-    );
+    const expectedSaveIf =
+      jobName === "packages"
+        ? false
+        : step.name === "Cache Rust quality artifacts"
+          ? "${{ github.ref == 'refs/heads/main' && matrix.name != 'default-feature Clippy' && (!(github.event_name == 'push' && github.ref == 'refs/heads/main') || matrix.name != 'PostgreSQL source identities') }}"
+          : "${{ github.ref == 'refs/heads/main' }}";
+    assert.equal(step.with["save-if"], expectedSaveIf, jobName);
     assert.match(step.if, /env.COLD_BUILD != 'true'/);
   }
   for (const name of ["packages", "linux-runtime"])

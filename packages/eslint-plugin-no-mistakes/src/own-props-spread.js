@@ -1,6 +1,10 @@
 "use strict";
 
-const { memberPropertyName } = require("./rules/ast-property-name");
+const {
+  memberPropertyName,
+  propertyName,
+  staticComputedPropertyName,
+} = require("./rules/ast-property-name");
 const { unwrapExpression, unwrapTransparentParent } = require("./rules/async-ast");
 const { resolveRuntimeVariable } = require("./rules/async-target-bindings");
 
@@ -66,14 +70,28 @@ function isObjectRestBinding(pattern, identifier) {
   );
 }
 
+function excludedPatternKeys(pattern) {
+  const excluded = new Set();
+  for (const prop of pattern.properties) {
+    if (prop.type !== "Property") continue;
+    const key = prop.computed ? staticComputedPropertyName(prop.key) : propertyName(prop.key);
+    if (key) excluded.add(key);
+  }
+  return excluded;
+}
+
 function ownPropsFromParameter(def) {
   const fn = def.node;
   if (!isComponentFunction(fn)) return null;
   const param = propsParameter(fn);
   const isDefaulted = param?.type === "AssignmentPattern";
   const pattern = isDefaulted ? param.left : param;
-  if (pattern === def.name || isObjectRestBinding(pattern, def.name)) {
-    return { defaultExpression: isDefaulted ? param.right : null };
+  const defaultExpression = isDefaulted ? param.right : null;
+  if (pattern === def.name) {
+    return { defaultExpression, excludedKeys: new Set() };
+  }
+  if (isObjectRestBinding(pattern, def.name)) {
+    return { defaultExpression, excludedKeys: excludedPatternKeys(pattern) };
   }
   return null;
 }
@@ -83,6 +101,10 @@ function isWriteTarget(node) {
   for (;;) {
     const parent = current.parent;
     if (parent.type === "AssignmentExpression") return parent.left === current;
+    if (parent.type === "UpdateExpression") return true;
+    if (parent.type === "ForInStatement" || parent.type === "ForOfStatement") {
+      return parent.left === current;
+    }
     if (
       (parent.type === "Property" && parent.value === current) ||
       (parent.type === "AssignmentPattern" && parent.left === current) ||
@@ -167,7 +189,13 @@ function resolveOwnProps(identifier, context, visited = new Set()) {
     isObjectRestBinding(def.node?.id, def.name)
   ) {
     const init = unwrapExpression(def.node.init);
-    return init?.type === "Identifier" ? resolveOwnProps(init, context, visited) : null;
+    if (init?.type !== "Identifier") return null;
+    const resolved = resolveOwnProps(init, context, visited);
+    if (!resolved) return null;
+    for (const key of excludedPatternKeys(def.node.id)) {
+      resolved.excludedKeys.add(key);
+    }
+    return resolved;
   }
   return null;
 }

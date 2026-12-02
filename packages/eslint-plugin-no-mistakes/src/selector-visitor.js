@@ -57,13 +57,21 @@ function propertyName(prop) {
 
 function spreadSelectorShape(node, attrs, canonical, context) {
   const shape = { opaque: false, sawSelector: false, nonCanonical: false, dynamicValue: false };
-  collectSelectorProperties(node.argument, attrs, canonical, shape, context, new Set());
+  collectSelectorProperties(node.argument, attrs, canonical, shape, context, new Set(), null);
   const { opaque, sawSelector, nonCanonical, dynamicValue } = shape;
   if (opaque) return { kind: "opaque", dynamicValue, sawSelector };
   return sawSelector ? { kind: "selector", nonCanonical, dynamicValue } : null;
 }
 
-function collectSelectorProperties(expression, attrs, canonical, shape, context, visited) {
+function collectSelectorProperties(
+  expression,
+  attrs,
+  canonical,
+  shape,
+  context,
+  visited,
+  excludedKeys,
+) {
   const object = unwrapExpression(expression);
   if (object?.type === "Identifier") {
     const nextVisited = new Set(visited);
@@ -77,6 +85,7 @@ function collectSelectorProperties(expression, attrs, canonical, shape, context,
           shape,
           context,
           nextVisited,
+          ownProps.excludedKeys,
         );
       }
       return;
@@ -88,7 +97,15 @@ function collectSelectorProperties(expression, attrs, canonical, shape, context,
   }
   for (const prop of object.properties) {
     if (prop.type === "SpreadElement") {
-      collectSelectorProperties(prop.argument, attrs, canonical, shape, context, visited);
+      collectSelectorProperties(
+        prop.argument,
+        attrs,
+        canonical,
+        shape,
+        context,
+        visited,
+        excludedKeys,
+      );
       continue;
     }
     const key = prop.type === "Property" ? propertyName(prop) : null;
@@ -96,7 +113,7 @@ function collectSelectorProperties(expression, attrs, canonical, shape, context,
       shape.opaque = true;
       continue;
     }
-    if (!attrs.includes(key)) continue;
+    if (excludedKeys?.has(key) || !attrs.includes(key)) continue;
     shape.sawSelector = true;
     if (key !== canonical) shape.nonCanonical = true;
     if (literalString(prop.value) === null) shape.dynamicValue = true;

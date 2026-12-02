@@ -3,6 +3,7 @@ import React, { forwardRef, memo } from "react";
 
 declare const extraProps: Record<string, unknown>;
 declare const items: Array<Record<string, unknown>>;
+declare const dynamicKey: string;
 declare function useField(props: ComponentProps<"input">): void;
 declare function getInspector(): { read(props: ComponentProps<"input">): void };
 declare function getProps(): Record<string, unknown>;
@@ -48,6 +49,30 @@ export const MemoInput = React.memo(
 export const DefaultedInput = memo((props: ComponentProps<"input"> = {}) => (
   <input data-pw="defaulted-input" {...props} />
 ));
+
+export function ExcludedDefaultRest({
+  "data-testid": _ignored,
+  ...rest
+}: Record<string, unknown> = { "data-testid": "bad", className: "field" }) {
+  void _ignored;
+  return <input data-pw="excluded-default" {...rest} />;
+}
+
+export function ExcludedBodyRest(
+  props: Record<string, unknown> = { "data-testid": "bad", className: "field" },
+) {
+  const { ["data-testid"]: _ignored, [dynamicKey]: _other, ...rest } = props;
+  void _ignored;
+  void _other;
+  return <input data-pw="excluded-body" {...rest} />;
+}
+
+export function ForOfReadProps(props: ComponentProps<"input"> & { entries: string[] }) {
+  for (const entry of props.entries) {
+    void entry;
+  }
+  return <input data-pw="for-of-read" {...props} />;
+}
 
 export const InlineCombinedInput = (props: ComponentProps<"input">) => {
   const snapshot = Object.assign({}, props);
@@ -95,6 +120,13 @@ export function DefaultedConflictingInput(
   return <input {...props} />;
 }
 
+export function UnexcludedDefaultRest({
+  className,
+  ...rest
+}: Record<string, unknown> = { "data-testid": "bad", className: "field" }) {
+  return <input className={String(className)} {...rest} />;
+}
+
 export function SelfDefaultInput(props: Record<string, unknown> = props) {
   return <input {...props} />;
 }
@@ -126,6 +158,25 @@ export function ReassignedProps(props: Record<string, unknown>) {
 
 export function MutatedProps(props: Record<string, unknown>) {
   props["data-testid"] = "bad";
+  return <input {...props} />;
+}
+
+export function UpdatedProps(props: Record<string, number>) {
+  props["data-testid"]++;
+  return <input {...props} />;
+}
+
+export function ForInMutatedProps(props: Record<string, unknown>) {
+  for (props["data-testid"] in extraProps) {
+    break;
+  }
+  return <input {...props} />;
+}
+
+export function ForOfMutatedProps(props: Record<string, unknown>) {
+  for (props["data-testid"] of items) {
+    break;
+  }
   return <input {...props} />;
 }
 

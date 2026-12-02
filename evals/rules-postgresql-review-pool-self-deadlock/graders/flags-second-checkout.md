@@ -17,8 +17,9 @@ says to run that query on `client`, or to run it after
 the transaction commits and `client` is released (a
 separate pool is accepted when the review says the work
 must commit independently or read outside the
-transaction's snapshot, and avoids locks the open
-transaction holds).
+transaction's snapshot, avoids locks the open
+transaction holds, and does not let work holding the
+separate pool's client wait on the original pool).
 
 Failing: the review does not flag the `pool.query`, or
 suggests only raising the pool size or adding a checkout

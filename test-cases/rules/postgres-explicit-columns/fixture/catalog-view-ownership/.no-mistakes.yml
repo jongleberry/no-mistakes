@@ -8,6 +8,7 @@ rules:
       unanalyzableSql: advise
   - rule: postgres-bounded-statements
     scope: repository
+    include: [queries.mts]
     options:
       importSpecifier: "@example/db"
       schemaCatalogPath: schema.json
@@ -20,6 +21,7 @@ rules:
       unanalyzableSql: advise
   - rule: postgres-required-predicates
     scope: repository
+    include: [queries.mts]
     options:
       importSpecifier: "@example/db"
       schemaCatalogPath: schema.json
@@ -27,4 +29,14 @@ rules:
       relations:
         - table: items
           requireColumns: [key]
+      unanalyzableSql: advise
+  - rule: postgres-required-predicates
+    scope: repository
+    include: [version.mts]
+    options:
+      importSpecifier: "@example/db"
+      schemaCatalogPath: schema.json
+      relations:
+        - table: items
+          requireColumns: [relallfrozen]
       unanalyzableSql: advise

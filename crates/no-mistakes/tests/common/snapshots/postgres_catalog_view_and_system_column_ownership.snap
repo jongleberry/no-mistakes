@@ -29,6 +29,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "query(\"SELECT i.inhrelid FROM pg_catalog.pg_inherits i WHERE i.inhparent::text = $1 LIMIT 1\");",
           "target": "select"
+        },
+        {
+          "file": "version.mts",
+          "line": 3,
+          "message": "version.mts:3: postgres-required-predicates application #1 has unresolved SQL for relation:items:column:relallfrozen: unknown-relation-owner",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(\"SELECT t.relallfrozen FROM items t CROSS JOIN pg_catalog.pg_class c WHERE relallfrozen = $1\");",
+          "target": "relation:items:column:relallfrozen"
         }
       ],
       "codebase": [],

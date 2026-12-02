@@ -107,11 +107,12 @@ fn judge(
                         return SqlBranchJudgment::abstain("unknown-relation");
                     }
                     let effective = columns::effective_columns(relations, index, Some(catalog));
-                    if !effective
+                    if !effective.present
                         .iter()
                         .any(|column| column.eq_ignore_ascii_case(required))
                     {
-                        if unknown_peer(relations, index, catalog) {
+                        if effective.uncertain.iter().any(|column| column.eq_ignore_ascii_case(required))
+                            || columns::unknown_peer(relations, index, catalog) {
                             return SqlBranchJudgment::abstain("unknown-relation-owner");
                         }
                         return SqlBranchJudgment::violation(false);
@@ -154,10 +155,13 @@ fn judge(
                     }
                     let effective = columns::effective_columns(relations, index, Some(catalog));
                     if key.elements.iter().any(|element| match element {
-                        PartitionKeyElement::Column(column) => !effective.contains(column),
+                        PartitionKeyElement::Column(column) => !effective.present.contains(column),
                         PartitionKeyElement::Expression(_) => false,
                     }) {
-                        if unknown_peer(relations, index, catalog) {
+                        if key.elements.iter().any(|element| match element {
+                            PartitionKeyElement::Column(column) => effective.uncertain.contains(column),
+                            PartitionKeyElement::Expression(_) => false,
+                        }) || columns::unknown_peer(relations, index, catalog) {
                             return SqlBranchJudgment::abstain("unknown-relation-owner");
                         }
                         return SqlBranchJudgment::violation(false);
@@ -167,17 +171,6 @@ fn judge(
             SqlBranchJudgment::clear()
         }
     }
-}
-
-fn unknown_peer(
-    relations: &[SqlRelationPredicateFact],
-    index: usize,
-    catalog: &SchemaCatalog,
-) -> bool {
-    relations
-        .iter()
-        .enumerate()
-        .any(|(other, peer)| other != index && !columns::known_columns(catalog, &peer.table))
 }
 
 fn relation_groups<'a>(

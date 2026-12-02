@@ -64,7 +64,9 @@ fn relation_findings(
 ) -> Vec<(usize, RuleFinding)> {
     let mut findings = Vec::new();
     for (index, relation) in relations.iter().enumerate() {
-        let columns = effective_columns(relations, index, catalog_ref);
+        let evidence = effective_columns(relations, index, catalog_ref);
+        let mut columns = evidence.present;
+        columns.extend(evidence.uncertain);
         for configured in &opts.relations {
             if !table_matches(&relation.table, &configured.table) {
                 continue;

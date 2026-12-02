@@ -66,7 +66,7 @@ fn chunk_line(original: Option<&[TokenWithSpan]>) -> usize {
     chunk_start(original).map_or(1, |start| start.line as usize)
 }
 
-pub(super) fn chunk_start(original: Option<&[TokenWithSpan]>) -> Option<Location> {
+pub(in super::super) fn chunk_start(original: Option<&[TokenWithSpan]>) -> Option<Location> {
     original?
         .iter()
         .find(|token| !matches!(token.token, Token::Whitespace(_)))

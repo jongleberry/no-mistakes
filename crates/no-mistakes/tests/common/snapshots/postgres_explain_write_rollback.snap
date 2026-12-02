@@ -807,5 +807,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "utility": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "benchmarks/malformed.sql",
+          "line": 1,
+          "message": "benchmarks/malformed.sql:1:1: cannot verify postgres-explain-write-rollback (SQL script could not be parsed completely). Fix the script so its SQL and transaction state can be statically analyzed, suppress with `-- no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "VACUUM (ANALYZE) accounts;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "benchmarks/procedural-ddl.sql",
+          "line": 1,
+          "message": "benchmarks/procedural-ddl.sql:1:1: cannot verify postgres-explain-write-rollback (SQL script could not be parsed completely). Fix the script so its SQL and transaction state can be statically analyzed, suppress with `-- no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "VACUUM (ANALYZE) accounts;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "benchmarks/procedural.sql",
+          "line": 1,
+          "message": "benchmarks/procedural.sql:1:1: cannot verify postgres-explain-write-rollback (SQL script could not be parsed completely). Fix the script so its SQL and transaction state can be statically analyzed, suppress with `-- no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "VACUUM (ANALYZE) accounts;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "benchmarks/maintenance-write.sql",
+          "line": 2,
+          "message": "benchmarks/maintenance-write.sql:2:1: EXPLAIN ANALYZE executes UPDATE with autocommit enabled. Run this write plan inside a transaction ending with ROLLBACK, or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "EXPLAIN ANALYZE UPDATE accounts SET active = false;",
+          "target": "UPDATE"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

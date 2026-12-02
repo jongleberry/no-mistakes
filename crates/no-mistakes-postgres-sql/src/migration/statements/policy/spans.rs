@@ -20,13 +20,7 @@ impl PolicySpans {
             self.do_blocks
                 .push(Span::new(first.span.start, last.span.end));
         }
-        if is_do
-            || word(first, "VACUUM")
-            || (word(first, "SET")
-                && statement
-                    .get(1)
-                    .is_some_and(|kind| word(kind, "CONSTRAINTS") || word(kind, "XML")))
-        {
+        if is_do || word(first, "VACUUM") || set_barrier(statement) {
             self.transaction_barriers.push(first.span.start);
         }
     }
@@ -39,4 +33,15 @@ impl PolicySpans {
             .get(at)
             .is_some_and(|&position| position <= end)
     }
+}
+
+fn set_barrier(statement: &[&TokenWithSpan]) -> bool {
+    let [set, kind, rest @ ..] = statement else {
+        return false;
+    };
+    word(set, "SET")
+        && (word(kind, "CONSTRAINTS")
+            || word(kind, "XML")
+            || ((word(kind, "LOCAL") || word(kind, "SESSION"))
+                && rest.first().is_some_and(|option| word(option, "XML"))))
 }

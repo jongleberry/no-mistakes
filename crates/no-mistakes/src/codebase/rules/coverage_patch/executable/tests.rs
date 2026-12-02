@@ -160,19 +160,25 @@ declare enum AmbientEnum {
 }
 export declare const EXPORTED_AMBIENT: number;
 "#;
+    let all_lines: BTreeSet<u32> = (1..=source.lines().count() as u32).collect();
     assert_eq!(
-        typescript::executable_spans(Path::new("src/types.ts"), Arc::from(source)),
-        Some(Vec::new())
+        typescript::first_executable_line(Path::new("src/types.ts"), Arc::from(source), &all_lines),
+        Some(None)
     );
     assert_eq!(
-        typescript::executable_spans(
+        typescript::first_executable_line(
             Path::new("src/types.d.ts"),
-            Arc::from("export function declared(): void;\n")
+            Arc::from("export function declared(): void;\n"),
+            &BTreeSet::from([1])
         ),
-        Some(Vec::new())
+        Some(None)
     );
     assert_eq!(
-        typescript::executable_spans(Path::new("src/broken.ts"), Arc::from("export const = ;")),
+        typescript::first_executable_line(
+            Path::new("src/broken.ts"),
+            Arc::from("export const = ;"),
+            &BTreeSet::from([1])
+        ),
         None
     );
 }
@@ -212,33 +218,20 @@ fn typescript_executable_constructs_report_line_spans() {
         "import { type SideA } from './effects';\n", // 30 (verbatimModuleSyntax side effect)
         "export { type SideB } from './effects';\n", // 31 (verbatimModuleSyntax side effect)
     );
+    let path = Path::new("src/exec.ts");
+    let arc: Arc<str> = Arc::from(source);
+    let executable_lines: Vec<u32> = (1..=31)
+        .filter(|&line| {
+            typescript::first_executable_line(path, Arc::clone(&arc), &BTreeSet::from([line]))
+                == Some(Some(line))
+        })
+        .collect();
     assert_eq!(
-        typescript::executable_spans(Path::new("src/exec.ts"), Arc::from(source)),
-        Some(vec![
-            (1, 1),
-            (2, 2),
-            (3, 3),
-            (4, 4),
-            (5, 5),
-            (6, 6),
-            (7, 7),
-            (8, 8),
-            (9, 9),
-            (10, 10),
-            (11, 11),
-            (12, 14),
-            (15, 15),
-            (16, 16),
-            (17, 17),
-            (19, 19),
-            (21, 21),
-            (22, 22),
-            (24, 24),
-            (25, 25),
-            (27, 29),
-            (30, 30),
-            (31, 31),
-        ])
+        executable_lines,
+        vec![
+            1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 21, 22, 24, 25, 27, 28,
+            29, 30, 31,
+        ]
     );
 }
 
@@ -261,4 +254,170 @@ fn first_executable_changed_line_fails_closed_for_unsupported_or_unreadable_file
         Some(3)
     );
     assert_eq!(sources.physical_read_count(), 1);
+}
+
+#[test]
+fn rust_first_executable_line_excludes_comments_and_blank_lines() {
+    let source = concat!(
+        "#!/usr/bin/env rust-script\n",                  // 1
+        "// Top-level comment outside fn\n",             // 2
+        "pub fn compute(\n",                             // 3
+        "    // Comment inside signature\n",             // 4
+        "    /* Inline block inside signature */\n",     // 5
+        "    \n",                                        // 6 (blank)
+        "    x: u32,\n",                                 // 7
+        ") -> u32 {\n",                                  // 8
+        "    // Line comment inside body\n",             // 9
+        "    /* Multi-line\n",                           // 10
+        "       block comment middle\n",                 // 11
+        "    */\n",                                      // 12
+        "    /// Doc comment inside body\n",             // 13
+        "    struct Local;\n",                           // 14
+        "\n",                                            // 15 (blank)
+        "    let a = x + 1; // trailing comment\n",      // 16
+        "    /* leading comment */ let b = a + 1;\n",    // 17
+        "    /* open\n",                                 // 18
+        "    */ let c = b;\n",                           // 19
+        "    let _s = r#\"\n",                           // 20
+        "// not a comment inside raw string\n",          // 21
+        "\"#;\n",                                        // 22
+        "    c\n",                                       // 23
+        "}\n",                                           // 24
+    );
+    // Outside executable spans.
+    assert_eq!(
+        rust::first_executable_line(source, &BTreeSet::from([2])),
+        Some(None)
+    );
+    // Comment-only and blank lines inside multiline signature and body.
+    assert_eq!(
+        rust::first_executable_line(source, &BTreeSet::from([4, 5, 6, 9, 10, 11, 12, 13, 15, 18])),
+        Some(None)
+    );
+    // Code + trailing comment, leading block comment + code, closing block comment + code.
+    assert_eq!(
+        rust::first_executable_line(source, &BTreeSet::from([16])),
+        Some(Some(16))
+    );
+    assert_eq!(
+        rust::first_executable_line(source, &BTreeSet::from([17])),
+        Some(Some(17))
+    );
+    assert_eq!(
+        rust::first_executable_line(source, &BTreeSet::from([19])),
+        Some(Some(19))
+    );
+    // Multiline raw string containing `// not a comment` is still code-bearing.
+    assert_eq!(
+        rust::first_executable_line(source, &BTreeSet::from([21])),
+        Some(Some(21))
+    );
+    // Earlier comment line + later code line anchors on the code line.
+    assert_eq!(
+        rust::first_executable_line(source, &BTreeSet::from([4, 9, 16, 23])),
+        Some(Some(16))
+    );
+    // Unterminated block comment fails closed.
+    assert_eq!(
+        rust::first_executable_line("pub fn broken() { /* unclosed", &BTreeSet::from([1])),
+        None
+    );
+}
+
+#[test]
+fn typescript_first_executable_line_excludes_comments_and_blank_lines() {
+    let source = concat!(
+        "import {\n",                                    // 1
+        "  // Comment inside multiline runtime import\n", // 2
+        "  /* Block inside import */ /* second */\n",    // 3
+        "  \n",                                          // 4 (blank)
+        "  alpha,\n",                                    // 5
+        "} from './dep';\n",                             // 6
+        "export function run(x: number): string {\n",    // 7
+        "  // Line comment inside body\n",               // 8
+        "  /* Multi-line\n",                             // 9
+        "     block comment middle\n",                   // 10
+        "  */\n",                                        // 11
+        "\n",                                            // 12 (blank)
+        "  const a = alpha(x); // trailing comment\n",   // 13
+        "  /* leading comment */ const b = a + 1;\n",    // 14
+        "  /* open\n",                                   // 15
+        "  */ const c = b;\n",                           // 16
+        "  const text = `hello\n",                       // 17
+        "// not a comment inside template\n",            // 18
+        "\n",                                            // 19 (blank line inside template)
+        "   \n",                                         // 20 (whitespace-only inside template)
+        "world ${ // comment in interpolation\n",        // 21
+        "  // comment-only inside interpolation\n",      // 22
+        "  c\n",                                         // 23
+        "}`;\n",                                         // 24
+        "  return `${c}:${text}`;\n",                    // 25
+        "}\n",                                           // 26
+        "// trailing file comment",                      // 27 (no trailing newline)
+    );
+    let path = Path::new("src/multiline.ts");
+    let arc: Arc<str> = Arc::from(source);
+    // Comment-only and blank lines outside template quasis (including inside `${...}`).
+    assert_eq!(
+        typescript::first_executable_line(
+            path,
+            Arc::clone(&arc),
+            &BTreeSet::from([2, 3, 4, 8, 9, 10, 11, 12, 15, 22])
+        ),
+        Some(None)
+    );
+    // Runtime import member and code+comment combinations are executable.
+    assert_eq!(
+        typescript::first_executable_line(path, Arc::clone(&arc), &BTreeSet::from([5])),
+        Some(Some(5))
+    );
+    assert_eq!(
+        typescript::first_executable_line(path, Arc::clone(&arc), &BTreeSet::from([13])),
+        Some(Some(13))
+    );
+    assert_eq!(
+        typescript::first_executable_line(path, Arc::clone(&arc), &BTreeSet::from([14])),
+        Some(Some(14))
+    );
+    assert_eq!(
+        typescript::first_executable_line(path, Arc::clone(&arc), &BTreeSet::from([16])),
+        Some(Some(16))
+    );
+    // Multiline template literal lines — including `//`, blank, and whitespace-only — are executable.
+    for template_line in [18, 19, 20] {
+        assert_eq!(
+            typescript::first_executable_line(
+                path,
+                Arc::clone(&arc),
+                &BTreeSet::from([template_line])
+            ),
+            Some(Some(template_line))
+        );
+    }
+    // Earlier comment line + later code line anchors on the code line.
+    assert_eq!(
+        typescript::first_executable_line(path, Arc::clone(&arc), &BTreeSet::from([2, 8, 14, 25])),
+        Some(Some(14))
+    );
+    // Last line without trailing newline and declaration/unparseable edge cases.
+    assert_eq!(
+        typescript::first_executable_line(path, Arc::from("export const n = 1;"), &BTreeSet::from([1])),
+        Some(Some(1))
+    );
+    assert_eq!(
+        typescript::first_executable_line(
+            Path::new("src/types.d.ts"),
+            Arc::from("export function declared(): void;\n"),
+            &BTreeSet::from([1])
+        ),
+        Some(None)
+    );
+    assert_eq!(
+        typescript::first_executable_line(
+            Path::new("src/broken.ts"),
+            Arc::from("export const = ;"),
+            &BTreeSet::from([1])
+        ),
+        None
+    );
 }

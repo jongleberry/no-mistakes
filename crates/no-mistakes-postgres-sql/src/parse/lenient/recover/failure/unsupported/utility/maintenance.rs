@@ -1,4 +1,4 @@
-use super::{boolean, columns, number, token, Cursor, Token};
+use super::{boolean, columns, number, string, token, Cursor, Token};
 
 pub(super) fn valid(cursor: &mut Cursor<'_>) -> bool {
     if cursor.word("REINDEX") {
@@ -64,8 +64,12 @@ fn reindex(cursor: &mut Cursor<'_>) -> bool {
 fn vacuum(cursor: &mut Cursor<'_>) -> bool {
     if token(cursor, Token::LParen) {
         loop {
-            if cursor.word("PARALLEL") || cursor.word("BUFFER_USAGE_LIMIT") {
+            if cursor.word("PARALLEL") {
                 if !number(cursor, true) {
+                    return false;
+                }
+            } else if cursor.word("BUFFER_USAGE_LIMIT") {
+                if !(number(cursor, true) || string(cursor)) {
                     return false;
                 }
             } else if cursor.word("INDEX_CLEANUP") {

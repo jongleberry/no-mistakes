@@ -78,3 +78,16 @@ export async function staticBlockInvalidatesCallback() {
     await tx.query("DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE balance > 0 AND payload IS NOT NULL FOR UPDATE)");
   });
 }
+
+export async function logicalCallbackInvalidatesCaller(
+  preferred: (() => Promise<void>) | undefined,
+  fallback: () => Promise<void>,
+) {
+  await beginTransaction(preferred ?? fallback);
+  await query("DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE balance > 0 AND payload IS NOT NULL FOR UPDATE)");
+}
+
+export async function transactionOptionsPreserveCatalog() {
+  const tx = await beginTransaction({ isolationLevel: "read committed" });
+  await tx.query("DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE balance > 0 AND payload IS NOT NULL FOR UPDATE)");
+}

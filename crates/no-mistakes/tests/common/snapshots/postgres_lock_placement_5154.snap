@@ -106,6 +106,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query(\"DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE balance > 0 AND payload IS NOT NULL FOR UPDATE)\");",
           "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/catalog-versions.ts",
+          "line": 87,
+          "message": "src/catalog-versions.ts:87: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE balance > 0 AND payload IS NOT NULL FOR UPDATE)\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/catalog-versions.ts",
+          "line": 92,
+          "message": "src/catalog-versions.ts:92: redundant-subquery-lock: the key subquery locks rows that the same write already locks; move its filter onto the outer write or remove the explicit row lock when concurrent updates and row-level security cannot change matched rows",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await tx.query(\"DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE balance > 0 AND payload IS NOT NULL FOR UPDATE)\");",
+          "target": "redundant-subquery-lock"
         }
       ],
       "warnings": []
@@ -812,6 +828,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "schema.sql:123: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "EXECUTE E'SELECT id FROM jobs /*'",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 132,
+          "message": "schema.sql:132: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": ":= 'SELECT id FROM jobs FOR UPDATE';",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 136,
+          "message": "schema.sql:136: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": ":= 'SELECT id FROM jobs FOR SHARE';",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 150,
+          "message": "schema.sql:150: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "PERFORM id FROM jobs WHERE id = result FOR UPDATE;",
           "target": "row-lock-in-trigger-function"
         },
         {

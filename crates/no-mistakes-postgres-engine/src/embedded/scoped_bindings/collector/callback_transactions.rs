@@ -25,12 +25,9 @@ pub(super) fn candidate(
     let params = match callback {
         Expression::ArrowFunctionExpression(callback) => Some(&callback.params),
         Expression::FunctionExpression(callback) => Some(&callback.params),
-        Expression::Identifier(_)
-        | Expression::StaticMemberExpression(_)
-        | Expression::ComputedMemberExpression(_)
-        | Expression::ConditionalExpression(_)
-        | Expression::CallExpression(_) => None,
-        _ => return None,
+        Expression::ObjectExpression(_) | Expression::ArrayExpression(_) => return None,
+        literal if literal.is_literal() || literal.is_string_literal() => return None,
+        _ => None,
     };
     let binding = params
         .and_then(|params| params.items.first())

@@ -125,17 +125,12 @@ fn format_argument_start(tokens: &[&TokenWithSpan]) -> Option<usize> {
 }
 
 fn assignment_name(tokens: &[&TokenWithSpan], assignment: usize) -> Option<String> {
-    let line = tokens[assignment].span.start.line;
-    let identifiers = tokens[..assignment]
-        .iter()
-        .filter(|token| token.span.start.line == line)
-        .filter(|token| matches!(token.token, Token::Word(_)))
-        .collect::<Vec<_>>();
-    let boundary = identifiers.iter().rposition(|token| {
+    let prefix = &tokens[..assignment];
+    let boundary = prefix.iter().rposition(|token| {
         matches!(&token.token, Token::Word(word) if word.quote_style.is_none()
             && matches!(word.value.to_ascii_uppercase().as_str(), "DECLARE" | "BEGIN" | "THEN" | "ELSE" | "LOOP"))
     });
-    let name = identifiers.get(boundary.map_or(0, |index| index + 1))?;
+    let name = prefix.get(boundary.map_or(0, |index| index + 1))?;
     if matches!(&name.token, Token::Word(word) if word.quote_style.is_none() && is_control_word(&word.value))
     {
         return None;

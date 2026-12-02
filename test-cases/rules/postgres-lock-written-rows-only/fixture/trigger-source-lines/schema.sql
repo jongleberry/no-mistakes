@@ -125,3 +125,29 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE FUNCTION multiline_dynamic_variable() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  "sql" text
+    := 'SELECT id FROM jobs FOR UPDATE';
+BEGIN
+  EXECUTE "sql";
+  "sql"
+    := 'SELECT id FROM jobs FOR SHARE';
+  EXECUTE "sql";
+  RETURN NEW;
+END;
+$$;
+
+CREATE FUNCTION keyword_qualified_cursor() RETURNS trigger LANGUAGE plpgsql AS $$
+<<next>>
+DECLARE
+  c CURSOR FOR SELECT id FROM jobs;
+  result integer;
+BEGIN
+  OPEN next.c;
+  FETCH next.c INTO result;
+  PERFORM id FROM jobs WHERE id = result FOR UPDATE;
+  RETURN NEW;
+END next;
+$$;

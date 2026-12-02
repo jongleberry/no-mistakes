@@ -160,19 +160,25 @@ declare enum AmbientEnum {
 }
 export declare const EXPORTED_AMBIENT: number;
 "#;
+    let all_lines: BTreeSet<u32> = (1..=source.lines().count() as u32).collect();
     assert_eq!(
-        typescript::executable_spans(Path::new("src/types.ts"), Arc::from(source)),
-        Some(Vec::new())
+        typescript::first_executable_line(Path::new("src/types.ts"), Arc::from(source), &all_lines),
+        Some(None)
     );
     assert_eq!(
-        typescript::executable_spans(
+        typescript::first_executable_line(
             Path::new("src/types.d.ts"),
-            Arc::from("export function declared(): void;\n")
+            Arc::from("export function declared(): void;\n"),
+            &BTreeSet::from([1])
         ),
-        Some(Vec::new())
+        Some(None)
     );
     assert_eq!(
-        typescript::executable_spans(Path::new("src/broken.ts"), Arc::from("export const = ;")),
+        typescript::first_executable_line(
+            Path::new("src/broken.ts"),
+            Arc::from("export const = ;"),
+            &BTreeSet::from([1])
+        ),
         None
     );
 }
@@ -212,33 +218,20 @@ fn typescript_executable_constructs_report_line_spans() {
         "import { type SideA } from './effects';\n", // 30 (verbatimModuleSyntax side effect)
         "export { type SideB } from './effects';\n", // 31 (verbatimModuleSyntax side effect)
     );
+    let path = Path::new("src/exec.ts");
+    let arc: Arc<str> = Arc::from(source);
+    let executable_lines: Vec<u32> = (1..=31)
+        .filter(|&line| {
+            typescript::first_executable_line(path, Arc::clone(&arc), &BTreeSet::from([line]))
+                == Some(Some(line))
+        })
+        .collect();
     assert_eq!(
-        typescript::executable_spans(Path::new("src/exec.ts"), Arc::from(source)),
-        Some(vec![
-            (1, 1),
-            (2, 2),
-            (3, 3),
-            (4, 4),
-            (5, 5),
-            (6, 6),
-            (7, 7),
-            (8, 8),
-            (9, 9),
-            (10, 10),
-            (11, 11),
-            (12, 14),
-            (15, 15),
-            (16, 16),
-            (17, 17),
-            (19, 19),
-            (21, 21),
-            (22, 22),
-            (24, 24),
-            (25, 25),
-            (27, 29),
-            (30, 30),
-            (31, 31),
-        ])
+        executable_lines,
+        vec![
+            1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 21, 22, 24, 25, 27, 28,
+            29, 30, 31,
+        ]
     );
 }
 
@@ -352,19 +345,24 @@ fn typescript_first_executable_line_excludes_comments_and_blank_lines() {
         "  */ const c = b;\n",                           // 16
         "  const text = `hello\n",                       // 17
         "// not a comment inside template\n",            // 18
-        "world`;\n",                                     // 19
-        "  return `${c}:${text}`;\n",                    // 20
-        "}\n",                                           // 21
-        "// trailing file comment",                      // 22 (no trailing newline)
+        "\n",                                            // 19 (blank line inside template)
+        "   \n",                                         // 20 (whitespace-only inside template)
+        "world ${ // comment in interpolation\n",        // 21
+        "  // comment-only inside interpolation\n",      // 22
+        "  c\n",                                         // 23
+        "}`;\n",                                         // 24
+        "  return `${c}:${text}`;\n",                    // 25
+        "}\n",                                           // 26
+        "// trailing file comment",                      // 27 (no trailing newline)
     );
     let path = Path::new("src/multiline.ts");
     let arc: Arc<str> = Arc::from(source);
-    // Comment-only and blank lines inside multiline import and function body.
+    // Comment-only and blank lines outside template quasis (including inside `${...}`).
     assert_eq!(
         typescript::first_executable_line(
             path,
             Arc::clone(&arc),
-            &BTreeSet::from([2, 3, 4, 8, 9, 10, 11, 12, 15])
+            &BTreeSet::from([2, 3, 4, 8, 9, 10, 11, 12, 15, 22])
         ),
         Some(None)
     );
@@ -385,14 +383,20 @@ fn typescript_first_executable_line_excludes_comments_and_blank_lines() {
         typescript::first_executable_line(path, Arc::clone(&arc), &BTreeSet::from([16])),
         Some(Some(16))
     );
-    // Multiline template literal containing `// not a comment` is still executable.
-    assert_eq!(
-        typescript::first_executable_line(path, Arc::clone(&arc), &BTreeSet::from([18])),
-        Some(Some(18))
-    );
+    // Multiline template literal lines — including `//`, blank, and whitespace-only — are executable.
+    for template_line in [18, 19, 20] {
+        assert_eq!(
+            typescript::first_executable_line(
+                path,
+                Arc::clone(&arc),
+                &BTreeSet::from([template_line])
+            ),
+            Some(Some(template_line))
+        );
+    }
     // Earlier comment line + later code line anchors on the code line.
     assert_eq!(
-        typescript::first_executable_line(path, Arc::clone(&arc), &BTreeSet::from([2, 8, 14, 20])),
+        typescript::first_executable_line(path, Arc::clone(&arc), &BTreeSet::from([2, 8, 14, 25])),
         Some(Some(14))
     );
     // Last line without trailing newline and declaration/unparseable edge cases.

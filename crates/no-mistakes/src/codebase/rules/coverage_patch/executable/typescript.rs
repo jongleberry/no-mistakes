@@ -1,7 +1,8 @@
 use oxc_ast::ast::{
     Comment, Declaration, ExportDefaultDeclarationKind, ExportSpecifier, ImportOrExportKind,
-    Program, Statement, TSNamespaceDeclarationBody,
+    Statement, TSNamespaceDeclarationBody, TemplateElement,
 };
+use oxc_ast_visit::Visit;
 use oxc_span::{GetSpan, Span};
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -17,31 +18,31 @@ pub(super) fn first_executable_line(
             return None;
         }
         let starts = line_starts(source);
-        let spans = collect_program_spans(program, &starts);
+        let mut spans = Vec::new();
+        collect_statements(&program.body, &starts, &mut spans);
+        let mut templates = TemplateElementSpans {
+            line_starts: &starts,
+            spans: Vec::new(),
+        };
+        templates.visit_program(program);
         added.iter().copied().find(|&line| {
             super::overlaps(&spans, line)
-                && line_has_code(source, &starts, &program.comments, line)
+                && (super::overlaps(&templates.spans, line)
+                    || line_has_code(source, &starts, &program.comments, line))
         })
     })
     .ok()
 }
 
-#[cfg(test)]
-pub(super) fn executable_spans(path: &Path, source: Arc<str>) -> Option<Vec<(u32, u32)>> {
-    crate::ast::with_program_observed(path, source, || {}, |program, source| {
-        if program.source_type.is_typescript_definition() {
-            return Vec::new();
-        }
-        let starts = line_starts(source);
-        collect_program_spans(program, &starts)
-    })
-    .ok()
+struct TemplateElementSpans<'a> {
+    line_starts: &'a [usize],
+    spans: Vec<(u32, u32)>,
 }
 
-fn collect_program_spans(program: &Program<'_>, line_starts: &[usize]) -> Vec<(u32, u32)> {
-    let mut spans = Vec::new();
-    collect_statements(&program.body, line_starts, &mut spans);
-    spans
+impl<'a> Visit<'a> for TemplateElementSpans<'_> {
+    fn visit_template_element(&mut self, elem: &TemplateElement<'a>) {
+        self.spans.push(span_lines(self.line_starts, elem.span));
+    }
 }
 
 fn line_starts(source: &str) -> Vec<usize> {

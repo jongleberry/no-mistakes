@@ -259,3 +259,29 @@ jobs:
     );
     assert!(findings.len() < 100_000);
 }
+
+#[test]
+fn parallel_image_alias_byte_budget_stops_and_reports_unanalyzable() {
+    let huge_image = format!("docker://example.com/{}:latest", "a".repeat(40_000));
+    let mut source = format!("x-defs:\n  base: &base\n    - uses: {huge_image}\njobs:\n  build:\n    steps:\n");
+    for _ in 0..40 {
+        source.push_str("      - parallel: *base\n");
+    }
+    let (doc, incomplete) = Document::parse_with_comments(&source);
+    assert_eq!(incomplete, None);
+    let mut findings = Vec::new();
+    yaml_images::append_images(&doc, ".github/workflows/ci.yml", &mut findings);
+    let unanalyzable: Vec<_> = findings
+        .iter()
+        .filter(|finding| finding.target.as_deref() == Some("unanalyzable"))
+        .collect();
+    assert_eq!(unanalyzable.len(), 1);
+    assert!(unanalyzable[0]
+        .message
+        .contains("YAML image traversal exceeded its budget"));
+    let image_findings = findings.len() - unanalyzable.len();
+    assert!(
+        (20..40).contains(&image_findings),
+        "got {image_findings}"
+    );
+}

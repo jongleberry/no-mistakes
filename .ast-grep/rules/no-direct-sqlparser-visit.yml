@@ -14,8 +14,29 @@ utils:
   closure-name:
     kind: identifier
     regex: '^visit_(expressions|relations|statements)(_mut)?$'
-  shared-module:
-    regex: '^(?:::\s*)?(crate|no_mistakes_postgres_sql)\s*::\s*erased_visit_fn$'
+  inside-scoped-use-list:
+    inside:
+      stopBy: end
+      kind: scoped_use_list
+  shared-use-path:
+    any:
+      - has:
+          field: path
+          regex: '^(?:::\s*)?(crate|no_mistakes_postgres_sql)\s*::\s*erased_visit_fn$'
+        not:
+          matches: inside-scoped-use-list
+      - has:
+          field: path
+          regex: '^erased_visit_fn$'
+        inside:
+          stopBy:
+            kind: scoped_use_list
+          kind: scoped_use_list
+          has:
+            field: path
+            regex: '^(?:::\s*)?(crate|no_mistakes_postgres_sql)$'
+          not:
+            matches: inside-scoped-use-list
   call-target:
     inside:
       field: function
@@ -28,23 +49,30 @@ utils:
   shared-import:
     kind: use_declaration
     has:
-      field: argument
+      stopBy: end
+      kind: identifier
+      pattern: $WALK
+      not:
+        inside:
+          stopBy: end
+          kind: use_as_clause
       any:
-        - kind: scoped_identifier
-          has:
-            field: path
-            matches: shared-module
-          pattern: $PATH::$WALK
-        - kind: scoped_use_list
-          all:
-            - has:
-                field: path
-                matches: shared-module
-            - has:
-                field: list
-                has:
-                  kind: identifier
-                  pattern: $WALK
+        - inside:
+            kind: scoped_identifier
+            field: name
+            matches: shared-use-path
+        - inside:
+            kind: use_list
+            inside:
+              stopBy:
+                kind: scoped_use_list
+              kind: scoped_use_list
+              matches: shared-use-path
+  glob-import:
+    kind: use_declaration
+    has:
+      stopBy: end
+      kind: use_wildcard
 rule:
   any:
     - pattern: $NODE.visit(&mut $VISITOR)
@@ -71,8 +99,8 @@ rule:
         has:
           field: path
           regex: '^(?:::\s*)?sqlparser(\s*::\s*ast)?$'
-    # Require a local explicit binding for bare calls, even when a glob
-    # could pick up sqlparser's helper from a parent module in another file.
+    # An inner glob can shadow an outer binding, and a module's imports
+    # only reach its child modules through another import.
     - all:
         - matches: closure-name
         - pattern: $WALK
@@ -80,10 +108,13 @@ rule:
         - not:
             inside:
               stopBy:
-                kind: declaration_list
-                inside:
-                  kind: mod_item
-                  field: body
+                any:
+                  - kind: declaration_list
+                    inside:
+                      kind: mod_item
+                      field: body
+                  - has:
+                      matches: glob-import
               has:
                 matches: shared-import
 files:

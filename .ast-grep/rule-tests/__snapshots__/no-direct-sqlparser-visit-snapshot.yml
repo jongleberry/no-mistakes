@@ -53,6 +53,21 @@ snapshots:
       start: 140
       end: 205
   ? |
+    use no_mistakes_postgres_sql::erased_visit_fn::visit_expressions;
+    fn walk(statement: &Statement) {
+        use sqlparser::{ast::*};
+        let _ = visit_expressions(statement, |_| ControlFlow::<()>::Continue(()));
+    }
+  : labels:
+    - source: visit_expressions
+      style: primary
+      start: 140
+      end: 157
+    - source: visit_expressions(statement, |_| ControlFlow::<()>::Continue(()))
+      style: secondary
+      start: 140
+      end: 205
+  ? |
     use sqlparser::ast as sql_ast;
     fn walk(statement: &sql_ast::Statement) {
         let _ = sql_ast::visit_statements(statement, |_| ControlFlow::<()>::Continue(()));
@@ -103,6 +118,21 @@ snapshots:
       start: 72
       end: 141
   ? |
+    use sqlparser::ast::*;
+    use {crate::erased_visit_fn::visit_expressions as shared_walk};
+    fn walk(statement: &Statement) {
+        let _ = visit_expressions(statement, |_| ControlFlow::<()>::Continue(()));
+    }
+  : labels:
+    - source: visit_expressions
+      style: primary
+      start: 132
+      end: 149
+    - source: visit_expressions(statement, |_| ControlFlow::<()>::Continue(()))
+      style: secondary
+      start: 132
+      end: 197
+  ? |
     use sqlparser::ast::{visit_relations as walk_relations, Statement};
     fn walk(statement: &Statement) {
         let _ = walk_relations(statement, |_| ControlFlow::<()>::Continue(()));
@@ -120,6 +150,24 @@ snapshots:
       style: secondary
       start: 4
       end: 66
+  ? |
+    use sqlparser::{ast::{visit_statements as walk_statements, Statement}};
+    fn walk(statement: &Statement) {
+        let _ = walk_statements(statement, |_| ControlFlow::<()>::Continue(()));
+    }
+  : labels:
+    - source: visit_statements
+      style: primary
+      start: 22
+      end: 38
+    - source: sqlparser
+      style: secondary
+      start: 4
+      end: 13
+    - source: sqlparser::{ast::{visit_statements as walk_statements, Statement}}
+      style: secondary
+      start: 4
+      end: 70
   ? |
     use super::*;
     use no_mistakes_postgres_sql::erased_visit_fn::visit_statements;

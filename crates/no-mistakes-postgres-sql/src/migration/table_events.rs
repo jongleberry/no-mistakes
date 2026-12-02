@@ -4,7 +4,8 @@ use crate::idents::{
 use crate::schema::{column_metadata, table_metadata};
 use crate::types::SqlTableSchemaEvent;
 use sqlparser::ast::{
-    AlterTableOperation, ColumnDef, ColumnOption, Expr, FunctionArguments, ObjectType, Statement,
+    AlterTableOperation, ColumnDef, ColumnOption, DropBehavior, Expr, FunctionArguments,
+    ObjectType, Statement,
 };
 
 mod positions;
@@ -70,8 +71,13 @@ pub(super) fn record(
                         unqualified_table: super::relation(&alter.name),
                         column: event_column(column_def),
                     }),
-                    AlterTableOperation::DropColumn { column_names, .. } => {
+                    AlterTableOperation::DropColumn {
+                        column_names,
+                        drop_behavior,
+                        ..
+                    } => {
                         out.push(SqlTableSchemaEvent::DropColumn {
+                            cascade: *drop_behavior == Some(DropBehavior::Cascade),
                             line: positions.line(&source_order),
                             position_column: positions.column(&source_order),
                             source_order: source_order.clone(),

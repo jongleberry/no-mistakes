@@ -258,6 +258,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": "component-boundaries.tsx",
+          "line": 32,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<ComputedOverwrite {...legacy} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "component-boundaries.tsx",
+          "line": 33,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<DynamicOmit {...legacy} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "component-boundaries.tsx",
+          "line": 35,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Reassigned {...legacy} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "component-boundaries.tsx",
+          "line": 36,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<LocalAlias {...legacy} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "component-boundaries.tsx",
+          "line": 37,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Widgets.Button.Nested {...legacy} />",
+          "target": "unanalyzable"
+        },
+        {
           "file": "component-edge.tsx",
           "line": 56,
           "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
@@ -328,6 +368,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "no-placeholder-never-type-reexports",
           "sourceLine": "export type * from \"./type-broken\";",
           "target": "unanalyzable"
+        },
+        {
+          "file": "type-incomplete.ts",
+          "line": 2,
+          "message": "Cannot resolve type re-export `./type-unknown`. Point the export at a visible module with an explicit type declaration.",
+          "rule": "no-placeholder-never-type-reexports",
+          "sourceLine": "export type * from \"./type-unknown\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "type-star-ambiguous.ts",
+          "line": 1,
+          "message": "Cannot resolve type re-export `./type-relay`. Point the export at a visible module with an explicit type declaration.",
+          "rule": "no-placeholder-never-type-reexports",
+          "sourceLine": "export type * from \"./type-relay\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "type-star-ambiguous.ts",
+          "line": 2,
+          "message": "Cannot resolve type re-export `./type-star-alternate`. Point the export at a visible module with an explicit type declaration.",
+          "rule": "no-placeholder-never-type-reexports",
+          "sourceLine": "export type * from \"./type-star-alternate\";",
+          "target": "unanalyzable"
         }
       ],
       "codebase": [],
@@ -335,6 +399,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "component-boundaries.tsx",
+          "line": 34,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at component-boundaries.tsx:18.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<NestedFragment {...legacy} />",
+          "target": "data-testid"
+        },
         {
           "file": "component-edge.tsx",
           "line": 38,

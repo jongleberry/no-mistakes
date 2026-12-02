@@ -39,3 +39,6 @@ SELECT (
     FROM (VALUES (1)) i(local_score) CROSS JOIN (SELECT i.*) d
 )
 FROM (VALUES (2)) i(outer_score);
+
+SELECT (SELECT unnest.* FROM unnest(ARRAY[1]))
+FROM (VALUES (2)) AS unnest(score);

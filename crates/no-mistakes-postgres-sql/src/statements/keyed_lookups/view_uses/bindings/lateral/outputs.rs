@@ -28,8 +28,15 @@ pub(super) struct OutputUses {
     conditional_grouping_outputs: FxHashMap<*const Expr, SqlViewKeyDependencies>,
     group_dependencies: RowDependencies,
     row_selecting_groups: FxHashSet<*const sqlparser::ast::Select>,
-    sort_only: FxHashSet<*const Expr>,
-    active_sort: Option<(*const Expr, RowDependencies, bool)>,
+    sort_only: FxHashMap<*const Expr, bool>,
+    active_sort: Option<SortDependencies>,
+}
+
+struct SortDependencies {
+    expression: *const Expr,
+    previous: RowDependencies,
+    may_create_group: bool,
+    affects_rows: bool,
 }
 
 impl OutputUses {
@@ -38,8 +45,13 @@ impl OutputUses {
         if self.direct_grouping.remove(&pointer) {
             self.active_grouping = Some((pointer, std::mem::take(dependencies)));
         }
-        if self.sort_only.remove(&pointer) {
-            self.active_sort = Some((pointer, std::mem::take(dependencies), false));
+        if let Some(may_create_group) = self.sort_only.remove(&pointer) {
+            self.active_sort = Some(SortDependencies {
+                expression: pointer,
+                previous: std::mem::take(dependencies),
+                may_create_group,
+                affects_rows: false,
+            });
         }
         if let Some(name) = self.projection.remove(&pointer) {
             self.active = Some((pointer, name, std::mem::take(dependencies)));
@@ -66,8 +78,14 @@ impl OutputUses {
         let eager = function_clauses::is_eager(function);
         let scalar = outputs::known_scalar(function)
             || super::super::super::embedding::whole_row(function).is_some();
-        if let Some((_, _, affects_rows)) = &mut self.active_sort {
-            *affects_rows |= set_returning || (function.over.is_none() && (eager || !scalar));
+        if let Some(sort) = &mut self.active_sort {
+            sort.affects_rows |= set_returning
+                || (function.over.is_none()
+                    && if eager {
+                        sort.may_create_group
+                    } else {
+                        !scalar
+                    });
         }
         if let Some((pointer, _, _)) = self.active {
             if (eager || (!set_returning && function_clauses::could_be_custom_aggregate(function)))
@@ -111,14 +129,14 @@ impl OutputUses {
             self.group_dependencies
                 .extend(std::mem::replace(dependencies, shared));
         }
-        if let Some((_, mut shared, affects_rows)) = self
+        if let Some(mut sort) = self
             .active_sort
-            .take_if(|(pointer, _, _)| std::ptr::eq(*pointer, expression))
+            .take_if(|sort| std::ptr::eq(sort.expression, expression))
         {
-            if affects_rows {
-                shared.extend(dependencies.drain());
+            if sort.affects_rows {
+                sort.previous.extend(dependencies.drain());
             }
-            *dependencies = shared;
+            *dependencies = sort.previous;
         }
         if let Some((pointer, name, mut shared)) = self
             .active

@@ -168,6 +168,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "advisories": [
         {
           "file": "malformed.sql",
+          "line": 10,
+          "message": "malformed.sql:10: postgres-sql-shape-policy application #0 has unresolved SQL for native-sql-parse: SQL could not be analyzed",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "VACUUM (VERBOSE) events * garbage;",
+          "target": "native-sql-parse"
+        },
+        {
+          "file": "malformed.sql",
           "line": 2,
           "message": "malformed.sql:2: postgres-sql-shape-policy application #0 has unresolved SQL for native-sql-parse: SQL could not be analyzed",
           "rule": "postgres-sql-shape-policy",
@@ -212,6 +220,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "malformed.sql:7: postgres-sql-shape-policy application #0 has unresolved SQL for native-sql-parse: SQL could not be analyzed",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "VACUUM ANALYSE ANALYZE events;",
+          "target": "native-sql-parse"
+        },
+        {
+          "file": "malformed.sql",
+          "line": 8,
+          "message": "malformed.sql:8: postgres-sql-shape-policy application #0 has unresolved SQL for native-sql-parse: SQL could not be analyzed",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "VACUUM (BUFFER_USAGE_LIMIT \"1GB\" \"2GB\") events;",
+          "target": "native-sql-parse"
+        },
+        {
+          "file": "malformed.sql",
+          "line": 9,
+          "message": "malformed.sql:9: postgres-sql-shape-policy application #0 has unresolved SQL for native-sql-parse: SQL could not be analyzed",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "VACUUM (VERBOSE) ONLY events *;",
           "target": "native-sql-parse"
         }
       ],
@@ -335,8 +359,80 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-shape-policy",
           "span": [
+            224,
+            272
+          ],
+          "status": "abstain",
+          "subcheck": "native-sql-parse"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "malformed.sql",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [],
+            "executorTypeNames": [],
+            "importSpecifier": "",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "SQL could not be analyzed"
+          ],
+          "rule": "postgres-sql-shape-policy",
+          "span": [
             25,
             64
+          ],
+          "status": "abstain",
+          "subcheck": "native-sql-parse"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "malformed.sql",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [],
+            "executorTypeNames": [],
+            "importSpecifier": "",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "SQL could not be analyzed"
+          ],
+          "rule": "postgres-sql-shape-policy",
+          "span": [
+            272,
+            304
+          ],
+          "status": "abstain",
+          "subcheck": "native-sql-parse"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "malformed.sql",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [],
+            "executorTypeNames": [],
+            "importSpecifier": "",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "SQL could not be analyzed"
+          ],
+          "rule": "postgres-sql-shape-policy",
+          "span": [
+            304,
+            339
           ],
           "status": "abstain",
           "subcheck": "native-sql-parse"

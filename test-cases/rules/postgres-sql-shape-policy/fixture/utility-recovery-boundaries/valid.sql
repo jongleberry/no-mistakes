@@ -9,3 +9,6 @@ CREATE TABLE derived_values (
   implicit_value integer GENERATED ALWAYS AS (value + 2),
   stored_value integer GENERATED ALWAYS AS (value + 3) STORED
 );
+VACUUM (BUFFER_USAGE_LIMIT "1GB") events;
+VACUUM (VERBOSE) ONLY public.events, audit.events *;
+VACUUM (ANALYZE) ONLY (public.events) (id);

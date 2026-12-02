@@ -366,6 +366,7 @@ fn repository_coverage_changes_select_the_crate_and_consumer_contract() {
         "crates/no-mistakes-coverage/Cargo.toml",
         "crates/no-mistakes-coverage/tests/snapshots/lcov_parse_edge_cases__standard_records.snap",
         "fixtures/coverage/standard_records.lcov",
+        "fixtures/coverage/invalid_utf8.lcov",
     ] {
         let report = repository_report(&[file]);
         assert!(!report.fallback_triggered, "{file}");
@@ -375,21 +376,32 @@ fn repository_coverage_changes_select_the_crate_and_consumer_contract() {
             .map(|check| check.command)
             .filter(|command| command.first().is_some_and(|program| program == "cargo"))
             .collect();
-        assert_eq!(
-            commands,
-            [
-                vec!["cargo", "test", "--locked", "-p", "no-mistakes-coverage"],
+        let mut expected = vec![
+            vec!["cargo", "test", "--locked", "-p", "no-mistakes-coverage"],
+            vec![
+                "cargo",
+                "test",
+                "--locked",
+                "-p",
+                "no-mistakes-rules-quality",
+                "--test",
+                "coverage_contract",
+            ],
+        ];
+        if file == "fixtures/coverage/invalid_utf8.lcov" {
+            expected.insert(
+                0,
                 vec![
                     "cargo",
                     "test",
                     "--locked",
                     "-p",
-                    "no-mistakes-rules-quality",
-                    "--test",
-                    "coverage_contract",
+                    "no-mistakes",
+                    "--lib",
+                    "codebase::rules::crap",
                 ],
-            ],
-            "{file}"
-        );
+            );
+        }
+        assert_eq!(commands, expected, "{file}");
     }
 }

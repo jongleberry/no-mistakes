@@ -147,6 +147,11 @@ checks:
         - crates/no-mistakes-rules-quality/tests/coverage_contract.rs
       command: [cargo, test, --locked, -p, no-mistakes-rules-quality, --test, coverage_contract]
       fileArgs: none
+    - name: rust-coverage-invalid-utf8-crap
+      include:
+        - fixtures/coverage/invalid_utf8.lcov
+      command: [cargo, test, --locked, -p, no-mistakes, --lib, "codebase::rules::crap"]
+      fileArgs: none
     - name: rust-complexity-validation
       include:
         - "crates/no-mistakes-metrics/**"

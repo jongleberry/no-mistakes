@@ -207,6 +207,10 @@ fn typescript_executable_constructs_report_line_spans() {
         "}\n",                                      // 23
         "void def;\n",                              // 24
         "void LegacyVal;\n",                        // 25
+        "export default function f(x: number): number;\n", // 26 (non-exec overload)
+        "export default function f(x: number) {\n", // 27
+        "  return x;\n",                            // 28
+        "}\n",                                      // 29
     );
     assert_eq!(
         typescript::executable_spans(Path::new("src/exec.ts"), Arc::from(source)),
@@ -231,6 +235,7 @@ fn typescript_executable_constructs_report_line_spans() {
             (22, 22),
             (24, 24),
             (25, 25),
+            (27, 29),
         ])
     );
 }

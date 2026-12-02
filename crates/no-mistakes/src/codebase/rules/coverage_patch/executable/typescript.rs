@@ -45,10 +45,7 @@ fn collect_statement(stmt: &Statement<'_>, line_starts: &[usize], spans: &mut Ve
         Statement::ExportFromDeclaration(decl)
             if is_type_only_export(decl.export_kind, &decl.specifiers, false) => {}
         Statement::ExportDefaultDeclaration(decl)
-            if matches!(
-                decl.declaration,
-                ExportDefaultDeclarationKind::TSInterfaceDeclaration(_)
-            ) => {}
+            if is_non_executable_default(&decl.declaration) => {}
         Statement::ExportDeclaration(decl) => {
             collect_declaration(&decl.declaration, decl.span, line_starts, spans);
         }
@@ -101,6 +98,14 @@ fn collect_namespace_body(
             collect_statements(&block.body, line_starts, spans);
             block.span.start
         }
+    }
+}
+
+fn is_non_executable_default(decl: &ExportDefaultDeclarationKind<'_>) -> bool {
+    match decl {
+        ExportDefaultDeclarationKind::TSInterfaceDeclaration(_) => true,
+        ExportDefaultDeclarationKind::FunctionDeclaration(func) => func.body.is_none(),
+        _ => false,
     }
 }
 

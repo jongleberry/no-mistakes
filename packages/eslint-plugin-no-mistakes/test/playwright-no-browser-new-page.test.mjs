@@ -162,34 +162,35 @@ describe(rule, () => {
       file,
     );
     const byLine = new Map(findings.map((item) => [item.line, item]));
-    expect(byLine.get(299)?.messageId).toBe("helperBrowserNewPage");
-    expect(byLine.get(300)?.messageId).toBe("helperBrowserNewPage");
-    expect(byLine.get(301)?.messageId).toBe("helperBrowserNewPage");
-    expect(byLine.get(301)?.message).toContain("`namedIife`");
-    expect(byLine.get(304)?.messageId).toBe("helperBrowserNewPage");
-    expect(byLine.get(304)?.message).toContain("`<anonymous>`");
-    expect(byLine.has(306)).toBe(false);
-    expect(byLine.has(307)).toBe(false);
+    expect(byLine.get(309)?.messageId).toBe("helperBrowserNewPage");
+    expect(byLine.get(310)?.messageId).toBe("helperBrowserNewPage");
+    expect(byLine.get(311)?.messageId).toBe("helperBrowserNewPage");
+    expect(byLine.get(311)?.message).toContain("`namedIife`");
+    expect(byLine.get(314)?.messageId).toBe("helperBrowserNewPage");
+    expect(byLine.get(314)?.message).toContain("`<anonymous>`");
+    expect(byLine.has(316)).toBe(false);
+    expect(byLine.has(317)).toBe(false);
 
     for (const line of [
-      309, 310, 311, 312, 313, 314, 315, 316, 318, 319, 320, 321, 322, 324, 326, 330, 331,
+      319, 320, 321, 322, 323, 324, 325, 326, 328, 329, 330, 331, 332, 334, 336, 340, 341, 343,
     ]) {
       expect(byLine.get(line)?.messageId, `line ${line}`).toBe("unanalyzable");
     }
-    expect(byLine.get(316)?.message).toContain("exceeding analysis depth");
-    expect(byLine.get(324)?.message).toContain("exceeding analysis depth");
-    expect(byLine.get(326)?.message).toContain("exceeding analysis budget");
-    expect(byLine.has(317)).toBe(false);
-    expect(byLine.has(323)).toBe(false);
-    expect(byLine.has(325)).toBe(false);
+    expect(byLine.get(326)?.message).toContain("exceeding analysis depth");
+    expect(byLine.get(334)?.message).toContain("exceeding analysis depth");
+    expect(byLine.get(336)?.message).toContain("exceeding analysis budget");
     expect(byLine.has(327)).toBe(false);
-    expect(byLine.get(328)?.messageId).toBe("helperBrowserNewPage");
-    expect(byLine.get(328)?.message).toContain("`opaqueAndDirty`");
-    expect(byLine.get(329)?.messageId).toBe("helperBrowserNewPage");
-    expect(byLine.get(329)?.message).toContain("`dirtyAndOpaque`");
-    expect(findings.filter((item) => item.line === 328)).toHaveLength(1);
-    expect(findings.filter((item) => item.line === 329)).toHaveLength(1);
-    expect(findings.filter((item) => item.line === 330)).toHaveLength(1);
+    expect(byLine.has(333)).toBe(false);
+    expect(byLine.has(335)).toBe(false);
+    expect(byLine.has(337)).toBe(false);
+    expect(byLine.has(342)).toBe(false);
+    expect(byLine.get(338)?.messageId).toBe("helperBrowserNewPage");
+    expect(byLine.get(338)?.message).toContain("`opaqueAndDirty`");
+    expect(byLine.get(339)?.messageId).toBe("helperBrowserNewPage");
+    expect(byLine.get(339)?.message).toContain("`dirtyAndOpaque`");
+    expect(findings.filter((item) => item.line === 338)).toHaveLength(1);
+    expect(findings.filter((item) => item.line === 339)).toHaveLength(1);
+    expect(findings.filter((item) => item.line === 340)).toHaveLength(1);
   });
 
   it("handles defensive guard branches in dispatchBrowserCallArg", () => {

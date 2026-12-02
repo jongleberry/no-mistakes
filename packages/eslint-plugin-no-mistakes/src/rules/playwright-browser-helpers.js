@@ -75,7 +75,7 @@ function resolveCalleeTarget(node, context, bindings, seen = new Set()) {
   const def = variable && !seen.has(variable) ? stableDef(variable) : null;
   if (!def) return null;
   const nextSeen = new Set(seen).add(variable);
-  if (def.type === "FunctionName" && def.node.type === "FunctionDeclaration") {
+  if (def.type === "FunctionName" && isFunction(def.node)) {
     return { kind: "fn", fn: def.node, displayName: node.name };
   }
   if (def.type === "ImportBinding") {
@@ -91,11 +91,13 @@ function resolveCalleeTarget(node, context, bindings, seen = new Set()) {
   if (
     def.node.id.type === "ObjectPattern" &&
     isImportedNamespace(def.node.init, context, nextSeen) &&
-    def.node.id.properties.some((prop) => {
-      if (prop.type !== "Property" || bindings.propertyKey(prop) === null) return false;
-      const target = prop.value.type === "AssignmentPattern" ? prop.value.left : prop.value;
-      return target.type === "Identifier" && target.name === node.name;
-    })
+    def.node.id.properties.some(
+      (prop) =>
+        prop.type === "Property" &&
+        bindings.propertyKey(prop) !== null &&
+        prop.value.type === "Identifier" &&
+        prop.value.name === node.name,
+    )
   ) {
     return { kind: "imported" };
   }

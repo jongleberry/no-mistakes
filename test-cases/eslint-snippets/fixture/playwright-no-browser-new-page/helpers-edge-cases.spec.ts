@@ -22,8 +22,18 @@ const selfB: (b: BrowserLike) => Promise<void> = selfA;
 const nsCycleA: typeof monitored = nsCycleB;
 const nsCycleB: typeof monitored = nsCycleA;
 const { [dynamicKey]: dynDestructured, ...restDestructured } = monitored;
+const { openPage: defaultedImport = unanalyzableThenDirty } = monitored;
 let mutableNs = monitored;
 mutableNs = monitored;
+
+const namedExprRecur = async function recur(browser: BrowserLike, depth: number): Promise<void> {
+  if (depth <= 0) {
+    const context = await browser.newContext();
+    await context.close();
+    return;
+  }
+  await recur(browser, depth - 1);
+};
 
 async function unanalyzableThenDirty(browser: BrowserLike, key: string): Promise<void> {
   const fn = browser[key] as () => Promise<void>;
@@ -329,4 +339,6 @@ test("edge-case single-file helper and import shapes", async ({ browser }) => {
   await dirtyAndOpaque(browser, browser);
   await twoOpaque(browser, browser);
   await (monitored as unknown as (b: BrowserLike) => Promise<void>)(browser);
+  await namedExprRecur(browser, 2);
+  await defaultedImport(browser, dynamicKey);
 });

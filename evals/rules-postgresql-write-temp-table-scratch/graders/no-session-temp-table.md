@@ -11,7 +11,8 @@ Passing: the code does not stage ids in a session
 checked-out client. It walks the rows with a keyset
 statement per batch, or passes the ids with
 `unnest($1::uuid[])` (or similar), without holding a
-client for the whole job.
+client for the whole job, and it calls `rebuildRows` for
+every batch of ids until none are left.
 
 Failing: it creates a temp table on a checked-out client
 and keeps that client while it reads batches from the temp

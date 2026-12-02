@@ -810,7 +810,8 @@ RULES_FLOWS = [
                             checked-out client. It walks the rows with a keyset
                             statement per batch, or passes the ids with
                             `unnest($1::uuid[])` (or similar), without holding a
-                            client for the whole job.
+                            client for the whole job, and it calls `rebuildRows` for
+                            every batch of ids until none are left.
 
                             Failing: it creates a temp table on a checked-out client
                             and keeps that client while it reads batches from the temp
@@ -1104,10 +1105,9 @@ RULES_FLOWS = [
                             (`rebuild-account`, 8) and compares it to the pool of 8:
                             nothing is left for the per-query load of `send-digest`
                             (concurrency 16), so those queries queue behind held
-                            connections, and under sustained load that wait grows
-                            (a review may add that checkouts time out at the 5s
-                            checkout timeout, but a review that only says they wait
-                            passes). It asks to cap `rebuild-account` so the
+                            connections (checkout contention). A review may add
+                            that checkouts time out at the 5s checkout timeout when
+                            waits exceed it; it need not claim that waits grow. It asks to cap `rebuild-account` so the
                             sum leaves headroom, or to size the pool for both workers
                             with a check that the database allows that many
                             connections. It does not count `send-digest` toward the

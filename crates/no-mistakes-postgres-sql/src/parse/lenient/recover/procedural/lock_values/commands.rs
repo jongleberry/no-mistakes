@@ -20,8 +20,8 @@ pub(super) fn append_parts<'a>(
 }
 
 pub(super) fn cursor_arguments(body: &[&Token], offset: usize, ranges: &mut RangeList) {
-    if let Some(args) = super::super::commands::bound_cursor_args(body) {
-        append_parts(args, offset + 2, ranges, |arg| {
+    if let Some((start, args)) = super::super::commands::bound_cursor_args(body) {
+        append_parts(args, offset + start, ranges, |arg| {
             Some(super::super::commands::cursor_arg_value(arg))
         });
     }

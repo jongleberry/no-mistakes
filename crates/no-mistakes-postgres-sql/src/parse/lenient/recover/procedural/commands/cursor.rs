@@ -1,21 +1,30 @@
 use super::super::boundary;
 use super::{assignment, query, word, Token};
 
-pub(super) fn cursor_name(token: &Token) -> bool {
-    matches!(token, Token::Word(_))
+pub(super) fn cursor_reference_len<'a>(
+    mut tokens: impl Iterator<Item = &'a Token>,
+) -> Option<usize> {
+    if !matches!(tokens.next(), Some(Token::Word(_))) {
+        return None;
+    }
+    let mut len = 1;
+    while matches!(tokens.next(), Some(Token::Period)) {
+        if !matches!(tokens.next(), Some(Token::Word(_))) {
+            return None;
+        }
+        len += 2;
+    }
+    Some(len)
 }
 
 pub(super) fn open(code: &[&Token]) -> bool {
-    let Some(name) = code.first() else {
+    let Some(len) = cursor_reference_len(code.iter().copied()) else {
         return false;
     };
-    if !cursor_name(name) {
-        return false;
-    }
-    if code.len() == 1 {
+    let mut tail = &code[len..];
+    if tail.is_empty() {
         return true;
     }
-    let mut tail = &code[1..];
     if bound_cursor_args(code).is_some() {
         return true;
     }
@@ -34,16 +43,18 @@ pub(super) fn open(code: &[&Token]) -> bool {
     false
 }
 
-pub(in super::super) fn bound_cursor_args<'a>(code: &'a [&'a Token]) -> Option<&'a [&'a Token]> {
-    let [name, Token::LParen, args @ .., Token::RParen] = code else {
+pub(in super::super) fn bound_cursor_args<'a>(
+    code: &'a [&'a Token],
+) -> Option<(usize, &'a [&'a Token])> {
+    let len = cursor_reference_len(code.iter().copied())?;
+    let [Token::LParen, args @ .., Token::RParen] = &code[len..] else {
         return None;
     };
-    (cursor_name(name)
-        && (args.is_empty()
-            || assignment::comma_parts(args)?
-                .into_iter()
-                .all(|arg| assignment::expression(cursor_arg_value(arg)))))
-    .then_some(args)
+    (args.is_empty()
+        || assignment::comma_parts(args)?
+            .into_iter()
+            .all(|arg| assignment::expression(cursor_arg_value(arg))))
+    .then_some((len + 1, args))
 }
 
 pub(in super::super) fn cursor_arg_value<'a>(arg: &'a [&'a Token]) -> &'a [&'a Token] {
@@ -89,13 +100,9 @@ pub(super) fn cursor_move(code: &[&Token]) -> bool {
 }
 
 fn cursor_source(code: &[&Token]) -> bool {
-    let Some(name) = code.last() else {
+    let Some(direction) = cursor_direction(code) else {
         return false;
     };
-    if !cursor_name(name) {
-        return false;
-    }
-    let direction = cursor_direction(code);
     direction.is_empty()
         || direction.len() == 1
             && [
@@ -106,21 +113,22 @@ fn cursor_source(code: &[&Token]) -> bool {
         || cursor_count(code).is_some_and(|(_, count)| assignment::expression(count))
 }
 
-fn cursor_direction<'a>(code: &'a [&'a Token]) -> &'a [&'a Token] {
-    let direction = &code[..code.len().saturating_sub(1)];
+fn cursor_direction<'a>(code: &'a [&'a Token]) -> Option<&'a [&'a Token]> {
+    let len = cursor_reference_len(code.iter().rev().copied())?;
+    let direction = &code[..code.len() - len];
     if direction
         .last()
         .is_some_and(|token| word(token, "FROM") || word(token, "IN"))
     {
-        return &direction[..direction.len() - 1];
+        return Some(&direction[..direction.len() - 1]);
     }
-    direction
+    Some(direction)
 }
 
 pub(in super::super) fn cursor_count<'a>(
     code: &'a [&'a Token],
 ) -> Option<(usize, &'a [&'a Token])> {
-    let direction = cursor_direction(code);
+    let direction = cursor_direction(code)?;
     let [first, count @ ..] = direction else {
         return None;
     };

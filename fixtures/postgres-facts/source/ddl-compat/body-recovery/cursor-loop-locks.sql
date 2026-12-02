@@ -68,3 +68,19 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE FUNCTION qualified_cursor_locks() RETURNS trigger LANGUAGE plpgsql AS $$
+<<"cursor block">>
+DECLARE
+  c SCROLL CURSOR(p integer) FOR SELECT p;
+  r record;
+BEGIN
+  OPEN "cursor block".c((SELECT id FROM jobs FOR UPDATE));
+  MOVE ABSOLUTE (SELECT id FROM jobs FOR UPDATE) FROM "cursor block".c;
+  CLOSE "cursor block".c;
+  FOR r IN "cursor block".c(p := (SELECT id FROM jobs FOR UPDATE)) LOOP
+    NULL;
+  END LOOP;
+  RETURN NEW;
+END "cursor block";
+$$;

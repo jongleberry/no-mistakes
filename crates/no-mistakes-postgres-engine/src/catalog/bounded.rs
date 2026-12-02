@@ -1,7 +1,8 @@
 use super::{parse_postgres_expression, snapshot::SnapshotIndex};
 pub use no_mistakes_postgres_sql::bound_expr::{canonical_bound_expr, conjuncts_of};
+use no_mistakes_postgres_sql::erased_visit_fn::visit_expressions;
 use no_mistakes_postgres_sql::parse_postgres_sql;
-use sqlparser::ast::{visit_expressions, Expr, Statement, Value};
+use sqlparser::ast::{Expr, Statement, Value};
 use std::ops::ControlFlow;
 
 /// Prepared catalog key evidence shared by bounded proofs and schema policies.

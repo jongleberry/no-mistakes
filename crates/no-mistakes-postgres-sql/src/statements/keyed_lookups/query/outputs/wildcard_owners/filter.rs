@@ -1,10 +1,11 @@
 use super::{local_relation_key, WildcardOwners};
-use sqlparser::ast::{Expr, ObjectName, Query, Visit, Visitor};
+use crate::erased_visit::VisitErased;
+use sqlparser::ast::{Expr, ObjectName, Query, Visitor};
 use std::ops::ControlFlow;
 
 pub(super) fn uses_local_row(filter: &Expr, owners: &WildcardOwners) -> bool {
     filter
-        .visit(&mut FilterReferences {
+        .visit_erased(&mut FilterReferences {
             owners,
             query_depth: 0,
         })

@@ -1,4 +1,5 @@
 use super::{record_qualified, BaseRel, SqlStarProjectionFact};
+use crate::erased_visit::VisitErased;
 use crate::schema::relation_name;
 use sqlparser::ast::{Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments, Spanned};
 
@@ -8,7 +9,7 @@ pub(super) fn walk_expr(
     line: usize,
     out: &mut Vec<SqlStarProjectionFact>,
 ) {
-    use sqlparser::ast::{Visit, Visitor};
+    use sqlparser::ast::Visitor;
     struct Functions<'a> {
         rels: &'a [BaseRel],
         line: usize,
@@ -39,7 +40,7 @@ pub(super) fn walk_expr(
             std::ops::ControlFlow::Continue(())
         }
     }
-    let _ = expr.visit(&mut Functions {
+    let _ = expr.visit_erased(&mut Functions {
         rels,
         line,
         out,

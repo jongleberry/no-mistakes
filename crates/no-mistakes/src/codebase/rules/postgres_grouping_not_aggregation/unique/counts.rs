@@ -1,3 +1,4 @@
+use no_mistakes_postgres_sql::erased_visit::VisitErased;
 use super::*;
 pub(super) fn arguments(select: &Select) -> Vec<Expr> {
     struct Counts {
@@ -48,9 +49,9 @@ pub(super) fn arguments(select: &Select) -> Vec<Expr> {
     };
     if let Some(exprs) = projection(select) {
         for expr in exprs {
-            let _ = expr.visit(&mut counts);
+            let _ = expr.visit_erased(&mut counts);
         }
     }
-    let _ = select.having.visit(&mut counts);
+    let _ = select.having.visit_erased(&mut counts);
     counts.out
 }

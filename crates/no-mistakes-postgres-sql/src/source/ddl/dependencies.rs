@@ -2,9 +2,10 @@
 use super::super::{
     expressions, locations::Locations, PostgresSqlFunctionReference, PostgresSqlName,
 };
+use crate::erased_visit::VisitErased;
 use crate::idents::ident_key;
 use crate::statements::TableTokenIndex;
-use sqlparser::ast::{Expr, Query, SetExpr, Spanned, Table, TableFactor, Visit, Visitor};
+use sqlparser::ast::{Expr, Query, SetExpr, Spanned, Table, TableFactor, Visitor};
 use std::{
     collections::{BTreeMap, BTreeSet},
     ops::ControlFlow,
@@ -120,7 +121,7 @@ pub(super) fn collect(
         scopes: Vec::new(),
         relations: BTreeMap::new(),
     };
-    let _ = query.visit(&mut dependencies);
+    let _ = query.visit_erased(&mut dependencies);
     dependencies.functions.sort_by_key(|reference| {
         (
             reference

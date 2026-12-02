@@ -7,16 +7,17 @@ mod query_frame;
 mod refs;
 mod scalar_table;
 
+use crate::erased_visit::VisitErased;
 use crate::fx::{FxHashMap, FxHashSet};
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
 use crate::statement_facts::{SqlBareViewRowRead, SqlNaturalJoinPeers, SqlViewUseFact};
 use bindings::{collect_bindings, Scope};
-use sqlparser::ast::{Expr, Query, Select, Statement, TableFactor, Visit, Visitor};
+use sqlparser::ast::{Expr, Query, Select, Statement, TableFactor, Visitor};
 use std::ops::ControlFlow;
 
 pub(crate) fn collect(statement: &Statement, out: &mut Vec<SqlViewUseFact>) {
     let mut audit = Audit::default();
-    let _ = statement.visit(&mut audit);
+    let _ = statement.visit_erased(&mut audit);
     out.extend(
         audit
             .candidates

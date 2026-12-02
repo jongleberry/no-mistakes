@@ -56,31 +56,32 @@ fn references(
 ) -> (Vec<crate::statements::SqlTransformedColumnProbeFact>, bool) {
     let mut references = Vec::new();
     let mut occurrences = std::collections::BTreeSet::new();
-    let _: std::ops::ControlFlow<()> = sqlparser::ast::visit_expressions(expression, |expr| {
-        if let Some((_, column)) = bare(expr, positions) {
-            let qualifier = qualifier(expr);
-            let (table, candidate_tables) = owner(relations, qualifier.as_deref());
-            if let Some(qualifier) = qualifier {
-                let occurrence = relations.iter().find(|relation| {
-                    relation.alias.as_deref() == Some(&qualifier)
-                        || (relation.alias.is_none() && relation.table == table)
-                });
-                occurrences.insert(
-                    occurrence
-                        .map(|relation| relation.alias.as_deref().unwrap_or(&relation.table))
-                        .unwrap_or(&qualifier)
-                        .to_string(),
-                );
-            }
+    let _: std::ops::ControlFlow<()> =
+        crate::erased_visit_fn::visit_expressions(expression, |expr| {
+            if let Some((_, column)) = bare(expr, positions) {
+                let qualifier = qualifier(expr);
+                let (table, candidate_tables) = owner(relations, qualifier.as_deref());
+                if let Some(qualifier) = qualifier {
+                    let occurrence = relations.iter().find(|relation| {
+                        relation.alias.as_deref() == Some(&qualifier)
+                            || (relation.alias.is_none() && relation.table == table)
+                    });
+                    occurrences.insert(
+                        occurrence
+                            .map(|relation| relation.alias.as_deref().unwrap_or(&relation.table))
+                            .unwrap_or(&qualifier)
+                            .to_string(),
+                    );
+                }
 
-            references.push(crate::statements::SqlTransformedColumnProbeFact {
-                table,
-                column,
-                candidate_tables,
-            });
-        }
-        std::ops::ControlFlow::Continue(())
-    });
+                references.push(crate::statements::SqlTransformedColumnProbeFact {
+                    table,
+                    column,
+                    candidate_tables,
+                });
+            }
+            std::ops::ControlFlow::Continue(())
+        });
     (references, occurrences.len() <= 1)
 }
 

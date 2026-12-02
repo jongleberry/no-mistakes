@@ -1,4 +1,5 @@
 use crate::catalog::{names::split_name, CatalogView, SchemaCatalog, TriggerEvent};
+use no_mistakes_postgres_sql::erased_visit::VisitErased;
 use no_mistakes_postgres_sql::idents::{ident_key, object_name_identity};
 use sqlparser::ast::{
     Expr, GroupByExpr, Query, SetExpr, TableFactor, TableInheritance, Visit, Visitor,
@@ -135,7 +136,8 @@ fn is_pure_node<N: Visit>(
             }
         }
     }
-    node.visit(&mut Pure { catalog, visited }).is_continue()
+    node.visit_erased(&mut Pure { catalog, visited })
+        .is_continue()
 }
 
 fn is_pure_read_relation(

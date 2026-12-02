@@ -1,9 +1,10 @@
 use super::{helpers::generated_name, scope, LockWriteFacts};
+use crate::erased_visit::VisitErased;
 use crate::idents::object_name_identity;
 use crate::statements::value::PlaceholderPositions;
 use sqlparser::ast::{
     AlterTableOperation, ColumnOption, Expr, ObjectName, ObjectType, Partition, Query, Statement,
-    TableConstraint, TableFactor, Visit, Visitor,
+    TableConstraint, TableFactor, Visitor,
 };
 use std::{collections::BTreeSet, ops::ControlFlow};
 
@@ -110,7 +111,7 @@ pub(super) fn collect(
         }
         _ => {}
     }
-    let _ = statement.visit(&mut Reads {
+    let _ = statement.visit_erased(&mut Reads {
         events: &mut out.ddl_events,
         scopes: Vec::new(),
         mutations: Vec::new(),

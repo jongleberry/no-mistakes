@@ -1,4 +1,5 @@
-use sqlparser::ast::{visit_expressions, Expr, InTarget};
+use no_mistakes_postgres_sql::erased_visit_fn::visit_expressions;
+use sqlparser::ast::{Expr, InTarget};
 use std::ops::ControlFlow;
 
 pub(super) fn configured_function(expr: &Expr, functions: &[String]) -> bool {

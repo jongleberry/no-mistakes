@@ -1,3 +1,4 @@
+use crate::erased_visit::VisitErased;
 use crate::idents::{object_name_identity, unwrap_expr};
 use crate::lock_inventory::tokens::Segments;
 mod advisory;
@@ -12,7 +13,7 @@ mod sequences;
 mod settings;
 mod trigger_writes;
 use super::value::PlaceholderPositions;
-use sqlparser::ast::{BinaryOperator, Expr, Query, Statement, TableFactor, Visit, Visitor};
+use sqlparser::ast::{BinaryOperator, Expr, Query, Statement, TableFactor, Visitor};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::{ControlFlow, Range};
 pub use {
@@ -74,7 +75,7 @@ pub(super) fn collect<const ADVANCED: bool>(
             }
             let (first_lock, first_write) = (out.locks.len(), out.writes.len());
             let mut sequence = modes.map(sequences::Pending::new);
-            let _ = statement.visit(&mut Collector::<ADVANCED> {
+            let _ = statement.visit_erased(&mut Collector::<ADVANCED> {
                 out: &mut out,
                 scopes: Vec::new(),
                 cte_depth: 0,

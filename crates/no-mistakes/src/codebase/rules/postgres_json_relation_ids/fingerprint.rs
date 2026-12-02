@@ -1,7 +1,8 @@
+use no_mistakes_postgres_sql::erased_visit_fn::{visit_expressions};
 use super::{CompiledOptions, RULE_ID};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::postgres::{CatalogTable, SchemaCatalog};
-use sqlparser::ast::{visit_expressions, Expr};
+use sqlparser::ast::{Expr};
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 

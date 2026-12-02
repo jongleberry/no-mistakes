@@ -2,8 +2,9 @@ use super::names::{normalize_table_name, split_name};
 use super::trigger_functions::TriggerFunctions;
 use super::trigger_writes::Writes;
 use super::{CatalogFunction, SchemaCatalog};
+use no_mistakes_postgres_sql::erased_visit_capture::VisitCaptured;
 use no_mistakes_postgres_sql::parse;
-use sqlparser::ast::{Query, Statement, Visit, Visitor};
+use sqlparser::ast::{Query, Statement, Visitor};
 use std::{collections::BTreeMap, ops::ControlFlow};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -84,7 +85,7 @@ pub(super) fn visit_body<T: Visitor<Break = &'static str>>(
         if matches!(statement, Statement::Prepare { .. }) {
             continue;
         }
-        if let ControlFlow::Break(reason) = statement.visit(&mut visitor) {
+        if let ControlFlow::Break(reason) = statement.visit_captured(&mut visitor) {
             return Err(reason);
         }
     }

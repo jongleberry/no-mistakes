@@ -2,10 +2,11 @@ mod recursive;
 mod visitor;
 
 use super::{walk_query, ScopeStack};
+use crate::erased_visit::VisitErased;
 use crate::fx::FxHashSet;
 use crate::idents::ident_key;
 use crate::statement_facts::SqlDuplicateKeyedLookupFact;
-use sqlparser::ast::{Cte, Expr, Query, SetExpr, Visit, Visitor};
+use sqlparser::ast::{Cte, Expr, Query, SetExpr, Visitor};
 
 pub(super) fn walk_reachable(
     query: &Query,
@@ -20,13 +21,13 @@ pub(super) fn walk_reachable(
     if zero_limit {
         uses.frames.push(QueryUses::new(query, None));
         for definition in &with.cte_tables {
-            let _ = definition.query.visit(&mut uses);
+            let _ = definition.query.visit_erased(&mut uses);
         }
-        let _ = query.limit_clause.visit(&mut uses);
-        let _ = query.fetch.visit(&mut uses);
+        let _ = query.limit_clause.visit_erased(&mut uses);
+        let _ = query.fetch.visit_erased(&mut uses);
         let _ = uses.post_visit_query(query);
     } else {
-        let _ = query.visit(&mut uses);
+        let _ = query.visit_erased(&mut uses);
     }
     for index in uses.root_reachable.into_iter().rev() {
         walk_query(&with.cte_tables[index].query, scopes, out);

@@ -4,7 +4,8 @@ mod tests;
 
 use super::parse::{PostgresParseError, PreparedSql};
 use super::statements::walk_executed;
-use sqlparser::ast::{Expr, LimitClause, Query, Spanned, Statement, Value, Visit, Visitor};
+use crate::erased_visit::VisitErased;
+use sqlparser::ast::{Expr, LimitClause, Query, Spanned, Statement, Value, Visitor};
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::Token;
 use std::ops::ControlFlow;
@@ -63,7 +64,7 @@ pub(crate) fn offset_facts_prepared(
         let mut executed = Vec::new();
         walk_executed(statement, &mut executed);
         for statement in executed {
-            let _ = statement.visit(&mut collector);
+            let _ = statement.visit_erased(&mut collector);
         }
     }
     if collector.uses.is_empty() {

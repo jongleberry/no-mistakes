@@ -1,7 +1,8 @@
 use super::{parse::PreparedSql, SqlFunctionCallFact, SqlStatementFileFacts};
+use crate::erased_visit::VisitErased;
 use crate::fx::FxHashMap;
 use crate::statement_facts::SqlIsolationChanges;
-use sqlparser::ast::{Query, Spanned, Statement, Visit, Visitor};
+use sqlparser::ast::{Query, Spanned, Statement, Visitor};
 use sqlparser::tokenizer::{Location, Span, TokenWithSpan};
 use std::ops::ControlFlow;
 use std::sync::Arc;
@@ -79,7 +80,7 @@ impl<'sql> Collector<'sql> {
         if self.primary.has_candidates_at(start)
             || fallback.is_some_and(|source| source.has_candidates_at(start))
         {
-            let _ = statement.visit(&mut Scan {
+            let _ = statement.visit_erased(&mut Scan {
                 primary: &self.primary,
                 fallback,
                 inventory: &mut self.inventory,

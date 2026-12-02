@@ -1,5 +1,6 @@
 mod identity;
 #[doc(hidden)]
+use crate::erased_visit::VisitErased;
 pub use identity::{
     catalog_name_key, object_name_identity, parse_relation_identity, relation_part_key,
     relation_suffix_key, relation_suffix_name, resolve_relation_key,
@@ -74,7 +75,7 @@ fn visit_direct_exprs(node: &impl Visit, direct_depth: usize, visit: &mut impl F
             ControlFlow::Continue(())
         }
     }
-    let _ = node.visit(&mut Children {
+    let _ = node.visit_erased(&mut Children {
         visit,
         depth: 0,
         direct_depth,

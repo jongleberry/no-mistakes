@@ -1,5 +1,6 @@
 use super::super::super::value::PlaceholderPositions;
 use super::super::{pins, query, Scope};
+use crate::erased_visit::VisitErased;
 use crate::statements::SqlBoundItem;
 use sqlparser::ast::{Expr, InTarget, Query, TableFactor, Visit, Visitor};
 use std::{cell::OnceCell, ops::ControlFlow};
@@ -27,7 +28,7 @@ pub(super) fn collect<T: Visit>(
         derived: 0,
         contexts: Vec::new(),
     };
-    let _ = expressions.visit(&mut visitor);
+    let _ = expressions.visit_erased(&mut visitor);
 }
 
 struct Expressions<'a> {

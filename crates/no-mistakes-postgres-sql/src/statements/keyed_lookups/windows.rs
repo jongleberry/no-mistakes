@@ -1,9 +1,10 @@
 use super::select_exprs::identity::written_window_identity;
 use super::select_item_expr;
+use crate::erased_visit::VisitErased;
 use crate::fx::{FxHashMap, FxHashSet};
 use crate::idents::ident_key;
 use sqlparser::ast::{
-    Distinct, Expr, Function, FunctionArguments, NamedWindowExpr, Select, Spanned, Visit,
+    Distinct, Expr, Function, FunctionArguments, NamedWindowExpr, Select, Spanned,
     WindowFrameBound, WindowSpec,
 };
 use sqlparser::tokenizer::Location;
@@ -46,7 +47,7 @@ impl WindowPlan {
             .chain(distinct)
             .chain(order_by.iter().copied())
         {
-            let _ = expr.visit(&mut references);
+            let _ = expr.visit_erased(&mut references);
         }
         for definition in &select.named_window {
             if let NamedWindowExpr::WindowSpec(spec) = &definition.1 {

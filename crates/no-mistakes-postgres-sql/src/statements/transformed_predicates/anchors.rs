@@ -3,9 +3,8 @@ use super::super::select::uses::{columns::bare, scope::BaseRel};
 use super::super::value::PlaceholderPositions;
 use super::super::SqlTransformedColumnProbeFact as Probe;
 use super::scope::{base_relations, outer_column, owner, push_factor, qualifier};
-use sqlparser::ast::{
-    visit_expressions, BinaryOperator as Op, Expr, InTarget, JoinOperator, TableWithJoins,
-};
+use crate::erased_visit_fn::visit_expressions;
+use sqlparser::ast::{BinaryOperator as Op, Expr, InTarget, JoinOperator, TableWithJoins};
 use std::ops::ControlFlow;
 
 pub(super) struct Anchor {

@@ -1,7 +1,8 @@
 use super::scope::matches_qualifier;
+use crate::erased_visit::VisitErased;
 use crate::fx::FxHashMap;
 use crate::statements::select::uses::scope::BaseRel;
-use sqlparser::ast::{Expr, Query, TableFactor, Visit, Visitor};
+use sqlparser::ast::{Expr, Query, TableFactor, Visitor};
 use std::ops::ControlFlow;
 
 #[derive(Default)]
@@ -29,7 +30,7 @@ impl Scopes {
 
     pub(super) fn register_predicate(&mut self, expression: &Expr, local: &[BaseRel]) {
         let mut queries = DirectQueries::default();
-        let _ = expression.visit(&mut queries);
+        let _ = expression.visit_erased(&mut queries);
         for query in queries.identities {
             self.register(query, local);
         }
@@ -53,13 +54,13 @@ impl Scopes {
             TableFactor::Table {
                 args: Some(args), ..
             } => {
-                let _ = args.visit(&mut queries);
+                let _ = args.visit_erased(&mut queries);
             }
             TableFactor::Function { args, .. } => {
-                let _ = args.visit(&mut queries);
+                let _ = args.visit_erased(&mut queries);
             }
             TableFactor::UNNEST { array_exprs, .. } => {
-                let _ = array_exprs.visit(&mut queries);
+                let _ = array_exprs.visit_erased(&mut queries);
             }
             _ => return,
         }

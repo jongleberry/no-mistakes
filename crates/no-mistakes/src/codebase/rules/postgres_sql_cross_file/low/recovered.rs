@@ -1,5 +1,6 @@
+use no_mistakes_postgres_sql::erased_visit::VisitErased;
 use crate::codebase::postgres::sql_identifier_syntax::Input;
-use sqlparser::ast::{ObjectName, ObjectNamePart, Visit, Visitor};
+use sqlparser::ast::{ObjectName, ObjectNamePart, Visitor};
 use std::ops::ControlFlow;
 
 pub(super) fn classify(
@@ -34,7 +35,7 @@ pub(super) fn classify(
     }
     let mut relations = Relations::default();
     for statement in statements {
-        let _ = statement.visit(&mut relations);
+        let _ = statement.visit_erased(&mut relations);
     }
     let mut unknown = false;
     let mut sources = std::collections::BTreeSet::new();

@@ -1,8 +1,9 @@
+use no_mistakes_postgres_sql::erased_visit::VisitErased;
 use super::CompiledOptions;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::{parse_postgres_sql, EmbeddedSqlCall, EmbeddedSqlKind};
 use crate::codebase::ts_source::relative_slash_path;
-use sqlparser::ast::{ObjectName, ObjectNamePart, Visit, Visitor};
+use sqlparser::ast::{ObjectName, ObjectNamePart, Visitor};
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 
@@ -99,7 +100,7 @@ fn relation_placeholder(sql: &str) -> Option<bool> {
     let statements = parse_postgres_sql(sql).ok()?;
     let mut finder = RelationPlaceholder { found: false };
     for statement in &statements {
-        let _ = statement.visit(&mut finder);
+        let _ = statement.visit_erased(&mut finder);
     }
     Some(finder.found)
 }

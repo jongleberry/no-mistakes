@@ -1,8 +1,7 @@
 use super::scalar;
+use no_mistakes_postgres_sql::erased_visit_mut::VisitMutErased;
 use no_mistakes_postgres_sql::idents::ident_key;
-use sqlparser::ast::{
-    Expr, ObjectNamePart, Query, SelectItem, SetExpr, TableFactor, VisitMut, VisitorMut,
-};
+use sqlparser::ast::{Expr, ObjectNamePart, Query, SelectItem, SetExpr, TableFactor, VisitorMut};
 use std::collections::BTreeMap;
 use std::ops::ControlFlow;
 
@@ -11,7 +10,7 @@ type Ctes = BTreeMap<String, Columns>;
 
 pub(super) fn inline(query: &Query, functions: &[String]) -> Query {
     let mut query = query.clone();
-    let _ = query.visit(&mut Inline {
+    let _ = query.visit_mut_erased(&mut Inline {
         functions,
         scopes: Vec::new(),
         cte_scopes: BTreeMap::new(),

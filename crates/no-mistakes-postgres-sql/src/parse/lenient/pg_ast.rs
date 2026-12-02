@@ -1,4 +1,5 @@
 use super::recover::failure::keywords::{reserved, type_reserved};
+use crate::erased_visit::VisitErased;
 use sqlparser::ast::{
     AccessExpr, AssignmentTarget, Expr, Ident, ObjectName, ObjectNamePart, Statement, Subscript,
     TableAlias, TableFactor, Visit, Visitor,
@@ -7,7 +8,7 @@ use std::ops::ControlFlow;
 
 pub(super) fn valid(value: &impl Visit) -> bool {
     value
-        .visit(&mut QueryIdentifiers {
+        .visit_erased(&mut QueryIdentifiers {
             array_parents: Vec::new(),
         })
         .is_continue()

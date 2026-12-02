@@ -1,12 +1,11 @@
+use crate::erased_visit_fn::visit_expressions;
 pub(in crate::statements::keyed_lookups) mod wildcard_owners;
 use self::wildcard_owners::WildcardOwners;
 use super::super::expr_norm::function::pure_name;
 use super::super::select_item_expr;
+use crate::erased_visit::VisitErased;
 use crate::idents::{object_name_identity, unwrap_expr};
-use sqlparser::ast::{
-    visit_expressions, Distinct, Expr, Function, GroupByExpr, Query, Select, TableFactor, Visit,
-    Visitor,
-};
+use sqlparser::ast::{Distinct, Expr, Function, GroupByExpr, Query, Select, TableFactor, Visitor};
 use std::ops::ControlFlow;
 
 pub(super) fn select_has_discardable_outputs(
@@ -56,7 +55,9 @@ pub(in crate::statements::keyed_lookups) fn global_aggregate_output(
 pub(in crate::statements::keyed_lookups) fn plain_output(expr: &Expr) -> bool {
     match unwrap_expr(expr) {
         Expr::Identifier(_) | Expr::CompoundIdentifier(_) | Expr::Value(_) => true,
-        Expr::Subquery(query) => query.visit(&mut AggregateOwners::default()).is_continue(),
+        Expr::Subquery(query) => query
+            .visit_erased(&mut AggregateOwners::default())
+            .is_continue(),
         _ => false,
     }
 }
@@ -95,7 +96,8 @@ pub(in crate::statements::keyed_lookups) fn per_row_output(expr: &Expr) -> bool 
         return plain_output(expr);
     }
 
-    expr.visit(&mut AggregateOwners::default()).is_continue()
+    expr.visit_erased(&mut AggregateOwners::default())
+        .is_continue()
 }
 
 #[derive(Default)]

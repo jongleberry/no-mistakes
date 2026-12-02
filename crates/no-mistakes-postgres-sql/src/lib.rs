@@ -1,5 +1,13 @@
 //! PostgreSQL SQL parsing, statement facts, and identifier extraction.
 
+#[doc(hidden)]
+pub mod erased_visit;
+#[doc(hidden)]
+pub mod erased_visit_capture;
+#[doc(hidden)]
+pub mod erased_visit_fn;
+#[doc(hidden)]
+pub mod erased_visit_mut;
 mod fx;
 #[cfg(test)]
 pub(crate) mod test_support;

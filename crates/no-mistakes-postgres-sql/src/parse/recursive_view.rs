@@ -1,5 +1,7 @@
 use super::PostgresParseError;
-use sqlparser::ast::{CreateView, Spanned, Statement, Visit, VisitMut, Visitor, VisitorMut};
+use crate::erased_visit::VisitErased;
+use crate::erased_visit_mut::VisitMutErased;
+use sqlparser::ast::{CreateView, Spanned, Statement, Visitor, VisitorMut};
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Location, Token, TokenWithSpan, Whitespace};
 use std::{collections::BTreeSet, ops::ControlFlow};
@@ -45,7 +47,7 @@ impl RecursiveViews {
             }
         }
         if !self.names.is_empty() {
-            let _ = statement.visit(&mut Restore(self));
+            let _ = statement.visit_mut_erased(&mut Restore(self));
         }
     }
 
@@ -53,24 +55,24 @@ impl RecursiveViews {
         if self.names.is_empty() {
             return Ok(());
         }
-        struct Validate<'a>(&'a RecursiveViews);
+        struct Validate<'a>(&'a RecursiveViews, Option<PostgresParseError>);
         impl Visitor for Validate<'_> {
-            type Break = PostgresParseError;
-            fn pre_visit_statement(&mut self, statement: &Statement) -> ControlFlow<Self::Break> {
+            type Break = ();
+            fn pre_visit_statement(&mut self, statement: &Statement) -> ControlFlow<()> {
                 if let Statement::CreateView(view) = statement {
                     if self.0.contains(view) && view.columns.is_empty() {
-                        return ControlFlow::Break(PostgresParseError {
+                        self.1 = Some(PostgresParseError {
                             message: "Recursive views require an explicit column-name list".into(),
                         });
+                        return ControlFlow::Break(());
                     }
                 }
                 ControlFlow::Continue(())
             }
         }
-        match statement.visit(&mut Validate(self)) {
-            ControlFlow::Continue(()) => Ok(()),
-            ControlFlow::Break(error) => Err(error),
-        }
+        let mut validate = Validate(self, None);
+        let _ = statement.visit_erased(&mut validate);
+        validate.1.map_or(Ok(()), Err)
     }
 }
 

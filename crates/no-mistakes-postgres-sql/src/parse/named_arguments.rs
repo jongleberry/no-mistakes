@@ -5,6 +5,7 @@
 //! named-argument operator. Rewrite only a call argument whose left side is an
 //! identifier. `UPDATE` assignments and `lower(x) := y` stay assignment
 //! expressions.
+use crate::erased_visit_mut::VisitMutErased;
 use sqlparser::ast::{
     BinaryOperator, Expr, FunctionArg, FunctionArgExpr, FunctionArgOperator, FunctionArguments,
     Ident, TableFactor, Value, VisitMut, VisitorMut,
@@ -23,7 +24,7 @@ pub(super) fn accept_infix(tokens: &mut [TokenWithSpan]) {
 }
 
 pub(super) fn rewrite(tree: &mut impl VisitMut) {
-    let _ = tree.visit(&mut Rewrite);
+    let _ = tree.visit_mut_erased(&mut Rewrite);
 }
 
 struct Rewrite;

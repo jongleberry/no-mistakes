@@ -1,6 +1,7 @@
+use no_mistakes_postgres_sql::erased_visit_mut::VisitMutErased;
 use super::Columns;
 use crate::codebase::postgres::statements::SqlTransformedColumnUseFact;
-use sqlparser::ast::{Expr, InTarget, VisitMut, VisitorMut};
+use sqlparser::ast::{Expr, InTarget, VisitorMut};
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::tokenizer::{Token, Tokenizer};
 use std::ops::ControlFlow;
@@ -48,7 +49,7 @@ impl Columns<'_> {
             return false;
         };
         let mut expression = (*use_.expression).clone();
-        if VisitMut::visit(&mut expression, &mut Unqualify).is_break() {
+        if expression.visit_mut_erased(&mut Unqualify).is_break() {
             return false;
         }
         expression_index_nesting::strip_redundant_nesting(&mut expression);

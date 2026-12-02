@@ -1,9 +1,10 @@
 use super::SqlCatalogUsage;
+use crate::erased_visit::VisitErased;
 use crate::idents::{ident_key, object_name_identity, relation_part_key, unwrap_expr};
 use sqlparser::ast::{
     ArrayElemTypeDef, CopySource, CreateFunction, CreateFunctionBody, DataType, Expr, FunctionArg,
     FunctionArgExpr, JoinConstraint, JoinOperator, ObjectName, Statement, Table, TableFactor,
-    TableWithJoins, Value, Visit,
+    TableWithJoins, Value,
 };
 use std::collections::BTreeSet;
 
@@ -91,7 +92,7 @@ pub(super) fn qualified_stars(args: &[FunctionArg]) -> impl Iterator<Item = &Obj
 pub(super) fn routine(function: &CreateFunction) -> Option<SqlCatalogUsage> {
     let mut usage = routine_body(function)?;
     for arg in function.args.iter().flatten() {
-        let _ = arg.default_expr.visit(&mut usage);
+        let _ = arg.default_expr.visit_erased(&mut usage);
     }
     Some(usage)
 }
@@ -120,7 +121,7 @@ fn routine_body(function: &CreateFunction) -> Option<SqlCatalogUsage> {
             return SqlCatalogUsage::body_reads(raw, language.as_deref() == Some("plpgsql"));
         }
     }
-    let _ = body.visit(&mut usage);
+    let _ = body.visit_erased(&mut usage);
     Some(usage)
 }
 

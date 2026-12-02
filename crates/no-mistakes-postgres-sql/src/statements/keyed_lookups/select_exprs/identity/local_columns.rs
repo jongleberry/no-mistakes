@@ -1,10 +1,9 @@
 use super::super::super::table::lookup_table;
+use crate::erased_visit_mut::VisitMutErased;
 use crate::idents::{
     ident_key, implicit_output_label, object_name_identity, relation_suffix_name, unwrap_expr,
 };
-use sqlparser::ast::{
-    Expr, GroupByExpr, OrderByExpr, Query, Select, SelectItem, VisitMut, VisitorMut,
-};
+use sqlparser::ast::{Expr, GroupByExpr, OrderByExpr, Query, Select, SelectItem, VisitorMut};
 use std::ops::ControlFlow;
 
 pub(super) fn normalize_local_columns(select: &mut Select, order: &mut [OrderByExpr]) {
@@ -84,10 +83,10 @@ pub(super) fn normalize_local_columns(select: &mut Select, order: &mut [OrderByE
         })
         .chain(select.selection.iter_mut())
     {
-        let _ = expr.visit(&mut visitor);
+        let _ = expr.visit_mut_erased(&mut visitor);
     }
     if let GroupByExpr::Expressions(keys, _) = &mut select.group_by {
-        let _ = keys.visit(&mut visitor);
+        let _ = keys.visit_mut_erased(&mut visitor);
     }
     for OrderByExpr { expr, .. } in order {
         if matches!(unwrap_expr(expr), Expr::CompoundIdentifier(parts)
@@ -95,6 +94,6 @@ pub(super) fn normalize_local_columns(select: &mut Select, order: &mut [OrderByE
         {
             continue;
         }
-        let _ = expr.visit(&mut visitor);
+        let _ = expr.visit_mut_erased(&mut visitor);
     }
 }

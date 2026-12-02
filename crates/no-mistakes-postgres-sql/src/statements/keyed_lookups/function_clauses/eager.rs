@@ -2,6 +2,7 @@ use super::super::conditions::collect_pruned_children;
 use super::super::query::outputs::wildcard_owners::WildcardOwners;
 use super::super::{query::discard_exists_projection, select_item_expr};
 use super::{is_eager, known_aggregate_name};
+use crate::erased_visit::VisitErased;
 use crate::fx::FxHashSet;
 use sqlparser::ast::{Expr, Function, FunctionArguments, Query};
 
@@ -82,7 +83,7 @@ fn visit_early_functions(
     current: Option<&WildcardOwners>,
     visit: &mut impl FnMut(&Expr),
 ) {
-    use sqlparser::ast::{Visit, Visitor};
+    use sqlparser::ast::Visitor;
     use std::ops::ControlFlow;
 
     struct EagerFunctions<'a, F> {
@@ -181,7 +182,7 @@ fn visit_early_functions(
         }
     }
 
-    let _ = expr.visit(&mut EagerFunctions {
+    let _ = expr.visit_erased(&mut EagerFunctions {
         visit,
         phase,
         current,

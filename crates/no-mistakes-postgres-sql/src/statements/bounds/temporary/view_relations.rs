@@ -1,7 +1,8 @@
 //! Relation references throughout a view query, including scalar subqueries.
 use crate::decoded_parts;
+use crate::erased_visit::VisitErased;
 use crate::idents::ident_key;
-use sqlparser::ast::{ObjectName, Query, TableFactor, Visit, Visitor};
+use sqlparser::ast::{ObjectName, Query, TableFactor, Visitor};
 use std::collections::{BTreeSet, HashSet};
 use std::ops::ControlFlow;
 
@@ -111,7 +112,7 @@ impl Visitor for Relations {
 
 pub(in crate::statements::bounds) fn names(query: &Query) -> BTreeSet<String> {
     let mut relations = Relations::default();
-    let _ = query.visit(&mut relations);
+    let _ = query.visit_erased(&mut relations);
     relations.names
 }
 

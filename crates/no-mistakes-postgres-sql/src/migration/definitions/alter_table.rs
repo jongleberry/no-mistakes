@@ -1,21 +1,22 @@
 use super::{identifier_parts, qualified_name, Event};
+use crate::erased_visit::VisitErased;
 use crate::{
     idents::ident_key,
     types::{SqlMigrationIndexEffect as Effect, SqlMigrationIndexOwner},
 };
 use sqlparser::ast::{
     AlterTable, AlterTableOperation as Operation, CreateIndex, CreateTable, DropBehavior, Expr,
-    ObjectName, RenameTableNameKind, TableConstraint, Visit, Visitor,
+    ObjectName, RenameTableNameKind, TableConstraint, Visitor,
 };
 use std::{collections::BTreeSet, ops::ControlFlow};
 
 pub(super) fn index_owner(index: &CreateIndex, table: [String; 2]) -> SqlMigrationIndexOwner {
     let mut visitor = IndexColumns(index.include.iter().map(ident_key).collect());
     for column in &index.columns {
-        let _ = column.column.expr.visit(&mut visitor);
+        let _ = column.column.expr.visit_erased(&mut visitor);
     }
     if let Some(predicate) = &index.predicate {
-        let _ = predicate.visit(&mut visitor);
+        let _ = predicate.visit_erased(&mut visitor);
     }
     SqlMigrationIndexOwner {
         table,

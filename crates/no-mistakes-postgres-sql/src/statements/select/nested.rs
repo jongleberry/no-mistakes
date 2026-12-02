@@ -1,6 +1,7 @@
 use super::super::predicates::Projection;
 use super::super::SqlSelectFact;
 use super::projection::Policy;
+use crate::erased_visit::VisitErased;
 use sqlparser::ast::{Expr, GroupByExpr, Select, SelectItem};
 
 pub(super) fn collect_at(
@@ -65,7 +66,7 @@ pub(in crate::statements) fn walk_node_projected<T: sqlparser::ast::Visit>(
     policy: Policy<'_, impl Projection>,
     out: &mut Vec<SqlSelectFact>,
 ) {
-    let _ = node.visit(&mut Queries {
+    let _ = node.visit_erased(&mut Queries {
         sql,
         ctes,
         in_insert_select,
@@ -123,7 +124,6 @@ pub(super) fn collect_query_expressions_at(
     policy: Policy<'_, impl Projection>,
     out: &mut Vec<SqlSelectFact>,
 ) {
-    use sqlparser::ast::Visit;
     let mut visitor = Queries {
         sql,
         ctes,
@@ -133,9 +133,9 @@ pub(super) fn collect_query_expressions_at(
         in_exists: false,
         policy,
     };
-    let _ = query.order_by.visit(&mut visitor);
-    let _ = query.limit_clause.visit(&mut visitor);
-    let _ = query.fetch.visit(&mut visitor);
+    let _ = query.order_by.visit_erased(&mut visitor);
+    let _ = query.limit_clause.visit_erased(&mut visitor);
+    let _ = query.fetch.visit_erased(&mut visitor);
 }
 
 fn walk_optional_at(

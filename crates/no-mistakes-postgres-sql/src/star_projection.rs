@@ -1,8 +1,9 @@
+use crate::erased_visit::VisitErased;
 use crate::fx::{FxHashMap, FxHashSet};
 use crate::idents::{ident_key, object_name_key};
 use sqlparser::ast::{
     Distinct, OrderByExpr, OrderByKind, Query, Select, SelectItem, SetExpr, SetOperator,
-    SetQuantifier, TableFactor, TableWithJoins, Visit, Visitor,
+    SetQuantifier, TableFactor, TableWithJoins, Visitor,
 };
 use std::ops::ControlFlow;
 
@@ -144,7 +145,7 @@ pub fn narrowed_ctes(query: &Query) -> FxHashSet<String> {
             .collect(),
         order_by: FxHashMap::default(),
     };
-    let _ = query.visit(&mut uses);
+    let _ = query.visit_erased(&mut uses);
     uses.counts
         .into_iter()
         .filter_map(|(name, uses)| {

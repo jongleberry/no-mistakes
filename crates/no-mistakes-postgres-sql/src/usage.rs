@@ -1,4 +1,5 @@
-use sqlparser::ast::{DataType, FunctionReturnType, SetExpr, Statement, Visit};
+use crate::erased_visit::VisitErased;
+use sqlparser::ast::{DataType, FunctionReturnType, SetExpr, Statement};
 use std::collections::BTreeSet;
 
 mod details;
@@ -51,7 +52,7 @@ impl SqlCatalogUsage {
                     .filter_map(|declaration| declaration.for_query.as_deref())
                 {
                     let mut cursor = Self::default();
-                    let _ = query.visit(&mut cursor);
+                    let _ = query.visit_erased(&mut cursor);
                     usage.merge(&cursor);
                 }
             }
@@ -62,7 +63,7 @@ impl SqlCatalogUsage {
             };
             if let Some(query) = created {
                 let mut reads = Self::default();
-                let _ = query.visit(&mut reads);
+                let _ = query.visit_erased(&mut reads);
                 usage.merge(&reads);
             }
             if matches!(
@@ -101,8 +102,8 @@ impl SqlCatalogUsage {
                 for param in params.iter().flatten() {
                     usage.data_type(&param.data_type);
                 }
-                let _ = params.visit(&mut usage);
-                let _ = body.visit(&mut usage);
+                let _ = params.visit_erased(&mut usage);
+                let _ = body.visit_erased(&mut usage);
             }
         }
         Some(usage)
@@ -126,7 +127,7 @@ impl SqlCatalogUsage {
 
     fn from_statement(statement: &Statement) -> Self {
         let mut usage = Self::default();
-        let _ = statement.visit(&mut usage);
+        let _ = statement.visit_erased(&mut usage);
         usage
     }
 

@@ -54,7 +54,8 @@ types, primary keys, foreign keys, identity, defaults, generated expressions,
 check constraints, and enums from it. A rule that needs more than ordering facts rejects an
 ordering catalog with `schemaCatalogPath <path> has ordering-only coverage; this
 rule requires a complete schema catalog`; `postgres-conflict-ordering`,
-`postgres-lock-ordering`, and `postgres-lock-written-rows-only` accept it. The
+`postgres-lock-ordering`, `postgres-lock-written-rows-only`, and
+`postgres-no-generated-column-writes` accept it. The
 written-row lock check uses only relationships present in the catalog; missing
 links do not justify a lock. Trigger-derived writes require complete coverage,
 including when an ordering catalog contains trigger metadata. The ordering checks

@@ -95,3 +95,33 @@ fn scalar_and_conditional_output_labels_preserve_only_known_postgresql_names() {
         ]
     );
 }
+#[test]
+fn scalar_wildcard_labels_follow_visible_select_inputs() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-aggregate-demand/correlated-scalar-labels.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let labels: Vec<_> = statements
+        .iter()
+        .map(|statement| {
+            let Statement::Query(query) = statement else {
+                panic!("expected a saved SELECT");
+            };
+            let select = query.body.as_select().unwrap();
+            let [SelectItem::UnnamedExpr(expr)] = select.projection.as_slice() else {
+                panic!("expected a scalar expression");
+            };
+            implicit_label_in_from(expr, &select.from)
+        })
+        .collect();
+    assert_eq!(
+        labels,
+        [
+            Some("score".into()),
+            Some("local_score".into()),
+            None,
+            Some("score".into())
+        ]
+    );
+}

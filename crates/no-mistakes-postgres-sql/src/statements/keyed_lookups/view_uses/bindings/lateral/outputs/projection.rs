@@ -5,13 +5,12 @@ use crate::statements::keyed_lookups::{
     table::{derived_columns, output_label},
 };
 use sqlparser::ast::{
-    GroupByExpr, Query, Select, SelectItem, SelectItemQualifiedWildcardKind, TableFactor,
+    GroupByExpr, Select, SelectItem, SelectItemQualifiedWildcardKind, SetExpr, TableFactor,
 };
 
-fn can_separate_wildcards(factor: &TableFactor, query: &Query, select: &Select) -> bool {
+fn can_separate_wildcards(factor: &TableFactor, select: &Select) -> bool {
     matches!(factor, TableFactor::Derived { alias, .. }
         if alias.as_ref().is_none_or(|alias| alias.columns.is_empty()))
-        && query.order_by.is_none()
         && select.distinct.is_none()
         && matches!(&select.group_by, GroupByExpr::Expressions(items, modifiers)
             if items.is_empty() && modifiers.is_empty())
@@ -29,13 +28,25 @@ impl OutputUses {
         let TableFactor::Derived { subquery, .. } = factor else {
             return Self::default();
         };
-        let Some(select) = subquery.body.as_select() else {
+        let mut query = subquery.as_ref();
+        let mut projection_depth = 1;
+        let mut has_order = query.order_by.is_some();
+        while let SetExpr::Query(inner) = query.body.as_ref() {
+            query = inner;
+            projection_depth += 1;
+            has_order |= query.order_by.is_some();
+        }
+        let Some(select) = query.body.as_select() else {
             return Self::default();
         };
         let (names, wildcard_columns) = match derived_columns(factor) {
             Some(names) => (names, None),
-            None if can_separate_wildcards(factor, subquery, select) => (
-                select.projection.iter().filter_map(output_label).collect(),
+            None if !has_order && can_separate_wildcards(factor, select) => (
+                select
+                    .projection
+                    .iter()
+                    .filter_map(|item| output_label(item, &select.from))
+                    .collect(),
                 Some(RowDependencies::default()),
             ),
             None => return Self::default(),
@@ -62,6 +73,7 @@ impl OutputUses {
             projection,
             wildcard_columns,
             root_select: Some(std::ptr::from_ref(select)),
+            projection_depth,
             ..Self::default()
         }
     }

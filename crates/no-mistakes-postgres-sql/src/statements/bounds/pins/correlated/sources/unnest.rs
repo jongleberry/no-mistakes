@@ -1,6 +1,6 @@
-use super::super::scalar_arrays::scalar_array;
 use super::super::Frame;
 use crate::idents::ident_key;
+use crate::statements::table_function::scalar_array;
 use sqlparser::ast::{Expr, TableAlias};
 
 impl Frame {

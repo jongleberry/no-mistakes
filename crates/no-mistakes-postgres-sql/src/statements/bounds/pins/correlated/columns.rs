@@ -1,8 +1,6 @@
 use super::super::super::super::value::is_placeholder_ident_at;
 use crate::idents::ident_key;
-use sqlparser::ast::{
-    Expr, GroupByExpr, ObjectName, ObjectNamePart, OrderByKind, Query, SelectItem, SetExpr,
-};
+use sqlparser::ast::{Expr, GroupByExpr, OrderByKind, Query, SelectItem, SetExpr};
 use std::collections::BTreeSet;
 
 /// Projection labels are known only when every expression has a syntactic output name.
@@ -68,63 +66,6 @@ pub(super) fn label_name(item: &SelectItem) -> Option<String> {
         SelectItem::UnnamedExpr(Expr::CompoundIdentifier(parts)) => parts.last().map(ident_key),
         _ => None,
     }
-}
-
-/// Scalar built-ins use their declared OUT name, or otherwise the alias/function name.
-/// Functions with unspecified record layouts remain unknown.
-pub(super) fn function_columns(
-    name: &ObjectName,
-    alias: &Option<sqlparser::ast::TableAlias>,
-) -> Option<BTreeSet<String>> {
-    let function = match name.0.as_slice() {
-        [ObjectNamePart::Identifier(function)] => function,
-        [ObjectNamePart::Identifier(schema), ObjectNamePart::Identifier(function)]
-            if ident_key(schema) == "pg_catalog" =>
-        {
-            function
-        }
-        _ => return None,
-    };
-    let function = ident_key(function);
-    if ![
-        "generate_series",
-        "generate_subscripts",
-        "unnest",
-        "json_array_elements",
-        "json_array_elements_text",
-        "jsonb_array_elements",
-        "jsonb_array_elements_text",
-        "json_object_keys",
-        "jsonb_object_keys",
-        "jsonb_path_query",
-        "jsonb_path_query_tz",
-        "string_to_table",
-        "regexp_split_to_table",
-        "regexp_matches",
-    ]
-    .contains(&function.as_str())
-    {
-        return None;
-    }
-    let declared = matches!(
-        function.as_str(),
-        "json_array_elements"
-            | "json_array_elements_text"
-            | "jsonb_array_elements"
-            | "jsonb_array_elements_text"
-    );
-    Some(
-        [if declared {
-            "value".to_string()
-        } else {
-            alias
-                .as_ref()
-                .map(|alias| ident_key(&alias.name))
-                .unwrap_or(function)
-        }]
-        .into_iter()
-        .collect(),
-    )
 }
 
 /// The names written alone as an `ORDER BY` or `GROUP BY` item: PostgreSQL reads each as an

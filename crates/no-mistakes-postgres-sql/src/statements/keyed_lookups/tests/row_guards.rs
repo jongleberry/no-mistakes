@@ -23,7 +23,8 @@ fn explicit_function_columns_supply_lateral_key_dependencies() {
     assert!(!dependent.proven_id);
     assert!(dependent.column_keys.is_empty());
     assert!(dependent.qualified_peer_keys.is_empty());
-    assert!(!independent.column_keys.is_empty());
+    assert!(independent.proven_id);
+    assert!(independent.column_keys.is_empty());
     assert!(independent.qualified_peer_keys.is_empty());
 }
 

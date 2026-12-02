@@ -15,12 +15,17 @@ jobs:
           : | cd scripts
           ./after-shell-double-dash.sh
       - run: "bash -c -- 'scripts/after-c-double-dash.sh'"
+      - run: "bash -c - 'scripts/after-c-single-dash.sh'"
       - run: "bash -c -O lastpipe ': | cd scripts; ./after-c-opt.sh'"
       - run: "bash --rcfile /dev/null -O lastpipe -c ': | cd scripts; ./after-rcfile-lastpipe.sh'"
       - shell: "bash '-O' 'lastpipe' {0}"
         run: |
           : | cd scripts
           ./quoted-shell-opt.sh
+      - shell: 'C:\msys64\usr\bin\bash -O lastpipe {0}'
+        run: |
+          : | cd scripts
+          ./windows-bash-path.sh
       - run: 'node "other/x${FILE}"'
       - run: 'node "other/x`echo a`"'
       - run: 'node "/opt/outside/x${FILE}"'

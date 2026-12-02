@@ -199,4 +199,14 @@ fn ruby_octal_clusters_and_bash_option_boundaries_cover_edges() {
         unclosed.iter().any(invocation("scripts/unclosed.sh")),
         "{unclosed:?}"
     );
+    let win_nested = super::super::scripts::scan_run(
+        ": | cd scripts\n./win.sh\n",
+        Some(r#"C:\msys64\usr\bin\bash --rcfile "a'b" -O lastpipe {0}"#),
+        WorkingDir::Known(String::new()),
+        &dirs(),
+    );
+    assert!(
+        win_nested.iter().any(invocation("scripts/win.sh")),
+        "{win_nested:?}"
+    );
 }

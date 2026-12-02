@@ -20,11 +20,32 @@ pub(super) fn control_depth(words: &[words::Word]) -> (usize, usize) {
 }
 
 pub(super) fn shell_tokens(shell: &str) -> Vec<String> {
-    crate::codebase::command_lex::words::split_quoted_words(
-        shell,
-        crate::codebase::command_lex::words::Whitespace::Unicode,
-    )
-    .unwrap_or_else(|| shell.split_whitespace().map(str::to_string).collect())
+    let mut words = Vec::new();
+    let mut current = String::new();
+    let mut quote = None;
+    for ch in shell.chars() {
+        if matches!(ch, '\'' | '"') {
+            if quote == Some(ch) {
+                quote = None;
+            } else if quote.is_none() {
+                quote = Some(ch);
+            } else {
+                current.push(ch);
+            }
+            continue;
+        }
+        if ch.is_whitespace() && quote.is_none() {
+            if !current.is_empty() {
+                words.push(std::mem::take(&mut current));
+            }
+        } else {
+            current.push(ch);
+        }
+    }
+    if !current.is_empty() {
+        words.push(current);
+    }
+    words
 }
 
 pub(super) fn shell_base(shell: &str) -> String {

@@ -95,3 +95,25 @@ fn config_resolve_rejects_platform_exports_escaping_relative_dot_root() {
         "{stderr}"
     );
 }
+
+#[test]
+fn config_resolve_normalizes_deprecation_warning_path_with_dot_root() {
+    let dir = repository_fixture("config", "deprecated-project-trigger-dot-root");
+    let output = resolve_in(&dir, &[]);
+
+    assert!(
+        output.status.success(),
+        "config resolve should succeed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let expected = dir.join(".no-mistakes.yml");
+    assert!(
+        stderr.contains(&format!("warning: {}:", expected.display())),
+        "expected normalized config path in deprecation warning, got: {stderr}"
+    );
+    assert!(
+        !stderr.contains("/./") && !stderr.contains("\\.\\"),
+        "deprecation warning must not include a dot segment: {stderr}"
+    );
+}

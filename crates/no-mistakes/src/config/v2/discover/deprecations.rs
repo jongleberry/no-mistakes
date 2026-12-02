@@ -1,22 +1,34 @@
 use super::{NoMistakesConfig, Path};
+use crate::codebase::ts_resolver::normalize_path;
 use crate::config::v2::schema::TestPlanProjectDependency;
 
 pub(super) fn emit_v2_deprecation_warnings(config: &NoMistakesConfig, path: &Path) {
-    emit_unmatched_project_trigger_warnings(config, path);
+    for warning in deprecation_warnings(config, path) {
+        eprintln!("{warning}");
+    }
+}
+
+pub(super) fn deprecation_warnings(config: &NoMistakesConfig, path: &Path) -> Vec<String> {
+    let mut warnings = unmatched_project_trigger_warnings(config, path);
     if config.test_plan.playwright.deprecated_dependencies_key {
-        let path_display = declaration_path(config, path, "playwright").display();
-        eprintln!(
+        let path_display = display_path(declaration_path(config, path, "playwright"));
+        warnings.push(format!(
             "warning: {path_display}: `test_plan.playwright.dependencies` is deprecated; \
              rename it to `test_plan.playwright.fullSuiteTriggers`"
-        );
+        ));
     }
     if config.test_plan.vitest.deprecated_dependencies_key {
-        let path_display = declaration_path(config, path, "vitest").display();
-        eprintln!(
+        let path_display = display_path(declaration_path(config, path, "vitest"));
+        warnings.push(format!(
             "warning: {path_display}: `test_plan.vitest.dependencies` is deprecated; \
              rename it to `test_plan.vitest.fullSuiteTriggers`"
-        );
+        ));
     }
+    warnings
+}
+
+fn display_path(path: &Path) -> String {
+    normalize_path(path).display().to_string()
 }
 
 fn declaration_path<'a>(
@@ -34,7 +46,8 @@ fn declaration_path<'a>(
         .map_or(fallback, |(path, _)| path)
 }
 
-fn emit_unmatched_project_trigger_warnings(config: &NoMistakesConfig, path: &Path) {
+fn unmatched_project_trigger_warnings(config: &NoMistakesConfig, path: &Path) -> Vec<String> {
+    let mut warnings = Vec::new();
     for (framework, plan) in super::targeted_triggers::framework_plans(config) {
         for (project, dependency) in &plan.full_suite_triggers.projects {
             if matches!(dependency, TestPlanProjectDependency::Targeted(_))
@@ -48,16 +61,21 @@ fn emit_unmatched_project_trigger_warnings(config: &NoMistakesConfig, path: &Pat
                 .key("fullSuiteTriggers")
                 .key("projects")
                 .key(project);
-            let path_display = config
-                .config_provenance
-                .origin(&key)
-                .map_or(path, |(origin, _)| origin)
-                .display();
-            eprintln!(
+            let path_display = display_path(
+                config
+                    .config_provenance
+                    .origin(&key)
+                    .map_or(path, |(origin, _)| origin),
+            );
+            warnings.push(format!(
                 "warning: {path_display}: `{key}` has no top-level `projects.{project}` and is \
                  ignored; this form is deprecated. Declare `projects.{project}` or move the \
                  paths to `testPlan.{framework}.fullSuiteTriggers.triggers`"
-            );
+            ));
         }
     }
+    warnings
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

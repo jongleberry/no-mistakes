@@ -65,7 +65,9 @@ diagnostic (rule, file, line) the baseline lacks, and prints each one; diagnosti
 only the baseline has are printed as information. Existing debt therefore does
 not fail the job. A consumer with no config that loads the plugin, or no
 lockfile, is skipped with a notice. The comparison lives in
-`.github/scripts/consumer-plugin-check.cjs`. Install scripts are disabled.
+`.github/scripts/consumer-plugin-check.cjs`. Install scripts are disabled. A
+`source_ref` that predates that script also skips the plugin check, so a green
+run for an older tag does not cover plugin diagnostics.
 
 The consumers require `no-mistakes check` to pass before merging, so a red leg
 means `main` has a regression a consumer would hit. The workflow is advisory:

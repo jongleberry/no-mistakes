@@ -398,6 +398,11 @@ or an imported service then select the spec through the coverage group.
 configured server project root has no path to a discovered spec. A server
 project with no `root` uses the plan's `--root` directory. A plan can still return
 sampled specs alongside this warning.
+
+`playwright-http-helper-skipped` identifies a configured helper call whose URL
+could not be linked statically. It includes the call's file, line, and reason
+even when another spec reaches the changed backend through a static call.
+
 `playwright-app-binding-ambiguous` means the repository has multiple Next.js apps
 and a discovered Playwright project needs an
 [app binding](../configuration/tests.md#multiple-frontend-apps).

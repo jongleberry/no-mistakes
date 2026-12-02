@@ -160,7 +160,7 @@ pub struct TsFileFacts {
     pub queue_name: Option<String>,
     pub(crate) queue_project: Option<queue_facts::FileFacts>,
     pub http_calls: Vec<HttpCall>,
-    pub(crate) project_http_calls: Vec<(String, String)>,
+    pub(crate) project_http_calls: Vec<domain::ProjectHttpCall>,
     pub process_spawns: Vec<SpawnEdge>,
     pub(crate) server_routes: Option<react_analysis::server::FileFacts>,
     pub react_components: Arc<Vec<react_analysis::component::ComponentFacts>>,

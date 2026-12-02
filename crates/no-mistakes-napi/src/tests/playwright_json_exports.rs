@@ -82,6 +82,25 @@ fn tests_plan_json_ignores_deleted_changed_files() {
 }
 
 #[test]
+fn playwright_plan_json_reports_skipped_http_helpers() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/playwright-http-wrappers-skipped/fixture");
+    let output = tests_plan_json_impl(crate::options::test_json_arg(json!({
+        "framework": "playwright",
+        "root": root,
+        "changedFiles": ["backend/users.ts"]
+    })))
+    .unwrap();
+    let plan: serde_json::Value = serde_json::from_str(&output).unwrap();
+    assert_eq!(plan["groups"][0]["selected"], json!(["e2e/static.spec.ts"]));
+    assert!(plan["warnings"].as_array().unwrap().iter().any(|warning| {
+        warning["type"] == "playwright-http-helper-skipped"
+            && warning["file"] == "web/http/dynamic.ts"
+            && warning["line"] == 4
+    }));
+}
+
+#[test]
 fn queues_json_returns_project_report() {
     let options = json!({ "root": fixture_root("queue-dashboard/good") }).to_string();
     let output = queues_json_impl(crate::options::test_json_arg(options)).unwrap();

@@ -1405,6 +1405,11 @@ which defaults to `"warn"` and returns the plan with `fallback_triggered: true`,
 `testPlan.unresolvedConfig` from configuration with no per-call override and
 rejects under `"error"` unless `genericOnly: true` is set.
 
+`testsPlan({ root, framework: "playwright", changedFiles })` can report
+`playwright-http-helper-skipped` in `warnings`. Each warning gives the file,
+line, and reason a configured HTTP helper call could not be linked to a
+backend route. See [backend changes in Playwright plans](cli/tests-plan.md#backend-changes-in-playwright-plans).
+
 
 ## Categorized local changes
 

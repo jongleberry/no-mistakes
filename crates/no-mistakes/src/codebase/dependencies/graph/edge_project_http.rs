@@ -44,7 +44,10 @@ fn collect_project_http_edges(
                 return None;
             }
             let mut edges = Vec::new();
-            for (method, path) in calls {
+            for call in calls {
+                let ProjectHttpCall::Route { method, path } = call else {
+                    continue;
+                };
                 let path = path.split(['?', '#']).next().unwrap_or(path);
                 let path = if path == "/" {
                     path

@@ -1,4 +1,4 @@
-use crate::fetch::types::{CacheKind, FetchOccurrence};
+use crate::fetch::types::{CacheKind, FetchOccurrence, SkippedHttpHelperCall};
 use oxc_span::Span;
 use oxc_syntax::reference::ReferenceId;
 use std::collections::HashSet;
@@ -21,6 +21,7 @@ pub struct FetchVisitor<'a> {
     pub pending_var_name: Option<String>,
     pub fetch_spans: Vec<Span>,
     pub helpers_only: bool,
+    pub skipped_helpers: Vec<SkippedHttpHelperCall>,
     pub(crate) helper_references: rustc_hash::FxHashMap<ReferenceId, Vec<(String, usize)>>,
 }
 
@@ -53,6 +54,7 @@ impl<'a> FetchVisitor<'a> {
             pending_var_name: None,
             fetch_spans: Vec::new(),
             helpers_only: false,
+            skipped_helpers: Vec::new(),
             helper_references: rustc_hash::FxHashMap::default(),
         }
     }

@@ -1,7 +1,10 @@
 use crate::fetch::cache_opts::{
     cache_wrapper_name, extract_fetch_cache_options, infer_cached_wrapper_name,
 };
-use crate::fetch::types::{CacheKind, FetchOccurrence, FetchSide, SourceType};
+use crate::fetch::types::{
+    CacheKind, FetchOccurrence, FetchSide, SkippedHttpHelperCall, SkippedHttpHelperReason,
+    SourceType, UrlExtraction,
+};
 use crate::fetch::url_extract::extract_url_from_argument;
 use crate::fetch::visitor::FetchVisitor;
 use crate::text::byte_offset_to_line;
@@ -10,7 +13,7 @@ use oxc_span::GetSpan;
 
 pub fn try_extract_fetch<'a>(
     expr: &CallExpression<'a>,
-    visitor: &FetchVisitor<'a>,
+    visitor: &mut FetchVisitor<'a>,
 ) -> Option<FetchOccurrence> {
     let helper = match &expr.callee {
         Expression::Identifier(ident)
@@ -20,19 +23,7 @@ pub fn try_extract_fetch<'a>(
         {
             None
         }
-        Expression::StaticMemberExpression(member) => {
-            let Expression::Identifier(object) = &member.object else {
-                return None;
-            };
-            Some(
-                visitor
-                    .helper_references
-                    .get(&object.reference_id.get()?)?
-                    .iter()
-                    .find(|(method, _)| method == member.property.name.as_ref())?,
-            )
-        }
-        _ => return None,
+        callee => Some(configured_method(callee, visitor)?),
     };
 
     let mut method = helper.map_or_else(
@@ -43,33 +34,34 @@ pub fn try_extract_fetch<'a>(
     let mut cache_kind = CacheKind::None;
     let line = byte_offset_to_line(visitor.source, expr.span().start as usize) as usize;
 
-    let url_index = helper.map_or(0, |(_, index)| *index);
-    if helper.is_some()
-        && expr
-            .arguments
-            .iter()
-            .take(url_index)
-            .any(|arg| matches!(arg, Argument::SpreadElement(_)))
-    {
-        return None;
-    }
-
-    let (path, raw_path, is_dynamic, is_unsupported) =
-        if let Some(arg) = expr.arguments.get(url_index) {
-            let result = extract_url_from_argument(arg, visitor.source);
-            (
-                result.path,
-                result.raw_path,
-                result.is_dynamic,
-                result.is_unsupported,
-            )
-        } else {
-            ("unknown".to_string(), "unknown".to_string(), true, true)
-        };
-
-    if helper.is_some() && (is_dynamic || is_unsupported) {
-        return None;
-    }
+    let UrlExtraction {
+        path,
+        raw_path,
+        is_dynamic,
+        is_unsupported,
+    } = if let Some((_, url_index)) = helper {
+        match helper_url(&expr.arguments, *url_index, visitor.source) {
+            Ok(url) => url,
+            Err(reason) => {
+                if visitor.helpers_only {
+                    visitor
+                        .skipped_helpers
+                        .push(SkippedHttpHelperCall { line, reason });
+                }
+                return None;
+            }
+        }
+    } else {
+        expr.arguments.first().map_or_else(
+            || UrlExtraction {
+                path: "unknown".to_string(),
+                raw_path: "unknown".to_string(),
+                is_dynamic: true,
+                is_unsupported: true,
+            },
+            |arg| extract_url_from_argument(arg, visitor.source),
+        )
+    };
 
     if let Some(ck) = &visitor.cached_kind {
         cached = true;
@@ -122,6 +114,60 @@ pub fn try_extract_fetch<'a>(
         error_handled: visitor.try_depth > 0,
         source_type: SourceType::from_file_stem(&visitor.file),
     })
+}
+
+fn configured_method<'v>(
+    callee: &Expression<'_>,
+    visitor: &'v FetchVisitor<'_>,
+) -> Option<&'v (String, usize)> {
+    let (object, property) = match callee {
+        Expression::StaticMemberExpression(member) => (
+            &member.object,
+            std::borrow::Cow::Borrowed(member.property.name.as_ref()),
+        ),
+        Expression::ComputedMemberExpression(member) => {
+            let Expression::StringLiteral(literal) = &member.expression else {
+                return None;
+            };
+            (
+                &member.object,
+                no_mistakes_ts_facts::ast::js_literal(literal),
+            )
+        }
+        _ => return None,
+    };
+    let Expression::Identifier(object) = object else {
+        return None;
+    };
+    visitor
+        .helper_references
+        .get(&object.reference_id.get()?)?
+        .iter()
+        .find(|(method, _)| method == property.as_ref())
+}
+
+fn helper_url(
+    arguments: &[Argument<'_>],
+    url_index: usize,
+    source: &str,
+) -> Result<UrlExtraction, SkippedHttpHelperReason> {
+    use SkippedHttpHelperReason::{DynamicUrl, SpreadBeforeUrl, UnsupportedUrl};
+
+    if arguments
+        .iter()
+        .take(url_index)
+        .any(|arg| matches!(arg, Argument::SpreadElement(_)))
+    {
+        return Err(SpreadBeforeUrl);
+    }
+    match arguments.get(url_index) {
+        Some(arg @ Argument::StringLiteral(_)) => Ok(extract_url_from_argument(arg, source)),
+        Some(arg @ Argument::TemplateLiteral(template)) if template.expressions.is_empty() => {
+            Ok(extract_url_from_argument(arg, source))
+        }
+        Some(Argument::Identifier(_) | Argument::TemplateLiteral(_)) => Err(DynamicUrl),
+        _ => Err(UnsupportedUrl),
+    }
 }
 
 pub fn enter_cache_wrapper<'a>(

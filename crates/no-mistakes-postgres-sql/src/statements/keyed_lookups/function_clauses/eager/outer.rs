@@ -1,5 +1,5 @@
 use super::super::super::query::outputs::wildcard_owners::{
-    function_wildcards, local_relation_key, WildcardOwners,
+    factor_wildcards, function_wildcards, local_relation_key, WildcardOwners,
 };
 use crate::erased_visit::VisitErased;
 use crate::idents::{ident_key, relation_part_key};
@@ -30,6 +30,15 @@ struct OuterReference<'a> {
     current: Option<&'a WildcardOwners>,
 }
 
+impl OuterReference<'_> {
+    fn matches(&self, qualifier: &str) -> bool {
+        !self.owners.contains(qualifier)
+            && self
+                .current
+                .is_none_or(|current| current.contains(qualifier))
+    }
+}
+
 impl Visitor for OuterReference<'_> {
     type Break = ();
 
@@ -55,7 +64,11 @@ impl Visitor for OuterReference<'_> {
 
     fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
         self.owners.enter_factor(factor);
-        ControlFlow::Continue(())
+        if factor_wildcards(factor).any(|name| self.matches(&local_relation_key(name))) {
+            ControlFlow::Break(())
+        } else {
+            ControlFlow::Continue(())
+        }
     }
 
     fn post_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
@@ -65,12 +78,6 @@ impl Visitor for OuterReference<'_> {
 
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
         self.owners.enter_expression(expr);
-        let matches = |qualifier: &str| {
-            !self.owners.contains(qualifier)
-                && self
-                    .current
-                    .is_none_or(|current| current.contains(qualifier))
-        };
         let qualifier = match expr {
             Expr::Identifier(_)
                 if !self.owners.in_query()
@@ -96,7 +103,7 @@ impl Visitor for OuterReference<'_> {
             Expr::QualifiedWildcard(name, _) => local_relation_key(name),
             Expr::Function(function) => {
                 return if function_wildcards(function)
-                    .any(|name| matches(&local_relation_key(name)))
+                    .any(|name| self.matches(&local_relation_key(name)))
                 {
                     ControlFlow::Break(())
                 } else {
@@ -105,7 +112,7 @@ impl Visitor for OuterReference<'_> {
             }
             _ => return ControlFlow::Continue(()),
         };
-        if matches(&qualifier) {
+        if self.matches(&qualifier) {
             ControlFlow::Break(())
         } else {
             ControlFlow::Continue(())
@@ -141,3 +148,6 @@ pub(super) fn current_argument(function: &Function, current: &WildcardOwners) ->
         || current.uses_outside_wildcard(function) == Some(false)
         || function.filter.as_deref().is_some_and(owned)
 }
+
+#[cfg(test)]
+mod tests;

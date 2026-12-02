@@ -3,7 +3,7 @@ mod derived;
 use crate::idents::{ident_key, implicit_output_label, relation_part_key};
 pub(super) use derived::derived_columns;
 use sqlparser::ast::{
-    Ident, ObjectName, SelectItem, SetExpr, TableAlias, TableFactor, TableInheritance,
+    Expr, Ident, ObjectName, SelectItem, SetExpr, TableAlias, TableFactor, TableInheritance,
 };
 
 pub(super) fn output_label(item: &SelectItem) -> Option<String> {
@@ -69,11 +69,19 @@ pub(super) fn derived_values_shape(factor: &TableFactor) -> Option<(usize, Optio
 pub(super) fn derived_output_values_shape(
     factor: &TableFactor,
 ) -> Option<(usize, Option<&TableAlias>)> {
-    if let Some(shape) = derived_values_shape(factor) {
-        return Some(shape);
-    }
     let (query, alias) = derived_query(factor)?;
-    values_shape(crate::output_label::leftmost_output(&query.body), alias)
+    let output = crate::output_label::leftmost_output(&query.body);
+    let SetExpr::Values(values) = output else {
+        return None;
+    };
+    let row = values.rows.first()?;
+    if row
+        .iter()
+        .any(|expr| matches!(expr, Expr::Wildcard(_) | Expr::QualifiedWildcard(_, _)))
+    {
+        return None;
+    }
+    Some((row.len(), alias))
 }
 
 fn derived_query(factor: &TableFactor) -> Option<(&sqlparser::ast::Query, Option<&TableAlias>)> {

@@ -20,6 +20,7 @@ pub(super) struct KeyTarget<'a> {
     pub(super) allow_bare: bool,
     pub(super) depends_on_view: &'a dyn Fn(&str, &str, &mut SqlViewKeyDependencies) -> bool,
     pub(super) has_qualified_peer: &'a dyn Fn(&str) -> bool,
+    pub(super) may_be_null_extended: &'a dyn Fn(&str) -> bool,
 }
 
 #[derive(Default)]
@@ -105,16 +106,22 @@ fn id_side<'a>(
         _ => false,
     };
     let mut conditions = KeyConditions::default();
-    (view_id && independent_key(key, target, &mut conditions)).then_some((value, conditions))
+    (view_id && independent_key(key, target, &mut conditions, false)).then_some((value, conditions))
 }
 
-fn independent_key(key: &Expr, target: &KeyTarget<'_>, conditions: &mut KeyConditions) -> bool {
+fn independent_key(
+    key: &Expr,
+    target: &KeyTarget<'_>,
+    conditions: &mut KeyConditions,
+    under_coalesce: bool,
+) -> bool {
     match unwrap_expr(key) {
         Expr::CompoundIdentifier(parts) => {
             let Some((column, qualified)) = column_reference(parts) else {
                 return false;
             };
             if target.qualifiers.contains(&qualified.as_str())
+                || under_coalesce && (target.may_be_null_extended)(&qualified)
                 || (target.depends_on_view)(
                     &qualified,
                     &ident_key(column),
@@ -135,7 +142,7 @@ fn independent_key(key: &Expr, target: &KeyTarget<'_>, conditions: &mut KeyCondi
         | Expr::UnaryOp {
             op: sqlparser::ast::UnaryOperator::Plus | sqlparser::ast::UnaryOperator::Minus,
             expr,
-        } => independent_key(expr, target, conditions),
+        } => independent_key(expr, target, conditions, under_coalesce),
         Expr::BinaryOp {
             left,
             op:
@@ -147,13 +154,14 @@ fn independent_key(key: &Expr, target: &KeyTarget<'_>, conditions: &mut KeyCondi
                 | BinaryOperator::PGExp,
             right,
         } => {
-            independent_key(left, target, conditions) && independent_key(right, target, conditions)
+            independent_key(left, target, conditions, under_coalesce)
+                && independent_key(right, target, conditions, under_coalesce)
         }
         Expr::Function(function) => super::super::function_clauses::coalesce_arguments(function)
             .is_some_and(|args| {
                 args.iter().all(|arg| {
                     function_arg_expr(arg)
-                        .is_some_and(|expr| independent_key(expr, target, conditions))
+                        .is_some_and(|expr| independent_key(expr, target, conditions, true))
                 })
             }),
         Expr::TypedString(typed) => !matches!(typed.value.value, sqlparser::ast::Value::Null),

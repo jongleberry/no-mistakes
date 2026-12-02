@@ -69,6 +69,9 @@ impl<'a> Bindings<'a> {
             let values_width = inner.values_width();
             let dependencies = joined_dependencies(&inner, !alias.columns.is_empty(), dependencies);
             let qualifier = relation_part_key(&ident_key(&alias.name));
+            if !inner.null_extended.is_empty() {
+                self.scope.null_extended.insert(qualifier.clone());
+            }
             let candidates = inner
                 .candidates
                 .iter()

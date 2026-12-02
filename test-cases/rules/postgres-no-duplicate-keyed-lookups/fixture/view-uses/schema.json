@@ -81,6 +81,16 @@
         }
       }
     },
+    "right_peer": {
+      "columns": {
+        "k": {
+          "dataType": "bigint"
+        },
+        "owner_id": {
+          "dataType": "bigint"
+        }
+      }
+    },
     "no_alias_columns": {
       "columns": {
         "owner_id": {

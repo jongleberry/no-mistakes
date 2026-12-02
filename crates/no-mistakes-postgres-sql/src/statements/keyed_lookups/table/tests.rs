@@ -28,5 +28,5 @@ fn both_values_shape_lookups_defer_wildcard_expansion() {
             )
         })
         .collect();
-    assert_eq!(widths, [(None, None), (Some(2), Some(2))]);
+    assert_eq!(widths, [(None, None), (None, None), (Some(2), Some(2))]);
 }

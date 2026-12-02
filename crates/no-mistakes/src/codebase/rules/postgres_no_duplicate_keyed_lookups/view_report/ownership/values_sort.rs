@@ -1,4 +1,4 @@
-use super::{bare_owner, catalog_name, RowOwner, SchemaCatalog};
+use super::{bare_owner, binding::supplies_using_column, catalog_name, RowOwner, SchemaCatalog};
 use no_mistakes_postgres_sql::statement_facts::SqlViewValuesSortRead;
 
 pub(super) fn reads_view(
@@ -11,13 +11,24 @@ pub(super) fn reads_view(
         return Some(false);
     }
     let owned = owns_column(&read.binding.name);
-    if owned == Some(false) && !read.whole_row {
+    if owned == Some(false) && !read.whole_row && read.using_columns.is_empty() {
         return Some(false);
     }
     match bare_owner(&read.binding, owned, catalog)? {
         RowOwner::PeerColumn => Some(false),
-        RowOwner::ViewRow if !read.whole_row => Some(false),
-        RowOwner::ViewColumn | RowOwner::ViewRow => is_output.map(|exists| !exists),
+        RowOwner::ViewColumn => is_output.map(|exists| !exists),
+        RowOwner::ViewRow if read.whole_row => is_output.map(|exists| !exists),
+        RowOwner::ViewRow => {
+            let mut unknown = false;
+            for column in &read.using_columns {
+                match supplies_using_column(column.as_ref(), owns_column, catalog) {
+                    Some(true) => return is_output.map(|exists| !exists),
+                    Some(false) => {}
+                    None => unknown = true,
+                }
+            }
+            (!unknown).then_some(false)
+        }
     }
 }
 

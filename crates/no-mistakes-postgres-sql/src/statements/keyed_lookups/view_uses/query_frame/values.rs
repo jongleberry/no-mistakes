@@ -1,9 +1,9 @@
-use super::super::refs::row_candidates;
+use super::super::refs::{row_candidates, using_column_reads};
 use super::super::{
     refs::bare::{bare_read, visible_candidates},
     Audit, Scope,
 };
-use crate::idents::relation_part_key;
+use crate::idents::{relation_part_key, unwrap_expr};
 use crate::statement_facts::{SqlViewValuesSortRead, SqlViewValuesWidth};
 use crate::statements::keyed_lookups::query::outputs::wildcard_owners::local_relation_key;
 use crate::statements::keyed_lookups::query::values_column_ordinal;
@@ -13,7 +13,7 @@ use std::sync::Arc;
 pub(super) fn width(values: &Values, scopes: &[Scope]) -> SqlViewValuesWidth {
     let mut width = SqlViewValuesWidth::default();
     for expr in values.rows.first().into_iter().flat_map(|row| row.iter()) {
-        match expr {
+        match unwrap_expr(expr) {
             Expr::QualifiedWildcard(name, _) => {
                 let wildcard = wildcard_width(&local_relation_key(name), scopes);
                 width.known += wildcard.known;
@@ -100,8 +100,13 @@ impl Audit {
                 ordinal,
                 width: Arc::clone(width),
                 whole_row: row_scope.is_some_and(|scope| {
-                    row_candidates(scope, &qualifier).any(|candidate| candidate == index)
+                    !scope.using_aliases.contains_key(&qualifier)
+                        && row_candidates(scope, &qualifier).any(|candidate| candidate == index)
                 }),
+                using_columns: row_scope
+                    .into_iter()
+                    .flat_map(|scope| using_column_reads(scope, &qualifier, index))
+                    .collect(),
             };
             let reads = &mut self.candidates[index].values_sort_reads;
             if !reads.contains(&read) {

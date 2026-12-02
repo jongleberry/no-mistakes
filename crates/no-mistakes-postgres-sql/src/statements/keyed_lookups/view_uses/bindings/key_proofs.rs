@@ -159,11 +159,12 @@ fn depends_on(
     column: &str,
     conditions: &mut SqlViewKeyDependencies,
 ) -> bool {
-    if scope
-        .using_aliases
-        .get(qualifier)
-        .and_then(|columns| columns.get(column))
-        .is_some_and(|sources| sources.iter().any(|source| source.index == index))
+    if scope.bindings.get(qualifier) == Some(&Some(index))
+        || scope
+            .using_aliases
+            .get(qualifier)
+            .and_then(|columns| columns.get(column))
+            .is_some_and(|sources| sources.iter().any(|source| source.index == index))
         || scope.join_outputs.get(qualifier).is_some_and(|output| {
             output
                 .column_candidates(Some(column))

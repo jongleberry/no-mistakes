@@ -147,19 +147,17 @@ fn record_row_read(
     binding: SqlBareViewRowRead,
     candidate: &mut super::super::Candidate,
 ) {
-    let Some(columns) = scope.using_aliases.get(qualifier) else {
+    if !scope.using_aliases.contains_key(qualifier) {
         record_bare_row_read(candidate, binding);
         return;
-    };
-    for (name, sources) in columns.iter() {
-        for source in sources.iter().filter(|source| source.index == index) {
-            let read = SqlUsingViewRowRead {
-                binding: binding.clone(),
-                column: (!source.is_sole()).then(|| source.read(name)),
-            };
-            if !candidate.using_row_reads.contains(&read) {
-                candidate.using_row_reads.push(read);
-            }
+    }
+    for column in super::using_column_reads(scope, qualifier, index) {
+        let read = SqlUsingViewRowRead {
+            binding: binding.clone(),
+            column,
+        };
+        if !candidate.using_row_reads.contains(&read) {
+            candidate.using_row_reads.push(read);
         }
     }
 }

@@ -15,12 +15,19 @@ pub(super) fn reads_using_row(
     match bare_owner(&read.binding, owns_column(&read.binding.name), catalog)? {
         RowOwner::ViewColumn => Some(true),
         RowOwner::PeerColumn => Some(false),
-        RowOwner::ViewRow => match &read.column {
-            None => Some(true),
-            Some(column) => bare_owner(column, owns_column(&column.name), catalog)
-                .map(|owner| matches!(owner, RowOwner::ViewColumn)),
-        },
+        RowOwner::ViewRow => supplies_using_column(read.column.as_ref(), owns_column, catalog),
     }
+}
+
+pub(super) fn supplies_using_column(
+    column: Option<&SqlBareViewRowRead>,
+    owns_column: &impl Fn(&str) -> Option<bool>,
+    catalog: Option<&SchemaCatalog>,
+) -> Option<bool> {
+    column.map_or(Some(true), |column| {
+        bare_owner(column, owns_column(&column.name), catalog)
+            .map(|owner| matches!(owner, RowOwner::ViewColumn))
+    })
 }
 
 pub(super) fn bare_owner(

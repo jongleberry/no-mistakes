@@ -5,26 +5,25 @@ mod expression_indexes;
 mod view_columns;
 use crate::codebase::postgres::{SchemaCatalog, SqlBranchJudgment};
 use std::collections::BTreeMap;
+use view_columns::ColumnUuid;
 
 pub(super) struct Columns<'a> {
     catalog: &'a SchemaCatalog,
     expression_indexes: expression_indexes::IndexCache,
     check_transformed_joins: bool,
-    tables: BTreeMap<&'a str, BTreeMap<String, bool>>,
+    tables: BTreeMap<&'a str, BTreeMap<String, ColumnUuid>>,
 }
 impl<'a> Columns<'a> {
     pub(super) fn new(catalog: &'a SchemaCatalog) -> Self {
         let mut tables: BTreeMap<_, _> = catalog
             .tables()
             .map(|table| {
-                (
-                    table.name.as_str(),
-                    table
-                        .columns
-                        .iter()
-                        .map(|column| (column.name.clone(), is_uuid(&column.data_type)))
-                        .collect(),
-                )
+                let cols = table
+                    .columns
+                    .iter()
+                    .map(|c| (c.name.clone(), ColumnUuid::direct(is_uuid(&c.data_type))))
+                    .collect();
+                (table.name.as_str(), cols)
             })
             .collect();
         for view in catalog.views() {
@@ -60,7 +59,7 @@ impl<'a> Columns<'a> {
                 || self.expression_indexed(peer, other_table);
             return Ok((table, !supported));
         }
-        let (table, uuid) =
+        let (table, col) =
             self.resolve_owner(&use_.table, &use_.column, use_.candidate_tables.as_deref())?;
         let drives_uuid_probe = use_.driving_probe.as_ref().is_some_and(|probe| {
             self.resolve_owner(
@@ -68,16 +67,17 @@ impl<'a> Columns<'a> {
                 &probe.column,
                 probe.candidate_tables.as_deref(),
             )
-            .is_ok_and(|(table, uuid)| {
-                uuid && (probe.table.is_empty()
-                    || self.catalog.same_relation(&probe.table, table)
-                    || self
-                        .catalog
-                        .view_relation(&probe.table)
-                        .is_some_and(|view| view.name == table))
+            .is_ok_and(|(table, probe_col)| {
+                probe_col.probe_key
+                    && (probe.table.is_empty()
+                        || self.catalog.same_relation(&probe.table, table)
+                        || self
+                            .catalog
+                            .view_relation(&probe.table)
+                            .is_some_and(|view| view.name == table))
             })
         });
-        if !uuid || drives_uuid_probe || self.anchored(use_) {
+        if !col.uuid || drives_uuid_probe || self.anchored(use_) {
             return Ok((table, false));
         }
         if use_.outer_join_residual {
@@ -115,23 +115,23 @@ impl<'a> Columns<'a> {
         table: &str,
         column: &str,
         candidates: Option<&[String]>,
-    ) -> Result<(&'a str, bool), &'static str> {
+    ) -> Result<(&'a str, ColumnUuid), &'static str> {
         if !table.is_empty() {
             let name = self.name(table).ok_or("unresolved-column-owner")?;
-            let is_uuid = self
+            let col = self
                 .column_type(table, name, column)?
                 .ok_or("unresolved-column-owner")?;
-            return Ok((name, is_uuid));
+            return Ok((name, col));
         }
         let candidates = candidates.ok_or("unresolved-column-owner")?;
         let mut owner = None;
         for candidate in candidates {
             let table = self.name(candidate).ok_or("unresolved-column-owner")?;
-            if let Some(is_uuid) = self.column_type(candidate, table, column)? {
+            if let Some(col) = self.column_type(candidate, table, column)? {
                 if owner.is_some() {
                     return Err("ambiguous-column-owner");
                 }
-                owner = Some((table, is_uuid));
+                owner = Some((table, col));
             }
         }
         owner.ok_or("unresolved-column-owner")
@@ -156,14 +156,18 @@ impl<'a> Columns<'a> {
         table: &str,
         name: &str,
         column: &str,
-    ) -> Result<Option<bool>, &'static str> {
-        if let Some(is_uuid) = self.tables.get(name).and_then(|columns| columns.get(column)) {
-            return Ok(Some(*is_uuid));
+    ) -> Result<Option<ColumnUuid>, &'static str> {
+        if let Some(col) = self
+            .tables
+            .get(name)
+            .and_then(|columns| columns.get(column))
+        {
+            return Ok(Some(*col));
         }
         if let Some(builtin) = self.catalog.builtin_relation(table) {
             return builtin
                 .column_presence(column)
-                .map(|present| present.then_some(false))
+                .map(|present| present.then_some(ColumnUuid::direct(false)))
                 .ok_or("unresolved-column-owner");
         }
         if self.catalog.view_relation(table).is_some_and(|view| {

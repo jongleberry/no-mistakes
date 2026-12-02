@@ -50,6 +50,12 @@
       "columns": {
         "Key": { "dataType": "uuid", "ordinalPosition": 1 }
       }
+    },
+    "direct_records": {
+      "definition": "SELECT token FROM items",
+      "columns": {
+        "token": { "dataType": "uuid", "ordinalPosition": 1 }
+      }
     }
   }
 }

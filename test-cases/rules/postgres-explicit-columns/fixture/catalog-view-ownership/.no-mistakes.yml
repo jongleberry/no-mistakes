@@ -14,6 +14,7 @@ rules:
       schemaCatalogPath: schema.json
       statements: [select]
       viewBounds:
+        direct_records: bounded
         partially_typed_records: bounded
         typed_records: bounded
       allow:

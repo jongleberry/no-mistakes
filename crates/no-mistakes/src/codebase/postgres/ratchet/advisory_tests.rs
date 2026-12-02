@@ -1,0 +1,121 @@
+use super::*;
+use crate::codebase::postgres::prepared::PreparedPostgresFacts;
+use crate::codebase::postgres::verdict::SqlVerdictStatus;
+use crate::codebase::postgres::{
+    EmbeddedSqlCall, EmbeddedSqlFileFacts, EmbeddedSqlOptions, EmbeddedSqlVariant,
+};
+use std::path::PathBuf;
+use std::sync::Arc;
+
+#[test]
+fn advisory_digests_cover_native_non_ts_multi_sink_and_overlap_paths() {
+    let root = PathBuf::from("/repo");
+    let sql_path = root.join("db/query.sql");
+    let py_path = root.join("src/query.py");
+    let ts_path = root.join("src/query.ts");
+    let profile = EmbeddedSqlOptions {
+        import_specifier: "psycopg".to_string(),
+        executor_names: vec!["execute".to_string()],
+        ..Default::default()
+    };
+
+    let mut prepared = PreparedPostgresFacts::default();
+    let native_sql = "SELECT id FROM users;\nSELECT id FROM orders;\n";
+    let tokens =
+        no_mistakes_postgres_sql::parse::fingerprint_text::lex_native_with_prefix(native_sql);
+    prepared.ratchet_native_files.insert(
+        sql_path.clone(),
+        super::super::native::prepare(native_sql, &tokens, false),
+    );
+    let non_ts_call = EmbeddedSqlCall {
+        callee: "execute".to_string(),
+        line: 2,
+        execution_range: (10, 40),
+        sql_text: Some("SELECT id FROM items OFFSET 5".to_string()),
+        ..Default::default()
+    };
+    prepared
+        .ratchet_non_ts
+        .insert((py_path.clone(), profile.clone()));
+    prepared.non_ts_embedded.insert(
+        (py_path.clone(), profile.clone()),
+        Arc::new(EmbeddedSqlFileFacts {
+            path: py_path.clone(),
+            call_spans: vec![(10, 40)],
+            calls: vec![non_ts_call.clone()],
+            ..Default::default()
+        }),
+    );
+
+    let mut facts = CheckFactMap {
+        postgres_payload: crate::codebase::postgres::check_analysis::map::PostgresMapFacts {
+            prepared,
+            ..Default::default()
+        }
+        .into_payload(),
+        ..Default::default()
+    };
+    facts.enable_baseline_sql_gaps();
+
+    assert!(facts
+        .baseline_native_statement(&root.join("missing.sql"), (1, 1))
+        .is_none());
+    assert!(facts.baseline_native_statement(&sql_path, (1, 1)).is_some());
+    assert!(facts
+        .baseline_native_statement(&sql_path, (99, 1))
+        .is_none());
+
+    assert!(line_digest(&sql_path, &facts, 2, None, None).is_some());
+    assert!(line_digest(&sql_path, &facts, 2, None, Some(0)).is_some());
+    assert!(line_digest(&py_path, &facts, 2, Some((15, 25)), None).is_some());
+    assert!(line_digest(&py_path, &facts, 2, Some((100, 120)), None).is_none());
+
+    let verdict = SqlObligationVerdict {
+        profile: profile.clone(),
+        rule: "postgres-no-offset".to_string(),
+        application: None,
+        subcheck: "offset".to_string(),
+        file: "src/query.ts".to_string(),
+        span: (12, 30),
+        status: SqlVerdictStatus::Violation,
+        advisory: true,
+        evidence: None,
+        known_prefix: Some("SELECT id FROM users".to_string()),
+        helper_lines: Vec::new(),
+        residual_reasons: Vec::new(),
+    };
+    assert!(advisory_digest(&root, &facts, &verdict).is_some());
+
+    facts.record_baseline_advisory(&verdict, "digest-a".to_string());
+    assert_eq!(
+        advisory_digest(&root, &facts, &verdict).as_deref(),
+        Some("digest-a")
+    );
+    facts.record_baseline_advisory(&verdict, "digest-b".to_string());
+    let combined = advisory_digest(&root, &facts, &verdict).unwrap();
+    assert_ne!(combined, "digest-a");
+
+    let mut variant_call = non_ts_call;
+    variant_call.variants.push(EmbeddedSqlVariant {
+        sql_text: "SELECT id FROM archived_items".to_string(),
+        sql_source_offsets: Default::default(),
+        invocations: Default::default(),
+        line: 2,
+        sql_source_positions: Vec::new(),
+        recovered_placeholder_positions: Vec::new(),
+        append_sites: Vec::new(),
+        first_append_offset: None,
+        variants_truncated: false,
+        closed_domain: false,
+        type_annotation: false,
+    });
+    assert!(call_digest(
+        &ts_path,
+        &facts,
+        (10, 40),
+        Some(((10, 40), &variant_call)),
+        None
+    )
+    .is_some());
+    assert!(call_digest(&ts_path, &facts, (10, 40), None, None).is_none());
+}

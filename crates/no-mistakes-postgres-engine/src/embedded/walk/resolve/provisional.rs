@@ -1,6 +1,6 @@
 use super::super::super::bindings::{callee_name, member_query_receiver, MEMBER_QUERY_OPT_IN};
 use super::super::super::relative::PendingRelativeCall;
-use super::super::super::{EmbeddedSqlCall, UnprovenMemberQuery};
+use super::super::super::{EmbeddedSqlCall, EmbeddedSqlKind, UnprovenMemberQuery};
 use super::super::ScopeVisitor;
 use super::executor_call;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -97,14 +97,38 @@ fn unproven_site(
             let mut alternatives = Vec::new();
             if let Some(text) = crate::embedded::member_query_text(call) {
                 crate::embedded::query_text_alternatives(text, |branch| {
-                    if let (Some(sql), _) = super::classify_init(branch, true, visitor) {
-                        alternatives.push(crate::embedded::placeholders::publish_placeholders(sql));
-                    }
+                    push_text_branch(visitor, branch, &mut alternatives);
                 });
             }
             alternatives
         },
     )
+}
+
+fn push_text_branch(
+    visitor: &ScopeVisitor<'_>,
+    branch: &Expression<'_>,
+    alternatives: &mut Vec<String>,
+) {
+    if let Expression::Identifier(ident) = unwrap_ts_wrappers(branch) {
+        let Some(binding) = visitor.lookup(ident.name.as_str()) else {
+            return;
+        };
+        if let Some(sql) = binding.sql {
+            alternatives.push(crate::embedded::placeholders::publish_placeholders(sql));
+            return;
+        }
+        let variants = if binding.kind == EmbeddedSqlKind::Composed
+            && !visitor.append_crosses_function(ident.name.as_str())
+        {
+            super::executor::variants::publish(binding.variants, binding.kind)
+        } else {
+            super::executor::variants::argument(visitor, branch, binding.kind)
+        };
+        alternatives.extend(variants.into_iter().map(|variant| variant.sql_text));
+    } else if let (Some(sql), _) = super::classify_init(branch, true, visitor) {
+        alternatives.push(crate::embedded::placeholders::publish_placeholders(sql));
+    }
 }
 
 fn push_pending(

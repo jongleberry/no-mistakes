@@ -150,3 +150,6 @@ pub(crate) fn fingerprint(parts: impl IntoIterator<Item = impl AsRef<str>>) -> S
     }
     format!("{hash:032x}")
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod coverage_tests;

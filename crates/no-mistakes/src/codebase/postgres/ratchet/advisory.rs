@@ -190,3 +190,7 @@ pub(crate) fn call_digest(
             .chain(sql.iter().map(String::as_str)),
     ))
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "advisory_tests.rs"]
+mod tests;

@@ -28,6 +28,7 @@ pub use no_mistakes_ts_facts::syntax_helpers::{
 };
 pub(crate) use path_order::{cmp_os_str_paths, sort_os_str_paths};
 pub(crate) use path_remapper::FrozenPathRemapper;
+pub(crate) use source_store::resolve_path_preserving_symlinks;
 #[doc(hidden)]
 pub use source_store::{JsonLoadError, SourceReadOutcome, SourceStore};
 

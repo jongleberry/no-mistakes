@@ -1,0 +1,6 @@
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      projects:
+        legacy:
+          - src/**

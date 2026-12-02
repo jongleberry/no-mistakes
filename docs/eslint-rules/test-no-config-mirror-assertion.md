@@ -146,6 +146,7 @@ when a null-prototype object literal proves the property is absent.
 
 A static shell command passed to `exec` or `execSync` can exempt its script
 when it uses the default shell, `/bin/sh`, or `/bin/bash`.
+Node selects the default shell for both `shell: true` and `shell: false`.
 For example, `execSync('node "scripts/check service.js"')` exempts the quoted
 script path. Convert a `URL` to a filesystem string with `fileURLToPath`
 before interpolating it into a shell command. For argument-vector calls, the rule recognizes an explicit

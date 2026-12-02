@@ -39,7 +39,13 @@ Goal: AI-powered AST-based codebase intelligence for AI Agents.
 - Reduce Agent token usage
 - Allow custom error messages for agents
 - Automatically fix when possible
-- If a rule is file-specific, make it an eslint/oxlint rule
+- ESLint/oxlint rules judge one file; the Rust `check` owns anything cross-file.
+  A lint rule does its best within the file and stays quiet on a case whose
+  answer is in another module (an imported or re-exported definition, a spread
+  into a component). It does not report it as `unanalyzable`: ESLint has one
+  severity per rule, so the report would fail lint on code with no defect.
+  Cover that case with a Rust `check` rule on the shared graph, where the
+  `unanalyzable` policy can advise on what still can't be resolved.
 
 ## Prepared analysis ownership
 

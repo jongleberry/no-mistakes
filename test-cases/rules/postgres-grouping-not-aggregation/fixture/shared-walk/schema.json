@@ -6,8 +6,7 @@
     "post_reads": {
       "relationKind": "table",
       "columns": {
-        "post_id": { "dataType": "uuid" },
-        "created_at": { "dataType": "timestamp with time zone" }
+        "post_id": { "dataType": "uuid" }
       }
     },
     "posts": {

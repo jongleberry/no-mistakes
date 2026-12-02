@@ -1,6 +1,5 @@
-use super::{
-    ident_key, relation_part_key, using::UsingSources, Bindings, FxHashSet, PhysicalInput,
-};
+use super::{input::Operand, using::UsingSources, Bindings, FxHashSet, PhysicalInput};
+use crate::idents::{ident_key, relation_part_key};
 use sqlparser::ast::{TableAlias, TableFactor, TableWithJoins};
 use std::sync::Arc;
 
@@ -21,7 +20,7 @@ impl<'a> Bindings<'a> {
         join: &'a TableWithJoins,
         alias: Option<&TableAlias>,
         candidate: bool,
-    ) -> UsingSources {
+    ) -> Operand {
         if let Some(alias) = alias {
             let mut outer = std::mem::take(&mut self.scope);
             let ptr = std::ptr::from_ref(factor);
@@ -31,7 +30,7 @@ impl<'a> Bindings<'a> {
                 .expect("aliased joins have a preceding scope");
             self.lateral_ancestors.push(prefix);
             let finished_roots = std::mem::take(&mut self.finished_roots);
-            self.join_chain(join, candidate);
+            let dependencies = self.join_chain(join, candidate);
             self.finished_roots = finished_roots;
             outer
                 .preceding
@@ -89,12 +88,10 @@ impl<'a> Bindings<'a> {
                     .join_outputs
                     .values()
                     .any(|output| output.opaque_input);
-            let dependencies: FxHashSet<_> =
-                inner.lateral_outputs.values().flatten().copied().collect();
             if !dependencies.is_empty() {
                 self.scope
                     .lateral_outputs
-                    .insert(qualifier.clone(), dependencies);
+                    .insert(qualifier.clone(), dependencies.clone());
             }
             self.scope.join_outputs.insert(
                 qualifier.clone(),
@@ -112,19 +109,25 @@ impl<'a> Bindings<'a> {
                 .insert(std::ptr::from_ref(factor), inner);
             self.scope.inputs += 1;
             self.scope.bindings.insert(qualifier, None);
-            merged_using
+            Operand {
+                merged_using,
+                dependencies,
+            }
         } else {
             let mut outer = std::mem::take(&mut self.scope);
             let previous_roots = std::mem::take(&mut self.finished_roots);
             self.finished_roots = previous_roots.snapshot();
             self.finished_roots.merge(outer.snapshot());
-            self.join_chain(join, candidate);
+            let dependencies = self.join_chain(join, candidate);
             let mut inner = std::mem::take(&mut self.scope);
             let merged_using = std::mem::take(&mut inner.merged_using);
             outer.merge(inner);
             self.scope = outer;
             self.finished_roots = previous_roots;
-            merged_using
+            Operand {
+                merged_using,
+                dependencies,
+            }
         }
     }
 }

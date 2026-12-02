@@ -1,10 +1,11 @@
 use super::Scope;
 use crate::erased_visit::VisitErased;
 use crate::fx::FxHashSet;
-use crate::idents::{ident_key, relation_part_key, relation_suffix_key};
+use crate::idents::{ident_key, relation_suffix_key};
 use crate::statements::keyed_lookups::query::outputs::wildcard_owners::{
     function_wildcards, local_relation_key, WildcardOwners,
 };
+use crate::statements::keyed_lookups::table::column_reference;
 use sqlparser::ast::{
     Expr, FunctionArg, FunctionArgExpr, Query, Select, SelectItem, SelectItemQualifiedWildcardKind,
     TableFactor, Visitor,
@@ -149,20 +150,11 @@ impl Visitor for References<'_> {
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
         self.nested.enter_expression(expr);
         match expr {
-            Expr::Identifier(_) => self.bare(),
-            Expr::CompoundIdentifier(parts) if parts.len() > 1 => {
-                let (name, qualifier) = parts.split_last().unwrap();
-                let qualifier = if qualifier.len() == 3 {
-                    &qualifier[1..]
-                } else {
-                    qualifier
-                };
-                let qualifier = qualifier
-                    .iter()
-                    .map(|part| relation_part_key(&ident_key(part)))
-                    .collect::<Vec<_>>()
-                    .join(".");
-                self.qualified(&qualifier, Some(&ident_key(name)));
+            Expr::Identifier(name) if !self.nested.contains_column(&ident_key(name)) => self.bare(),
+            Expr::CompoundIdentifier(parts) => {
+                if let Some((name, qualifier)) = column_reference(parts) {
+                    self.qualified(&qualifier, Some(&ident_key(name)));
+                }
             }
             Expr::QualifiedWildcard(name, _) => self.qualified(&local_relation_key(name), None),
             Expr::Function(function) => {

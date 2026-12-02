@@ -43,6 +43,7 @@ impl Scope {
             using_aliases: self.using_aliases.clone(),
             merged_using: self.merged_using.clone(),
             lateral_outputs: self.lateral_outputs.clone(),
+            derived_columns: self.derived_columns.clone(),
             physical_inputs: self.physical_inputs.clone(),
             bindings: self.bindings.clone(),
             inputs: self.inputs,

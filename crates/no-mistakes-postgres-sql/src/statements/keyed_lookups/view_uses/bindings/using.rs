@@ -1,6 +1,6 @@
-use super::{key, relation_part_key, Bindings};
+use super::{key, Bindings};
 use crate::fx::FxHashMap;
-use crate::idents::ident_key;
+use crate::idents::{ident_key, relation_part_key};
 use crate::statement_facts::{SqlBareViewRowRead, SqlBareViewRowScope, SqlNaturalJoinPeers};
 use crate::statements::keyed_lookups::view_uses::refs::qualified::record_candidate_column;
 use sqlparser::ast::{JoinConstraint, JoinOperator};
@@ -53,7 +53,7 @@ impl Bindings<'_> {
         indices: Range<usize>,
         operand: &SqlNaturalJoinPeers,
         columns: &[String],
-        constrains_id: bool,
+        constrains_id: impl Fn(usize) -> bool,
         merged: &UsingSources,
     ) -> UsingSources {
         let mut operand_sources = None;
@@ -71,7 +71,9 @@ impl Bindings<'_> {
             for source in &inputs {
                 let candidate = &mut self.candidates[source.index];
                 if column == "id" {
-                    if constrains_id && candidate.key_proof != key::KeyProof::Qualified {
+                    if constrains_id(source.index)
+                        && candidate.key_proof != key::KeyProof::Qualified
+                    {
                         if source.is_sole() {
                             candidate.key_proof = key::KeyProof::Qualified;
                         } else {

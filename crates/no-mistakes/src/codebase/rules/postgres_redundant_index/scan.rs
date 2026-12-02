@@ -67,9 +67,6 @@ fn scan_table(
         let Some(name) = shorter.index.name.as_deref() else {
             continue;
         };
-        let Some(table) = shorter.index.table_identity.as_deref() else {
-            continue;
-        };
         let Some(longer) = table_indexes
             .iter()
             .find(|candidate| is_redundant_prefix(shorter, candidate))
@@ -91,14 +88,14 @@ fn scan_table(
         if directive_on_line(&source, shorter.index.line, &opts.allow_directive) {
             continue;
         }
-        if opts.record_allowed_sql_index(table, name, used) {
+        let table = shorter.index.table_identity.as_deref();
+        if table.is_some_and(|table| opts.record_allowed_sql_index(table, name, used)) {
             continue;
         }
         let raw_name = shorter.index.raw_name.as_deref().unwrap_or(name);
-        let key = if table.contains('"') {
-            format!("{table}.{name}")
-        } else {
-            format!("{}.{raw_name}", shorter.index.table_name)
+        let key = match table {
+            Some(table) if table.contains('"') => format!("{table}.{name}"),
+            _ => format!("{}.{raw_name}", shorter.index.table_name),
         };
         findings.push(finding(
             &shorter.rel,

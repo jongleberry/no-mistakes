@@ -3,7 +3,17 @@ use super::{names, SchemaCatalog};
 pub struct BuiltinRelation {
     pub name: &'static str,
     pub columns: &'static [&'static str],
-    pub min_width: usize,
+    version_dependent_columns: &'static [&'static str],
+}
+
+impl BuiltinRelation {
+    pub fn min_width(&self) -> usize {
+        self.columns.len() - self.version_dependent_columns.len()
+    }
+
+    pub fn column_presence(&self, name: &str) -> Option<bool> {
+        (!self.version_dependent_columns.contains(&name)).then(|| self.columns.contains(&name))
+    }
 }
 
 impl SchemaCatalog {
@@ -75,11 +85,11 @@ static PG_CLASS: BuiltinRelation = BuiltinRelation {
         "reloptions",
         "relpartbound",
     ],
-    min_width: 33,
+    version_dependent_columns: &["relallfrozen"],
 };
 
 static PG_INHERITS: BuiltinRelation = BuiltinRelation {
     name: "pg_catalog.pg_inherits",
     columns: &["inhrelid", "inhparent", "inhseqno", "inhdetachpending"],
-    min_width: 4,
+    version_dependent_columns: &[],
 };

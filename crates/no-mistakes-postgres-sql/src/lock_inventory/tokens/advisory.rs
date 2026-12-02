@@ -60,7 +60,9 @@ impl Segment<'_> {
         {
             return false;
         }
-        self.record("advisory-lock", head, out);
+        let mut fact = self.fact("advisory-lock", head);
+        fact.in_stored_routine = call.in_stored_routine;
+        out.push(fact);
         true
     }
 }

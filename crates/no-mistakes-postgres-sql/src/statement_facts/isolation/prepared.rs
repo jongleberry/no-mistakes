@@ -5,6 +5,7 @@ use super::{
 };
 use crate::idents::ident_key;
 use sqlparser::ast::{DiscardObject, Expr, Ident, ObjectName, Statement};
+use sqlparser::tokenizer::TokenWithSpan;
 use std::collections::BTreeMap;
 
 #[derive(Default)]
@@ -13,12 +14,12 @@ pub(super) struct PreparedStatements {
 }
 
 impl PreparedStatements {
-    pub(super) fn record(&mut self, statement: &Statement) -> bool {
+    pub(super) fn record(&mut self, statement: &Statement, tokens: &[TokenWithSpan]) -> bool {
         match statement {
             Statement::Prepare {
                 name, statement, ..
             } => {
-                let may_change = changes_isolation(statement);
+                let may_change = changes_isolation(statement, tokens);
                 self.may_change_default
                     .entry(prepared_key(name))
                     .and_modify(|existing| *existing |= may_change)
@@ -68,7 +69,7 @@ impl PreparedStatements {
     }
 }
 
-pub(super) fn changes_isolation(statement: &Statement) -> bool {
+pub(super) fn changes_isolation(statement: &Statement, tokens: &[TokenWithSpan]) -> bool {
     match statement {
         Statement::StartTransaction { .. }
         | Statement::Commit { .. }
@@ -78,7 +79,9 @@ pub(super) fn changes_isolation(statement: &Statement) -> bool {
         } => true,
         Statement::Set(set) => setting(set).is_some(),
         Statement::Reset(reset) => resets_default(&reset.reset),
-        _ => statement_default_isolation(statement, &PreparedStatements::default()).is_some(),
+        _ => {
+            statement_default_isolation(statement, &PreparedStatements::default(), tokens).is_some()
+        }
     }
 }
 

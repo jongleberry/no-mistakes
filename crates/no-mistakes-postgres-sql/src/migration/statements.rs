@@ -35,7 +35,7 @@ fn record_with_context(
             true,
         );
     } else {
-        crate::function_calls::collect_executed(statement, &mut facts.function_calls);
+        crate::function_calls::collect_policy(statement, &mut facts.function_calls);
     }
     let Some((kind, _parts)) = kind_and_parts(statement, procedural_body) else {
         return;

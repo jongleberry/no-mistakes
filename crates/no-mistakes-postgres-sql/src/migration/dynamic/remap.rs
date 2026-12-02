@@ -46,6 +46,7 @@ pub(in super::super) fn remap_fact_lines(
     }
     for call in &mut facts.function_calls {
         call.line = dynamic.source_line(call.line);
+        call.in_stored_routine |= dynamic.stored_routine;
     }
     for statement in &mut facts.statement_kinds {
         statement.line = dynamic.source_line(statement.line);

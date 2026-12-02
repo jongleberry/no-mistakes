@@ -1,4 +1,4 @@
-use super::{advisory_name, record, InventoryLockFact};
+use super::{advisory_name, InventoryLockFact};
 use sqlparser::ast::{Lock, Query, Spanned};
 use sqlparser::tokenizer::{Location, Span, Token, TokenWithSpan};
 use std::cell::OnceCell;
@@ -152,16 +152,19 @@ impl<'a> Segment<'a> {
     }
 
     fn record(&self, category: &str, lexeme: &Lexeme<'_>, out: &mut Vec<InventoryLockFact>) {
+        out.push(self.fact(category, lexeme));
+    }
+
+    fn fact(&self, category: &str, lexeme: &Lexeme<'_>) -> InventoryLockFact {
         let normalized = self
             .fingerprint
             .get_or_init(|| fingerprint::normalize(&self.tokens));
-        record(
+        InventoryLockFact::new(
             category,
             normalized,
             lexeme.at(),
             Span::new(self.start(), self.end()),
-            out,
-        );
+        )
     }
 }
 

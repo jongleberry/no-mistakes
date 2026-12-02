@@ -88,9 +88,8 @@ pub(super) fn check_embedded_helpers(
             positions.mapped_offset(sql_line, sql_column),
             check,
         );
-        let isolation = statement
-            .lock_isolation
-            .at(sql_line, sql_column, check.isolation);
+        let isolation =
+            function.isolation_at(&statement.lock_isolation, sql_line, sql_column, check.isolation);
         out.push_reason(
             check.rel,
             (report_line, identity),

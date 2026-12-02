@@ -1,4 +1,5 @@
 use super::SqlFunctionClause;
+use crate::statement_facts::{SqlIsolation, SqlIsolationChanges};
 
 /// One function expression, excluding column and alias identifiers.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -11,6 +12,7 @@ pub struct SqlFunctionCallFact {
     pub clause: Option<SqlFunctionClause>,
     #[doc(hidden)]
     pub in_cte: bool,
+    pub(crate) in_stored_routine: bool,
 }
 
 impl SqlFunctionCallFact {
@@ -27,6 +29,21 @@ impl SqlFunctionCallFact {
             column,
             clause,
             in_cte: false,
+            in_stored_routine: false,
+        }
+    }
+
+    pub fn isolation_at(
+        &self,
+        isolation: &SqlIsolationChanges,
+        line: usize,
+        column: usize,
+        inherited: Option<SqlIsolation>,
+    ) -> SqlIsolation {
+        if self.in_stored_routine {
+            SqlIsolation::Unknown
+        } else {
+            isolation.at(line, column, inherited)
         }
     }
 }

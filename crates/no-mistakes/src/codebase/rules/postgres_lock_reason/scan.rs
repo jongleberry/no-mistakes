@@ -77,7 +77,7 @@ fn native(
                 lock.statement_start_column,
                 lock.statement_end_line,
             );
-            let isolation = statement.lock_isolation.at(lock.line, lock.column, None);
+            let isolation = lock.isolation_at(&statement.lock_isolation, None);
             out.push_reason(
                 rel,
                 (lock.line, SiteIdentity::local(lock.line, lock.column)),
@@ -93,7 +93,7 @@ fn native(
             .filter(|call| matches_sql_helper(options, call))
         {
             let status = comments.status_for_sql_line(call.line, call.column);
-            let isolation = statement.lock_isolation.at(call.line, call.column, None);
+            let isolation = call.isolation_at(&statement.lock_isolation, call.line, call.column, None);
             out.push_reason(
                 rel,
                 (call.line, SiteIdentity::local(call.line, call.column)),

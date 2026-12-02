@@ -158,9 +158,7 @@ fn check_embedded_locks(
         } else {
             lock.column
         };
-        let isolation = statement
-            .lock_isolation
-            .at(lock.line, lock.column, check.isolation);
+        let isolation = lock.isolation_at(&statement.lock_isolation, check.isolation);
         out.push_reason(
             check.rel,
             (

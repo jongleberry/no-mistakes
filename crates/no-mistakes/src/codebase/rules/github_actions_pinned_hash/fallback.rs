@@ -61,8 +61,28 @@ pub(super) fn is_yaml_syntax_token(raw: &str) -> bool {
     })
 }
 
-pub(super) fn trailing_comment(line: &str) -> Option<&str> {
-    let mut quote = None;
+pub(super) fn block_header_line(
+    source_lines: &[&str],
+    key_line: usize,
+    value_line: usize,
+) -> Option<usize> {
+    (key_line..value_line).rev().find(|&candidate| {
+        source_lines.get(candidate - 1).is_some_and(|line| {
+            let trimmed = line.trim_start();
+            let rest = if candidate == key_line {
+                trimmed
+                    .split_once(':')
+                    .map_or("", |(_, after)| after.trim_start())
+            } else {
+                trimmed
+            };
+            rest.starts_with('|') || rest.starts_with('>')
+        })
+    })
+}
+
+pub(super) fn trailing_comment(line: &str, initial_quote: Option<char>) -> Option<&str> {
+    let mut quote = initial_quote;
     let mut chars = line.char_indices().peekable();
     let mut prev: Option<char> = None;
     while let Some((idx, ch)) = chars.next() {

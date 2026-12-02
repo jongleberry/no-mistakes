@@ -11,6 +11,7 @@ pub(super) struct ActionUse<'doc> {
     pub(super) value: &'doc str,
     pub(super) line: usize,
     pub(super) comment_line: usize,
+    pub(super) continuation_quote: Option<char>,
 }
 
 pub(super) fn append_uses(
@@ -33,16 +34,7 @@ pub(super) fn append_uses_from_comment_free(
     version_re: &Regex,
     findings: &mut Vec<RuleFinding>,
 ) {
-    append_uses_slice(
-        doc,
-        start_root,
-        true,
-        content,
-        file,
-        sha_re,
-        version_re,
-        findings,
-    );
+    append_uses_slice(doc, start_root, true, content, file, sha_re, version_re, findings);
 }
 
 #[expect(
@@ -78,7 +70,9 @@ fn append_uses_slice(
             if fallback_line_comments {
                 source_lines
                     .get(action.comment_line.saturating_sub(1))
-                    .and_then(|line| super::fallback::trailing_comment(line))
+                    .and_then(|line| {
+                        super::fallback::trailing_comment(line, action.continuation_quote)
+                    })
                     .unwrap_or("")
             } else {
                 ""
@@ -143,12 +137,13 @@ fn push_use<'doc>(
     let Some(value) = doc.scalar(val_id).map(str::trim).filter(|v| !v.is_empty()) else {
         return;
     };
-    let (line, comment_line) =
+    let (line, comment_line, continuation_quote) =
         resolve_lines(doc, source_lines, key_id, val_id, in_flow_mapping, alias_line);
     out.push(ActionUse {
         value,
         line,
         comment_line,
+        continuation_quote,
     });
 }
 
@@ -159,30 +154,36 @@ fn resolve_lines(
     val_id: usize,
     in_flow_mapping: bool,
     alias_line: Option<usize>,
-) -> (usize, usize) {
+) -> (usize, usize, Option<char>) {
     let node = &doc.nodes[val_id];
     if doc.is_alias(val_id) {
-        return (alias_line.unwrap_or(node.line), node.line);
+        return (alias_line.unwrap_or(node.line), node.line, None);
     }
     if !matches!(
         node.scalar_style,
         Some(ScalarStyle::Literal | ScalarStyle::Folded)
     ) {
-        let reported_line = if in_flow_mapping
-            && matches!(
-                node.scalar_style,
-                Some(ScalarStyle::SingleQuoted | ScalarStyle::DoubleQuoted)
-            ) {
+        let quote = match node.scalar_style {
+            Some(ScalarStyle::DoubleQuoted) if node.end_line > node.line => Some('"'),
+            Some(ScalarStyle::SingleQuoted) if node.end_line > node.line => Some('\''),
+            _ => None,
+        };
+        let is_quoted = matches!(
+            node.scalar_style,
+            Some(ScalarStyle::SingleQuoted | ScalarStyle::DoubleQuoted)
+        );
+        let reported_line = if in_flow_mapping && is_quoted {
             doc.nodes[key_id].line
         } else {
             node.line
         };
-        return (alias_line.unwrap_or(reported_line), node.end_line);
+        return (alias_line.unwrap_or(reported_line), node.end_line, quote);
     }
     let key_line = doc.nodes[key_id].line;
     let header_line = (key_line..node.line)
         .rev()
         .find(|&candidate| doc.comment(candidate).is_some())
+        .or_else(|| super::fallback::block_header_line(source_lines, key_line, node.line))
         .unwrap_or(key_line);
     let last = node.end_line.min(source_lines.len());
     let content_line = (node.line..=last)
@@ -191,5 +192,5 @@ fn resolve_lines(
             !trimmed.is_empty() && !trimmed.starts_with('#')
         })
         .unwrap_or(node.line);
-    (alias_line.unwrap_or(content_line), header_line)
+    (alias_line.unwrap_or(content_line), header_line, None)
 }

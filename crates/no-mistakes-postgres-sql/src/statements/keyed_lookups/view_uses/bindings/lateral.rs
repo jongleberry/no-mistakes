@@ -58,7 +58,6 @@ struct References<'a> {
     outputs: OutputUses,
     field_names: FxHashSet<*const Expr>,
     root_query: Option<*const Query>,
-    query_depth: usize,
 }
 
 impl<'a> References<'a> {
@@ -79,7 +78,6 @@ impl<'a> References<'a> {
             outputs: OutputUses::default(),
             field_names: FxHashSet::default(),
             root_query: None,
-            query_depth: 0,
         }
     }
 }
@@ -88,7 +86,6 @@ impl Visitor for References<'_> {
     type Break = ();
 
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
-        self.query_depth += 1;
         self.nested.enter_query(query);
         self.ctes.push(CteScope::new(query));
         self.outputs
@@ -97,7 +94,6 @@ impl Visitor for References<'_> {
     }
 
     fn post_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
-        self.query_depth -= 1;
         self.nested.leave_query();
         self.ctes.pop();
         if let Some(parent) = self.ctes.last_mut() {
@@ -170,9 +166,8 @@ impl Visitor for References<'_> {
             }
             Expr::QualifiedWildcard(name, _) => self.qualified(&local_relation_key(name), None),
             Expr::Function(function) => {
-                if self.query_depth == 1 {
-                    self.outputs.include_row_function(function, &self.nested);
-                }
+                self.outputs
+                    .include_row_function(function, &self.nested, self.ctes.len() > 1);
                 for name in function_wildcards(function) {
                     self.qualified(&local_relation_key(name), None);
                 }

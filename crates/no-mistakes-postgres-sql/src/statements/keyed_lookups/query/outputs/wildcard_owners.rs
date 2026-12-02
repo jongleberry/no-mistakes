@@ -3,6 +3,7 @@ use sqlparser::ast::{
     Expr, Function, FunctionArg, FunctionArgExpr, FunctionArgumentClause, FunctionArguments,
     ObjectName, Query, Select, TableFactor,
 };
+mod aggregate_scope;
 mod bindings;
 mod catalog;
 mod filter;
@@ -80,7 +81,7 @@ impl WildcardOwners {
             .any(|scope| scope.inputs.columns.contains(column))
     }
 
-    fn has_unknown_columns(&self) -> bool {
+    pub(in crate::statements::keyed_lookups) fn has_unknown_columns(&self) -> bool {
         self.local.iter().any(|scope| scope.inputs.unknown_columns)
     }
 

@@ -8,7 +8,9 @@ use crate::idents::ident_key;
 use sqlparser::ast::{Expr, Function, FunctionArguments, Query, Select, TableFactor};
 
 mod outer;
-pub(in crate::statements::keyed_lookups) use outer::belongs_to_current_select;
+pub(in crate::statements::keyed_lookups) use outer::{
+    belongs_to_current_select, belongs_to_root_select,
+};
 use outer::{current_argument, qualified_outer_argument};
 
 pub(in crate::statements::keyed_lookups) fn is_outer_aggregate(expr: &Expr) -> bool {

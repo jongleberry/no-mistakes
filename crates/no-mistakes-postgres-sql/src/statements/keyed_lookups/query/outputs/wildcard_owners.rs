@@ -77,6 +77,10 @@ impl WildcardOwners {
             .any(|scope| scope.inputs.columns.contains(column))
     }
 
+    pub(in crate::statements::keyed_lookups) fn uses_local_row(&self, expr: &Expr) -> bool {
+        filter::uses_local_row(expr, self)
+    }
+
     pub(in crate::statements::keyed_lookups) fn has_unknown_columns(&self) -> bool {
         self.local.iter().any(|scope| scope.inputs.unknown_columns)
     }

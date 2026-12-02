@@ -28,6 +28,9 @@ Tables and materialized views can project, filter, and sort columns as usual.
 
 For a plain view, pass the view alias as the whole row to `to_jsonb(v)`,
 `row_to_json(v)`, or `to_json(v)` and look it up by equality on its ID.
+The rule assumes unqualified calls in these forms resolve to the built-ins.
+Use `pg_catalog.to_jsonb(v)`, `pg_catalog.row_to_json(v)`, or
+`pg_catalog.to_json(v)` when a custom overload is visible.
 A `COALESCE` key can depend on whether an outer join matched when it reads
 the side that receives NULLs for unmatched rows.
 The optional formatting argument to `row_to_json` is supported. Use a qualified
@@ -152,10 +155,11 @@ The rule stays silent when the lookups are not proven to read the same row:
   rule uses the stock PostgreSQL 18 catalog to identify ordinary `pg_catalog`
   calls. An unqualified call can resolve to a custom aggregate overload, even
   when the catalog has a scalar function with the same name.
-  The rule recognizes unqualified stock aggregate names by arity. On empty
+  The rule recognizes unqualified stock aggregate names by arity and treats
+  `sum(expr::text)` as a user-defined overload. On empty
   input it can therefore skip arguments to a custom scalar overload with the
   same name and arity. Schema qualification keeps those arguments eligible
-  for analysis.
+  for analysis. [Catalog inventory query](../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-aggregate-demand/ordinary-catalog-functions.sql)
   A proven false or null `HAVING` suppresses post-grouping projections while preserving
   inspection of ordinary aggregate inputs. An unsorted `VALUES` query with
   an explicit row limit contributes only the demanded rows.

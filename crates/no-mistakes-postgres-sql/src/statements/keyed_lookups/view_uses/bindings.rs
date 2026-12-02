@@ -90,6 +90,13 @@ impl<'a> Bindings<'a> {
 
     pub(super) fn join_root(&mut self, root: &'a sqlparser::ast::TableWithJoins, candidate: bool) {
         self.join_chain(root, candidate);
+        if root.joins.is_empty()
+            && matches!(root.relation, sqlparser::ast::TableFactor::Table { .. })
+        {
+            if let [input] = self.scope.physical_inputs.as_mut_slice() {
+                input.bare_system_columns = true;
+            }
+        }
         self.finished_roots.merge(std::mem::take(&mut self.scope));
     }
 }

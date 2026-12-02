@@ -113,6 +113,8 @@ impl Visitor for References<'_> {
         self.nested.enter_catalog_select(select, Some(&is_cte));
         self.outputs.add_distinct_labels(select);
         self.outputs.add_group_labels(select, &self.nested);
+        let isolate_wildcards = self.ctes.len() == 1 && self.outputs.wildcard_columns.is_some();
+        let previous = isolate_wildcards.then(|| std::mem::take(&mut self.candidates));
         for item in &select.projection {
             if let SelectItem::QualifiedWildcard(
                 SelectItemQualifiedWildcardKind::ObjectName(name),
@@ -121,6 +123,9 @@ impl Visitor for References<'_> {
             {
                 self.qualified(&local_relation_key(name), None);
             }
+        }
+        if let (Some(previous), Some(wildcards)) = (previous, &mut self.outputs.wildcard_columns) {
+            wildcards.extend(std::mem::replace(&mut self.candidates, previous));
         }
         ControlFlow::Continue(())
     }

@@ -160,11 +160,6 @@ fn depends_on(
     conditions: &mut SqlViewKeyDependencies,
 ) -> bool {
     if scope.bindings.get(qualifier) == Some(&Some(index))
-        || scope
-            .using_aliases
-            .get(qualifier)
-            .and_then(|columns| columns.get(column))
-            .is_some_and(|sources| sources.iter().any(|source| source.index == index))
         || scope.join_outputs.get(qualifier).is_some_and(|output| {
             output
                 .column_candidates(Some(column))
@@ -172,6 +167,18 @@ fn depends_on(
         })
     {
         return true;
+    }
+    if let Some(sources) = scope
+        .using_aliases
+        .get(qualifier)
+        .and_then(|columns| columns.get(column))
+    {
+        for source in sources.iter().filter(|source| source.index == index) {
+            let Some(present) = source.column_presence(column) else {
+                return true;
+            };
+            conditions.push(vec![present]);
+        }
     }
     let Some(output) = scope.lateral_outputs.get(qualifier) else {
         return false;

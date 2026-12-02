@@ -14,8 +14,8 @@ pub(super) use eager::{
 };
 pub(super) use frames::{empty_aggregate_frame, visit_function_filter};
 use sqlparser::ast::{
-    DuplicateTreatment, Expr, Function, FunctionArg, FunctionArgumentClause, FunctionArguments,
-    Value,
+    DataType, DuplicateTreatment, Expr, Function, FunctionArg, FunctionArgumentClause,
+    FunctionArguments, Value,
 };
 pub(super) use strict::strict_null_arguments;
 pub(super) use window::{has_optional_window_default, null_position_inputs, row_window_value};
@@ -163,7 +163,19 @@ fn is_known_aggregate(function: &Function) -> bool {
         _ => return false,
     };
     let name = match function.name.0.as_slice() {
-        [name] => name.as_ident(),
+        [name] => {
+            let Some(name) = name.as_ident() else {
+                return false;
+            };
+            if ident_key(name) == "sum"
+                && matches!(list.args.as_slice(), [arg]
+                    if matches!(function_arg_expr(arg).map(unwrap_expr),
+                        Some(Expr::Cast { data_type: DataType::Text, .. })))
+            {
+                return false;
+            }
+            Some(name)
+        }
         [schema, name]
             if schema
                 .as_ident()

@@ -153,3 +153,23 @@ fn direct_transaction_end_in_helper_argument_invalidates_helper_only() {
     );
     assert!(inner_select.executor_transaction_known, "{inner_select:?}");
 }
+
+#[test]
+fn non_escaping_and_shadowed_constructor_arguments_preserve_transaction() {
+    let path = crate::test_support::fixture_root("postgres-transaction-callbacks")
+        .join("non-escaping-args.ts");
+    let source = std::fs::read_to_string(&path).expect("fixture");
+    let mut options = EmbeddedSqlOptions::configured("@example/db", &["query".into()])
+        .with_scoped_executors(&["beginTransaction".into()], &[])
+        .with_transaction_executor_types(&["TransactionQuery".into()]);
+    options.track_transaction_helpers = true;
+
+    let calls = extract_embedded_sql_from_source(&path, &source, &options).calls;
+    assert_eq!(calls.len(), 3, "{calls:?}");
+    assert_eq!(calls[0].sql_text.as_deref(), Some("SELECT 1"));
+    assert_eq!(calls[1].sql_text.as_deref(), Some("SELECT id FROM users"));
+    assert_eq!(calls[2].line, 18);
+    assert!(calls[0].executor_transaction_known, "{calls:?}");
+    assert!(calls[1].executor_transaction_known, "{calls:?}");
+    assert!(!calls[2].executor_transaction_known, "{calls:?}");
+}

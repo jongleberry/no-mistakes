@@ -297,3 +297,11 @@ export async function nestedWriteInvalidatesOneLevelAggregate() {
   consume(data.nested)
   await tx.commit()
 }
+
+export async function reassignedMutableCallbackAliasInTransaction(items: Job[]) {
+  return transaction('reassigned-alias', () => {
+    let send: (job: Job) => unknown = formatReceipt
+    send = enqueue
+    items.forEach(send)
+  })
+}

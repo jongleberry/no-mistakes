@@ -67,6 +67,7 @@ pub(super) fn check(
     let mut escaped_calls = FxHashSet::default();
     let mut stored_spans = Vec::new();
     let mut helper_publishes = FxHashMap::default();
+    let mut visited = FxHashSet::default();
     let mut walk = CallbackWalk {
         visited: FxHashSet::default(),
         worklist: Vec::new(),
@@ -80,6 +81,7 @@ pub(super) fn check(
         calls_by_key,
     };
     for lifetime in lifetimes {
+        walk.visited.clear();
         let cutoff = Some((lifetime.owner, lifetime.end));
         escapes.storage(
             lifetime.owner,
@@ -174,12 +176,8 @@ pub(super) fn check(
                 candidates.entry(key).or_insert((site, None));
             }
         }
+        visited.extend(walk.visited.iter().map(|&(caller, _)| caller));
     }
-    let visited = walk
-        .visited
-        .iter()
-        .map(|&(caller, _)| caller)
-        .collect::<FxHashSet<_>>();
     scoped_candidates::report(
         env,
         walk.diagnostics,

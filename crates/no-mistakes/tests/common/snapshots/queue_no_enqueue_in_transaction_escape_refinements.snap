@@ -167,7 +167,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/comparisons-and-assignments.ts",
           "import": "cb",
-          "line": 109,
+          "line": 110,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "cb()",
@@ -176,7 +176,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/comparisons-and-assignments.ts",
           "import": "consume",
-          "line": 108,
+          "line": 101,
+          "message": "an argument can carry a configured publisher outside the proven transaction execution path; pass job data and publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "const cb = () => consume(box)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/comparisons-and-assignments.ts",
+          "import": "consume",
+          "line": 109,
           "message": "an argument can carry a configured publisher outside the proven transaction execution path; pass job data and publish after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "consume(cb)",
@@ -372,6 +381,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "items.forEach(absentDefault)",
           "target": "@sample/jobs#enqueue"
+        },
+        {
+          "file": "src/members-and-conditionals.ts",
+          "import": "items.forEach",
+          "line": 305,
+          "message": "built-in callback inside transaction cannot be proved not to publish; pass an inline callback or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "items.forEach(send)",
+          "target": "unanalyzable"
         },
         {
           "file": "src/members-and-conditionals.ts",

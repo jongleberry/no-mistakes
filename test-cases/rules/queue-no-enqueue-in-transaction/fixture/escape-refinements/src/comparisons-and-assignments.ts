@@ -102,10 +102,12 @@ export async function writeAfterCommitThroughHelperStaysClean() {
   const tx1 = await beginTransaction()
   consume(cb)
   cb()
+  ;[0].forEach(cb)
   await tx1.commit()
   box.cb = enqueue
   const tx2 = await beginTransaction()
   consume(cb)
   cb()
+  ;[0].forEach(cb)
   await tx2.commit()
 }

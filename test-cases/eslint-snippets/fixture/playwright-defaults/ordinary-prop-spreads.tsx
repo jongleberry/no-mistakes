@@ -11,6 +11,8 @@ export function Buttons() {
       <button {...{ [key]: id }}>Save</button>
       <button {...{ ...field, "data-pw": id }}>Save</button>
       <button {...{ ...field, "data-pw": "save" }}>Save</button>
+      <button {...{ ...{ "data-pw": id } }}>Save</button>
+      <button {...{ ...{ "data-pw": "save" } }}>Save</button>
     </>
   );
 }

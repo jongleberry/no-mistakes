@@ -212,7 +212,9 @@ fn unused_allow_query_scope_check_json_snapshot() {
 fn unused_allow_rule_override_check_json_snapshot() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/check/unused-allow-rule-override/fixture");
-    let cases: Vec<_> = [
+    let baseline_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/test-correspondence/baseline");
+    let mut cases: Vec<_> = [
         ("mixed-default", ".no-mistakes.yml"),
         ("advisory-severity", "advisory-severity-report-allow.yml"),
         ("repo-ignore-override", "repo-ignore-rule-report.yml"),
@@ -222,6 +224,11 @@ fn unused_allow_rule_override_check_json_snapshot() {
     .into_iter()
     .map(|(label, config)| (label, root.clone(), root.join(config)))
     .collect();
+    cases.push((
+        "test-correspondence-baseline",
+        baseline_root.clone(),
+        baseline_root.join("policy-override.yml"),
+    ));
     assert_saved_fixture("unused_allow_rule_override", &cases);
 }
 

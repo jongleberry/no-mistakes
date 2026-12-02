@@ -149,25 +149,9 @@ impl NoMistakesConfig {
         &self,
         finding: &no_mistakes_rule_kernel::finding::RuleFinding,
     ) -> DisableDirectivePolicy {
-        if let Some(policy) = self.unused_allow_policies.policy_for(finding) {
-            return policy;
-        }
-        let Some(rule_id) = finding.import.as_deref() else {
-            return self.report_unused_allow_entries;
-        };
-        let mut fallback = None;
-        for rule in self.rule_applications(rule_id) {
-            let policy = self.effective_unused_allow_policy(rule);
-            fallback =
-                Some(match (fallback, policy) {
-                    (_, DisableDirectivePolicy::Report)
-                    | (Some(DisableDirectivePolicy::Report), _) => DisableDirectivePolicy::Report,
-                    (_, DisableDirectivePolicy::Advise)
-                    | (Some(DisableDirectivePolicy::Advise), _) => DisableDirectivePolicy::Advise,
-                    _ => DisableDirectivePolicy::Ignore,
-                });
-        }
-        fallback.unwrap_or(self.report_unused_allow_entries)
+        self.unused_allow_policies
+            .policy_for(finding)
+            .unwrap_or(self.report_unused_allow_entries)
     }
 
     pub(crate) fn rule_has_effective_target(&self, rule: &RuleDef) -> bool {

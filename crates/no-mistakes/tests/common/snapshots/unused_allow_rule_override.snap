@@ -166,5 +166,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "test-correspondence-baseline": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "stale.json",
+          "import": "test-correspondence",
+          "line": 12,
+          "message": "stale.json: unused test-correspondence baselineFile row `existing.test.ts: stale message that matches nothing` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[",
+          "target": "existing.test.ts"
+        },
+        {
+          "file": "stale.json",
+          "import": "test-correspondence",
+          "line": 7,
+          "message": "stale.json: unused test-correspondence baselineFile row `removed.test.ts: test has no corresponding source in its expected location` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[",
+          "target": "removed.test.ts"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "compact.json",
+          "import": "test-correspondence",
+          "line": 1,
+          "message": "compact.json: unused test-correspondence baselineFile row `removed.test.ts: test has no corresponding source in its expected location` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[[\"removed.test.ts\",\"removed.test.ts: test has no corresponding source in its expected location\",null],[\"existing.test.ts\",\"existing.test.ts: test has no corresponding source in its expected location\",null]]",
+          "target": "removed.test.ts"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

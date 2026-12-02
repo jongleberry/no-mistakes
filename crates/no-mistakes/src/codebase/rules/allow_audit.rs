@@ -162,9 +162,14 @@ impl AllowAudit {
                 } else {
                     self.anchor.option_item_line(&self.option, index)
                 };
-                let finding = stale_finding(&self.anchor, &self.rule, &self.option, selector, line);
-                self.policies.record(&finding, self.policy);
-                finding
+                stale_finding(
+                    &self.anchor,
+                    (&self.policies, self.policy),
+                    &self.rule,
+                    &self.option,
+                    selector,
+                    line,
+                )
             })
             .collect()
     }
@@ -172,18 +177,21 @@ impl AllowAudit {
 
 pub(crate) fn stale_finding(
     anchor: &ConfigAnchor,
+    (policies, policy): (&UnusedAllowPolicies, DisableDirectivePolicy),
     rule: &str,
     option: &str,
     selector: String,
     line: usize,
 ) -> RuleFinding {
-    anchor.emit(
+    let finding = anchor.emit(
         RULE_ID,
         line,
         format!("stale {rule} {option} entry `{selector}` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent"),
         Some(rule.to_string()),
         Some(selector),
-    )
+    );
+    policies.record(&finding, policy);
+    finding
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

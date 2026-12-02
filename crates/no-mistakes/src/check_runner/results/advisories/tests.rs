@@ -132,7 +132,7 @@ fn programmatic_multi_application_unused_allow_policies_route_independently() {
 }
 
 #[test]
-fn unused_allow_policy_fallback_and_promotion_cover_all_policies() {
+fn unrecorded_unused_allow_policy_falls_back_to_repo_default_only() {
     use no_mistakes::codebase::rules::{file_extension_policy, RuleFinding};
     use no_mistakes::config::v2::DisableDirectivePolicy;
 
@@ -158,53 +158,92 @@ fn unused_allow_policy_fallback_and_promotion_cover_all_policies() {
     }
     };
 
-    let mut config = NoMistakesConfig {
-        report_unused_allow_entries: DisableDirectivePolicy::Report,
+    for repo_default in [
+        DisableDirectivePolicy::Advise,
+        DisableDirectivePolicy::Ignore,
+        DisableDirectivePolicy::Report,
+    ] {
+        let mut config = NoMistakesConfig {
+            report_unused_allow_entries: repo_default,
+            ..Default::default()
+        };
+        assert_eq!(
+            config.unused_allow_policy_for(&synthetic(None)),
+            repo_default
+        );
+        assert_eq!(
+            config.unused_allow_policy_for(&synthetic(Some(file_extension_policy::RULE_ID))),
+            repo_default
+        );
+
+        for sibling_policy in [
+            DisableDirectivePolicy::Ignore,
+            DisableDirectivePolicy::Advise,
+            DisableDirectivePolicy::Report,
+        ] {
+            config.rules.push(app(sibling_policy));
+            assert_eq!(
+                config.unused_allow_policy_for(&synthetic(Some(file_extension_policy::RULE_ID))),
+                repo_default
+            );
+        }
+    }
+
+    let unrecorded_config = NoMistakesConfig {
+        report_unused_allow_entries: DisableDirectivePolicy::Advise,
+        rules: vec![app(DisableDirectivePolicy::Report)],
         ..Default::default()
     };
-    assert_eq!(
-        config.unused_allow_policy_for(&synthetic(None)),
-        DisableDirectivePolicy::Report
+    let mut rules = vec![synthetic(Some(file_extension_policy::RULE_ID))];
+    let mut queues = Vec::new();
+    let mut codebase = Vec::new();
+    let mut advisories = Vec::new();
+    super::demote(
+        &unrecorded_config,
+        &mut queues,
+        &mut rules,
+        &mut codebase,
+        &mut advisories,
     );
-    assert_eq!(
-        config.unused_allow_policy_for(&synthetic(Some(file_extension_policy::RULE_ID))),
-        DisableDirectivePolicy::Report
+    assert!(
+        rules.is_empty(),
+        "rules={rules:?} advisories={advisories:?}"
     );
-
-    config.rules.push(app(DisableDirectivePolicy::Ignore));
-    assert_eq!(
-        config.unused_allow_policy_for(&synthetic(Some(file_extension_policy::RULE_ID))),
-        DisableDirectivePolicy::Ignore
-    );
-
-    config.rules.push(app(DisableDirectivePolicy::Advise));
-    assert_eq!(
-        config.unused_allow_policy_for(&synthetic(Some(file_extension_policy::RULE_ID))),
-        DisableDirectivePolicy::Advise
-    );
-
-    config.rules.push(app(DisableDirectivePolicy::Report));
-    assert_eq!(
-        config.unused_allow_policy_for(&synthetic(Some(file_extension_policy::RULE_ID))),
-        DisableDirectivePolicy::Report
-    );
+    assert_eq!(advisories.len(), 1, "advisories={advisories:?}");
 
     // Duplicate finding key across advise + report applications promotes to report.
     let root = no_mistakes::codebase::ts_resolver::normalize_path(
         &Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/check/unused-allow-rule-override/fixture"),
     );
-    let mut rules = file_extension_policy::check(&root, &config).unwrap();
-    let mut queues = Vec::new();
-    let mut codebase = Vec::new();
-    let mut advisories = Vec::new();
-    super::demote(
-        &config,
-        &mut queues,
-        &mut rules,
-        &mut codebase,
-        &mut advisories,
-    );
-    assert_eq!(rules.len(), 1, "rules={rules:?} advisories={advisories:?}");
-    assert!(advisories.is_empty(), "advisories={advisories:?}");
+    for order in [
+        vec![
+            app(DisableDirectivePolicy::Ignore),
+            app(DisableDirectivePolicy::Advise),
+            app(DisableDirectivePolicy::Report),
+        ],
+        vec![
+            app(DisableDirectivePolicy::Report),
+            app(DisableDirectivePolicy::Advise),
+        ],
+    ] {
+        let config = NoMistakesConfig {
+            report_unused_allow_entries: DisableDirectivePolicy::Advise,
+            rules: order,
+            ..Default::default()
+        };
+        let mut rules = file_extension_policy::check(&root, &config).unwrap();
+        let mut queues = Vec::new();
+        let mut codebase = Vec::new();
+        let mut advisories = Vec::new();
+        super::demote(
+            &config,
+            &mut queues,
+            &mut rules,
+            &mut codebase,
+            &mut advisories,
+        );
+        assert_eq!(rules.len(), 1, "rules={rules:?} advisories={advisories:?}");
+        assert!(advisories.is_empty(), "advisories={advisories:?}");
+    }
 }

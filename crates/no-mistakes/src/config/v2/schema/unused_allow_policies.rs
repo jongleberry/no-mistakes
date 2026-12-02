@@ -36,16 +36,30 @@ impl PartialEq for UnusedAllowPolicies {
     }
 }
 
+impl DisableDirectivePolicy {
+    pub(crate) fn stricter(self, other: Self) -> Self {
+        if self.rank() >= other.rank() {
+            self
+        } else {
+            other
+        }
+    }
+
+    fn rank(self) -> u8 {
+        match self {
+            Self::Ignore => 0,
+            Self::Advise => 1,
+            Self::Report => 2,
+        }
+    }
+}
+
 impl UnusedAllowPolicies {
     pub(crate) fn record(&self, finding: &RuleFinding, policy: DisableDirectivePolicy) {
         let map = self.0.get_or_init(DashMap::new);
         let key = UnusedAllowKey::from_finding(finding);
         map.entry(key)
-            .and_modify(|existing| {
-                if policy == DisableDirectivePolicy::Report {
-                    *existing = DisableDirectivePolicy::Report;
-                }
-            })
+            .and_modify(|existing| *existing = existing.stricter(policy))
             .or_insert(policy);
     }
 

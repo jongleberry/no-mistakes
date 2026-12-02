@@ -117,7 +117,7 @@ pub(super) fn graph_rule_findings_with_session(
         )?;
     }
     if audit_baselines {
-        findings.extend(correspondence_baselines.unused());
+        findings.extend(correspondence_baselines.unused(&request.config.unused_allow_policies));
     }
     Ok(
         no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics {

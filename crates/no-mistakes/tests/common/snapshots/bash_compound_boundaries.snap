@@ -620,6 +620,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "in-word-arithmetic-order.sh",
+          "line": 12,
+          "message": "Cannot prove bash array safety: array `alias_after` safety could not be proved after arithmetic array write; guard with ${alias_after[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"$((write_after))${alias_after[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "in-word-arithmetic-order.sh",
+          "line": 14,
+          "message": "Array `literal_before` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${literal_before[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "out=(\"${literal_before[@]}\" \"$((literal_before[0]=1))\")",
+          "target": "literal_before"
+        },
+        {
+          "file": "in-word-arithmetic-order.sh",
+          "line": 16,
+          "message": "Cannot prove bash array safety: array `literal_after` safety could not be proved after arithmetic array write; guard with ${literal_after[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "out=(\"$((literal_after[0]=1))\" \"${literal_after[@]}\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "in-word-arithmetic-order.sh",
+          "line": 4,
+          "message": "Array `before` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${before[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${before[@]}$((before[0]=1))\"",
+          "target": "before"
+        },
+        {
+          "file": "in-word-arithmetic-order.sh",
+          "line": 6,
+          "message": "Cannot prove bash array safety: array `after` safety could not be proved after arithmetic array write; guard with ${after[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"$((after[0]=1))${after[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "in-word-arithmetic-order.sh",
+          "line": 9,
+          "message": "Array `alias_before` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${alias_before[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${alias_before[@]}$((write_before))\"",
+          "target": "alias_before"
+        },
+        {
           "file": "indexed-arithmetic-alias.sh",
           "line": 15,
           "message": "Cannot prove bash array safety: array `more` safety could not be proved after arithmetic array write; guard with ${more[@]+...}",

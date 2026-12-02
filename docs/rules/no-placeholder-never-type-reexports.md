@@ -1,5 +1,7 @@
 # `no-placeholder-never-type-reexports`
 
+## Why and when
+
 An exported `never` alias can advertise a contract with no usable value.
 Enable this check on public entry points so a barrel export identifies the
 module that owns the placeholder.
@@ -11,6 +13,12 @@ rules:
     include: ["src/index.ts"]
 ```
 
+## What it catches
+
+The check follows named re-exports, imported bindings that are re-exported,
+and `export type *` through visible modules. The finding points to the
+re-export and names the module that declares the alias.
+
 ## Counterexample
 
 ```ts
@@ -20,10 +28,6 @@ export type Result = never;
 // index.ts
 export type { Result } from "./types";
 ```
-
-The finding points to the re-export and names the module that declares the
-alias. The check follows named re-exports, imported bindings that are
-re-exported, and `export type *` through visible modules.
 
 ## Valid example
 

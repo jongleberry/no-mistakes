@@ -1,5 +1,7 @@
 # `playwright-consistent-component-attribute`
 
+## Why and when
+
 Checks non-canonical test-ID attributes carried by JSX component prop spreads.
 A consistent attribute lets Playwright locators and static analysis find the
 same DOM hooks.
@@ -14,6 +16,12 @@ rules:
       selectorAttributes: [data-testid, data-pw]
 ```
 
+## What it catches
+
+The check follows a test-ID key from the caller's spread through the
+component's props. The finding points to the component opening tag and
+names the intrinsic element that receives the attribute.
+
 ## Counterexample
 
 ```tsx
@@ -27,9 +35,6 @@ import { Button } from "./button";
 const props = { "data-testid": "save" };
 export const Save = () => <Button {...props} />;
 ```
-
-The finding points to the component opening tag and names the intrinsic
-element that receives the attribute.
 
 ## Valid example
 

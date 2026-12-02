@@ -1,0 +1,13 @@
+rules:
+  - rule: container-image-policy
+    scope: repository
+    options:
+      allowedRegistries:
+        - ghcr.io/acme/
+        - gcr.io/distroless/
+      requireDigest: true
+      allowedExpressions:
+        - "${{ matrix.approved_image }}"
+      excludePaths:
+        - "docker/excluded/**"
+        - ".github/workflows/excluded.yml"

@@ -1,6 +1,7 @@
 pub mod banned_paths;
 pub mod banned_renamed_files;
 pub mod config_path_references;
+pub mod container_image_policy;
 pub mod declared_payload_compatibility;
 pub(crate) mod dependabot_cooldown_policy;
 pub mod file_extension_policy;

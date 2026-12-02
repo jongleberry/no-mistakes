@@ -15,3 +15,20 @@ test("generated catalog declarations type extensions, collation, key definitions
   assert.match(types, /primaryKey: \{ columns: string\[\]; definition\?: string \} \| null;/);
   assert.match(types, /export interface PostgresCatalogForeignKey \{[^}]*definition\?: string;/);
 });
+
+test("complete catalogs expose named row-security and policy command types", () => {
+  const types = readFileSync(join(packageRoot, "postgres-catalog-types.d.ts"), "utf8");
+  assert.match(
+    types,
+    /export type PostgresCatalogPolicyCommand = "all" \| "select" \| "insert" \| "update" \| "delete";/,
+  );
+  assert.match(
+    types,
+    /export interface PostgresCatalogRowSecurity \{[^}]*enabled: boolean;[^}]*forced: boolean;[^}]*policies: Record<string, PostgresCatalogPolicyCommand>;/,
+  );
+  const ordering = types.match(/export interface PostgresCatalogTable \{[\s\S]*?\n\}/)?.[0];
+  const complete = types.match(/export interface PostgresCompleteCatalogTable [\s\S]*?\n\}/)?.[0];
+  assert.ok(ordering);
+  assert.doesNotMatch(ordering, /rowSecurity/);
+  assert.match(complete, /rowSecurity\?: PostgresCatalogRowSecurity;/);
+});

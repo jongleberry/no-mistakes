@@ -290,6 +290,8 @@
   "PostgresCatalogIndex",
   "PostgresCatalogIndexKey",
   "PostgresCatalogOptions",
+  "PostgresCatalogPolicyCommand",
+  "PostgresCatalogRowSecurity",
   "PostgresCatalogTable",
   "PostgresCatalogView",
   "PostgresColumnBound",

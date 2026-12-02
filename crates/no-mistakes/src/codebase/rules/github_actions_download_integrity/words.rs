@@ -58,12 +58,10 @@ pub(in crate::codebase::rules) fn parse_with_quoted_variadics(script: &str) -> P
     scan::run(script, false, false, true)
 }
 
-pub(in crate::codebase::rules) fn expansion_byte_end(text: &str, start: usize) -> usize {
-    let chars: Vec<char> = text[start..].chars().collect();
+pub(in crate::codebase::rules) fn expansion_char_end(chars: &[char], start: usize) -> usize {
     let mut word = String::new();
     let mut line = 1;
-    let (end_chars, _) = expansion::take_expansion(&chars, 0, &mut word, &mut line);
-    start + chars[..end_chars].iter().map(|ch| ch.len_utf8()).sum::<usize>()
+    expansion::take_expansion(chars, start, &mut word, &mut line).0
 }
 
 fn skip_arithmetic(chars: &[char], mut index: usize, line: &mut usize) -> usize {

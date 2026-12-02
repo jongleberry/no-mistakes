@@ -11,9 +11,9 @@ const { jobs } = workflow;
 const patch = jobs["coverage-patch"];
 const gate = jobs["tests-gate"];
 
-test("the patch gate consumes the tested revision's coverage on PR and merge queue events", () => {
+test("the patch gate consumes the tested revision's coverage on pull request events only", () => {
   assert.match(patch.if, /github\.event_name == 'pull_request'/);
-  assert.match(patch.if, /github\.event_name == 'merge_group'/);
+  assert.doesNotMatch(patch.if, /github\.event_name == 'merge_group'/);
   assert.match(
     patch.if,
     /needs\.tests\.result == 'skipped' && needs\.changes\.outputs\.rust == 'false'/,

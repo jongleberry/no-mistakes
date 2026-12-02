@@ -42,13 +42,13 @@ profile made the largest consumer's check exceed its step timeout, and the
 release profile's fat LTO did not finish in the build job's bound on a cold
 cache. The dependency cache (`consumer-check-v1`) is saved only by `main`
 pushes. Because the profile lives in the workflow, not `Cargo.toml`, any
-`source_ref` builds with it. The build is not
-reused from `Test CI` because that workflow skips superseded `main` runs, and
-the check runs for every `main` commit. It checks every consumer in
-parallel, and reports one summary status. Each run logs the consumer commit it checked. Every push to
-`main` gets its own run of the pushed tip, and nothing cancels it; the merge
-queue pushes one squashed commit at a time. See the workflow file for the job
-layout.
+`source_ref` builds with it. It checks every consumer in parallel, and reports
+one summary status. Each run logs the consumer commit it checked. Pushes to
+`main` share one concurrency group with `cancel-in-progress: false`: a started
+run finishes, GitHub keeps only the newest pending run, and a burst of merges
+checks the latest `main` tip instead of building every intermediate commit.
+Manual dispatches use their own concurrency group so a dispatch never replaces a
+pending push run. See the workflow file for the job layout.
 
 The consumers require `no-mistakes check` to pass before merging, so a red leg
 means `main` has a regression a consumer would hit. The workflow is advisory:

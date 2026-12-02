@@ -35,16 +35,16 @@ permissions:
 # PRs share a group per PR so superseded runs are cancelled. Manual dispatches
 # use a per-run group (`dispatch-<run_id>`) so a push never replaces a pending
 # dispatch. Merge queue groups run on their own temporary ref, so each gets its
-# own group. Pushes, main included, group by ref without cancelling: the merge
-# queue already tested the commit, and a main run exists to save the caches pull
-# requests restore. A push to main therefore builds and saves caches only: jobs
-# and steps that test, lint, or gate are skipped there (ci-push-cache-only.test.cjs
-# lists the jobs that still run). Pushes to ci/cold-build and ci/warm-build-*
-# measure the full suite and run everything. A started main run
-# finishes and saves them, and GitHub keeps only the newest waiting run, so
-# superseded main runs are skipped. macOS jobs
-# add a per-run job-level group; the group uses the literal job id because
-# github.job is unset outside a step.
+# own group; they run Rust tests uninstrumented (skipping coverage collection,
+# coverage merges, changed-line coverage, and Package checks) and keep AST
+# analysis. Pushes, main included, group by ref without cancelling: a main push
+# builds and saves caches and runs Package checks (skipped in merge_group), while
+# other test, lint, and gate jobs are skipped (ci-push-cache-only.test.cjs lists
+# the jobs that run on main). Pushes to ci/cold-build and ci/warm-build-*
+# measure the full suite and run everything. A started main run finishes and
+# saves caches, and GitHub keeps only the newest waiting run, so superseded main
+# runs are skipped. macOS jobs add a per-run job-level group; the group uses the
+# literal job id because github.job is unset outside a step.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || (github.event_name == 'workflow_dispatch' && format('dispatch-{0}', github.run_id) || github.ref) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -612,7 +612,7 @@ jobs:
   # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.cjs.
   packages:
     name: Package checks
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+    if: ${{ github.event_name != 'merge_group' }}
     needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -833,7 +833,7 @@ jobs:
         run: pnpm run test:ci --config .github/scripts/vitest-shard.config.cjs --shard=${{ matrix.shard }}/2 --reporter=blob
       - name: Upload JavaScript shard report
         timeout-minutes: 3
-        if: ${{ always() }}
+        if: ${{ always() && github.event_name != 'merge_group' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: javascript-shard-${{ matrix.shard }}
@@ -845,7 +845,7 @@ jobs:
   javascript-coverage:
     name: Merge JavaScript coverage
     needs: javascript-shards
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !cancelled() }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && github.event_name != 'merge_group' && !cancelled() }}
     runs-on: ubuntu-slim
     timeout-minutes: 8
     permissions:
@@ -902,7 +902,7 @@ jobs:
           SHARDS: ${{ needs.javascript-shards.result }}
         run: test "$SHARDS" = success
       - name: Upload JavaScript LCOV for the patch gate
-        if: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
+        if: ${{ github.event_name == 'pull_request' }}
         timeout-minutes: 1
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -2221,7 +2221,7 @@ jobs:
   rust-coverage-build:
     name: Build instrumented Rust tests${{ github.event_name == 'pull_request' && ' (lib)' || '' }}
     needs: changes
-    if: ${{ needs.changes.outputs.rust == 'true' }}
+    if: ${{ github.event_name != 'merge_group' && needs.changes.outputs.rust == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 50
     env:
@@ -2459,7 +2459,7 @@ jobs:
 
   rust-coverage-shards:
     name: Rust coverage shard${{ github.event_name == 'pull_request' && ' lib' || '' }} (${{ matrix.shard }}/6)
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && github.event_name != 'merge_group' }}
     needs: rust-coverage-build
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -2605,7 +2605,7 @@ jobs:
   tests:
     name: Rust tests and coverage
     needs: [changes, rust-coverage-build, rust-coverage-build-integration, rust-coverage-shards, rust-coverage-shards-integration]
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !cancelled() && needs.changes.outputs.rust == 'true' }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && github.event_name != 'merge_group' && !cancelled() && needs.changes.outputs.rust == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -2881,12 +2881,64 @@ jobs:
         timeout-minutes: 2
         run: bash .github/scripts/rust-disk-usage.sh "Rust doctest job failure" target/doctests
 
+  rust-tests-merge-group:
+    name: Rust tests (${{ matrix.group }}, merge queue)
+    needs: changes
+    if: ${{ github.event_name == 'merge_group' && needs.changes.outputs.rust == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: lib
+            flags: --lib
+          - group: integration
+            flags: --bins --test '*'
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with:
+          toolchain: stable
+      - name: Cache Rust build artifacts
+        if: ${{ env.COLD_BUILD != 'true' }}
+        timeout-minutes: 5
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          shared-key: linux-runtime-v1
+          cache-workspace-crates: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install nextest
+        timeout-minutes: 5
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: cargo-nextest@0.9.151
+      - name: Start isolated PostgreSQL for catalog fixtures
+        timeout-minutes: 5
+        uses: ./.github/actions/start-test-postgres
+      - name: Run Rust tests
+        timeout-minutes: 18
+        env:
+          CARGO_BUILD_JOBS: "4"
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: ${{ format('bash {0}/.github/scripts/libtest-argv-runner.sh', github.workspace) }}
+        run: cargo nextest run --locked --workspace --all-features ${{ matrix.flags }} --no-fail-fast --retries 0 --ignore-default-filter
+      - name: Diagnose Rust disk usage after failure
+        if: ${{ failure() }}
+        timeout-minutes: 2
+        run: bash .github/scripts/rust-disk-usage.sh "Rust merge-queue tests failure" target
+
   coverage-patch:
     name: Changed-line coverage
     needs: [changes, linux-runtime, javascript-coverage, tests]
     if: >-
       ${{ !cancelled() &&
-          (github.event_name == 'pull_request' || github.event_name == 'merge_group') &&
+          github.event_name == 'pull_request' &&
           needs.changes.result == 'success' &&
           needs.linux-runtime.result == 'success' &&
           needs.javascript-coverage.result == 'success' &&
@@ -2936,6 +2988,7 @@ jobs:
         quality,
         docs-tests,
         packages,
+        javascript-shards,
         javascript-coverage,
         coverage-patch,
         linux-api-tests,
@@ -2946,6 +2999,7 @@ jobs:
         native-api-tests,
         native-api-tests-macos,
         tests,
+        rust-tests-merge-group,
         standalone-build,
         standalone-shards,
         standalone-pr,
@@ -2968,7 +3022,7 @@ jobs:
         timeout-minutes: 1
         env:
           RESULTS: ${{ toJSON(needs) }}
-          PATCH_REQUIRED: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
+          PATCH_REQUIRED: ${{ github.event_name == 'pull_request' }}
           RUST_REQUIRED: ${{ needs.changes.outputs.rust }}
           MACOS_REQUIRED: ${{ needs.changes.outputs.macos }}
           MACOS_EVENT: ${{ github.event_name }}

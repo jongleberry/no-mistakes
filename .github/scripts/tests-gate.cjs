@@ -1,6 +1,7 @@
 const rustJobs = new Set([
   "docs-tests",
   "tests",
+  "rust-tests-merge-group",
   "standalone-build",
   "standalone-shards",
   "standalone-pr",
@@ -8,9 +9,11 @@ const rustJobs = new Set([
   "complexity-tests",
   "coverage-tests",
 ]);
+const mergeGroupSkipped = new Set(["packages", "javascript-coverage", "tests"]);
 const macosJobs = new Set(["native-rust-tests-macos", "native-api-tests-macos"]);
 const windowsJobs = new Set(["native-test-build", "native-rust-tests", "native-api-tests"]);
 const jobs = JSON.parse(process.env.RESULTS);
+const event = process.env.MACOS_EVENT;
 
 for (const [name, { result }] of Object.entries(jobs)) {
   if (result === "success") continue;
@@ -19,11 +22,10 @@ for (const [name, { result }] of Object.entries(jobs)) {
   if (result === "skipped") {
     if (name === "coverage-patch" && process.env.PATCH_REQUIRED === "false") continue;
     if (rustJobs.has(name) && process.env.RUST_REQUIRED === "false") continue;
-    if (name === "standalone-pr" && process.env.MACOS_EVENT !== "pull_request") continue;
-    if (
-      (name === "standalone-build" || name === "standalone-shards") &&
-      process.env.MACOS_EVENT === "pull_request"
-    )
+    if (name === "rust-tests-merge-group" && event !== "merge_group") continue;
+    if (mergeGroupSkipped.has(name) && event === "merge_group") continue;
+    if (name === "standalone-pr" && event !== "pull_request") continue;
+    if ((name === "standalone-build" || name === "standalone-shards") && event === "pull_request")
       continue;
     if (macos && process.env.MACOS_REQUIRED === "false") continue;
     if (windows && process.env.WINDOWS_REQUIRED === "false") continue;

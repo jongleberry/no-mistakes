@@ -13,13 +13,18 @@ const results = JSON.parse(
 );
 
 test("CI reports and gates stop on workflow cancellation and still run after failures", () => {
-  for (const name of ["quality", "javascript-coverage", "tests-gate"]) {
+  for (const name of ["quality", "tests-gate"]) {
     assert.match(
       job(name),
       /^    if: \$\{\{ !\(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'\) && !cancelled\(\) \}\}$/m,
       name,
     );
   }
+  assert.match(
+    job("javascript-coverage"),
+    /^    if: \$\{\{ !\(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'\) && github\.event_name != 'merge_group' && !cancelled\(\) \}\}$/m,
+    "javascript-coverage",
+  );
   assert.match(
     workflowJob(benchmarkWorkflow, "benchmark-gate"),
     /^    if: \$\{\{ !cancelled\(\) \}\}$/m,
@@ -131,7 +136,12 @@ for (const name of ["quality", "tests-gate"]) {
           env: {
             ...process.env,
             MACOS_REQUIRED: "",
-            MACOS_EVENT: dependency === "standalone-pr" ? "pull_request" : "push",
+            MACOS_EVENT:
+              dependency === "standalone-pr"
+                ? "pull_request"
+                : dependency === "rust-tests-merge-group"
+                  ? "merge_group"
+                  : "push",
             RESULTS: JSON.stringify(input),
           },
         });

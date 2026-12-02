@@ -18,6 +18,7 @@ const PUSH_JOBS = [
   "native-api-tests-macos",
   "native-rust-tests-macos",
   "native-test-build",
+  "packages",
   "quality-rust",
   "quality-source",
   "retain-caches",
@@ -69,6 +70,18 @@ const ALLOWED_STEPS = {
     "Install Rust",
     "Cache Rust quality artifacts",
     "Run isolated Rust quality check",
+    "Diagnose Rust disk usage after failure",
+  ],
+  packages: [
+    "Checkout",
+    "Set up pnpm and Node.js (attempt 1 of 2)",
+    "Back off before Node.js setup attempt 2 of 2",
+    "Retry pnpm and Node.js setup",
+    "Install Rust",
+    "Cache Rust build artifacts",
+    "Install pnpm dependencies",
+    "Check Cargo packages",
+    "Check npm packages",
     "Diagnose Rust disk usage after failure",
   ],
   "linux-runtime": [
@@ -159,7 +172,8 @@ const excludesMainPush = (value) => {
   const text = expr(value);
   return [
     new RegExp(`(^|&& )!\\(${escape(MAIN_PUSH)}\\)( &&|$)`),
-    /(^|&& )github\.event_name == 'pull_request' &&/,
+    /(^|&& )github\.event_name == 'pull_request'( &&|$)/,
+    /(^|&& )github\.event_name == 'merge_group'( &&|$)/,
     /^github\.event_name == 'workflow_dispatch' &&/,
     /\(github\.event_name == 'pull_request' \|\| github\.event_name == 'merge_group'\)/,
   ].some((pattern) => pattern.test(text));
@@ -309,4 +323,81 @@ test("merge groups and pull requests are not matched by the push guard", () => {
 test("push and merge group triggers are unchanged", () => {
   assert.deepEqual(ci.on.merge_group, { types: ["checks_requested"] });
   assert.deepEqual(ci.on.push.branches, ["main", "ci/cold-build", "ci/warm-build-*"]);
+});
+
+test("merge_group skips coverage and packages while running uninstrumented Rust tests and AST analysis", () => {
+  for (const id of [
+    "packages",
+    "javascript-coverage",
+    "rust-coverage-build",
+    "rust-coverage-shards",
+    "tests",
+  ]) {
+    assert.match(expr(ci.jobs[id].if), /github\.event_name != 'merge_group'/, id);
+  }
+  assert.match(expr(ci.jobs["coverage-patch"].if), /github\.event_name == 'pull_request'/);
+  assert.doesNotMatch(expr(ci.jobs["coverage-patch"].if), /merge_group/);
+  assert.equal(
+    expr(ci.jobs["rust-tests-merge-group"].if),
+    "github.event_name == 'merge_group' && needs.changes.outputs.rust == 'true'",
+  );
+  assert.equal(ci.jobs["ast-analysis"].if, undefined);
+  assert.match(expr(ci.jobs["tests-gate"].if), /!cancelled\(\)/);
+  assert.doesNotMatch(expr(ci.jobs["tests-gate"].if), /merge_group/);
+  assert.equal(
+    expr(ci.jobs["tests-gate"].steps.at(-1).env.PATCH_REQUIRED),
+    "github.event_name == 'pull_request'",
+  );
+});
+
+test("consumer-check shares one non-cancelling concurrency group on push to main and isolates dispatch", () => {
+  const consumer = YAML.parse(
+    readFileSync(path.resolve(__dirname, "../workflows/consumer-check.yml"), "utf8"),
+  );
+  assert.equal(consumer.concurrency["cancel-in-progress"], false);
+  assert.equal(
+    consumer.concurrency.group,
+    "${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}', inputs.source_ref || github.run_id) || github.ref }}",
+  );
+  assert.deepEqual(consumer.on.push.branches, ["main"]);
+});
+
+test("tests-gate accepts merge_group skips and requires uninstrumented Rust and JS shards", () => {
+  const { spawnSync } = require("node:child_process");
+  const script = path.resolve(__dirname, "tests-gate.cjs");
+  const run = (results, env = {}) =>
+    spawnSync(process.execPath, [script], {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        PATCH_REQUIRED: "false",
+        RUST_REQUIRED: "true",
+        MACOS_REQUIRED: "true",
+        WINDOWS_REQUIRED: "true",
+        MACOS_EVENT: "merge_group",
+        RESULTS: JSON.stringify(results),
+        ...env,
+      },
+    });
+  const base = {
+    packages: { result: "skipped" },
+    "javascript-shards": { result: "success" },
+    "javascript-coverage": { result: "skipped" },
+    "coverage-patch": { result: "skipped" },
+    tests: { result: "skipped" },
+    "rust-tests-merge-group": { result: "success" },
+    "standalone-pr": { result: "skipped" },
+    "standalone-build": { result: "success" },
+    "standalone-shards": { result: "success" },
+  };
+  assert.equal(run(base).status, 0);
+  assert.equal(run({ ...base, "rust-tests-merge-group": { result: "skipped" } }).status, 1);
+  assert.equal(
+    run({ ...base, "rust-tests-merge-group": { result: "skipped" } }, { RUST_REQUIRED: "false" })
+      .status,
+    0,
+  );
+  assert.equal(run({ ...base, "javascript-shards": { result: "skipped" } }).status, 1);
+  assert.equal(run({ ...base, "javascript-shards": { result: "failure" } }).status, 1);
+  assert.equal(run({ ...base, packages: { result: "failure" } }).status, 1);
 });

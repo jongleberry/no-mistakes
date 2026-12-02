@@ -117,3 +117,37 @@ fn config_resolve_normalizes_deprecation_warning_path_with_dot_root() {
         "deprecation warning must not include a dot segment: {stderr}"
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn config_resolve_canonicalizes_deprecation_warning_path_across_symlink_parent_dir() {
+    let fixture = repository_fixture("config", "deprecated-symlink-parent-dir");
+    let through_link = fixture.join("link/../real/.no-mistakes.yml");
+    let output = run(&[
+        "config",
+        "resolve",
+        "--root",
+        fixture.to_str().unwrap(),
+        "--config",
+        through_link.to_str().unwrap(),
+    ]);
+
+    assert!(
+        output.status.success(),
+        "config resolve should succeed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let canonical = std::fs::canonicalize(&through_link).expect("fixture config should exist");
+    let wrong_decoy = fixture.join("real/.no-mistakes.yml");
+    assert!(
+        stderr.contains(&format!("warning: {}:", canonical.display())),
+        "expected canonical path {} in warning, got: {stderr}",
+        canonical.display()
+    );
+    assert!(
+        !stderr.contains(&format!("warning: {}:", wrong_decoy.display())),
+        "warning must not collapse .. across symlink to decoy {}: {stderr}",
+        wrong_decoy.display()
+    );
+}

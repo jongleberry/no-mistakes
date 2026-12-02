@@ -17,6 +17,7 @@ mod rust_complexity;
 mod structured_yaml;
 mod validation;
 mod yaml;
+pub(crate) use read::resolve_path_preserving_symlinks;
 use read::{once_lock_slot, read_utf8_arc};
 use validation::ValidatedPathCache;
 
@@ -140,7 +141,7 @@ impl SourceStore {
                 .read(id)
                 .expect("inventory IDs always resolve to their source slot");
         }
-        let path = super::normalize_discovery_path(path);
+        let path = resolve_path_preserving_symlinks(path);
         if let Some(id) = self.inventory.id_for_normalized_path(&path) {
             return self
                 .read(id)

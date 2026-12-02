@@ -1,5 +1,5 @@
 use super::{NoMistakesConfig, Path};
-use crate::codebase::ts_resolver::normalize_path;
+use crate::codebase::ts_source::resolve_path_preserving_symlinks;
 use crate::config::v2::schema::TestPlanProjectDependency;
 
 pub(super) fn emit_v2_deprecation_warnings(config: &NoMistakesConfig, path: &Path) {
@@ -28,7 +28,7 @@ pub(super) fn deprecation_warnings(config: &NoMistakesConfig, path: &Path) -> Ve
 }
 
 fn display_path(path: &Path) -> String {
-    normalize_path(path).display().to_string()
+    resolve_path_preserving_symlinks(path).display().to_string()
 }
 
 fn declaration_path<'a>(

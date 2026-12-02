@@ -4,6 +4,7 @@ use crate::codebase::postgres::idents::{
 };
 use crate::codebase::postgres::{SchemaCatalog, SqlSchemaFileFacts};
 use std::collections::{btree_map::Entry, BTreeSet};
+use std::sync::Arc;
 
 mod changes;
 use changes::MigrationChanges;
@@ -40,15 +41,17 @@ pub(crate) fn before_migrations<'a>(
             }
             Entry::Vacant(entry) => entry,
         };
+        let ordered = table.columns.iter().enumerate()
+            .all(|(index, column)| column.ordinal_position as usize == index + 1);
+        let catalog_order = ordered.then(|| Arc::new(table.columns.iter().enumerate()
+            .map(|(index, column)| (column.name.as_str(), index))
+            .collect()));
         entry.insert(LiveTable {
                 name: table.name.as_str(),
                 columns,
                 complete: true,
-                ordered: table
-                    .columns
-                    .iter()
-                    .enumerate()
-                    .all(|(index, column)| column.ordinal_position as usize == index + 1),
+                ordered,
+                catalog_order,
                 temporary: false,
                 can_qualify: false,
             });

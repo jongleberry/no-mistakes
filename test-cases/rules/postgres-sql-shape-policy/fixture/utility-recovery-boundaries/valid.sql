@@ -32,3 +32,8 @@ DO $$<<a_block>> BEGIN NULL; END A_BLOCK$$;
 DO $$<<"A_Block">> BEGIN NULL; END "A_Block"$$;
 DO $$<<a_block>> BEGIN NULL; END$$;
 DO $$BEGIN <<a_loop>> LOOP EXIT; END LOOP a_loop; END$$;
+VACUUM (VERBOSE 'tr' -- separator
+'ue') events;
+DO $$BEGIN DECLARE n int; BEGIN NULL; END; END$$;
+DO $$BEGIN IF true THEN NULL; ELSIF false THEN NULL; END IF; END$$;
+DO $$BEGIN NULL; EXCEPTION WHEN OTHERS THEN NULL; END$$;

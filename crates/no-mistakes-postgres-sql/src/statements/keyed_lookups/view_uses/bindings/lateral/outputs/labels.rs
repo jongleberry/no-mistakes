@@ -9,7 +9,7 @@ use crate::statements::keyed_lookups::{
 use sqlparser::ast::{Distinct, Expr, GroupByExpr, OrderByKind, Query, Select, Value};
 
 impl OutputUses {
-    pub(in super::super) fn add_order_labels(&mut self, query: &Query) {
+    pub(in super::super) fn add_order_labels(&mut self, query: &Query, top_level: bool) {
         let limits_rows = query.limit_clause.is_some() || query.fetch.is_some();
         if let Some(select) = query.body.as_select().filter(|select| {
             limits_rows
@@ -38,6 +38,10 @@ impl OutputUses {
             items.zip(crate::output_label::leftmost_output(&query.body).as_select())
         {
             let selects_rows = limits_rows || matches!(select.distinct, Some(Distinct::On(_)));
+            if top_level && !selects_rows {
+                self.sort_only
+                    .extend(items.iter().map(|item| std::ptr::from_ref(&item.expr)));
+            }
             self.add_labels(
                 select,
                 items.iter().map(|item| &item.expr),
@@ -100,13 +104,14 @@ impl OutputUses {
                 }
                 _ => output_ordinal(expression),
             };
+            let projection = ordinal
+                .and_then(|index| select.projection.get(index))
+                .and_then(select_item_expr)
+                .map(std::ptr::from_ref);
             if selects_rows {
-                self.shared_outputs.extend(
-                    ordinal
-                        .and_then(|index| select.projection.get(index))
-                        .and_then(select_item_expr)
-                        .map(std::ptr::from_ref),
-                );
+                self.shared_outputs.extend(projection);
+            } else if grouping_inputs.is_some() {
+                self.grouping_outputs.extend(projection);
             }
         }
     }

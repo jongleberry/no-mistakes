@@ -51,7 +51,13 @@ pub(super) struct OutputUses {
     columns: FxHashMap<String, RowDependencies>,
     pub(super) labels: FxHashSet<*const Expr>,
     shared_outputs: FxHashSet<*const Expr>,
+    aggregate_outputs: FxHashSet<*const Expr>,
+    aggregate_names: Vec<String>,
+    grouping_outputs: FxHashSet<*const Expr>,
+    group_dependencies: RowDependencies,
     row_selecting_groups: FxHashSet<*const sqlparser::ast::Select>,
+    sort_only: FxHashSet<*const Expr>,
+    active_sort: Option<(*const Expr, RowDependencies, bool)>,
 }
 
 impl OutputUses {
@@ -84,28 +90,53 @@ impl OutputUses {
 
     pub(super) fn enter(&mut self, expression: &Expr, dependencies: &mut RowDependencies) {
         let pointer = std::ptr::from_ref(expression);
+        if self.sort_only.remove(&pointer) {
+            self.active_sort = Some((pointer, std::mem::take(dependencies), false));
+        }
         if let Some(name) = self.projection.remove(&pointer) {
             self.active = Some((pointer, name, std::mem::take(dependencies)));
         }
     }
 
-    pub(super) fn include_row_function(&mut self, function: &sqlparser::ast::Function) {
+    pub(super) fn include_row_function(
+        &mut self,
+        expression: &Expr,
+        function: &sqlparser::ast::Function,
+    ) {
         use crate::statements::keyed_lookups::{builtins, function_clauses, query::outputs};
-        let Some((pointer, _, _)) = self.active else {
+        if self.active.is_none() && self.active_sort.is_none() {
             return;
-        };
+        }
         let identity = crate::idents::object_name_identity(&function.name);
         let name = identity.strip_prefix("pg_catalog.").unwrap_or(&identity);
-        if builtins::catalog_set_returning_name(name)
-            || (!outputs::catalog_nonaggregate_name(name)
-                && !outputs::known_scalar(function)
-                && !function_clauses::is_eager(function))
-        {
-            self.shared_outputs.insert(pointer);
+        let set_returning = builtins::catalog_set_returning_name(name);
+        let eager = function_clauses::is_eager(function);
+        let scalar = outputs::known_scalar(function);
+        if let Some((_, _, affects_rows)) = &mut self.active_sort {
+            *affects_rows |= eager || set_returning || !scalar;
+        }
+        if let Some((pointer, _, _)) = self.active {
+            if (eager || (!set_returning && function_clauses::could_be_custom_aggregate(function)))
+                && !function_clauses::is_outer_aggregate(expression)
+            {
+                self.aggregate_outputs.insert(pointer);
+            }
+            if set_returning || (!outputs::catalog_nonaggregate_name(name) && !scalar && !eager) {
+                self.shared_outputs.insert(pointer);
+            }
         }
     }
 
     pub(super) fn leave(&mut self, expression: &Expr, dependencies: &mut RowDependencies) {
+        if let Some((_, mut shared, affects_rows)) = self
+            .active_sort
+            .take_if(|(pointer, _, _)| std::ptr::eq(*pointer, expression))
+        {
+            if affects_rows {
+                shared.extend(dependencies.drain());
+            }
+            *dependencies = shared;
+        }
         if let Some((pointer, name, mut shared)) = self
             .active
             .take_if(|(pointer, _, _)| std::ptr::eq(*pointer, expression))
@@ -113,12 +144,24 @@ impl OutputUses {
             if self.shared_outputs.contains(&pointer) {
                 shared.extend(dependencies.iter().cloned());
             }
+            if self.grouping_outputs.contains(&pointer) {
+                self.group_dependencies.extend(dependencies.iter().cloned());
+            }
+            if self.aggregate_outputs.contains(&pointer) {
+                self.aggregate_names.push(name.clone());
+            }
             self.columns
                 .insert(name, std::mem::replace(dependencies, shared));
         }
     }
 
-    pub(super) fn finish(self, shared: RowDependencies) -> LateralDependencies {
+    pub(super) fn finish(mut self, shared: RowDependencies) -> LateralDependencies {
+        for name in self.aggregate_names {
+            self.columns
+                .entry(name)
+                .or_default()
+                .extend(self.group_dependencies.iter().cloned());
+        }
         LateralDependencies::with_columns(shared, self.columns)
     }
 }

@@ -32,7 +32,7 @@ models, attempts or cost to report. The `queue-rules` pool rule and its case wer
 the README, and the `postgresql` and `queue` rows of the 2026-12-01 #5063
 run below no longer describe the edited skill bodies. The rules come from a
 production incident in which jobs holding pooled connections exhausted a pool
-of 8; the mistake each prevents is the one in that incident, not a measured
+of 8; the second-checkout rule also gained an exception for work that must commit independently of the open transaction, and the README marks the `postgresql` and `queue` rows "not re-measured"; the mistake each prevents is the one in that incident, not a measured
 model failure, so a ceiling score would not argue against them.
 
 ## 2026-12-01 — #5063 rerun: rules skills re-measured after #5094

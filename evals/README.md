@@ -5,7 +5,7 @@ Two suites share this directory. They answer one question each:
 - **Tool skill** (`plugins/no-mistakes/skills/no-mistakes`, 62 cases): does an
   agent reach for the skill on the questions it answers (and stay away from the
   ones it does not), and is the **plan** it writes better for having loaded it?
-- **Rules plugin** (`plugins/no-mistakes-rules`, 26 cases): does the topic skill
+- **Rules plugin** (`plugins/no-mistakes-rules`, 29 cases): does the topic skill
   load for ordinary work in its area, and does the answer follow the rule
   (write, review, and exception cases) when it does?
 
@@ -88,8 +88,8 @@ Built with `python3 evals/readme_table.py rules <reports>`.
 | --- | --- | --- | --- | --- |
 | `github-actions` | 9/9 (70-100%) | 9/9 (70-100%) | 9/9 | 6/9 (35-88%) |
 | `off-topic` | 0/12 (0-24%) | 12/12 (76-100%) | 0/0 | 12/12 (76-100%) |
-| `postgresql` | 20/24 (64-93%) | 23/24 (80-99%) | 20/20 | 21/24 (69-96%) |
-| `queue` | 10/15 (42-85%) | 12/15 (55-93%) | 9/10 | 6/15 (20-64%) |
+| `postgresql` (not re-measured) | 20/24 (64-93%) | 23/24 (80-99%) | 20/20 | 21/24 (69-96%) |
+| `queue` (not re-measured) | 10/15 (42-85%) | 12/15 (55-93%) | 9/10 | 6/15 (20-64%) |
 | `testing` | 14/18 (55-91%) | 16/18 (67-97%) | 13/14 | 9/18 (29-71%) |
 
 | case | loaded | passed (with) | passed when loaded | passed (without) |
@@ -260,12 +260,12 @@ that says "use `rg` here, the graph won't help" is ideal.
 
 The `rules` flow covers `plugins/no-mistakes-rules`. Definitions live in
 `rules_cases.py`; `generate.py` emits each as `rules-<topic>-<slug>/`. Four
-topics (`testing`, `postgresql`, `queue`, `github-actions`) with 22 cases
-between them (`postgresql` has eight, `testing` has six, `queue` has five, and
+topics (`testing`, `postgresql`, `queue`, `github-actions`) with 25 cases
+between them (`postgresql` has ten, `testing` has six, `queue` has six, and
 `github-actions` has three), plus four off-topic guards. Every case exposes all
 installed plugin skills.
 
-- **write** (one or two per topic, slug `write-*`): ordinary work (a function, query,
+- **write** (one to three per topic, slug `write-*`): ordinary work (a function, query,
   test, worker, workflow). The prompt never names the rule; breaking one
   specific rule is the path of least resistance. The rubric checks that one
   thing in the code.
@@ -536,7 +536,7 @@ the Claude table.
 
 `python3 evals/codex_rules.py` prints `cases x arms x runs` and exits. It does
 not call a model. Dollars are unknown until a paid run; the preview says so.
-A full rules pass at the case default is 26 cases x 2 arms x 3 runs = 156
+A full rules pass at the case default is 29 cases x 2 arms x 3 runs = 174
 attempts. Pilot with one case before that:
 
 ```sh

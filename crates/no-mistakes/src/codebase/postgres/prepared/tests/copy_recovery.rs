@@ -1,6 +1,7 @@
 use crate::codebase::check_facts::{
     collect_check_facts_with_graph_files_playwright_and_sources, CheckFactPlan,
 };
+use crate::codebase::postgres::parse::PreparedSql;
 use std::{path::PathBuf, sync::Arc};
 
 #[test]
@@ -27,11 +28,14 @@ fn prepared_sql_recovery_reuses_copy_mask_for_later_table_identity() {
     );
     let extracted = facts.postgres_statements(&sql, None).unwrap();
     assert_eq!(extracted.len(), 1);
-    assert!(extracted[0].parse_failed);
+    assert!(!extracted[0].parse_failed);
+    assert!(extracted[0].parse_failures.is_empty());
     assert_eq!(extracted[0].bounds.len(), 1);
     assert_eq!(extracted[0].bounds[0].line, 7);
     let source = sources.read_path(&sql).unwrap();
+    assert!(PreparedSql::new(&source).parse_policy().is_err());
     let direct = crate::codebase::postgres::extract_sql_statement_facts(&source);
+    assert!(!direct.parse_failed);
     assert_eq!(extracted[0].bounds, direct.bounds);
     assert_eq!(sources.physical_read_count(), 1);
 }

@@ -1491,6 +1491,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "view_without_id"
         },
         {
+          "file": "followups/nested-cross-join-keys.sql",
+          "line": 14,
+          "message": "followups/nested-cross-join-keys.sql:14: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/nested-cross-join-keys.sql",
+          "line": 19,
+          "message": "followups/nested-cross-join-keys.sql:19: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v",
+          "target": "view_people"
+        },
+        {
           "file": "followups/nested-output-layout.sql",
           "line": 12,
           "message": "followups/nested-output-layout.sql:12: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",

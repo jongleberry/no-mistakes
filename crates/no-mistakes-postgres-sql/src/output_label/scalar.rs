@@ -44,8 +44,19 @@ fn single_output(query: &Query) -> Option<SingleOutput> {
 }
 
 fn single_derived_label(select: &Select, qualifier: Option<&ObjectName>) -> Option<SingleOutput> {
-    let [TableWithJoins { relation, joins }] = select.from.as_slice() else {
-        return None;
+    let relation = if let Some(qualifier) = qualifier {
+        let [part] = qualifier.0.as_slice() else {
+            return None;
+        };
+        find_derived(&select.from, &ident_key(part.as_ident()?))?
+    } else {
+        let [TableWithJoins { relation, joins }] = select.from.as_slice() else {
+            return None;
+        };
+        if !joins.is_empty() {
+            return None;
+        }
+        relation
     };
     let TableFactor::Derived {
         subquery, alias, ..
@@ -53,17 +64,6 @@ fn single_derived_label(select: &Select, qualifier: Option<&ObjectName>) -> Opti
     else {
         return None;
     };
-    if !joins.is_empty() {
-        return None;
-    }
-    if let Some(qualifier) = qualifier {
-        let [part] = qualifier.0.as_slice() else {
-            return None;
-        };
-        if ident_key(part.as_ident()?) != ident_key(&alias.as_ref()?.name) {
-            return None;
-        }
-    }
     let output = single_output(subquery)?;
     Some(
         alias
@@ -73,6 +73,24 @@ fn single_derived_label(select: &Select, qualifier: Option<&ObjectName>) -> Opti
                 SingleOutput::Named(ident_key(&column.name))
             }),
     )
+}
+
+fn find_derived<'a>(chains: &'a [TableWithJoins], qualifier: &str) -> Option<&'a TableFactor> {
+    chains
+        .iter()
+        .flat_map(|chain| {
+            std::iter::once(&chain.relation).chain(chain.joins.iter().map(|join| &join.relation))
+        })
+        .find_map(|factor| match factor {
+            TableFactor::Derived {
+                alias: Some(alias), ..
+            } if ident_key(&alias.name) == qualifier => Some(factor),
+            TableFactor::NestedJoin {
+                table_with_joins,
+                alias: None,
+            } => find_derived(std::slice::from_ref(table_with_joins), qualifier),
+            _ => None,
+        })
 }
 
 pub(crate) fn leftmost_output(mut body: &SetExpr) -> &SetExpr {

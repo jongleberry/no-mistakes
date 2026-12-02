@@ -3,6 +3,6 @@ rules:
     scope: repository
     options:
       executorNames: []
-      sqlInclude: ["followups/followups.sql", "followups/merged-ids.sql", "followups/lexical-bindings.sql", "followups/natural-ids.sql", "followups/lateral-row-selection.sql", "followups/column-and-row-resolution.sql", "followups/alias-free-lateral.sql", "followups/lateral-grouping-labels.sql", "followups/joined-key-and-values.sql", "followups/nested-output-layout.sql"]
+      sqlInclude: ["followups/followups.sql", "followups/merged-ids.sql", "followups/lexical-bindings.sql", "followups/natural-ids.sql", "followups/lateral-row-selection.sql", "followups/column-and-row-resolution.sql", "followups/alias-free-lateral.sql", "followups/lateral-grouping-labels.sql", "followups/joined-key-and-values.sql", "followups/nested-output-layout.sql", "followups/nested-cross-join-keys.sql"]
       schemaCatalogPath: schema.json
       unanalyzable: advise

@@ -1,5 +1,6 @@
 "use strict";
 
+const { DEFAULT_COMPONENT_NAME_PATTERN, DEFAULT_WRAPPERS } = require("./exported-components");
 const {
   memberPropertyName,
   propertyName,
@@ -8,12 +9,13 @@ const {
 const { unwrapExpression, unwrapTransparentParent } = require("./rules/async-ast");
 const { resolveRuntimeVariable } = require("./rules/async-target-bindings");
 
-const COMPONENT_WRAPPERS = new Set(["forwardRef", "memo", "observer"]);
+const COMPONENT_NAME_PATTERN = new RegExp(DEFAULT_COMPONENT_NAME_PATTERN);
+const COMPONENT_WRAPPERS = new Set(DEFAULT_WRAPPERS);
 const OBJECT_MUTATORS = new Set(["assign", "defineProperties", "defineProperty", "setPrototypeOf"]);
 const REFLECT_MUTATORS = new Set(["defineProperty", "deleteProperty", "set", "setPrototypeOf"]);
 
 function isComponentName(name) {
-  return typeof name === "string" && /^[A-Z]/.test(name);
+  return typeof name === "string" && COMPONENT_NAME_PATTERN.test(name);
 }
 
 function isComponentWrapperCall(call, arg) {

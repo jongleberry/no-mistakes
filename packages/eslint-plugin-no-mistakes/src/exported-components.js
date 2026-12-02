@@ -193,6 +193,8 @@ function uniqueComponents(components) {
 }
 
 module.exports = {
+  DEFAULT_COMPONENT_NAME_PATTERN,
+  DEFAULT_WRAPPERS,
   collectExportedComponents,
   normalizedComponentOptions,
   shouldCheckComponent,

@@ -106,7 +106,7 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
                 )
             };
             let Some(at) = valid_owner
-                .then(|| boundary(&code[..next_semicolon(code)], "THEN"))
+                .then(|| boundary(&code[..next_semicolon(code)], "THEN").filter(|&at| at > 1))
                 .flatten()
             else {
                 return false;
@@ -166,7 +166,11 @@ fn after_control<'a>(
     let (marker, block) = if word(first, "IF") {
         ("THEN", Some(Block::If(false)))
     } else if word(first, "CASE") {
-        ("THEN", Some(Block::Case(false)))
+        let header = &code[..next_semicolon(code)];
+        let when = boundary(header, "WHEN")?;
+        let then = boundary(&header[when..], "THEN").filter(|&at| at > 1)?;
+        blocks.push(Block::Case(false));
+        return Some(&code[when + then + 1..]);
     } else if ["FOR", "FOREACH", "WHILE"]
         .iter()
         .any(|kind| word(first, kind))
@@ -178,7 +182,8 @@ fn after_control<'a>(
     } else {
         return None;
     };
-    let at = boundary(&code[..next_semicolon(code)], marker)?;
+    let at = boundary(&code[..next_semicolon(code)], marker)
+        .filter(|&at| !word(first, "IF") || at > 1)?;
     blocks.extend(block);
     Some(&code[at + 1..])
 }

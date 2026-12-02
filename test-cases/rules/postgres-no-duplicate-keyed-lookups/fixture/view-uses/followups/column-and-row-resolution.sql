@@ -96,3 +96,33 @@ WHERE v.id = 1 ORDER BY merged;
 SELECT n.*, to_jsonb(v.*) FROM (view_people v CROSS JOIN no_alias_columns n)
 JOIN (VALUES (1)) fixed(owner_id) USING (owner_id) AS merged
 WHERE v.id = 1 ORDER BY merged;
+
+-- An unqualified inner FROM can match a schema-qualified reference before the outer FROM.
+SELECT (SELECT to_jsonb(view_people.*) FROM view_people
+        JOIN LATERAL (SELECT (to_jsonb(public.view_people.*)->>'id')::int AS id) d USING (id)
+        ORDER BY view_people.id
+        LIMIT 1)
+FROM public.view_people WHERE public.view_people.id = 2;
+SELECT (SELECT to_jsonb(view_people.*) FROM view_people
+        NATURAL JOIN LATERAL (SELECT (to_jsonb(public.view_people.*)->>'id')::int AS id) d
+        ORDER BY view_people.id
+        LIMIT 1)
+FROM public.view_people WHERE public.view_people.id = 2;
+SELECT (SELECT to_jsonb(view_people.*) FROM view_people
+        NATURAL JOIN LATERAL (SELECT app.view_people.k AS id) d)
+FROM app.view_people;
+
+-- VALUES output names follow the expanded projection width.
+SELECT to_jsonb(v.*) FROM view_people v CROSS JOIN (VALUES (1, 2)) p(a, b)
+WHERE v.id = 1 AND EXISTS (VALUES (p.*) ORDER BY column2);
+SELECT to_jsonb(v.*) FROM view_people v CROSS JOIN (VALUES (1, 2)) p(a, b)
+WHERE v.id = 1 AND EXISTS (VALUES (p.*, 3) ORDER BY column3);
+SELECT to_jsonb(v.*) FROM view_people v CROSS JOIN (VALUES (1, 2)) p(a, b)
+WHERE v.id = 1 AND EXISTS (VALUES (p.*, 3) ORDER BY column2 + v.id);
+
+-- Physical column aliases participate in NATURAL matching.
+SELECT to_jsonb(v.*) FROM view_people v,
+  no_alias_columns AS p(k)
+  NATURAL LEFT JOIN LATERAL (SELECT (to_jsonb(v.*)->>'id')::int AS k) q
+  CROSS JOIN LATERAL (SELECT k AS id) d
+WHERE v.id = d.id;

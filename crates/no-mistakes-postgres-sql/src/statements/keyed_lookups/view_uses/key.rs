@@ -2,6 +2,7 @@ use crate::fx::FxHashSet;
 use crate::idents::{
     function_arg_expr, ident_key, object_name_ident, relation_suffix_key, unwrap_expr,
 };
+use crate::statement_facts::{SqlBareViewRowRead, SqlQualifiedViewKey, SqlSchemaQualifiedViewRead};
 use crate::statements::keyed_lookups::table::column_reference;
 use sqlparser::ast::{BinaryOperator, Expr, JoinConstraint};
 
@@ -17,14 +18,31 @@ pub(super) struct KeyTarget<'a> {
     pub(super) qualifiers: &'a [&'a str],
     pub(super) unaliased: Option<&'a str>,
     pub(super) allow_bare: bool,
-    pub(super) depends_on_view: &'a dyn Fn(&str, &str) -> bool,
+    pub(super) depends_on_view:
+        &'a dyn Fn(&str, &str, &mut Vec<SqlSchemaQualifiedViewRead>) -> bool,
     pub(super) has_qualified_peer: &'a dyn Fn(&str) -> bool,
 }
 
 #[derive(Default)]
 pub(super) struct PredicateProof {
     pub(super) key: KeyProof,
-    pub(super) qualified_peers: Vec<(KeyProof, Vec<String>)>,
+    pub(super) conditional: Vec<(KeyProof, KeyConditions)>,
+}
+
+#[derive(Default)]
+pub(super) struct KeyConditions {
+    pub(super) peer_relations: Vec<String>,
+    pub(super) schema_dependencies: Vec<SqlSchemaQualifiedViewRead>,
+}
+
+impl KeyConditions {
+    pub(super) fn into_fact(self, bare_id: Option<SqlBareViewRowRead>) -> SqlQualifiedViewKey {
+        SqlQualifiedViewKey {
+            peer_relations: self.peer_relations,
+            schema_dependencies: self.schema_dependencies,
+            bare_id,
+        }
+    }
 }
 
 pub(super) fn proof(
@@ -52,7 +70,7 @@ fn record(
             record(right, target, out, found);
         }
         BinaryOperator::Eq => {
-            if let Some((column, peers)) =
+            if let Some((column, conditions)) =
                 id_side(left, right, target).or_else(|| id_side(right, left, target))
             {
                 out.insert(std::ptr::from_ref(column));
@@ -61,10 +79,11 @@ fn record(
                 } else {
                     KeyProof::Qualified
                 };
-                if peers.is_empty() {
+                if conditions.peer_relations.is_empty() && conditions.schema_dependencies.is_empty()
+                {
                     found.key = found.key.max(key);
                 } else {
-                    found.qualified_peers.push((key, peers));
+                    found.conditional.push((key, conditions));
                 }
             }
         }
@@ -76,7 +95,7 @@ fn id_side<'a>(
     value: &'a Expr,
     key: &Expr,
     target: &KeyTarget<'_>,
-) -> Option<(&'a Expr, Vec<String>)> {
+) -> Option<(&'a Expr, KeyConditions)> {
     let value = unwrap_expr(value);
     let view_id = match value {
         Expr::Identifier(column) => target.allow_bare && ident_key(column) == "id",
@@ -87,19 +106,22 @@ fn id_side<'a>(
         }
         _ => false,
     };
-    let mut qualified_peers = Vec::new();
-    (view_id && independent_key(key, target, &mut qualified_peers))
-        .then_some((value, qualified_peers))
+    let mut conditions = KeyConditions::default();
+    (view_id && independent_key(key, target, &mut conditions)).then_some((value, conditions))
 }
 
-fn independent_key(key: &Expr, target: &KeyTarget<'_>, qualified_peers: &mut Vec<String>) -> bool {
+fn independent_key(key: &Expr, target: &KeyTarget<'_>, conditions: &mut KeyConditions) -> bool {
     match unwrap_expr(key) {
         Expr::CompoundIdentifier(parts) => {
             let Some((column, qualified)) = column_reference(parts) else {
                 return false;
             };
             if target.qualifiers.contains(&qualified.as_str())
-                || (target.depends_on_view)(&qualified, &ident_key(column))
+                || (target.depends_on_view)(
+                    &qualified,
+                    &ident_key(column),
+                    &mut conditions.schema_dependencies,
+                )
             {
                 return false;
             }
@@ -107,7 +129,7 @@ fn independent_key(key: &Expr, target: &KeyTarget<'_>, qualified_peers: &mut Vec
                 if !(target.has_qualified_peer)(&qualified) {
                     return false;
                 }
-                qualified_peers.push(qualified);
+                conditions.peer_relations.push(qualified);
             }
             true
         }
@@ -115,7 +137,7 @@ fn independent_key(key: &Expr, target: &KeyTarget<'_>, qualified_peers: &mut Vec
         | Expr::UnaryOp {
             op: sqlparser::ast::UnaryOperator::Plus | sqlparser::ast::UnaryOperator::Minus,
             expr,
-        } => independent_key(expr, target, qualified_peers),
+        } => independent_key(expr, target, conditions),
         Expr::BinaryOp {
             left,
             op:
@@ -127,14 +149,13 @@ fn independent_key(key: &Expr, target: &KeyTarget<'_>, qualified_peers: &mut Vec
                 | BinaryOperator::PGExp,
             right,
         } => {
-            independent_key(left, target, qualified_peers)
-                && independent_key(right, target, qualified_peers)
+            independent_key(left, target, conditions) && independent_key(right, target, conditions)
         }
         Expr::Function(function) => super::super::function_clauses::coalesce_arguments(function)
             .is_some_and(|args| {
                 args.iter().all(|arg| {
                     function_arg_expr(arg)
-                        .is_some_and(|expr| independent_key(expr, target, qualified_peers))
+                        .is_some_and(|expr| independent_key(expr, target, conditions))
                 })
             }),
         Expr::TypedString(typed) => !matches!(typed.value.value, sqlparser::ast::Value::Null),

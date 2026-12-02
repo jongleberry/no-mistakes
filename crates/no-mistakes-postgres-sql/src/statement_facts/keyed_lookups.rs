@@ -63,7 +63,7 @@ pub struct SqlUsingViewRowRead {
     pub column: Option<SqlBareViewRowRead>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct SqlSchemaQualifiedViewRead {
     pub relation: String,
     pub matches_default_schema: bool,
@@ -72,6 +72,7 @@ pub struct SqlSchemaQualifiedViewRead {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlQualifiedViewKey {
     pub peer_relations: Vec<String>,
+    pub schema_dependencies: Vec<SqlSchemaQualifiedViewRead>,
     pub bare_id: Option<SqlBareViewRowRead>,
 }
 
@@ -82,6 +83,7 @@ pub struct SqlNaturalJoinPeers {
     pub aliased_relations: Vec<SqlAliasedViewPeer>,
     pub opaque: bool,
     pub constrains_id: bool,
+    pub schema_dependencies: Vec<SqlSchemaQualifiedViewRead>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

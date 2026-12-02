@@ -1,3 +1,4 @@
+use super::super::super::group_aliases::grouping_keys;
 use super::OutputUses;
 use crate::fx::FxHashMap;
 use crate::idents::{ident_key, unwrap_expr};
@@ -51,7 +52,12 @@ impl OutputUses {
             let selects_rows = self
                 .row_selecting_groups
                 .remove(&std::ptr::from_ref(select));
-            self.add_labels(select, items.iter(), selects_rows, Some(owners));
+            self.add_labels(
+                select,
+                grouping_keys(items).into_iter(),
+                selects_rows,
+                Some(owners),
+            );
         }
     }
 

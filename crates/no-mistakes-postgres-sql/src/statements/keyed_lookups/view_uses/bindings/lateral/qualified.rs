@@ -1,38 +1,68 @@
-use super::Scope;
-use crate::fx::FxHashSet;
+use super::super::PhysicalInput;
+use super::{RowDependencies, RowDependency, Scope};
 use crate::idents::relation_suffix_key;
 
 pub(super) fn collect<'a>(
-    scopes: impl Iterator<Item = &'a Scope> + Clone,
+    scopes: impl Iterator<Item = &'a Scope>,
     qualifier: &str,
     column: Option<&str>,
-    candidates: &mut FxHashSet<usize>,
+    candidates: &mut RowDependencies,
 ) {
-    let Some(scope) = scopes
-        .clone()
-        .find(|scope| scope.bindings.contains_key(qualifier))
-    else {
-        let short = relation_suffix_key(qualifier);
-        if short != qualifier {
-            let input = scopes
-                .flat_map(|scope| &scope.physical_inputs)
-                .find(|input| input.unqualified && input.relation == short);
-            candidates.extend(input.and_then(|input| input.candidate));
+    let short = relation_suffix_key(qualifier);
+    let mut nearer: Option<&PhysicalInput> = None;
+    for scope in scopes {
+        if let Some(binding) = scope.bindings.get(qualifier) {
+            if let Some(nearer) = nearer {
+                candidates.extend(
+                    nearer
+                        .candidate
+                        .map(|index| RowDependency::under_schema(index, qualifier, true)),
+                );
+                if let Some(index) = binding {
+                    candidates.insert(RowDependency::under_schema(*index, qualifier, false));
+                    return;
+                }
+            }
+            collect_binding(scope, qualifier, *binding, column, candidates);
+            return;
         }
-        return;
-    };
-    if let Some(index) = scope.bindings[qualifier] {
-        candidates.insert(index);
+        if nearer.is_none() && short != qualifier {
+            nearer = scope
+                .physical_inputs
+                .iter()
+                .find(|input| input.unqualified && input.relation == short);
+        }
+    }
+    candidates.extend(
+        nearer
+            .and_then(|input| input.candidate)
+            .map(RowDependency::from),
+    );
+}
+
+fn collect_binding(
+    scope: &Scope,
+    qualifier: &str,
+    binding: Option<usize>,
+    column: Option<&str>,
+    candidates: &mut RowDependencies,
+) {
+    if let Some(index) = binding {
+        candidates.insert(index.into());
     } else if let Some(output) = scope.join_outputs.get(qualifier) {
-        candidates.extend(output.column_candidates(column));
+        candidates.extend(output.column_candidates(column).map(RowDependency::from));
     } else if let Some(columns) = scope.using_aliases.get(qualifier) {
         for (name, sources) in columns.iter() {
             if column.is_none_or(|column| column == name) {
-                candidates.extend(sources.iter().map(|source| source.index));
+                candidates.extend(
+                    sources
+                        .iter()
+                        .map(|source| RowDependency::from(source.index)),
+                );
             }
         }
     }
     if let Some(dependencies) = scope.lateral_outputs.get(qualifier) {
-        candidates.extend(dependencies.for_column(column));
+        candidates.extend(dependencies.for_column(column).cloned());
     }
 }

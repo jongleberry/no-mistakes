@@ -7,7 +7,7 @@ use crate::statements::keyed_lookups::table::output_label;
 use sqlparser::ast::{Expr, OrderByKind, Query, SelectItem, SetExpr};
 
 impl QueryFrame {
-    pub(super) fn new(query: &Query, scalar: bool, scope_depth: usize) -> Self {
+    pub(super) fn new(query: &Query, scalar: bool, scopes: &[Scope]) -> Self {
         let mut cte_names = FxHashSet::default();
         let mut pending_ctes = FxHashMap::default();
         if let Some(with) = &query.with {
@@ -39,9 +39,12 @@ impl QueryFrame {
             }
         }
         let wrapped_outputs = if let SetExpr::Values(values) = body {
-            (1..=values.rows.first().map_or(0, |row| row.len()))
-                .map(|index| format!("column{index}"))
-                .collect()
+            let width: usize = values.rows.first().map_or(0, |row| {
+                row.iter()
+                    .map(|expr| values_output_width(expr, scopes))
+                    .sum()
+            });
+            (1..=width).map(|index| format!("column{index}")).collect()
         } else if matches!(query.body.as_ref(), SetExpr::Query(_)) {
             body.as_select()
                 .into_iter()
@@ -63,9 +66,34 @@ impl QueryFrame {
                 _ => None,
             },
             scalar,
-            scope_depth,
+            scope_depth: scopes.len(),
             retained_scope: false,
         }
+    }
+}
+
+fn values_output_width(expr: &Expr, scopes: &[Scope]) -> usize {
+    match expr {
+        Expr::QualifiedWildcard(name, _) => {
+            let key = local_relation_key(name);
+            scopes
+                .iter()
+                .rev()
+                .find(|scope| scope.bindings.contains_key(&key))
+                .map_or(0, |scope| {
+                    scope.derived_columns.get(&key).map_or_else(
+                        || {
+                            scope
+                                .using_aliases
+                                .get(&key)
+                                .map_or(0, |columns| columns.len())
+                        },
+                        Vec::len,
+                    )
+                })
+        }
+        Expr::Wildcard(_) => 0,
+        _ => 1,
     }
 }
 

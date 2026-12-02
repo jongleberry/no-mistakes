@@ -428,9 +428,30 @@ fn ts_analysis_changes_select_only_focused_rust_commands() {
         );
     }
 
-    let contract_only = repository_routes(&["crates/no-mistakes/tests/ts_analysis_contract.rs"]);
-    assert_eq!(contract_only["fallback_triggered"], false);
-    assert_eq!(cargo_checks(&contract_only), vec![contract]);
+    for file in [
+        "crates/no-mistakes/tests/ts_analysis_contract.rs",
+        "fixtures/gitignore/non-git-discovery/src/visible.mts",
+    ] {
+        let report = repository_routes(&[file]);
+        assert_eq!(report["fallback_triggered"], false, "{file}");
+        assert_eq!(cargo_checks(&report), vec![contract.clone()], "{file}");
+    }
+    for file in [
+        "crates/no-mistakes/fixtures/fetch-http-helpers/client.ts",
+        "crates/no-mistakes/fixtures/ts-resolver/trailing-slash-directory/main.ts",
+        "crates/no-mistakes/fixtures/workspaces/bad-workspaces-field/package.json",
+        "fixtures/test-plan/resource-impact/consumer.ts",
+        "fixtures/tsconfig/dotted-config-paths/tsconfig.json",
+        "test-cases/ast-snippets/ts-http-calls/fixture/walk-all.tsx",
+        "test-cases/ast-snippets/ts-queues/fixture/factory-const-bindings.ts",
+        "test-cases/ast-snippets/ts-routes/fixture/route-helper-basic.ts",
+        "test-cases/codebase-analysis/ts-resolver/fixture/dotted-stem/src/main.mts",
+        "test-cases/lang-frontends/http-client-boundaries/fixture/optional-route-segments.tsv",
+    ] {
+        let report = repository_routes(&[file]);
+        assert_eq!(report["fallback_triggered"], false, "{file}");
+        assert_eq!(cargo_checks(&report), vec![crate_suite.clone()], "{file}");
+    }
 }
 
 #[test]

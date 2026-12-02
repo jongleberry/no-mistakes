@@ -45,6 +45,17 @@ fn invalid_or_unclosed_function_literals_leave_the_body_unknown() {
 }
 
 #[test]
+fn routine_named_return_keeps_its_real_body_and_language() {
+    let procedural = function_from_definition("return()", &source("keyword_routine_name"));
+    assert_eq!(procedural.language.as_deref(), Some("plpgsql"));
+    assert_eq!(procedural.body.as_deref(), Some("BEGIN RETURN 1; END"));
+
+    let standard = function_from_definition("return()", &source("keyword_inline_return"));
+    assert_eq!(standard.language.as_deref(), Some("sql"));
+    assert_eq!(standard.body.as_deref(), Some(" 1;\n"));
+}
+
+#[test]
 fn quoted_function_keys_and_planner_settings_preserve_distinct_contracts() {
     let function = function_from_definition(
         "\"odd\"\"(name\"(integer,text)",

@@ -8,18 +8,16 @@ pub(super) enum BodyForm {
 type BodyParts = (String, String, (usize, usize));
 
 pub(super) fn split_body(definition: &str) -> Option<(BodyParts, BodyForm)> {
-    let candidates = [
+    [
         (dollar_body(definition), BodyForm::Quoted),
         (atomic_body(definition), BodyForm::Atomic),
-        (
-            super::function_quote::return_expression(definition),
-            BodyForm::Return,
-        ),
-    ];
-    candidates
-        .into_iter()
-        .filter_map(|(parts, form)| parts.map(|parts| (parts, form)))
-        .min_by_key(|((_, _, span), _)| span.0)
+    ]
+    .into_iter()
+    .filter_map(|(parts, form)| parts.map(|parts| (parts, form)))
+    .min_by_key(|((_, _, span), _)| span.0)
+    .or_else(|| {
+        super::function_quote::return_expression(definition).map(|parts| (parts, BodyForm::Return))
+    })
 }
 
 pub(super) fn skip_dollar_body(definition: &str, index: usize) -> Option<usize> {

@@ -5,7 +5,8 @@ pub(super) fn body_after_as(definition: &str, cursor: usize) -> Option<(String, 
 
 pub(super) fn return_expression(definition: &str) -> Option<(String, String, (usize, usize))> {
     let bytes = definition.as_bytes();
-    let mut index = 0;
+    let after_args = super::function_outputs::after_parameter_list(definition);
+    let mut index = definition.len() - after_args.len();
     let mut depth = 0i32;
     while index < definition.len() {
         if let Some(next) = super::function_body::skip_noise(definition, index) {
@@ -19,11 +20,9 @@ pub(super) fn return_expression(definition: &str) -> Option<(String, String, (us
         }
         if depth == 0 && super::function_body::is_word_at(definition, index, "return") {
             let start = index + "return".len();
-            return Some((
-                definition[..index].to_string(),
-                definition[start..].to_string(),
-                (start, definition.len()),
-            ));
+            let header = definition[..index].to_string();
+            let body = definition[start..].to_string();
+            return Some((header, body, (start, definition.len())));
         }
         index += definition[index..].chars().next()?.len_utf8();
     }

@@ -112,11 +112,30 @@ fn next_char(text: &str) -> char {
 }
 
 pub(super) fn shell_line(line: &str) -> &str {
-    let trimmed = line.trim();
-    if trimmed.starts_with('#') {
+    if line.trim_start().starts_with('#') {
         return "";
     }
-    line.split(" #").next().unwrap_or(line)
+    let mut quote = None;
+    let mut escaped = false;
+    let mut prev_ws = true;
+    for (idx, ch) in line.char_indices() {
+        if escaped {
+            escaped = false;
+            prev_ws = false;
+            continue;
+        }
+        match quote {
+            Some('\'') if ch == '\'' => quote = None,
+            Some('"') if ch == '\\' => escaped = true,
+            Some('"') if ch == '"' => quote = None,
+            None if ch == '\\' => escaped = true,
+            None if ch == '\'' || ch == '"' => quote = Some(ch),
+            None if ch == '#' && prev_ws => return line[..idx].trim_end(),
+            _ => {}
+        }
+        prev_ws = quote.is_none() && ch.is_whitespace();
+    }
+    line
 }
 
 fn strip_expr_strings(body: &str) -> String {

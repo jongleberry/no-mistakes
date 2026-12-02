@@ -147,16 +147,17 @@ fn group_by_file<'a>(keys: impl Iterator<Item = &'a String>) -> BTreeMap<String,
 }
 
 pub(super) fn family_of(uses: &str) -> Option<String> {
-    let trimmed = uses.trim().trim_end_matches('/');
+    let trimmed = uses.trim();
     if trimmed.is_empty() || trimmed.contains("${{") {
         return None;
     }
     let family = if trimmed.starts_with(['.', '/']) {
-        trimmed
+        trimmed.trim_end_matches('/')
     } else {
         trimmed
             .split_once('@')
             .map_or(trimmed, |(family, _)| family)
+            .trim_end_matches('/')
     };
     if family.is_empty() || family.contains(['*', '?', '[']) {
         return None;

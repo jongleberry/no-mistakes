@@ -1,0 +1,26 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/heredoc.yml",
+          "line": 12,
+          "message": ".github/workflows/heredoc.yml:12: job `build` step 2 downloads `https://downloads.example.invalid/reported.tgz` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -o out <<EOF https://downloads.example.invalid/reported.tgz",
+          "target": "build"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -255,3 +255,19 @@ actionCaps:
         options::UsesMatch::None
     ));
 }
+
+#[test]
+fn family_of_strips_remote_ref_before_trailing_slashes_and_keeps_local_at() {
+    assert_eq!(
+        options::family_of("Actions/Checkout//@v4").as_deref(),
+        Some("actions/checkout")
+    );
+    assert_eq!(
+        options::family_of("Owner/Repo/SubPath//@v1").as_deref(),
+        Some("owner/repo/SubPath")
+    );
+    assert_eq!(
+        options::family_of("./.github/actions/setup@v1/").as_deref(),
+        Some("./.github/actions/setup@v1")
+    );
+}

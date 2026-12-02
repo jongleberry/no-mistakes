@@ -1,3 +1,6 @@
+use crate::codebase::ci_graph::glob::{
+    normalize_github_glob, selected_by as eval_selected_by, split_negation,
+};
 use globset::{GlobBuilder, GlobMatcher};
 use serde_yaml::Value;
 
@@ -34,10 +37,7 @@ pub(super) fn compile_pattern_sequence(raw: &Value) -> Result<Vec<CompiledGlob>,
                 "uses embedded `**` in `{pattern}`, which this check does not evaluate."
             ));
         }
-        let (negate, body) = match pattern.strip_prefix('!') {
-            Some(rest) => (true, rest),
-            None => (false, pattern),
-        };
+        let (negate, body) = split_negation(pattern);
         let body = body.strip_prefix("./").unwrap_or(body);
         if body.is_empty() {
             return Err(format!("contains empty pattern `{pattern}`."));
@@ -57,13 +57,7 @@ pub(super) fn compile_pattern_sequence(raw: &Value) -> Result<Vec<CompiledGlob>,
 }
 
 pub(super) fn selected_by(globs: &[CompiledGlob], path: &str) -> bool {
-    let mut selected = false;
-    for glob in globs {
-        if glob.matcher.is_match(path) {
-            selected = !glob.negate;
-        }
-    }
-    selected
+    eval_selected_by(globs, path, |glob| (&glob.matcher, glob.negate))
 }
 
 fn has_unescaped_brace(pattern: &str) -> bool {
@@ -119,25 +113,6 @@ fn has_embedded_globstar(pattern: &str) -> bool {
         index += 1;
     }
     false
-}
-
-fn normalize_github_glob(pattern: &str) -> String {
-    let chars: Vec<char> = pattern.chars().collect();
-    let mut out = String::with_capacity(pattern.len() + 2);
-    let mut i = 0;
-    while i < chars.len() {
-        if chars[i] == '*' && chars.get(i + 1) == Some(&'*') {
-            out.push_str("**");
-            i += 2;
-            if matches!(chars.get(i), Some(c) if *c != '/') {
-                out.push_str("/*");
-            }
-        } else {
-            out.push(chars[i]);
-            i += 1;
-        }
-    }
-    out
 }
 
 pub(super) fn find_top_key_line(source: &str, key: &str) -> Option<usize> {

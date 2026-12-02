@@ -1,3 +1,6 @@
+use crate::codebase::ci_graph::glob::{
+    normalize_github_glob as rewrite_github_glob, selected_by as eval_selected_by, split_negation,
+};
 use anyhow::Result;
 use globset::{GlobBuilder, GlobMatcher};
 
@@ -28,13 +31,7 @@ pub(super) fn compile_patterns(patterns: &[String]) -> Result<Vec<CompiledGlob>>
 }
 
 pub(super) fn selected_by(globs: &[CompiledGlob], path: &str) -> bool {
-    let mut selected = false;
-    for glob in globs {
-        if glob.matcher.is_match(path) {
-            selected = !glob.negate;
-        }
-    }
-    selected
+    eval_selected_by(globs, path, |glob| (&glob.matcher, glob.negate))
 }
 
 pub(super) fn selected_by_paths_filter(
@@ -74,33 +71,8 @@ impl CompiledGlob {
     }
 }
 
-fn split_negation(pattern: &str) -> (bool, &str) {
-    match pattern.strip_prefix('!') {
-        Some(rest) => (true, rest),
-        None => (false, pattern),
-    }
-}
-
 fn normalize_github_glob(pattern: &str) -> String {
-    if let Some(expanded) = expand_double_star_segment(pattern) {
-        return expanded;
-    }
-    let chars: Vec<char> = pattern.chars().collect();
-    let mut out = String::with_capacity(pattern.len() + 2);
-    let mut i = 0;
-    while i < chars.len() {
-        if chars[i] == '*' && chars.get(i + 1) == Some(&'*') {
-            out.push_str("**");
-            i += 2;
-            if matches!(chars.get(i), Some(c) if *c != '/') {
-                out.push_str("/*");
-            }
-        } else {
-            out.push(chars[i]);
-            i += 1;
-        }
-    }
-    out
+    expand_double_star_segment(pattern).unwrap_or_else(|| rewrite_github_glob(pattern))
 }
 
 fn expand_double_star_segment(pattern: &str) -> Option<String> {

@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: github-actions-step-timeouts
+    scope: repository
+    options:
+      maxMinutes: 30
+      actionCaps:
+        - uses: actions/checkout
+          maxMinutes: 2
+        - uses: owner/repo/SubPath
+          maxMinutes: 5

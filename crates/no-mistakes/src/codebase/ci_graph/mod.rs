@@ -13,6 +13,7 @@
 //! submodule docs for the documented limitations.
 
 pub mod env_query;
+pub(crate) mod glob;
 pub mod impact;
 pub mod model;
 pub mod parse;

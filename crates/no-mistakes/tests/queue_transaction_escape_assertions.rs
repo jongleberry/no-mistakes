@@ -54,3 +54,40 @@ fn queue_transaction_dynamic_member_callbacks_are_unanalyzable() {
     assert_escape_rows(findings, "src/helper-paths.ts", &[12, 21, 22]);
     assert_escape_rows(findings, "src/unresolved-helpers.ts", &[10, 33, 35, 36]);
 }
+
+#[test]
+fn queue_transaction_escape_refinements_json_matches_snapshot() {
+    use super::{assert_saved_fixture_report, rules_path, RULE};
+
+    let root = rules_path(RULE, "fixture", "escape-refinements");
+    let reports = assert_saved_fixture_report(
+        "queue_no_enqueue_in_transaction_escape_refinements",
+        &[(
+            "escape_refinements",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+        &[],
+        &[],
+    );
+    let report = &reports["escape_refinements"];
+    assert_eq!(report["exitCode"], 1);
+    let findings = report["report"]["rules"].as_array().unwrap();
+    let mut definite_members: Vec<_> = findings
+        .iter()
+        .filter(|finding| {
+            finding["file"] == "src/members-and-conditionals.ts"
+                && finding["target"] == "@sample/jobs#enqueue"
+        })
+        .map(|finding| finding["line"].as_u64().unwrap())
+        .collect();
+    definite_members.sort_unstable();
+    assert_eq!(definite_members, [130]);
+    let same_line_count = findings
+        .iter()
+        .filter(|finding| {
+            finding["file"] == "src/comparisons-and-assignments.ts" && finding["line"] == 32
+        })
+        .count();
+    assert_eq!(same_line_count, 2);
+}

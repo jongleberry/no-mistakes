@@ -16,6 +16,11 @@ pub enum ValueExpression {
     Super(CallableId),
     Member(std::sync::Arc<ValueExpression>, String),
     Object(std::sync::Arc<FxHashMap<String, ValueExpression>>, bool),
+    /// Object with known post-spread properties plus unmerged spread sources.
+    OpenObject(
+        std::sync::Arc<FxHashMap<String, ValueExpression>>,
+        std::sync::Arc<[ValueExpression]>,
+    ),
     Array(std::sync::Arc<FxHashMap<String, ValueExpression>>),
     Undefined,
     Null,

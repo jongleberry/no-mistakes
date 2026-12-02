@@ -35,7 +35,28 @@ fn awaited_close<'a, 'src>(
     let Statement::ExpressionStatement(statement) = statement else {
         return None;
     };
-    let (call, true) = direct_call(&statement.expression)? else {
+    if let Expression::AssignmentExpression(assignment) =
+        statement.expression.get_inner_expression()
+    {
+        if assignment.operator.is_assign() {
+            return unconditional_awaited_close(&assignment.right);
+        }
+        return None;
+    }
+    unconditional_awaited_close(&statement.expression)
+}
+
+fn unconditional_awaited_close<'a, 'src>(
+    expr: &'a Expression<'src>,
+) -> Option<(&'a IdentifierReference<'src>, &'a CallExpression<'src>)> {
+    let inner = expr.get_inner_expression();
+    if let Expression::SequenceExpression(sequence) = inner {
+        return sequence
+            .expressions
+            .iter()
+            .find_map(unconditional_awaited_close);
+    }
+    let (call, true) = direct_call(inner)? else {
         return None;
     };
     let (id, true) = static_method(call)? else {

@@ -1,7 +1,16 @@
 use super::{expressions, write_targets, Expression};
+use oxc_ast::ast::ChainElement;
 
 pub(super) fn has_dynamic_member(expression: &Expression<'_>) -> bool {
     match expressions::unwrap_value_wrappers(expression) {
+        Expression::ChainExpression(chain) => match &chain.expression {
+            ChainElement::ComputedMemberExpression(member) => {
+                write_targets::static_key(&member.expression).is_none()
+                    || has_dynamic_member(&member.object)
+            }
+            ChainElement::StaticMemberExpression(member) => has_dynamic_member(&member.object),
+            _ => false,
+        },
         Expression::ComputedMemberExpression(member) => {
             write_targets::static_key(&member.expression).is_none()
                 || has_dynamic_member(&member.object)

@@ -112,7 +112,8 @@ impl CallbackWalk<'_> {
             ValueExpression::Undefined
             | ValueExpression::Null
             | ValueExpression::Array(..)
-            | ValueExpression::Object(..) => {}
+            | ValueExpression::Object(..)
+            | ValueExpression::OpenObject(..) => {}
             ValueExpression::Unknown if slot == CallbackSlot::Optional => {}
             ValueExpression::Either(left, right) => {
                 for arm in [left, right] {
@@ -180,7 +181,7 @@ impl CallbackWalk<'_> {
                 );
                 return;
             }
-            if let Some(bound) = env.local_bindings.get(&(*scope, name.as_str())) {
+            if let Some(bound) = super::scoped::helpers::callback_binding(env, *scope, name) {
                 if !matches!(bound, ValueExpression::Unknown) {
                     self.inspect_arg(env, site, bound, slot, context, depth + 1);
                     return;

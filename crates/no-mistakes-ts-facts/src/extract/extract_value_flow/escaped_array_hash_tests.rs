@@ -25,8 +25,12 @@ fn exact_candidate_hashing_covers_values_and_map_order_without_erasing_identity(
             ValueExpression::Array(Arc::new(reversed.clone())),
         ),
         (
-            ValueExpression::Object(Arc::new(fields), true),
-            ValueExpression::Object(Arc::new(reversed), true),
+            ValueExpression::Object(Arc::new(fields.clone()), true),
+            ValueExpression::Object(Arc::new(reversed.clone()), true),
+        ),
+        (
+            ValueExpression::OpenObject(Arc::new(fields), vec![ValueExpression::Null].into()),
+            ValueExpression::OpenObject(Arc::new(reversed), vec![ValueExpression::Null].into()),
         ),
     ] {
         assert_eq!(left, right);

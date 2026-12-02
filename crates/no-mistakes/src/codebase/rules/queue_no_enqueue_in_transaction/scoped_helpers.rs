@@ -9,9 +9,12 @@ use crate::codebase::dependencies::graph::{
     KnownCallTargetRef, NodeId, ResolvedCallSite, ResolvedCallTarget,
 };
 use crate::fx::{FxHashMap, FxHashSet};
-pub(in super::super) use scoped_helper_values::{argument_escapes, callback_publishes};
+pub(in super::super) use scoped_helper_values::{
+    argument_escapes, callback_binding, callback_publishes,
+};
 use scoped_helper_values::{
-    discarded_generator, unproven_member_callback, unresolved_import_reaches_publisher,
+    collect_promise_executors, discarded_generator, unproven_member_callback,
+    unresolved_import_reaches_publisher,
 };
 use std::path::Path;
 
@@ -145,15 +148,12 @@ fn inspect_site(
         if site.invocation == InvocationKind::Construct
             && builtins::is_promise_constructor(env, call)
         {
-            if builtins::has_dynamic_member_argument(env, call, 0) {
+            if builtins::has_dynamic_member_argument(env, call, 0)
+                || !builtins::callback_argument(env, call, 0)
+                    .is_some_and(|arg| collect_promise_executors(arg, pending))
+            {
                 return true;
             }
-            let Some(ValueExpression::Callable(executor)) =
-                builtins::callback_argument(env, call, 0)
-            else {
-                return true;
-            };
-            pending.push(*executor);
             return false;
         }
         if matches!(site.target, ResolvedCallTarget::Unknown)

@@ -1,0 +1,17 @@
+rules:
+  - rule: queue-no-enqueue-in-transaction
+    scope: repository
+    include: ["src/**/*.ts"]
+    options:
+      beginTransactions:
+        - module: "@sample/transactions"
+          export: beginTransaction
+      transactions:
+        - module: "@sample/database"
+          export: transaction
+          callbackArgument: 1
+      publishers:
+        - module: "@sample/jobs"
+          export: enqueue
+        - module: "@sample/jobs"
+          export: enqueueOther

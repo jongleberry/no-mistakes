@@ -1,0 +1,62 @@
+import { beginTransaction } from '@sample/transactions'
+import { enqueue, enqueueOther } from '@sample/jobs'
+import { formatReceipt, type Job } from './utils'
+
+declare function consume(value: unknown): void
+
+const registry: { handler?: unknown; other?: unknown; text: string } = { text: '' }
+
+function compareInHelper(other: unknown) {
+  return Object.is(enqueue, other)
+}
+
+export async function objectIsComparisons(other: unknown) {
+  const tx = await beginTransaction()
+  Object.is(enqueue, other)
+  globalThis.Object.is(enqueue, enqueue)
+  compareInHelper(formatReceipt)
+  Object.is.bind(undefined, enqueue)
+  consume(enqueue)
+  await tx.commit()
+}
+
+export async function shadowedObjectIs(other: unknown) {
+  const Object = { is: consume }
+  const tx = await beginTransaction()
+  Object.is(enqueue, other)
+  await tx.commit()
+}
+
+export async function sameLineStoreAndAmbiguousCall(id: string, flag: boolean) {
+  const tx = await beginTransaction()
+  registry.handler = enqueue; (flag ? enqueue : enqueueOther)({ id })
+  await tx.commit()
+}
+
+export async function commitInAssignmentRhs() {
+  const tx = await beginTransaction()
+  registry.handler = (await tx.commit(), enqueue)
+}
+
+export async function storeBeforeCommitInSequence() {
+  const tx = await beginTransaction()
+  registry.handler = (0, enqueue)
+  registry.handler = (registry.other = enqueue, formatReceipt)
+  await tx.commit()
+}
+
+export async function compoundAssignments() {
+  const tx = await beginTransaction()
+  registry.text += enqueue
+  registry.handler ||= enqueue
+  registry.handler ??= enqueue
+  await tx.commit()
+}
+
+export async function plainLocalRebindingRemainsUnanalyzable(job: Job) {
+  const tx = await beginTransaction()
+  let send: typeof enqueue
+  send = enqueue
+  await tx.commit()
+  await send(job)
+}

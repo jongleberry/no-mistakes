@@ -65,7 +65,7 @@ pub(super) fn check(
     }
     let mut candidates = FxHashMap::default();
     let mut escaped_calls = FxHashSet::default();
-    let mut stored_lines = FxHashSet::default();
+    let mut stored_spans = Vec::new();
     let mut helper_publishes = FxHashMap::default();
     let mut walk = CallbackWalk {
         visited: FxHashSet::default(),
@@ -85,8 +85,8 @@ pub(super) fn check(
             lifetime.start..lifetime.end,
             &mut walk,
             &mut helper_publishes,
-            |line| {
-                stored_lines.insert(line);
+            |span| {
+                stored_spans.push(span);
             },
         );
         let tx_owner = lifetime.owner.unwrap_or(CallableId(u32::MAX));
@@ -115,7 +115,7 @@ pub(super) fn check(
                 if let Some(call) = call {
                     let builtin =
                         scoped_escapes::followed_builtin(env, site, call, context, owned_method);
-                    if !stored_lines.contains(&site.line)
+                    if !scoped_escapes::is_stored_operation(&stored_spans, site)
                         && !scoped_candidates::ambiguous_publisher(env, site)
                         && escapes.arguments(call, builtin, &mut helper_publishes)
                     {
@@ -184,7 +184,7 @@ pub(super) fn check(
         candidates.into_values().filter(|(site, api)| {
             api.is_some()
                 || (!escaped_calls.contains(&site_key(site))
-                    && !stored_lines.contains(&site.line)
+                    && !scoped_escapes::is_stored_operation(&stored_spans, site)
                     && !site
                         .caller_id
                         .is_some_and(|caller| visited.contains(&caller)))

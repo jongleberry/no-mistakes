@@ -21,6 +21,14 @@ pub(crate) fn walk_expression(expr: &ValueExpression, visit: &mut impl FnMut(&Va
                 walk_expression(value, visit);
             }
         }
+        ValueExpression::OpenObject(fields, spreads) => {
+            for value in fields.values() {
+                walk_expression(value, visit);
+            }
+            for spread in spreads.iter() {
+                walk_expression(spread, visit);
+            }
+        }
         ValueExpression::Named { .. }
         | ValueExpression::Call(_, _)
         | ValueExpression::Callable(_)

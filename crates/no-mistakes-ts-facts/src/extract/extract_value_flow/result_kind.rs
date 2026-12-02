@@ -45,19 +45,50 @@ impl ImportCollector {
         if !self.collect_value_flow {
             return;
         }
-        let expression = match super::expressions::unwrap_value_wrappers(expression) {
+        match super::expressions::unwrap_value_wrappers(expression) {
+            Expression::CallExpression(call) => {
+                self.value_flow
+                    .callbacks
+                    .discarded_calls
+                    .insert((call.span.start, call.span.end));
+            }
             Expression::UnaryExpression(unary)
                 if unary.operator == oxc_syntax::operator::UnaryOperator::Void =>
             {
-                super::expressions::unwrap_value_wrappers(&unary.argument)
+                self.note_discarded_callback_call(&unary.argument);
             }
-            expression => expression,
-        };
-        if let Expression::CallExpression(call) = expression {
-            self.value_flow
-                .callbacks
-                .discarded_calls
-                .insert((call.span.start, call.span.end));
+            Expression::SequenceExpression(sequence) => {
+                for operand in &sequence.expressions {
+                    self.note_discarded_callback_call(operand);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    pub(in super::super) fn note_discarded_expression_calls(
+        &mut self,
+        expression: &Expression<'_>,
+    ) {
+        if !self.collect_value_flow {
+            return;
+        }
+        match expression {
+            Expression::UnaryExpression(unary)
+                if unary.operator == oxc_syntax::operator::UnaryOperator::Void =>
+            {
+                self.note_discarded_callback_call(&unary.argument);
+            }
+            Expression::SequenceExpression(sequence) => {
+                for operand in sequence
+                    .expressions
+                    .iter()
+                    .take(sequence.expressions.len().saturating_sub(1))
+                {
+                    self.note_discarded_callback_call(operand);
+                }
+            }
+            _ => {}
         }
     }
 

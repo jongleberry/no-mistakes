@@ -38,7 +38,7 @@ impl EscapeChecks<'_, '_> {
         range: Range<u32>,
         walk: &mut CallbackWalk<'_>,
         memo: &mut FxHashMap<CallableId, bool>,
-        mut record_line: impl FnMut(u32),
+        mut record_span: impl FnMut((u32, u32)),
     ) {
         let Some(escapes) = self.env.file_facts.value_flow.callbacks.escapes.get(&owner) else {
             return;
@@ -59,7 +59,7 @@ impl EscapeChecks<'_, '_> {
                         target,
                     );
                     walk.diagnostics.unanalyzable(self.env.ctx.policy, item);
-                    record_line(escape.line);
+                    record_span((escape.start, escape.end));
                 }
             }
         }
@@ -76,6 +76,36 @@ impl EscapeChecks<'_, '_> {
             })
         })
     }
+}
+
+pub(super) fn is_non_escaping_builtin(env: &FileEnv<'_>, call: &ValueCall) -> bool {
+    if call.bound {
+        return false;
+    }
+    let ValueExpression::Member(receiver, method) = &call.callee else {
+        return false;
+    };
+    if method != "is" {
+        return false;
+    }
+    match receiver.as_ref() {
+        ValueExpression::Named {
+            name, scope: None, ..
+        } => name == "Object" && !env.imports.contains_key("Object"),
+        ValueExpression::Member(root, prop) if prop == "Object" => matches!(
+            root.as_ref(),
+            ValueExpression::Named { name, scope: None, .. }
+                if matches!(name.as_str(), "globalThis" | "window" | "self" | "global")
+                    && !env.imports.contains_key(name.as_str())
+        ),
+        _ => false,
+    }
+}
+
+pub(super) fn is_stored_operation(stored_spans: &[(u32, u32)], site: &ResolvedCallSite) -> bool {
+    stored_spans
+        .iter()
+        .any(|&(start, end)| site.offset >= start && site.offset < end)
 }
 
 pub(super) fn followed_builtin(

@@ -73,7 +73,8 @@ fn visit_arrow_function_with_value_flow_scope(
     collector.add_type_parameter_names(arrow.type_parameters.as_deref());
     collector.add_formal_parameters(&arrow.params);
     if let Some(expression) = arrow.get_expression() {
-        collector.note_callback_escape(expression.span().start, expression);
+        let span = expression.span();
+        collector.note_callback_escape(span, span.start, expression);
     }
     walk_arrow_function_with_body_bindings(collector, arrow, true);
     collector.pop_function_scope(true);

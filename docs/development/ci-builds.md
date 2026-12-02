@@ -1618,8 +1618,11 @@ per scoped file. The
 subdirectories and test-only files out of scope) and the JavaScript sources
 covered by Vitest. It lists Windows-only Rust
 modules outside Linux LCOV scope. Those modules still run through native
-Windows tests. Missing LCOV for an in-scope file fails the patch check.
-The existing
+Windows tests. Missing LCOV for an in-scope file fails the patch check when any
+changed line is executable (anchored on the first executable changed line), or
+when the file cannot be analyzed (unsupported extension, unreadable, or
+unparseable); changes that add only declarations (no executable lines) pass
+without an LCOV record. The existing
 `Tests with coverage` job requires the patch result on both event types.
 The repository-wide coverage floors are still enforced by their producers.
 

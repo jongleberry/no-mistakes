@@ -174,6 +174,7 @@ test("required names and every full test family remain in the aggregate", () => 
     "standalone-shards",
     "standalone-pr",
     "lockfile-tests",
+    "invocation-tests",
     "complexity-tests",
     "coverage-tests",
     "timeout-policy-browser-tests",

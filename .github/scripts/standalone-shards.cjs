@@ -55,6 +55,8 @@ function testTargets(shard) {
       "no-mistakes-metrics",
       "--exclude",
       "no-mistakes-rules-quality",
+      "--exclude",
+      "no-mistakes-invocation",
       "--lib",
     ];
   }

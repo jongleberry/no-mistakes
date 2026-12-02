@@ -32,6 +32,27 @@ checks:
         - crates/no-mistakes/tests/lockfile-contract.cjs
       command: [node, --test, crates/no-mistakes/tests/lockfile-contract.cjs]
       fileArgs: none
+    - name: rust-invocation-validation
+      include:
+        - "crates/no-mistakes-invocation/**"
+        - "fixtures/invocation/**"
+      command: [cargo, test, --locked, -p, no-mistakes-invocation, --lib, --test, windows_job_object]
+      fileArgs: none
+    - name: rust-invocation-contract
+      include:
+        - "crates/no-mistakes-invocation/**"
+        - "fixtures/invocation/**"
+        - crates/no-mistakes/tests/invocation_contract.rs
+        - crates/no-mistakes/src/main/invocation.rs
+        - crates/no-mistakes/src/main/lock_cmd.rs
+        - crates/no-mistakes/src/diagnostics/hooks.rs
+      command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "invocation_contract::"]
+      fileArgs: none
+    - name: rust-invocation-not-a-directory-cli
+      include:
+        - "fixtures/invocation/not-a-directory/**"
+      command: [cargo, test, --locked, -p, no-mistakes, --bin, no-mistakes, "invocation::tests::timeout"]
+      fileArgs: none
     - name: rust-postgres-engine-validation
       include:
         - "crates/no-mistakes-postgres-engine/**"
@@ -192,6 +213,7 @@ checks:
         - Cargo.lock
         - .no-mistakes.yml
       exclude:
+        - crates/no-mistakes/tests/invocation_contract.rs
         - crates/no-mistakes/tests/postgres_engine_contract.rs
         - crates/no-mistakes/tests/postgres_rules_contract.rs
         - crates/no-mistakes/tests/postgres_sql_contract.rs

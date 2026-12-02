@@ -88,7 +88,7 @@ impl Visitor for Audit {
             query_frame::mark_scalar_body(&query.body, &mut self.scalar_queries);
         }
         self.queries
-            .push(QueryFrame::new(query, scalar, self.selects.len()));
+            .push(QueryFrame::new(query, scalar, &self.selects));
         ControlFlow::Continue(())
     }
 

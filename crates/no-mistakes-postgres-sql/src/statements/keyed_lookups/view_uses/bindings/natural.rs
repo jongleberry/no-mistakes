@@ -1,7 +1,7 @@
 mod lateral_columns;
 mod peers;
 
-use super::{key, key_proofs, using, Bindings, FxHashSet};
+use super::{key, key_proofs, lateral::RowDependencies, using, Bindings};
 use crate::statements::keyed_lookups::join::join_constraint;
 pub(super) use peers::JoinColumns;
 use peers::{append, evidence, renamed_join_output};
@@ -12,7 +12,7 @@ impl<'a> Bindings<'a> {
         &mut self,
         table: &'a TableWithJoins,
         candidate: bool,
-    ) -> FxHashSet<usize> {
+    ) -> RowDependencies {
         let first_candidate = self.candidates.len();
         let mut left = table
             .joins
@@ -32,6 +32,10 @@ impl<'a> Bindings<'a> {
         let mut dependencies =
             self.register_root(&table.relation, candidate || !table.joins.is_empty());
         for join in &table.joins {
+            self.scope.row_selecting_join |= !matches!(
+                join.join_operator,
+                JoinOperator::CrossJoin(JoinConstraint::None)
+            );
             let constraint = join_constraint(&join.join_operator);
             let right = left.as_ref().map(|_| self.join_columns(&join.relation));
             let columns = match (&left, &right, constraint) {
@@ -45,13 +49,14 @@ impl<'a> Bindings<'a> {
             let right_operand = self.register(&join.relation, true);
             let right_end = self.candidates.len();
             let (limits_left, limits_right) = limited_sides(&join.join_operator);
-            let limits_left_id = |index| {
-                limits_left
-                    && right_operand.dependencies.as_ref().is_none_or(|output| {
-                        !output
-                            .for_column(Some("id"))
-                            .any(|dependency| *dependency == index)
-                    })
+            let left_id = |index| {
+                if !limits_left {
+                    return None;
+                }
+                right_operand.dependencies.as_ref().map_or_else(
+                    || Some(Vec::new()),
+                    |output| output.independence("id", index),
+                )
             };
             if let Some(JoinConstraint::On(predicate)) = constraint {
                 let mut prefix = self.scope.snapshot();
@@ -112,14 +117,14 @@ impl<'a> Bindings<'a> {
                             candidate.natural_join_peers.push(evidence(
                                 renamed_left,
                                 &right.peers,
-                                limits_left_id(index),
+                                left_id(index),
                             ));
                         }
                         for candidate in later {
                             candidate.natural_join_peers.push(evidence(
                                 renamed_right,
                                 &left.peers,
-                                limits_right,
+                                limits_right.then(Vec::new),
                             ));
                         }
                     }
@@ -130,14 +135,14 @@ impl<'a> Bindings<'a> {
                             first_candidate..right_start,
                             left,
                             &columns,
-                            limits_left_id,
+                            left_id,
                             &left_using,
                         );
                         let right_sources = self.record_using(
                             right_start..right_end,
                             &right,
                             &columns,
-                            |_| limits_right,
+                            |_| limits_right.then(Vec::new),
                             &right_operand.merged_using,
                         );
                         output =
@@ -156,7 +161,7 @@ impl<'a> Bindings<'a> {
                 .merged_value_dependencies
                 .extend(value_dependencies);
             if let Some(output) = right_operand.dependencies {
-                dependencies.extend(&output.all);
+                dependencies.extend(output.all.iter().cloned());
             }
         }
         dependencies

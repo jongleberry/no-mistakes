@@ -29,4 +29,6 @@ SELECT ((SELECT 1 AS inner_name)),
        NULL::tsvector, NULL::tsquery, NULL::point, NULL::lseg,
        (SELECT d.* FROM (
          SELECT (SELECT i.* FROM (VALUES (1)) i(v) CROSS JOIN (VALUES (2)) j(w))
-       ) d(x));
+       ) d(x)),
+       CAST('1' AS SMALLINT), CAST('1' AS NUMERIC(10, 2)),
+       CAST('1' AS FLOAT(24)), CAST('1' AS FLOAT(25));

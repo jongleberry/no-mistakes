@@ -121,3 +121,38 @@ SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
   FROM (VALUES (1, 1), (1, 2), (2, 3), (2, 4)) p(k, n)
   GROUP BY 1, payload HAVING TRUE
 ) d USING (id);
+
+-- Visible columns take precedence over whole rows with the same name.
+SELECT to_jsonb(x.*) FROM view_people AS x(id, p, enabled)
+CROSS JOIN (VALUES (0)) p(n)
+JOIN LATERAL (SELECT CASE WHEN to_jsonb(p) = to_jsonb('1'::text)
+                          THEN 1 ELSE 2 END AS id) d USING (id);
+SELECT to_jsonb(v.*) FROM view_people v
+CROSS JOIN LATERAL (SELECT (to_jsonb(v.*)->>'id')::int AS p) q
+JOIN LATERAL (SELECT p AS id FROM (VALUES (0)) p(n)) d USING (id);
+
+-- Parenthesized filtering joins can select keys from otherwise independent rows.
+SELECT to_jsonb(v.*) FROM view_people v JOIN (
+  (LATERAL (SELECT to_jsonb(v.*) AS payload) q
+   JOIN (VALUES (1), (2)) p(id) ON p.id = (q.payload->>'id')::int)
+  CROSS JOIN (VALUES (0)) r(n)
+) j USING (id);
+SELECT to_jsonb(v.*) FROM view_people v JOIN (
+  (LATERAL (SELECT to_jsonb(v.*) AS payload) q
+   CROSS JOIN (VALUES (1), (2)) p(id))
+  CROSS JOIN (VALUES (0)) r(n)
+) j USING (id);
+
+-- Grouping sets can choose rows by a dependent projection referenced by ordinal.
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT p.k AS id,
+    CASE WHEN p.k = (to_jsonb(v.*)->>'id')::int THEN 0 ELSE p.n END AS payload
+  FROM (VALUES (1, 1), (1, 2), (2, 3), (2, 4)) p(k, n)
+  GROUP BY GROUPING SETS ((1, 2)) HAVING count(*) > 1
+) d USING (id);
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT p.k AS id,
+    CASE WHEN p.k = (to_jsonb(v.*)->>'id')::int THEN 0 ELSE p.n END AS payload
+  FROM (VALUES (1, 1), (1, 2), (2, 3), (2, 4)) p(k, n)
+  GROUP BY GROUPING SETS ((1, payload)) HAVING TRUE
+) d USING (id);

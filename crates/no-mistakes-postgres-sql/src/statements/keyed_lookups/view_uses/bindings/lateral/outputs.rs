@@ -1,3 +1,4 @@
+use super::{LateralDependencies, RowDependencies};
 use crate::fx::{FxHashMap, FxHashSet};
 use crate::statements::keyed_lookups::table::derived_columns;
 use sqlparser::ast::{Expr, TableFactor};
@@ -7,14 +8,14 @@ mod labels;
 pub(in super::super) fn preceding_column(
     scope: &super::Scope,
     column: &str,
-    references: &mut FxHashSet<usize>,
+    references: &mut RowDependencies,
 ) -> bool {
     let merged = scope.merged_using.get(column);
     if let Some(sources) = merged {
-        references.extend(sources.iter().map(|source| source.index));
+        references.extend(sources.iter().map(|source| source.index.into()));
     }
     if let Some(dependencies) = scope.merged_value_dependencies.get(column) {
-        references.extend(dependencies);
+        references.extend(dependencies.iter().cloned());
         return true;
     }
     let mut resolved = merged.is_some();
@@ -22,7 +23,7 @@ pub(in super::super) fn preceding_column(
         if columns.iter().any(|name| name == column) {
             resolved = true;
             if let Some(dependencies) = scope.lateral_outputs.get(qualifier) {
-                references.extend(dependencies.for_column(Some(column)));
+                references.extend(dependencies.for_column(Some(column)).cloned());
             }
         }
     }
@@ -30,85 +31,24 @@ pub(in super::super) fn preceding_column(
         if output.known_columns.contains(column) {
             resolved = true;
             if let Some(dependencies) = scope.lateral_outputs.get(qualifier) {
-                references.extend(dependencies.for_column(Some(column)));
+                references.extend(dependencies.for_column(Some(column)).cloned());
             }
+        }
+    }
+    for input in &scope.physical_inputs {
+        if input.column_aliases.iter().any(|name| name == column) {
+            resolved = true;
+            references.extend(input.candidate.map(super::RowDependency::from));
         }
     }
     resolved
 }
 
 #[derive(Default)]
-pub(in super::super) struct LateralDependencies {
-    pub(in super::super) all: FxHashSet<usize>,
-    shared: FxHashSet<usize>,
-    columns: FxHashMap<String, FxHashSet<usize>>,
-}
-
-impl LateralDependencies {
-    pub(in super::super) fn with_columns(
-        shared: FxHashSet<usize>,
-        columns: FxHashMap<String, FxHashSet<usize>>,
-    ) -> Self {
-        let mut all = shared.clone();
-        all.extend(columns.values().flatten());
-        Self {
-            all,
-            shared,
-            columns,
-        }
-    }
-
-    pub(in super::super) fn whole(all: FxHashSet<usize>) -> Self {
-        Self {
-            shared: all.clone(),
-            all,
-            ..Self::default()
-        }
-    }
-
-    pub(in super::super) fn cross_join(scope: &super::Scope, all: FxHashSet<usize>) -> Self {
-        let mut recorded = FxHashSet::default();
-        let mut shared = FxHashSet::default();
-        for output in scope.lateral_outputs.values() {
-            recorded.extend(output.all.iter().copied());
-            shared.extend(output.shared.iter().copied());
-        }
-        shared.extend(all.difference(&recorded).copied());
-        let mut columns = FxHashMap::<String, FxHashSet<usize>>::default();
-        for (qualifier, labels) in &scope.derived_columns {
-            for label in labels {
-                let dependencies = columns.entry(label.clone()).or_default();
-                if let Some(output) = scope.lateral_outputs.get(qualifier) {
-                    dependencies.extend(output.for_column(Some(label)));
-                }
-            }
-        }
-        Self {
-            all,
-            shared,
-            columns,
-        }
-    }
-
-    pub(in super::super) fn for_column(
-        &self,
-        column: Option<&str>,
-    ) -> impl Iterator<Item = &usize> {
-        let specific = column.and_then(|column| self.columns.get(column));
-        let common = if specific.is_some() {
-            &self.shared
-        } else {
-            &self.all
-        };
-        common.iter().chain(specific.into_iter().flatten())
-    }
-}
-
-#[derive(Default)]
 pub(super) struct OutputUses {
     projection: FxHashMap<*const Expr, String>,
-    active: Option<(*const Expr, String, FxHashSet<usize>)>,
-    columns: FxHashMap<String, FxHashSet<usize>>,
+    active: Option<(*const Expr, String, RowDependencies)>,
+    columns: FxHashMap<String, RowDependencies>,
     pub(super) labels: FxHashSet<*const Expr>,
     shared_outputs: FxHashSet<*const Expr>,
     row_selecting_groups: FxHashSet<*const sqlparser::ast::Select>,
@@ -142,7 +82,7 @@ impl OutputUses {
         }
     }
 
-    pub(super) fn enter(&mut self, expression: &Expr, dependencies: &mut FxHashSet<usize>) {
+    pub(super) fn enter(&mut self, expression: &Expr, dependencies: &mut RowDependencies) {
         let pointer = std::ptr::from_ref(expression);
         if let Some(name) = self.projection.remove(&pointer) {
             self.active = Some((pointer, name, std::mem::take(dependencies)));
@@ -165,20 +105,20 @@ impl OutputUses {
         }
     }
 
-    pub(super) fn leave(&mut self, expression: &Expr, dependencies: &mut FxHashSet<usize>) {
+    pub(super) fn leave(&mut self, expression: &Expr, dependencies: &mut RowDependencies) {
         if let Some((pointer, name, mut shared)) = self
             .active
             .take_if(|(pointer, _, _)| std::ptr::eq(*pointer, expression))
         {
             if self.shared_outputs.contains(&pointer) {
-                shared.extend(dependencies.iter());
+                shared.extend(dependencies.iter().cloned());
             }
             self.columns
                 .insert(name, std::mem::replace(dependencies, shared));
         }
     }
 
-    pub(super) fn finish(self, shared: FxHashSet<usize>) -> LateralDependencies {
+    pub(super) fn finish(self, shared: RowDependencies) -> LateralDependencies {
         LateralDependencies::with_columns(shared, self.columns)
     }
 }

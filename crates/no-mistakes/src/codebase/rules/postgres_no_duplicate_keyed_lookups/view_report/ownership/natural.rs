@@ -1,4 +1,4 @@
-use super::{relation_owns_column, SchemaCatalog, SqlViewUseFact};
+use super::{relation_owns_column, schema_dependency_applies, SchemaCatalog, SqlViewUseFact};
 use super::super::super::views::catalog_name;
 use no_mistakes_postgres_sql::statement_facts::SqlAliasedViewPeer;
 
@@ -59,6 +59,9 @@ pub(super) fn uses_id(
     }
     let mut uncertain = false;
     for group in usage.natural_join_peers.iter().filter(|group| group.constrains_id) {
+        if group.schema_dependencies.iter().any(|read| schema_dependency_applies(read, catalog)) {
+            continue;
+        }
         let mut shared = group.known_columns.iter().any(|column| column == "id");
         let mut unknown = group.opaque;
         for relation in &group.relations {

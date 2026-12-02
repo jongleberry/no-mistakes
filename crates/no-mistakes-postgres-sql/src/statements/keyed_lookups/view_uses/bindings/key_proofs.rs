@@ -1,6 +1,6 @@
 use super::{key, Candidate, Scope};
 use crate::fx::FxHashSet;
-use crate::statement_facts::{SqlBareViewRowRead, SqlBareViewRowScope, SqlQualifiedViewKey};
+use crate::statement_facts::{SqlBareViewRowRead, SqlBareViewRowScope, SqlSchemaQualifiedViewRead};
 use crate::statements::keyed_lookups::view_uses::refs::bare::bare_read;
 use sqlparser::ast::Expr;
 use std::ops::Range;
@@ -39,7 +39,9 @@ pub(super) fn record_predicate(
             qualifiers: &qualifiers[..len],
             unaliased: candidate.unaliased.as_deref(),
             allow_bare,
-            depends_on_view: &|qualifier, column| depends_on(scope, index, qualifier, column),
+            depends_on_view: &|qualifier, column, schema| {
+                depends_on(scope, index, qualifier, column, schema)
+            },
             has_qualified_peer: &|qualifier| {
                 scope.bindings.contains_key(qualifier)
                     || outer
@@ -60,15 +62,9 @@ pub(super) fn record_predicate(
         }
         candidate
             .qualified_peer_keys
-            .extend(
-                proof
-                    .qualified_peers
-                    .into_iter()
-                    .map(|(key, peer_relations)| SqlQualifiedViewKey {
-                        peer_relations,
-                        bare_id: (key == key::KeyProof::Bare).then(bare_id),
-                    }),
-            );
+            .extend(proof.conditional.into_iter().map(|(key, conditions)| {
+                conditions.into_fact((key == key::KeyProof::Bare).then(bare_id))
+            }));
     }
     for (qualifier, output) in &scope.join_outputs {
         if output.renamed
@@ -89,23 +85,19 @@ pub(super) fn record_predicate(
                 qualifiers: &[qualifier.as_str()],
                 unaliased: None,
                 allow_bare,
-                depends_on_view: &|qualifier, column| depends_on(scope, index, qualifier, column),
+                depends_on_view: &|qualifier, column, schema| {
+                    depends_on(scope, index, qualifier, column, schema)
+                },
                 has_qualified_peer: &|_| false,
             };
-            let proof = key::proof(predicate, &target, id_refs).key;
+            let proof = key::proof(predicate, &target, id_refs);
             if !constrained.contains(&index) {
                 continue;
             }
-            if proof == key::KeyProof::Bare {
-                candidates[index].column_keys.push(bare_read(
-                    std::slice::from_ref(scope),
-                    index,
-                    "id".into(),
-                ));
-            } else if proof == key::KeyProof::Qualified {
-                if output.physical_inputs.len() == 1 && !output.opaque_input {
-                    candidates[index].key_proof = key::KeyProof::Qualified;
-                } else {
+            let bare_id = |proof| {
+                if proof == key::KeyProof::Bare {
+                    Some(bare_read(std::slice::from_ref(scope), index, "id".into()))
+                } else if output.physical_inputs.len() != 1 || output.opaque_input {
                     let mut level = SqlBareViewRowScope {
                         view_input: true,
                         opaque_peer: output.opaque_input,
@@ -118,12 +110,28 @@ pub(super) fn record_predicate(
                     {
                         input.record_peer(&mut level);
                     }
-                    candidates[index].column_keys.push(SqlBareViewRowRead {
+                    Some(SqlBareViewRowRead {
                         name: "id".into(),
                         scopes: vec![level],
-                    });
+                    })
+                } else {
+                    None
+                }
+            };
+            let candidate = &mut candidates[index];
+            if proof.key != key::KeyProof::None {
+                if let Some(read) = bare_id(proof.key) {
+                    candidate.column_keys.push(read);
+                } else {
+                    candidate.key_proof = key::KeyProof::Qualified;
                 }
             }
+            candidate.qualified_peer_keys.extend(
+                proof
+                    .conditional
+                    .into_iter()
+                    .map(|(key, conditions)| conditions.into_fact(bare_id(key))),
+            );
         }
     }
     merged::record(
@@ -137,23 +145,33 @@ pub(super) fn record_predicate(
     );
 }
 
-fn depends_on(scope: &Scope, index: usize, qualifier: &str, column: &str) -> bool {
-    scope
-        .lateral_outputs
+fn depends_on(
+    scope: &Scope,
+    index: usize,
+    qualifier: &str,
+    column: &str,
+    schema: &mut Vec<SqlSchemaQualifiedViewRead>,
+) -> bool {
+    if scope
+        .using_aliases
         .get(qualifier)
-        .is_some_and(|dependencies| {
-            dependencies
-                .for_column(Some(column))
-                .any(|candidate| *candidate == index)
-        })
-        || scope
-            .using_aliases
-            .get(qualifier)
-            .and_then(|columns| columns.get(column))
-            .is_some_and(|sources| sources.iter().any(|source| source.index == index))
+        .and_then(|columns| columns.get(column))
+        .is_some_and(|sources| sources.iter().any(|source| source.index == index))
         || scope.join_outputs.get(qualifier).is_some_and(|output| {
             output
                 .column_candidates(Some(column))
                 .any(|candidate| candidate == index)
         })
+    {
+        return true;
+    }
+    let Some(output) = scope.lateral_outputs.get(qualifier) else {
+        return false;
+    };
+    if let Some(dependencies) = output.independence(column, index) {
+        schema.extend(dependencies);
+        false
+    } else {
+        true
+    }
 }

@@ -30,13 +30,6 @@ pub(super) fn type_label(data_type: &DataType) -> Option<String> {
         DataType::Array(
             ArrayElemTypeDef::SquareBracket(inner, _) | ArrayElemTypeDef::Qualified(inner, _),
         ) => return type_label(inner),
-        DataType::SmallInt(_) | DataType::Int2(_) => "int2",
-        DataType::Int(_) | DataType::Integer(_) | DataType::Int4(_) => "int4",
-        DataType::BigInt(_) | DataType::Int8(_) => "int8",
-        DataType::Numeric(_) | DataType::Decimal(_) | DataType::Dec(_) => "numeric",
-        DataType::Float(ExactNumberInfo::Precision(bits)) if *bits <= 24 => "float4",
-        DataType::Real | DataType::Float4 => "float4",
-        DataType::DoublePrecision | DataType::Float8 | DataType::Float(_) => "float8",
         DataType::Bool | DataType::Boolean => "bool",
         DataType::Char(_) | DataType::Character(_) => "bpchar",
         DataType::Varchar(_) | DataType::CharVarying(_) | DataType::CharacterVarying(_) => {
@@ -59,9 +52,22 @@ pub(super) fn type_label(data_type: &DataType) -> Option<String> {
         DataType::Bytea => "bytea",
         DataType::Bit(_) => "bit",
         DataType::BitVarying(_) | DataType::VarBit(_) => "varbit",
-        _ => return None,
+        other => numeric_type_label(other)?,
     };
     Some(name.to_owned())
+}
+
+fn numeric_type_label(data_type: &DataType) -> Option<&'static str> {
+    Some(match data_type {
+        DataType::SmallInt(_) | DataType::Int2(_) => "int2",
+        DataType::Int(_) | DataType::Integer(_) | DataType::Int4(_) => "int4",
+        DataType::BigInt(_) | DataType::Int8(_) => "int8",
+        DataType::Numeric(_) | DataType::Decimal(_) | DataType::Dec(_) => "numeric",
+        DataType::Float(ExactNumberInfo::Precision(bits)) if *bits <= 24 => "float4",
+        DataType::Real | DataType::Float4 => "float4",
+        DataType::DoublePrecision | DataType::Float8 | DataType::Float(_) => "float8",
+        _ => return None,
+    })
 }
 
 /// The output name PostgreSQL gives an unaliased select item.

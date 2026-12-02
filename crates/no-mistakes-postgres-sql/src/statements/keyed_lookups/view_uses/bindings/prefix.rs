@@ -16,7 +16,7 @@ pub(in super::super) struct Scope {
     pub(in super::super) using_aliases:
         FxHashMap<String, std::sync::Arc<super::using::UsingSources>>,
     pub(in super::super) merged_using: super::using::UsingSources,
-    pub(super) merged_value_dependencies: FxHashMap<String, FxHashSet<usize>>,
+    pub(super) merged_value_dependencies: FxHashMap<String, super::lateral::RowDependencies>,
     pub(in super::super) derived_columns: FxHashMap<String, Vec<String>>,
     pub(in super::super) physical_inputs: Vec<PhysicalInput>,
     pub(in super::super) bindings: FxHashMap<String, Option<usize>>,
@@ -27,6 +27,7 @@ pub(in super::super) struct Scope {
     pub(in super::super) inputs: usize,
     pub(in super::super) known_inputs: usize,
     pub(in super::super) known_columns: FxHashSet<String>,
+    pub(super) row_selecting_join: bool,
 }
 
 #[derive(Clone)]
@@ -66,6 +67,7 @@ impl Scope {
             inputs: self.inputs,
             known_inputs: self.known_inputs,
             known_columns: self.known_columns.clone(),
+            row_selecting_join: self.row_selecting_join,
             ..Self::default()
         }
     }
@@ -87,5 +89,6 @@ impl Scope {
         self.inputs += other.inputs;
         self.known_inputs += other.known_inputs;
         self.known_columns.extend(other.known_columns);
+        self.row_selecting_join |= other.row_selecting_join;
     }
 }

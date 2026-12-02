@@ -46,6 +46,9 @@ pub(super) fn record_native_ratchet_scopes(
     dml_rules: &[&str],
     plan: &mut crate::codebase::check_facts::CheckFactPlan,
 ) -> Result<()> {
+    if config.baseline_ratchet.is_none() {
+        return Ok(());
+    }
     let scopes = std::sync::Arc::make_mut(&mut plan.postgres_native_ratchet_scopes);
     for rules in [
         schema_rules,
@@ -81,7 +84,7 @@ fn sql_ratchet_scopes(
                 options.sql_include_locked,
             );
             if !include.is_empty() {
-                scopes.push(
+                scopes.extend(
                     crate::codebase::postgres_analysis::scans::NativeSqlRatchetScope::new(
                         id, &include, root, config, rule,
                     )?,

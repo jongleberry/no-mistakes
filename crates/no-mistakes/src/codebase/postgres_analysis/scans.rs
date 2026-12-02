@@ -79,6 +79,7 @@ pub type EmbeddedSqlRuleScans = BTreeMap<EmbeddedSqlOptions, Vec<EmbeddedSqlRule
 
 #[derive(Clone)]
 pub struct NativeSqlRatchetScope {
+    pub(crate) rule_id: String,
     globs: Arc<crate::codebase::rules::RuleGlobFilter>,
     scope: Arc<crate::codebase::rules::path_filter::RulePathFilter>,
 }
@@ -90,17 +91,17 @@ impl NativeSqlRatchetScope {
         root: &Path,
         config: &crate::config::v2::NoMistakesConfig,
         rule: &RuleDef,
-    ) -> Result<Self> {
-        Ok(Self {
-            globs: Arc::new(crate::codebase::rules::RuleGlobFilter::new(
-                rule_id,
-                include,
-                &[],
-            )?),
+    ) -> Result<Option<Self>> {
+        let Ok(globs) = crate::codebase::rules::RuleGlobFilter::new(rule_id, include, &[]) else {
+            return Ok(None);
+        };
+        Ok(Some(Self {
+            rule_id: rule_id.to_string(),
+            globs: Arc::new(globs),
             scope: Arc::new(crate::codebase::rules::path_filter::RulePathFilter::new(
                 root, config, rule,
             )?),
-        })
+        }))
     }
 
     pub(crate) fn includes(&self, path: &Path, relative: &str) -> bool {

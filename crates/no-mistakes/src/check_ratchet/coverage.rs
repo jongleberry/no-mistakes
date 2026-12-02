@@ -109,12 +109,13 @@ impl SqlScopes {
     }
 
     fn native_covers(&self, rule: Option<&str>, path: &Path, relative: &str) -> bool {
+        if !self.native.is_empty() {
+            return self.native.iter().any(|scope| {
+                rule.is_none_or(|rule| scope.rule_id == rule) && scope.includes(path, relative)
+            });
+        }
         match rule {
             Some(rule) => self.rule_covers(rule, path),
-            None if !self.native.is_empty() => self
-                .native
-                .iter()
-                .any(|scope| scope.includes(path, relative)),
             None => self.rules.iter().any(|(name, filters)| {
                 name.starts_with("postgres-") && filters.iter().any(|filter| filter.is_match(path))
             }),

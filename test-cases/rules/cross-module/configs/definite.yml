@@ -1,0 +1,7 @@
+rules:
+  - rule: no-placeholder-never-type-reexports
+    scope: repository
+    include: [type-entry.ts]
+  - rule: playwright-consistent-component-attribute
+    scope: repository
+    include: [component-entry.tsx]

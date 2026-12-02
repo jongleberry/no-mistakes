@@ -12,6 +12,7 @@ pub mod forbidden_calls;
 pub mod forbidden_lint_suppressions;
 pub mod lint_rule_enforcement;
 pub mod nested_controls;
+pub(crate) mod cross_module;
 pub mod nextjs_no_api_routes;
 pub mod nextjs_no_caching;
 pub mod nextjs_redirect_destinations;

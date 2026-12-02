@@ -46,6 +46,10 @@ pub struct GraphBuildPlan {
     pub resources: bool,
     pub react: bool,
     pub symbols: bool,
+    #[doc(hidden)]
+    pub never_reexports: bool,
+    #[doc(hidden)]
+    pub component_spreads: bool,
     /// Opt-in syntactic symbol consumers and re-export relays.
     pub symbol_import_selectors: bool,
     pub dotnet: bool,
@@ -92,6 +96,8 @@ impl GraphBuildPlan {
             resources: true,
             react: true,
             symbols: false,
+            never_reexports: false,
+            component_spreads: false,
             symbol_import_selectors: false,
             dotnet: true,
             swift: true,
@@ -112,15 +118,6 @@ impl GraphBuildPlan {
         Self {
             route_imports: false,
             ..Self::all()
-        }
-    }
-
-    /// Minimal plan for import-only traversal (no routes, queues, http, etc.).
-    pub fn imports_and_workspace() -> Self {
-        Self {
-            imports: true,
-            workspace: true,
-            ..Self::default()
         }
     }
 
@@ -176,6 +173,8 @@ impl GraphBuildPlan {
             resources: allowed.contains(&EdgeKind::Resource),
             react: allowed.contains(&EdgeKind::ReactRender),
             symbols: false,
+            never_reexports: false,
+            component_spreads: false,
             symbol_import_selectors: false,
             dotnet: allowed.contains(&EdgeKind::DotnetUsing)
                 || allowed.contains(&EdgeKind::DotnetReference)

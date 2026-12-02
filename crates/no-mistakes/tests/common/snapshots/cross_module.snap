@@ -1,0 +1,283 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "component-unknown.tsx",
+          "line": 7,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Use 'data-pw' as an explicit attribute or make the props and forwarding target static.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Button {...dynamic} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "component-unknown.tsx",
+          "line": 8,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Use 'data-pw' as an explicit attribute or make the props and forwarding target static.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Missing {...legacy} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "type-unknown.ts",
+          "line": 1,
+          "message": "Cannot resolve type re-export `Missing`. Point the export at a visible module with an explicit type declaration.",
+          "rule": "no-placeholder-never-type-reexports",
+          "sourceLine": "export type { Missing } from \"./missing-types\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "type-unknown.ts",
+          "line": 2,
+          "message": "Cannot resolve type re-export `./missing-types`. Point the export at a visible module with an explicit type declaration.",
+          "rule": "no-placeholder-never-type-reexports",
+          "sourceLine": "export type * from \"./missing-types\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "type-unknown.ts",
+          "line": 3,
+          "message": "Cannot resolve type re-export `Absent`. Point the export at a visible module with an explicit type declaration.",
+          "rule": "no-placeholder-never-type-reexports",
+          "sourceLine": "export type { Absent } from \"./types\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "custom": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "component-entry.tsx",
+          "line": 23,
+          "message": "directive for `playwright-consistent-component-attribute` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line playwright-consistent-component-attribute",
+          "target": "playwright-consistent-component-attribute"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "component-entry.tsx",
+          "line": 15,
+          "message": "Use 'data-testid' instead of 'data-pw' for test IDs. This spread forwards the attribute to <button> at components.tsx:4.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Action {...canonical} />",
+          "target": "data-pw"
+        },
+        {
+          "file": "component-entry.tsx",
+          "line": 16,
+          "message": "Use 'data-testid' instead of 'data-qa' for test IDs. This spread forwards the attribute to <button> at components.tsx:4.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Action {...renamed} />",
+          "target": "data-qa"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "default": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "component-unknown.tsx",
+          "line": 7,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Use 'data-pw' as an explicit attribute or make the props and forwarding target static.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Button {...dynamic} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "component-unknown.tsx",
+          "line": 8,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Use 'data-pw' as an explicit attribute or make the props and forwarding target static.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Missing {...legacy} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "type-unknown.ts",
+          "line": 1,
+          "message": "Cannot resolve type re-export `Missing`. Point the export at a visible module with an explicit type declaration.",
+          "rule": "no-placeholder-never-type-reexports",
+          "sourceLine": "export type { Missing } from \"./missing-types\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "type-unknown.ts",
+          "line": 2,
+          "message": "Cannot resolve type re-export `./missing-types`. Point the export at a visible module with an explicit type declaration.",
+          "rule": "no-placeholder-never-type-reexports",
+          "sourceLine": "export type * from \"./missing-types\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "type-unknown.ts",
+          "line": 3,
+          "message": "Cannot resolve type re-export `Absent`. Point the export at a visible module with an explicit type declaration.",
+          "rule": "no-placeholder-never-type-reexports",
+          "sourceLine": "export type { Absent } from \"./types\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "definite": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "component-entry.tsx",
+          "line": 11,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at components.tsx:4.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Action {...legacy} />",
+          "target": "data-testid"
+        },
+        {
+          "file": "component-entry.tsx",
+          "line": 12,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at components.tsx:4.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<UI.Panel {...legacy} />",
+          "target": "data-testid"
+        },
+        {
+          "file": "component-entry.tsx",
+          "line": 13,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at components.tsx:18.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<DefaultButton {...composed} />",
+          "target": "data-testid"
+        },
+        {
+          "file": "component-entry.tsx",
+          "line": 14,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at components.tsx:4.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<RelayedButton {...legacy} />",
+          "target": "data-testid"
+        },
+        {
+          "file": "type-entry.ts",
+          "line": 3,
+          "message": "Type re-export `Draft` exposes the `never` placeholder `Draft` in types.ts. Define the real type or remove the re-export.",
+          "rule": "no-placeholder-never-type-reexports",
+          "sourceLine": "export type { Relayed as Draft } from \"./type-relay\";",
+          "target": "Draft"
+        },
+        {
+          "file": "type-entry.ts",
+          "line": 4,
+          "message": "Type re-export `Imported` exposes the `never` placeholder `Internal` in types.ts. Define the real type or remove the re-export.",
+          "rule": "no-placeholder-never-type-reexports",
+          "sourceLine": "export type { Imported, Ready };",
+          "target": "Imported"
+        },
+        {
+          "file": "type-entry.ts",
+          "line": 5,
+          "message": "Type re-export `Relayed` exposes the `never` placeholder `Draft` in types.ts. Define the real type or remove the re-export.",
+          "rule": "no-placeholder-never-type-reexports",
+          "sourceLine": "export type * from \"./type-relay\";",
+          "target": "Relayed"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "component-unknown.tsx",
+          "line": 7,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Use 'data-pw' as an explicit attribute or make the props and forwarding target static.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Button {...dynamic} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "component-unknown.tsx",
+          "line": 8,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Use 'data-pw' as an explicit attribute or make the props and forwarding target static.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Missing {...legacy} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "type-unknown.ts",
+          "line": 1,
+          "message": "Cannot resolve type re-export `Missing`. Point the export at a visible module with an explicit type declaration.",
+          "rule": "no-placeholder-never-type-reexports",
+          "sourceLine": "export type { Missing } from \"./missing-types\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "type-unknown.ts",
+          "line": 2,
+          "message": "Cannot resolve type re-export `./missing-types`. Point the export at a visible module with an explicit type declaration.",
+          "rule": "no-placeholder-never-type-reexports",
+          "sourceLine": "export type * from \"./missing-types\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "type-unknown.ts",
+          "line": 3,
+          "message": "Cannot resolve type re-export `Absent`. Point the export at a visible module with an explicit type declaration.",
+          "rule": "no-placeholder-never-type-reexports",
+          "sourceLine": "export type { Absent } from \"./types\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

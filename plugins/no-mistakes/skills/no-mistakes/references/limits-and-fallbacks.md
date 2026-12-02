@@ -163,6 +163,8 @@ Text-based Playwright selector edges are approximate. Prefer exact configured
 test ID attributes and literal locator values for strong route/component
 coverage.
 
+`check` can follow cross-module type re-exports with `no-placeholder-never-type-reexports` and JSX component props with `playwright-consistent-component-attribute`. Unresolved exports and opaque spreads use the configured `unanalyzable` policy.
+
 `check` can run the opt-in `react-no-nested-buttons-and-links` rule for native buttons and links in selected JSX and TSX files. Custom render paths and dynamic destinations are outside its scope.
 
 `check` can run the opt-in `swift-no-unguarded-darwin-import` rule on configured

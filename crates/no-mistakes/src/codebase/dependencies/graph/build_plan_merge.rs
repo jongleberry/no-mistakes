@@ -27,6 +27,8 @@ impl GraphBuildPlan {
         self.resources |= other.resources;
         self.react |= other.react;
         self.symbols |= other.symbols;
+        self.never_reexports |= other.never_reexports;
+        self.component_spreads |= other.component_spreads;
         self.symbol_import_selectors |= other.symbol_import_selectors;
         self.dotnet |= other.dotnet;
         self.swift |= other.swift;

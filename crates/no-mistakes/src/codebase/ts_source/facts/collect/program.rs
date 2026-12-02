@@ -40,6 +40,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         super::queue_semantic_demand(path, context, source, queue_enabled, needs_semantic);
     let queue_semantic = build_queue_semantic.then(|| super::semantic_for_program(program));
     let semantic = semantic.or(queue_semantic.as_ref());
+    let cross_module = super::super::cross_module::collect(plan, source, program, semantic);
     if let (Some(index), None) = (&context.fixture_reads, &parse_error) {
         index.record(path, source, program, semantic);
     }
@@ -163,6 +164,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         namespaces: import_facts.namespaces,
         has_unknown_top_level_call: import_facts.has_unknown_top_level_call,
         symbols,
+        cross_module,
         route_refs: domain.route_refs,
         route_helpers: domain.route_helpers,
         route_helper_imports: domain.route_helper_imports,

@@ -1154,6 +1154,8 @@ non-production. v1 emits `dart test`, not `flutter test`.
 
 ## Shared Domain Rules
 
+The CLI and async Node check APIs also share TypeScript type re-export and JSX component spread checks. [`no-placeholder-never-type-reexports`](rules/no-placeholder-never-type-reexports.md), [`playwright-consistent-component-attribute`](rules/playwright-consistent-component-attribute.md)
+
 The CLI and async Node check APIs share the opt-in [`react-no-nested-buttons-and-links`](rules/react-no-nested-buttons-and-links.md) rule for native buttons and links in selected JSX and TSX files.
 The CLI and async Node check APIs share the opt-in
 [`swift-no-unguarded-darwin-import`](rules/swift-no-unguarded-darwin-import.md)

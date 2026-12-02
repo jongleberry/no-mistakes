@@ -386,3 +386,34 @@ fn github_actions_reusable_workflow_permissions_is_documented() {
         assert!(read(&root.join(path)).contains(rule), "{path}");
     }
 }
+
+#[test]
+fn cross_module_checks_are_in_the_public_rule_inventory() {
+    let root = repo_root();
+    let inventory = rule_ids_from_source(&root);
+    for (rule, eslint_rule) in [
+        (
+            "no-placeholder-never-type-reexports",
+            "no-placeholder-never-type-exports",
+        ),
+        (
+            "playwright-consistent-component-attribute",
+            "playwright-consistent-attribute",
+        ),
+    ] {
+        assert!(inventory.contains(rule), "{rule}");
+        let page = format!("{rule}.md");
+        assert!(root.join("docs/rules").join(&page).is_file(), "{rule}");
+        for path in [
+            "docs/rules/README.md",
+            "docs/cli/check.md",
+            "docs/node-api.md",
+            "docs/configuration/rules.md",
+            "docs/feature-parity.md",
+        ] {
+            assert!(read(&root.join(path)).contains(&page), "{path} {rule}");
+        }
+        let eslint_page = root.join(format!("docs/eslint-rules/{eslint_rule}.md"));
+        assert!(read(&eslint_page).contains(&page), "{eslint_rule}");
+    }
+}

@@ -5,6 +5,7 @@ use crate::codebase::rules::test_no_live_repository_scan::Resolution;
 
 mod correspondence;
 mod coverage;
+mod cross_module;
 mod fragment_escape;
 mod part0;
 mod part1;
@@ -135,6 +136,7 @@ fn collect_application(
     findings: &mut Vec<RuleFinding>,
     advisories: &mut Vec<RuleFinding>,
 ) -> Result<()> {
+    cross_module::collect(request, session, findings, advisories)?;
     part0::collect(request, session, findings, advisories)?;
     part1::collect(request, session, findings, advisories)?;
     part2::collect(request, session, findings, advisories)?;

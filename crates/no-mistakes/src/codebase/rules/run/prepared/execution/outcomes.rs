@@ -11,6 +11,8 @@ pub(super) const GRAPH_CONSUMERS: &[&str] = &[
     crate::codebase::rules::NO_CROSS_PACKAGE_RELATIVE_IMPORTS,
     crate::codebase::rules::TEST_CORRESPONDENCE,
     UNCONSTRUCTED_ERROR_CLASS,
+    crate::codebase::rules::cross_module::NEVER_REEXPORTS,
+    crate::codebase::rules::cross_module::COMPONENT_SPREADS,
     "production-exports-only-used-by-tests",
     "coverage-producer-assertion-owner",
     "test-no-live-repository-scan",

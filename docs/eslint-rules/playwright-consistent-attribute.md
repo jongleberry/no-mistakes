@@ -17,7 +17,7 @@ to search, configure, and connect in static coverage analysis.
 ```
 
 A spread whose keys are visible and not selector attributes stays quiet. A
-spread the rule cannot read on an intrinsic DOM element (`<div {...props} />`),
+spread the rule cannot read on an intrinsic DOM element (`<div {...extra} />`),
 and a namespaced name whose local name is a configured selector attribute, are
 `unanalyzable`.
 
@@ -27,13 +27,30 @@ letter or a member expression, such as `<Content {...props} />` or
 declared in the same file. The rule checks JSX attributes and selector keys
 written in inline JSX spread objects, including nested inline object spreads.
 
+Spreading an enclosing function component's own `props` parameter (or a
+top-level rest binding destructured from it, forwarded unchanged) onto an
+intrinsic element also stays quiet, because callers write those attributes as
+JSX at each call site where the rule already checks them. Spreads of unrelated
+opaque objects, non-component callback parameters, or reassigned or mutated
+props on intrinsic elements still report `unanalyzable`.
+
 ## Allowed
 
 ```tsx
-<>
-  <button data-pw="save">Save</button>
-  <button {...{ className: "save" }}>Save</button>
-</>
+export function Input(props: React.ComponentProps<"input">) {
+  return <input data-pw="input" {...props} />;
+}
+
+export function RestInput({ className, ...rest }: React.ComponentProps<"input">) {
+  return <input data-pw="input" className={className} {...rest} />;
+}
+
+const examples = (
+  <>
+    <button data-pw="save">Save</button>
+    <button {...{ className: "save" }}>Save</button>
+  </>
+);
 ```
 
 ## Options

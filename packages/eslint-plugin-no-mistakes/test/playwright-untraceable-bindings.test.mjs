@@ -22,6 +22,7 @@ describe("untraceable Playwright bindings and attributes", () => {
     caseFor("playwright-consistent-attribute", "untraceable.tsx"),
     caseFor("playwright-consistent-attribute", "untraceable-suppressed.tsx"),
     caseFor("playwright-consistent-attribute", "component-spreads.tsx"),
+    caseFor("playwright-consistent-attribute", "own-props-spreads.tsx"),
     caseFor("playwright-defaults", "untraceable.tsx"),
     caseFor("playwright-defaults", "ordinary-prop-spreads.tsx"),
     caseFor("playwright-defaults", "untraceable-suppressed.tsx"),
@@ -57,13 +58,34 @@ describe("untraceable Playwright bindings and attributes", () => {
       [4, "unanalyzable"],
       [5, "unanalyzable"],
       [6, "attribute"],
-      [8, "unanalyzable"],
     ]);
     assert.deepEqual(ids("playwright-consistent-attribute component-spreads.tsx"), [
       [10, "unanalyzable"],
       [11, "unanalyzable"],
       [12, "unanalyzable"],
       [13, "unanalyzable"],
+    ]);
+    assert.deepEqual(ids("playwright-consistent-attribute own-props-spreads.tsx"), [
+      [74, "attribute"],
+      [78, "unanalyzable"],
+      [82, "unanalyzable"],
+      [88, "unanalyzable"],
+      [92, "unanalyzable"],
+      [96, "unanalyzable"],
+      [100, "unanalyzable"],
+      [105, "unanalyzable"],
+      [111, "unanalyzable"],
+      [117, "unanalyzable"],
+      [122, "unanalyzable"],
+      [127, "unanalyzable"],
+      [132, "unanalyzable"],
+      [137, "unanalyzable"],
+      [142, "unanalyzable"],
+      [149, "unanalyzable"],
+      [153, "unanalyzable"],
+      [157, "unanalyzable"],
+      [160, "unanalyzable"],
+      [163, "unanalyzable"],
     ]);
     assert.deepEqual(ids("playwright-consistent-attribute untraceable-suppressed.tsx"), [
       [6, "unanalyzable"],

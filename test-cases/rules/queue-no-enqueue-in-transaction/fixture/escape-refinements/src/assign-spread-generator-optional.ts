@@ -133,11 +133,13 @@ function optionalNestedDynamicKeyHelper(
   key: string,
 ) {
   Array.from(items, callbacks?.[key]?.send)
+  Array.from(items, callbacks?.[key]?.['send'])
 }
 
 function optionalStaticKeyCleanHelper(items: Job[]) {
   const local: { send: (job: Job) => unknown } | undefined = { send: formatReceipt }
   Array.from(items, local?.send)
+  Array.from(items, local?.['send'])
   const makeLabel: (() => string) | undefined = undefined
   Object.is(makeLabel?.(), '')
 }

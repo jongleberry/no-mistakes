@@ -49,7 +49,11 @@ pub(super) fn skip_empty_declarations(tokens: &[Token], at: usize) -> usize {
 }
 
 pub(super) fn start(tokens: &[Token], at: usize) -> Option<usize> {
+    let at = skip_empty_declarations(tokens, at);
     let first = tokens.get(at)?;
+    if word(first, "BEGIN") || word(first, "ELSE") {
+        return Some(next(tokens, at + 1));
+    }
     let when = if word(first, "CASE") || word(first, "EXCEPTION") {
         control_end(tokens, at + 1, "WHEN")?
     } else {

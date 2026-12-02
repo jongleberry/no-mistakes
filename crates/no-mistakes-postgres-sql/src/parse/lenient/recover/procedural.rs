@@ -9,7 +9,8 @@ mod declaration;
 mod labels;
 mod lock_values;
 pub(crate) fn procedural_values(sql: &str, declarations: bool) -> Vec<sqlparser::ast::Expr> {
-    let tokens = super::super::super::unicode::tokenize_with_location(sql, false);
+    let mut tokens = super::super::super::unicode::tokenize_with_location(sql, false);
+    crate::source::prepare_adjacent_strings(&mut tokens);
     let mut state = BodyState { declarations };
     super::super::chunks::located_chunks(&tokens)
         .flat_map(|chunk| lock_values::lock_values(chunk, &mut state))

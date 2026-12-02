@@ -78,9 +78,7 @@ pub(in super::super) fn loop_action_start(tokens: &[Token]) -> Result<Option<usi
         let Some(first) = tokens.get(start) else {
             return Ok(None);
         };
-        if word(first, "BEGIN") || word(first, "ELSE") {
-            at = next(tokens, start + 1);
-        } else if let Some(action) = case_action::start(tokens, start) {
+        if let Some(action) = case_action::start(tokens, start) {
             at = action;
         } else if word(first, "IF") || (word(first, "ELSIF") || word(first, "ELSEIF")) {
             let Some(then) = control_end(tokens, start + 1, "THEN") else {

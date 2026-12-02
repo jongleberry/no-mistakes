@@ -59,6 +59,15 @@ fn cursor_keyword_types_and_case_loops_keep_row_locks() {
 }
 
 #[test]
+fn continued_raise_and_nested_block_actions_keep_lock_locations() {
+    let facts = extract_migration_facts(include_str!(
+        "../../../../../fixtures/postgres-facts/source/ddl-compat/body-recovery/continued-raise-and-block-actions.sql"
+    ));
+    assert_eq!(facts.trigger_row_lock_lines, [6, 7, 16, 27, 33]);
+    assert!(facts.unanalyzable_statements.is_empty(), "{facts:?}");
+}
+
+#[test]
 fn dynamic_plpgsql_sql_contributes_add_column_and_statement_facts() {
     let facts = extract_migration_facts(include_str!(
         "../../../../../fixtures/rules/postgres-dynamic-sql/fixture.sql"

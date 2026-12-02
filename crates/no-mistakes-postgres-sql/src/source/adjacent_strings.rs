@@ -3,7 +3,7 @@ mod escape;
 
 use sqlparser::tokenizer::{Token, TokenWithSpan, Whitespace};
 
-pub(super) fn prepare(tokens: &mut Vec<TokenWithSpan>) {
+pub(crate) fn prepare(tokens: &mut Vec<TokenWithSpan>) {
     let mut output: Vec<TokenWithSpan> = Vec::with_capacity(tokens.len());
     let mut input = std::mem::take(tokens).into_iter().peekable();
     while let Some(mut token) = input.next() {

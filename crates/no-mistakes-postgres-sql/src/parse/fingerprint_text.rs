@@ -54,7 +54,11 @@ pub fn from_source(sql: &str, trim_terminators: bool) -> Vec<String> {
                 super::unicode::location_offset(sql, end.line, end.column)
             })
             .unwrap_or(0);
-        sql[offset..].trim().to_owned()
+        let tail = sql[offset..].trim_start();
+        tail.strip_suffix("\r\n")
+            .or_else(|| tail.strip_suffix('\n'))
+            .unwrap_or(tail)
+            .to_owned()
     });
     canonical(&parsed, trim_terminators && !failed)
         .chain(tail)

@@ -281,8 +281,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "unanalyzable": {
             "baselined": 3,
             "exempted": 3,
-            "new": 6,
-            "stale": 7
+            "new": 7,
+            "stale": 8
           },
           "unproven-query": {
             "baselined": 7,
@@ -430,6 +430,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/raw-template.ts",
+            "fingerprint": "3e45d6bfbb4ebaac7d4ac606524aca3d",
+            "kind": "unanalyzable",
+            "line": 6,
+            "sourceLine": "execute(\"/* unfinished-query */ SELECT id FROM 'unfinished \");"
+          },
+          {
+            "file": "src/raw-template.ts",
             "fingerprint": "d2873b498d6e186b39a6960e4f80cb9f",
             "kind": "unanalyzable",
             "line": 3,
@@ -516,6 +523,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "count": 1,
             "file": "src/raw-template.ts",
             "fingerprint": "2bfa387d8042be31df52a83b78a0b63e",
+            "kind": "unanalyzable"
+          },
+          {
+            "count": 1,
+            "file": "src/raw-template.ts",
+            "fingerprint": "bd6b23842d0d90b5e3dbb16fda8ab361",
             "kind": "unanalyzable"
           },
           {

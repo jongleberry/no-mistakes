@@ -15,8 +15,7 @@ const { triggersRust } = require("./rust-pr-scope.cjs");
 
 const REPO_ROOT = path.resolve(__dirname, "../..");
 const graph = loadWorkspaceGraph(REPO_ROOT);
-const workflowText = readFileSync(path.join(__dirname, "../workflows/ci.yml"), "utf8");
-const workflow = YAML.parse(workflowText);
+const workflow = YAML.parse(readFileSync(path.join(__dirname, "../workflows/ci.yml"), "utf8"));
 
 const jobs = (...on) =>
   Object.fromEntries(CRATE_JOBS.map(({ output }) => [output, on.includes(output)]));
@@ -194,5 +193,8 @@ test("ci.yml wires crate outputs and tests-gate accepts only explicit crate skip
   }
   assert.equal(workflow.jobs["tests-gate"].name, "Tests with coverage");
   assert.equal(workflow.jobs["ast-analysis"].name, "AST analysis");
-  assert.match(workflowText, /node --test[^\n]*rust-crate-scope\.test\.cjs/);
+  const contractsStep = workflow.jobs["quality-source"].steps.find(
+    ({ name }) => name === "Test parallel CI contracts",
+  );
+  assert.ok(contractsStep?.run?.includes(".github/scripts/rust-crate-scope.test.cjs"));
 });

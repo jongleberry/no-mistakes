@@ -181,3 +181,101 @@ fn coverage_patch_rename_json_matches_snapshot() {
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0]["line"], 5);
 }
+
+#[test]
+fn coverage_patch_unchanged_directives_json_matches_snapshot() {
+    let base = rules_path("coverage-patch", "fixture", "unchanged-directives/base");
+    let patch = rules_path("coverage-patch", "fixture", "unchanged-directives/patch");
+    let repository = super::saved_fixture::materialize_path(&base);
+    let root = repository.path();
+    let git = Repository::init(root).unwrap();
+    let mut index = git.index().unwrap();
+    index.add_all(["*"], IndexAddOption::DEFAULT, None).unwrap();
+    index.write().unwrap();
+    let tree = git.find_tree(index.write_tree().unwrap()).unwrap();
+    let author = Signature::now("Fixture", "fixture@example.invalid").unwrap();
+    git.commit(Some("HEAD"), &author, &author, "base", &tree, &[])
+        .unwrap();
+    for file in ["src/changed.ts", "src/deletion-only.ts"] {
+        std::fs::copy(patch.join(file), root.join(file)).unwrap();
+    }
+
+    let cases = ["enabled", "other-first", "disabled", "invalid-base"]
+        .map(|case| (case, root.to_owned(), root.join(format!("{case}.yml"))));
+    let results =
+        assert_saved_fixture_report("coverage_patch_unchanged_directives", &cases, &[], &[]);
+    assert_eq!(results["enabled"], results["other-first"]);
+    assert_eq!(results["enabled"]["exitCode"], 0);
+    let enabled_advisories = results["enabled"]["report"]["advisories"]
+        .as_array()
+        .unwrap();
+    let enabled_keys: Vec<_> = enabled_advisories
+        .iter()
+        .map(|item| {
+            (
+                item["file"].as_str().unwrap(),
+                item["line"].as_u64().unwrap(),
+                item["rule"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        enabled_keys,
+        vec![
+            ("outside/unchanged.ts", 2, "invalid-disable-directive"),
+            ("src/changed.ts", 2, "unused-disable-directive"),
+            ("src/unchanged-doc.rs", 1, "invalid-disable-directive"),
+        ]
+    );
+
+    let disabled_advisories = results["disabled"]["report"]["advisories"]
+        .as_array()
+        .unwrap();
+    let disabled_files: Vec<_> = disabled_advisories
+        .iter()
+        .map(|item| {
+            (
+                item["file"].as_str().unwrap(),
+                item["line"].as_u64().unwrap(),
+                item["rule"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        disabled_files,
+        vec![
+            ("outside/unchanged.ts", 2, "invalid-disable-directive"),
+            ("src/changed.ts", 2, "invalid-disable-directive"),
+            ("src/changed.ts", 4, "invalid-disable-directive"),
+            ("src/deletion-only.ts", 2, "invalid-disable-directive"),
+            ("src/unchanged-doc.rs", 1, "invalid-disable-directive"),
+            ("src/unchanged.ts", 2, "invalid-disable-directive"),
+        ]
+    );
+
+    assert_eq!(results["invalid-base"]["exitCode"], 1);
+    assert_eq!(
+        results["invalid-base"]["report"]["incomplete"][0]["consumer"],
+        "coverage-patch"
+    );
+    let invalid_base_advisories = results["invalid-base"]["report"]["advisories"]
+        .as_array()
+        .unwrap();
+    let invalid_base_keys: Vec<_> = invalid_base_advisories
+        .iter()
+        .map(|item| {
+            (
+                item["file"].as_str().unwrap(),
+                item["line"].as_u64().unwrap(),
+                item["rule"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        invalid_base_keys,
+        vec![
+            ("outside/unchanged.ts", 2, "invalid-disable-directive"),
+            ("src/unchanged-doc.rs", 1, "invalid-disable-directive"),
+        ]
+    );
+}

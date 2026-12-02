@@ -1,0 +1,17 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include:
+      - "src/**/*.ts"
+      - "src/**/*.rs"
+    options:
+      base: does-not-exist
+      lcovFiles: [coverage.lcov]
+      min: 100
+  - rule: no-empty-or-comments-only-files
+    scope: repository
+    include:
+      - "**/*.ts"
+      - "**/*.rs"
+    exclude:
+      - "src/unchanged-only-cp.ts"

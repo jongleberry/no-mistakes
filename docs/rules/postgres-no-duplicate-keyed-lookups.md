@@ -38,7 +38,9 @@ whole-row argument such as `to_jsonb(v.*)` when a view or peer column shares the
 unknown. When the relation has a column alias list, the
 catalog must show that the view's original ID remains exposed as `id`.
 In a `LATERAL` item, only preceding inputs in the same query can affect the
-whole-row alias binding.
+whole-row alias binding. Output labels and key dependencies also follow
+parenthesized lateral queries. An implicit `UNNEST` column stays uncertain
+when the rule cannot establish whether the array elements are scalar or composite.
 
 ```sql
 SELECT n.id, to_jsonb(v.*)

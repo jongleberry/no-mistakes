@@ -15,7 +15,7 @@ fn expression_wildcard_keeps_unknown_output_ownership() {
     };
     let select = query.body.as_select().unwrap();
     let mut scope = Scope::default();
-    collect_output_labels(&mut scope, &select.projection, &[]);
+    collect_output_labels(&mut scope, select, &[]);
     assert!(scope.wildcard_relations.opaque_peer);
     assert!(scope.output_aliases.is_empty());
 }

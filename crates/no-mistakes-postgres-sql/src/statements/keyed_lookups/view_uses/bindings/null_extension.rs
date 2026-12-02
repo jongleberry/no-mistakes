@@ -2,12 +2,16 @@ use super::{input::Operand, lateral::RowDependencies, Scope};
 use crate::fx::FxHashSet;
 use crate::idents::relation_suffix_key;
 use crate::statement_facts::{
-    SqlSchemaQualifiedViewRead, SqlViewKeyCondition, SqlViewKeyDependencies, SqlViewValuesWidth,
+    SqlSchemaQualifiedViewRead, SqlViewKeyCondition, SqlViewKeyDependencies,
 };
 use sqlparser::ast::JoinOperator;
 
+mod output;
+pub(super) use output::NullableJoinOutput;
+
 pub(super) struct NullExtension {
     preceding: FxHashSet<String>,
+    preceding_unbound: FxHashSet<String>,
     left: bool,
     right: bool,
 }
@@ -22,6 +26,7 @@ impl NullExtension {
         };
         Some(Self {
             preceding: scope.bindings.keys().cloned().collect(),
+            preceding_unbound: scope.unbound_columns.keys().cloned().collect(),
             left,
             right,
         })
@@ -41,6 +46,18 @@ impl NullExtension {
         if !dependencies.is_empty() && self.right {
             for column in right.merged_value_dependencies.values_mut() {
                 column.extend(dependencies.iter().cloned());
+            }
+        }
+        if !dependencies.is_empty() {
+            for (column, value) in &mut scope.unbound_columns {
+                let affected = if self.preceding_unbound.contains(column) {
+                    self.left
+                } else {
+                    self.right
+                };
+                if affected {
+                    value.extend(dependencies.iter().cloned());
+                }
             }
         }
         for qualifier in scope.bindings.keys().filter(|name| {
@@ -105,74 +122,6 @@ pub(super) fn schema_guard(relation: &str, matches_default_schema: bool) -> SqlV
         relation: relation.to_owned(),
         matches_default_schema,
     })
-}
-
-#[derive(Clone)]
-pub(super) struct NullableJoinOutput {
-    preserved: FxHashSet<String>,
-    dependencies: RowDependencies,
-}
-
-impl NullableJoinOutput {
-    pub(super) fn from_scope(
-        scope: &Scope,
-        renamed: bool,
-        width: &SqlViewValuesWidth,
-    ) -> Option<Self> {
-        let nested = scope
-            .join_outputs
-            .values()
-            .filter_map(|output| output.nullable.as_ref());
-        let dependencies = scope
-            .null_matches
-            .values()
-            .chain(nested.clone().map(|output| &output.dependencies))
-            .flatten()
-            .cloned()
-            .collect();
-        if scope.null_extended.is_empty() && nested.count() == 0 {
-            return None;
-        }
-        let preserved = preserved_columns(scope, renamed, width);
-        Some(Self {
-            preserved,
-            dependencies,
-        })
-    }
-
-    fn affects(&self, column: Option<&str>) -> bool {
-        column.is_none_or(|column| !self.preserved.contains(column))
-    }
-}
-
-fn preserved_columns(
-    scope: &Scope,
-    renamed: bool,
-    width: &SqlViewValuesWidth,
-) -> FxHashSet<String> {
-    if renamed
-        || width.unknown
-        || !width.relations.is_empty()
-        || scope.join_outputs.values().any(|output| output.renamed)
-    {
-        return FxHashSet::default();
-    }
-    let derived = scope
-        .derived_columns
-        .iter()
-        .filter(|(qualifier, _)| !scope.null_extended.contains(*qualifier))
-        .flat_map(|(_, columns)| columns);
-    let joined = scope
-        .join_outputs
-        .iter()
-        .filter(|(qualifier, _)| !scope.null_extended.contains(*qualifier))
-        .flat_map(|(_, output)| {
-            output
-                .nullable
-                .as_ref()
-                .map_or(&output.known_columns, |nullable| &nullable.preserved)
-        });
-    derived.chain(joined).cloned().collect()
 }
 
 impl Scope {

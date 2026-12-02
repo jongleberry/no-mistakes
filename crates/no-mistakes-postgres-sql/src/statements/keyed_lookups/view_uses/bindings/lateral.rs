@@ -113,7 +113,8 @@ impl Visitor for References<'_> {
         self.nested.enter_catalog_select(select, Some(&is_cte));
         self.outputs.add_distinct_labels(select);
         self.outputs.add_group_labels(select, &self.nested);
-        let isolate_wildcards = self.ctes.len() == 1 && self.outputs.wildcard_columns.is_some();
+        let isolate_wildcards = self.ctes.len() == self.outputs.projection_depth
+            && self.outputs.wildcard_columns.is_some();
         let previous = isolate_wildcards.then(|| std::mem::take(&mut self.candidates));
         for item in &select.projection {
             if let SelectItem::QualifiedWildcard(
@@ -177,8 +178,9 @@ impl Visitor for References<'_> {
             Expr::QualifiedWildcard(name, _) => self.qualified(&local_relation_key(name), None),
             Expr::Function(function) => {
                 self.read_named_window(function);
+                let nested = self.ctes.len() > self.outputs.projection_depth.max(1);
                 self.outputs
-                    .include_row_function(function, &self.nested, self.ctes.len() > 1);
+                    .include_row_function(function, &self.nested, nested);
                 for name in function_wildcards(function) {
                     self.qualified(&local_relation_key(name), None);
                 }

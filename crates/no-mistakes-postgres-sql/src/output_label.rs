@@ -1,7 +1,7 @@
 use crate::idents::{ident_key, unwrap_expr};
 use sqlparser::ast::{
     AccessExpr, ArrayElemTypeDef, DataType, ExactNumberInfo, Expr, Function, FunctionArguments,
-    TimezoneInfo,
+    TableWithJoins, TimezoneInfo,
 };
 mod syntax;
 
@@ -73,6 +73,10 @@ fn numeric_type_label(data_type: &DataType) -> Option<&'static str> {
 /// The output name PostgreSQL gives an unaliased select item.
 pub(crate) fn implicit_output_label(expr: &Expr) -> Option<String> {
     output_label(expr, None).map(|(name, _)| name)
+}
+
+pub(crate) fn implicit_label_in_from(expr: &Expr, from: &[TableWithJoins]) -> Option<String> {
+    output_label(expr, Some(&Ctes::for_from(from))).map(|(name, _)| name)
 }
 
 fn output_label(expr: &Expr, ctes: Option<&Ctes<'_>>) -> Option<(String, bool)> {

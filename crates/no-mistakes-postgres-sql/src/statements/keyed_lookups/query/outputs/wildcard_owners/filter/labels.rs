@@ -10,7 +10,11 @@ impl FilterReferences<'_> {
         select: &Select,
         expressions: impl Iterator<Item = &'a Expr>,
     ) {
-        let mut labels: FxHashSet<_> = select.projection.iter().filter_map(output_label).collect();
+        let mut labels: FxHashSet<_> = select
+            .projection
+            .iter()
+            .filter_map(|item| output_label(item, &select.from))
+            .collect();
         let unknown = self.wildcard_output_labels(select, &mut labels);
         self.output_labels.extend(
             expressions
@@ -72,11 +76,12 @@ fn projection_wildcard(item: &SelectItem) -> Option<Wildcard<'_>> {
             SelectItemQualifiedWildcardKind::ObjectName(name) => Wildcard::Qualified(name),
             SelectItemQualifiedWildcardKind::Expr(_) => Wildcard::Opaque,
         }),
-        SelectItem::UnnamedExpr(expr) => match unwrap_expr(expr) {
+        SelectItem::UnnamedExpr(expr)
+        | SelectItem::ExprWithAlias { expr, .. }
+        | SelectItem::ExprWithAliases { expr, .. } => match unwrap_expr(expr) {
             Expr::Wildcard(_) => Some(Wildcard::All),
             Expr::QualifiedWildcard(name, _) => Some(Wildcard::Qualified(name)),
             _ => None,
         },
-        _ => None,
     }
 }

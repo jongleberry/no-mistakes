@@ -4,6 +4,9 @@ use sqlparser::ast::{SelectItem, TableFactor};
 pub(in crate::statements::keyed_lookups) fn derived_columns(
     factor: &TableFactor,
 ) -> Option<Vec<String>> {
+    if let Some(columns) = crate::statements::table_function::scalar_factor_columns(factor) {
+        return Some(columns);
+    }
     if let Some((width, alias)) = super::derived_output_values_shape(factor) {
         return Some(
             (0..width)
@@ -40,7 +43,7 @@ pub(in crate::statements::keyed_lookups) fn derived_columns(
                 .as_ref()
                 .and_then(|alias| alias.columns.get(index))
                 .map(|column| ident_key(&column.name))
-                .or_else(|| super::output_label(item))
+                .or_else(|| super::output_label(item, &select.from))
         })
         .collect()
 }

@@ -81,13 +81,14 @@ impl OutputUses {
             .projection
             .iter()
             .enumerate()
-            .filter_map(|(index, item)| output_label(item).map(|name| (name, index)))
+            .filter_map(|(index, item)| output_label(item, &select.from).map(|name| (name, index)))
             .collect();
         for expression in expressions.map(unwrap_expr) {
             let mut guards = Vec::new();
             let ordinal = match expression {
                 Expr::Identifier(name) => {
                     let name = ident_key(name);
+                    let mut can_bind_input = false;
                     let Some(&index) = labels.get(&name) else {
                         self.track_direct_grouping(
                             select,
@@ -103,11 +104,18 @@ impl OutputUses {
                                 self.track_direct_grouping(select, expression, selects_rows, true);
                                 continue;
                             }
-                            None => guards = inputs.current_missing_columns(&name),
+                            None => {
+                                guards = inputs.current_missing_columns(&name);
+                                can_bind_input = guards.is_empty();
+                            }
                             Some(false) => {}
                         }
                     }
-                    self.labels.insert(std::ptr::from_ref(expression));
+                    if can_bind_input {
+                        self.track_direct_grouping(select, expression, selects_rows, true);
+                    } else {
+                        self.labels.insert(std::ptr::from_ref(expression));
+                    }
                     Some(index)
                 }
                 _ => output_ordinal(expression),

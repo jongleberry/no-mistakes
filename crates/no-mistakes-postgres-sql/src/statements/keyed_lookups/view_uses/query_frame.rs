@@ -5,7 +5,7 @@ use crate::idents::unwrap_expr;
 use crate::statement_facts::SqlBareViewRowScope;
 use crate::statements::keyed_lookups::query::outputs::wildcard_owners::local_relation_key;
 use crate::statements::keyed_lookups::table::output_label;
-use sqlparser::ast::{Expr, OrderByKind, Query, SelectItem, SetExpr};
+use sqlparser::ast::{Expr, OrderByKind, Query, Select, SelectItem, SetExpr};
 
 impl QueryFrame {
     pub(super) fn new(query: &Query, scalar: bool, scopes: &[Scope]) -> Self {
@@ -36,8 +36,12 @@ impl QueryFrame {
         let wrapped_outputs = if matches!(query.body.as_ref(), SetExpr::Query(_)) {
             body.as_select()
                 .into_iter()
-                .flat_map(|select| &select.projection)
-                .filter_map(output_label)
+                .flat_map(|select| {
+                    select
+                        .projection
+                        .iter()
+                        .filter_map(move |item| output_label(item, &select.from))
+                })
                 .collect()
         } else {
             FxHashSet::default()
@@ -60,17 +64,13 @@ impl QueryFrame {
     }
 }
 
-pub(super) fn collect_output_labels(
-    current: &mut Scope,
-    projection: &[SelectItem],
-    outer: &[Scope],
-) {
+pub(super) fn collect_output_labels(current: &mut Scope, select: &Select, outer: &[Scope]) {
     use sqlparser::ast::SelectItemQualifiedWildcardKind::ObjectName;
     let mut aliases = FxHashSet::default();
     let mut relations = SqlBareViewRowScope::default();
     let scopes = std::iter::once(&*current).chain(outer.iter().rev());
-    for item in projection {
-        if let Some(label) = output_label(item) {
+    for item in &select.projection {
+        if let Some(label) = output_label(item, &select.from) {
             aliases.insert(label);
             continue;
         }

@@ -20,30 +20,12 @@ impl Audit {
     }
 
     pub(super) fn disallow_wildcard(&mut self, qualifier: &str) {
-        if let Some(scope) = self
-            .selects
-            .iter()
-            .rev()
-            .find(|scope| scope.bindings.contains_key(qualifier))
-        {
-            Self::mark_wildcard(&mut self.candidates, scope, qualifier);
-        }
-    }
-
-    fn mark_wildcard(candidates: &mut [super::Candidate], scope: &Scope, qualifier: &str) {
-        if let Some(index) = scope.bindings.get(qualifier).copied().flatten() {
-            candidates[index].other_use = true;
-        }
-        if let Some(output) = scope.join_outputs.get(qualifier) {
-            for &index in &output.candidates {
-                candidates[index].other_use = true;
-            }
-        }
-        if let Some(alias) = scope.using_aliases.get(qualifier) {
-            for (column, sources) in alias.iter() {
-                qualified::record_using_read(column, sources, candidates);
-            }
-        }
+        Self::mark_qualified_read(
+            &mut self.candidates,
+            self.selects.iter().rev(),
+            qualifier,
+            None,
+        );
     }
 
     pub(super) fn inspect_function(&mut self, expr: *const Expr, function: &Function) {
@@ -123,11 +105,12 @@ impl Audit {
             }
             SelectItem::QualifiedWildcard(Qualified::ObjectName(name), _) => {
                 let qualifier = local_relation_key(name);
-                if scope.bindings.contains_key(&qualifier) {
-                    Self::mark_wildcard(&mut self.candidates, scope, &qualifier);
-                } else {
-                    self.disallow_wildcard(&qualifier);
-                }
+                Self::mark_qualified_read(
+                    &mut self.candidates,
+                    std::iter::once(scope).chain(self.selects.iter().rev()),
+                    &qualifier,
+                    None,
+                );
             }
             SelectItem::UnnamedExpr(expr) | SelectItem::ExprWithAlias { expr, .. } => {
                 embedding::projection_functions(expr, &mut self.projection_calls);

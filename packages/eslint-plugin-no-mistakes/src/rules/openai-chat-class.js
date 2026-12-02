@@ -3,7 +3,7 @@
 const { traverse, unwrapExpression, unwrapSequence } = require("./async-ast");
 const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const { OTHER, SDK, merge, other, sdk, unknown } = require("./openai-chat-path");
-const { bindingWritten } = require("./openai-chat-writes");
+const { bindingWritten, staticThisWritten } = require("./openai-chat-writes");
 
 const OBJECT_TYPES = new Set([
   "ObjectExpression",
@@ -125,8 +125,12 @@ function staticName(member) {
   return member.key.value;
 }
 
-function scanStatic(classNode, name) {
-  if (classNode.body.body.some((member) => member.type === "StaticBlock")) {
+function scanStatic(classNode, name, context) {
+  if (
+    classNode.body.body.some((member) => member.type === "StaticBlock") ||
+    staticThisWritten(classNode, name, context) ||
+    (classNode.id && bindingWritten(classNode.id, name, context))
+  ) {
     return { state: "unknown" };
   }
   let value = null;
@@ -179,7 +183,7 @@ function inheritedStatic(classNode, name, context, modules, seen, classify) {
   if (!classNode || seen.has(classNode)) return { state: "unknown" };
   const next = new Set(seen);
   next.add(classNode);
-  const owned = scanStatic(classNode, name);
+  const owned = scanStatic(classNode, name, context);
   if (owned.state !== "absent") return owned;
   if (!classNode.superClass) return { state: "missing" };
   if (bindingWritten(classNode.superClass, name, context)) return { state: "unknown" };

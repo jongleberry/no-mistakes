@@ -191,6 +191,7 @@ function forOfBinding(statement, context, modules, classify) {
 
 module.exports = {
   arrayElementOrigin,
+  arrayExpression,
   bindingPattern,
   elementOrigin,
   forOfBinding,

@@ -97,4 +97,40 @@ function bindingWritten(node, name, context, seen = new Set()) {
   return bindingWritten(def.node.init, name, context, next);
 }
 
-module.exports = { bindingWritten, propertyBlocked };
+function walkStaticThis(node, path, context) {
+  if (!node || typeof node !== "object") return false;
+  if (
+    node.type === "FunctionExpression" ||
+    node.type === "FunctionDeclaration" ||
+    node.type === "ClassDeclaration" ||
+    node.type === "ClassExpression"
+  ) {
+    return false;
+  }
+  if (node.type === "ThisExpression") {
+    const written = writtenPath(node, context);
+    return written != null && blocksProperty(written, path);
+  }
+  for (const key of context.sourceCode.visitorKeys[node.type] || []) {
+    const value = node[key];
+    if (Array.isArray(value)) {
+      if (value.some((child) => child?.type && walkStaticThis(child, path, context))) return true;
+    } else if (value?.type && walkStaticThis(value, path, context)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// A write to `this.<name>` in a static field initializer makes that field stale.
+function staticThisWritten(classNode, name, context) {
+  return classNode.body.body.some(
+    (member) =>
+      member.type === "PropertyDefinition" &&
+      member.static &&
+      member.value &&
+      walkStaticThis(member.value, [name], context),
+  );
+}
+
+module.exports = { bindingWritten, propertyBlocked, staticThisWritten };

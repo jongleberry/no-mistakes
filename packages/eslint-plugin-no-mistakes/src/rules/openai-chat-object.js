@@ -204,4 +204,4 @@ function memberOrigin(node, context, modules, seen, classify) {
   return origin;
 }
 
-module.exports = { memberOrigin, objectPath, tracedProperty };
+module.exports = { memberOrigin, objectPath, propertyValue, tracedProperty };

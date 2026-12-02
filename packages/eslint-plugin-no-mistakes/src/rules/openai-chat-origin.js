@@ -128,6 +128,12 @@ function restInitializer(def, name) {
 
 function classifyIdentifier(node, context, modules, seen) {
   const variable = resolveVariable(node, context);
+  if (
+    node.name === "undefined" &&
+    !variable?.defs.some((def) => def.type && def.type !== "ImplicitGlobalVariable")
+  ) {
+    return other();
+  }
   if (!variable || seen.has(variable) || variable.defs.length !== 1) return unknown();
   const def = variable.defs[0];
   if ((def.type === "FunctionName" || def.type === "ClassName") && hasLaterWrite(node, context)) {

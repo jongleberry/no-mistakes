@@ -53,3 +53,110 @@ const {
   },
 } = { 0: new OpenAI() };
 indexed.create({});
+
+const {
+  client: {
+    chat: { completions: skippedDefault },
+  } = new OpenAI(),
+} = {
+  client: { chat: { completions: { create() {} } } },
+};
+void skippedDefault;
+
+const {
+  client: {
+    chat: { completions: usedAbsentDefault },
+  } = new OpenAI(),
+} = {};
+void usedAbsentDefault;
+
+const {
+  client: {
+    chat: { completions: usedUndefinedDefault },
+  } = new OpenAI(),
+} = { client: undefined };
+void usedUndefinedDefault;
+
+const [
+  {
+    chat: { completions: arrayDefinedDefault },
+  } = new OpenAI(),
+] = [{ chat: { completions: { create() {} } } }];
+void arrayDefinedDefault;
+
+const [
+  {
+    chat: { completions: arrayUndefinedDefault },
+  } = new OpenAI(),
+] = [undefined];
+void arrayUndefinedDefault;
+
+const safeClient = { chat: { completions: { create() {} } } };
+const {
+  client: {
+    chat: { completions: viaVarDefault },
+  } = new OpenAI(),
+} = { client: safeClient };
+void viaVarDefault;
+
+const [
+  {
+    client: {
+      chat: { completions: nestedInArrayDefault },
+    } = new OpenAI(),
+  },
+] = [{ client: { chat: { completions: { create() {} } } } }];
+void nestedInArrayDefault;
+
+const {
+  client: {
+    chat: { completions: usedVoidDefault },
+  } = new OpenAI(),
+} = { client: void 0 };
+void usedVoidDefault;
+
+const {
+  client: {
+    chat: { completions: nonVoidDefault },
+  } = new OpenAI(),
+} = { client: !0 };
+void nonVoidDefault;
+
+const [
+  {
+    chat: { completions: spreadDefault },
+  } = new OpenAI(),
+] = [...[], { chat: { completions: { create() {} } } }];
+void spreadDefault;
+
+let mutableClient = {};
+mutableClient = {};
+const {
+  client: {
+    chat: { completions: mutableDefault },
+  } = new OpenAI(),
+} = { client: mutableClient };
+void mutableDefault;
+
+var cyclicDefined = cyclicDefined;
+const {
+  client: {
+    chat: { completions: cyclicDefault },
+  } = new OpenAI(),
+} = { client: cyclicDefined };
+void cyclicDefault;
+
+const dynKey = String(Math.random());
+const [
+  ,
+  {
+    [dynKey]: dynSkip,
+    client: {
+      chat: { completions: sparseAndDynDefault },
+    } = new OpenAI(),
+    ...restSkip
+  },
+] = [{}, { client: { chat: { completions: { create() {} } } } }];
+void dynSkip;
+void sparseAndDynDefault;
+void restSkip;

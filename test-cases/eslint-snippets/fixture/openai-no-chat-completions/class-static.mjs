@@ -161,3 +161,27 @@ class InstanceField {
   chat = new OpenAI();
 }
 InstanceField.chat.completions.create({});
+
+class InitializerThisWrite {
+  static client = {};
+  static safe = { chat: { completions: { create() {} } } };
+  static initialized = (this.client = new OpenAI());
+}
+InitializerThisWrite.client.chat.completions.create({});
+InitializerThisWrite.safe.chat.completions.create({});
+
+class ArrowInitializerWrite {
+  static client = {};
+  static init = (() => {
+    this.client = new OpenAI();
+  })();
+}
+ArrowInitializerWrite.client.chat.completions.create({});
+
+class MethodFnInitializer {
+  static client = { chat: { completions: { create() {} } } };
+  static fn = function () {
+    this.client = new OpenAI();
+  };
+}
+MethodFnInitializer.client.chat.completions.create({});

@@ -35,19 +35,17 @@ pub(super) fn emit(
                         })
                 });
                 let red_mode = out.mode(REDUNDANT_SUBQUERY);
-                let guard_wins = *from_guard
+                let prefer_guard = *from_guard
                     && out.mode(GUARD_EXISTS) == super::super::policy::Mode::Fail
                     && red_mode != super::super::policy::Mode::Fail;
-                if proven && red_mode != super::super::policy::Mode::Ignore && !guard_wins {
+                if proven && red_mode != super::super::policy::Mode::Ignore && !prefer_guard {
                     (
                         REDUNDANT_SUBQUERY,
                         Some(relation.as_str()),
                         "the key subquery locks rows that the same write already locks; move its filter onto the outer write or remove the explicit row lock when concurrent updates and row-level security cannot change matched rows",
                     )
-                } else if *from_guard {
-                    (GUARD_EXISTS, None, GUARD_MESSAGE)
                 } else {
-                    continue;
+                    (GUARD_EXISTS, None, GUARD_MESSAGE)
                 }
             }
             StatementLockCheck::PriorValue {
@@ -57,22 +55,22 @@ pub(super) fn emit(
                 requires_non_null,
                 unqualified_outputs,
             } => {
-                let Some(catalog) =
-                    CatalogInvalidations::for_lock(catalog, site.call, Some(relation), unresolved)
-                else {
-                    continue;
-                };
+                let catalog =
+                    CatalogInvalidations::for_lock(catalog, site.call, Some(relation), unresolved);
                 let quoted = format!("\"{}\"", column.replace('"', "\"\""));
-                if catalog.coverage() != CatalogCoverage::Complete
-                    || !row_security_disabled(catalog, relation)
-                    || !rows::upsert_lock_scope(*only, Some(catalog), relation)
-                    || !catalog.columns_pin_one_row(relation, std::slice::from_ref(&quoted))
-                    || !proves_returning(catalog, relation, unqualified_outputs)
-                    || (*requires_non_null && !catalog.column_is_not_null(relation, column))
-                {
-                    continue;
+                let proven = catalog.is_some_and(|catalog| {
+                    catalog.coverage() == CatalogCoverage::Complete
+                        && row_security_disabled(catalog, relation)
+                        && rows::upsert_lock_scope(*only, Some(catalog), relation)
+                        && catalog.columns_pin_one_row(relation, std::slice::from_ref(&quoted))
+                        && proves_returning(catalog, relation, unqualified_outputs)
+                        && (!*requires_non_null || catalog.column_is_not_null(relation, column))
+                });
+                if proven && out.mode(PRIOR_VALUE) != super::super::policy::Mode::Ignore {
+                    (PRIOR_VALUE, Some(relation.as_str()), "the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable")
+                } else {
+                    (GUARD_EXISTS, None, GUARD_MESSAGE)
                 }
-                (PRIOR_VALUE, Some(relation.as_str()), "the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable")
             }
             StatementLockCheck::Guard => (GUARD_EXISTS, None, GUARD_MESSAGE),
         };

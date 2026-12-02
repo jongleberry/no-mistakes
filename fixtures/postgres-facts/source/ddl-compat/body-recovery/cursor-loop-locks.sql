@@ -29,3 +29,18 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE FUNCTION cursor_and_assignment_keywords() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  c CURSOR(value integer, "select" integer) FOR SELECT value + "select";
+  raise integer;
+BEGIN
+  OPEN c(value := (SELECT id FROM jobs FOR UPDATE), "select" => 0);
+  CLOSE c;
+  OPEN c(0, "select" := (SELECT id FROM jobs FOR UPDATE));
+  CLOSE c;
+  raise := (SELECT id FROM jobs FOR UPDATE);
+  RAISE NOTICE 'locked %', (SELECT id FROM jobs FOR UPDATE);
+  RETURN NEW;
+END;
+$$;

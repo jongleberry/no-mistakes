@@ -23,7 +23,10 @@ fn cursor_queries_and_loop_expressions_keep_row_locks() {
         "../../../../../fixtures/postgres-facts/source/ddl-compat/body-recovery/cursor-loop-locks.sql"
     );
     let facts = extract_migration_facts(sql);
-    assert_eq!(facts.trigger_row_lock_lines, [7, 9, 12, 15, 26]);
+    assert_eq!(
+        facts.trigger_row_lock_lines,
+        [7, 9, 12, 15, 26, 38, 40, 42, 43]
+    );
     assert!(facts.unanalyzable_statements.is_empty(), "{facts:?}");
 }
 

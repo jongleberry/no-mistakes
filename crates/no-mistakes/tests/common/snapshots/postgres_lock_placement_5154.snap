@@ -18,6 +18,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"DELETE FROM scores WHERE id IN (SELECT id FROM scores WHERE id = 1 FOR UPDATE)\");",
           "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 4,
+          "message": "src/query.ts:4: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING p.balance\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 5,
+          "message": "src/query.ts:5: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH locked AS (SELECT id FROM scores WHERE id = 1 FOR UPDATE) DELETE FROM scores USING locked WHERE scores.id = locked.id\");",
+          "target": "guard-exists-lock"
         }
       ],
       "warnings": []
@@ -126,6 +142,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/query.ts:30: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"DELETE FROM secured WHERE id IN (SELECT id FROM secured WHERE id = 1 FOR UPDATE)\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 31,
+          "message": "src/query.ts:31: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH prior AS (SELECT id, balance FROM secured WHERE id = 1 FOR NO KEY UPDATE) UPDATE secured AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING p.balance\");",
           "target": "guard-exists-lock"
         },
         {
@@ -382,6 +406,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/query.ts:64: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING p.balance\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 65,
+          "message": "src/query.ts:65: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH locked AS (SELECT id FROM secured WHERE id = 1 FOR UPDATE) DELETE FROM secured USING locked WHERE secured.id = locked.id\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 66,
+          "message": "src/query.ts:66: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH prior AS (SELECT balance, payload FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.balance = p.balance RETURNING p.payload\");",
           "target": "guard-exists-lock"
         }
       ],

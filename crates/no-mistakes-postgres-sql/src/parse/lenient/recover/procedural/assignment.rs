@@ -4,10 +4,11 @@ use sqlparser::parser::Parser;
 use sqlparser::tokenizer::Token;
 
 pub(super) fn matches(code: &[&Token]) -> bool {
-    let Some(at) = operator(code) else {
-        return false;
-    };
-    target(&code[..at]) && expression(&code[at + 1..])
+    target_end(code).is_some_and(|at| expression(&code[at + 1..]))
+}
+
+pub(super) fn target_end(code: &[&Token]) -> Option<usize> {
+    operator(code).filter(|&at| target(&code[..at]))
 }
 
 pub(in super::super) fn target(code: &[&Token]) -> bool {

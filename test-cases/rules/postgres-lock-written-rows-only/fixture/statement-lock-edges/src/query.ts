@@ -62,3 +62,5 @@ await query("WITH g AS (SELECT id FROM guards FOR UPDATE) DELETE FROM scores AS 
 await query("WITH g AS (SELECT id FROM guards FOR UPDATE) MERGE INTO scores AS s USING g ON s.id = g.id WHEN MATCHED THEN DELETE");
 await query("WITH g AS (SELECT id FROM guards FOR UPDATE) UPDATE scores AS s SET balance = 0 FROM jobs j JOIN g ON j.id = g.id WHERE s.id = g.id");
 await query("WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING p.balance");
+await query("WITH locked AS (SELECT id FROM secured WHERE id = 1 FOR UPDATE) DELETE FROM secured USING locked WHERE secured.id = locked.id");
+await query("WITH prior AS (SELECT balance, payload FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.balance = p.balance RETURNING p.payload");

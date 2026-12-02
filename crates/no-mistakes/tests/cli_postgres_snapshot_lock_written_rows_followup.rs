@@ -168,8 +168,8 @@ fn issue_4768_lock_placement_edges_5154_snapshot() {
     assert_eq!(
         lines("statement-lock-edges", "guard-exists-lock"),
         [
-            5, 13, 16, 18, 19, 20, 25, 27, 30, 33, 35, 37, 39, 40, 43, 45, 47, 48, 50, 53, 55, 57,
-            59, 60, 61, 62, 63, 64,
+            5, 13, 16, 18, 19, 20, 25, 27, 30, 31, 33, 35, 37, 39, 40, 43, 45, 47, 48, 50, 53, 55,
+            57, 59, 60, 61, 62, 63, 64, 65, 66,
         ]
     );
     assert_eq!(
@@ -184,7 +184,7 @@ fn issue_4768_lock_placement_edges_5154_snapshot() {
         lines("trigger-value-edges", "row-lock-in-trigger-function"),
         [10, 11, 12, 13, 14, 16, 19, 22, 23, 24, 26, 29, 30]
     );
-    assert_eq!(lines("legacy-row-security", "guard-exists-lock"), [3]);
+    assert_eq!(lines("legacy-row-security", "guard-exists-lock"), [3, 4, 5]);
     assert!(lines("legacy-row-security", "redundant-subquery-lock").is_empty());
     assert!(lines("legacy-row-security", "prelock-to-read-prior-value").is_empty());
 }

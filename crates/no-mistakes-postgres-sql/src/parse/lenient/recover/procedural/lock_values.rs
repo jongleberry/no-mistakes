@@ -40,6 +40,16 @@ fn value_ranges(code: &[&Token], origin: usize, ranges: &mut RangeList) {
     let Some((first, tail)) = body.split_first() else {
         return;
     };
+    if let Some(at) = assignment::target_end(body) {
+        if body[..at]
+            .iter()
+            .any(|token| matches!(token, Token::LBracket))
+        {
+            ranges.push(offset..offset + at);
+        }
+        ranges.push(offset + at + 1..offset + body.len());
+        return;
+    }
     let value = if word(first, "DECLARE") {
         declaration_value(tail).map(|at| at + 1)
     } else if word(first, "BEGIN") {
@@ -95,18 +105,7 @@ fn value_ranges(code: &[&Token], origin: usize, ranges: &mut RangeList) {
         }
         None
     } else {
-        assignment::operator(body)
-            .filter(|&at| assignment::target(&body[..at]))
-            .map(|at| {
-                if body[..at]
-                    .iter()
-                    .any(|token| matches!(token, Token::LBracket))
-                {
-                    ranges.push(offset..offset + at);
-                }
-                at + 1
-            })
-            .or_else(|| declaration_value(body))
+        declaration_value(body)
     };
     if let Some(at) = value {
         ranges.push(offset + at..offset + body.len());

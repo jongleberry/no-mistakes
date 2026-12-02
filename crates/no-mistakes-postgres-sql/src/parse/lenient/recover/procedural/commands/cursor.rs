@@ -44,7 +44,7 @@ pub(in super::super) fn bound_cursor_args<'a>(code: &'a [&'a Token]) -> Option<&
 
 pub(in super::super) fn cursor_arg_value<'a>(arg: &'a [&'a Token]) -> &'a [&'a Token] {
     match arg {
-        [name, Token::Assignment | Token::RArrow, value @ ..] if label(name) => value,
+        [Token::Word(_), Token::Assignment | Token::RArrow, value @ ..] => value,
         _ => arg,
     }
 }

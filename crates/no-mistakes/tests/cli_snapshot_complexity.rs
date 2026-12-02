@@ -101,9 +101,17 @@ fn complexity_check_with_files_matches_mixed_fixture() {
 #[test]
 fn complexity_rust_macro_review_matches_snapshot() {
     let root = rules_path("complexity", "fixture", "rust-review");
+    let same_line = rules_path("complexity", "fixture", "rust-same-line-macros");
     let result = super::check_json_snapshot::assert_saved_fixture_report(
         "complexity_rust_macro_review",
-        &[("report", root.clone(), root.join(".no-mistakes.yml"))],
+        &[
+            ("report", root.clone(), root.join(".no-mistakes.yml")),
+            (
+                "same-line-custom-message",
+                same_line.clone(),
+                same_line.join(".no-mistakes.yml"),
+            ),
+        ],
         &[],
         &["--include-suppressed"],
     );
@@ -131,6 +139,20 @@ fn complexity_rust_macro_review_matches_snapshot() {
         .unwrap()
         .iter()
         .any(|finding| { finding["file"] == "src/annotated.rs" && finding["line"] == 4 }));
+    let same_line_rules = result["same-line-custom-message"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(same_line_rules.len(), 2, "{same_line_rules:#?}");
+    assert!(same_line_rules.iter().all(|finding| {
+        finding["file"] == "src/two_macros.rs"
+            && finding["line"] == 2
+            && finding["target"] == "unanalyzable"
+            && finding["message"]
+                .as_str()
+                .unwrap()
+                .starts_with("Review opaque Rust macros.: ")
+    }));
+    assert_ne!(same_line_rules[0]["message"], same_line_rules[1]["message"]);
 }
 
 #[test]

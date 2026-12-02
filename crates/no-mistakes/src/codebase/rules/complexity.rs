@@ -109,6 +109,7 @@ pub fn required_files(
     root: &Path,
     config: &NoMistakesConfig,
     files: &[PathBuf],
+    session: Option<&AnalysisSession>,
 ) -> Result<Arc<BTreeMap<PathBuf, ComplexityDemand>>> {
     let mut demand_map: BTreeMap<PathBuf, ComplexityDemand> = BTreeMap::new();
     for app in applications(root, config, files)? {
@@ -119,7 +120,7 @@ pub fn required_files(
             }
         }
     }
-    super::crap::add_demands(root, config, files, &mut demand_map)?;
+    super::crap::add_demands(root, config, files, session, &mut demand_map)?;
     super::duplication::add_demands(root, config, files, &mut demand_map)?;
     Ok(Arc::new(demand_map))
 }

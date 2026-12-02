@@ -4,5 +4,6 @@ rules:
     scope: repository
     include: [src/**]
     options:
+      max: 1
       baselineFile: broken.json
       lcovFiles: [baseline-coverage.lcov]

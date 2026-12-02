@@ -34,8 +34,7 @@ fn run(
         tsconfig_path.as_deref(),
         options.effort,
         include_runner_config_deadlines,
-    );
-    let prepared = prepared?;
+    )?;
     let config_path = prepared.config_path.clone();
     let config = &prepared.config;
     let setup::CheckPlan {
@@ -98,7 +97,14 @@ fn run(
             .map(|plan| plan.deadline_evidence(&Default::default()));
         return Ok(results);
     }
-    fact_demand.include_discovered_files(&root, config, &views.filesystem, &sources, &mut plan)?;
+    fact_demand.include_discovered_files(
+        &root,
+        config,
+        &views.filesystem,
+        &sources,
+        Some(&session),
+        &mut plan,
+    )?;
     let needs_shared_facts = fact_demand.needs_shared_facts();
     let (discovered, graph_files) = crate::check_discovery::select_graph_files(
         views,
@@ -128,38 +134,37 @@ fn run(
     }
     no_mistakes::invocation::set_timeout_phase("check.analysis");
     no_mistakes::invocation::check_timeout()?;
-    let (react, queues, rules, integration, codebase, filesystem_rules) =
-        no_mistakes::perf_trace::trace("check.analysis", || {
-            run_domain_checks(DomainCheckInputs {
-                session: session.clone(),
-                root: &root,
-                config_path: &config_path,
-                tsconfig_path: &tsconfig_path,
-                react_enabled,
-                queues_enabled,
-                integration_enabled,
-                unique_exports_enabled,
-                filesystem_rules_enabled,
-                discovered_files: &fs_files,
-                facts: &facts,
-                prepared_playwright: prepared.playwright.as_ref(),
-                prepared_react: &prepared.react,
-                prepared_graph: prepared_graph.as_ref(),
-                dependency_graph: None,
-                prepared_tsconfig: &prepared.tsconfig,
-                prepared_tsconfig_catalog: &prepared.tsconfig_catalog,
-                visible_paths: prepared.visible_paths.as_ref(),
-                sources: std::sync::Arc::clone(&sources),
-                inferred_roots: &prepared.inferred_roots,
-                config,
-                codebase_config: &prepared.codebase_config,
-                vitest_projects: prepared.vitest_projects.as_ref(),
-                playwright_projects: prepared.playwright_projects.as_ref(),
-                workflow_documents: prepared.workflow_documents.as_deref(),
-                tsconfig_gate_project_inputs: prepared.tsconfig_gate_project_inputs.as_ref(),
-                defer_suppression: include_suppressed || config.audits_disable_directives(),
-            })
-        });
+    let domain_checks = no_mistakes::perf_trace::trace("check.analysis", || {
+        run_domain_checks(DomainCheckInputs {
+            session: session.clone(),
+            root: &root,
+            config_path: &config_path,
+            tsconfig_path: &tsconfig_path,
+            react_enabled,
+            queues_enabled,
+            integration_enabled,
+            unique_exports_enabled,
+            filesystem_rules_enabled,
+            discovered_files: &fs_files,
+            facts: &facts,
+            prepared_playwright: prepared.playwright.as_ref(),
+            prepared_react: &prepared.react,
+            prepared_graph: prepared_graph.as_ref(),
+            dependency_graph: None,
+            prepared_tsconfig: &prepared.tsconfig,
+            prepared_tsconfig_catalog: &prepared.tsconfig_catalog,
+            visible_paths: prepared.visible_paths.as_ref(),
+            sources: std::sync::Arc::clone(&sources),
+            inferred_roots: &prepared.inferred_roots,
+            config,
+            codebase_config: &prepared.codebase_config,
+            vitest_projects: prepared.vitest_projects.as_ref(),
+            playwright_projects: prepared.playwright_projects.as_ref(),
+            workflow_documents: prepared.workflow_documents.as_deref(),
+            tsconfig_gate_project_inputs: prepared.tsconfig_gate_project_inputs.as_ref(),
+            defer_suppression: include_suppressed || config.audits_disable_directives(),
+        })
+    });
     no_mistakes::invocation::check_timeout()?;
     let mut results = results::finalize_domain_checks(results::FinalizeInput {
         root: &root,
@@ -175,17 +180,7 @@ fn run(
         react_warning: None,
         discover_duration,
         facts_duration,
-        completed: results::retain_domain_checks(
-            &session,
-            (
-                react,
-                queues,
-                rules,
-                integration,
-                codebase,
-                filesystem_rules,
-            ),
-        ),
+        completed: results::retain_domain_checks(&session, domain_checks),
         include_suppressed,
         unproven_member_query_sql: facts.unproven_member_query_sql(),
         sql_verdicts: facts.sql_verdicts(),

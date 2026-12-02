@@ -55,6 +55,7 @@ fn invalid_fact_demands_fail_before_collection() {
             &config,
             &sources.inventory().target_file_paths(),
             &sources,
+            None,
         )
         .err()
         .expect("invalid demand must not produce partial facts");
@@ -84,6 +85,7 @@ fn schema_catalog_rules_prepare_a_catalog_without_call_sites() {
         &config,
         &sources.inventory().target_file_paths(),
         &sources,
+        None,
     )
     .unwrap()
     .expect("catalog demand");
@@ -104,6 +106,7 @@ fn standalone_schema_and_catalog_rules_share_complete_fact_demand() {
         &config,
         &sources.inventory().target_file_paths(),
         &sources,
+        None,
     )
     .unwrap()
     .unwrap();
@@ -134,7 +137,7 @@ fn standalone_explain_write_rule_prepares_only_selected_sql() {
     let files = [selected.clone(), outside.clone()];
     let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(&root, &files);
     let sources = snapshot.source_store_for(&root);
-    let facts = prepare_call_site_facts(&root, &config, &files, &sources)
+    let facts = prepare_call_site_facts(&root, &config, &files, &sources, None)
         .unwrap()
         .unwrap();
     assert_eq!(

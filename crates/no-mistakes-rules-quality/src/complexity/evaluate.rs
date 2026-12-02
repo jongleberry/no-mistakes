@@ -40,7 +40,7 @@ pub fn evaluate(request: EvaluateRequest<'_>) -> AnalysisDiagnostics {
         }
         for mut unanalyzable in input.unanalyzable.iter().cloned() {
             if let Some(message) = request.custom_message {
-                unanalyzable.message = message.to_owned();
+                unanalyzable.message = format!("{message}: {}", unanalyzable.message);
             }
             diagnostics.unanalyzable(request.unanalyzable_policy, unanalyzable);
         }

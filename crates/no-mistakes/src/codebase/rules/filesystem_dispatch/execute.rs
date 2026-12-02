@@ -1,3 +1,4 @@
+use super::entrypoints::prepare_call_site_facts;
 use super::*;
 use anyhow::Result;
 use std::path::{Path, PathBuf};
@@ -53,8 +54,7 @@ pub fn run_filesystem_rules_with_config_snapshot_catalog_and_sources(
     files: &[PathBuf],
     prepared: PreparedFilesystemRuleInputs<'_>,
 ) -> Result<Vec<RuleFinding>> {
-    let facts =
-        super::entrypoints::prepare_call_site_facts(root, config, files, &prepared.sources)?;
+    let facts = prepare_call_site_facts(root, config, files, &prepared.sources, prepared.session)?;
     run_filesystem_rules_with_config_snapshot_catalog_sources_and_facts(
         root,
         config,
@@ -72,7 +72,7 @@ pub fn run_filesystem_rules_with_config_snapshot_catalog_sources_and_facts(
     facts: Option<&crate::codebase::check_facts::CheckFactMap>,
 ) -> Result<Vec<RuleFinding>> {
     let owned_facts = if facts.is_none() && call_site_facts::requires_shared_facts(config) {
-        super::entrypoints::prepare_call_site_facts(root, config, files, &prepared.sources)?
+        prepare_call_site_facts(root, config, files, &prepared.sources, prepared.session)?
     } else {
         None
     };

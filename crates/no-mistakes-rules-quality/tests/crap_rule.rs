@@ -352,3 +352,53 @@ fn diff_does_not_expire_a_baseline_needed_by_an_unchanged_sibling() {
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].target.as_deref(), Some("unanalyzable"));
 }
+
+#[test]
+fn preserves_same_line_opaque_macro_findings_with_custom_message() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/complexity/fixture/rust-same-line-macros/src/two_macros.rs");
+    let source = std::fs::read_to_string(&fixture).unwrap();
+    let file = "src/two_macros.rs";
+    let report = no_mistakes_metrics::collect_rust_complexity_report(&source, file).unwrap();
+    assert_eq!(report.opaque_macro_locations.len(), 2);
+    let unanalyzable = report
+        .opaque_macro_locations
+        .into_iter()
+        .map(
+            |(line, column)| no_mistakes_rule_kernel::finding::RuleFinding {
+                rule: "complexity".to_owned(),
+                file: file.to_owned(),
+                line,
+                message: format!(
+                    "cannot verify complexity: could not analyze Rust macro arguments on line {line}, column {column}; repair source syntax so this check can verify the file"
+                ),
+                import: None,
+                target: Some("unanalyzable".to_owned()),
+                causes: Vec::new(),
+            },
+        )
+        .collect();
+    let options = CompiledCrapOptions::compile(CrapRuleOptions::default()).unwrap();
+    let baseline = BaselineIndex::build(RULE_ID, None, &[]).unwrap();
+    let coverage = LineCoverage::new("/repository");
+    let files = [FileComplexityInput {
+        file: file.to_owned(),
+        functions: report.functions,
+        unanalyzable,
+    }];
+    let output = evaluate(EvaluateRequest {
+        files: &files,
+        coverage: &coverage,
+        options: &options,
+        baseline: &baseline,
+        unanalyzable: Unanalyzable::Report,
+        message: Some("Review opaque Rust macros."),
+        includes: &|_| true,
+    });
+    assert_eq!(output.findings.len(), 2, "{:#?}", output.findings);
+    assert!(output.findings.iter().all(|finding| finding.rule == RULE_ID
+        && finding.line == 2
+        && finding.target.as_deref() == Some("unanalyzable")
+        && finding.message.starts_with("Review opaque Rust macros.: ")));
+    assert_ne!(output.findings[0].message, output.findings[1].message);
+}

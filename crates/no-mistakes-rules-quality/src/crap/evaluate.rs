@@ -48,7 +48,7 @@ pub fn evaluate_with_diagnostic_filter(
         {
             failure.rule = RULE_ID.to_owned();
             if let Some(message) = request.message {
-                failure.message = message.to_owned();
+                failure.message = format!("{message}: {}", failure.message);
             }
             output.unanalyzable(request.unanalyzable, failure);
         }

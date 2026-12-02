@@ -38,7 +38,7 @@ expression: "serde_json::to_string_pretty(&[default_findings, findings]).unwrap(
       "rule": "crap",
       "file": "src/opaque.rs",
       "line": 2,
-      "message": "Review this source.",
+      "message": "Review this source.: cannot verify complexity: could not analyze Rust macro arguments on line 2, column 5; repair source syntax so this check can verify the file",
       "target": "unanalyzable"
     }
   ]

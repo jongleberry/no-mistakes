@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include: ["src/**/*.rs"]
+    message: Review opaque Rust macros.
+    options:
+      max: 2
+      unanalyzable: report

@@ -134,7 +134,7 @@ fn run_filesystem_rules_with_config_snapshot_path_and_catalog(
 ) -> Result<Vec<RuleFinding>> {
     let root = crate::codebase::ts_resolver::normalize_path(root);
     let sources = snapshot.source_store_for(&root);
-    let facts = prepare_call_site_facts(&root, config, files, &sources)?;
+    let facts = prepare_call_site_facts(&root, config, files, &sources, None)?;
     let workflows = crate::codebase::ci_workflows::PreparedWorkflowTopologyInputs::for_config(
         &root, config, snapshot, &sources,
     );

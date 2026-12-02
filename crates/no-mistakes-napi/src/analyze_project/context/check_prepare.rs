@@ -146,6 +146,7 @@ impl SharedCheckContext {
             config,
             &views.filesystem,
             &sources,
+            Some(&session),
             &mut plan,
         )?;
         let needs_shared_facts = fact_demand.needs_shared_facts();

@@ -57,6 +57,7 @@ fn optional_fact_adapter_prepares_postgres_diagnostics_once() {
         &config,
         &files,
         &reference_sources,
+        None,
     )
     .unwrap()
     .unwrap();

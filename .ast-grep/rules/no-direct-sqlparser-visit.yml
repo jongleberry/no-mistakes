@@ -37,37 +37,45 @@ utils:
             regex: '^(?:::\s*)?(crate|no_mistakes_postgres_sql)$'
           not:
             matches: inside-scoped-use-list
-  call-target:
+  shared-grouped-member:
     inside:
-      field: function
-      any:
-        - kind: call_expression
-        - kind: generic_function
-          inside:
-            kind: call_expression
-            field: function
+      kind: use_list
+      inside:
+        stopBy:
+          kind: scoped_use_list
+        kind: scoped_use_list
+        matches: shared-use-path
+  shared-import-source:
+    matches: closure-name
+    any:
+      - inside:
+          kind: scoped_identifier
+          field: name
+          matches: shared-use-path
+      - matches: shared-grouped-member
+      - inside:
+          kind: use_as_clause
+          field: path
+          matches: shared-grouped-member
   shared-import:
     kind: use_declaration
     has:
       stopBy: end
       kind: identifier
       pattern: $WALK
-      not:
-        inside:
-          stopBy: end
-          kind: use_as_clause
       any:
-        - inside:
-            kind: scoped_identifier
-            field: name
-            matches: shared-use-path
-        - inside:
-            kind: use_list
+        - matches: shared-import-source
+          not:
             inside:
-              stopBy:
-                kind: scoped_use_list
-              kind: scoped_use_list
-              matches: shared-use-path
+              stopBy: end
+              kind: use_as_clause
+        - inside:
+            kind: use_as_clause
+            field: alias
+            has:
+              field: path
+              stopBy: end
+              matches: shared-import-source
   unaliased-import-name:
     not:
       inside:
@@ -106,15 +114,29 @@ utils:
     inside:
       kind: mod_item
       field: body
-  non-shared-grouped-import:
-    inside:
-      kind: use_list
-      inside:
-        stopBy:
-          kind: scoped_use_list
-        kind: scoped_use_list
+  non-shared-unqualified-import:
+    any:
+      - inside:
+          kind: use_declaration
+          field: argument
+      - inside:
+          kind: use_list
         not:
-          matches: shared-use-path
+          matches: shared-grouped-member
+  bare-walker:
+    matches: closure-name
+    not:
+      any:
+        - inside:
+            kind: scoped_identifier
+        - inside:
+            stopBy: end
+            kind: use_declaration
+        - inside:
+            field: name
+            any:
+              - kind: function_item
+              - kind: function_signature_item
 rule:
   any:
     - pattern: $NODE.visit(&mut $VISITOR)
@@ -128,17 +150,16 @@ rule:
           matches: shared-use-path
     - matches: closure-name
       any:
-        - matches: non-shared-grouped-import
+        - matches: non-shared-unqualified-import
         - inside:
             kind: use_as_clause
             field: path
-            matches: non-shared-grouped-import
-    # Capture the nearest scope that can bind the call's name before checking
+            matches: non-shared-unqualified-import
+    # Capture the nearest scope that can bind the walker name before checking
     # for a shared import in that scope.
     - all:
-        - matches: closure-name
+        - matches: bare-walker
         - pattern: $WALK
-        - matches: call-target
         - not:
             all:
               - inside:

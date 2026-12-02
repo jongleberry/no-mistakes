@@ -44,10 +44,6 @@ snapshots:
       style: primary
       start: 140
       end: 157
-    - source: visit_expressions(statement, |_| ControlFlow::<()>::Continue(()))
-      style: secondary
-      start: 140
-      end: 205
   ? |
     use crate::erased_visit_fn::visit_expressions;
     use sqlparser::ast as sql_ast;
@@ -76,10 +72,6 @@ snapshots:
       style: primary
       start: 138
       end: 154
-    - source: sql_ast::{visit_statements as visit_expressions}
-      style: secondary
-      start: 128
-      end: 176
     - source: '{visit_statements as visit_expressions}'
       style: secondary
       start: 137
@@ -99,10 +91,6 @@ snapshots:
       style: primary
       start: 140
       end: 157
-    - source: visit_expressions(statement, |_| ControlFlow::<()>::Continue(()))
-      style: secondary
-      start: 140
-      end: 205
   ? |
     use sqlparser::ast as erased_visit_fn;
     fn walk(statement: &erased_visit_fn::Statement) {
@@ -157,10 +145,6 @@ snapshots:
       style: primary
       start: 45
       end: 62
-    - source: sql_ast::{visit_expressions as walk_exprs, Statement}
-      style: secondary
-      start: 35
-      end: 88
     - source: '{visit_expressions as walk_exprs, Statement}'
       style: secondary
       start: 44
@@ -179,14 +163,17 @@ snapshots:
       style: primary
       start: 68
       end: 85
-    - source: visit_expressions::<_, (), _>(statement, |_| ControlFlow::Continue(()))
-      style: secondary
-      start: 68
-      end: 139
-    - source: visit_expressions::<_, (), _>
-      style: secondary
-      start: 68
-      end: 97
+  ? |
+    use sqlparser::ast::*;
+    fn walk(statement: &Statement) {
+        let walker = visit_expressions;
+        let _ = walker(statement, |_| ControlFlow::<()>::Continue(()));
+    }
+  : labels:
+    - source: visit_expressions
+      style: primary
+      start: 73
+      end: 90
   ? |
     use sqlparser::ast::*;
     fn walk(statement: &mut Statement) {
@@ -197,10 +184,6 @@ snapshots:
       style: primary
       start: 72
       end: 93
-    - source: visit_expressions_mut(statement, |_| ControlFlow::<()>::Continue(()))
-      style: secondary
-      start: 72
-      end: 141
   ? |
     use sqlparser::ast::*;
     use {crate::erased_visit_fn::visit_expressions as shared_walk};
@@ -212,10 +195,25 @@ snapshots:
       style: primary
       start: 132
       end: 149
-    - source: visit_expressions(statement, |_| ControlFlow::<()>::Continue(()))
+  ? |
+    use sqlparser::ast::*;
+    use {visit_expressions as walker};
+    fn walk(statement: &Statement) {
+        let _ = walker(statement, |_| ControlFlow::<()>::Continue(()));
+    }
+  : labels:
+    - source: visit_expressions
+      style: primary
+      start: 28
+      end: 45
+    - source: '{visit_expressions as walker}'
       style: secondary
-      start: 132
-      end: 197
+      start: 27
+      end: 56
+    - source: visit_expressions as walker
+      style: secondary
+      start: 28
+      end: 55
   ? |
     use sqlparser::ast::{visit_relations as walk_relations, Statement};
     fn walk(statement: &Statement) {
@@ -226,10 +224,6 @@ snapshots:
       style: primary
       start: 21
       end: 36
-    - source: sqlparser::ast::{visit_relations as walk_relations, Statement}
-      style: secondary
-      start: 4
-      end: 66
     - source: '{visit_relations as walk_relations, Statement}'
       style: secondary
       start: 20
@@ -248,10 +242,6 @@ snapshots:
       style: primary
       start: 22
       end: 38
-    - source: ast::{visit_statements as walk_statements, Statement}
-      style: secondary
-      start: 16
-      end: 69
     - source: '{visit_statements as walk_statements, Statement}'
       style: secondary
       start: 21
@@ -272,7 +262,3 @@ snapshots:
       style: primary
       start: 124
       end: 141
-    - source: visit_expressions(statement, |_| ControlFlow::<()>::Continue(()))
-      style: secondary
-      start: 124
-      end: 189

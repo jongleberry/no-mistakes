@@ -25,6 +25,7 @@ Rules for PostgreSQL crates:
   the import or call, such as `crate::erased_visit_fn` within the SQL crate.
   An inner named import or glob can shadow an outer binding. In that scope,
   use the full path at the call or explicitly import the shared walker.
+  The same rule applies when passing a walker as a function value.
 - Keep implementing `sqlparser::ast::Visitor` or `VisitorMut` for the visitor
   itself. Clippy's `missing_trait_methods` lint requires each shared wrapper
   to implement every hook, including new hooks from sqlparser upgrades.

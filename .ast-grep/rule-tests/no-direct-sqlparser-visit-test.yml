@@ -27,6 +27,18 @@ valid:
         let _ = walk_exprs(statement, |_| ControlFlow::<()>::Continue(()));
     }
   - |
+    use no_mistakes_postgres_sql::erased_visit_fn::visit_expressions_mut as visit_expressions;
+    fn walk(statement: &mut Statement) {
+        let walker = visit_expressions;
+        let _ = walker(statement, |_| ControlFlow::<()>::Continue(()));
+        let _ = visit_expressions(statement, |_| ControlFlow::<()>::Continue(()));
+    }
+  - |
+    use crate::{erased_visit_fn::{visit_statements as visit_expressions}};
+    fn walk(statement: &Statement) {
+        let _ = visit_expressions(statement, |_| ControlFlow::<()>::Continue(()));
+    }
+  - |
     fn walk(statement: &Statement) {
         use sqlparser::{ast::*};
         use crate::{erased_visit_fn::{visit_expressions}};
@@ -148,4 +160,16 @@ invalid:
     use sqlparser::ast as erased_visit_fn;
     fn walk(statement: &erased_visit_fn::Statement) {
         let _ = erased_visit_fn::visit_expressions(statement, |_| ControlFlow::<()>::Continue(()));
+    }
+  - |
+    use sqlparser::ast::*;
+    fn walk(statement: &Statement) {
+        let walker = visit_expressions;
+        let _ = walker(statement, |_| ControlFlow::<()>::Continue(()));
+    }
+  - |
+    use sqlparser::ast::*;
+    use {visit_expressions as walker};
+    fn walk(statement: &Statement) {
+        let _ = walker(statement, |_| ControlFlow::<()>::Continue(()));
     }

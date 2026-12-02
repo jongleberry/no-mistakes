@@ -9,7 +9,7 @@ mod query_frame;
 mod refs;
 mod scalar_table;
 
-use crate::fx::{FxHashMap, FxHashSet};
+use crate::fx::FxHashSet;
 use crate::idents::{ident_key, relation_part_key};
 use crate::statement_facts::{
     SqlBareViewRowRead, SqlNaturalJoinPeers, SqlQualifiedViewKey, SqlSchemaQualifiedViewRead,
@@ -35,8 +35,7 @@ struct Audit {
 }
 
 struct QueryFrame {
-    cte_names: FxHashSet<String>,
-    pending_ctes: FxHashMap<*const Query, String>,
+    ctes: super::query::cte_scope::CteScope,
     sort_names: FxHashSet<*const Expr>,
     set_output_only: bool,
     wrapped_outputs: FxHashSet<String>,
@@ -109,9 +108,7 @@ impl Visitor for Audit {
             }
         }
         if let Some(parent) = self.queries.last_mut() {
-            if let Some(name) = parent.pending_ctes.remove(&query) {
-                parent.cte_names.insert(name);
-            }
+            parent.ctes.finish_child(query);
         }
         ControlFlow::Continue(())
     }
@@ -122,7 +119,7 @@ impl Visitor for Audit {
             self.queries
                 .iter()
                 .rev()
-                .any(|query| query.cte_names.contains(name))
+                .any(|query| query.ctes.contains(name))
         };
         let scope = collect_bindings(
             select,

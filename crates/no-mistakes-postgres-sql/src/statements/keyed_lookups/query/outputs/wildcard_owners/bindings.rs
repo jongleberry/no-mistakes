@@ -1,4 +1,4 @@
-use super::{local_relation_key, LocalScope};
+use super::{catalog::CatalogInput, local_relation_key, LocalScope};
 use crate::fx::FxHashSet;
 use crate::idents::{ident_key, relation_part_key};
 use crate::statements::keyed_lookups::table::{derived_columns, factor_alias, factor_qualifier};
@@ -9,6 +9,7 @@ pub(super) struct Inputs {
     pub(super) qualifiers: FxHashSet<String>,
     pub(super) columns: FxHashSet<String>,
     pub(super) unknown_columns: bool,
+    pub(super) catalog: Vec<CatalogInput>,
 }
 
 impl Inputs {
@@ -16,6 +17,7 @@ impl Inputs {
         self.qualifiers.extend(other.qualifiers);
         self.columns.extend(other.columns);
         self.unknown_columns |= other.unknown_columns;
+        self.catalog.extend(other.catalog);
     }
 
     fn with(&self, other: &Self) -> Self {
@@ -23,23 +25,33 @@ impl Inputs {
         combined.qualifiers.extend(other.qualifiers.iter().cloned());
         combined.columns.extend(other.columns.iter().cloned());
         combined.unknown_columns |= other.unknown_columns;
+        combined.catalog.extend(other.catalog.iter().cloned());
         combined
     }
 }
 
 impl LocalScope {
-    pub(super) fn register_chain(&mut self, chain: &TableWithJoins) {
+    pub(super) fn register_chain(
+        &mut self,
+        chain: &TableWithJoins,
+        is_cte: Option<&dyn Fn(&str) -> bool>,
+    ) {
         let preceding = std::mem::take(&mut self.inputs);
-        let current = self.join_inputs(chain, &preceding);
+        let current = self.join_inputs(chain, &preceding, is_cte);
         self.inputs = preceding;
         self.inputs.extend(current);
     }
 
-    fn join_inputs(&mut self, chain: &TableWithJoins, preceding: &Inputs) -> Inputs {
+    fn join_inputs(
+        &mut self,
+        chain: &TableWithJoins,
+        preceding: &Inputs,
+        is_cte: Option<&dyn Fn(&str) -> bool>,
+    ) -> Inputs {
         let mut current = Inputs::default();
-        self.register_factor(&chain.relation, preceding, &mut current);
+        self.register_factor(&chain.relation, preceding, &mut current, is_cte);
         for join in &chain.joins {
-            self.register_factor(&join.relation, preceding, &mut current);
+            self.register_factor(&join.relation, preceding, &mut current, is_cte);
             match crate::statements::keyed_lookups::join::join_constraint(&join.join_operator) {
                 Some(JoinConstraint::UsingAlias(_, alias)) => {
                     current
@@ -56,7 +68,13 @@ impl LocalScope {
         current
     }
 
-    fn register_factor(&mut self, factor: &TableFactor, preceding: &Inputs, current: &mut Inputs) {
+    fn register_factor(
+        &mut self,
+        factor: &TableFactor,
+        preceding: &Inputs,
+        current: &mut Inputs,
+        is_cte: Option<&dyn Fn(&str) -> bool>,
+    ) {
         if matches!(
             factor,
             TableFactor::Derived { lateral: true, .. }
@@ -76,9 +94,12 @@ impl LocalScope {
             alias: None,
         } = factor
         {
-            current.extend(self.join_inputs(table_with_joins, &preceding.with(current)));
+            current.extend(self.join_inputs(table_with_joins, &preceding.with(current), is_cte));
             return;
         }
+        current
+            .catalog
+            .extend(is_cte.and_then(|is_cte| CatalogInput::new(factor, is_cte)));
         if let Some(columns) = derived_columns(factor) {
             current.columns.extend(columns);
         } else {

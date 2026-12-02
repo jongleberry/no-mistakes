@@ -1,3 +1,4 @@
+pub(super) mod cte_scope;
 mod ctes;
 pub(crate) use ctes::reachable_ctes;
 mod limits;

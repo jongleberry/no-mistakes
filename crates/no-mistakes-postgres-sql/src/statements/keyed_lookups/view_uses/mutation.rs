@@ -9,12 +9,7 @@ use sqlparser::ast::{
 impl Audit {
     pub(super) fn enter_statement(&mut self, statement: &Statement) {
         let queries = &self.queries;
-        let is_cte = |name: &str| {
-            queries
-                .iter()
-                .rev()
-                .any(|query| query.cte_names.contains(name))
-        };
+        let is_cte = |name: &str| queries.iter().rev().any(|query| query.ctes.contains(name));
         let scope = collect(statement, &is_cte, &mut self.candidates, &mut self.id_refs);
         self.statement_scopes.push(scope.is_some());
         if let Some((scope, returning)) = scope {

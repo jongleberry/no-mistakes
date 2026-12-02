@@ -6,7 +6,7 @@ impl References<'_> {
     pub(super) fn bare(&mut self, column: &str) {
         let scopes = std::iter::once(self.prefix).chain(self.ancestors.iter().rev());
         let mut visible = scopes.clone().chain(self.outer.iter().rev());
-        let mut misses = Vec::new();
+        let mut misses = self.nested.missing_columns(column);
         for scope in visible.clone() {
             let mut dependencies = RowDependencies::default();
             if preceding_column(scope, column, &mut dependencies) {

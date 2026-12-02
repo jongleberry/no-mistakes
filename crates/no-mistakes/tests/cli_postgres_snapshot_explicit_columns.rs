@@ -246,6 +246,7 @@ fn postgres_catalog_view_and_write_columns_snapshot() {
             ("migration-additive.sql", 4),
             ("migration-conditional.sql", 5),
             ("migration-conditional.sql", 7),
+            ("migration-schemas.sql", 2),
             ("migration-temp.sql", 4),
             ("migration-temp.sql", 7),
             ("migration.sql", 3),

@@ -121,7 +121,7 @@ fn depends_on(scope: &Scope, index: usize, qualifier: &str, column: &str) -> boo
     scope
         .lateral_outputs
         .get(qualifier)
-        .is_some_and(|through| index < *through)
+        .is_some_and(|dependencies| dependencies.contains(&index))
         || scope
             .using_aliases
             .get(qualifier)

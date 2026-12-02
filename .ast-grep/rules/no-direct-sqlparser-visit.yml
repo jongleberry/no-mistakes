@@ -15,6 +15,7 @@ rule:
   any:
     - pattern: $NODE.visit(&mut $VISITOR)
     - pattern: $NODE.visit(self)
+    - pattern: $NODE.visit($VISITOR)
 files:
   - "crates/no-mistakes-postgres-sql/src/**"
   - "crates/no-mistakes-postgres-engine/src/**"

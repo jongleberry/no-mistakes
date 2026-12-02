@@ -9,3 +9,7 @@ invalid:
     fn walk(statement: &Statement, visitor: &mut Calls) {
         let _ = statement.visit(&mut visitor);
     }
+  - |
+    fn walk(statement: &Statement, visitor: &mut Calls) {
+        let _ = statement.visit(visitor);
+    }

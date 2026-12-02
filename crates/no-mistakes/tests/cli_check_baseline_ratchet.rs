@@ -44,12 +44,12 @@ fn baseline_ratchet_check_json_snapshot() {
     assert_eq!(report["rules"], json!([]), "{report}");
     assert_eq!(
         report["baselineRatchet"]["counts"]["unanalyzable"],
-        json!({"new": 2, "baselined": 2, "exempted": 2, "stale": 3}),
+        json!({"new": 3, "baselined": 3, "exempted": 2, "stale": 4}),
         "{report}"
     );
     assert_eq!(
         report["baselineRatchet"]["counts"]["unproven-query"],
-        json!({"new": 2, "baselined": 1, "exempted": 1, "stale": 1}),
+        json!({"new": 3, "baselined": 4, "exempted": 1, "stale": 2}),
         "{report}"
     );
     assert_eq!(
@@ -99,6 +99,31 @@ fn baseline_ratchet_preserves_low_effort_uncertainty_from_multiple_consumers() {
         "{report}"
     );
     assert_eq!(report["rules"], json!([]), "{report}");
+}
+
+#[test]
+fn baseline_ratchet_preserves_entries_when_no_checks_run() {
+    let current = super::saved_fixture::materialize_path(&fixture("current"));
+    let path = current.path().join(".no-mistakes/.baseline.json");
+    let original = fs::read(&path).unwrap();
+    let config = ["--config", "baseline-without-checks.yml"];
+    let (status, report) = check(current.path(), &config);
+    assert_eq!(status, 0, "{report}");
+    assert_eq!(report["baselineRatchet"]["stale"], json!([]));
+
+    let output = invoke(
+        current.path(),
+        "json",
+        &[
+            "--config",
+            "baseline-without-checks.yml",
+            "--write-baseline",
+        ],
+    );
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr)
+        .contains("cannot write the check baseline without enabled checks"));
+    assert_eq!(fs::read(path).unwrap(), original);
 }
 
 #[test]

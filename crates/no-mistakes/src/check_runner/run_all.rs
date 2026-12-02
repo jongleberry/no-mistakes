@@ -103,7 +103,7 @@ fn run(
         results.runner_config_deadlines = runner_deadline_plan
             .as_ref()
             .map(|plan| plan.deadline_evidence(&Default::default()));
-        results.finish_baseline(baseline)?;
+        results.finish_baseline(baseline, false)?;
         return Ok(results);
     }
     fact_demand.include_discovered_files(
@@ -201,6 +201,6 @@ fn run(
         include_sql_verdicts: options.include_sql_verdicts,
     })?;
     results.incomplete = session.check_failures();
-    results.finish_baseline(baseline)?;
+    results.finish_baseline(baseline, true)?;
     Ok(results)
 }

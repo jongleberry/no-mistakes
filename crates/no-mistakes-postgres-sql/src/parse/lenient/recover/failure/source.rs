@@ -1,0 +1,50 @@
+use crate::parse::fingerprint_text;
+use crate::types::SqlUnanalyzableStatement;
+
+pub(in super::super::super) fn failed_source(
+    sql: &str,
+    line: usize,
+    column: usize,
+    ordinal: usize,
+) -> SqlUnanalyzableStatement {
+    source_failure(
+        sql,
+        line,
+        column,
+        ordinal,
+        fingerprint_text::from_source(sql, true).join("\0"),
+    )
+}
+
+pub(super) fn source_failure(
+    sql: &str,
+    line: usize,
+    column: usize,
+    ordinal: usize,
+    ratchet_text: String,
+) -> SqlUnanalyzableStatement {
+    let masked = crate::statements::mask_quoted_sql(sql);
+    let start = sql
+        .char_indices()
+        .zip(masked.chars())
+        .find_map(|((offset, _), character)| (!character.is_whitespace()).then_some(offset))
+        .unwrap_or(0);
+    SqlUnanalyzableStatement {
+        line,
+        column,
+        ratchet_text,
+        head: sql[start..]
+            .split_whitespace()
+            .take(8)
+            .collect::<Vec<_>>()
+            .join(" "),
+        valid_unsupported: false,
+        procedural_body: false,
+        source_order: vec![ordinal],
+        insert_keyword_count: crate::statements::insert_keyword_count(&masked),
+        recovered_insert_count: 0,
+        has_top_level_not_exists: crate::statements::has_top_level_not_exists_in(sql),
+        schema_unanalyzable: true,
+        statement_unanalyzable: true,
+    }
+}

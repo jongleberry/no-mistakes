@@ -8,6 +8,8 @@ mod distinct_group;
 mod error;
 pub use error::PostgresParseError;
 pub(super) mod fetch_expression;
+#[doc(hidden)]
+pub mod fingerprint_text;
 mod function_sources;
 pub(crate) use function_sources::orphan_chunk_tokens;
 #[doc(hidden)]

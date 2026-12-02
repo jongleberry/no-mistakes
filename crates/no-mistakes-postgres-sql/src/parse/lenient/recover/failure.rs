@@ -1,10 +1,14 @@
 use super::super::LocatedStatement;
 use super::queries;
 use crate::erased_visit_fn::visit_statements;
+use crate::parse::fingerprint_text;
 mod ddl_foreign;
 mod ddl_metadata;
 pub(crate) mod keywords;
 mod owned;
+mod source;
+pub(in super::super) use source::failed_source;
+use source::source_failure;
 mod unsupported;
 pub(crate) use unsupported::extension_has_version;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
@@ -88,54 +92,19 @@ pub(super) fn unrecoverable_chunk(
         .collect::<String>();
     Some(SqlUnanalyzableStatement {
         head,
-        ratchet_text: tokens
-            .iter()
-            .filter_map(|token| match &token.token {
-                Token::Whitespace(_) | Token::SemiColon => None,
-                Token::Word(word) if word.quote_style.is_none() => {
-                    Some(word.value.to_ascii_lowercase())
-                }
-                token => Some(token.to_string()),
-            })
-            .collect::<Vec<_>>()
-            .join("\0"),
         valid_unsupported: unsupported::valid(tokens)
             || ddl_metadata::valid(tokens)
             || ddl_foreign::valid(tokens),
-        ..failed_source(&sql, line, column, ordinal)
+        ..source_failure(
+            &sql,
+            line,
+            column,
+            ordinal,
+            fingerprint_text::canonical(tokens, true)
+                .collect::<Vec<_>>()
+                .join("\0"),
+        )
     })
-}
-pub(in super::super) fn failed_source(
-    sql: &str,
-    line: usize,
-    column: usize,
-    ordinal: usize,
-) -> SqlUnanalyzableStatement {
-    let masked = crate::statements::mask_quoted_sql(sql);
-    let start = sql
-        .char_indices()
-        .zip(masked.chars())
-        .find_map(|((offset, _), character)| (!character.is_whitespace()).then_some(offset))
-        .unwrap_or(0);
-    SqlUnanalyzableStatement {
-        line,
-        error_line: None,
-        column,
-        ratchet_text: sql.trim().to_owned(),
-        head: sql[start..]
-            .split_whitespace()
-            .take(8)
-            .collect::<Vec<_>>()
-            .join(" "),
-        valid_unsupported: false,
-        procedural_body: false,
-        source_order: vec![ordinal],
-        insert_keyword_count: crate::statements::insert_keyword_count(&masked),
-        recovered_insert_count: 0,
-        has_top_level_not_exists: crate::statements::has_top_level_not_exists_in(sql),
-        schema_unanalyzable: true,
-        statement_unanalyzable: true,
-    }
 }
 /// Schema uncertainty belongs to the routine wrapper when its body cannot be lexed.
 /// Statement consumers retain the exact lexical child captured by fallback instead.

@@ -35,3 +35,26 @@ fn check_baseline_writer_and_batched_check_share_the_cli_contract() {
         .unwrap()
         .is_empty());
 }
+
+#[test]
+fn check_baseline_without_enabled_checks_does_not_report_stale_debt() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/check-baseline/current");
+    let config = "baseline-without-checks.yml";
+    let options = test_json_arg(json!({"root": root, "config": config}).to_string());
+    let batched: Value = serde_json::from_str(
+        &crate::analyze_project::analyze_project_json_impl(test_json_arg(
+            json!({"root": root, "config": config, "reports": [{"type": "check"}]}).to_string(),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let standalone: Value =
+        serde_json::from_str(&check_json_impl(options.clone()).unwrap()).unwrap();
+    assert_eq!(batched["reports"][0]["result"], standalone);
+    assert_eq!(standalone["baselineRatchet"]["stale"], json!([]));
+    let error = write_check_baseline_json_impl(options).unwrap_err();
+    assert!(error
+        .reason
+        .contains("cannot write the check baseline without enabled checks"));
+}

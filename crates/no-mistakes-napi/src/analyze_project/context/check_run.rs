@@ -105,7 +105,7 @@ impl SharedCheckContext {
                 .skipped_rules
                 .clone_from(&self.prepared.config.skipped_rules);
             results.runner_config_deadlines = runner_config_deadlines;
-            results.finish_baseline(baseline)?;
+            results.finish_baseline(baseline, false)?;
             return Ok(results);
         }
         let scoped_facts = self
@@ -188,7 +188,7 @@ impl SharedCheckContext {
             },
         )?;
         results.incomplete = session.check_failures();
-        results.finish_baseline(baseline)?;
+        results.finish_baseline(baseline, true)?;
         Ok(results)
     }
 }

@@ -1,4 +1,4 @@
-use super::{is_shadowed, owners, ScopeCollector};
+use super::{bound_names, is_shadowed, owners, ScopeCollector};
 use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, CallExpression, Expression, FormalParameters};
@@ -9,7 +9,7 @@ pub(super) struct Candidate {
     factory: String,
     call_start: u32,
     binding: Option<(String, u32)>,
-    scope: Span,
+    scope: Option<Span>,
     isolation: SqlIsolation,
 }
 
@@ -23,19 +23,27 @@ pub(super) fn candidate(
     factories.contains(factory.name.as_str()).then_some(())?;
     let callback = unwrap_ts_wrappers(call.arguments.first()?.as_expression()?);
     let params = match callback {
-        Expression::ArrowFunctionExpression(callback) => &callback.params,
-        Expression::FunctionExpression(callback) => &callback.params,
+        Expression::ArrowFunctionExpression(callback) => Some(&callback.params),
+        Expression::FunctionExpression(callback) => Some(&callback.params),
+        Expression::Identifier(_)
+        | Expression::StaticMemberExpression(_)
+        | Expression::ComputedMemberExpression(_)
+        | Expression::ConditionalExpression(_) => None,
         _ => return None,
     };
-    let binding = params.items.first().and_then(|param| match &param.pattern {
-        BindingPattern::BindingIdentifier(name) => Some((name.name.to_string(), name.span.start)),
-        _ => None,
-    });
+    let binding = params
+        .and_then(|params| params.items.first())
+        .and_then(|param| match &param.pattern {
+            BindingPattern::BindingIdentifier(name) => {
+                Some((name.name.to_string(), name.span.start))
+            }
+            _ => None,
+        });
     Some(Candidate {
         factory: factory.name.to_string(),
         call_start: call.span.start,
         binding,
-        scope: callback.span(),
+        scope: params.map(|_| callback.span()),
         isolation: super::isolation::from_argument(call.arguments.get(1)),
     })
 }
@@ -50,9 +58,13 @@ impl ScopeCollector {
             ) {
                 continue;
             }
-            self.found
-                .transaction_callback_starts
-                .insert(candidate.scope.start);
+            let Some(scope) = candidate.scope else {
+                self.found
+                    .opaque_transaction_calls
+                    .insert(candidate.call_start);
+                continue;
+            };
+            self.found.transaction_callback_starts.insert(scope.start);
             let Some((name, binding_start)) = candidate.binding else {
                 continue;
             };
@@ -61,7 +73,7 @@ impl ScopeCollector {
                 &self.provisional_factories,
                 &candidate.factory,
             );
-            let span = Span::new(binding_start, candidate.scope.end);
+            let span = Span::new(binding_start, scope.end);
             if hit.confirmed {
                 self.found.transactions.entry(name).or_default().push(span);
             } else {
@@ -162,30 +174,5 @@ pub(super) fn record_local_shadows(
                 );
             }
         }
-    }
-}
-
-fn bound_names(pattern: &BindingPattern<'_>, names: &mut HashSet<String>) {
-    match pattern {
-        BindingPattern::BindingIdentifier(identifier) => {
-            names.insert(identifier.name.to_string());
-        }
-        BindingPattern::ObjectPattern(object) => {
-            for property in &object.properties {
-                bound_names(&property.value, names);
-            }
-            if let Some(rest) = &object.rest {
-                bound_names(&rest.argument, names);
-            }
-        }
-        BindingPattern::ArrayPattern(array) => {
-            for element in array.elements.iter().flatten() {
-                bound_names(element, names);
-            }
-            if let Some(rest) = &array.rest {
-                bound_names(&rest.argument, names);
-            }
-        }
-        BindingPattern::AssignmentPattern(assignment) => bound_names(&assignment.left, names),
     }
 }

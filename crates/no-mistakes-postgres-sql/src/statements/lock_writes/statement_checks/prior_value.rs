@@ -89,7 +89,8 @@ pub(super) fn classify(
     if prior.is_empty() {
         return (select.projection.len() == 1
             && query.order_by.is_none()
-            && !lock_clause::bounds_rows(query))
+            && !lock_clause::bounds_rows(query)
+            && !returning::reads_source(update, &alias, &exposed))
         .then(|| super::key_proof::redundancy(query, relation, target_key, locked_access.only));
     }
     if !lock_clause::retains_first_row(query.limit_clause.as_ref())

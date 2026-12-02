@@ -1,4 +1,4 @@
-use super::bindings::{self, Variables};
+use super::bindings::{self, variable_key, Variables};
 use super::literal::{normalize_format, string_expression};
 use super::routine::{bodies, RoutineBody};
 use super::*;
@@ -49,7 +49,7 @@ fn extract_body(body: &RoutineBody) -> Vec<DynamicSql> {
                     // execution when a conditional assignment can replace its value.
                     value.executed &= definite;
                 }
-                variables.insert(name.to_ascii_lowercase(), value);
+                variables.insert(name, value);
             }
         }
     }
@@ -64,8 +64,8 @@ fn executed_expression(
 ) -> Option<DynamicSql> {
     let expression = execution_tokens(tokens);
     if expression.len() == 1 {
-        if let Some(value) = identifier(expression[0])
-            .and_then(|name| variables.get(&name.to_ascii_lowercase()))
+        if let Some(value) = variable_key(expression[0])
+            .and_then(|name| variables.get(&name))
             .and_then(|value| value.as_ref())
         {
             return Some(value.clone());
@@ -124,21 +124,23 @@ fn format_argument_start(tokens: &[&TokenWithSpan]) -> Option<usize> {
     .then_some(4)
 }
 
-fn assignment_name<'a>(tokens: &'a [&TokenWithSpan], assignment: usize) -> Option<&'a str> {
+fn assignment_name(tokens: &[&TokenWithSpan], assignment: usize) -> Option<String> {
     let line = tokens[assignment].span.start.line;
     let identifiers = tokens[..assignment]
         .iter()
         .filter(|token| token.span.start.line == line)
-        .filter_map(|token| identifier(token))
+        .filter(|token| matches!(token.token, Token::Word(_)))
         .collect::<Vec<_>>();
-    let boundary = identifiers.iter().rposition(|name| {
-        matches!(
-            name.to_ascii_uppercase().as_str(),
-            "DECLARE" | "BEGIN" | "THEN" | "ELSE" | "LOOP"
-        )
+    let boundary = identifiers.iter().rposition(|token| {
+        matches!(&token.token, Token::Word(word) if word.quote_style.is_none()
+            && matches!(word.value.to_ascii_uppercase().as_str(), "DECLARE" | "BEGIN" | "THEN" | "ELSE" | "LOOP"))
     });
     let name = identifiers.get(boundary.map_or(0, |index| index + 1))?;
-    (!is_control_word(name)).then_some(*name)
+    if matches!(&name.token, Token::Word(word) if word.quote_style.is_none() && is_control_word(&word.value))
+    {
+        return None;
+    }
+    variable_key(name)
 }
 
 fn assignment_at(tokens: &[&TokenWithSpan]) -> Option<usize> {

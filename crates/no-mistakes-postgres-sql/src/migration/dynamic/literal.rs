@@ -1,7 +1,7 @@
 mod provenance;
 
 use super::*;
-use provenance::{has_block_comment, literal_source_bytes, LiteralEscape};
+use provenance::{has_block_comment, literal_source_bytes, unicode_source_bytes, LiteralEscape};
 use std::borrow::Cow;
 
 #[derive(Debug)]
@@ -41,6 +41,9 @@ pub(super) fn string_expression(
         );
         sql.push_str(&value);
         previous = Some(token);
+    }
+    if let LiteralEscape::Unicode(marker) = escape {
+        (sql, source_bytes) = unicode_source_bytes(&sql, &source_bytes, marker)?;
     }
     (!source_bytes.is_empty()).then_some(DecodedString {
         sql,
@@ -115,10 +118,9 @@ fn unicode_escape_character(tokens: &[&TokenWithSpan]) -> Option<char> {
 fn string_token(token: &Token, escape: LiteralEscape) -> Option<Cow<'_, str>> {
     let value = raw_string_token(token)?;
     match escape {
-        LiteralEscape::Unicode(marker) if matches!(token, Token::SingleQuotedString(_)) => {
-            crate::parse::unicode::decode_unicode_escapes(value, marker).map(Cow::Owned)
+        LiteralEscape::Unicode(_) if matches!(token, Token::UnicodeStringLiteral(_)) => {
+            Some(Cow::Owned(value.replace("''", "'")))
         }
-        LiteralEscape::Unicode(marker) => decode_unicode_string(value, marker).map(Cow::Owned),
         LiteralEscape::Escaped if matches!(token, Token::SingleQuotedString(_)) => {
             crate::source::adjacent_strings::escape::decode(value).map(Cow::Owned)
         }
@@ -134,10 +136,6 @@ pub(super) fn raw_string_token(token: &Token) -> Option<&str> {
         Token::DollarQuotedString(value) => Some(&value.value),
         _ => None,
     }
-}
-
-pub(super) fn decode_unicode_string(value: &str, escape: char) -> Option<String> {
-    super::super::super::parse::unicode::decode_unicode_string(value, escape)
 }
 
 pub(super) struct NormalizedFormat {

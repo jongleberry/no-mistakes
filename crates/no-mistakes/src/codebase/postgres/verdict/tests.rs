@@ -61,7 +61,7 @@ fn embedded(calls: Vec<EmbeddedSqlCall>) -> crate::codebase::postgres::EmbeddedS
     EmbeddedSqlFileFacts {
         lock_helper_summaries: Default::default(),
         imported_lock_helpers: Default::default(),
-        transaction_callback_parents: Default::default(),
+        transaction_callbacks: Default::default(),
         path: std::path::PathBuf::from("query.ts"),
         executor_bindings: Vec::new(),
         calls,

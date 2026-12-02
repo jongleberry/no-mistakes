@@ -1,7 +1,18 @@
-use super::{identifier, DynamicSql, TokenWithSpan};
+use super::{DynamicSql, Token, TokenWithSpan};
 use std::collections::HashMap;
 
 pub(super) type Variables = HashMap<String, Option<DynamicSql>>;
+
+pub(super) fn variable_key(token: &TokenWithSpan) -> Option<String> {
+    let Token::Word(word) = &token.token else {
+        return None;
+    };
+    Some(if word.quote_style.is_some() {
+        word.value.clone()
+    } else {
+        word.value.to_ascii_lowercase()
+    })
+}
 
 /// PL/pgSQL block-local variable bindings: a nested `DECLARE` shadows an outer
 /// name only until its block's `END`, then the outer binding is restored.
@@ -59,10 +70,9 @@ impl Blocks {
     }
 
     fn declare(&mut self, code: &[&TokenWithSpan], variables: &mut Variables) {
-        let Some(name) = code.first().and_then(|token| identifier(token)) else {
+        let Some(name) = code.first().and_then(|token| variable_key(token)) else {
             return;
         };
-        let name = name.to_ascii_lowercase();
         if let Some(frame) = self.frames.last_mut() {
             frame
                 .entry(name.clone())

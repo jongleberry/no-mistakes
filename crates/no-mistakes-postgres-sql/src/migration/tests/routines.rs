@@ -80,7 +80,7 @@ fn remapped_trigger_locks_are_unique_in_source_order() {
     ));
     assert_eq!(
         facts.trigger_row_lock_lines,
-        [5, 6, 7, 10, 18, 24, 25, 33, 39, 40, 55, 59, 65, 66]
+        [5, 6, 7, 10, 18, 24, 25, 33, 39, 40, 55, 59, 65, 66, 76, 80]
     );
     assert!(facts.unanalyzable_statements.is_empty(), "{facts:?}");
 }

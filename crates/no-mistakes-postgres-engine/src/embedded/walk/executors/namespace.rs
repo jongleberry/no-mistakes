@@ -33,7 +33,8 @@ pub(crate) struct MemberQueryProof {
     pub(in crate::embedded::walk) next_scope_id: u32,
     pub(in crate::embedded::walk) function_ids: Vec<u32>,
     pub(in crate::embedded::walk) next_function_id: u32,
-    pub(in crate::embedded::walk) transaction_callback_parents: crate::fx::FxHashMap<u32, u32>,
+    pub(in crate::embedded::walk) transaction_callbacks:
+        crate::embedded::scoped_bindings::TransactionCallbacks,
     pub(super) next_event: u32,
     pub(super) aliases: HashMap<(u32, String), Vec<Origin>>,
     pub(super) escapes: HashMap<Origin, Vec<Escape>>,

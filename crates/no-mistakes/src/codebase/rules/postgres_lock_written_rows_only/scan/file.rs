@@ -29,7 +29,7 @@ pub(super) fn scan_file(
         statements::CatalogInvalidations::collect(
             &embedded.calls,
             &grouped,
-            &embedded.transaction_callback_parents,
+            &embedded.transaction_callbacks,
         )
     });
     sequences::scan(

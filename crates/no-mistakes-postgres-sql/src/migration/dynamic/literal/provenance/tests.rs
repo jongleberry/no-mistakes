@@ -7,7 +7,7 @@ fn characters(value: &str) -> Vec<char> {
 }
 
 #[test]
-fn measures_every_postgres_escape_shape() {
+fn measures_escaped_string_widths() {
     assert_eq!(escaped_width(&characters("\\u0041"), 0), 6);
     assert_eq!(escaped_width(&characters("\\U0001F600"), 0), 10);
     assert_eq!(escaped_width(&characters("\\x41"), 0), 4);
@@ -16,11 +16,6 @@ fn measures_every_postgres_escape_shape() {
     assert_eq!(escaped_width(&characters("\\101"), 0), 4);
     assert_eq!(escaped_width(&characters("\\8"), 0), 2);
     assert_eq!(escaped_width(&characters("\\"), 0), 1);
-
-    assert_eq!(unicode_escape_width(&characters("!!"), 0, '!'), 2);
-    assert_eq!(unicode_escape_width(&characters("!+01F600"), 0, '!'), 8);
-    assert_eq!(unicode_escape_width(&characters("!D83D!DE00"), 0, '!'), 10);
-    assert_eq!(unicode_escape_width(&characters("!0041"), 0, '!'), 5);
 }
 
 #[test]
@@ -38,8 +33,8 @@ fn maps_plain_raw_escaped_and_unicode_literal_bytes() {
         Some(vec![6])
     );
     assert_eq!(
-        map_decoded_source_bytes("!!", "!", LiteralEscape::Unicode('!'), 7),
-        Some(vec![7])
+        map_decoded_source_bytes("a''!0041", "a'!0041", LiteralEscape::Unicode('!'), 7),
+        Some(vec![7; 7])
     );
 
     let tokens = Tokenizer::new(&PostgreSqlDialect {}, "SELECT")

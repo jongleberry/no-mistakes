@@ -14,6 +14,18 @@ pub(super) fn has_block_comment(tokens: &[TokenWithSpan], start: Location, end: 
         })
 }
 
+pub(super) fn unicode_source_bytes(
+    encoded: &str,
+    source_bytes: &[usize],
+    escape: char,
+) -> Option<(String, Vec<usize>)> {
+    let mut decoded_bytes = Vec::new();
+    let decoded = crate::parse::unicode::decode_unicode_escapes(encoded, escape, |at, scalar| {
+        decoded_bytes.extend(std::iter::repeat_n(source_bytes[at], scalar.len_utf8()));
+    })?;
+    Some((decoded, decoded_bytes))
+}
+
 #[derive(Clone, Copy)]
 pub(super) enum LiteralEscape {
     Raw,
@@ -74,13 +86,9 @@ fn map_decoded_source_bytes(
             {
                 2
             }
-            LiteralEscape::Plain => 1,
+            LiteralEscape::Plain | LiteralEscape::Unicode(_) => 1,
             LiteralEscape::Escaped if raw.get(at) == Some(&'\\') => escaped_width(&raw, at),
             LiteralEscape::Escaped => 1,
-            LiteralEscape::Unicode(marker) if raw.get(at) == Some(&marker) => {
-                unicode_escape_width(&raw, at, marker)
-            }
-            LiteralEscape::Unicode(_) => 1,
         };
         let consumed = raw.get(at..at.checked_add(width)?)?;
         source_bytes.extend(std::iter::repeat_n(source_line, character.len_utf8()));
@@ -113,25 +121,6 @@ fn escaped_width(raw: &[char], at: usize) -> usize {
         }
         Some(_) => 2,
         None => 1,
-    }
-}
-
-fn unicode_escape_width(raw: &[char], at: usize, escape: char) -> usize {
-    if raw.get(at + 1) == Some(&escape) {
-        return 2;
-    }
-    if raw.get(at + 1) == Some(&'+') {
-        return 8;
-    }
-    let width = 5;
-    let high_surrogate = raw
-        .get(at + 1..at + 5)
-        .and_then(|digits| u32::from_str_radix(&digits.iter().collect::<String>(), 16).ok())
-        .is_some_and(|value| (0xD800..=0xDBFF).contains(&value));
-    if high_surrogate && raw.get(at + width) == Some(&escape) {
-        width + 5
-    } else {
-        width
     }
 }
 

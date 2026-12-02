@@ -82,3 +82,6 @@ await query("WITH prior AS (SELECT id, balance FROM scores TABLESAMPLE BERNOULLI
 await query("UPDATE scores SET balance = 0 WHERE EXISTS (SELECT 1 FROM (jobs j JOIN guards g ON true) AS joined FOR UPDATE OF j)");
 await query("UPDATE scores SET balance = 0 WHERE EXISTS (SELECT 1 FROM (jobs j JOIN guards g ON true) AS joined, (SELECT id FROM guards FOR UPDATE) j FOR UPDATE OF j SKIP LOCKED)");
 await query("UPDATE scores SET balance = 0 WHERE EXISTS (SELECT 1 FROM (jobs j JOIN guards g ON true) AS joined FOR UPDATE OF j SKIP LOCKED)");
+await query("WITH locked AS (SELECT id FROM scores WHERE balance > 0 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = 0 FROM locked AS l WHERE s.id = l.id RETURNING l.id");
+await query("WITH locked AS (SELECT id FROM scores WHERE balance > 0 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = l.id FROM locked AS l WHERE s.id = l.id");
+await query("WITH locked AS (SELECT id FROM scores WHERE balance > 0 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = 0 FROM locked AS l WHERE s.id = l.id RETURNING s.id");

@@ -7,7 +7,8 @@ impl ScopeVisitor<'_> {
         if self.scoped.transaction_callback_starts.contains(&start) {
             let parent = proof.function_ids.last().copied().unwrap_or(0);
             proof
-                .transaction_callback_parents
+                .transaction_callbacks
+                .parents
                 .insert(proof.next_function_id, parent);
         }
         proof.function_ids.push(proof.next_function_id);
@@ -20,6 +21,16 @@ impl ScopeVisitor<'_> {
         self.member_query_proof.function_ids.pop();
         self.function_scopes.pop();
         self.var_scopes.pop();
+    }
+
+    pub(in crate::embedded::walk) fn record_opaque_callback(&mut self, start: u32) {
+        if self.scoped.opaque_transaction_calls.contains(&start) {
+            let scope = super::super::transaction::execution_scope(self);
+            self.member_query_proof
+                .transaction_callbacks
+                .opaque_callers
+                .insert(scope);
+        }
     }
 
     /// True when `name` is an outer function's binding mutated from a nested

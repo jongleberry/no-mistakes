@@ -1,6 +1,6 @@
 use crate::codebase::postgres::{
-    idents::relation_suffix_key, statements::lock_writes::DdlEvent, EmbeddedSqlCall, SchemaCatalog,
-    SqlStatementFileFacts,
+    embedded::scoped_bindings::TransactionCallbacks, idents::relation_suffix_key,
+    statements::lock_writes::DdlEvent, EmbeddedSqlCall, SchemaCatalog, SqlStatementFileFacts,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -64,32 +64,38 @@ impl<'a> CatalogInvalidations<'a> {
     pub(super) fn collect(
         calls: &[EmbeddedSqlCall],
         grouped: &BTreeMap<usize, Vec<&'a SqlStatementFileFacts>>,
-        callback_parents: &'a crate::fx::FxHashMap<u32, u32>,
+        callbacks: &'a TransactionCallbacks,
     ) -> Self {
         let mut invalidations = Self {
             relations: BTreeSet::new(),
             uncertain_scopes: BTreeSet::new(),
             changed_catalog_scopes: BTreeSet::new(),
-            callback_parents,
+            callback_parents: &callbacks.parents,
         };
+        for &scope in &callbacks.opaque_callers {
+            let owner = invalidations.callback_owner(scope);
+            invalidations.changed_catalog_scopes.insert(owner);
+        }
         for (index, call) in calls.iter().enumerate() {
             let versions = grouped.get(&index).map(Vec::as_slice).unwrap_or_default();
-            if versions.iter().any(|facts| {
-                facts.lock_writes.relation_identity_changed || facts.lock_writes.index_dropped
-            }) {
-                let owner = invalidations.callback_owner(call.execution_scope);
-                invalidations.changed_catalog_scopes.insert(owner);
-            } else if call.is_unanalyzable()
+            if call.is_unanalyzable()
                 || versions.is_empty()
                 || versions.iter().any(|facts| {
+                    facts.lock_writes.relation_identity_changed
+                        || facts.lock_writes.index_dropped
+                        || facts.parse_failed && !facts.lock_writes.ddl_recovery_complete
+                })
+            {
+                let owner = invalidations.callback_owner(call.execution_scope);
+                invalidations.changed_catalog_scopes.insert(owner);
+            } else if versions.iter().any(|facts| {
                     facts.parse_failed
                         || facts.lock_writes.dynamic_setting_name
                         || facts
                             .setting_uses
                             .iter()
                             .any(|setting| setting.name == "search_path")
-                })
-            {
+                }) {
                 invalidations.uncertain_scopes.insert(call.execution_scope);
             }
             for change in versions

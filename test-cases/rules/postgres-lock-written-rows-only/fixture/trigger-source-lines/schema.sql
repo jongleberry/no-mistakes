@@ -68,3 +68,20 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE FUNCTION split_unicode_escape() RETURNS trigger LANGUAGE plpgsql AS
+U&'BEGIN RAISE NOTICE '''
+'\00'
+'41'
+'''; PERFORM id FROM jobs FOR UPDATE; RETURN NEW; END;';
+
+CREATE FUNCTION quoted_dynamic_variables() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  "elseif" text := 'SELECT id FROM jobs FOR UPDATE';
+  "ELSEIF" text := 'SELECT 1';
+BEGIN
+  EXECUTE "elseif";
+  EXECUTE "ELSEIF";
+  RETURN NEW;
+END;
+$$;

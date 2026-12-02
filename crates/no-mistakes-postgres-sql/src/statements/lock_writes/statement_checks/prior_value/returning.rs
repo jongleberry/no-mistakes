@@ -1,44 +1,13 @@
-use crate::erased_visit::VisitErased;
 use crate::idents::{ident_key, unwrap_expr};
-use sqlparser::ast::{Expr, OrderBy, Query, Select, SelectItem, TableFactor, Update, Visitor};
+use sqlparser::ast::{Expr, OrderBy, Query, Select, TableFactor, Visitor};
 use std::ops::ControlFlow;
 
+mod inspection;
 mod names;
 mod visibility;
+pub(super) use inspection::{prior_reads, reads_source};
 use names::{wildcard, FromScope, QueryOrder};
 use visibility::{ScopeRestriction, SourceScope};
-
-pub(super) fn prior_reads(
-    update: &Update,
-    alias: &str,
-    prior: &[String],
-    exposed: &[String],
-) -> Option<Vec<String>> {
-    let mut reads = Referenced {
-        alias,
-        prior,
-        exposed,
-        assignments: true,
-        qualified: false,
-        unqualified: Vec::new(),
-        scopes: Vec::new(),
-        order: Vec::new(),
-        source_scopes: Vec::new(),
-        join_conditions: Vec::new(),
-    };
-    if update.assignments.visit_erased(&mut reads).is_break() {
-        return None;
-    }
-    reads.assignments = false;
-    let items = update.returning.as_ref()?;
-    reads.qualified = items
-        .iter()
-        .any(|item| matches!(item, SelectItem::Wildcard(_)) || wildcard::item(item, alias));
-    if items.visit_erased(&mut reads).is_break() {
-        return None;
-    }
-    (reads.qualified || !reads.unqualified.is_empty()).then_some(reads.unqualified)
-}
 
 struct Referenced<'a> {
     alias: &'a str,

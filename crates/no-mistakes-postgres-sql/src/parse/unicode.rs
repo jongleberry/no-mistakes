@@ -164,8 +164,12 @@ pub(crate) fn decode_unicode_string(value: &str, escape: char) -> Option<String>
     super::unicode_decode::decode(value, escape, true)
 }
 
-pub(crate) fn decode_unicode_escapes(value: &str, escape: char) -> Option<String> {
-    super::unicode_decode::decode(value, escape, false)
+pub(crate) fn decode_unicode_escapes(
+    value: &str,
+    escape: char,
+    emit: impl FnMut(usize, char),
+) -> Option<String> {
+    super::unicode_decode::decode_with_positions(value, escape, false, emit)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

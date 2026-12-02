@@ -79,6 +79,8 @@ state is enabled or unknown.
 the guard finding. An index or schema drop can invalidate catalog evidence
 in its execution scope and across connected scopes of configured transaction
 callbacks and their callers.
+When a configured callback or SQL it runs cannot be resolved, the rule
+withholds rewrite advice that depends on catalog evidence in those scopes.
 
 Verify that any `RETURNING old.column` rewrite retains the required lock
 strength, row selection, and returned columns. This includes the join key
@@ -87,9 +89,10 @@ the check to advise a prior-value rewrite. A bare `RETURNING *` can include
 values from the locking CTE.
 A guard configured to fail takes precedence over rewrite advice. A rewrite
 configured to fail takes precedence when the catalog proves it safe.
-A prior-row read in `SET` can still affect the write. Keep the
-prelock when such a read remains or when the lock establishes the order for
-an ordered key-only batch.
+A prior-row read in `SET` can still affect the write. Keep the prelock when
+such a read remains or when it establishes the order for an ordered key-only
+batch. Removing a key-only CTE also requires `SET` and `RETURNING` to work
+without that CTE's columns.
 
 ## Ban advisory locks
 

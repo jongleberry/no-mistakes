@@ -26,6 +26,13 @@ pub fn from_configured_module(source: &str, specifier: &str) -> bool {
 
 pub type PreparedScopes = std::collections::BTreeMap<EmbeddedSqlOptions, ScopedCollection>;
 
+#[doc(hidden)]
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct TransactionCallbacks {
+    pub parents: crate::fx::FxHashMap<u32, u32>,
+    pub opaque_callers: crate::fx::FxHashSet<u32>,
+}
+
 pub struct ScopedCollection {
     pub executors: ScopedExecutors,
     pub(super) candidates: Vec<RelativeScopedCandidate>,
@@ -60,6 +67,7 @@ pub struct ScopedExecutors {
         HashMap<u32, no_mistakes_postgres_sql::statement_facts::SqlIsolation>,
     pub(super) transaction_parameters: crate::fx::FxHashSet<u32>,
     pub(super) transaction_callback_starts: crate::fx::FxHashSet<u32>,
+    pub(super) opaque_transaction_calls: crate::fx::FxHashSet<u32>,
     pub(super) delayed: std::collections::HashSet<u32>,
     pub(super) undeclared: HashMap<u32, HashMap<String, UndeclaredReceiverTypes>>,
     pub(super) undeclared_this: Vec<(Span, UndeclaredReceiverTypes)>,

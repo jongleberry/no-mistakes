@@ -113,11 +113,11 @@ fn ignores_runtime_concatenation_and_keeps_escaped_format_placeholders_literal()
 #[test]
 fn decodes_custom_unicode_escapes_and_maps_concatenated_lines() {
     assert_eq!(
-        literal::decode_unicode_string("!D83D!DE00", '!').as_deref(),
+        crate::parse::unicode::decode_unicode_string("!D83D!DE00", '!').as_deref(),
         Some("😀")
     );
-    assert!(literal::decode_unicode_string("!D83D", '!').is_none());
-    assert!(literal::decode_unicode_string("!DE00", '!').is_none());
+    assert!(crate::parse::unicode::decode_unicode_string("!D83D", '!').is_none());
+    assert!(crate::parse::unicode::decode_unicode_string("!DE00", '!').is_none());
     let sql =
         include_str!("../../../../../fixtures/rules/postgres-routine-string-literals/fixture.sql");
     let bodies = routine::bodies(sql);

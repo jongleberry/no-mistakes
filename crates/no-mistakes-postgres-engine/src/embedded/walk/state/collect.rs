@@ -167,7 +167,7 @@ pub(crate) fn collect_calls<'a>(
         lock_summary_passes: visitor.lock_summary_passes,
         lock_helper_summaries,
         imported_lock_helpers: visitor.imported_lock_helpers,
-        transaction_callback_parents: visitor.member_query_proof.transaction_callback_parents,
+        transaction_callbacks: visitor.member_query_proof.transaction_callbacks,
         undeclared_executor_types: visitor.undeclared_executor_types,
         calls: visitor.calls,
         call_spans: visitor.call_spans,

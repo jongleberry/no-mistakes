@@ -72,8 +72,11 @@ pub(super) fn complete(
             .iter()
             .filter(|query| query.executor == invocation.executor)
         {
-            ends_transaction |= query.ends_transaction;
             let mut call = invocation.call.clone();
+            if ends_transaction {
+                call.forget_transaction();
+            }
+            ends_transaction |= query.ends_transaction;
             call.execution_awaited = true;
             call.sql_text = Some(query.sql.clone());
             call.kind = EmbeddedSqlKind::Inline;

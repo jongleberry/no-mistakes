@@ -1,5 +1,5 @@
 import { query, runWithTransaction, sql, write } from '@example/db';
-import { finishTransaction, ignoreExecutor, observe, opaqueExecutor, runWithTransaction as relativeTransaction } from './db/helpers.mjs';
+import { finishTransaction, ignoreExecutor, observe, opaqueExecutor, prepareTransaction, runWithTransaction as relativeTransaction, writeAcrossCommit } from './db/helpers.mjs';
 
 const update = async (id, options) =>
   write(sql`UPDATE items SET active = true WHERE id = ${id}`, options);
@@ -64,10 +64,18 @@ export async function run(id: number, other: number, guard: string) {
     await rollBack(q);
     await q('SELECT id FROM items WHERE id = 6 FOR UPDATE');
   });
+  await relativeTransaction(async (q) => {
+    await writeAcrossCommit(q);
+  });
+  await relativeTransaction(async (q) => {
+    await prepareTransaction(q);
+    await q('SELECT id FROM items WHERE id = 8 FOR UPDATE');
+  });
 }
 
-function rollBack(executor) {
-  return executor('ROLLBACK');
+async function rollBack(executor) {
+  await executor('ROLLBACK');
+  await executor('SELECT id FROM items WHERE id = 6 FOR UPDATE');
 }
 
 function lockLeaf(executor) {

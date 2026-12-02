@@ -39,7 +39,7 @@ pub(crate) struct BindingState {
 pub(crate) struct ScopeVisitor<'a> {
     #[cfg(feature = "test-instrumentation")]
     pub(super) lock_summary_passes: usize,
-    pub(super) lock_helper_applications: crate::fx::FxHashMap<(u32, u32), Vec<usize>>,
+    pub(super) lock_helper_applications: crate::fx::FxHashMap<(u32, u32), Vec<(usize, bool)>>,
     pub(super) awaited_lock_helper_calls: crate::fx::FxHashSet<u32>,
     pub(super) adjacent_discarded_queries: crate::fx::FxHashMap<u32, u32>,
     pub(super) imported_lock_helpers: Vec<super::lock_helpers::Invocation>,

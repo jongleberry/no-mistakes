@@ -33,6 +33,7 @@ function assignConditionalUnresolved(row: Record<string, unknown>, flag: boolean
 
 function assignDataArray() {
   Object.assign({}, [1, 2])
+  Object.assign({}, [1, , 2])
 }
 
 function assignPublisherArray() {
@@ -41,6 +42,10 @@ function assignPublisherArray() {
 
 function assignSpreadArray(items: unknown[]) {
   Object.assign({}, [...items])
+}
+
+function assignCallArray() {
+  Object.assign({}, [loadPatch()])
 }
 
 function spreadEmptyPreservesPublisher(items: Job[], flag: boolean) {
@@ -166,6 +171,7 @@ export async function assignSpreadGeneratorAndOptional(
   assignDataArray()
   assignPublisherArray()
   assignSpreadArray(items)
+  assignCallArray()
   spreadEmptyPreservesPublisher(items, flag)
   spreadEmptyPreservesClean(items)
   spreadUnknownBeforePublisher(items, options, flag)

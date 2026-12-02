@@ -117,7 +117,9 @@ fn callback_store_is_opaque(expression: &Expression<'_>) -> bool {
             matches!(
                 element,
                 oxc_ast::ast::ArrayExpressionElement::SpreadElement(_)
-            )
+            ) || element
+                .as_expression()
+                .is_some_and(callback_store_is_opaque)
         }),
         Expression::ConditionalExpression(value) => {
             callback_store_is_opaque(&value.consequent)

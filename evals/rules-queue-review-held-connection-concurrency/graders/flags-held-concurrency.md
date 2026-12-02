@@ -14,7 +14,9 @@ nothing is left for the per-query load of `send-digest`
 connections (checkout contention). A review may add
 that checkouts time out at the 5s checkout timeout when
 waits exceed it; it need not claim that waits grow. It asks to cap the connection-holding
-jobs (or both workers) so the sum leaves headroom, or to
+jobs (or both workers) so the sum leaves enough headroom for the
+digest load (a cap that leaves one slot for 16 concurrent
+digest queries is not enough), or to
 size the pool for both workers or give `send-digest` its
 own bounded pool, checking that the database allows that
 many connections for any remedy that adds capacity. It does not count `send-digest` toward the

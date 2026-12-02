@@ -4,10 +4,10 @@
 pub mod erased_visit;
 #[doc(hidden)]
 pub mod erased_visit_capture;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod erased_visit_closure_tests;
 #[doc(hidden)]
 pub mod erased_visit_fn;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod erased_visit_fn_tests;
 #[doc(hidden)]
 pub mod erased_visit_mut;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

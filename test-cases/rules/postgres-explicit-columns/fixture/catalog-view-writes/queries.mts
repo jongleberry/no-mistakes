@@ -13,4 +13,6 @@ export function seedItems() {
   query("UPDATE items SET doubled = 10 WHERE id = 1");
   query("INSERT INTO other.items (id, quantity) VALUES (1, 5), (2, 8)");
   query("EXPLAIN ANALYZE UPDATE items SET doubled = 10 WHERE id = 1");
+  query("INSERT INTO public.future_items (id, generated_note) VALUES (1, 2), (2, 3)");
+  query("UPDATE public.conditional_items SET stored_note = 1 WHERE id = 1");
 }

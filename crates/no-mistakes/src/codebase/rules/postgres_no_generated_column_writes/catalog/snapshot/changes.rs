@@ -95,7 +95,7 @@ impl<'a> TableChanges<'a> {
         {
             self.added
                 .entry(&column.name)
-                .and_modify(|conditional| *conditional |= *if_not_exists)
+                .and_modify(|conditional| *conditional &= *if_not_exists)
                 .or_insert(*if_not_exists);
         } else {
             self.recreated = true;
@@ -114,8 +114,9 @@ impl<'a> TableChanges<'a> {
                 return false;
             }
             table.ordered = false;
-            table.complete = false;
-            column.generated = false;
+            if column.generated_after_guard.is_none() {
+                column.generated_after_guard = Some(std::mem::take(&mut column.generated));
+            }
             true
         });
         true

@@ -9,7 +9,7 @@ fn combined_catalog_reports_both_column_kinds() {
     let sources = crate::codebase::rules::source_store_for_files(&paths);
     let schema =
         crate::codebase::postgres::extract_schema_facts(&root, &sources, &paths[..1]).unwrap();
-    let tables = super::super::catalog::live_tables(&schema.iter().collect::<Vec<_>>());
+    let tables = super::super::catalog::live_tables(&schema.iter().collect::<Vec<_>>(), &Default::default());
     let generated = super::super::catalog::catalog_from_tables(&tables, &[]);
     let trigger =
         super::super::catalog::trigger_catalog_from_tables(&tables, &["updated_at".into()]);
@@ -21,7 +21,7 @@ fn combined_catalog_reports_both_column_kinds() {
         combined,
         known_tables: tables
             .iter()
-            .map(|(name, table)| (name.clone(), table.complete))
+            .map(|(name, table)| (name.clone(), table.is_complete()))
             .collect(),
     };
     let source = sources.read_path(&paths[1]).unwrap();

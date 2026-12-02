@@ -32,12 +32,10 @@ pub(super) fn scan(
     let snapshot = (!opts.schema_catalog_path.trim().is_empty())
         .then(|| prepared.postgres_ordering_catalog(&opts.schema_catalog_path))
         .transpose()?;
-    let mut tables = super::catalog::live_tables(&schema);
     let baseline = snapshot.map_or_else(super::catalog::LiveTables::new, |snapshot| {
-        let snapshot = super::catalog::SnapshotTables::new(snapshot);
-        snapshot.overlay(&mut tables);
-        snapshot.before_migrations(&schema)
+        super::catalog::before_migrations(snapshot, &schema)
     });
+    let tables = super::catalog::live_tables(&schema, &baseline);
     let finals = Catalogs::build(&tables, opts);
     let mut findings = crate::codebase::rules::PostgresFindings::default();
     findings.extend(super::catalog::stale_extra_findings_from_tables(

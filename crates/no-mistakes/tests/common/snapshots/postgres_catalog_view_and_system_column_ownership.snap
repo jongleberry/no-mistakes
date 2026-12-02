@@ -67,6 +67,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "query(\"SELECT t.key FROM items t CROSS JOIN typed_records v WHERE key = $1 AND token::text = $2\");",
           "target": "items.token"
+        },
+        {
+          "file": "queries.mts",
+          "line": 8,
+          "message": "queries.mts:8: WHERE applies cast to UUID column partially_typed_records.token; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(\"SELECT token FROM partially_typed_records WHERE token::text = $1 LIMIT 1\");",
+          "target": "partially_typed_records.token"
         }
       ],
       "warnings": []

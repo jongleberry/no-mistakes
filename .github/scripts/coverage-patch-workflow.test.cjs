@@ -38,10 +38,34 @@ test("the patch gate consumes the tested revision's coverage on PR and merge que
     step.run?.includes(".github/scripts/export-tests-dir-lcov.cjs"),
   );
   assert.ok(testsDirExport, "tests job must export crates/no-mistakes/src/tests patch LCOV");
+  assert.match(testsDirExport.run, /target\/llvm-cov\/tests-dir\.lcov/);
   assert.doesNotMatch(testsDirExport.run, /--ignore-filename-regex/);
   assert.equal(patch.steps.at(-1).env.MERGE_GROUP_BASE, "${{ github.event.merge_group.base_sha }}");
   assert.equal(gate.name, "Tests with coverage");
   assert.ok(gate.needs.includes("coverage-patch"));
+});
+
+test("CI wires export-tests-dir-lcov tests into rust-coverage-build without ignore regex flags", () => {
+  const shardingTestStep = jobs["rust-coverage-build"].steps.find(
+    (step) => step.name === "Test Rust coverage sharding",
+  );
+  assert.ok(shardingTestStep, "rust-coverage-build must keep the coverage sharding test step");
+  assert.match(
+    shardingTestStep.run,
+    /^node --test\b[^\n]*\.github\/scripts\/export-tests-dir-lcov\.test\.cjs\b/,
+  );
+
+  for (const [jobName, job] of Object.entries(jobs)) {
+    for (const step of job.steps ?? []) {
+      if (typeof step.run === "string") {
+        assert.doesNotMatch(
+          step.run,
+          /--ignore-filename-regex/,
+          `job ${jobName} step ${step.name ?? "<unnamed>"} must not use --ignore-filename-regex`,
+        );
+      }
+    }
+  }
 });
 
 test("a skipped patch check fails the required gate for PRs and merge groups", () => {

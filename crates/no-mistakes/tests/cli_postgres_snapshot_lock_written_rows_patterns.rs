@@ -94,6 +94,10 @@ fn postgres_lock_written_rows_upsert_locked_key_check_json_snapshot() {
         ),
         [28]
     );
+    assert_eq!(
+        lines(&reports["controls"]["report"], "advisories", "unanalyzable"),
+        [57, 108, 115]
+    );
 }
 
 #[test]

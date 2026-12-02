@@ -117,6 +117,8 @@ conjunct is an equality, comparison, `IN`, `= ANY`, or `BETWEEN` on that
 column. Self-referential `IN` lists do not constrain a column. `OR` counts only when every branch constrains it. `IS NULL`,
 `IS NOT NULL`, `<>`, and `LIKE` do not. An unqualified name in a join counts
 only when the schema catalog shows no other FROM relation has that column.
+`requireColumns` uses PostgreSQL identifier casing. An unquoted `KEY` matches
+`key`, and a double-quoted `"Key"` matches the case-sensitive name `Key`.
 
 `partitionKeys: require` checks each instance whose catalog table is a
 partitioned table. Every column of the partition key must be constrained;

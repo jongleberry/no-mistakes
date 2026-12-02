@@ -177,7 +177,7 @@ impl Visitor for References<'_> {
             Expr::QualifiedWildcard(name, _) => self.qualified(&local_relation_key(name), None),
             Expr::Function(function) => {
                 if self.query_depth == 1 {
-                    self.outputs.include_row_function(expr, function);
+                    self.outputs.include_row_function(function, &self.nested);
                 }
                 for name in function_wildcards(function) {
                     self.qualified(&local_relation_key(name), None);

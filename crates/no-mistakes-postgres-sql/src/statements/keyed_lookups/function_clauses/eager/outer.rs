@@ -125,6 +125,15 @@ impl Visitor for OuterReference<'_> {
     }
 }
 
+pub(in crate::statements::keyed_lookups) fn belongs_to_current_select(
+    function: &Function,
+    current: &WildcardOwners,
+) -> bool {
+    function.over.is_some()
+        || !qualified_outer_argument(function)
+        || current_argument(function, current)
+}
+
 pub(super) fn qualified_outer_argument(function: &Function) -> bool {
     if !function.within_group.is_empty() {
         return function

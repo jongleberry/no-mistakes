@@ -66,8 +66,11 @@ impl LateralDependencies {
             recorded.extend(output.all.iter().cloned());
             shared.extend(output.shared.iter().cloned());
         }
+        let mut columns = scope.unbound_columns.clone();
+        for dependencies in columns.values() {
+            recorded.extend(dependencies.iter().cloned());
+        }
         shared.extend(all.difference(&recorded).cloned());
-        let mut columns = FxHashMap::<String, RowDependencies>::default();
         for (qualifier, labels) in &scope.derived_columns {
             for label in labels {
                 let dependencies = columns.entry(label.clone()).or_default();
@@ -114,6 +117,28 @@ impl LateralDependencies {
         conditions.sort_unstable();
         conditions.dedup();
         Some(conditions)
+    }
+}
+
+impl super::Scope {
+    pub(in super::super) fn record_unbound(
+        &mut self,
+        columns: Option<Vec<String>>,
+        output: Option<&LateralDependencies>,
+    ) {
+        self.unbound_lateral.extend(
+            output
+                .into_iter()
+                .flat_map(|output| output.shared.iter().cloned()),
+        );
+        for column in columns.into_iter().flatten() {
+            let dependencies = self.unbound_columns.entry(column.clone()).or_default();
+            dependencies.extend(
+                output
+                    .into_iter()
+                    .flat_map(|output| output.for_column(Some(&column)).cloned()),
+            );
+        }
     }
 }
 

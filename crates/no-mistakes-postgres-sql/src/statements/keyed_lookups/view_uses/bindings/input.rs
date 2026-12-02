@@ -62,13 +62,14 @@ impl<'a> Bindings<'a> {
         };
         self.scope.inputs += 1;
         let qualifier = factor_qualifier(factor).map(|name| relation_part_key(&name));
-        if let Some(columns) = derived_columns(factor) {
+        let columns = derived_columns(factor);
+        if let Some(columns) = &columns {
             self.scope.known_inputs += 1;
             self.scope.known_columns.extend(columns.iter().cloned());
             if let Some(qualifier) = &qualifier {
                 self.scope
                     .derived_columns
-                    .insert(qualifier.clone(), columns);
+                    .insert(qualifier.clone(), columns.clone());
             }
         } else if let TableFactor::Derived {
             alias: Some(alias), ..
@@ -97,11 +98,8 @@ impl<'a> Bindings<'a> {
         };
         let alias = factor_alias(factor);
         let Some(qualifier) = qualifier else {
-            if let Some(dependencies) = &operand.dependencies {
-                self.scope
-                    .unbound_lateral
-                    .extend(dependencies.all.iter().cloned());
-            }
+            self.scope
+                .record_unbound(columns, operand.dependencies.as_deref());
             return operand;
         };
         if let Some(dependencies) = &operand.dependencies {

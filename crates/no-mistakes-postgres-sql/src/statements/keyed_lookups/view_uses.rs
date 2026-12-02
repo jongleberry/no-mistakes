@@ -138,6 +138,7 @@ impl Visitor for Audit {
         for item in &select.projection {
             self.inspect_projection(item, &scope);
         }
+        embedding::named_projection_functions(select, &mut self.projection_calls);
         self.selects.push(scope);
         ControlFlow::Continue(())
     }

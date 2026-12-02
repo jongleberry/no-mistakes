@@ -100,6 +100,10 @@ pub type SqlViewKeyDependencies = Vec<Vec<SqlViewKeyCondition>>;
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum SqlViewKeyCondition {
     Schema(SqlSchemaQualifiedViewRead),
+    SharedColumn {
+        left: SqlAliasedViewPeer,
+        right: SqlAliasedViewPeer,
+    },
     Column {
         peer: SqlAliasedViewPeer,
         column: String,

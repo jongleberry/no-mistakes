@@ -43,4 +43,6 @@ SELECT ((SELECT 1 AS inner_name)),
         SELECT (WITH c(inner_score) AS (VALUES (2)) SELECT c.* FROM c)),
        (SELECT i.* FROM scalar_label_input i LIMIT 1),
        (WITH RECURSIVE c(n) AS (VALUES (1) UNION ALL SELECT n + 1 FROM c WHERE n < 1)
-        SELECT c.* FROM c LIMIT 1);
+        SELECT c.* FROM c LIMIT 1),
+       (WITH c(score) AS (VALUES (1)) SELECT (SELECT c.* FROM c)),
+       (WITH c(score) AS (VALUES (1)) SELECT (SELECT c.* FROM c)::bigint);

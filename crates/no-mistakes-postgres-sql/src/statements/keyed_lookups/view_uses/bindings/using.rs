@@ -8,6 +8,7 @@ use std::{collections::BTreeMap, ops::Range, sync::Arc};
 
 pub(in super::super) type UsingSources = BTreeMap<String, Vec<UsingSource>>;
 
+mod natural;
 mod source;
 pub(super) use source::keep_unmerged_left;
 pub(in super::super) use source::UsingSource;
@@ -50,43 +51,6 @@ impl Bindings<'_> {
             sources.insert(column.clone(), inputs);
         }
         sources
-    }
-
-    pub(super) fn preserved_natural_sources(
-        &self,
-        indices: Range<usize>,
-        preserved: &super::natural::JoinColumns,
-        peer: &super::natural::JoinColumns,
-        merged: &UsingSources,
-    ) -> UsingSources {
-        let mut conditional = None;
-        peer.peers
-            .known_columns
-            .iter()
-            .map(String::as_str)
-            .chain(std::iter::once("id"))
-            .filter_map(|column| {
-                let sources = if let Some(sources) = merged.get(column) {
-                    sources
-                } else if preserved
-                    .peers
-                    .known_columns
-                    .iter()
-                    .any(|known| known == column)
-                {
-                    return None;
-                } else {
-                    let sources = conditional.get_or_insert_with(|| {
-                        self.using_operand_sources(indices.clone(), preserved, true)
-                    });
-                    if sources.is_empty() {
-                        return None;
-                    }
-                    sources
-                };
-                Some((column.to_owned(), sources.clone()))
-            })
-            .collect()
     }
 
     pub(super) fn register_using_alias(

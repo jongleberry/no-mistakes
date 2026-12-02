@@ -28,7 +28,7 @@ impl UsingSource {
                 == usize::from(self.own_relation.is_some())
     }
 
-    pub(super) fn requires_catalog(&self) -> bool {
+    pub(in crate::statements::keyed_lookups::view_uses) fn requires_catalog(&self) -> bool {
         self.operand.requires_catalog || !self.replaces.is_empty()
     }
 

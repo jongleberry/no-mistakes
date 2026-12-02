@@ -82,6 +82,7 @@ fn collect_binding(
                 candidates.extend(
                     sources
                         .iter()
+                        .filter(|source| !source.requires_catalog())
                         .map(|source| RowDependency::from(source.index)),
                 );
             }

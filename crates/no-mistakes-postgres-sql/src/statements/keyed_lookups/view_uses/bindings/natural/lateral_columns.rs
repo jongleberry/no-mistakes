@@ -10,7 +10,7 @@ use sqlparser::ast::{Join, JoinConstraint, JoinOperator};
 use std::sync::Arc;
 
 mod matches;
-pub(super) use matches::match_dependencies;
+pub(super) use matches::{catalog_matches, match_dependencies};
 
 pub(super) fn shared_names(
     left: &super::JoinColumns,

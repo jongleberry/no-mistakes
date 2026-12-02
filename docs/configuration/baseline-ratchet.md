@@ -20,8 +20,9 @@ no-mistakes check --format json
 
 The first write captures active debt. Subsequent writes prune stale entries and
 preserve the ceilings for entries still present. New sites still fail. A
-missing baseline fails ordinary checks, and an incomplete check cannot rewrite
-the file. Run generation with the same configuration and analysis effort as CI.
+missing baseline fails ordinary checks. Baseline writes require enabled checks
+and a complete report. Run generation with the same configuration and analysis
+effort as CI.
 
 Each entry records a kind, a repository-relative file, a fingerprint, and an
 occurrence count. Kinds are `unanalyzable`, `unproven-query`, and

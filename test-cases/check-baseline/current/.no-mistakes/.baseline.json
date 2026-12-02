@@ -21,6 +21,18 @@
     },
     {
       "kind": "unanalyzable",
+      "file": "db/lexical-edit.sql",
+      "fingerprint": "ec20224ca15a7e9e74bfb61c385d5b0c",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "db/lexical-format.sql",
+      "fingerprint": "ec20224ca15a7e9e74bfb61c385d5b0c",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
       "file": "src/orders.ts",
       "fingerprint": "076321b923f82649e5ff0c43809b38be",
       "count": 1
@@ -53,6 +65,30 @@
       "kind": "unproven-query",
       "file": "src/orders.ts",
       "fingerprint": "47a547b31f6d677950e3385032202eb5",
+      "count": 1
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/query-options.ts",
+      "fingerprint": "689975c5c3b1955763f5a903886aea8f",
+      "count": 1
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/query-options.ts",
+      "fingerprint": "6fcf194d5202fe435653e024d084a3dd",
+      "count": 1
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/query-options.ts",
+      "fingerprint": "c269fea62997b87c94b46ef8f53ea69b",
+      "count": 1
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/query-options.ts",
+      "fingerprint": "d5840a81752ef1fd6d772565bd3599e5",
       "count": 1
     }
   ]

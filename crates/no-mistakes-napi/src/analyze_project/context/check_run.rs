@@ -102,7 +102,7 @@ impl SharedCheckContext {
             results.include_suppressed = include_suppressed;
             results.include_sql_verdicts = include_sql_verdicts;
             results.runner_config_deadlines = runner_config_deadlines;
-            results.finish_baseline(baseline)?;
+            results.finish_baseline(baseline, false)?;
             return Ok(results);
         }
         let scoped_facts = self
@@ -185,7 +185,7 @@ impl SharedCheckContext {
             },
         )?;
         results.incomplete = session.check_failures();
-        results.finish_baseline(baseline)?;
+        results.finish_baseline(baseline, true)?;
         Ok(results)
     }
 }

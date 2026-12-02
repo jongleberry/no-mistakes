@@ -6,6 +6,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     path::Path,
 };
+mod literals;
 
 type Span = (u32, u32);
 
@@ -54,6 +55,7 @@ pub(crate) fn fingerprints(
     if spans.is_empty() {
         return CallFingerprints::default();
     }
+    let literals = literals::collect(program, &spans);
     let lines = source_line_starts(source);
     let reasons = program
         .comments
@@ -75,17 +77,36 @@ pub(crate) fn fingerprints(
                 let first = tokens.partition_point(|token| token.span().end <= span.0);
                 let end =
                     first + tokens[first..].partition_point(|token| token.span().start < span.1);
-                let last = end.saturating_sub(1);
-                let trailing_comma = last.checked_sub(1).filter(|&index| {
-                    tokens[last].kind() == Kind::RParen && tokens[index].kind() == Kind::Comma
-                });
-                let parts = (first..end)
-                    .filter(|index| Some(*index) != trailing_comma)
-                    .filter_map(|index| {
-                        let token = tokens[index];
+                let parts = tokens[first..end]
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(index, token)| {
                         let range = token.span();
+                        let selected = &tokens[first..end];
+                        if token.kind() == Kind::Comma
+                            && selected
+                                .get(index + 1)
+                                .is_some_and(|next| match next.kind() {
+                                    Kind::RParen | Kind::RCurly => true,
+                                    Kind::RBrack => {
+                                        index > 0
+                                            && !matches!(
+                                                selected[index - 1].kind(),
+                                                Kind::LBrack | Kind::Comma
+                                            )
+                                    }
+                                    _ => false,
+                                })
+                        {
+                            return None;
+                        }
                         let text = source.get(range.start as usize..range.end as usize)?;
-                        Some(canonical_js_token(token.kind(), text))
+                        Some(canonical_js_token(
+                            token.kind(),
+                            text,
+                            range.start,
+                            &literals,
+                        ))
                     });
                 (span, crate::check_ratchet::fingerprint(parts))
             })
@@ -95,13 +116,19 @@ pub(crate) fn fingerprints(
     CallFingerprints { calls, reasons }
 }
 
-fn canonical_js_token(kind: Kind, text: &str) -> String {
+fn canonical_js_token(
+    kind: Kind,
+    text: &str,
+    start: u32,
+    literals: &BTreeMap<u32, &str>,
+) -> String {
     let inner = match kind {
         Kind::Str | Kind::NoSubstitutionTemplate => text.get(1..text.len().saturating_sub(1)),
         Kind::TemplateHead | Kind::TemplateMiddle => text.get(1..text.len().saturating_sub(2)),
         Kind::TemplateTail => text.get(1..text.len().saturating_sub(1)),
         _ => None,
     };
+    let inner = inner.map(|inner| literals.get(&start).copied().unwrap_or(inner));
     if let Some(inner) =
         inner.filter(|inner| kind != Kind::Str || inner.split_whitespace().count() > 1)
     {
@@ -111,22 +138,9 @@ fn canonical_js_token(kind: Kind, text: &str) -> String {
 }
 
 pub(super) fn sql_fingerprint(sql: &str) -> String {
-    use sqlparser::{
-        dialect::PostgreSqlDialect,
-        tokenizer::{Token, Tokenizer},
-    };
-    match Tokenizer::new(&PostgreSqlDialect {}, sql).tokenize() {
-        Ok(tokens) => {
-            crate::check_ratchet::fingerprint(tokens.into_iter().filter_map(|token| match token {
-                Token::Whitespace(_) => None,
-                Token::Word(word) if word.quote_style.is_none() => {
-                    Some(word.value.to_ascii_lowercase())
-                }
-                token => Some(token.to_string()),
-            }))
-        }
-        Err(_) => crate::check_ratchet::fingerprint([sql.trim()]),
-    }
+    crate::check_ratchet::fingerprint(
+        no_mistakes_postgres_sql::parse::fingerprint_text::from_source(sql, false),
+    )
 }
 
 pub(super) fn reason(comment: &str) -> Option<&str> {

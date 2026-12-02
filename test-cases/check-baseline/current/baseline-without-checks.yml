@@ -1,0 +1,3 @@
+baselineRatchet: .no-mistakes/.baseline.json
+reportUnusedDisableDirectives: ignore
+rules: []

@@ -71,7 +71,7 @@ impl BaselineRun {
         if self.write {
             ensure!(
                 complete,
-                "cannot write the check baseline from an incomplete report"
+                "cannot write the check baseline without enabled checks and a complete report"
             );
             let doc = report.document(!existing);
             validate(&doc)?;

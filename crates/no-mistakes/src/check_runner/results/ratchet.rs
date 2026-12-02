@@ -36,10 +36,11 @@ pub(super) fn sites(
 }
 
 impl CheckResults {
-    pub fn finish_baseline(&mut self, baseline: Option<BaselineRun>) -> Result<()> {
+    pub fn finish_baseline(&mut self, baseline: Option<BaselineRun>, analyzed: bool) -> Result<()> {
         if let Some(baseline) = baseline {
-            let complete =
-                self.incomplete.is_empty() && self.warnings.len() == self.analysis_warning_count;
+            let complete = analyzed
+                && self.incomplete.is_empty()
+                && self.warnings.len() == self.analysis_warning_count;
             self.baseline_ratchet =
                 Some(baseline.finish(std::mem::take(&mut self.baseline_sites), complete)?);
         }

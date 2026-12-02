@@ -8,3 +8,9 @@ jobs:
       - run: "bash -m +m -O lastpipe -c ': | cd scripts; ./monitor-cleared.sh'"
       - run: "bash -o monitor +o monitor -O lastpipe -c ': | cd scripts; ./monitor-long-cleared.sh'"
       - run: "bash +m -m -O lastpipe -c ': | cd scripts; ./monitor-re-enabled.sh'"
+      - run: |
+          shopt -s lastpipe
+          cd scripts
+          set -m +om pipefail -m
+          : | cd ..
+          ./after-clustered-om.sh

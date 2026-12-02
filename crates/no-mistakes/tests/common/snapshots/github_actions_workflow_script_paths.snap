@@ -161,6 +161,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": ".github/workflows/nested-bash-monitor-order.yml",
+          "line": 14,
+          "message": ".github/workflows/nested-bash-monitor-order.yml:14: job `monitor` step 4 may enable Bash job control, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "set -m +om pipefail -m",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/nested-bash-monitor-order.yml",
+          "line": 16,
+          "message": ".github/workflows/nested-bash-monitor-order.yml:16: job `monitor` step 4 runs `./after-clustered-om.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./after-clustered-om.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/piped-if-cd.yml",
+          "line": 19,
+          "message": ".github/workflows/piped-if-cd.yml:19: job `piped` step 3 runs `./scripts/after-nested-piped-if.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/after-nested-piped-if.sh",
+          "target": "unanalyzable"
+        },
+        {
           "file": ".github/workflows/piped-if-cd.yml",
           "line": 9,
           "message": ".github/workflows/piped-if-cd.yml:9: job `piped` step 1 runs `./build.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",

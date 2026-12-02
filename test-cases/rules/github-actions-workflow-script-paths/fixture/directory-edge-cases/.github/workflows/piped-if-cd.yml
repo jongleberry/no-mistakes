@@ -11,3 +11,9 @@ jobs:
       - run: |
           : | cd scripts
           ./scripts/after-plain-pipe-cd.sh
+      - run: |
+          if test -n "$FLAG"; then
+            : | if true; then :; fi
+            cd ..
+          fi
+          ./scripts/after-nested-piped-if.sh

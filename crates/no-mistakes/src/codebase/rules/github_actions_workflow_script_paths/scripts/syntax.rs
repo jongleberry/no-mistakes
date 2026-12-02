@@ -155,7 +155,12 @@ pub(super) fn pipeline_groups(
                 {
                     if let Some((_, start, receives_pipe)) = starts.pop() {
                         if command.pipes_to_next || receives_pipe {
-                            groups[start].push((index, !command.pipes_to_next));
+                            let end = if kind == CompoundKind::Brace {
+                                index
+                            } else {
+                                index + 1
+                            };
+                            groups[start].push((end, !command.pipes_to_next));
                         }
                     }
                 }

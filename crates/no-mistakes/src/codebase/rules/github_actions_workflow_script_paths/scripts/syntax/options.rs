@@ -1,4 +1,3 @@
-use super::super::super::shell_cmd;
 use super::super::{
     paths::{is_dynamic_word, unanalyzable},
     pipeline::{PipelineUncertainty, UncertainOption},
@@ -79,29 +78,37 @@ fn monitor_may_be_enabled<'a>(mut options: impl Iterator<Item = (&'a str, bool, 
         if matches!(option, "--" | "-") || !option.starts_with(['-', '+']) {
             break;
         }
-        if let Some(flags) = option.strip_prefix('-').filter(|flags| !flags.starts_with('-')) {
-            if flags.contains('m') {
-                enabled = true;
-            }
-        } else if let Some(flags) = option.strip_prefix('+').filter(|flags| !flags.starts_with('+')) {
-            if flags.contains('m') {
-                enabled = false;
-            }
+        if matches!(option, "--rcfile" | "--init-file") {
+            let _ = options.next();
+            continue;
         }
-        if shell_cmd::takes_option_name(option) {
-            if let Some((name, name_dynamic, name_may_split)) = options.next() {
-                if name_may_split || name_dynamic {
+        let is_minus = option.starts_with('-');
+        let Some(flags) = option
+            .strip_prefix(if is_minus { '-' } else { '+' })
+            .filter(|flags| !flags.starts_with(if is_minus { '-' } else { '+' }))
+        else {
+            continue;
+        };
+        for flag in flags.chars() {
+            match flag {
+                'm' => enabled = is_minus,
+                'o' => {
+                    if let Some((name, dynamic, may_split)) = options.next() {
+                        if dynamic || may_split {
+                            return true;
+                        }
+                        if name == "monitor" {
+                            enabled = is_minus;
+                        }
+                    }
+                }
+                'O' if options
+                    .next()
+                    .is_some_and(|(_, dynamic, may_split)| dynamic || may_split) =>
+                {
                     return true;
                 }
-                if name == "monitor" && option.ends_with('o') {
-                    enabled = option.starts_with('-');
-                }
-            }
-        } else if matches!(option, "--rcfile" | "--init-file") {
-            if let Some((_, dynamic, may_split)) = options.next() {
-                if dynamic || may_split {
-                    return true;
-                }
+                _ => {}
             }
         }
     }

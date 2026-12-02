@@ -19,16 +19,26 @@ pub(super) fn control_depth(words: &[words::Word]) -> (usize, usize) {
     (opens, closes)
 }
 
-pub(super) fn shell_base(shell: &str) -> &str {
-    let token = shell.split_whitespace().next().unwrap_or(shell);
-    token.rsplit(['/', '\\']).next().unwrap_or(token)
+pub(super) fn shell_tokens(shell: &str) -> Vec<String> {
+    crate::codebase::command_lex::words::split_quoted_words(
+        shell,
+        crate::codebase::command_lex::words::Whitespace::Unicode,
+    )
+    .unwrap_or_else(|| shell.split_whitespace().map(str::to_string).collect())
 }
 
-pub(super) fn shell_invocation_options(shell: &str) -> impl Iterator<Item = &str> {
-    shell
-        .split_whitespace()
+pub(super) fn shell_base(shell: &str) -> String {
+    let tokens = shell_tokens(shell);
+    let token = tokens.first().map(String::as_str).unwrap_or(shell);
+    token.rsplit(['/', '\\']).next().unwrap_or(token).to_string()
+}
+
+pub(super) fn shell_invocation_options(shell: &str) -> Vec<String> {
+    shell_tokens(shell)
+        .into_iter()
         .skip(1)
-        .take_while(|arg| arg.trim_matches(['\'', '"']) != "{0}")
+        .take_while(|arg| arg != "{0}")
+        .collect()
 }
 
 fn known_shell(name: &str) -> bool {
@@ -128,7 +138,7 @@ pub(in super::super) fn scan_run(
     if let Some(name) = shell.map(shell_base).filter(|name| !known_shell(name)) {
         return vec![unanalyzable(
             1,
-            name.to_string(),
+            name.clone(),
             format!(
                 "runs with shell `{name}`, which this check cannot parse, so repository scripts in the step were not checked against workflow path filters. Use a shell this check parses."
             ),

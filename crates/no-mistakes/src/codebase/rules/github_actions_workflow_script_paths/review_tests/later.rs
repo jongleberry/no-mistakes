@@ -177,3 +177,26 @@ fn reusable_job_line_ignores_env_keys_and_other_jobs() {
     let source = "env:\n  build: 1\njobs:\n  setup:\n    steps:\n      - uses: actions/checkout@v4\n  build:\n    uses: ./workflows/b.yml\n";
     assert_eq!(super::super::reusable::job_uses_line(source, "build"), 8);
 }
+
+#[test]
+fn ruby_octal_clusters_and_bash_option_boundaries_cover_edges() {
+    let hits = scan_script(
+        "ruby -w00I lib scripts/build.rb\nruby -1I scripts/raw.rb\nruby --I scripts/dash.rb\nbash --init-file /dev/null -O lastpipe -c ': | cd scripts; ./init.sh'\nbash - scripts/ignored.sh\n",
+        WorkingDir::Known(String::new()),
+        &dirs(),
+    );
+    assert!(hits.iter().any(invocation("scripts/build.rb")), "{hits:?}");
+    assert!(hits.iter().any(invocation("scripts/raw.rb")), "{hits:?}");
+    assert!(hits.iter().any(invocation("scripts/dash.rb")), "{hits:?}");
+    assert!(hits.iter().any(invocation("scripts/init.sh")), "{hits:?}");
+    let unclosed = super::super::scripts::scan_run(
+        "bash scripts/unclosed.sh\n",
+        Some("bash \"-e {0}"),
+        WorkingDir::Known(String::new()),
+        &dirs(),
+    );
+    assert!(
+        unclosed.iter().any(invocation("scripts/unclosed.sh")),
+        "{unclosed:?}"
+    );
+}

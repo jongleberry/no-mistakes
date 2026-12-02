@@ -1,0 +1,4 @@
+runs:
+  using: composite
+  steps:
+    - run: bash scripts/from-shallower-leaf.sh

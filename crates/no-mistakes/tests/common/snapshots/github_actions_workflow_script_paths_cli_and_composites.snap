@@ -1,0 +1,115 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "cli-and-composites": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/cli-options.yml",
+          "line": 24,
+          "message": ".github/workflows/cli-options.yml:24: job `cli` step 9 invokes dynamic script path `other/x${FILE}`, which cannot be proven against workflow path filters. Pass a literal repository script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: 'node \"other/x${FILE}\"'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/cli-options.yml",
+          "line": 25,
+          "message": ".github/workflows/cli-options.yml:25: job `cli` step 10 invokes dynamic script path `other/x`echo a``, which cannot be proven against workflow path filters. Pass a literal repository script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: 'node \"other/x`echo a`\"'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/composites-revisit.yml",
+          "line": 8,
+          "message": ".github/workflows/composites-revisit.yml:8: job `composites` step 1 (via `.github/actions/root/action.yml`) calls local action `.github/actions/bad/action.yml` containing invalid YAML, so its repository scripts could not be checked against workflow path filters.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- uses: ./.github/actions/root",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/composites-revisit.yml",
+          "line": 8,
+          "message": ".github/workflows/composites-revisit.yml:8: job `composites` step 1 (via `.github/actions/root/action.yml`) calls local action `.github/actions/missing/action.yml`, which could not be read to check repository scripts against workflow path filters.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- uses: ./.github/actions/root",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/composites-revisit.yml",
+          "line": 8,
+          "message": ".github/workflows/composites-revisit.yml:8: job `composites` step 1 (via `.github/actions/root/action.yml`) uses dynamic local action `./.github/actions/${{ inputs.sub }}`, which cannot be statically checked against workflow path filters.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- uses: ./.github/actions/root",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/cli-options.yml",
+          "line": 12,
+          "message": ".github/workflows/cli-options.yml:12: job `cli` step 3 runs repository script `scripts/-O`, which is not covered by on.push.paths. Add `scripts/-O` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash -- -O lastpipe",
+          "target": "scripts/-O"
+        },
+        {
+          "file": ".github/workflows/cli-options.yml",
+          "line": 17,
+          "message": ".github/workflows/cli-options.yml:17: job `cli` step 5 runs repository script `scripts/after-c-double-dash.sh`, which is not covered by on.push.paths. Add `scripts/after-c-double-dash.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: \"bash -c -- 'scripts/after-c-double-dash.sh'\"",
+          "target": "scripts/after-c-double-dash.sh"
+        },
+        {
+          "file": ".github/workflows/cli-options.yml",
+          "line": 18,
+          "message": ".github/workflows/cli-options.yml:18: job `cli` step 6 runs repository script `scripts/after-c-opt.sh`, which is not covered by on.push.paths. Add `scripts/after-c-opt.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: \"bash -c -O lastpipe ': | cd scripts; ./after-c-opt.sh'\"",
+          "target": "scripts/after-c-opt.sh"
+        },
+        {
+          "file": ".github/workflows/cli-options.yml",
+          "line": 19,
+          "message": ".github/workflows/cli-options.yml:19: job `cli` step 7 runs repository script `scripts/after-rcfile-lastpipe.sh`, which is not covered by on.push.paths. Add `scripts/after-rcfile-lastpipe.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: \"bash --rcfile /dev/null -O lastpipe -c ': | cd scripts; ./after-rcfile-lastpipe.sh'\"",
+          "target": "scripts/after-rcfile-lastpipe.sh"
+        },
+        {
+          "file": ".github/workflows/cli-options.yml",
+          "line": 23,
+          "message": ".github/workflows/cli-options.yml:23: job `cli` step 8 runs repository script `scripts/quoted-shell-opt.sh`, which is not covered by on.push.paths. Add `scripts/quoted-shell-opt.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./quoted-shell-opt.sh",
+          "target": "scripts/quoted-shell-opt.sh"
+        },
+        {
+          "file": ".github/workflows/cli-options.yml",
+          "line": 8,
+          "message": ".github/workflows/cli-options.yml:8: job `cli` step 1 runs repository script `scripts/build.rb`, which is not covered by on.push.paths. Add `scripts/build.rb` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: ruby -00I lib scripts/build.rb",
+          "target": "scripts/build.rb"
+        },
+        {
+          "file": ".github/workflows/composites-revisit.yml",
+          "line": 8,
+          "message": ".github/workflows/composites-revisit.yml:8: job `composites` step 1 (via `.github/actions/root/action.yml`) runs repository script `scripts/from-shallower-leaf.sh`, which is not covered by on.push.paths. Add `scripts/from-shallower-leaf.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- uses: ./.github/actions/root",
+          "target": "scripts/from-shallower-leaf.sh"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

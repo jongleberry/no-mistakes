@@ -1,0 +1,6 @@
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/a
+    - uses: ./.github/actions/shared
+    - uses: ./.github/actions/bad

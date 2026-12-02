@@ -1,0 +1,27 @@
+on:
+  push:
+    paths: ['src/**']
+jobs:
+  cli:
+    runs-on: ubuntu-latest
+    steps:
+      - run: ruby -00I lib scripts/build.rb
+      - run: bash -- -c 'scripts/ignored-after-double-dash.sh'
+      - run: |
+          cd scripts
+          bash -- -O lastpipe
+      - shell: "bash -- -O lastpipe {0}"
+        run: |
+          : | cd scripts
+          ./after-shell-double-dash.sh
+      - run: "bash -c -- 'scripts/after-c-double-dash.sh'"
+      - run: "bash -c -O lastpipe ': | cd scripts; ./after-c-opt.sh'"
+      - run: "bash --rcfile /dev/null -O lastpipe -c ': | cd scripts; ./after-rcfile-lastpipe.sh'"
+      - shell: "bash '-O' 'lastpipe' {0}"
+        run: |
+          : | cd scripts
+          ./quoted-shell-opt.sh
+      - run: 'node "other/x${FILE}"'
+      - run: 'node "other/x`echo a`"'
+      - run: 'node "/opt/outside/x${FILE}"'
+      - run: 'node "../outside/x${FILE}"'

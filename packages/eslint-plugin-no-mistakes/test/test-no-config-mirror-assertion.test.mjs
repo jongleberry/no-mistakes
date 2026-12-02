@@ -30,6 +30,7 @@ const defaultFiles = [
   "cross-file.test.ts",
   "mixed-module.test.ts",
   "executed.test.ts",
+  "exec-shell-options.test.ts",
   "shell-file-url.test.ts",
   "write-flow.test.ts",
   "writable-global.test.ts",

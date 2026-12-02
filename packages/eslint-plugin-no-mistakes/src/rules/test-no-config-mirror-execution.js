@@ -142,7 +142,11 @@ function collectExecutedArguments(node, binding, context, executionText, visit) 
     const cwd = executionCwd(options, context);
     if (cwd === null) return;
     const shell = optionValue(options, "shell");
-    if (!isOmitted(shell, context) && !["/bin/sh", "/bin/bash"].includes(executionText(shell)))
+    if (
+      !isOmitted(shell, context) &&
+      !(shell.type === "Literal" && typeof shell.value === "boolean") &&
+      !["/bin/sh", "/bin/bash"].includes(executionText(shell))
+    )
       return;
     const cmd = unwrapContainer(node.arguments[0], context);
     if (cmd?.type === "TemplateLiteral" && cmd.expressions.length) {

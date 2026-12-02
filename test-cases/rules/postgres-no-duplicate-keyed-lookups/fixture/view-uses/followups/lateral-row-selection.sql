@@ -83,3 +83,10 @@ SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
   SELECT p.k AS id, CASE WHEN (to_jsonb(v.*)->>'id')::int = 1 THEN p.n ELSE 0 END AS payload
   FROM (VALUES (1, 1), (1, 2), (2, 3)) p(k, n) GROUP BY 1, 2 ORDER BY id
 ) d USING (id);
+
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT DISTINCT ON ((1 = 1)) p.k AS id,
+    CASE WHEN p.k = (to_jsonb(v.*)->>'id')::int THEN 0 ELSE p.n END AS payload
+  FROM (VALUES (1, 1), (1, 2), (2, 3), (2, 4)) p(k, n)
+  GROUP BY 1, 2 ORDER BY (1 = 1), count(*) DESC, id
+) d USING (id);

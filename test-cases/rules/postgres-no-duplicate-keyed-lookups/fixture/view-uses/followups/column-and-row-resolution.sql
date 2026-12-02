@@ -80,3 +80,6 @@ SELECT j.embedded FROM (view_people v
   CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS embedded) p
   CROSS JOIN (VALUES (1)) q(k)) j
 CROSS JOIN LATERAL (SELECT j.id AS lookup_id) d WHERE j.id = d.lookup_id;
+
+SELECT to_jsonb(v) FROM view_people v
+CROSS JOIN (SELECT NULL::tsvector, NULL::tsquery) d WHERE v.id = 1;

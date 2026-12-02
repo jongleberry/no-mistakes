@@ -819,6 +819,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "view_people"
         },
         {
+          "file": "followups/lateral-row-selection.sql",
+          "line": 87,
+          "message": "followups/lateral-row-selection.sql:87: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (",
+          "target": "view_people"
+        },
+        {
           "file": "followups/lexical-bindings.sql",
           "line": 12,
           "message": "followups/lexical-bindings.sql:12: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",

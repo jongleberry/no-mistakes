@@ -48,13 +48,8 @@ fn body_end(parser: &Parser<'_>, start: usize, catalog: bool) -> usize {
             && (depth == 0
                 || (declaration || child_boundary(parser, index))
                     && keyword(&parser.token_at(next(parser, index)).token, Keyword::ATOMIC));
-        let procedural_block = catalog
-            && index == child_start
-            && parentheses == 0
-            && ["begin", "if", "loop"].iter().any(|name| {
-                matches!(&token.token, Token::Word(word)
-                    if word.quote_style.is_none() && word.value.eq_ignore_ascii_case(name))
-            });
+        let procedural_block =
+            catalog && procedural_block_start(&token.token, index == child_start, parentheses);
         if block || procedural_block {
             declaration = false;
             depth += 1;
@@ -88,6 +83,13 @@ fn body_end(parser: &Parser<'_>, start: usize, catalog: bool) -> usize {
         }
         index += 1;
     }
+}
+
+fn procedural_block_start(token: &Token, at_statement_start: bool, parentheses: usize) -> bool {
+    at_statement_start
+        && parentheses == 0
+        && matches!(token, Token::Word(word) if word.quote_style.is_none()
+            && ["begin", "if", "loop"].iter().any(|name| word.value.eq_ignore_ascii_case(name)))
 }
 
 fn declaration_start(parser: &Parser<'_>, index: usize) -> bool {

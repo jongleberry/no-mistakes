@@ -7,7 +7,7 @@ use crate::codebase::command_lex::heredoc::Document;
 
 pub(super) use commands::{Boundary, CaseArm};
 pub(super) use nested::child_substitution_len;
-pub(super) use word::{assignment, identifier, skip_ansi_quote_bytes, Word};
+pub(super) use word::{assignment, identifier, Word};
 
 pub(super) enum Shell {
     Bash,
@@ -90,4 +90,16 @@ pub(super) fn command_words<'w, 'a>(words: &'w [Word<'a>]) -> impl Iterator<Item
                 "!" | "if" | "then" | "elif" | "else" | "while" | "until" | "do"
             )
         })
+}
+
+pub(super) fn skip_ansi_quote_bytes(bytes: &[u8], mut i: usize) -> usize {
+    i += 2;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'\\' => i += 2,
+            b'\'' => return i + 1,
+            _ => i += 1,
+        }
+    }
+    i
 }

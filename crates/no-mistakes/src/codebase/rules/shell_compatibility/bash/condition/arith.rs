@@ -3,6 +3,7 @@ use super::super::super::lex::{
 };
 use super::super::super::read_targets::targets;
 use super::super::assign::single_word;
+use std::ops::Range;
 
 pub(super) fn scan_subscript_writes(
     words: &[Word<'_>],
@@ -36,7 +37,7 @@ pub(super) fn scan_subscript_writes(
         if let Some(read) = targets(words) {
             for subscript in read.subscripts {
                 scan(&subscript, on_write);
-                scan_inline_arith_writes(&subscript, on_write, &mut scan);
+                scan_inline_arith_writes(&subscript, &[], on_write, &mut scan);
             }
         }
     } else if first.raw == "unset" {
@@ -44,7 +45,7 @@ pub(super) fn scan_subscript_writes(
             if let Some(unquoted) = single_word(word.raw) {
                 if let Some(sub) = indexed_subscript(&unquoted) {
                     scan(sub, on_write);
-                    scan_inline_arith_writes(sub, on_write, &mut scan);
+                    scan_inline_arith_writes(sub, &[], on_write, &mut scan);
                 }
             }
         }
@@ -58,9 +59,7 @@ pub(super) fn closing_bracket(bytes: &[u8], open: usize) -> Option<usize> {
             depth += 1;
         } else if b == b']' {
             depth -= 1;
-            if depth == 0 {
-                return Some(i);
-            }
+            if depth == 0 { return Some(i); }
         }
     }
     None
@@ -85,11 +84,13 @@ pub(super) fn indexed_subscript(raw: &str) -> Option<&str> {
 
 pub(super) fn scan_inline_arith_writes(
     raw: &str,
+    comment_ranges: &[Range<usize>],
     on_write: &mut dyn FnMut(Option<&str>),
     mut scan: impl FnMut(&str, &mut dyn FnMut(Option<&str>)),
 ) {
     scan_inline_arith_writes_with_offsets(
         raw,
+        comment_ranges,
         &mut |_, name| on_write(name),
         |offset, expr, on_write| scan(expr, &mut |name| on_write(offset, name)),
     );
@@ -97,12 +98,20 @@ pub(super) fn scan_inline_arith_writes(
 
 pub(super) fn scan_inline_arith_writes_with_offsets(
     raw: &str,
+    comment_ranges: &[Range<usize>],
     on_write: &mut dyn FnMut(usize, Option<&str>),
     mut scan: impl FnMut(usize, &str, &mut dyn FnMut(usize, Option<&str>)),
 ) {
     let bytes = raw.as_bytes();
-    let (mut i, mut double_quoted) = (0, false);
+    let (mut i, mut double_quoted, mut comment_idx) = (0, false, 0);
     while i < bytes.len() {
+        while comment_ranges.get(comment_idx).is_some_and(|r| r.end <= i) {
+            comment_idx += 1;
+        }
+        if let Some(r) = comment_ranges.get(comment_idx).filter(|r| i >= r.start) {
+            i = r.end;
+            continue;
+        }
         match bytes[i] {
             b'\\' => i += 2,
             b'\'' if !double_quoted => {
@@ -179,21 +188,11 @@ pub(super) fn matching_arith_end(body: &str) -> Option<usize> {
                 continue;
             }
             b'(' => depth += 1,
-            b')' if depth == 0 => {
-                return (bytes.get(index + 1) == Some(&b')')).then_some(index);
-            }
+            b')' if depth == 0 => return (bytes.get(index + 1) == Some(&b')')).then_some(index),
             b')' => depth -= 1,
             _ => {}
         }
         index += 1;
     }
     None
-}
-
-pub(super) fn numeric_literal_end(bytes: &[u8], start: usize) -> usize {
-    start
-        + bytes[start..]
-            .iter()
-            .take_while(|&&byte| byte.is_ascii_alphanumeric() || matches!(byte, b'#' | b'@' | b'_'))
-            .count()
 }

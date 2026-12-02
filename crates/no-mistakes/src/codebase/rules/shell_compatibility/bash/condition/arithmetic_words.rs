@@ -23,7 +23,12 @@ pub(in super::super) fn collect_pattern_writes(
 }
 
 pub(in super::super) fn collect_word_writes(word: &Word<'_>, on_write: &mut dyn FnMut(Option<&str>)) {
-    super::arith::scan_inline_arith_writes(word.raw, on_write, scan_arith_writes);
+    super::arith::scan_inline_arith_writes(
+        word.raw,
+        &word.comment_ranges,
+        on_write,
+        scan_arith_writes,
+    );
 }
 
 pub(in super::super) fn collect_word_writes_with_offsets(
@@ -32,6 +37,7 @@ pub(in super::super) fn collect_word_writes_with_offsets(
 ) {
     super::arith::scan_inline_arith_writes_with_offsets(
         word.raw,
+        &word.comment_ranges,
         on_write,
         |offset, expr, on_write| scan_arith_writes(expr, &mut |name| on_write(offset, name)),
     );
@@ -72,7 +78,7 @@ pub(super) fn visit_arithmetic(
     }
     super::arith::scan_subscript_writes(words, on_write, &mut scan);
     for word in words {
-        super::arith::scan_inline_arith_writes(word.raw, on_write, &mut scan);
+        super::arith::scan_inline_arith_writes(word.raw, &word.comment_ranges, on_write, &mut scan);
     }
     opaque_operand
 }

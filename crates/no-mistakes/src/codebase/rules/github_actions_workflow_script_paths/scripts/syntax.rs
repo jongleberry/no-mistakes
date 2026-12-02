@@ -23,20 +23,14 @@ pub(super) fn shell_tokens(shell: &str) -> Vec<String> {
     let mut words = Vec::new();
     let mut current = String::new();
     let mut started = false;
-    let mut quote = None;
+    let mut in_quotes = false;
     for ch in shell.chars() {
-        if matches!(ch, '\'' | '"') {
-            if quote == Some(ch) {
-                quote = None;
-            } else if quote.is_none() {
-                quote = Some(ch);
-                started = true;
-            } else {
-                current.push(ch);
-            }
+        if ch == '"' {
+            in_quotes = !in_quotes;
+            started = true;
             continue;
         }
-        if ch.is_whitespace() && quote.is_none() {
+        if ch.is_whitespace() && !in_quotes {
             if started {
                 words.push(std::mem::take(&mut current));
                 started = false;

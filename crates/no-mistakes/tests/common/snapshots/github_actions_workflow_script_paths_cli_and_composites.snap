@@ -8,18 +8,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "advisories": [
         {
           "file": ".github/workflows/cli-options.yml",
-          "line": 29,
-          "message": ".github/workflows/cli-options.yml:29: job `cli` step 11 invokes dynamic script path `other/x${FILE}`, which cannot be proven against workflow path filters. Pass a literal repository script path.",
+          "line": 21,
+          "message": ".github/workflows/cli-options.yml:21: job `cli` step 9 invokes Bash with unresolved options or job control, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: \"bash --rcfile /dev/null -c -m -O lastpipe ': | cd scripts; ./after-rcfile-monitor.sh'\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/cli-options.yml",
+          "line": 21,
+          "message": ".github/workflows/cli-options.yml:21: job `cli` step 9 runs `./after-rcfile-monitor.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: \"bash --rcfile /dev/null -c -m -O lastpipe ': | cd scripts; ./after-rcfile-monitor.sh'\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/cli-options.yml",
+          "line": 34,
+          "message": ".github/workflows/cli-options.yml:34: job `cli` step 13 invokes dynamic script path `other/x${FILE}`, which cannot be proven against workflow path filters. Pass a literal repository script path.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "- run: 'node \"other/x${FILE}\"'",
           "target": "unanalyzable"
         },
         {
           "file": ".github/workflows/cli-options.yml",
-          "line": 30,
-          "message": ".github/workflows/cli-options.yml:30: job `cli` step 12 invokes dynamic script path `other/x`echo a``, which cannot be proven against workflow path filters. Pass a literal repository script path.",
+          "line": 35,
+          "message": ".github/workflows/cli-options.yml:35: job `cli` step 14 invokes dynamic script path `other/x`echo a``, which cannot be proven against workflow path filters. Pass a literal repository script path.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "- run: 'node \"other/x`echo a`\"'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/cli-options.yml",
+          "line": 36,
+          "message": ".github/workflows/cli-options.yml:36: job `cli` step 15 invokes dynamic script path `..`printf`, which cannot be proven against workflow path filters. Pass a literal repository script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: 'bash ..`printf cache`/../scripts/check.sh'",
           "target": "unanalyzable"
         },
         {
@@ -94,16 +118,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/cli-options.yml",
-          "line": 24,
-          "message": ".github/workflows/cli-options.yml:24: job `cli` step 9 runs repository script `scripts/quoted-shell-opt.sh`, which is not covered by on.push.paths. Add `scripts/quoted-shell-opt.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "line": 25,
+          "message": ".github/workflows/cli-options.yml:25: job `cli` step 10 runs repository script `scripts/quoted-shell-opt.sh`, which is not covered by on.push.paths. Add `scripts/quoted-shell-opt.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "./quoted-shell-opt.sh",
           "target": "scripts/quoted-shell-opt.sh"
         },
         {
           "file": ".github/workflows/cli-options.yml",
-          "line": 28,
-          "message": ".github/workflows/cli-options.yml:28: job `cli` step 10 runs repository script `scripts/windows-bash-path.sh`, which is not covered by on.push.paths. Add `scripts/windows-bash-path.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "line": 29,
+          "message": ".github/workflows/cli-options.yml:29: job `cli` step 11 runs repository script `scripts/apostrophe-shell-opt.sh`, which is not covered by on.push.paths. Add `scripts/apostrophe-shell-opt.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./apostrophe-shell-opt.sh",
+          "target": "scripts/apostrophe-shell-opt.sh"
+        },
+        {
+          "file": ".github/workflows/cli-options.yml",
+          "line": 33,
+          "message": ".github/workflows/cli-options.yml:33: job `cli` step 12 runs repository script `scripts/windows-bash-path.sh`, which is not covered by on.push.paths. Add `scripts/windows-bash-path.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "./windows-bash-path.sh",
           "target": "scripts/windows-bash-path.sh"

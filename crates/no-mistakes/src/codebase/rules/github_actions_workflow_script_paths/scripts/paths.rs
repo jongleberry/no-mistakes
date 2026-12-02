@@ -141,7 +141,10 @@ fn dynamic_known_may_target(raw: &str, base: &str, script_dirs: &[String]) -> bo
         return true;
     }
     let head = raw.split(['$', '{', '`']).next().unwrap_or("");
-    let prefix = head.trim_end_matches('/');
+    let Some((dir_prefix, _)) = head.rsplit_once('/') else {
+        return true;
+    };
+    let prefix = dir_prefix.trim_end_matches('/');
     if prefix.is_empty() || prefix == "." {
         return true;
     }

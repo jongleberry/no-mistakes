@@ -1,5 +1,5 @@
 import { test } from "@playwright/test";
-import { withMonitoredPage } from "./external-helpers";
+import defaultHelpers, { namedHelpers, withMonitoredPage } from "./external-helpers";
 import * as monitored from "./external-helpers";
 import eqHelper = require("./external-helpers");
 
@@ -341,4 +341,7 @@ test("edge-case single-file helper and import shapes", async ({ browser }) => {
   await (monitored as unknown as (b: BrowserLike) => Promise<void>)(browser);
   await namedExprRecur(browser, 2);
   await defaultedImport(browser, dynamicKey);
+  await defaultHelpers.openPage(browser);
+  await namedHelpers.openPage(browser);
+  await namedExprRecur(...extraArgs, browser);
 });

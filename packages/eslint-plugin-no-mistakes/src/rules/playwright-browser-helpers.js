@@ -39,12 +39,12 @@ function stableDef(variable) {
     : null;
 }
 
-function isImportedNamespace(node, context, seen) {
+function isImportedReceiver(node, context, seen) {
   node = unwrapExpression(node);
   const variable = node?.type === "Identifier" ? resolveVariable(node, context) : null;
   const def = variable && !seen.has(variable) ? stableDef(variable) : null;
   if (!def) return false;
-  if (def.type === "ImportBinding" && def.node.type === "ImportNamespaceSpecifier") {
+  if (def.type === "ImportBinding") {
     return Boolean(staticImportSource(def));
   }
   return (
@@ -52,7 +52,7 @@ function isImportedNamespace(node, context, seen) {
     def.parent?.kind === "const" &&
     def.node.id.type === "Identifier" &&
     Boolean(def.node.init) &&
-    isImportedNamespace(def.node.init, context, new Set(seen).add(variable))
+    isImportedReceiver(def.node.init, context, new Set(seen).add(variable))
   );
 }
 
@@ -66,7 +66,7 @@ function resolveCalleeTarget(node, context, bindings, seen = new Set()) {
       !node.computed && node.property.type === "Identifier"
         ? node.property.name
         : literalString(node.property);
-    return key !== null && isImportedNamespace(node.object, context, seen)
+    return key !== null && isImportedReceiver(node.object, context, seen)
       ? { kind: "imported" }
       : null;
   }
@@ -90,7 +90,7 @@ function resolveCalleeTarget(node, context, bindings, seen = new Set()) {
   }
   if (
     def.node.id.type === "ObjectPattern" &&
-    isImportedNamespace(def.node.init, context, nextSeen) &&
+    isImportedReceiver(def.node.init, context, nextSeen) &&
     def.node.id.properties.some(
       (prop) =>
         prop.type === "Property" &&
@@ -115,10 +115,11 @@ function attachChain(verdict, name, bounded) {
 function dispatchBrowserCallArg(expr, parent, helperHooks, reportUnanalyzable) {
   if (!helperHooks || parent.type !== "CallExpression" || parent.callee === expr) return false;
   const argIndex = parent.arguments.indexOf(expr);
-  if (argIndex < 0 || parent.arguments.slice(0, argIndex).some((a) => a.type === "SpreadElement")) {
-    return false;
-  }
-  const verdict = helperHooks.followCall(parent, argIndex);
+  if (argIndex < 0) return false;
+  const hasPrecedingSpread = parent.arguments
+    .slice(0, argIndex)
+    .some((a) => a.type === "SpreadElement");
+  const verdict = helperHooks.followCall(parent, hasPrecedingSpread ? -1 : argIndex);
   if (!verdict) return false;
   if (verdict.bounded) helperHooks.onBounded?.();
   if (verdict.kind === "newPage") helperHooks.onHelperNewPage(parent, verdict.chain);
@@ -141,6 +142,7 @@ function createBrowserHelperResolver(context, bindings, inspectParamBody) {
     const target = resolveCalleeTarget(call.callee, context, bindings);
     if (!target) return null;
     if (target.kind === "imported") return { kind: "clean", bounded: false };
+    if (argIndex < 0) return null;
     const { fn, displayName } = target;
     const slot =
       (fn.params[0]?.type === "Identifier" && fn.params[0].name === "this" ? 1 : 0) + argIndex;

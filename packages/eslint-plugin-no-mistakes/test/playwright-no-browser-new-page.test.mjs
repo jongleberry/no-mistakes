@@ -172,7 +172,7 @@ describe(rule, () => {
     expect(byLine.has(317)).toBe(false);
 
     for (const line of [
-      319, 320, 321, 322, 323, 324, 325, 326, 328, 329, 330, 331, 332, 334, 336, 340, 341, 343,
+      319, 320, 321, 322, 323, 324, 325, 326, 329, 330, 331, 332, 334, 336, 340, 341, 343, 346,
     ]) {
       expect(byLine.get(line)?.messageId, `line ${line}`).toBe("unanalyzable");
     }
@@ -180,10 +180,13 @@ describe(rule, () => {
     expect(byLine.get(334)?.message).toContain("exceeding analysis depth");
     expect(byLine.get(336)?.message).toContain("exceeding analysis budget");
     expect(byLine.has(327)).toBe(false);
+    expect(byLine.has(328)).toBe(false);
     expect(byLine.has(333)).toBe(false);
     expect(byLine.has(335)).toBe(false);
     expect(byLine.has(337)).toBe(false);
     expect(byLine.has(342)).toBe(false);
+    expect(byLine.has(344)).toBe(false);
+    expect(byLine.has(345)).toBe(false);
     expect(byLine.get(338)?.messageId).toBe("helperBrowserNewPage");
     expect(byLine.get(338)?.message).toContain("`opaqueAndDirty`");
     expect(byLine.get(339)?.messageId).toBe("helperBrowserNewPage");

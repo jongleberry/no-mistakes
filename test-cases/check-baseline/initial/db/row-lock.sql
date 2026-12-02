@@ -1,0 +1,1 @@
+SELECT id FROM orders FOR NO KEY UPDATE +;

@@ -239,13 +239,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "unanalyzable": {
             "baselined": 3,
             "exempted": 2,
-            "new": 3,
-            "stale": 4
+            "new": 4,
+            "stale": 5
           },
           "unproven-query": {
             "baselined": 5,
-            "exempted": 1,
-            "new": 4,
+            "exempted": 2,
+            "new": 5,
             "stale": 3
           }
         },
@@ -282,6 +282,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "kind": "unproven-query",
             "line": 19,
             "sourceLine": "client.query('SELECT id FROM shipments'); // no-mistakes-unanalyzable: This is a search client."
+          },
+          {
+            "exemption": "This query is sent to a separate database.",
+            "file": "src/suppressed-member.ts",
+            "fingerprint": "d35c122f601f5db9f59ad181e83909af",
+            "kind": "unproven-query",
+            "line": 6,
+            "sourceLine": "client.query('SELECT id FROM shipments');"
           }
         ],
         "new": [
@@ -291,6 +299,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "kind": "unanalyzable",
             "line": 1,
             "sourceLine": "SELECT id FROM 'relocated"
+          },
+          {
+            "file": "db/row-lock.sql",
+            "fingerprint": "df519a23965cdc5af6751e3ebb2fb50e",
+            "kind": "unanalyzable",
+            "line": 1,
+            "sourceLine": "SELECT id FROM orders FOR UPDATE +;"
           },
           {
             "file": "src/new-advisory.ts",
@@ -341,6 +356,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "kind": "unproven-query",
             "line": 6,
             "sourceLine": "client.query('SELECT $1', { values: [1, ,] });"
+          },
+          {
+            "file": "src/suppressed-member.ts",
+            "fingerprint": "14632e6a1cf58069bdae4bf97562d2a8",
+            "kind": "unproven-query",
+            "line": 7,
+            "sourceLine": "client.query('SELECT id FROM orders');"
           }
         ],
         "stale": [
@@ -348,6 +370,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "count": 1,
             "file": "db/lexical-edit.sql",
             "fingerprint": "ec20224ca15a7e9e74bfb61c385d5b0c",
+            "kind": "unanalyzable"
+          },
+          {
+            "count": 1,
+            "file": "db/row-lock.sql",
+            "fingerprint": "90c91f7c4a15ad54b2dcd22313b2ae17",
             "kind": "unanalyzable"
           },
           {

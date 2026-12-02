@@ -133,6 +133,17 @@ fn restore(
         })();
         if let Some((original, head)) = restored.filter(|(_, head)| !head.is_empty()) {
             // Commit text and location together; mapping drift preserves both.
+            if failure.source_order.len() == 1 {
+                if let Some(raw) = statement.chunk_tokens.as_deref().and_then(|chunk| {
+                    let start = source_lines.offset(original)?;
+                    let end = token_lines.offset(chunk.last()?.span.end)?;
+                    let (_, end) = raw_span(end, end, map, &normalized_lines, &source_lines)?;
+                    sql.get(start..end)
+                }) {
+                    failure.ratchet_text =
+                        super::fingerprint_text::from_source(raw, true).join("\0");
+                }
+            }
             failure.line = original.line as usize;
             failure.column = original.column as usize;
             failure.head = head;

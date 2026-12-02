@@ -149,7 +149,7 @@ fn files_without_relative_candidates_are_left_untouched() {
                         unproven_member_queries: Vec::new(),
                         postgres_rule_ids: Vec::new(),
                         record_unproven_spans: true,
-                        ratchet_unproven_spans: false,
+                        ratchet_unproven: None,
                     },
                 )],
                 ..Default::default()
@@ -332,7 +332,7 @@ fn embedded_facts(path: &Path, spans: Vec<(u32, u32)>) -> EmbeddedSqlFileFacts {
             .collect(),
         postgres_rule_ids: Vec::new(),
         record_unproven_spans: true,
-        ratchet_unproven_spans: false,
+        ratchet_unproven: None,
     }
 }
 

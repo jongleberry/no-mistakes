@@ -64,7 +64,7 @@ fn facts(calls: Vec<EmbeddedSqlCall>, pending: PendingRelativeScope) -> Embedded
         unproven_member_queries: Vec::new(),
         postgres_rule_ids: Vec::new(),
         record_unproven_spans: true,
-        ratchet_unproven_spans: false,
+        ratchet_unproven: None,
     }
 }
 
@@ -156,12 +156,16 @@ fn excluded_profile_drops_relative_member_spans() {
         ..PendingRelativeScope::default()
     };
     let mut kept = facts(Vec::new(), pending.clone());
+    kept.ratchet_unproven = Some(Vec::new());
     project(&mut kept, None, None);
     assert_eq!(kept.unproven_member_queries[0].span, (4, 12));
+    assert_eq!(kept.ratchet_unproven.unwrap()[0].span, (4, 12));
     let mut dropped = facts(Vec::new(), pending);
     dropped.record_unproven_spans = false;
+    dropped.ratchet_unproven = Some(Vec::new());
     project(&mut dropped, None, None);
     assert!(dropped.unproven_member_queries.is_empty());
+    assert!(dropped.ratchet_unproven.unwrap().is_empty());
 }
 
 mod part1;

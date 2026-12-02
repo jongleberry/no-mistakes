@@ -39,6 +39,13 @@ pub(super) fn live_columns(schema: &[&SqlSchemaFileFacts]) -> LiveColumns {
                         .or_default()
                         .insert(column.name.clone(), column.clone());
                 }
+                SqlTableSchemaEvent::DropColumn { table, columns, .. } => {
+                    if let Some(live_table) = live.get_mut(table) {
+                        for column in columns {
+                            live_table.remove(column);
+                        }
+                    }
+                }
                 SqlTableSchemaEvent::Drop { table, .. } => {
                     live.remove(table);
                 }

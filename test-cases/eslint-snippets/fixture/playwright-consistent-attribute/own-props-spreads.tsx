@@ -67,6 +67,16 @@ export function ExcludedBodyRest(
   return <input data-pw="excluded-body" {...rest} />;
 }
 
+export function NestedExcludedDefaultRest(
+  props: Record<string, unknown> = { "data-testid": "bad" },
+) {
+  const Inner = ({ "data-testid": _ignored, ...rest }: Record<string, unknown> = props) => {
+    void _ignored;
+    return <input data-pw="nested-excluded-default" {...rest} />;
+  };
+  return <Inner />;
+}
+
 export function ForOfReadProps(props: ComponentProps<"input"> & { entries: string[] }) {
   for (const entry of props.entries) {
     void entry;

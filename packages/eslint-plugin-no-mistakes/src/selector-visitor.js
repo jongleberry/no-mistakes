@@ -78,6 +78,9 @@ function collectSelectorProperties(
     const ownProps = resolveOwnProps(object, context, nextVisited);
     if (ownProps) {
       if (ownProps.defaultExpression) {
+        const nextExcluded = excludedKeys
+          ? new Set([...excludedKeys, ...ownProps.excludedKeys])
+          : ownProps.excludedKeys;
         collectSelectorProperties(
           ownProps.defaultExpression,
           attrs,
@@ -85,7 +88,7 @@ function collectSelectorProperties(
           shape,
           context,
           nextVisited,
-          ownProps.excludedKeys,
+          nextExcluded,
         );
       }
       return;

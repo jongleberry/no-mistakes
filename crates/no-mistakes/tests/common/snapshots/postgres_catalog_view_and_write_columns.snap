@@ -83,6 +83,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "doubled"
         },
         {
+          "file": "migration-schemas.sql",
+          "import": "audit.scope_items.generated_note",
+          "line": 2,
+          "message": "migration-schemas.sql:2: do not write generated column `audit.scope_items.generated_note`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE audit.scope_items SET generated_note = 7 WHERE id = 1;",
+          "target": "generated_note"
+        },
+        {
           "file": "migration-temp.sql",
           "import": "items.after_temp",
           "line": 7,

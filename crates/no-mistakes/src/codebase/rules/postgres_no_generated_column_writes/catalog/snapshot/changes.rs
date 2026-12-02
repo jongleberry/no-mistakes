@@ -36,7 +36,12 @@ impl<'a> MigrationChanges<'a> {
         changes
     }
 
-    pub(super) fn restore_baseline(&self, key: &str, table: &mut LiveTable<'_>) -> bool {
+    pub(super) fn restore_baseline(
+        &self,
+        key: &str,
+        table: &mut LiveTable<'_>,
+        unique_suffix: bool,
+    ) -> bool {
         let bare = relation_suffix_key(key);
         if bare == key {
             return self
@@ -44,9 +49,10 @@ impl<'a> MigrationChanges<'a> {
                 .get(bare)
                 .is_none_or(|changes| changes.restore(table));
         }
-        [self.exact.get(key), self.exact.get(bare)]
+        self.exact
+            .get(key)
             .into_iter()
-            .flatten()
+            .chain(self.exact.get(bare).filter(|_| unique_suffix))
             .all(|changes| changes.restore(table))
     }
 }

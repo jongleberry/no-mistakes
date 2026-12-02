@@ -1,4 +1,4 @@
-use super::expression::compatible;
+use super::expression::{compatible, set_values};
 use super::*;
 use crate::embedded::helpers::{LiteralArg, SiteArg};
 
@@ -36,23 +36,13 @@ fn assertion_values(
     let argument = call.arguments.get(index)?.as_expression()?;
     let argument = unwrap_ts_wrappers(argument);
     let values = if let Expression::NewExpression(created) = argument {
-        let Expression::Identifier(constructor) = unwrap_ts_wrappers(&created.callee) else {
-            return None;
-        };
-        if constructor.name != "Set"
-            || !visitor.set_intrinsic_safe
-            || visitor.lookup("Set").is_some()
-            || created.arguments.len() != 1
-        {
-            return None;
-        }
-        expression(visitor, created.arguments[0].as_expression()?, depth - 1)?
+        set_values(visitor, created, depth - 1)?
     } else {
         expression(visitor, argument, depth - 1)?
     };
     let mut result = Vec::new();
     for arm in values {
-        let Node::Array(items) = arm.node else {
+        let (Node::Array(items) | Node::Set(items)) = arm.node else {
             return None;
         };
         for (i, item) in items.into_iter().enumerate() {

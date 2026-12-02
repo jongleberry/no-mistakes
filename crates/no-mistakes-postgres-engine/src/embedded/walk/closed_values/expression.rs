@@ -80,17 +80,36 @@ pub(super) fn expression(
             expression(visitor, &member.object, depth - 1)?,
             lookup_key(visitor, &member.expression, depth - 1)?,
         ),
-        Expression::NewExpression(created)
-            if visitor.set_intrinsic_safe
-                && visitor.lookup("Set").is_none()
-                && created.arguments.len() == 1
-                && matches!(unwrap_ts_wrappers(&created.callee),Expression::Identifier(id) if id.name=="Set") =>
-        {
-            expression(visitor, created.arguments[0].as_expression()?, depth - 1)
-        }
+        Expression::NewExpression(created) => set_values(visitor, created, depth - 1),
         Expression::CallExpression(call) => assertions::recover(visitor, call, depth),
         _ => None,
     }
+}
+
+pub(super) fn set_values(
+    visitor: &ScopeVisitor<'_>,
+    created: &NewExpression<'_>,
+    depth: u8,
+) -> Option<Vec<Arm>> {
+    let Expression::Identifier(constructor) = unwrap_ts_wrappers(&created.callee) else {
+        return None;
+    };
+    if constructor.name != "Set"
+        || !visitor.set_intrinsic_safe
+        || visitor.lookup("Set").is_some()
+        || created.arguments.len() != 1
+    {
+        return None;
+    }
+    let mut values = expression(visitor, created.arguments[0].as_expression()?, depth)?;
+    for arm in &mut values {
+        match &mut arm.node {
+            Node::Array(items) => arm.node = Node::Set(std::mem::take(items)),
+            Node::Set(_) => {}
+            _ => return None,
+        }
+    }
+    Some(values)
 }
 
 pub(super) fn lookup_key(

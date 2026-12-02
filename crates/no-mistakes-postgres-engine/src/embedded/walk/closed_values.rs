@@ -56,6 +56,7 @@ enum Node {
     Index(usize),
     Object(BTreeMap<String, Node>),
     Array(Vec<Node>),
+    Set(Vec<Node>),
 }
 #[derive(Clone)]
 struct Arm {

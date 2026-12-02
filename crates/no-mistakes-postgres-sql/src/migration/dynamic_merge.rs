@@ -85,7 +85,12 @@ fn append_one(
     owned_calls: Option<dynamic::CallRange>,
 ) {
     let mut nested = if body || source.trigger_function {
-        super::extract_migration_body_facts(&source.sql, body, source.trigger_function)
+        super::extract_migration_body_facts(
+            &source.sql,
+            body,
+            source.trigger_function,
+            source.starts_in_declarations,
+        )
     } else {
         extract_migration_facts(&source.sql)
     };

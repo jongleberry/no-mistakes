@@ -72,3 +72,5 @@ await query("WITH locked AS (SELECT id FROM scores LIMIT 1 FOR NO KEY UPDATE) UP
 await query("WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING *");
 await query("WITH locked AS (SELECT balance FROM scores WHERE balance > 0 AND balance IS NOT NULL FOR UPDATE) DELETE FROM scores USING locked WHERE scores.balance = locked.balance");
 await query("WITH locked AS (SELECT id FROM scores LIMIT 0x0 FOR UPDATE) DELETE FROM scores USING locked WHERE scores.id = locked.id");
+await query("UPDATE scores s SET balance = 0 FROM unnest(ARRAY(SELECT id FROM guards FOR UPDATE)) AS u(id) WHERE s.id = u.id");
+await query("DELETE FROM scores s USING generate_series(1, (SELECT id FROM guards FOR UPDATE)) AS g(id) WHERE s.id = g.id");

@@ -1,4 +1,4 @@
-use super::{assignment, boundary, declaration, labels::unlabeled, word};
+use super::{assignment, boundary, declaration, labels::unlabeled, word, BodyState};
 use sqlparser::ast::Expr;
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;
@@ -11,7 +11,7 @@ use commands::{
     RangeList,
 };
 
-pub(in super::super) fn lock_values(tokens: &[TokenWithSpan]) -> Vec<Expr> {
+pub(super) fn lock_values(tokens: &[TokenWithSpan], state: &mut BodyState) -> Vec<Expr> {
     let normalized = super::ranges::normalize(tokens);
     let located: Vec<_> = normalized
         .iter()
@@ -19,7 +19,7 @@ pub(in super::super) fn lock_values(tokens: &[TokenWithSpan]) -> Vec<Expr> {
         .collect();
     let bare: Vec<_> = located.iter().map(|token| &token.token).collect();
     let mut ranges = Vec::new();
-    value_ranges(&bare, 0, &mut ranges);
+    value_ranges(&bare, 0, &mut ranges, state);
     ranges
         .into_iter()
         .filter_map(|range| parse_value(&located[range]))
@@ -34,54 +34,57 @@ fn parse_value(located: &[&TokenWithSpan]) -> Option<Expr> {
     (parser.peek_token().token == Token::EOF).then_some(value)
 }
 
-fn value_ranges(code: &[&Token], origin: usize, ranges: &mut RangeList) {
+fn value_ranges(code: &[&Token], origin: usize, ranges: &mut RangeList, state: &mut BodyState) {
     let body = unlabeled(code);
     let offset = origin + code.len() - body.len();
     let Some((first, tail)) = body.split_first() else {
         return;
     };
-    if let Some(at) = assignment::target_end(body) {
+    let value = if word(first, "DECLARE") {
+        state.declarations = true;
+        declaration_value(tail).map(|at| at + 1)
+    } else if word(first, "BEGIN") {
+        state.declarations = false;
+        value_ranges(tail, offset + 1, ranges, state);
+        None
+    } else if word(first, "END") {
+        state.declarations = false;
+        None
+    } else if state.declarations {
+        declaration_value(body)
+    } else if let Some(at) = assignment::target_end(body) {
         if body[..at]
             .iter()
             .any(|token| matches!(token, Token::LBracket))
         {
             ranges.push(offset..offset + at);
         }
-        ranges.push(offset + at + 1..offset + body.len());
-        return;
-    }
-    let value = if word(first, "DECLARE") {
-        declaration_value(tail).map(|at| at + 1)
-    } else if word(first, "BEGIN") {
-        value_ranges(tail, offset + 1, ranges);
-        None
-    } else if word(first, "END") {
-        None
+        Some(at + 1)
     } else if ["ELSE", "LOOP", "EXCEPTION"]
         .iter()
         .any(|name| word(first, name))
     {
-        value_ranges(tail, offset + 1, ranges);
+        value_ranges(tail, offset + 1, ranges, state);
         None
     } else if word(first, "CASE") {
         if let Some(at) = boundary(body, "WHEN") {
             if at > 1 {
                 ranges.push(offset + 1..offset + at);
             }
-            value_ranges(&body[at..], offset + at, ranges);
+            value_ranges(&body[at..], offset + at, ranges, state);
         }
         None
     } else if ["IF", "ELSIF", "ELSEIF", "WHEN"]
         .iter()
         .any(|name| word(first, name))
     {
-        control_ranges(body, offset, "THEN", ranges);
+        control_ranges(body, offset, "THEN", ranges, state);
         None
     } else if ["FOR", "WHILE", "FOREACH"]
         .iter()
         .any(|name| word(first, name))
     {
-        control_ranges(body, offset, "LOOP", ranges);
+        control_ranges(body, offset, "LOOP", ranges, state);
         None
     } else if word(first, "EXIT") || word(first, "CONTINUE") {
         boundary(body, "WHEN").map(|at| at + 1)
@@ -105,14 +108,20 @@ fn value_ranges(code: &[&Token], origin: usize, ranges: &mut RangeList) {
         }
         None
     } else {
-        declaration_value(body)
+        None
     };
     if let Some(at) = value {
         ranges.push(offset + at..offset + body.len());
     }
 }
 
-fn control_ranges(body: &[&Token], offset: usize, boundary_word: &str, ranges: &mut RangeList) {
+fn control_ranges(
+    body: &[&Token],
+    offset: usize,
+    boundary_word: &str,
+    ranges: &mut RangeList,
+    state: &mut BodyState,
+) {
     if let Some(at) = boundary(body, boundary_word) {
         if word(body[0], "WHEN") {
             append_parts(&body[1..at], offset + 1, ranges, Some);
@@ -136,7 +145,7 @@ fn control_ranges(body: &[&Token], offset: usize, boundary_word: &str, ranges: &
                 ranges.push(offset + start..offset + at);
             }
         }
-        value_ranges(&body[at + 1..], offset + at + 1, ranges);
+        value_ranges(&body[at + 1..], offset + at + 1, ranges, state);
     }
 }
 

@@ -58,3 +58,13 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE FUNCTION keyword_declaration_initializer() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  dummy integer;
+  raise integer := (SELECT id FROM jobs FOR UPDATE);
+BEGIN
+  RAISE NOTICE 'read %', raise;
+  RETURN NEW;
+END;
+$$;

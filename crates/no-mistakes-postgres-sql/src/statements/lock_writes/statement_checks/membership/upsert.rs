@@ -105,23 +105,22 @@ fn check_source(
     ctes: &BTreeMap<String, super::super::VisibleCte<'_>>,
     out: &mut Vec<super::super::StatementLockCheck>,
 ) {
-    match source {
-        TableFactor::NestedJoin {
-            table_with_joins, ..
-        } => {
-            check_table_joins(table_with_joins, true, ctes, out);
-        }
-        TableFactor::Derived { subquery, .. } if super::contains_guard(subquery.as_ref(), ctes) => {
-            out.push(super::super::StatementLockCheck::Guard);
-        }
+    if let TableFactor::NestedJoin {
+        table_with_joins, ..
+    } = source
+    {
+        check_table_joins(table_with_joins, true, ctes, out);
+        return;
+    }
+    let guarded = match source {
         TableFactor::Table {
             name, args: None, ..
-        } if ctes
+        } => ctes
             .get(&object_name_identity(name))
-            .is_some_and(|cte| cte.has_guard) =>
-        {
-            out.push(super::super::StatementLockCheck::Guard);
-        }
-        _ => {}
+            .is_some_and(|cte| cte.has_guard),
+        _ => super::contains_guard(source, ctes),
+    };
+    if guarded {
+        out.push(super::super::StatementLockCheck::Guard);
     }
 }

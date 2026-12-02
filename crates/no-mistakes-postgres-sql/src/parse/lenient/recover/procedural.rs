@@ -9,10 +9,11 @@ mod commands;
 mod declaration;
 mod labels;
 mod lock_values;
-pub(crate) fn procedural_values(sql: &str) -> Vec<sqlparser::ast::Expr> {
+pub(crate) fn procedural_values(sql: &str, declarations: bool) -> Vec<sqlparser::ast::Expr> {
     let tokens = super::super::super::unicode::tokenize_with_location(sql, false);
+    let mut state = BodyState { declarations };
     super::super::chunks::located_chunks(&tokens)
-        .flat_map(lock_values::lock_values)
+        .flat_map(|chunk| lock_values::lock_values(chunk, &mut state))
         .collect()
 }
 mod ranges;
@@ -22,7 +23,7 @@ mod sql;
 /// Declaration sections last across semicolon chunks, including in nested blocks.
 #[derive(Default)]
 pub(crate) struct BodyState {
-    declarations: bool,
+    pub(crate) declarations: bool,
 }
 
 pub(super) fn filter_body(

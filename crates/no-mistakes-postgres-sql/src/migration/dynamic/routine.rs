@@ -122,8 +122,10 @@ fn schema_statements(body: &RoutineBody) -> Vec<DynamicSql> {
             .map_or(body.sql.len(), |offset| offset + 1);
         let chunk = &tokens[start_token..at];
         let executed = scope.advance(&significant(chunk)) && body.executed;
+        let declarations = procedural.declarations;
         let control = procedural.control_chunk(chunk);
-        push_schema_statement(body, start, end, ordinal, executed, control, &mut result);
+        let syntax = (control, declarations);
+        push_schema_statement(body, start, end, ordinal, executed, syntax, &mut result);
         if control {
             push_query_payload(body, chunk, end, ordinal, executed, &mut result);
         }
@@ -131,6 +133,7 @@ fn schema_statements(body: &RoutineBody) -> Vec<DynamicSql> {
         start = end;
         ordinal += 1;
     }
+    let declarations = procedural.declarations;
     let control = procedural.control_chunk(&tokens[start_token..]);
     push_schema_statement(
         body,
@@ -138,7 +141,7 @@ fn schema_statements(body: &RoutineBody) -> Vec<DynamicSql> {
         body.sql.len(),
         ordinal,
         scope.advance(&significant(&tokens[start_token..])) && body.executed,
-        control,
+        (control, declarations),
         &mut result,
     );
     if control {
@@ -160,7 +163,7 @@ fn push_schema_statement(
     end: usize,
     ordinal: usize,
     executed: bool,
-    procedural_control: bool,
+    (procedural_control, starts_in_declarations): (bool, bool),
     result: &mut Vec<DynamicSql>,
 ) {
     let Some(sql) = body.sql.get(start..end) else {
@@ -176,6 +179,7 @@ fn push_schema_statement(
         stored_routine: !body.executed,
         trigger_function: body.trigger_function,
         procedural_control,
+        starts_in_declarations,
         query_payload: false,
         body_start: Some(start),
         call_range: None,

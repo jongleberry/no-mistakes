@@ -500,6 +500,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH locked AS (SELECT balance FROM scores WHERE balance > 0 AND balance IS NOT NULL FOR UPDATE) DELETE FROM scores USING locked WHERE scores.balance = locked.balance\");",
           "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 75,
+          "message": "src/query.ts:75: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"UPDATE scores s SET balance = 0 FROM unnest(ARRAY(SELECT id FROM guards FOR UPDATE)) AS u(id) WHERE s.id = u.id\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 76,
+          "message": "src/query.ts:76: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"DELETE FROM scores s USING generate_series(1, (SELECT id FROM guards FOR UPDATE)) AS g(id) WHERE s.id = g.id\");",
+          "target": "guard-exists-lock"
         }
       ],
       "warnings": []

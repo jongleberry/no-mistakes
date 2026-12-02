@@ -41,7 +41,7 @@ pub(super) fn push_query_payload(
     });
     let end = loop_start.unwrap_or(chunk_end);
     assert!(start < end, "validated query starts before its chunk end");
-    push_schema_statement(body, start, end, ordinal, executed, false, result);
+    push_schema_statement(body, start, end, ordinal, executed, (false, false), result);
     let payload = result.last_mut().expect("query payload was just added");
     payload.query_payload = true;
     // Slicing at the query must not move first-line calls to column one. Keep the

@@ -184,13 +184,7 @@ fn strict_into_uses_only_the_analysis_clone_and_keeps_complete_query_asts() {
 #[test]
 fn procedural_lock_value_recovery_handles_ranges_declarations_and_raise_forms() {
     let sql = fixture("lock-values-coverage.sql");
-    let tokens = Tokenizer::new(&PostgreSqlDialect {}, &sql)
-        .tokenize_with_location()
-        .unwrap();
-    let mut recovered = Vec::new();
-    for chunk in tokens.split(|token| token.token == Token::SemiColon) {
-        recovered.extend(super::lock_values::lock_values(chunk));
-    }
+    let recovered = super::procedural_values(&sql, false);
     let rendered: Vec<String> = recovered.iter().map(ToString::to_string).collect();
     assert!(
         rendered.iter().any(|expr| expr.contains("j.cursor")),

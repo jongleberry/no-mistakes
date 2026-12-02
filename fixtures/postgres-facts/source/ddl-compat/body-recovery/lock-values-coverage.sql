@@ -11,7 +11,9 @@ FOR i IN 1. . 10 LOOP NULL;
 FOR i IN (1) . .10 LOOP NULL;
 FOR i IN 1 .. BY 2 LOOP NULL;
 DECLARE no_init integer;
-DECLARE n integer := (SELECT j.cursor FROM jobs j WHERE j.id = 1 FOR UPDATE);
+n integer := (SELECT j.cursor FROM jobs j WHERE j.id = 1 FOR UPDATE);
+BEGIN
 RAISE NOTICE 'plain message';
 RAISE SQLSTATE '42000';
 RAISE NOTICE $$job %$$, (SELECT id FROM jobs WHERE id = 1 FOR UPDATE);
+END;

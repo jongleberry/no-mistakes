@@ -6,6 +6,7 @@ pub(crate) fn body_facts(
     sql: &str,
     procedural: bool,
     trigger: bool,
+    declarations: bool,
 ) -> crate::types::SqlSchemaFileFacts {
     let located = if procedural {
         crate::parse::parse_postgres_body_with_function_sources(sql)
@@ -18,12 +19,14 @@ pub(crate) fn body_facts(
             let _ = statement.statement.visit_erased(&mut locks);
         }
         if procedural {
-            for value in crate::parse::procedural_values(sql) {
+            for value in crate::parse::procedural_values(sql, declarations) {
                 let _ = value.visit_erased(&mut locks);
             }
         }
     }
     let mut facts = super::recovery::extract_located_migration_facts(sql, located, procedural);
+    locks.0.sort_unstable();
+    locks.0.dedup();
     facts.trigger_row_lock_lines.extend(locks.0);
     facts
 }

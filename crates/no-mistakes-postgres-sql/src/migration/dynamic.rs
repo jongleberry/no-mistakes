@@ -31,6 +31,7 @@ pub(super) struct DynamicSql {
     pub(super) stored_routine: bool,
     pub(super) trigger_function: bool,
     pub(super) procedural_control: bool,
+    pub(super) starts_in_declarations: bool,
     /// A validated SELECT carried by a cursor or FOR wrapper, not a second wrapper.
     pub(super) query_payload: bool,
     pub(super) body_start: Option<usize>,
@@ -51,6 +52,7 @@ impl DynamicSql {
             stored_routine: false,
             trigger_function: false,
             procedural_control: false,
+            starts_in_declarations: false,
             query_payload: false,
             body_start: None,
             call_range: None,

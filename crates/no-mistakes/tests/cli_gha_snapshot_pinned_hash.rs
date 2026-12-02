@@ -55,6 +55,11 @@ fn github_actions_pinned_hash_json_matches_snapshot() {
                 rules_path(RULE, "configs", "empty.yml"),
             ),
             (
+                "non-step-sequence",
+                rules_path(RULE, "fixture", "cases/non-step-sequence"),
+                rules_path(RULE, "configs", "empty.yml"),
+            ),
+            (
                 "fail-excluded",
                 rules_path(RULE, "fixture", "fail"),
                 rules_path(RULE, "configs", "exclude-ci.yml"),

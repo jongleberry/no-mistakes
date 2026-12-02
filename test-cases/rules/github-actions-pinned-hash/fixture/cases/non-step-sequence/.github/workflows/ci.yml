@@ -1,0 +1,8 @@
+jobs:
+  - uses: owner/repo/.github/workflows/ignored.yml@main
+---
+jobs:
+  build:
+    steps: &build_steps
+      - parallel: *build_steps
+      - uses: actions/checkout@v4

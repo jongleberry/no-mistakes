@@ -193,3 +193,31 @@ fn scalar_alias_uses_the_flow_step_location() {
     assert_eq!(value(&jobs[0].steps[3], "path"), Some(".cache/other"));
     assert_eq!(value(&jobs[0].steps[4], "path"), None);
 }
+
+#[test]
+fn walk_steps_skips_unsupported_shapes_without_losing_step_positions() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/yaml/workflow-step-shapes.yml"
+    ));
+    let jobs = walk_steps(source, false);
+    assert_eq!(
+        jobs.iter().map(|job| job.name.as_str()).collect::<Vec<_>>(),
+        ["aliased", "invalid", "build"]
+    );
+    assert!(jobs[0].steps.is_empty());
+    assert!(jobs[1].steps.is_empty());
+    let steps = &jobs[2].steps;
+    assert_eq!(
+        steps.iter().map(|step| step.line).collect::<Vec<_>>(),
+        [13, 14, 19, 20]
+    );
+    assert!(steps[0].fields.is_empty());
+    assert_eq!(value(&steps[1], "123"), None);
+    assert_eq!(value(&steps[1], "false"), None);
+    assert_eq!(value(&steps[1], "run"), Some("echo kept"));
+    assert_eq!(value(&steps[1], "path"), Some(".cache/build"));
+    assert_eq!(value(&steps[2], "path"), Some(".cache/shared"));
+    assert_eq!(steps[2].inputs[0].value_line, 19);
+    assert_eq!(value(&steps[3], "path"), None);
+}

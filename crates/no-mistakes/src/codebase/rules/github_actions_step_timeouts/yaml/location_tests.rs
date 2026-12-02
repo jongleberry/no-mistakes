@@ -42,3 +42,19 @@ fn uses_fallbacks_for_absent_workflow_locations() {
     assert_eq!(steps[0].line, 8);
     assert!(steps[0].node.is_none());
 }
+
+#[test]
+fn block_item_line_recovers_a_separate_dash_without_crossing_a_key() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/yaml/workflow-step-dashes.yml"
+    ));
+    let locations = StepLocations::new(source);
+    assert_eq!(locations.block_item_line(8, 3), 5);
+    assert_eq!(locations.block_item_line(9, 3), 9);
+    let steps = locations.job_steps("build", 2);
+    assert_eq!(
+        steps.iter().map(|step| step.line).collect::<Vec<_>>(),
+        [5, 10]
+    );
+}

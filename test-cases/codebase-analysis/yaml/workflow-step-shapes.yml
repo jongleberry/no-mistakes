@@ -1,0 +1,20 @@
+definitions:
+  shared: &shared [{run: echo shared}]
+  with: &inputs {path: .cache/shared}
+jobs:
+  123:
+    steps: [{run: echo numeric job}]
+  aliased:
+    steps: *shared
+  invalid:
+    steps: scalar
+  build:
+    steps:
+      - true
+      - 123: ignored
+        run: echo kept
+        with:
+          false: ignored
+          path: .cache/build
+      - {run: echo flow, with: *inputs}
+      - {run: echo empty, with: {path: []}}

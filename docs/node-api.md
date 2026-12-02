@@ -148,6 +148,8 @@ unresolved refs/repositories use the shared policy. Configure the optional
 can have separate credential and ref rows. See the
 [rule contract](rules/github-actions-checkout-credentials.md#analysis).
 
+Configured [`container-image-policy`](rules/container-image-policy.md) findings and advisories also appear in the async `check()` and `analyzeProject()` check reports with the same suppression and `options.unanalyzable` behavior as CLI `check`.
+
 Configured [`github-actions-reusable-workflow-permissions`](rules/github-actions-reusable-workflow-permissions.md) findings also appear in the `check()` report.
 
 Configured [`github-actions-runner-policy`](rules/github-actions-runner-policy.md) findings and `unanalyzable` advisories also appear in the `check()` and `analyzeProject()` check reports without changing the Node/N-API signature.

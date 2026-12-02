@@ -12,6 +12,7 @@
 - `no-mistakes-postgres-rules` — SQL rules.
 - `no-mistakes-coverage` — LCOV. `no-mistakes-rules-actions` — GitHub Actions.
 - `no-mistakes-metrics` — complexity, duplication. `no-mistakes-rules-quality` — rules.
+- `no-mistakes-tree-sitter-dockerfile` — vendored Dockerfile grammar.
 ## Performance Guidelines
 [Core rules](no-mistakes/AGENTS.md). [Rust Markdown inputs](../docs/development/ci-builds.md#rust-markdown-inputs).
 ### Core architecture invariants

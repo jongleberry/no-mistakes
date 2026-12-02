@@ -1,0 +1,7 @@
+name: Release helper
+description: Composite action exercising container-image-policy
+runs:
+  using: composite
+  steps:
+    - uses: docker://ghcr.io/acme/releaser@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    - uses: docker://docker.io/library/busybox:1.36

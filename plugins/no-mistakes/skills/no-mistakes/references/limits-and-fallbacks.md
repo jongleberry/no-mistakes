@@ -225,6 +225,12 @@ properties, primitive enums, and nested objects/arrays. Unsupported keywords and
 missing declarations are unproven findings. A passing declaration check does
 not prove runtime endpoints adopt the schemas.
 
+Use [`container-image-policy`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/container-image-policy.md)
+to enforce `options.allowedRegistries` and optional `@sha256` digest pinning
+across workflows, composite actions, and configured Dockerfiles. Unlisted
+`${{ ... }}` workflow expressions and unresolved Dockerfile `ARG` expansions
+follow `options.unanalyzable`.
+
 Use [`github-actions-reusable-workflow-permissions`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/github-actions-reusable-workflow-permissions.md)
 to compare local reusable workflow requests against the grant on each calling
 job. Declare caller grants explicitly when repository defaults are unresolved.

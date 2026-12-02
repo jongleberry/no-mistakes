@@ -79,6 +79,22 @@ fn warns_when_sampling_is_the_only_selection_for_a_backend_change() {
         "playwright_backend_unreachable",
         serde_json::to_string_pretty(&plan["warnings"]).unwrap()
     );
+
+    let deletion = fixture("playwright-http-wrappers").join("delete-backend.diff");
+    let with_deletion = report(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--changed-file",
+        "backend/update.ts",
+        "--diff",
+        deletion.to_str().unwrap(),
+    ]);
+    assert_eq!(
+        with_deletion["changed_files"],
+        json!(["backend/obsolete.ts", "backend/update.ts"])
+    );
+    assert_eq!(with_deletion["warnings"], plan["warnings"]);
 }
 
 #[test]

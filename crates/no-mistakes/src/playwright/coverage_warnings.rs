@@ -12,7 +12,6 @@ pub(crate) fn for_plan(
     config: &NoMistakesConfig,
     graph: &DepGraph,
     changed_files: &[PathBuf],
-    deleted_files: &[PathBuf],
     discovered: &DiscoveredTests,
 ) -> Vec<Warning> {
     let mut warnings = Vec::new();
@@ -28,7 +27,6 @@ pub(crate) fn for_plan(
         .collect();
     let backend_changes: Vec<_> = changed_files
         .iter()
-        .chain(deleted_files)
         .filter(|path| server_roots.iter().any(|scope| path.starts_with(scope)))
         .collect();
     if !backend_changes.is_empty() {

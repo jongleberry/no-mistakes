@@ -1,6 +1,5 @@
 use super::{depends_on, key, Candidate, Scope};
 use crate::fx::FxHashSet;
-use crate::statement_facts::SqlQualifiedViewKey;
 use sqlparser::ast::Expr;
 use std::ops::Range;
 
@@ -38,9 +37,9 @@ pub(super) fn record(
                 qualifiers: qualifier.as_slice(),
                 unaliased: candidate.unaliased.as_deref(),
                 allow_bare: qualifier.is_none(),
-                depends_on_view: &|qualifier, column| {
+                depends_on_view: &|qualifier, column, schema| {
                     scope.bindings.get(qualifier) == Some(&Some(index))
-                        || depends_on(scope, index, qualifier, column)
+                        || depends_on(scope, index, qualifier, column, schema)
                 },
                 has_qualified_peer: &|qualifier| {
                     scope.bindings.contains_key(qualifier)
@@ -65,15 +64,9 @@ pub(super) fn record(
             }
             candidate
                 .qualified_peer_keys
-                .extend(
-                    proof
-                        .qualified_peers
-                        .into_iter()
-                        .map(|(_, peer_relations)| SqlQualifiedViewKey {
-                            peer_relations,
-                            bare_id: (!source.is_sole()).then(|| source.read("id")),
-                        }),
-                );
+                .extend(proof.conditional.into_iter().map(|(_, conditions)| {
+                    conditions.into_fact((!source.is_sole()).then(|| source.read("id")))
+                }));
         }
     }
 }

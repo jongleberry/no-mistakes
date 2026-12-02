@@ -1,6 +1,7 @@
-use super::{key, Bindings};
-use crate::fx::{FxHashMap, FxHashSet};
+use super::{key, lateral::RowDependencies, Bindings};
+use crate::fx::FxHashMap;
 use crate::idents::{ident_key, relation_part_key};
+use crate::statement_facts::{SqlQualifiedViewKey, SqlSchemaQualifiedViewRead};
 use crate::statements::keyed_lookups::view_uses::refs::qualified::record_candidate_column;
 use sqlparser::ast::{JoinConstraint, JoinOperator};
 use std::{collections::BTreeMap, ops::Range, sync::Arc};
@@ -16,7 +17,7 @@ impl Bindings<'_> {
         indices: Range<usize>,
         operand: &super::natural::JoinColumns,
         columns: &[String],
-        constrains_id: impl Fn(usize) -> bool,
+        id_dependencies: impl Fn(usize) -> Option<Vec<SqlSchemaQualifiedViewRead>>,
         merged: &UsingSources,
     ) -> UsingSources {
         let mut operand_sources = None;
@@ -36,17 +37,8 @@ impl Bindings<'_> {
             for source in &inputs {
                 let candidate = &mut self.candidates[source.index];
                 if column == "id" {
-                    if constrains_id(source.index)
-                        && candidate.key_proof != key::KeyProof::Qualified
-                    {
-                        if source.is_sole() {
-                            candidate.key_proof = key::KeyProof::Qualified;
-                        } else {
-                            let read = source.read(column);
-                            if !candidate.column_keys.contains(&read) {
-                                candidate.column_keys.push(read);
-                            }
-                        }
+                    if let Some(schema) = id_dependencies(source.index) {
+                        record_id_key(candidate, source, schema);
                     }
                 } else if source.is_sole() {
                     candidate.other_use = true;
@@ -100,7 +92,7 @@ impl Bindings<'_> {
         &mut self,
         constraint: &JoinConstraint,
         sources: &UsingSources,
-        dependencies: &FxHashMap<String, FxHashSet<usize>>,
+        dependencies: &FxHashMap<String, RowDependencies>,
     ) {
         let JoinConstraint::UsingAlias(_, alias) = constraint else {
             return;
@@ -117,7 +109,7 @@ impl Bindings<'_> {
             })
             .collect();
         let output =
-            super::lateral::LateralDependencies::with_columns(FxHashSet::default(), columns);
+            super::lateral::LateralDependencies::with_columns(RowDependencies::default(), columns);
         if !output.all.is_empty() {
             self.scope
                 .lateral_outputs
@@ -126,6 +118,30 @@ impl Bindings<'_> {
         self.scope
             .using_aliases
             .insert(qualifier, Arc::new(sources.clone()));
+    }
+}
+
+fn record_id_key(
+    candidate: &mut super::Candidate,
+    source: &UsingSource,
+    schema_dependencies: Vec<SqlSchemaQualifiedViewRead>,
+) {
+    if candidate.key_proof == key::KeyProof::Qualified {
+        return;
+    }
+    if !schema_dependencies.is_empty() {
+        candidate.qualified_peer_keys.push(SqlQualifiedViewKey {
+            peer_relations: Vec::new(),
+            schema_dependencies,
+            bare_id: (!source.is_sole()).then(|| source.read("id")),
+        });
+    } else if source.is_sole() {
+        candidate.key_proof = key::KeyProof::Qualified;
+    } else {
+        let read = source.read("id");
+        if !candidate.column_keys.contains(&read) {
+            candidate.column_keys.push(read);
+        }
     }
 }
 

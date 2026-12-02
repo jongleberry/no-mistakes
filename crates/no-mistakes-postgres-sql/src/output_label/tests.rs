@@ -78,6 +78,10 @@ fn scalar_and_conditional_output_labels_preserve_only_known_postgresql_names() {
             Some("point".into()),
             Some("lseg".into()),
             Some("x".into()),
+            Some("int2".into()),
+            Some("numeric".into()),
+            Some("float4".into()),
+            Some("float8".into()),
         ]
     );
 }

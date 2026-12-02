@@ -1,6 +1,5 @@
 use super::Scope;
 use crate::erased_visit::VisitErased;
-use crate::fx::FxHashSet;
 use crate::idents::{ident_key, relation_part_key};
 use crate::statements::keyed_lookups::query::outputs::wildcard_owners::{
     factor_wildcards, function_wildcards, local_relation_key, WildcardOwners,
@@ -10,10 +9,13 @@ use sqlparser::ast::{
     Expr, Query, Select, SelectItem, SelectItemQualifiedWildcardKind, TableFactor, Visitor,
 };
 use std::ops::ControlFlow;
+mod dependencies;
 mod outputs;
 mod qualified;
+pub(super) use dependencies::LateralDependencies;
+pub(in super::super) use dependencies::RowDependencies;
+use dependencies::RowDependency;
 pub(super) use outputs::preceding_column;
-pub(super) use outputs::LateralDependencies;
 use outputs::OutputUses;
 
 pub(super) fn dependencies(
@@ -27,7 +29,7 @@ pub(super) fn dependencies(
         ancestors,
         outer,
         nested: WildcardOwners::default(),
-        candidates: FxHashSet::default(),
+        candidates: RowDependencies::default(),
         outputs: OutputUses::for_factor(factor),
         query_depth: 0,
     };
@@ -40,7 +42,7 @@ struct References<'a> {
     ancestors: &'a [Scope],
     outer: &'a [Scope],
     nested: WildcardOwners,
-    candidates: FxHashSet<usize>,
+    candidates: RowDependencies,
     outputs: OutputUses,
     query_depth: usize,
 }
@@ -58,32 +60,32 @@ impl References<'_> {
 
     fn bare(&mut self, column: &str) {
         let scopes = std::iter::once(self.prefix).chain(self.ancestors.iter().rev());
-        for scope in scopes.clone() {
+        let mut visible = scopes.clone().chain(self.outer.iter().rev());
+        for scope in visible.clone() {
             if preceding_column(scope, column, &mut self.candidates) {
                 return;
             }
-            if scope.inputs > scope.known_inputs {
-                break;
-            }
         }
         let qualifier = relation_part_key(column);
-        if scopes
-            .clone()
-            .any(|scope| scope.bindings.contains_key(&qualifier))
-        {
+        if self.nested.contains(&qualifier) {
+            return;
+        }
+        if visible.any(|scope| scope.bindings.contains_key(&qualifier)) {
             self.qualified(&qualifier, None);
             return;
         }
         for scope in scopes {
-            self.candidates.extend(scope.candidates.iter().copied());
+            self.candidates
+                .extend(scope.candidates.iter().copied().map(RowDependency::from));
             for output in scope.join_outputs.values() {
-                self.candidates.extend(output.candidates.iter().copied());
+                self.candidates
+                    .extend(output.candidates.iter().copied().map(RowDependency::from));
             }
             self.candidates.extend(
                 scope
                     .lateral_outputs
                     .values()
-                    .flat_map(|output| &output.all),
+                    .flat_map(|output| output.all.iter().cloned()),
             );
         }
     }
@@ -145,9 +147,7 @@ impl Visitor for References<'_> {
         match expr {
             Expr::Identifier(name) if !self.outputs.labels.contains(&std::ptr::from_ref(expr)) => {
                 let name = ident_key(name);
-                if !self.nested.contains_column(&name)
-                    && !self.nested.contains(&relation_part_key(&name))
-                {
+                if !self.nested.contains_column(&name) {
                     self.bare(&name);
                 }
             }

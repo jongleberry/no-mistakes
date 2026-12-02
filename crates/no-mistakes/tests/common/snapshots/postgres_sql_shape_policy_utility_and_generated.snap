@@ -189,6 +189,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "VACUUM VERBOSE FREEZE events;",
           "target": "native-sql-parse"
+        },
+        {
+          "file": "malformed.sql",
+          "line": 5,
+          "message": "malformed.sql:5: postgres-sql-shape-policy application #0 has unresolved SQL for native-sql-parse: SQL could not be analyzed",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "VACUUM (VERBOSE 'yes') events;",
+          "target": "native-sql-parse"
+        },
+        {
+          "file": "malformed.sql",
+          "line": 6,
+          "message": "malformed.sql:6: postgres-sql-shape-policy application #0 has unresolved SQL for native-sql-parse: SQL could not be analyzed",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "VACUUM (INDEX_CLEANUP 'AUTO' true) events;",
+          "target": "native-sql-parse"
         }
       ],
       "codebase": [],
@@ -216,7 +232,55 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "span": [
             119,
+            150
+          ],
+          "status": "abstain",
+          "subcheck": "native-sql-parse"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "malformed.sql",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [],
+            "executorTypeNames": [],
+            "importSpecifier": "",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "SQL could not be analyzed"
+          ],
+          "rule": "postgres-sql-shape-policy",
+          "span": [
+            119,
             89
+          ],
+          "status": "abstain",
+          "subcheck": "native-sql-parse"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "malformed.sql",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [],
+            "executorTypeNames": [],
+            "importSpecifier": "",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "SQL could not be analyzed"
+          ],
+          "rule": "postgres-sql-shape-policy",
+          "span": [
+            150,
+            193
           ],
           "status": "abstain",
           "subcheck": "native-sql-parse"

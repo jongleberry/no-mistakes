@@ -32,10 +32,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "query.ts",
-          "line": 64,
-          "message": "query.ts:64: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT a.id FROM sql_placeholder_1 a JOIN sql_placeholder_2 b ON a.id = b.id\"",
+          "line": 84,
+          "message": "query.ts:84: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1\"",
           "rule": "postgres-no-offset",
-          "sourceLine": "return read(`SELECT a.id FROM ${tables[left]} a JOIN ${tables[right]} b ON a.id = b.id`);",
+          "sourceLine": "return read(`SELECT id FROM ${groupTables[kind]}`);",
           "target": "offset"
         }
       ],
@@ -106,7 +106,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "query.ts",
-          "knownPrefix": "SELECT a.id FROM sql_placeholder_1 a JOIN sql_placeholder_2 b ON a.id = b.id",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -123,8 +123,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            1850,
-            1931
+            2308,
+            2351
           ],
           "status": "abstain",
           "subcheck": "offset"

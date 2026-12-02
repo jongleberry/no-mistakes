@@ -50,16 +50,36 @@ export function templateValues(kind: "user" | "post") {
 }
 
 const tables = {
-  account: "accounts",
-  entry: "entries",
-  order: "orders",
-  post: "posts",
-  user: "users",
+  live: {
+    account: "accounts",
+    entry: "entries",
+    order: "orders",
+    post: "posts",
+    user: "users",
+    invoice: "invoices",
+  },
+  audit: {
+    account: "account_audit",
+    entry: "entry_audit",
+    order: "order_audit",
+    post: "post_audit",
+    user: "user_audit",
+    invoice: "invoice_audit",
+  },
+  archive: {
+    account: "archived_accounts",
+    entry: "archived_entries",
+    order: "archived_orders",
+    post: "archived_posts",
+    user: "archived_users",
+    invoice: "archived_invoices",
+  },
 } as const;
 
-export function wideProduct(
-  left: "account" | "entry" | "order" | "post" | "user",
-  right: "account" | "entry" | "order" | "post" | "user",
+export function wideLookup(
+  group: "live" | "audit" | "archive",
+  kind: "account" | "entry" | "order" | "post" | "user" | "invoice",
 ) {
-  return read(`SELECT a.id FROM ${tables[left]} a JOIN ${tables[right]} b ON a.id = b.id`);
+  const groupTables = tables[group];
+  return read(`SELECT id FROM ${groupTables[kind]}`);
 }

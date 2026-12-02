@@ -49,9 +49,15 @@ pub(super) fn skip_empty_declarations(tokens: &[Token], at: usize) -> usize {
 }
 
 pub(super) fn start(tokens: &[Token], at: usize) -> Option<usize> {
-    let at = skip_empty_declarations(tokens, at);
+    let unlabeled = super::loop_header::skip_label(tokens, at);
+    let begin = skip_empty_declarations(tokens, unlabeled);
+    if tokens.get(begin).is_some_and(|token| word(token, "BEGIN")) {
+        let action = next(tokens, begin + 1);
+        return (unlabeled == at || super::loop_header::valid_control(&tokens[at..action]))
+            .then_some(action);
+    }
     let first = tokens.get(at)?;
-    if word(first, "BEGIN") || word(first, "ELSE") {
+    if word(first, "ELSE") {
         return Some(next(tokens, at + 1));
     }
     let when = if word(first, "CASE") || word(first, "EXCEPTION") {

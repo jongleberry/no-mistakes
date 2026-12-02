@@ -209,7 +209,7 @@ fn issue_4768_lock_placement_edges_5154_snapshot() {
     );
     assert_eq!(
         lines("trigger-source-lines", "row-lock-in-trigger-function"),
-        [5, 6, 7]
+        [5, 6, 7, 10]
     );
     assert_eq!(lines("legacy-row-security", "guard-exists-lock"), [3, 4, 5]);
     assert!(lines("legacy-row-security", "redundant-subquery-lock").is_empty());

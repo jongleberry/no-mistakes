@@ -57,3 +57,21 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE FUNCTION labeled_case_blocks() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  CASE WHEN NEW.id = 1 THEN
+    <<inner_block>>
+    BEGIN
+      PERFORM (SELECT id FROM procedural_prefix_jobs WHERE id = 1 FOR UPDATE);
+    END inner_block;
+  ELSE
+    <<"inner declaration">>
+    DECLARE
+    BEGIN
+      PERFORM (SELECT id FROM procedural_prefix_jobs WHERE id = 2 FOR SHARE);
+    END "inner declaration";
+  END CASE;
+  RETURN NEW;
+END;
+$$;

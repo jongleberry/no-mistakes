@@ -46,10 +46,18 @@ under `checks` to enable it.
 | `guard-exists-lock` | A row lock in an evaluated write predicate or source, including `MERGE` action conditions, CTE sources, derived tables, and table function arguments. This also covers locking CTEs when the catalog cannot establish a safe rewrite. |
 | `row-lock-in-trigger-function` | A row lock in a statically recovered PL/pgSQL function declared `RETURNS trigger` in a selected SQL file, including locks inside procedural expressions such as `ASSERT`, `RAISE ... USING`, assignments, loop conditions, and cursor arguments. Set `sqlInclude` to restrict which SQL files are analyzed. |
 
-For example, remove the explicit row lock from a same-relation membership write:
+This membership delete first locks the rows selected by the subquery.
 
 ```sql
 DELETE FROM links WHERE id IN (SELECT id FROM links WHERE expired AND id IS NOT NULL FOR UPDATE);
+```
+
+With a unique, stable `id`, move the entire filter into the outer `DELETE`.
+Under `READ COMMITTED`, PostgreSQL can then re-evaluate `expired` when a
+concurrent update changes the row before the delete takes its lock.
+
+```sql
+DELETE FROM links WHERE expired AND id IS NOT NULL;
 ```
 
 A `SKIP LOCKED` claim is exempt for the rows it covers. The guard check
@@ -60,10 +68,8 @@ while simplifying an `EXISTS` subquery.
 An explicit `FOR UPDATE` in an update subquery can be stronger than the row
 lock taken by the write, so the redundancy check requires a compatible lock
 mode. A key-only CTE using `FOR NO KEY UPDATE` can qualify for removal from
-an `UPDATE`. Under `READ COMMITTED`, a filtered key subquery with
-`FOR UPDATE` re-evaluates its filter on concurrently updated rows; fold the
-filter into the outer `UPDATE` or `DELETE` when mutable columns can change
-between snapshot and lock acquisition. Both checks require a
+an `UPDATE`. Preserve the same filter behavior when rewriting an `UPDATE`
+with a locking subquery. Both rewrite checks require a
 [complete catalog](../cli/postgres-catalog.md#complete-coverage) that records
 disabled row-level security on the target. Regenerate older catalogs to
 capture that evidence. Guard findings remain visible when the row-security

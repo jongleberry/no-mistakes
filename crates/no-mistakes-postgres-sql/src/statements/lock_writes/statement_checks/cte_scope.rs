@@ -142,14 +142,11 @@ fn cte_delete_check(
     let check = cte_delete::linked_query(query, positions)?;
     let locked = super::relation_references::replaceable_cte(query)?;
     let table = simple_select_table(locked)?;
-    let relation = helpers::access(&table.relation, None, positions).relation?;
-    let non_null_column = match check {
-        cte_delete::CteWriteLink::Complete => None,
-        cte_delete::CteWriteLink::RequiresNonNull(column) => Some(column),
-    };
+    let access = helpers::access(&table.relation, None, positions);
     Some(super::StatementLockCheck::RedundantSubquery {
-        relation,
-        non_null_column,
-        from_guard: false,
+        relation: access.relation?,
+        column: check.column,
+        only: access.only,
+        requires_non_null: check.requires_non_null,
     })
 }

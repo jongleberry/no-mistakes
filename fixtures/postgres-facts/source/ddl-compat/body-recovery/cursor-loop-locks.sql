@@ -44,3 +44,17 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE FUNCTION cursor_name_keyword() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  value CURSOR(p integer) FOR SELECT p;
+  items integer[];
+BEGIN
+  OPEN value((SELECT id FROM jobs FOR UPDATE));
+  CLOSE value;
+  FOREACH items SLICE 0x_1 IN ARRAY ARRAY[ARRAY[(SELECT id FROM jobs FOR UPDATE)]] LOOP
+    NULL;
+  END LOOP;
+  RETURN NEW;
+END;
+$$;

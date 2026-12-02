@@ -1,5 +1,6 @@
 use crate::erased_visit::VisitErased;
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
+use crate::statements::limit::is_zero_limited;
 use sqlparser::ast::{Expr, ObjectName, Query, SetExpr, TableFactor, Visit, Visitor};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -99,7 +100,7 @@ impl Visitor for Guard<'_> {
         if !ignored {
             let visible = bindings.as_ref().unwrap_or_else(|| self.bindings());
             let is_cte = |name: &ObjectName| visible.contains_key(&object_name_identity(name));
-            if discarded::zero_limit(query) {
+            if is_zero_limited(query) {
                 if contains_guard_bindings(&query.limit_clause, visible) {
                     return ControlFlow::Break(());
                 }
@@ -145,8 +146,6 @@ impl Visitor for Guard<'_> {
         ControlFlow::Continue(())
     }
 }
-
-pub(super) use discarded::zero_limit;
 
 fn table_guard(body: &SetExpr, visible: &BTreeMap<String, bool>) -> bool {
     match body {

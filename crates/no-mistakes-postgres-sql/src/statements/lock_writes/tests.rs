@@ -146,8 +146,9 @@ fn statement_lock_checks_cover_joins_order_by_schema_targets_and_aliases() {
         checks[15],
         [super::StatementLockCheck::RedundantSubquery {
             relation: "links".into(),
-            non_null_column: None,
-            from_guard: true,
+            column: "id".into(),
+            only: false,
+            requires_non_null: false,
         }]
     );
     assert_eq!(checks[16], [super::StatementLockCheck::Guard]);

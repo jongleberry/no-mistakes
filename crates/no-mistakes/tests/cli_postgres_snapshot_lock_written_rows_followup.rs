@@ -144,13 +144,26 @@ fn issue_4768_placement_checks_snapshot() {
 #[test]
 fn issue_4768_lock_placement_edges_5154_snapshot() {
     let cases = [
-        "statement-lock-edges",
-        "trigger-value-edges",
-        "legacy-row-security",
+        (
+            "statement-lock-edges",
+            "statement-lock-edges",
+            ".no-mistakes.yml",
+        ),
+        (
+            "trigger-value-edges",
+            "trigger-value-edges",
+            ".no-mistakes.yml",
+        ),
+        (
+            "legacy-row-security",
+            "legacy-row-security",
+            ".no-mistakes.yml",
+        ),
+        ("guard-fail", "statement-lock-edges", "guard-fail.yml"),
     ]
-    .map(|name| {
-        let root = rules_path(RULE, "fixture", name);
-        (name, root.clone(), root.join(".no-mistakes.yml"))
+    .map(|(name, fixture, config)| {
+        let root = rules_path(RULE, "fixture", fixture);
+        (name, root.clone(), root.join(config))
     });
     let report = assert_saved_fixture_report("postgres_lock_placement_5154", &cases, &[], &[]);
 
@@ -169,7 +182,7 @@ fn issue_4768_lock_placement_edges_5154_snapshot() {
         lines("statement-lock-edges", "guard-exists-lock"),
         [
             5, 13, 16, 18, 19, 20, 25, 27, 30, 31, 33, 35, 37, 39, 40, 43, 45, 47, 48, 50, 53, 55,
-            57, 59, 60, 61, 62, 63, 64, 65, 66,
+            57, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 70, 71, 73,
         ]
     );
     assert_eq!(
@@ -178,7 +191,7 @@ fn issue_4768_lock_placement_edges_5154_snapshot() {
     );
     assert_eq!(
         lines("statement-lock-edges", "prelock-to-read-prior-value"),
-        [34, 36, 38, 41, 42, 44, 46, 49, 51, 52, 54, 56]
+        [34, 36, 38, 41, 42, 44, 46, 49, 51, 52, 54, 56, 72]
     );
     assert_eq!(
         lines("trigger-value-edges", "row-lock-in-trigger-function"),
@@ -187,4 +200,9 @@ fn issue_4768_lock_placement_edges_5154_snapshot() {
     assert_eq!(lines("legacy-row-security", "guard-exists-lock"), [3, 4, 5]);
     assert!(lines("legacy-row-security", "redundant-subquery-lock").is_empty());
     assert!(lines("legacy-row-security", "prelock-to-read-prior-value").is_empty());
+    assert_eq!(lines("guard-fail", "guard-exists-lock"), [3, 4]);
+    assert!(report["guard-fail"]["report"]["advisories"]
+        .as_array()
+        .unwrap()
+        .is_empty());
 }

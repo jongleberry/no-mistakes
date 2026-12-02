@@ -7,7 +7,7 @@ use crate::codebase::{
 };
 use std::collections::BTreeSet;
 
-use super::super::{GUARD_EXISTS, PRIOR_VALUE, REDUNDANT_SUBQUERY};
+use super::super::{policy::Mode, GUARD_EXISTS, PRIOR_VALUE, REDUNDANT_SUBQUERY};
 
 const GUARD_MESSAGE: &str = "a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it";
 
@@ -22,23 +22,16 @@ pub(super) fn emit(
         let (id, relation, message) = match check {
             StatementLockCheck::RedundantSubquery {
                 relation,
-                non_null_column,
-                from_guard,
+                column,
+                only,
+                requires_non_null,
             } => {
                 let current =
                     CatalogInvalidations::for_lock(catalog, site.call, Some(relation), unresolved);
                 let proven = current.is_some_and(|catalog| {
-                    catalog.coverage() == CatalogCoverage::Complete
-                        && row_security_disabled(catalog, relation)
-                        && non_null_column.as_ref().is_none_or(|column| {
-                            catalog.column_is_not_null(relation, column)
-                        })
+                    proves_key(catalog, relation, column, *only, *requires_non_null)
                 });
-                let red_mode = out.mode(REDUNDANT_SUBQUERY);
-                let prefer_guard = *from_guard
-                    && out.mode(GUARD_EXISTS) == super::super::policy::Mode::Fail
-                    && red_mode != super::super::policy::Mode::Fail;
-                if proven && red_mode != super::super::policy::Mode::Ignore && !prefer_guard {
+                if proven && prefer_rewrite(out, REDUNDANT_SUBQUERY) {
                     (
                         REDUNDANT_SUBQUERY,
                         Some(relation.as_str()),
@@ -57,17 +50,12 @@ pub(super) fn emit(
             } => {
                 let catalog =
                     CatalogInvalidations::for_lock(catalog, site.call, Some(relation), unresolved);
-                let quoted = format!("\"{}\"", column.replace('"', "\"\""));
                 let proven = catalog.is_some_and(|catalog| {
-                    catalog.coverage() == CatalogCoverage::Complete
-                        && row_security_disabled(catalog, relation)
-                        && rows::upsert_lock_scope(*only, Some(catalog), relation)
-                        && catalog.columns_pin_one_row(relation, std::slice::from_ref(&quoted))
+                    proves_key(catalog, relation, column, *only, *requires_non_null)
                         && proves_returning(catalog, relation, unqualified_outputs)
-                        && (!*requires_non_null || catalog.column_is_not_null(relation, column))
                 });
-                if proven && out.mode(PRIOR_VALUE) != super::super::policy::Mode::Ignore {
-                    (PRIOR_VALUE, Some(relation.as_str()), "the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable")
+                if proven && prefer_rewrite(out, PRIOR_VALUE) {
+                    (PRIOR_VALUE, Some(relation.as_str()), "the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and preserves row selection and returned columns")
                 } else {
                     (GUARD_EXISTS, None, GUARD_MESSAGE)
                 }
@@ -76,6 +64,26 @@ pub(super) fn emit(
         };
         out.emit(site, id, relation, None, message);
     }
+}
+
+fn prefer_rewrite(out: &Output<'_>, check: &str) -> bool {
+    let mode = out.mode(check);
+    mode == Mode::Fail || (mode == Mode::Advise && out.mode(GUARD_EXISTS) != Mode::Fail)
+}
+
+fn proves_key(
+    catalog: &SchemaCatalog,
+    relation: &str,
+    column: &str,
+    only: bool,
+    requires_non_null: bool,
+) -> bool {
+    let quoted = format!("\"{}\"", column.replace('"', "\"\""));
+    catalog.coverage() == CatalogCoverage::Complete
+        && row_security_disabled(catalog, relation)
+        && rows::upsert_lock_scope(only, Some(catalog), relation)
+        && catalog.columns_pin_one_row(relation, std::slice::from_ref(&quoted))
+        && (!requires_non_null || catalog.column_is_not_null(relation, column))
 }
 
 fn row_security_disabled(catalog: &SchemaCatalog, relation: &str) -> bool {

@@ -64,3 +64,11 @@ await query("WITH g AS (SELECT id FROM guards FOR UPDATE) UPDATE scores AS s SET
 await query("WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING p.balance");
 await query("WITH locked AS (SELECT id FROM secured WHERE id = 1 FOR UPDATE) DELETE FROM secured USING locked WHERE secured.id = locked.id");
 await query("WITH prior AS (SELECT balance, payload FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.balance = p.balance RETURNING p.payload");
+await query("DELETE FROM scores WHERE balance IN (SELECT balance FROM scores WHERE balance > 0 AND balance IS NOT NULL FOR UPDATE)");
+await query("DELETE FROM scores WHERE id IN (SELECT id FROM scores WHERE balance > 0 LIMIT 1 FOR UPDATE)");
+await query("WITH locked AS (SELECT id FROM scores LIMIT 0 FOR UPDATE) DELETE FROM scores USING locked WHERE scores.id = locked.id");
+await query("WITH locked AS (SELECT id FROM scores LIMIT 1 FOR UPDATE) DELETE FROM scores USING locked WHERE scores.id = locked.id");
+await query("WITH locked AS (SELECT id FROM scores LIMIT 1 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = 0 FROM locked p WHERE s.id = p.id");
+await query("WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING *");
+await query("WITH locked AS (SELECT balance FROM scores WHERE balance > 0 AND balance IS NOT NULL FOR UPDATE) DELETE FROM scores USING locked WHERE scores.balance = locked.balance");
+await query("WITH locked AS (SELECT id FROM scores LIMIT 0x0 FOR UPDATE) DELETE FROM scores USING locked WHERE scores.id = locked.id");

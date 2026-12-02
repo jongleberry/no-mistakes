@@ -1,5 +1,6 @@
 use super::{cte_delete, helpers, PlaceholderPositions};
 use crate::idents::unwrap_expr;
+use crate::statements::limit::is_zero_limited;
 use cte_scope::VisibleCte;
 use sqlparser::ast::{
     BinaryOperator, Expr, FromTable, InTarget, Query, SetExpr, Statement, TableWithJoins,
@@ -16,8 +17,9 @@ mod relation_references;
 pub enum StatementLockCheck {
     RedundantSubquery {
         relation: String,
-        non_null_column: Option<String>,
-        from_guard: bool,
+        column: String,
+        only: bool,
+        requires_non_null: bool,
     },
     PriorValue {
         relation: String,
@@ -124,7 +126,7 @@ fn check_write(
         };
         let cte = key_proof::cte_projection(query, ctes, positions);
         let locked = cte.map_or(query, |cte| cte.query);
-        if membership::zero_limit(query)
+        if is_zero_limited(query)
             || !cte.map_or_else(
                 || membership::contains_guard(query, ctes),
                 |cte| cte.has_guard,
@@ -158,13 +160,13 @@ fn check_write(
         if same_keys && locked.order_by.is_some() && lock_clause::replaceable(locked, true) {
             continue;
         }
-        let check = target_access
-            .relation
-            .as_ref()
-            .zip(key)
-            .filter(|_| same_keys && lock_clause::replaceable(locked, is_delete));
+        let check = target_access.relation.as_ref().zip(key).filter(|_| {
+            same_keys
+                && lock_clause::replaceable(locked, is_delete)
+                && !lock_clause::bounds_rows(locked)
+        });
         out.push(check.map_or(StatementLockCheck::Guard, |(relation, key)| {
-            key_proof::redundancy(locked, relation, key, true)
+            key_proof::redundancy(locked, relation, key, target_access.only)
         }));
     }
 }

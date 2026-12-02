@@ -41,7 +41,7 @@ under `checks` to enable it.
 
 | Check | What it reports |
 | --- | --- |
-| `redundant-subquery-lock` | A single-table `UPDATE` or `DELETE` uses an uncorrelated locking subquery to select only the proven non-null key used for a same-relation comparison. |
+| `redundant-subquery-lock` | A single-table `UPDATE` or `DELETE` uses an uncorrelated, unbounded locking subquery to select a proven unique, non-null key for a same-relation comparison. |
 | `prelock-to-read-prior-value` | A locking CTE joins an update on a unique key proven by `schemaCatalogPath` and projects non-key values exclusively for `RETURNING`. The pre-lock must be covered by the update's guaranteed `FOR NO KEY UPDATE` lock strength. PostgreSQL 18 supports `RETURNING old.column` directly when the join key stays stable under concurrent writes. |
 | `guard-exists-lock` | A row lock in an evaluated write predicate or source, including `MERGE` action conditions, CTE sources, and derived tables. This also covers locking CTEs when the catalog cannot establish a safe rewrite. |
 | `row-lock-in-trigger-function` | A row lock in a statically recovered PL/pgSQL function declared `RETURNS trigger` in a selected SQL file, including locks inside procedural expressions such as `ASSERT`, `RAISE ... USING`, assignments, loop conditions, and cursor arguments. Set `sqlInclude` to restrict which SQL files are analyzed. |
@@ -70,7 +70,11 @@ capture that evidence. Guard findings remain visible when the row-security
 state is enabled or unknown.
 
 Verify that any `RETURNING old.column` rewrite retains the required lock
-strength. A prior-row read in `SET` can still affect the write. Keep the
+strength, row selection, and returned columns. This includes the join key
+and any row limit. A bare `RETURNING *` can include values from the locking CTE.
+A guard configured to fail takes precedence over rewrite advice. A rewrite
+configured to fail takes precedence when the catalog proves it safe.
+A prior-row read in `SET` can still affect the write. Keep the
 prelock when such a read remains or when the lock establishes the order for
 an ordered key-only batch.
 

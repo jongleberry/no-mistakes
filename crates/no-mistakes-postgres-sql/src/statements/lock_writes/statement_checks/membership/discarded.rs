@@ -48,14 +48,6 @@ fn projection_independent_limit(limit: Option<&LimitClause>) -> bool {
     }
 }
 
-pub(in super::super) fn zero_limit(query: &Query) -> bool {
-    matches!(&query.limit_clause,
-        Some(LimitClause::LimitOffset { limit: Some(limit), limit_by, .. })
-            if limit_by.is_empty() && matches!(crate::idents::unwrap_expr(limit),
-                Expr::Value(value) if matches!(&value.value, Value::Number(number, false)
-                    if number.parse::<i64>() == Ok(0))))
-}
-
 #[derive(Default)]
 struct Projection {
     queries: Vec<*const Query>,

@@ -8,12 +8,13 @@ pub(super) fn redundancy(
     query: &Query,
     relation: &str,
     column: String,
-    from_guard: bool,
+    only: bool,
 ) -> StatementLockCheck {
     StatementLockCheck::RedundantSubquery {
         relation: relation.to_owned(),
-        non_null_column: (!explicit_non_null(query, &column)).then_some(column),
-        from_guard,
+        requires_non_null: !explicit_non_null(query, &column),
+        column,
+        only,
     }
 }
 

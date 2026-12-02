@@ -1,0 +1,19 @@
+version: 2
+rules:
+  - rule: postgres-lock-written-rows-only
+    scope: repository
+    options:
+      sqlInclude: ["db/*.sql"]
+      executorNames: []
+      checks:
+        row-lock-unwritten-relation: ignore
+        table-lock: ignore
+        constant-advisory-lock: ignore
+        row-lock-outside-transaction: ignore
+        row-lock-in-trigger-function: fail
+      allow:
+        - line: 27
+          reason: exercise incomplete audit for a fileless allowance
+        - file: db/schema.sql
+          line: 27
+          reason: exercise complete audit for a separate readable file

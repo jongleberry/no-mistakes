@@ -1148,7 +1148,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "statement-locks": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": ".no-mistakes.yml",
+          "import": "postgres-lock-written-rows-only",
+          "line": 18,
+          "message": "stale postgres-lock-written-rows-only allow entry `allow[1]` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- relation: links",
+          "target": "allow[1]"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -1429,10 +1439,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 100,
-          "message": "src/query.ts:100: redundant-subquery-lock: the key subquery locks rows that the same write already locks; move its filter onto the outer write or remove the explicit row lock when concurrent updates and row-level security cannot change matched rows",
+          "message": "src/query.ts:100: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"DELETE FROM links WHERE id IN (SELECT id AS key FROM links FOR UPDATE)\");",
-          "target": "redundant-subquery-lock"
+          "target": "guard-exists-lock"
         },
         {
           "file": "src/query.ts",
@@ -1485,18 +1495,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 108,
-          "message": "src/query.ts:108: redundant-subquery-lock: the key subquery locks rows that the same write already locks; move its filter onto the outer write or remove the explicit row lock when concurrent updates and row-level security cannot change matched rows",
+          "message": "src/query.ts:108: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH picked AS (SELECT id FROM links WHERE id = $1 FOR UPDATE), removed AS (DELETE FROM picked RETURNING id) DELETE FROM links WHERE id IN (SELECT id FROM picked)\");",
-          "target": "redundant-subquery-lock"
+          "target": "guard-exists-lock"
         },
         {
           "file": "src/query.ts",
           "line": 109,
-          "message": "src/query.ts:109: redundant-subquery-lock: the key subquery locks rows that the same write already locks; move its filter onto the outer write or remove the explicit row lock when concurrent updates and row-level security cannot change matched rows",
+          "message": "src/query.ts:109: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH picked AS (SELECT id FROM links WHERE id = $1 FOR UPDATE), copy AS (WITH picked AS (SELECT id FROM guards) SELECT id FROM picked) DELETE FROM links WHERE id IN (SELECT id FROM picked)\");",
-          "target": "redundant-subquery-lock"
+          "target": "guard-exists-lock"
         },
         {
           "file": "src/query.ts",
@@ -1520,6 +1530,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/query.ts:113: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, score AS tableoid FROM ONLY scores WHERE id = $1 FOR NO KEY UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING tableoid\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 114,
+          "message": "src/query.ts:114: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"DELETE FROM links WHERE id IN (SELECT id FROM links WHERE id = $1 FOR UPDATE)\");",
           "target": "guard-exists-lock"
         },
         {
@@ -1581,10 +1599,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 126,
-          "message": "src/query.ts:126: redundant-subquery-lock: the key subquery locks rows that the same write already locks; move its filter onto the outer write or remove the explicit row lock when concurrent updates and row-level security cannot change matched rows",
+          "message": "src/query.ts:126: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"DELETE FROM links WHERE id = ANY(SELECT id FROM links WHERE id IS NOT NULL FOR UPDATE)\");",
-          "target": "redundant-subquery-lock"
+          "target": "guard-exists-lock"
         },
         {
           "file": "src/query.ts",
@@ -1677,10 +1695,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 140,
-          "message": "src/query.ts:140: redundant-subquery-lock: the key subquery locks rows that the same write already locks; move its filter onto the outer write or remove the explicit row lock when concurrent updates and row-level security cannot change matched rows",
+          "message": "src/query.ts:140: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH picked AS (SELECT id FROM links WHERE id = $1 FOR UPDATE), copy AS (WITH RECURSIVE picked AS (SELECT id FROM guards) SELECT id FROM picked) DELETE FROM links WHERE id IN (SELECT id FROM picked)\");",
-          "target": "redundant-subquery-lock"
+          "target": "guard-exists-lock"
         },
         {
           "file": "src/query.ts",
@@ -1749,7 +1767,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 151,
-          "message": "src/query.ts:151: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
+          "message": "src/query.ts:151: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and preserves row selection and returned columns",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH p AS (SELECT id, score AS previous FROM ONLY scores WHERE id = $1 FOR NO KEY UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM p WHERE s.id = p.id RETURNING p.*\");",
           "target": "prelock-to-read-prior-value"
@@ -1757,7 +1775,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 152,
-          "message": "src/query.ts:152: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
+          "message": "src/query.ts:152: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and preserves row selection and returned columns",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH p AS (SELECT id, score AS previous FROM ONLY scores WHERE id = $1 FOR NO KEY UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM p WHERE s.id = p.id RETURNING (SELECT p.previous)\");",
           "target": "prelock-to-read-prior-value"
@@ -1781,10 +1799,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 155,
-          "message": "src/query.ts:155: redundant-subquery-lock: the key subquery locks rows that the same write already locks; move its filter onto the outer write or remove the explicit row lock when concurrent updates and row-level security cannot change matched rows",
+          "message": "src/query.ts:155: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH picked AS (SELECT id FROM links WHERE id IS NOT NULL FOR UPDATE) (WITH changed AS (DELETE FROM links WHERE id IN (SELECT id FROM picked) RETURNING id) SELECT id FROM changed)\");",
-          "target": "redundant-subquery-lock"
+          "target": "guard-exists-lock"
         },
         {
           "file": "src/query.ts",
@@ -1813,7 +1831,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 159,
-          "message": "src/query.ts:159: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
+          "message": "src/query.ts:159: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and preserves row selection and returned columns",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH p AS (SELECT s.id, s.score FROM ONLY scores s WHERE s.id = $1 FOR NO KEY UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM p WHERE s.id = p.id RETURNING p.score\");",
           "target": "prelock-to-read-prior-value"
@@ -1885,10 +1903,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 17,
-          "message": "src/query.ts:17: redundant-subquery-lock: the key subquery locks rows that the same write already locks; move its filter onto the outer write or remove the explicit row lock when concurrent updates and row-level security cannot change matched rows",
+          "message": "src/query.ts:17: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH picked AS (SELECT id FROM links WHERE id = $1 FOR SHARE) UPDATE links SET parent_id = NULL FROM picked WHERE links.id = picked.id\");",
-          "target": "redundant-subquery-lock"
+          "target": "guard-exists-lock"
         },
         {
           "file": "src/query.ts",
@@ -1965,10 +1983,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 181,
-          "message": "src/query.ts:181: redundant-subquery-lock: the key subquery locks rows that the same write already locks; move its filter onto the outer write or remove the explicit row lock when concurrent updates and row-level security cannot change matched rows",
+          "message": "src/query.ts:181: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH locked AS MATERIALIZED (SELECT id FROM links WHERE id IS NOT NULL FOR UPDATE) DELETE FROM links WHERE id IN (SELECT DISTINCT id FROM locked)\");",
-          "target": "redundant-subquery-lock"
+          "target": "guard-exists-lock"
         },
         {
           "file": "src/query.ts",
@@ -1989,7 +2007,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 184,
-          "message": "src/query.ts:184: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
+          "message": "src/query.ts:184: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and preserves row selection and returned columns",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH p AS (SELECT id, score AS previous FROM ONLY scores WHERE id = $1 FOR NO KEY UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM p WHERE s.id = p.id RETURNING (SELECT id FROM guards ORDER BY p.previous LIMIT 1)\");",
           "target": "prelock-to-read-prior-value"
@@ -2013,7 +2031,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 196,
-          "message": "src/query.ts:196: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
+          "message": "src/query.ts:196: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and preserves row selection and returned columns",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH p AS (SELECT id, score AS previous FROM ONLY scores WHERE id = $1 FOR NO KEY UPDATE) UPDATE ONLY scores AS s SET score = (SELECT p.score FROM archived_scores p LIMIT 1) FROM p WHERE s.id = p.id RETURNING p.previous\");",
           "target": "prelock-to-read-prior-value"
@@ -2029,7 +2047,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 198,
-          "message": "src/query.ts:198: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
+          "message": "src/query.ts:198: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and preserves row selection and returned columns",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH p AS (SELECT id, score AS previous FROM ONLY scores WHERE id = $1 FOR NO KEY UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM p WHERE s.id = p.id RETURNING (SELECT previous)\");",
           "target": "prelock-to-read-prior-value"
@@ -2077,7 +2095,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 205,
-          "message": "src/query.ts:205: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
+          "message": "src/query.ts:205: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and preserves row selection and returned columns",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, score AS previous FROM ONLY scores WHERE id IS NOT NULL ORDER BY id LIMIT 1 FOR SHARE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING p.previous\");",
           "target": "prelock-to-read-prior-value"
@@ -2085,7 +2103,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 206,
-          "message": "src/query.ts:206: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
+          "message": "src/query.ts:206: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and preserves row selection and returned columns",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, score FROM ONLY public.scores WHERE id = $1 FOR NO KEY UPDATE) UPDATE ONLY public.scores SET score = 0 FROM prior AS p WHERE public.scores.id = p.id RETURNING p.score\");",
           "target": "prelock-to-read-prior-value"
@@ -2117,7 +2135,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 210,
-          "message": "src/query.ts:210: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
+          "message": "src/query.ts:210: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and preserves row selection and returned columns",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(process.env.UPDATED ? \"WITH p AS (SELECT id, score FROM ONLY scores WHERE id = $1 FOR NO KEY UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM p WHERE s.id = p.id RETURNING p.score\" : \"WITH p AS (SELECT id, score FROM ONLY scores WHERE id = $1 FOR NO KEY UPDATE) UPDATE ONLY scores AS s SET score = 1 FROM p WHERE s.id = p.id RETURNING p.score\");",
           "target": "prelock-to-read-prior-value"
@@ -2125,26 +2143,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 212,
-          "message": "src/query.ts:212: redundant-subquery-lock: the key subquery locks rows that the same write already locks; move its filter onto the outer write or remove the explicit row lock when concurrent updates and row-level security cannot change matched rows",
+          "message": "src/query.ts:212: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query('WITH \"p.q\" AS (SELECT id FROM links WHERE id IS NOT NULL FOR UPDATE) DELETE FROM links USING \"p.q\" WHERE links.id = \"p.q\".id');",
-          "target": "redundant-subquery-lock"
+          "target": "guard-exists-lock"
         },
         {
           "file": "src/query.ts",
           "line": 28,
-          "message": "src/query.ts:28: redundant-subquery-lock: the key subquery locks rows that the same write already locks; move its filter onto the outer write or remove the explicit row lock when concurrent updates and row-level security cannot change matched rows",
+          "message": "src/query.ts:28: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH picked AS (SELECT id FROM links WHERE id IS NOT NULL FOR UPDATE) DELETE FROM links USING picked WHERE links.id = picked.id\");",
-          "target": "redundant-subquery-lock"
+          "target": "guard-exists-lock"
         },
         {
           "file": "src/query.ts",
           "line": 3,
-          "message": "src/query.ts:3: redundant-subquery-lock: the key subquery locks rows that the same write already locks; move its filter onto the outer write or remove the explicit row lock when concurrent updates and row-level security cannot change matched rows",
+          "message": "src/query.ts:3: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"UPDATE links SET parent_id = NULL WHERE id = ANY(ARRAY(SELECT id FROM links WHERE parent_id = $1 LIMIT $2 FOR SHARE))\");",
-          "target": "redundant-subquery-lock"
+          "target": "guard-exists-lock"
         },
         {
           "file": "src/query.ts",
@@ -2205,7 +2223,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 38,
-          "message": "src/query.ts:38: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
+          "message": "src/query.ts:38: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and preserves row selection and returned columns",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query('WITH \"Locked\" AS (SELECT id, score FROM ONLY scores WHERE id = $1 FOR NO KEY UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM \"Locked\" AS p WHERE s.id = p.id RETURNING p.score');",
           "target": "prelock-to-read-prior-value"
@@ -2213,18 +2231,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 4,
-          "message": "src/query.ts:4: redundant-subquery-lock: the key subquery locks rows that the same write already locks; move its filter onto the outer write or remove the explicit row lock when concurrent updates and row-level security cannot change matched rows",
+          "message": "src/query.ts:4: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"DELETE FROM links WHERE id IN (SELECT id FROM links WHERE parent_id = $1 FOR UPDATE)\");",
-          "target": "redundant-subquery-lock"
+          "target": "guard-exists-lock"
         },
         {
           "file": "src/query.ts",
           "line": 5,
-          "message": "src/query.ts:5: redundant-subquery-lock: the key subquery locks rows that the same write already locks; move its filter onto the outer write or remove the explicit row lock when concurrent updates and row-level security cannot change matched rows",
+          "message": "src/query.ts:5: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH picked AS (SELECT id FROM links WHERE id = $1 FOR UPDATE) DELETE FROM links WHERE id IN (SELECT id FROM picked)\");",
-          "target": "redundant-subquery-lock"
+          "target": "guard-exists-lock"
         },
         {
           "file": "src/query.ts",
@@ -2245,7 +2263,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 59,
-          "message": "src/query.ts:59: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
+          "message": "src/query.ts:59: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and preserves row selection and returned columns",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, score, status FROM ONLY scores WHERE id = $1 FOR NO KEY UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING p.score + 1\");",
           "target": "prelock-to-read-prior-value"
@@ -2253,7 +2271,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 6,
-          "message": "src/query.ts:6: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
+          "message": "src/query.ts:6: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and preserves row selection and returned columns",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, score AS previous FROM ONLY scores WHERE id = $1 FOR NO KEY UPDATE), updated AS (UPDATE ONLY scores SET score = $2 FROM prior WHERE scores.id = prior.id RETURNING prior.previous) SELECT * FROM updated\");",
           "target": "prelock-to-read-prior-value"
@@ -2301,10 +2319,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 68,
-          "message": "src/query.ts:68: redundant-subquery-lock: the key subquery locks rows that the same write already locks; move its filter onto the outer write or remove the explicit row lock when concurrent updates and row-level security cannot change matched rows",
+          "message": "src/query.ts:68: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"DELETE FROM links WHERE external_id IN (SELECT external_id FROM links WHERE external_id IS NOT NULL FOR UPDATE)\");",
-          "target": "redundant-subquery-lock"
+          "target": "guard-exists-lock"
         },
         {
           "file": "src/query.ts",
@@ -2397,7 +2415,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 81,
-          "message": "src/query.ts:81: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
+          "message": "src/query.ts:81: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and preserves row selection and returned columns",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, score FROM ONLY public.scores WHERE scores.id = $1 FOR NO KEY UPDATE) UPDATE ONLY public.scores SET score = 0 FROM prior AS p WHERE scores.id = p.id RETURNING p.score\");",
           "target": "prelock-to-read-prior-value"
@@ -2405,7 +2423,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 82,
-          "message": "src/query.ts:82: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
+          "message": "src/query.ts:82: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and preserves row selection and returned columns",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, score AS old_score FROM ONLY scores WHERE id = $1 FOR NO KEY UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING old_score\");",
           "target": "prelock-to-read-prior-value"
@@ -2413,7 +2431,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 83,
-          "message": "src/query.ts:83: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
+          "message": "src/query.ts:83: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and preserves row selection and returned columns",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, score FROM ONLY scores WHERE id = $1 FOR NO KEY UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE p.id = s.id RETURNING p\");",
           "target": "prelock-to-read-prior-value"
@@ -2453,10 +2471,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 91,
-          "message": "src/query.ts:91: redundant-subquery-lock: the key subquery locks rows that the same write already locks; move its filter onto the outer write or remove the explicit row lock when concurrent updates and row-level security cannot change matched rows",
+          "message": "src/query.ts:91: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH picked AS (SELECT id FROM links FOR UPDATE) DELETE FROM links USING picked WHERE links.id = picked.id\");",
-          "target": "redundant-subquery-lock"
+          "target": "guard-exists-lock"
         },
         {
           "file": "src/query.ts",

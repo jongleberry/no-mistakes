@@ -47,7 +47,9 @@ pub(in super::super) fn foreach_array_start(code: &[&Token]) -> Option<usize> {
     let into = super::super::boundary(code, "IN")?;
     let targets = match &code[1..into] {
         [targets @ .., slice, Token::Number(count, false)]
-            if word(slice, "SLICE") && count.parse::<u32>().is_ok() =>
+            if word(slice, "SLICE")
+                && crate::numeric_literal::integer(count)
+                    .is_ok_and(|value| i32::try_from(value).is_ok()) =>
         {
             targets
         }

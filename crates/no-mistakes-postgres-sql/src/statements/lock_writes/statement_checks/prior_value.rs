@@ -87,8 +87,10 @@ pub(super) fn classify(
         positions,
     )?;
     if prior.is_empty() {
-        return (select.projection.len() == 1 && query.order_by.is_none())
-            .then(|| super::key_proof::redundancy(query, relation, target_key, false));
+        return (select.projection.len() == 1
+            && query.order_by.is_none()
+            && !lock_clause::bounds_rows(query))
+        .then(|| super::key_proof::redundancy(query, relation, target_key, locked_access.only));
     }
     if order::uses_prior(
         query,

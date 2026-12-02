@@ -1,6 +1,29 @@
 use super::*;
 
 #[test]
+fn unreadable_trigger_source_keeps_fileless_allowances_unaudited() {
+    let root = fixture("trigger-only");
+    let config =
+        crate::config::v2::load_v2_config(&root, Some(&root.join("incomplete-audit.yml"))).unwrap();
+    let schema = root.join("db/schema.sql");
+    let incomplete = root.join("db/missing.sql");
+    let baseline = check_with_files(&root, &config, std::slice::from_ref(&schema)).unwrap();
+    assert_eq!(
+        baseline.iter().filter(|finding| finding.rule == "unused-allow-entry").count(),
+        2,
+        "{baseline:?}"
+    );
+    let findings = check_with_files(&root, &config, &[schema, incomplete]).unwrap();
+    let allowances: Vec<_> = findings
+        .iter()
+        .filter(|finding| finding.rule == "unused-allow-entry")
+        .collect();
+    assert_eq!(allowances.len(), 1, "{findings:?}");
+    assert!(allowances[0].message.contains("allow[2]"));
+    assert!(findings.iter().any(|finding| finding.target.as_deref() == Some(TRIGGER_LOCK)));
+}
+
+#[test]
 fn standalone_trigger_preparation_uses_only_enabled_applications() {
     let root = fixture("trigger-only");
     let config = crate::config::v2::load_v2_config(

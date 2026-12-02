@@ -1,6 +1,6 @@
 use crate::erased_visit::VisitErased;
 use crate::idents::{ident_key, unwrap_expr};
-use sqlparser::ast::{Expr, OrderBy, Query, Select, TableFactor, Update, Visitor};
+use sqlparser::ast::{Expr, OrderBy, Query, Select, SelectItem, TableFactor, Update, Visitor};
 use std::ops::ControlFlow;
 
 mod names;
@@ -30,7 +30,9 @@ pub(super) fn prior_reads(
     }
     reads.assignments = false;
     let items = update.returning.as_ref()?;
-    if items.iter().any(|item| wildcard::item(item, alias))
+    if items
+        .iter()
+        .any(|item| matches!(item, SelectItem::Wildcard(_)) || wildcard::item(item, alias))
         || items.visit_erased(&mut reads).is_break()
     {
         return Some(Vec::new());

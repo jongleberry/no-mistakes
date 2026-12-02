@@ -142,6 +142,7 @@ pub(super) fn replaceable_cte(query: &Query) -> Option<&Query> {
     if locked.with.is_some()
         || !cte.alias.columns.is_empty()
         || !super::lock_clause::replaceable(locked, true)
+        || super::lock_clause::bounds_rows(locked)
         || locked.order_by.is_some()
     {
         return None;

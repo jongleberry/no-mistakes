@@ -77,10 +77,11 @@ pub(super) fn trigger_file(
     facts: &dyn crate::codebase::check_facts::SqlFactContext,
 ) -> anyhow::Result<crate::codebase::rules::PostgresFindings> {
     let mut out = super::Output::new(options, facts);
+    let file = crate::codebase::ts_source::relative_slash_path(root, path);
     let Some(schema) = facts.prepared().postgres_readable_schema(path)? else {
+        options.incomplete_files.insert(file);
         return Ok(out.into_findings());
     };
-    let file = crate::codebase::ts_source::relative_slash_path(root, path);
     options.checked_files.insert(file.clone());
     let source = sources.read_source_path(path)?;
     for &line in &schema.trigger_row_lock_lines {

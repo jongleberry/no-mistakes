@@ -1,11 +1,15 @@
 use super::super::boundary;
-use super::{assignment, label, query, word, Token};
+use super::{assignment, query, word, Token};
+
+pub(super) fn cursor_name(token: &Token) -> bool {
+    matches!(token, Token::Word(_))
+}
 
 pub(super) fn open(code: &[&Token]) -> bool {
     let Some(name) = code.first() else {
         return false;
     };
-    if !label(name) {
+    if !cursor_name(name) {
         return false;
     }
     if code.len() == 1 {
@@ -34,7 +38,7 @@ pub(in super::super) fn bound_cursor_args<'a>(code: &'a [&'a Token]) -> Option<&
     let [name, Token::LParen, args @ .., Token::RParen] = code else {
         return None;
     };
-    (label(name)
+    (cursor_name(name)
         && (args.is_empty()
             || assignment::comma_parts(args)?
                 .into_iter()
@@ -88,7 +92,7 @@ fn cursor_source(code: &[&Token]) -> bool {
     let Some(name) = code.last() else {
         return false;
     };
-    if !label(name) {
+    if !cursor_name(name) {
         return false;
     }
     let direction = cursor_direction(code);

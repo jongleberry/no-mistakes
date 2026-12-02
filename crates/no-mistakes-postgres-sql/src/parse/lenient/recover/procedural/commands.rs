@@ -1,11 +1,11 @@
-use super::{assignment, label, word};
+use super::{assignment, word};
 use sqlparser::ast::{SetExpr, Statement};
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::Token;
 mod cursor;
 pub(super) use cursor::{bound_cursor_args, cursor_arg_value, cursor_count};
-use cursor::{cursor_move, fetch, open, static_execute};
+use cursor::{cursor_move, cursor_name, fetch, open, static_execute};
 mod loops;
 pub(super) use loops::{for_header, foreach_array_start, foreach_header};
 
@@ -24,7 +24,7 @@ pub(super) fn matches(code: &[&Token]) -> bool {
     if word(first, "MOVE") {
         return cursor_move(&code[1..]);
     }
-    word(first, "CLOSE") && code.len() == 2 && label(code[1])
+    word(first, "CLOSE") && code.len() == 2 && cursor_name(code[1])
 }
 
 pub(super) fn dml(code: &[&Token]) -> bool {

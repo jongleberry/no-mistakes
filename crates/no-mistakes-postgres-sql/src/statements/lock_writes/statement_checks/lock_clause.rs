@@ -6,6 +6,12 @@ use sqlparser::ast::{
 mod skip_scope;
 pub(super) use skip_scope::skipped_subqueries;
 
+pub(super) fn bounds_rows(query: &Query) -> bool {
+    query.limit_clause.as_ref().is_some_and(|limit| {
+        !matches!(limit, LimitClause::LimitOffset { limit: None, offset: None, limit_by } if limit_by.is_empty())
+    })
+}
+
 pub(super) fn replaceable(query: &Query, covers_update_lock: bool) -> bool {
     !query.locks.is_empty()
         && query.locks.iter().all(|lock| {

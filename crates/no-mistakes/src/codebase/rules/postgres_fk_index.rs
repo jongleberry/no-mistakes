@@ -1,9 +1,6 @@
-use crate::codebase::postgres::{collect_prepared_schema_facts, PostgresSchemaOptions};
+use crate::codebase::postgres::PostgresSchemaOptions;
 use crate::codebase::ts_source::SourceStore;
-use anyhow::Context;
-use no_mistakes_postgres_rules::fk_index::{
-    Options as EvalOptions, DEFAULT_ALLOW_DIRECTIVE,
-};
+use no_mistakes_postgres_rules::fk_index::{Options as EvalOptions, DEFAULT_ALLOW_DIRECTIVE};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
@@ -50,21 +47,14 @@ fn scan(
     sources: &SourceStore,
     facts: &crate::codebase::check_facts::CheckFactMap,
 ) -> anyhow::Result<Vec<RuleFinding>> {
-    let prepared = collect_prepared_schema_facts(root, files, &opts.schema, facts)
-        .context(format!("{RULE_ID} failed to collect PostgreSQL facts"))?;
-    let checked = prepared
-        .iter()
-        .map(|file| file.ddl_facts())
-        .filter(|file| file.unanalyzable_statements.is_empty())
-        .map(|file| file.path.clone())
-        .collect::<Vec<_>>();
-    let scope = super::allow_audit::CheckedScope::new(root, Some(sources), &checked);
-    let audit_stale = !opts.schema.sql_include.is_empty()
-        && opts
-            .schema
-            .sql_include
-            .iter()
-            .all(|pattern| scope.glob(pattern));
+    let (prepared, audit_stale) = super::collect_schema_facts_with_stale_audit(
+        root,
+        files,
+        &opts.schema,
+        sources,
+        facts,
+        RULE_ID,
+    )?;
     Ok(no_mistakes_postgres_rules::fk_index::evaluate(
         root,
         &prepared,

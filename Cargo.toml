@@ -13,6 +13,7 @@ members = [
     "crates/no-mistakes-postgres-rules",
     "crates/no-mistakes-coverage",
     "crates/no-mistakes-rules-quality",
+    "crates/no-mistakes-tree-sitter-dockerfile",
 ]
 resolver = "2"
 
@@ -35,6 +36,7 @@ no-mistakes-ts-facts = { version = "=0.109.128", path = "crates/no-mistakes-ts-f
 no-mistakes-ts-analysis = { version = "=0.109.128", path = "crates/no-mistakes-ts-analysis" }
 no-mistakes-postgres-engine = { version = "=0.109.128", path = "crates/no-mistakes-postgres-engine" }
 no-mistakes-postgres-rules = { version = "=0.109.128", path = "crates/no-mistakes-postgres-rules" }
+no-mistakes-tree-sitter-dockerfile = { version = "=0.109.128", path = "crates/no-mistakes-tree-sitter-dockerfile" }
 
 [workspace.lints.cargo]
 unused_dependencies = "warn"

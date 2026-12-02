@@ -396,6 +396,8 @@ unresolved refs/repositories use the shared policy. Configure `defaultBranch`
 in rule YAML for literal default-branch names. Separate credential and ref risks
 can produce separate rows on one checkout.
 
+`container-image-policy` checks GitHub Actions workflows, composite actions, and configured Dockerfiles against `options.allowedRegistries` and optional `@sha256` digest pinning (`options.requireDigest`). See [container image policy](../rules/container-image-policy.md).
+
 `github-actions-reusable-workflow-permissions` reports scopes requested by a local reusable workflow that its calling job does not grant. See [reusable workflow permissions](../rules/github-actions-reusable-workflow-permissions.md).
 
 `github-actions-job-permissions` reports jobs that inherit an explicit workflow

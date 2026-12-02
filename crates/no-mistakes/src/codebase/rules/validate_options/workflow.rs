@@ -2,6 +2,9 @@ use super::{decode, RuleValidator};
 use crate::codebase::rules;
 
 pub(super) const VALIDATORS: &[RuleValidator] = &[
+    (rules::container_image_policy::RULE_ID, |rule, _| {
+        rules::container_image_policy::validate_rule(rule)
+    }),
     (
         rules::github_actions_reusable_workflow_permissions::RULE_ID,
         decode::<rules::github_actions_reusable_workflow_permissions::Options>,

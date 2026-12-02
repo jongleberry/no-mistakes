@@ -40,6 +40,26 @@ impl ScopeVisitor<'_> {
     }
 }
 
+pub(in crate::embedded::walk) fn note_method_boundary_read(
+    visitor: &ScopeVisitor<'_>,
+    call: &CallExpression<'_>,
+) {
+    if !visitor.executor_options.track_transaction_helpers {
+        return;
+    }
+    if let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) {
+        if matches!(member.property.name.as_str(), "commit" | "rollback") {
+            if let Expression::Identifier(id) = unwrap_ts_wrappers(&member.object) {
+                visitor
+                    .transaction_options
+                    .caller_transaction_reads
+                    .borrow_mut()
+                    .insert(id.span.start);
+            }
+        }
+    }
+}
+
 pub(in crate::embedded::walk) fn end_boundary(
     visitor: &mut ScopeVisitor<'_>,
     call: &CallExpression<'_>,

@@ -105,6 +105,7 @@ impl<'a> ScopeVisitor<'a> {
             &helper_effect.0,
             statement_append.as_ref().map(|(name, _)| name.as_str()),
         );
+        super::transaction::note_method_boundary_read(self, call);
         let ended_before = self.transaction_options.helper_ended_transactions.len();
         walk::walk_call_expression(self, call);
         self.builder_reference_exemptions.truncate(exemptions);

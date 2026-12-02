@@ -1,6 +1,6 @@
 use super::{factor_wildcards, function_wildcards, local_relation_key, WildcardOwners};
 use crate::erased_visit::VisitErased;
-use crate::idents::ident_key;
+use crate::idents::{ident_key, relation_part_key};
 use sqlparser::ast::{Expr, ObjectName, Query, Select, TableFactor, Visitor};
 use std::ops::ControlFlow;
 
@@ -19,9 +19,8 @@ struct FilterReferences<'a> {
 }
 
 impl FilterReferences<'_> {
-    fn reads_local(&self, name: &ObjectName) -> bool {
-        let key = local_relation_key(name);
-        !self.nested.contains(&key) && self.owners.contains(&key)
+    fn reads_local(&self, key: &str) -> bool {
+        !self.nested.contains(key) && self.owners.contains(key)
     }
 }
 
@@ -50,7 +49,7 @@ impl Visitor for FilterReferences<'_> {
 
     fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
         self.nested.enter_factor(factor);
-        if factor_wildcards(factor).any(|name| self.reads_local(name)) {
+        if factor_wildcards(factor).any(|name| self.reads_local(&local_relation_key(name))) {
             return ControlFlow::Break(());
         }
         ControlFlow::Continue(())
@@ -66,14 +65,16 @@ impl Visitor for FilterReferences<'_> {
         let reads_local = match expr {
             Expr::Identifier(name) => {
                 let column = ident_key(name);
-                !self.nested.contains_column(&column) && self.owners.contains_column(&column)
+                !self.nested.contains_column(&column)
+                    && (self.owners.contains_column(&column)
+                        || self.reads_local(&relation_part_key(&column)))
             }
-            Expr::QualifiedWildcard(name, _) => self.reads_local(name),
-            Expr::CompoundIdentifier(parts) if parts.len() >= 2 => {
-                self.reads_local(&ObjectName::from(parts[..parts.len() - 1].to_vec()))
-            }
+            Expr::QualifiedWildcard(name, _) => self.reads_local(&local_relation_key(name)),
+            Expr::CompoundIdentifier(parts) if parts.len() >= 2 => self.reads_local(
+                &local_relation_key(&ObjectName::from(parts[..parts.len() - 1].to_vec())),
+            ),
             Expr::Function(function) => {
-                function_wildcards(function).any(|name| self.reads_local(name))
+                function_wildcards(function).any(|name| self.reads_local(&local_relation_key(name)))
             }
             _ => false,
         };
@@ -122,7 +123,7 @@ mod tests {
             .collect();
         assert_eq!(
             local,
-            [true, true, false, false, true, false, true, true, false]
+            [true, true, false, false, true, false, true, true, false, true, false, false]
         );
     }
 

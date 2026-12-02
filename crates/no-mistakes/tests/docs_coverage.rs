@@ -463,9 +463,17 @@ fn test_correspondence_documents_configuration_and_check_surfaces() {
 }
 
 #[test]
-fn check_baseline_flag_is_documented_with_its_config_and_node_api() {
-    assert!(read_root("docs/cli/check.md").contains("--write-baseline"));
-    assert!(read_root("docs/configuration/README.md").contains("(baseline-ratchet.md)"));
-    assert!(read_root("docs/configuration/baseline-ratchet.md").contains("baselineRatchet:"));
-    assert!(read_root("docs/node-api.md").contains("`writeCheckBaselineJson`"));
+fn check_baseline_ratchet_flag_is_documented_with_its_config_and_node_api() {
+    let root = repo_root();
+    for (path, contract) in [
+        ("docs/cli/check.md", "--write-baseline"),
+        ("docs/configuration/README.md", "(baseline-ratchet.md)"),
+        ("docs/configuration/baseline-ratchet.md", "baselineRatchet:"),
+        ("docs/node-api.md", "`writeCheckBaselineJson`"),
+    ] {
+        assert!(
+            read(&root.join(path)).contains(contract),
+            "{path} omits {contract}"
+        );
+    }
 }

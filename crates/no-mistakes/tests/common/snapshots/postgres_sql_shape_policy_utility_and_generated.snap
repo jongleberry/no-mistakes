@@ -161,5 +161,84 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "vacuum_buffer_limit": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "malformed.sql",
+          "line": 1,
+          "message": "malformed.sql:1: postgres-sql-shape-policy application #0 has unresolved SQL for native-sql-parse: SQL could not be analyzed",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "VACUUM (BUFFER_USAGE_LIMIT '1GB' 2) events;",
+          "target": "native-sql-parse"
+        },
+        {
+          "file": "malformed.sql",
+          "line": 2,
+          "message": "malformed.sql:2: postgres-sql-shape-policy application #0 has unresolved SQL for native-sql-parse: SQL could not be analyzed",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "VACUUM (PARALLEL '2') events;",
+          "target": "native-sql-parse"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "sqlVerdicts": [
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "malformed.sql",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [],
+            "executorTypeNames": [],
+            "importSpecifier": "",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "SQL could not be analyzed"
+          ],
+          "rule": "postgres-sql-shape-policy",
+          "span": [
+            0,
+            44
+          ],
+          "status": "abstain",
+          "subcheck": "native-sql-parse"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "malformed.sql",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [],
+            "executorTypeNames": [],
+            "importSpecifier": "",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "SQL could not be analyzed"
+          ],
+          "rule": "postgres-sql-shape-policy",
+          "span": [
+            44,
+            74
+          ],
+          "status": "abstain",
+          "subcheck": "native-sql-parse"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

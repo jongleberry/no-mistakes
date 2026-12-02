@@ -81,6 +81,42 @@ fn nested_case_expressions_preserve_atomic_body_and_following_child() {
     }
 }
 
+#[test]
+fn case_operands_preserve_atomic_body_and_truncate_child() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-sql-statement-policy/fixture/atomic-case",
+        "/migrations/case_operands.sql"
+    ));
+    let result = parse_postgres_source(&PostgresSqlSource {
+        sql: sql.into(),
+        file_name: None,
+    });
+    let bodies: Vec<_> = result
+        .statements
+        .iter()
+        .filter_map(|statement| match &statement.facts {
+            PostgresSqlStatementKind::CreateFunction { function } => Some((
+                function.wrapper.span.as_ref().unwrap().end.line,
+                function
+                    .wrapper
+                    .statements
+                    .last()
+                    .map(|child| (child.span.start.line, child.sql.as_str())),
+            )),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        bodies,
+        [
+            (6, Some((5, "TRUNCATE symmetric_target;"))),
+            (13, Some((12, "TRUNCATE asymmetric_target;"))),
+            (20, Some((19, "TRUNCATE variadic_target;"))),
+        ]
+    );
+}
+
 fn assert_atomic_case_body(name: &str) {
     let sql = fixture(name);
     let result = facts(name);

@@ -212,6 +212,21 @@ fn query_plan_evidence_check_json_snapshot() {
 }
 
 #[test]
+fn postgres_sql_statement_policy_atomic_case_check_json_snapshot() {
+    let rule = "postgres-sql-statement-policy";
+    assert_saved_fixture_report(
+        "postgres_sql_statement_policy_atomic_case",
+        &[(
+            "case_operands",
+            rules_path(rule, "fixture", "atomic-case"),
+            rules_path(rule, "configs", "nested-policy.yml"),
+        )],
+        &[],
+        &[],
+    );
+}
+
+#[test]
 fn nested_postgres_statement_policy_check_json_snapshot() {
     let rule = "postgres-sql-statement-policy";
     let reports = assert_saved_fixture_report(

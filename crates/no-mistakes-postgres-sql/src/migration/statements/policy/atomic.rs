@@ -1,3 +1,4 @@
+use super::kinds::has_atomic_ast_head;
 use super::{new_kind, statement_start, word, SqlStatementKind};
 use crate::fx::FxHashSet;
 use crate::parse::{next_policy_chunk, normalize_inherited_alter_table};
@@ -5,6 +6,9 @@ use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::keywords::Keyword;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
+
+#[cfg(test)]
+mod tests;
 
 pub(super) fn record(
     tokens: &[TokenWithSpan],
@@ -53,21 +57,7 @@ fn classify(tokens: &[TokenWithSpan]) -> Option<(&'static str, usize)> {
     if let Some(kind) = new_kind(&code) {
         return Some((kind, line));
     }
-    if ![
-        "CREATE",
-        "ALTER",
-        "TRUNCATE",
-        "DROP",
-        "START",
-        "COMMIT",
-        "ROLLBACK",
-        "ABORT",
-        "SAVEPOINT",
-        "RELEASE",
-    ]
-    .into_iter()
-    .any(|keyword| word(first, keyword))
-    {
+    if !has_atomic_ast_head(first) {
         return None;
     }
     let tokens = if word(first, "ALTER") {

@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: postgres-explicit-columns
+    scope: repository
+    include: [inheritance.mts]
+    options:
+      importSpecifier: "@example/db"
+      schemaCatalogPath: schema.json
+      maxColumns: 3
+      unanalyzableSql: advise

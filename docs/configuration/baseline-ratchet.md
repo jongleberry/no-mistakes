@@ -55,8 +55,9 @@ execute("/* list-orders */ SELECT id FROM orders WHERE account_id = $1 LIMIT 50"
 A SQL-looking member call such as `client.query("SELECT id FROM orders")`
 in a configured PostgreSQL scan belongs to `unproven-query` when check recovers
 a statement head and cannot prove the executor. An object argument can supply
-a statically recoverable `text` property. This also applies to low-effort
-scans. Edits to SQL recovered from a local constant change the fingerprint.
+a statically recoverable `text` property, including SQL from alternatives of a
+conditional expression. This also applies to low-effort scans. Edits to SQL
+recovered from a local constant change the fingerprint.
 Configure the executor's import, factory, or type so the relevant rules can
 check its SQL.
 
@@ -65,6 +66,8 @@ the preceding line. For a standalone SQL statement, use the same directive
 with a `--` comment. Use `//` in Rust and `#` in Python for configured executors
 in those languages. The directive applies to the SQL analysis gap and the
 unproven-receiver gate. Rules can still report violations they prove.
+Dynamic Rust and Python arguments such as a Rust `format!` invocation or a
+Python f-string use their source tokens to distinguish interpolation changes.
 
 ```ts
 // no-mistakes-unanalyzable: The offline import supplies a tenant-specific statement.

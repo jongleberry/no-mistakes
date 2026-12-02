@@ -1,7 +1,7 @@
+use crate::ast::TokenKind as Kind;
 use crate::codebase::postgres::sql_identifier_syntax::FileFacts;
 use crate::codebase::postgres::{EmbeddedSqlFileFacts, EmbeddedSqlOptions};
 use oxc_ast::ast::Program;
-use oxc_parser::Kind;
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::Path,

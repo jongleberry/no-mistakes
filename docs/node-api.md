@@ -699,7 +699,7 @@ See the [migration guide](migrations/deprecated-surfaces.md).
 | `writePlanningImpactArtifacts` | `writePlanningImpactArtifacts(options)` |
 | `callSites` | `callSites(options)` |
 | `check` | `check(options)` uses `checkJson` for configured rules, including `queue-no-enqueue-in-transaction`, `playwright-no-serial` and `test-no-retries`. Reports may include `CheckReport.incomplete` (`CheckFailure[]`) and `CheckReport.acceptedBounds` (`AcceptedStatementBound[]`). SQL-looking member queries that lack executor proof appear in `unprovenMemberQuerySites` (`UnprovenMemberQuerySite[]`). |
-| `check --write-baseline` | `writeCheckBaseline(options)` uses `writeCheckBaselineJson` and returns `CheckReport`. |
+| `writeCheckBaseline` | `writeCheckBaseline(options)` uses `writeCheckBaselineJson` and returns `CheckReport`. |
 | `ciEnv` | `ciEnv(options)` |
 | `ciImpact` | `ciImpact(options)` |
 | `ciTopology` | `ciTopology(options)` |

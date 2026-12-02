@@ -1,4 +1,5 @@
 baselineRatchet: .no-mistakes-baseline.json
+reportUnusedDisableDirectives: ignore
 rules:
   - rule: no-empty-or-comments-only-files
     scope: repository

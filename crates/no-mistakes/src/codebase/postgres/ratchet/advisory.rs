@@ -1,6 +1,53 @@
 use super::fingerprint;
 use crate::codebase::check_facts::CheckFactMap;
+use crate::codebase::postgres::SqlObligationVerdict;
+use crate::codebase::postgres_analysis::SqlAdvisoryKey;
+use crate::codebase::rules::RuleFinding;
 use std::{collections::BTreeSet, path::Path};
+
+impl CheckFactMap {
+    pub(crate) fn baseline_native_statement(
+        &self,
+        path: &Path,
+        (line, column): (usize, usize),
+    ) -> Option<String> {
+        let native = self.postgres().ratchet_native_files.get(path)?;
+        let point = (line as u64, column as u64).into();
+        let index = native
+            .statements
+            .partition_point(|(span, _)| span.end <= point);
+        let (span, digest) = native.statements.get(index)?;
+        (span.start <= point && point < span.end).then(|| digest.clone())
+    }
+
+    pub(crate) fn record_baseline_offset(&self, finding: &RuleFinding, sql: &str) {
+        if let (Some(sink), Some(target)) = (&self.baseline_sql_gaps, &finding.target) {
+            sink.offsets
+                .entry((finding.file.clone(), finding.line, target.clone()))
+                .or_default()
+                .insert(fingerprint::sql_fingerprint(sql));
+        }
+    }
+
+    pub(crate) fn record_baseline_advisory(&self, verdict: &SqlObligationVerdict, digest: String) {
+        if let Some(sink) = &self.baseline_sql_gaps {
+            sink.advisories
+                .entry(advisory_key(verdict))
+                .or_default()
+                .insert(digest);
+        }
+    }
+}
+
+fn advisory_key(verdict: &SqlObligationVerdict) -> SqlAdvisoryKey {
+    (
+        verdict.profile.clone(),
+        verdict.rule.clone(),
+        verdict.file.clone(),
+        verdict.span,
+        verdict.subcheck.clone(),
+    )
+}
 
 pub(crate) fn line_digest(
     path: &Path,
@@ -72,8 +119,18 @@ fn overlaps(left: super::Span, right: super::Span) -> bool {
 pub(crate) fn advisory_digest(
     root: &Path,
     facts: &CheckFactMap,
-    verdict: &crate::codebase::postgres::SqlObligationVerdict,
+    verdict: &SqlObligationVerdict,
 ) -> Option<String> {
+    if let Some(digest) = facts.baseline_sql_gaps.as_ref().and_then(|sink| {
+        let digests = sink.advisories.get(&advisory_key(verdict))?;
+        Some(if digests.len() == 1 {
+            digests.first()?.clone()
+        } else {
+            crate::check_ratchet::fingerprint(digests.iter())
+        })
+    }) {
+        return Some(digest);
+    }
     let path = root.join(&verdict.file);
     let embedded = facts.embedded_sql(&path, &verdict.profile).ok();
     let call = embedded.and_then(|file| {
@@ -91,10 +148,26 @@ pub(crate) fn advisory_digest(
             })?;
         Some((file.call_spans[index], &file.calls[index]))
     });
-    let span = call.map_or(verdict.span, |(span, _)| span);
+    call_digest(
+        &path,
+        facts,
+        verdict.span,
+        call,
+        verdict.known_prefix.as_deref(),
+    )
+}
+
+pub(crate) fn call_digest(
+    path: &Path,
+    facts: &CheckFactMap,
+    span: super::Span,
+    call: Option<(super::Span, &crate::codebase::postgres::EmbeddedSqlCall)>,
+    prefix: Option<&str>,
+) -> Option<String> {
+    let span = call.map_or(span, |(span, _)| span);
     let call_digest = facts
         .ts
-        .get(&path)
+        .get(path)
         .and_then(|file| file.postgres().ratchet_calls.calls.get(&span));
     let sql: BTreeSet<_> = call
         .into_iter()
@@ -103,8 +176,9 @@ pub(crate) fn advisory_digest(
                 .iter()
                 .chain(call.variants.iter().map(|variant| &variant.sql_text))
         })
-        .chain(verdict.known_prefix.iter())
-        .map(|text| fingerprint::sql_fingerprint(text))
+        .map(String::as_str)
+        .chain(prefix)
+        .map(fingerprint::sql_fingerprint)
         .collect();
     if call_digest.is_none() && sql.is_empty() {
         return None;

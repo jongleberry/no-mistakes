@@ -1,5 +1,7 @@
 use super::Span;
-use crate::codebase::postgres::embedded::{is_string_raw_tag_spelling, member_query_text};
+use crate::codebase::postgres::embedded::{
+    is_string_raw_tag_spelling, member_query_text, query_text_alternatives,
+};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     CallExpression, Expression, Program, StringLiteral, TaggedTemplateExpression, TemplateElement,
@@ -39,6 +41,23 @@ struct Literals<'a, 'calls> {
 }
 
 impl<'a> Literals<'a, '_> {
+    fn sql_input(&mut self, input: &Expression<'_>) {
+        match unwrap_ts_wrappers(input) {
+            Expression::StringLiteral(literal) => {
+                if let Some(text) = literal.value.as_str() {
+                    self.values
+                        .sql_parts
+                        .insert(literal.span.start, super::sql_fingerprint(text));
+                }
+            }
+            Expression::TemplateLiteral(template) => self.sql_template(template, false),
+            Expression::TaggedTemplateExpression(tagged) => {
+                self.sql_template(&tagged.quasi, is_string_raw_tag_spelling(&tagged.tag));
+            }
+            _ => {}
+        }
+    }
+
     fn insert(&mut self, start: u32, value: Option<&'a str>) {
         let index = self.ranges.partition_point(|(_, end)| *end <= start);
         if let Some(text) = value.filter(|_| {
@@ -65,7 +84,7 @@ impl<'a> Literals<'a, '_> {
         else {
             return;
         };
-        let mut fingerprint = super::sql_fingerprint(&parts.join("$0"));
+        let mut fingerprint = template_fingerprint(&parts);
         for part in &template.quasis {
             self.values
                 .sql_parts
@@ -77,20 +96,10 @@ impl<'a> Literals<'a, '_> {
 impl<'a> Visit<'a> for Literals<'a, '_> {
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         if self.calls.contains(&(call.span.start, call.span.end)) {
-            let input = member_query_text(call).or_else(|| call.arguments.first()?.as_expression());
-            match input.map(unwrap_ts_wrappers) {
-                Some(Expression::StringLiteral(literal)) => {
-                    if let Some(text) = literal.value.as_str() {
-                        self.values
-                            .sql_parts
-                            .insert(literal.span.start, super::sql_fingerprint(text));
-                    }
-                }
-                Some(Expression::TemplateLiteral(template)) => self.sql_template(template, false),
-                Some(Expression::TaggedTemplateExpression(tagged)) => {
-                    self.sql_template(&tagged.quasi, is_string_raw_tag_spelling(&tagged.tag))
-                }
-                _ => {}
+            if let Some(text) = member_query_text(call) {
+                query_text_alternatives(text, |alternative| self.sql_input(alternative));
+            } else if let Some(input) = call.arguments.first().and_then(|arg| arg.as_expression()) {
+                self.sql_input(input);
             }
         }
         walk::walk_call_expression(self, call);
@@ -102,7 +111,11 @@ impl<'a> Visit<'a> for Literals<'a, '_> {
 
     fn visit_tagged_template_expression(&mut self, tagged: &TaggedTemplateExpression<'a>) {
         walk::walk_tagged_template_expression(self, tagged);
-        if is_string_raw_tag_spelling(&tagged.tag) {
+        let raw = is_string_raw_tag_spelling(&tagged.tag);
+        if self.calls.contains(&(tagged.span.start, tagged.span.end)) {
+            self.sql_template(&tagged.quasi, raw);
+        }
+        if raw {
             for quasi in &tagged.quasi.quasis {
                 self.insert(quasi.span.start - 1, Some(quasi.value.raw.as_str()));
             }
@@ -116,3 +129,19 @@ impl<'a> Visit<'a> for Literals<'a, '_> {
         );
     }
 }
+
+fn template_fingerprint(parts: &[&str]) -> String {
+    if let [text] = parts {
+        return super::sql_fingerprint(text);
+    }
+    let lowered: Vec<_> = parts.iter().map(|part| part.to_ascii_lowercase()).collect();
+    let mut marker = String::from("__no_mistakes_sql_hole__");
+    while lowered.iter().any(|part| part.contains(&marker)) {
+        marker.push('_');
+    }
+    let sql = super::sql_fingerprint(&parts.join(&marker));
+    crate::check_ratchet::fingerprint([marker, sql])
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

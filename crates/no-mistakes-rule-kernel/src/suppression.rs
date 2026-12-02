@@ -1,7 +1,8 @@
 use crate::finding::RuleFinding;
 use crate::paths::normalize_discovery_path;
 use crate::rule_ids::UNUSED_ALLOW_ENTRY;
-use paths::{finding_source_candidate, markdown_prose};
+use paths::finding_source_candidate;
+pub use paths::markdown_prose;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

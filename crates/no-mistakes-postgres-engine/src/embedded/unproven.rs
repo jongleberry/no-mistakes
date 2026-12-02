@@ -19,7 +19,7 @@ impl UnprovenMemberQuery {
         source: &str,
         recovered: &super::EmbeddedSqlCall,
         retain_sql: bool,
-        object_sql: impl FnOnce() -> Option<String>,
+        object_sql: impl FnOnce() -> Vec<String>,
     ) -> Option<Self> {
         let mut sql = recovered
             .sql_text
@@ -31,10 +31,14 @@ impl UnprovenMemberQuery {
                 (std::iter::once(first).chain(sql).cloned().collect(), false)
             }
             Some(_) => (Vec::new(), false),
-            None if retain_sql => (
-                vec![object_sql().filter(|text| has_diagnostic_leading_statement(text))?],
-                true,
-            ),
+            None if retain_sql => {
+                let mut sql = object_sql();
+                sql.retain(|text| has_diagnostic_leading_statement(text));
+                if sql.is_empty() {
+                    return None;
+                }
+                (sql, true)
+            }
             None => return None,
         };
         Some(Self {
@@ -75,6 +79,22 @@ pub fn member_query_text<'a>(call: &'a CallExpression<'a>) -> Option<&'a Express
         }
     }
     text
+}
+
+#[doc(hidden)]
+pub fn query_text_alternatives<'a>(
+    expression: &'a Expression<'a>,
+    mut visit: impl FnMut(&'a Expression<'a>),
+) {
+    let mut pending = vec![expression];
+    while let Some(expression) = pending.pop() {
+        if let Expression::ConditionalExpression(choice) = unwrap_ts_wrappers(expression) {
+            pending.push(&choice.alternate);
+            pending.push(&choice.consequent);
+        } else {
+            visit(expression);
+        }
+    }
 }
 
 #[doc(hidden)]

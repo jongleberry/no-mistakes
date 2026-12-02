@@ -94,9 +94,15 @@ fn unproven_site(
         recovered,
         visitor.ratchet_member_sql,
         || {
-            let text = crate::embedded::member_query_text(call)?;
-            let (sql, _) = super::classify_init(text, true, visitor);
-            sql.map(crate::embedded::placeholders::publish_placeholders)
+            let mut alternatives = Vec::new();
+            if let Some(text) = crate::embedded::member_query_text(call) {
+                crate::embedded::query_text_alternatives(text, |branch| {
+                    if let (Some(sql), _) = super::classify_init(branch, true, visitor) {
+                        alternatives.push(crate::embedded::placeholders::publish_placeholders(sql));
+                    }
+                });
+            }
+            alternatives
         },
     )
 }

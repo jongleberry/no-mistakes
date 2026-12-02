@@ -31,9 +31,11 @@ fn lex_with_prefix(sql: &str) -> (Vec<TokenWithSpan>, bool) {
         }
     }
     let mut parsed = Vec::new();
-    let failed = Tokenizer::new(&PostgreSqlDialect {}, sql)
+    let prepared = super::operator_boundary::Prepared::new(sql);
+    let failed = Tokenizer::new(&PostgreSqlDialect {}, prepared.sql())
         .tokenize_with_location_into_buf(&mut parsed)
         .is_err();
+    prepared.restore(&mut parsed);
     if unicode && failed {
         let raw = super::unicode::tokenize_raw_unicode(&sql[..prefix_end(sql, &parsed)]);
         if !raw.is_empty() {

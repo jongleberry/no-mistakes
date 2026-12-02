@@ -31,7 +31,10 @@ impl BaselineCoverage {
             {
                 native_sql
             }
-            (Self::Complete { embedded_sql, .. }, "unanalyzable" | "unproven-query") => {
+            (Self::Complete { embedded_sql, .. }, _)
+                if matches!(kind, "unanalyzable" | "unproven-query")
+                    || kind.starts_with("advisory:postgres-") =>
+            {
                 embedded_sql
             }
             _ => true,

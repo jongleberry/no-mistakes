@@ -51,6 +51,12 @@
     },
     {
       "kind": "unanalyzable",
+      "file": "db/operator-boundary.sql",
+      "fingerprint": "53f4910cab2103e29c56084429d7f43a",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
       "file": "db/row-lock.sql",
       "fingerprint": "90c91f7c4a15ad54b2dcd22313b2ae17",
       "count": 1
@@ -70,13 +76,13 @@
     {
       "kind": "unanalyzable",
       "file": "src/orders.ts",
-      "fingerprint": "7d5934f1d9579703c3146fbb8a91fc47",
+      "fingerprint": "56757b9cd87cbb0f198607db82f2ef26",
       "count": 1
     },
     {
       "kind": "unanalyzable",
       "file": "src/orders.ts",
-      "fingerprint": "f1ad1956f0b0b76dfab447860a4f190a",
+      "fingerprint": "ce85f2bf244752d13cc5faf1bedb3912",
       "count": 1
     },
     {
@@ -130,6 +136,12 @@
     {
       "kind": "unproven-query",
       "file": "src/query-options.ts",
+      "fingerprint": "47bfce773d12861ffafdbdf86b353900",
+      "count": 1
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/query-options.ts",
       "fingerprint": "7996540f66d7a35c5d18a7d812113a6d",
       "count": 1
     },
@@ -137,6 +149,12 @@
       "kind": "unproven-query",
       "file": "src/query-options.ts",
       "fingerprint": "cd05ca319963bfd2e347a3015e30fc33",
+      "count": 1
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/query-options.ts",
+      "fingerprint": "e1a209a50500b0b151996c83f8981b97",
       "count": 1
     },
     {

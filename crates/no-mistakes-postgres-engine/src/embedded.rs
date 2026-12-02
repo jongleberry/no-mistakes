@@ -51,7 +51,8 @@ pub use undeclared::{
     summarize_undeclared_executor_types, UndeclaredExecutorType, UndeclaredExecutorTypeSummary,
 };
 pub use unproven::{
-    has_diagnostic_leading_statement, member_query_text, retain_unproven_spans, UnprovenMemberQuery,
+    has_diagnostic_leading_statement, member_query_text, query_text_alternatives,
+    retain_unproven_spans, UnprovenMemberQuery,
 };
 pub mod scoped_bindings;
 pub mod site_identity;

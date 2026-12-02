@@ -1,0 +1,45 @@
+use super::{DisableCommentIndex, DisableDirective};
+use no_mistakes_rule_kernel::suppression::{SuppressionDirective, SuppressionDirectiveKind};
+
+pub(super) type FileDirective = (u32, Option<Box<str>>);
+
+pub(super) fn rule_reason<'a>(part: &'a str, rule: &str) -> Option<&'a str> {
+    let reason = part.strip_prefix(rule)?.strip_prefix(':')?.trim();
+    (!reason.is_empty()).then_some(reason)
+}
+
+impl<S: AsRef<str>> DisableCommentIndex<S> {
+    pub(crate) fn directive_reason(
+        &self,
+        rule: &str,
+        directive: &SuppressionDirective,
+        track_quotes: bool,
+    ) -> Option<String> {
+        let line = u32::try_from(directive.line).ok()?;
+        let finding_line = match directive.kind {
+            SuppressionDirectiveKind::File => None,
+            SuppressionDirectiveKind::Line => Some(line),
+            SuppressionDirectiveKind::NextLine => line.checked_add(1),
+        };
+        match (directive.kind, self.matching(rule, finding_line, track_quotes)?) {
+            (SuppressionDirectiveKind::File, DisableDirective::File { line: matched })
+                if matched == line =>
+            {
+                self.header.get()?.get(rule)?.1.as_deref().map(str::to_owned)
+            }
+            (SuppressionDirectiveKind::Line, DisableDirective::Line { line: matched })
+            | (SuppressionDirectiveKind::NextLine, DisableDirective::NextLine { line: matched })
+                if matched == line =>
+            {
+                let lines = self.lines[usize::from(track_quotes)].get()?.read().ok()?;
+                let entries = if directive.kind == SuppressionDirectiveKind::Line {
+                    &lines.inline
+                } else {
+                    &lines.next
+                };
+                rule_reason(entries.get(&line)?, rule).map(str::to_owned)
+            }
+            _ => None,
+        }
+    }
+}

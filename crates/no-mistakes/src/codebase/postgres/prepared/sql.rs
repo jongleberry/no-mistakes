@@ -3,6 +3,7 @@ use super::*;
 use crate::codebase::postgres::parse::{LocatedStatement, PreparedSql};
 use rayon::prelude::*;
 use sqlparser::keywords::Keyword;
+use sqlparser::tokenizer::Token;
 
 pub(super) fn collect(
     root: &Path,
@@ -51,12 +52,15 @@ pub(super) fn collect(
             }
             let mut statement_locations = Vec::new();
             let mut complete_utility_recovery = false;
+            let mut complete_standalone_utility_recovery = false;
             let parsed = prepared.map(|(source, prepared)| {
                 let parsed = prepared.parse_policy_with_locations(Some(&mut statement_locations));
                 let failed = parsed.is_err();
                 let (statements, functions, failures, statement_sources, statement_complete) = match parsed {
                     Ok(statements) => (statements, Vec::new(), Vec::new(), Vec::new(), None),
-                    Err(_) if !schema_selected && !dml_selected => {
+                    Err(_) if !schema_selected && !dml_selected
+                        && !prepared.tokens().iter().any(|token| matches!(&token.token,
+                            Token::Word(word) if matches!(word.keyword, Keyword::VACUUM | Keyword::SET))) => {
                         (Vec::new(), Vec::new(), Vec::new(), Vec::new(), None)
                     }
                     Err(_) => {
@@ -65,7 +69,9 @@ pub(super) fn collect(
                             source,
                             prepared.normalized(),
                         );
-                        complete_utility_recovery = LocatedStatement::is_complete_utility_recovery(&recovered);
+                        complete_utility_recovery = dml_selected && LocatedStatement::is_complete_utility_recovery(&recovered);
+                        complete_standalone_utility_recovery = explain_selected
+                            && LocatedStatement::is_complete_standalone_utility_recovery(&recovered);
                         let failures = crate::codebase::postgres::migration::recovery_failures(&recovered);
                         let (mut located, functions) = crate::codebase::postgres::parse::partition_function_sources(recovered);
                         prepared.adopt_recovered_arbiters(&mut located);
@@ -83,7 +89,7 @@ pub(super) fn collect(
                 parsed
                     .as_ref()
                     .map(|(statements, _, _, failed, _, _, _)| {
-                        let plans = if *failed {
+                        let plans = if *failed && !complete_standalone_utility_recovery {
                             explain_write_rollback::unparseable()
                         } else if statement_locations.len() != statements.len() {
                             explain_write_rollback::partial_program()

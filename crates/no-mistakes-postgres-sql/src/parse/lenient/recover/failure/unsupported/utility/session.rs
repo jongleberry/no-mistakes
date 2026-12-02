@@ -48,10 +48,12 @@ pub(super) fn valid(cursor: &mut Cursor<'_>) -> bool {
 }
 
 pub(super) fn quiet(cursor: &mut Cursor<'_>) -> bool {
+    let scoped = cursor.word("LOCAL") || cursor.word("SESSION");
     if cursor.words(&["XML", "OPTION"]) {
         return cursor.word("DOCUMENT") || cursor.word("CONTENT");
     }
-    cursor.word("CONSTRAINTS")
+    !scoped
+        && cursor.word("CONSTRAINTS")
         && (cursor.word("ALL") || cursor.names())
         && (cursor.word("DEFERRED") || cursor.word("IMMEDIATE"))
 }

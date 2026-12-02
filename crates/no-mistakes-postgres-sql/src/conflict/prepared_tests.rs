@@ -137,7 +137,7 @@ fn statements_without_chunk_tokens_are_not_orphan_chunks() {
         policy_arbiter: None,
         complete: true,
         partition_complete: false,
-        utility_recovery: false,
+        utility_recovery: None,
         chunk_tokens: None,
         policy_start: None,
         recovery_failure: None,

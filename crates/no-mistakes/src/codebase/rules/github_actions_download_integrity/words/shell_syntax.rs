@@ -20,7 +20,13 @@ pub(super) fn is_escaped(chars: &[char], index: usize) -> bool {
 }
 
 pub(super) fn is_ansi_c_start(chars: &[char], index: usize) -> bool {
-    index > 0 && chars[index - 1] == '$' && !is_escaped(chars, index - 1)
+    let mut run = 0;
+    let mut at = index;
+    while at > 0 && chars[at - 1] == '$' && !is_escaped(chars, at - 1) {
+        run += 1;
+        at -= 1;
+    }
+    run % 2 == 1
 }
 
 pub(super) fn is_comment_start(chars: &[char], index: usize) -> bool {

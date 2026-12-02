@@ -363,4 +363,12 @@ fn word_scanner_handles_escaped_ansi_c_nested_heredocs_and_arithmetic_shift() {
 
     let empty_delim = super::words::parse("echo \"$(cat << ; echo hi)\"\n");
     assert!(!empty_delim.unterminated_substitution);
+
+    let quoted_empty = super::words::parse("echo \"$(cat <<''\ndon't break\n\n)\"\necho ok\n");
+    assert!(!quoted_empty.unterminated_substitution);
+    assert_eq!(quoted_empty.commands.len(), 2);
+
+    let pid_quote = super::words::parse("echo $$'a\\' && echo ok\n");
+    assert!(!pid_quote.unterminated_quote);
+    assert_eq!(pid_quote.commands.len(), 2);
 }

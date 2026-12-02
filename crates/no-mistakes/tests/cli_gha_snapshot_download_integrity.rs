@@ -246,6 +246,7 @@ fn github_actions_download_integrity_syntax_regressions_match_snapshot() {
             (".github/workflows/expansion-edges.yml", 19),
             (".github/workflows/expansion-edges.yml", 23),
             (".github/workflows/expansion-edges.yml", 30),
+            (".github/workflows/expansion-edges.yml", 32),
             (".github/workflows/heredoc.yml", 15),
         ],
     );

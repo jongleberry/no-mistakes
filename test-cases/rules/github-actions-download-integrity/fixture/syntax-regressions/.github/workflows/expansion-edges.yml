@@ -28,3 +28,5 @@ jobs:
           EOF-JSON
           )"
           curl https://downloads.example.invalid/after-hyphen-heredoc.tgz
+      - run: |
+          echo $$'text\' && curl https://downloads.example.invalid/after-pid-single-quote.tgz

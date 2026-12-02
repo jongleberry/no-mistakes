@@ -72,6 +72,12 @@ jobs:
             # comment )
             echo ok
           )"
+      - run: |
+          example-tool gate "$(cat <<'EOF'
+          (
+          # )
+          EOF
+          )suffix"
       - run: example-tool literal-dollar --mode "$MODE"
       - run: example-tool literal-dollar --mode '$MODE'
       - run: example-tool literal-dollar --mode="$MODE"

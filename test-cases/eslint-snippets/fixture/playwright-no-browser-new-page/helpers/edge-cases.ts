@@ -1,5 +1,7 @@
 import { type BrowserLike, type PageLike } from "./monitored-page";
 
+declare const opaqueArgConsumer: (browser: BrowserLike) => Promise<void>;
+
 async function defaultLocalDirty(browser: BrowserLike): Promise<PageLike> {
   return browser.newPage();
 }
@@ -45,6 +47,21 @@ export async function swapSlots(
     const context = await second.newContext();
     await context.close();
   }
+}
+
+export async function opaqueAndDirty(first: BrowserLike, second: BrowserLike): Promise<PageLike> {
+  await opaqueArgConsumer(first);
+  return second.newPage();
+}
+
+export async function dirtyAndOpaque(first: BrowserLike, second: BrowserLike): Promise<void> {
+  await first.newPage();
+  await opaqueArgConsumer(second);
+}
+
+export async function twoOpaque(first: BrowserLike, second: BrowserLike): Promise<void> {
+  await opaqueArgConsumer(first);
+  await opaqueArgConsumer(second);
 }
 
 export default defaultLocalDirty;

@@ -85,6 +85,7 @@ const browserNewPageRule = rule(
     );
     const calls = [];
     const reported = new Set();
+    const pendingHelperCalls = new Map();
 
     function reportNewPage(node) {
       if (reported.has(node) || suppressed(node)) return;
@@ -115,6 +116,12 @@ const browserNewPageRule = rule(
       });
     }
 
+    function queueHelperFinding(node, next) {
+      const existing = pendingHelperCalls.get(node);
+      if (existing?.kind === "newPage") return;
+      if (next.kind === "newPage" || !existing) pendingHelperCalls.set(node, next);
+    }
+
     function reportUntraced(call, fn) {
       let uncertain = false;
       const mark = () => {
@@ -132,10 +139,13 @@ const browserNewPageRule = rule(
       bindings,
       browserFixtureName,
       reportNewPage,
-      reportUnanalyzable,
+      (node, reason, chain) => {
+        if (chain?.length) queueHelperFinding(node, { kind: "unanalyzable", reason, chain });
+        else reportUnanalyzable(node, reason);
+      },
       {
         followCall: (call, argIndex) => helperResolver.evaluate(call, argIndex, context),
-        onHelperNewPage: reportHelperNewPage,
+        onHelperNewPage: (node, chain) => queueHelperFinding(node, { kind: "newPage", chain }),
       },
     );
 
@@ -150,6 +160,10 @@ const browserNewPageRule = rule(
           if (target.kind === "fn") inspectCallback(target.fn);
           else if (target.kind === "untraced") reportUntraced(call, target.fn);
           else reportUnanalyzable(target.node, target.reason);
+        }
+        for (const [node, finding] of pendingHelperCalls) {
+          if (finding.kind === "newPage") reportHelperNewPage(node, finding.chain);
+          else reportUnanalyzable(node, finding.reason, finding.chain);
         }
       },
     };

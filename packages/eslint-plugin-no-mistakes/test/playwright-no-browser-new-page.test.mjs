@@ -185,31 +185,43 @@ describe(rule, () => {
       resolve(fixtureRoot, file),
     );
     const byLine = new Map(findings.map((item) => [item.line, item]));
-    expect(byLine.get(39)?.messageId).toBe("helperBrowserNewPage");
-    expect(byLine.get(39)?.message).toContain("`defaultLocalDirty`");
-    expect(byLine.get(40)?.messageId).toBe("helperBrowserNewPage");
-    expect(byLine.get(40)?.message).toContain("`anonDefault`");
-    expect(byLine.get(41)?.messageId).toBe("helperBrowserNewPage");
-    expect(byLine.get(41)?.message).toContain("`quotedDirty`");
-    expect(byLine.get(42)?.messageId).toBe("helperBrowserNewPage");
-    expect(byLine.get(43)?.messageId).toBe("helperBrowserNewPage");
-    expect(byLine.get(44)?.messageId).toBe("helperBrowserNewPage");
-    expect(byLine.get(44)?.message).toContain("`monitored.openRawPage`");
     expect(byLine.get(45)?.messageId).toBe("helperBrowserNewPage");
-    expect(byLine.get(45)?.message).toContain("`namedIife`");
+    expect(byLine.get(45)?.message).toContain("`defaultLocalDirty`");
+    expect(byLine.get(46)?.messageId).toBe("helperBrowserNewPage");
+    expect(byLine.get(46)?.message).toContain("`anonDefault`");
+    expect(byLine.get(47)?.messageId).toBe("helperBrowserNewPage");
+    expect(byLine.get(47)?.message).toContain("`quotedDirty`");
     expect(byLine.get(48)?.messageId).toBe("helperBrowserNewPage");
-    expect(byLine.get(48)?.message).toContain("`<anonymous>`");
-    expect(byLine.has(50)).toBe(false);
+    expect(byLine.get(49)?.messageId).toBe("helperBrowserNewPage");
+    expect(byLine.get(50)?.messageId).toBe("helperBrowserNewPage");
+    expect(byLine.get(50)?.message).toContain("`monitored.openRawPage`");
+    expect(byLine.get(51)?.messageId).toBe("helperBrowserNewPage");
+    expect(byLine.get(51)?.message).toContain("`namedIife`");
+    expect(byLine.get(54)?.messageId).toBe("helperBrowserNewPage");
+    expect(byLine.get(54)?.message).toContain("`<anonymous>`");
+    expect(byLine.has(56)).toBe(false);
 
     for (const line of [
-      52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 63, 64, 65, 66, 67, 72, 73, 74, 75,
+      58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 69, 70, 71, 72, 73, 78, 79, 80, 81, 82, 84, 88, 89,
+      90,
     ]) {
       expect(byLine.get(line)?.messageId, `line ${line}`).toBe("unanalyzable");
     }
-    expect(byLine.get(61)?.message).toContain("exceeding analysis depth");
-    expect(byLine.has(62)).toBe(false);
+    expect(byLine.get(67)?.message).toContain("exceeding analysis depth");
+    expect(byLine.get(82)?.message).toContain("exceeding analysis depth");
+    expect(byLine.get(84)?.message).toContain("exceeding analysis budget");
     expect(byLine.has(68)).toBe(false);
-    expect(byLine.has(69)).toBe(false);
+    expect(byLine.has(74)).toBe(false);
+    expect(byLine.has(75)).toBe(false);
+    expect(byLine.has(83)).toBe(false);
+    expect(byLine.has(85)).toBe(false);
+    expect(byLine.get(86)?.messageId).toBe("helperBrowserNewPage");
+    expect(byLine.get(86)?.message).toContain("`opaqueAndDirty`");
+    expect(byLine.get(87)?.messageId).toBe("helperBrowserNewPage");
+    expect(byLine.get(87)?.message).toContain("`dirtyAndOpaque`");
+    expect(findings.filter((item) => item.line === 86)).toHaveLength(1);
+    expect(findings.filter((item) => item.line === 87)).toHaveLength(1);
+    expect(findings.filter((item) => item.line === 88)).toHaveLength(1);
   });
 
   it("works in Oxlint even when @typescript-eslint/parser is unavailable (TS fallback parser)", () => {

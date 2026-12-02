@@ -5,6 +5,7 @@ const { resolveVariable } = require("./async-target-bindings");
 const { createHelperCalleeResolver } = require("./playwright-browser-helper-resolve");
 
 const MAX_HELPER_DEPTH = 32;
+const MAX_HELPER_STEPS = 128;
 const CALL_WRAPPERS = new Set(["call", "apply", "bind"]);
 const PURE_UNARY = new Set(["!", "typeof", "void"]);
 const PURE_BINARY = new Set(["===", "!==", "==", "!=", "instanceof"]);
@@ -79,7 +80,14 @@ function createBrowserHelperResolver(rootContext, sourceFacts, inspectParamBody)
   const resolveCalleeTarget = createHelperCalleeResolver(rootContext, sourceFacts);
   const verdicts = new WeakMap();
 
-  function evaluate(call, argIndex, ownerContext, active = new Map(), depth = 0) {
+  function evaluate(
+    call,
+    argIndex,
+    ownerContext,
+    active = new Map(),
+    depth = 0,
+    budget = { remaining: MAX_HELPER_STEPS },
+  ) {
     const target = resolveCalleeTarget(call.callee, ownerContext);
     if (!target) return null;
     const { fn, context: helperContext, displayName } = target;
@@ -92,6 +100,14 @@ function createBrowserHelperResolver(rootContext, sourceFacts, inspectParamBody)
       return {
         kind: "unanalyzable",
         reason: "helper call chain exceeding analysis depth",
+        chain: [displayName],
+        bounded: true,
+      };
+    }
+    if (budget.remaining-- <= 0) {
+      return {
+        kind: "unanalyzable",
+        reason: "helper call chain exceeding analysis budget",
         chain: [displayName],
         bounded: true,
       };
@@ -117,7 +133,7 @@ function createBrowserHelperResolver(rootContext, sourceFacts, inspectParamBody)
         result = { kind: "clean", bounded: false };
       } else {
         result = inspectParamBody(fn.params[slot], helperContext, (innerCall, innerArgIndex) =>
-          evaluate(innerCall, innerArgIndex, helperContext, active, depth + 1),
+          evaluate(innerCall, innerArgIndex, helperContext, active, depth + 1, budget),
         );
       }
       if (!result.bounded || result.kind === "newPage") {

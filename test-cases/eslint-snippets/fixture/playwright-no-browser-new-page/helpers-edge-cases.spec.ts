@@ -6,14 +6,19 @@ import { cyclicExport } from "./helpers/cycle-a";
 import { deepHelper, shortTail } from "./helpers/deep-chain";
 import { withMonitoredPage as diamondSafe } from "./helpers/diamond-barrel";
 import defaultLocalDirty, {
+  dirtyAndOpaque,
   dirtyThenUnanalyzable,
+  opaqueAndDirty,
   "quoted-dirty" as quotedDirty,
   swapSlots,
+  twoOpaque,
   twoUnanalyzable,
   unanalyzableThenDirty,
 } from "./helpers/edge-cases";
+import { f32, fanoutDeep } from "./helpers/fanout-deep";
 import { type BrowserLike, withMonitoredPage } from "./helpers/monitored-page";
 import * as monitored from "./helpers/monitored-page";
+import { mutualFanout0, pairA } from "./helpers/mutual-fanout";
 import reassignedDefault from "./helpers/reassigned-default";
 import {
   openRawPage as shadowedDestructured,
@@ -22,6 +27,7 @@ import {
 } from "./helpers/shadow-star";
 import missingDefault from "./helpers/transitive";
 import * as transitiveNs from "./helpers/transitive";
+import unsupportedDefault from "./helpers/unsupported-default";
 
 declare const dynamicKey: string;
 declare const extraArgs: unknown[];
@@ -73,4 +79,13 @@ test("edge-case resolved and unanalyzable helper shapes", async ({ browser }, te
   await shadowedLet(browser);
   await shadowedDestructured(browser);
   await (shadowedClass as unknown as (b: BrowserLike) => Promise<void>)(browser);
+  await fanoutDeep(browser);
+  await f32(browser);
+  await mutualFanout0(browser);
+  await pairA(browser, 2);
+  await opaqueAndDirty(browser, browser);
+  await dirtyAndOpaque(browser, browser);
+  await twoOpaque(browser, browser);
+  await (unsupportedDefault as unknown as (b: BrowserLike) => Promise<void>)(browser);
+  await (monitored as unknown as (b: BrowserLike) => Promise<void>)(browser);
 });

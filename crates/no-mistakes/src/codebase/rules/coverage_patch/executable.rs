@@ -25,14 +25,11 @@ pub(super) fn first_executable_changed_line(
     let Ok(source) = sources.read_path(&path) else {
         return Some(fallback_line);
     };
-    let spans = match language {
-        Language::Rust => rust::executable_spans(&source),
-        Language::TypeScriptOrJs => typescript::executable_spans(&path, source),
+    let found = match language {
+        Language::Rust => rust::first_executable_line(&source, added),
+        Language::TypeScriptOrJs => typescript::first_executable_line(&path, source, added),
     };
-    match spans {
-        Some(spans) => first_overlapping_line(added, &spans),
-        None => Some(fallback_line),
-    }
+    found.unwrap_or(Some(fallback_line))
 }
 
 fn language_for_path(path: &Path) -> Option<Language> {
@@ -45,11 +42,10 @@ fn language_for_path(path: &Path) -> Option<Language> {
     }
 }
 
-fn first_overlapping_line(added: &BTreeSet<u32>, spans: &[(u32, u32)]) -> Option<u32> {
-    added
+fn overlaps(spans: &[(u32, u32)], line: u32) -> bool {
+    spans
         .iter()
-        .copied()
-        .find(|&line| spans.iter().any(|&(start, end)| line >= start && line <= end))
+        .any(|&(start, end)| line >= start && line <= end)
 }
 
 #[cfg(test)]

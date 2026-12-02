@@ -282,8 +282,59 @@ fn coverage_patch_unchanged_directives_json_matches_snapshot() {
 
 #[test]
 fn coverage_patch_declaration_only_json_matches_snapshot() {
-    let base = rules_path("coverage-patch", "fixture", "declaration-only-base");
-    let patch = rules_path("coverage-patch", "fixture", "declaration-only-patch");
+    assert_unanalyzable_fixture_snapshot(
+        "coverage_patch_declaration_only",
+        "declaration-only-base",
+        "declaration-only-patch",
+        &[
+            "src/lib.rs",
+            "src/types.rs",
+            "src/mixed.rs",
+            "src/exec.rs",
+            "src/unparseable.rs",
+            "src/types.ts",
+            "src/mixed.ts",
+            "src/types.d.ts",
+            "src/exec.ts",
+            "src/unknown.py",
+        ],
+        &["rust-decl-only", "rust-mixed-decl-only", "ts-decl-only"],
+        &[
+            ("rust-executable", 4),
+            ("rust-unparseable", 2),
+            ("ts-executable", 4),
+            ("unsupported-ext", 2),
+        ],
+    );
+}
+
+#[test]
+fn coverage_patch_multiline_comment_only_json_matches_snapshot() {
+    assert_unanalyzable_fixture_snapshot(
+        "coverage_patch_multiline_comment_only",
+        "multiline-comment-base",
+        "multiline-comment-patch",
+        &[
+            "src/rust_comment_only.rs",
+            "src/rust_comment_and_code.rs",
+            "src/ts_comment_only.ts",
+            "src/ts_comment_and_code.ts",
+        ],
+        &["rust-comment-only", "ts-comment-only"],
+        &[("rust-comment-and-code", 5), ("ts-comment-and-code", 3)],
+    );
+}
+
+fn assert_unanalyzable_fixture_snapshot(
+    snapshot_name: &str,
+    base_dir: &str,
+    patch_dir: &str,
+    patch_files: &[&str],
+    pass_cases: &[&str],
+    fail_cases: &[(&str, u64)],
+) {
+    let base = rules_path("coverage-patch", "fixture", base_dir);
+    let patch = rules_path("coverage-patch", "fixture", patch_dir);
     let repository = super::saved_fixture::materialize_path(&base);
     let root = repository.path();
     let git = Repository::init(root).unwrap();
@@ -294,34 +345,19 @@ fn coverage_patch_declaration_only_json_matches_snapshot() {
     let author = Signature::now("Fixture", "fixture@example.invalid").unwrap();
     git.commit(Some("HEAD"), &author, &author, "base", &tree, &[])
         .unwrap();
-    for file in [
-        "src/lib.rs",
-        "src/types.rs",
-        "src/mixed.rs",
-        "src/exec.rs",
-        "src/unparseable.rs",
-        "src/types.ts",
-        "src/mixed.ts",
-        "src/types.d.ts",
-        "src/exec.ts",
-        "src/unknown.py",
-    ] {
+    for file in patch_files {
         std::fs::copy(patch.join(file), root.join(file)).unwrap();
     }
 
-    let cases = [
-        "rust-decl-only",
-        "rust-mixed-decl-only",
-        "rust-executable",
-        "rust-unparseable",
-        "ts-decl-only",
-        "ts-executable",
-        "unsupported-ext",
-    ]
-    .map(|case| (case, root.to_owned(), root.join(format!("{case}.yml"))));
-    let results = assert_saved_fixture_report("coverage_patch_declaration_only", &cases, &[], &[]);
+    let cases: Vec<_> = pass_cases
+        .iter()
+        .copied()
+        .chain(fail_cases.iter().map(|&(case, _)| case))
+        .map(|case| (case, root.to_owned(), root.join(format!("{case}.yml"))))
+        .collect();
+    let results = assert_saved_fixture_report(snapshot_name, &cases, &[], &[]);
 
-    for pass_case in ["rust-decl-only", "rust-mixed-decl-only", "ts-decl-only"] {
+    for &pass_case in pass_cases {
         assert_eq!(results[pass_case]["exitCode"], 0, "{pass_case}");
         assert!(
             results[pass_case]["report"]["rules"]
@@ -331,12 +367,7 @@ fn coverage_patch_declaration_only_json_matches_snapshot() {
             "{pass_case}"
         );
     }
-    for (fail_case, expected_line) in [
-        ("rust-executable", 4),
-        ("rust-unparseable", 2),
-        ("ts-executable", 4),
-        ("unsupported-ext", 2),
-    ] {
+    for &(fail_case, expected_line) in fail_cases {
         assert_eq!(results[fail_case]["exitCode"], 1, "{fail_case}");
         let rules = results[fail_case]["report"]["rules"].as_array().unwrap();
         assert_eq!(rules.len(), 1, "{fail_case}");

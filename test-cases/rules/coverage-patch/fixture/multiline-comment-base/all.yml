@@ -1,0 +1,13 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include:
+      - src/rust_comment_only.rs
+      - src/rust_comment_and_code.rs
+      - src/ts_comment_only.ts
+      - src/ts_comment_and_code.ts
+    options:
+      base: HEAD
+      lcovFiles: [coverage.lcov]
+      min: 100
+      unanalyzable: report

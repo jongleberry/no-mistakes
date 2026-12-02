@@ -1,24 +1,73 @@
 use oxc_ast::ast::{
-    Declaration, ExportDefaultDeclarationKind, ExportSpecifier, ImportOrExportKind, Statement,
-    TSNamespaceDeclarationBody,
+    Comment, Declaration, ExportDefaultDeclarationKind, ExportSpecifier, ImportOrExportKind,
+    Program, Statement, TSNamespaceDeclarationBody,
 };
 use oxc_span::{GetSpan, Span};
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;
 
+pub(super) fn first_executable_line(
+    path: &Path,
+    source: Arc<str>,
+    added: &BTreeSet<u32>,
+) -> Option<Option<u32>> {
+    crate::ast::with_program_observed(path, source, || {}, |program, source| {
+        if program.source_type.is_typescript_definition() {
+            return None;
+        }
+        let starts = line_starts(source);
+        let spans = collect_program_spans(program, &starts);
+        added.iter().copied().find(|&line| {
+            super::overlaps(&spans, line)
+                && line_has_code(source, &starts, &program.comments, line)
+        })
+    })
+    .ok()
+}
+
+#[cfg(test)]
 pub(super) fn executable_spans(path: &Path, source: Arc<str>) -> Option<Vec<(u32, u32)>> {
     crate::ast::with_program_observed(path, source, || {}, |program, source| {
         if program.source_type.is_typescript_definition() {
             return Vec::new();
         }
-        let line_starts: Vec<usize> = std::iter::once(0)
-            .chain(memchr::memchr_iter(b'\n', source.as_bytes()).map(|idx| idx + 1))
-            .collect();
-        let mut spans = Vec::new();
-        collect_statements(&program.body, &line_starts, &mut spans);
-        spans
+        let starts = line_starts(source);
+        collect_program_spans(program, &starts)
     })
     .ok()
+}
+
+fn collect_program_spans(program: &Program<'_>, line_starts: &[usize]) -> Vec<(u32, u32)> {
+    let mut spans = Vec::new();
+    collect_statements(&program.body, line_starts, &mut spans);
+    spans
+}
+
+fn line_starts(source: &str) -> Vec<usize> {
+    std::iter::once(0)
+        .chain(memchr::memchr_iter(b'\n', source.as_bytes()).map(|idx| idx + 1))
+        .collect()
+}
+
+fn line_has_code(source: &str, line_starts: &[usize], comments: &[Comment], line: u32) -> bool {
+    let idx = (line - 1) as usize;
+    let line_start = line_starts[idx];
+    let line_end = line_starts.get(idx + 1).copied().unwrap_or(source.len());
+    let first_comment =
+        comments.partition_point(|comment| (comment.span.end as usize) <= line_start);
+    let mut cursor = line_start;
+    for comment in &comments[first_comment..] {
+        let comment_start = comment.span.start as usize;
+        if comment_start >= line_end {
+            break;
+        }
+        if comment_start > cursor && !source[cursor..comment_start].trim().is_empty() {
+            return true;
+        }
+        cursor = (comment.span.end as usize).min(line_end);
+    }
+    !source[cursor..line_end].trim().is_empty()
 }
 
 fn collect_statements(

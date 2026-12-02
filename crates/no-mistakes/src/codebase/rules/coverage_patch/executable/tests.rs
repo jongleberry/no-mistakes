@@ -262,3 +262,158 @@ fn first_executable_changed_line_fails_closed_for_unsupported_or_unreadable_file
     );
     assert_eq!(sources.physical_read_count(), 1);
 }
+
+#[test]
+fn rust_first_executable_line_excludes_comments_and_blank_lines() {
+    let source = concat!(
+        "#!/usr/bin/env rust-script\n",                  // 1
+        "// Top-level comment outside fn\n",             // 2
+        "pub fn compute(\n",                             // 3
+        "    // Comment inside signature\n",             // 4
+        "    /* Inline block inside signature */\n",     // 5
+        "    \n",                                        // 6 (blank)
+        "    x: u32,\n",                                 // 7
+        ") -> u32 {\n",                                  // 8
+        "    // Line comment inside body\n",             // 9
+        "    /* Multi-line\n",                           // 10
+        "       block comment middle\n",                 // 11
+        "    */\n",                                      // 12
+        "    /// Doc comment inside body\n",             // 13
+        "    struct Local;\n",                           // 14
+        "\n",                                            // 15 (blank)
+        "    let a = x + 1; // trailing comment\n",      // 16
+        "    /* leading comment */ let b = a + 1;\n",    // 17
+        "    /* open\n",                                 // 18
+        "    */ let c = b;\n",                           // 19
+        "    let _s = r#\"\n",                           // 20
+        "// not a comment inside raw string\n",          // 21
+        "\"#;\n",                                        // 22
+        "    c\n",                                       // 23
+        "}\n",                                           // 24
+    );
+    // Outside executable spans.
+    assert_eq!(
+        rust::first_executable_line(source, &BTreeSet::from([2])),
+        Some(None)
+    );
+    // Comment-only and blank lines inside multiline signature and body.
+    assert_eq!(
+        rust::first_executable_line(source, &BTreeSet::from([4, 5, 6, 9, 10, 11, 12, 13, 15, 18])),
+        Some(None)
+    );
+    // Code + trailing comment, leading block comment + code, closing block comment + code.
+    assert_eq!(
+        rust::first_executable_line(source, &BTreeSet::from([16])),
+        Some(Some(16))
+    );
+    assert_eq!(
+        rust::first_executable_line(source, &BTreeSet::from([17])),
+        Some(Some(17))
+    );
+    assert_eq!(
+        rust::first_executable_line(source, &BTreeSet::from([19])),
+        Some(Some(19))
+    );
+    // Multiline raw string containing `// not a comment` is still code-bearing.
+    assert_eq!(
+        rust::first_executable_line(source, &BTreeSet::from([21])),
+        Some(Some(21))
+    );
+    // Earlier comment line + later code line anchors on the code line.
+    assert_eq!(
+        rust::first_executable_line(source, &BTreeSet::from([4, 9, 16, 23])),
+        Some(Some(16))
+    );
+    // Unterminated block comment fails closed.
+    assert_eq!(
+        rust::first_executable_line("pub fn broken() { /* unclosed", &BTreeSet::from([1])),
+        None
+    );
+}
+
+#[test]
+fn typescript_first_executable_line_excludes_comments_and_blank_lines() {
+    let source = concat!(
+        "import {\n",                                    // 1
+        "  // Comment inside multiline runtime import\n", // 2
+        "  /* Block inside import */ /* second */\n",    // 3
+        "  \n",                                          // 4 (blank)
+        "  alpha,\n",                                    // 5
+        "} from './dep';\n",                             // 6
+        "export function run(x: number): string {\n",    // 7
+        "  // Line comment inside body\n",               // 8
+        "  /* Multi-line\n",                             // 9
+        "     block comment middle\n",                   // 10
+        "  */\n",                                        // 11
+        "\n",                                            // 12 (blank)
+        "  const a = alpha(x); // trailing comment\n",   // 13
+        "  /* leading comment */ const b = a + 1;\n",    // 14
+        "  /* open\n",                                   // 15
+        "  */ const c = b;\n",                           // 16
+        "  const text = `hello\n",                       // 17
+        "// not a comment inside template\n",            // 18
+        "world`;\n",                                     // 19
+        "  return `${c}:${text}`;\n",                    // 20
+        "}\n",                                           // 21
+        "// trailing file comment",                      // 22 (no trailing newline)
+    );
+    let path = Path::new("src/multiline.ts");
+    let arc: Arc<str> = Arc::from(source);
+    // Comment-only and blank lines inside multiline import and function body.
+    assert_eq!(
+        typescript::first_executable_line(
+            path,
+            Arc::clone(&arc),
+            &BTreeSet::from([2, 3, 4, 8, 9, 10, 11, 12, 15])
+        ),
+        Some(None)
+    );
+    // Runtime import member and code+comment combinations are executable.
+    assert_eq!(
+        typescript::first_executable_line(path, Arc::clone(&arc), &BTreeSet::from([5])),
+        Some(Some(5))
+    );
+    assert_eq!(
+        typescript::first_executable_line(path, Arc::clone(&arc), &BTreeSet::from([13])),
+        Some(Some(13))
+    );
+    assert_eq!(
+        typescript::first_executable_line(path, Arc::clone(&arc), &BTreeSet::from([14])),
+        Some(Some(14))
+    );
+    assert_eq!(
+        typescript::first_executable_line(path, Arc::clone(&arc), &BTreeSet::from([16])),
+        Some(Some(16))
+    );
+    // Multiline template literal containing `// not a comment` is still executable.
+    assert_eq!(
+        typescript::first_executable_line(path, Arc::clone(&arc), &BTreeSet::from([18])),
+        Some(Some(18))
+    );
+    // Earlier comment line + later code line anchors on the code line.
+    assert_eq!(
+        typescript::first_executable_line(path, Arc::clone(&arc), &BTreeSet::from([2, 8, 14, 20])),
+        Some(Some(14))
+    );
+    // Last line without trailing newline and declaration/unparseable edge cases.
+    assert_eq!(
+        typescript::first_executable_line(path, Arc::from("export const n = 1;"), &BTreeSet::from([1])),
+        Some(Some(1))
+    );
+    assert_eq!(
+        typescript::first_executable_line(
+            Path::new("src/types.d.ts"),
+            Arc::from("export function declared(): void;\n"),
+            &BTreeSet::from([1])
+        ),
+        Some(None)
+    );
+    assert_eq!(
+        typescript::first_executable_line(
+            Path::new("src/broken.ts"),
+            Arc::from("export const = ;"),
+            &BTreeSet::from([1])
+        ),
+        None
+    );
+}

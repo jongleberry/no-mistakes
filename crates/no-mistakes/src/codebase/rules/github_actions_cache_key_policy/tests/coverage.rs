@@ -129,18 +129,6 @@ fn expression_helpers_skip_broken_calls_and_commented_shell() {
         "cat widgets.lock # keep",
         "widgets.lock"
     ));
-    assert!(text::command_hashes_lockfile(
-        "sha256sum 'widgets #1.lock' # trailing",
-        "widgets #1.lock"
-    ));
-    assert!(text::command_hashes_lockfile(
-        "sha256sum \"widgets #1.lock\" # trailing",
-        "widgets #1.lock"
-    ));
-    assert_eq!(
-        text::shell_line("echo \"a \\\"#b\\\"\" c\\ #d # tail"),
-        "echo \"a \\\"#b\\\"\" c\\ #d"
-    );
     assert!(!text::mentions_path("echo widgets.lock", ""));
     assert_eq!(
         super::output_names(

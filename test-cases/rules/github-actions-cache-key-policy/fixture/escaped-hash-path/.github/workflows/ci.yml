@@ -27,3 +27,10 @@ jobs:
         with:
           path: .cache/hash
           key: ${{ runner.os }}-${{ runner.arch }}-${{ steps.hash.outputs.digest }}
+      - id: hash-escaped
+        run: |
+          echo "digest=$(sha256sum widgets\ #1.lock | awk '{print $1}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: .cache/hash
+          key: ${{ runner.os }}-${{ runner.arch }}-${{ steps.hash-escaped.outputs.digest }}

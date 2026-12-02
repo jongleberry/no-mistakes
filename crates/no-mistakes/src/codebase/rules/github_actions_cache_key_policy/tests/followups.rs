@@ -39,6 +39,14 @@ fn checksum_and_lockfile_must_share_one_command() {
     ));
     assert!(text::command_hashes_lockfile(
         "sha256sum 'widgets.lock|notes'",
+        "widgets.lock|notes"
+    ));
+    assert!(text::command_hashes_lockfile(
+        "sha256sum 'a|b' widgets.lock",
+        "widgets.lock"
+    ));
+    assert!(!text::command_hashes_lockfile(
+        "sha256sum 'widgets.lock|notes'",
         "widgets.lock"
     ));
     assert!(!text::command_hashes_lockfile(

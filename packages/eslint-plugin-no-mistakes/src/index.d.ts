@@ -185,6 +185,9 @@ declare namespace plugin {
   export type PostgresPoolRequiresErrorListenerOptions =
     PostgresOptions.PostgresPoolRequiresErrorListenerOptions;
 
+  export type PostgresNoCorrelatedSqlBuilderOptions =
+    PostgresOptions.PostgresNoCorrelatedSqlBuilderOptions;
+
   export interface TsNoConstAliasesOptions {
     unanalyzable?: RuleUnanalyzable;
   }

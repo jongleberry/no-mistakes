@@ -63,10 +63,7 @@ function completeGuards(group, func) {
   const nodes = new Set(group.map((guard) => guard.node));
   if (
     !group.every(
-      (guard) =>
-        !guard.call.optional &&
-        !unwrapTs(guard.call.callee).optional &&
-        unconditionalAppend(guard.node.consequent, guard.call),
+      (guard) => !guard.optional && unconditionalAppend(guard.node.consequent, guard.call),
     )
   )
     return false;

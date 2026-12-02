@@ -85,7 +85,7 @@ describe("invalid ESLint rule options", () => {
     const rule = "postgres-no-correlated-sql-builder";
     const code = fixture(`${rule}/repeated.ts`);
     const filename = "repeated.ts";
-    const valid = { builderMethods: ["append"], tagNames: ["sql"] };
+    const valid = { builderMethods: ["append"], fluentMethods: ["append"], tagNames: ["sql"] };
     rejectsUnknown(rule, code, valid, filename);
     assert.deepEqual(messages(code, rule, valid, filename), [
       "correlated",

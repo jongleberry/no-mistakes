@@ -71,21 +71,53 @@ else if (access === "member") query.append(sql`AND member_id = $1`);
 else throw new Error("unknown access");
 ```
 
+A fluent chain of receiver-returning methods (`fluentMethods`, defaulting to
+`["append"]`) on one named builder resolves through the chain to that root
+identifier:
+
+```ts
+import sql from "sql-template-strings";
+
+export function filterOwned(access: string, extra: unknown) {
+  const query = sql`SELECT id FROM orders`;
+  if (access === "owned") {
+    query.append(sql`WHERE account_id = $1`).append(extra).append(sql`ORDER BY id`);
+  }
+  return query;
+}
+```
+
 ## Options
 
 ```js
 {
   "no-mistakes/postgres-no-correlated-sql-builder": [
     "error",
-    { builderMethods: ["append"], tagNames: ["sql"] },
+    { builderMethods: ["append"], fluentMethods: ["append"], tagNames: ["sql"] },
   ],
 }
 ```
 
-The rule reports nothing until both lists are non-empty. `builderMethods` is
+The rule reports nothing until both `builderMethods` and `tagNames` are
+non-empty. `builderMethods` is
 the method names that append SQL, such as `["append"]`. A string literal or
 expression-free template is that method (`query["append"]` and
-``query[`append`]``). A computed identifier key is not. `query.append.call(query, text)` forwards to `append`. The SQL text is the
+``query[`append`]``). A computed identifier key is not.
+
+`fluentMethods` is optional and defaults to `["append"]` (matching
+`SQLStatement.append` in `sql-template-strings`, which returns `this`). When a
+chained call invokes a static method name in `fluentMethods` (including literal
+string or expression-free template keys and transparent TypeScript assertions),
+the rule walks the chain back to its root receiver. Chained calls that start
+from a non-identifier expression (such as a call returning a fresh builder or a
+member expression), an unresolved identifier, or a method not in
+`fluentMethods` still report `unanalyzable`. Set `fluentMethods` for another
+builder library's receiver-returning methods, or pass `fluentMethods: []` to
+disable fluent chain resolution. An optional call or optional receiver anywhere
+in the fluent chain prevents that guard from proving unconditional completion.
+Nested appends inside chain arguments are still analyzed independently.
+
+`query.append.call(query, text)` forwards to `append`. The SQL text is the
 second argument, and the builder is the receiver in the first argument. A
 direct append whose receiver is not one resolved identifier reports
 `unanalyzable` on that append. A member (`db.query.append`), a `require()`

@@ -38,3 +38,9 @@ export interface PostgresPoolRequiresErrorListenerOptions {
   extraModules?: string[];
   unanalyzable?: PostgresUnanalyzable;
 }
+
+export interface PostgresNoCorrelatedSqlBuilderOptions {
+  builderMethods?: string[];
+  fluentMethods?: string[];
+  tagNames?: string[];
+}

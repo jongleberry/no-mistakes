@@ -35,6 +35,15 @@ fn expression(value: &ValueExpression, hash: &mut impl Hasher) {
             null_prototype.hash(hash);
             properties(fields, hash);
         }
+        ValueExpression::OpenObject(fields, spreads, dynamic) => {
+            properties(fields, hash);
+            for slice in [spreads.as_ref(), dynamic.as_ref()] {
+                slice.len().hash(hash);
+                for value in slice {
+                    expression(value, hash);
+                }
+            }
+        }
         ValueExpression::Array(fields) => properties(fields, hash),
         ValueExpression::Nullish(left, right)
         | ValueExpression::Default(left, right)

@@ -8,8 +8,9 @@ impl ImportCollector {
         callee: &ValueExpression,
         arguments: &[ValueExpression],
         raw: &[oxc_ast::ast::Argument<'_>],
-        completed: u32,
+        span: oxc_span::Span,
     ) {
+        let completed = span.end;
         let ValueExpression::Member(base, method) = callee else {
             return;
         };
@@ -23,12 +24,10 @@ impl ImportCollector {
         };
         for source in raw.iter().skip(1) {
             match source {
-                Argument::SpreadElement(spread) => {
-                    self.note_callback_store(completed, &spread.argument)
-                }
+                Argument::SpreadElement(spread) => self.note_callback_store(span, &spread.argument),
                 argument => {
                     if let Some(source) = argument.as_expression() {
-                        self.note_callback_store(completed, source);
+                        self.note_callback_store(span, source);
                     }
                 }
             }

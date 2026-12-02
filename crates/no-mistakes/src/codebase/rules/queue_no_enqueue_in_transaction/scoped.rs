@@ -65,8 +65,9 @@ pub(super) fn check(
     }
     let mut candidates = FxHashMap::default();
     let mut escaped_calls = FxHashSet::default();
-    let mut stored_lines = FxHashSet::default();
+    let mut stored_spans = Vec::new();
     let mut helper_publishes = FxHashMap::default();
+    let mut visited = FxHashSet::default();
     let mut walk = CallbackWalk {
         visited: FxHashSet::default(),
         worklist: Vec::new(),
@@ -80,14 +81,15 @@ pub(super) fn check(
         calls_by_key,
     };
     for lifetime in lifetimes {
+        walk.visited.clear();
+        let cutoff = Some((lifetime.owner, lifetime.end));
         escapes.storage(
             lifetime.owner,
             lifetime.start..lifetime.end,
+            cutoff,
             &mut walk,
             &mut helper_publishes,
-            |line| {
-                stored_lines.insert(line);
-            },
+            |(start, end)| stored_spans.push((start, end, lifetime.owner)),
         );
         let tx_owner = lifetime.owner.unwrap_or(CallableId(u32::MAX));
         let context = CallbackContext::ordinary(tx_owner);
@@ -115,9 +117,9 @@ pub(super) fn check(
                 if let Some(call) = call {
                     let builtin =
                         scoped_escapes::followed_builtin(env, site, call, context, owned_method);
-                    if !stored_lines.contains(&site.line)
+                    if !scoped_escapes::is_stored_operation(&stored_spans, site, Some(call))
                         && !scoped_candidates::ambiguous_publisher(env, site)
-                        && escapes.arguments(call, builtin, &mut helper_publishes)
+                        && escapes.arguments(call, builtin, cutoff, &mut helper_publishes)
                     {
                         walk.report_unanalyzable(env, site, scoped_escapes::ARGUMENT);
                         escaped_calls.insert(key);
@@ -128,6 +130,7 @@ pub(super) fn check(
                             env,
                             calls_by_key,
                             sites_by_caller,
+                            cutoff,
                             &mut walk,
                             &mut helper_publishes,
                         );
@@ -163,6 +166,7 @@ pub(super) fn check(
                     env,
                     site,
                     call,
+                    cutoff,
                     sites_by_caller,
                     calls_by_key,
                     &mut helper_publishes,
@@ -172,19 +176,15 @@ pub(super) fn check(
                 candidates.entry(key).or_insert((site, None));
             }
         }
+        visited.extend(walk.visited.iter().map(|&(caller, _)| caller));
     }
-    let visited = walk
-        .visited
-        .iter()
-        .map(|&(caller, _)| caller)
-        .collect::<FxHashSet<_>>();
     scoped_candidates::report(
         env,
         walk.diagnostics,
         candidates.into_values().filter(|(site, api)| {
             api.is_some()
                 || (!escaped_calls.contains(&site_key(site))
-                    && !stored_lines.contains(&site.line)
+                    && !scoped_escapes::is_stored_operation(&stored_spans, site, None)
                     && !site
                         .caller_id
                         .is_some_and(|caller| visited.contains(&caller)))

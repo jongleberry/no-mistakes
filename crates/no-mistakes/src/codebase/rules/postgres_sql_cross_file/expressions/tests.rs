@@ -45,8 +45,19 @@ fn walks_member_awaited_alternatives_and_containers() {
     let mut object_fields = crate::fx::fx_map();
     object_fields.insert("schema".into(), named("obj"));
     assert_eq!(
-        names(&ValueExpression::Object(Arc::new(object_fields), false)),
+        names(&ValueExpression::Object(
+            Arc::new(object_fields.clone()),
+            false
+        )),
         ["obj"]
+    );
+    assert_eq!(
+        names(&ValueExpression::OpenObject(
+            Arc::new(object_fields),
+            vec![named("spread")].into(),
+            vec![named("dyn")].into(),
+        )),
+        ["obj", "spread", "dyn"]
     );
     let mut array_fields = crate::fx::fx_map();
     array_fields.insert("0".into(), named("el"));

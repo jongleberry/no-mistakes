@@ -137,7 +137,7 @@ impl ImportCollector {
         self.note_escaped_call(call);
         let (callee, arguments, spread_at, bound, last_argument_literal) =
             self.adapted_value_call(call);
-        self.record_object_assign_providers(&callee, &arguments, &call.arguments, call.span.end);
+        self.record_object_assign_providers(&callee, &arguments, &call.arguments, call.span);
         let value_call = ValueCall {
             context: self.current_function_id(),
             offset: call.span.start,

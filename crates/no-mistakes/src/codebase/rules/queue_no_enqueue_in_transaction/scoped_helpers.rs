@@ -1,6 +1,10 @@
 #[path = "scoped_helper_values.rs"]
 mod scoped_helper_values;
-use super::super::{builtins, receivers::classify_builtin_site};
+use super::super::{
+    builtins,
+    receivers::classify_builtin_site,
+    scoped_escapes::{HelperMemo, WriteCutoff},
+};
 use super::{reexports, site_key, FileEnv, ResolvedApi};
 use crate::codebase::dependencies::extract::{
     CallableId, InvocationKind, ValueCall, ValueExpression,
@@ -9,9 +13,12 @@ use crate::codebase::dependencies::graph::{
     KnownCallTargetRef, NodeId, ResolvedCallSite, ResolvedCallTarget,
 };
 use crate::fx::{FxHashMap, FxHashSet};
-pub(in super::super) use scoped_helper_values::{argument_escapes, callback_publishes};
+pub(in super::super) use scoped_helper_values::{
+    argument_escapes, callback_binding, callback_publishes,
+};
 use scoped_helper_values::{
-    discarded_generator, unproven_member_callback, unresolved_import_reaches_publisher,
+    collect_promise_executors, discarded_generator, unproven_member_callback,
+    unresolved_import_reaches_publisher,
 };
 use std::path::Path;
 
@@ -40,16 +47,17 @@ pub(in super::super) fn may_call_publisher(
     env: &FileEnv<'_>,
     site: &ResolvedCallSite,
     call: Option<&ValueCall>,
+    cutoff: WriteCutoff,
     sites_by_caller: &FxHashMap<CallableId, Vec<&ResolvedCallSite>>,
     calls_by_key: &FxHashMap<super::CallKey<'_>, Vec<&ValueCall>>,
-    memo: &mut FxHashMap<CallableId, bool>,
+    memo: &mut HelperMemo,
 ) -> bool {
     site.invocation == InvocationKind::Call
         && local_targets(env.file, site)
             .filter(|&target| !discarded_generator(env, call, target))
             .any(|target| {
-                *memo.entry(target).or_insert_with(|| {
-                    reaches_publisher(env, target, sites_by_caller, calls_by_key)
+                *memo.entry((target, cutoff)).or_insert_with(|| {
+                    reaches_publisher(env, target, cutoff, sites_by_caller, calls_by_key)
                 })
             })
 }
@@ -57,6 +65,7 @@ pub(in super::super) fn may_call_publisher(
 pub(in super::super) fn reaches_publisher(
     env: &FileEnv<'_>,
     root: CallableId,
+    cutoff: WriteCutoff,
     sites_by_caller: &FxHashMap<CallableId, Vec<&ResolvedCallSite>>,
     calls_by_key: &FxHashMap<super::CallKey<'_>, Vec<&ValueCall>>,
 ) -> bool {
@@ -74,7 +83,9 @@ pub(in super::super) fn reaches_publisher(
             .get(&Some(owner))
             .into_iter()
             .flatten()
-            .any(|escape| escape.opaque || callback_publishes(env, &escape.value, &mut pending))
+            .any(|escape| {
+                escape.opaque || callback_publishes(env, &escape.value, cutoff, &mut pending)
+            })
         {
             return true;
         }
@@ -86,12 +97,12 @@ pub(in super::super) fn reaches_publisher(
                     .find(|call| call.context == Some(owner))
             });
             if let Some(call) = call.filter(|call| call.bound) {
-                if argument_escapes(env, call, &[], &mut pending) {
+                if argument_escapes(env, call, &[], cutoff, &mut pending) {
                     return true;
                 }
                 continue;
             }
-            if inspect_site(env, site, call, owner, &mut pending) {
+            if inspect_site(env, site, call, owner, cutoff, &mut pending) {
                 return true;
             }
         }
@@ -104,6 +115,7 @@ fn inspect_site(
     site: &ResolvedCallSite,
     call: Option<&ValueCall>,
     owner: CallableId,
+    cutoff: WriteCutoff,
     pending: &mut Vec<CallableId>,
 ) -> bool {
     for candidate in site.targets() {
@@ -145,15 +157,12 @@ fn inspect_site(
         if site.invocation == InvocationKind::Construct
             && builtins::is_promise_constructor(env, call)
         {
-            if builtins::has_dynamic_member_argument(env, call, 0) {
+            if builtins::has_dynamic_member_argument(env, call, 0)
+                || !builtins::callback_argument(env, call, 0)
+                    .is_some_and(|arg| collect_promise_executors(arg, pending))
+            {
                 return true;
             }
-            let Some(ValueExpression::Callable(executor)) =
-                builtins::callback_argument(env, call, 0)
-            else {
-                return true;
-            };
-            pending.push(*executor);
             return false;
         }
         if matches!(site.target, ResolvedCallTarget::Unknown)
@@ -171,16 +180,16 @@ fn inspect_site(
                 call.spread_at.is_some_and(|spread| spread <= slot)
                     || builtins::has_dynamic_member_argument(env, call, slot)
                     || builtins::callback_argument(env, call, slot)
-                        .is_some_and(|argument| unproven_member_callback(env, argument))
+                        .is_some_and(|argument| unproven_member_callback(env, argument, cutoff))
             })
-        }) || argument_escapes(env, call, &[], pending)
+        }) || argument_escapes(env, call, &[], cutoff, pending)
         {
             return true;
         }
     }
     site.alternatives
         .iter()
-        .any(|alt| inspect_site(env, alt, call, owner, pending))
+        .any(|alt| inspect_site(env, alt, call, owner, cutoff, pending))
 }
 
 #[cfg(test)]

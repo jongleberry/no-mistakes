@@ -26,10 +26,10 @@ impl CallbackWalk<'_> {
         api: Api<'_>,
     ) {
         let item = if self.defer_async {
-            scoped_finding(env.ctx, site, api)
+            scoped_finding
         } else {
-            finding(env.ctx, site, api)
-        };
+            finding
+        }(env.ctx, site, api);
         self.push_unique(site, item);
     }
 
@@ -112,9 +112,12 @@ impl CallbackWalk<'_> {
             ValueExpression::Undefined
             | ValueExpression::Null
             | ValueExpression::Array(..)
-            | ValueExpression::Object(..) => {}
+            | ValueExpression::Object(..)
+            | ValueExpression::OpenObject(..) => {}
             ValueExpression::Unknown if slot == CallbackSlot::Optional => {}
-            ValueExpression::Either(left, right) => {
+            ValueExpression::Either(left, right)
+            | ValueExpression::Nullish(left, right)
+            | ValueExpression::Default(left, right) => {
                 for arm in [left, right] {
                     self.inspect_arg(env, site, arm, slot, context, depth + 1);
                 }
@@ -170,21 +173,15 @@ impl CallbackWalk<'_> {
                 return;
             }
             if let Some(cb) = env.local_callable(*scope, name) {
-                self.inspect_arg(
-                    env,
-                    site,
-                    &ValueExpression::Callable(cb),
-                    slot,
-                    context,
-                    depth + 1,
-                );
+                let target = ValueExpression::Callable(cb);
+                self.inspect_arg(env, site, &target, slot, context, depth + 1);
                 return;
             }
-            if let Some(bound) = env.local_bindings.get(&(*scope, name.as_str())) {
-                if !matches!(bound, ValueExpression::Unknown) {
-                    self.inspect_arg(env, site, bound, slot, context, depth + 1);
-                    return;
-                }
+            if let Some(bound) = super::scoped::helpers::callback_binding(env, *scope, name)
+                .filter(|bound| !matches!(bound, ValueExpression::Unknown))
+            {
+                self.inspect_arg(env, site, bound, slot, context, depth + 1);
+                return;
             }
         }
         if slot != CallbackSlot::Optional {

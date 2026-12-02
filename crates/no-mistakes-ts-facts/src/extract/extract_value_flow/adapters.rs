@@ -44,6 +44,7 @@ impl ImportCollector {
                     let prefix = self.bound_prefix(call);
                     let tail = &call.arguments[prefix.start..];
                     let (arguments, spread) = self.value_arguments(tail);
+                    self.note_bound_callback_arguments(call, &prefix, tail, &arguments);
                     let spread = if prefix.uncertain {
                         Some(0)
                     } else {
@@ -79,15 +80,12 @@ impl ImportCollector {
                 if raw.ends_with(".call") {
                     let (arguments, spread) = self.value_arguments(&call.arguments);
                     let shifted: Vec<_> = arguments.into_iter().skip(1).collect();
-                    self.note_callback_arguments(
-                        call.span,
-                        call.arguments.get(1..).unwrap_or_default(),
-                        &shifted,
-                    );
+                    let (shifted, spread) =
+                        self.note_call_callback_arguments(call, shifted, spread);
                     return (
                         callee,
                         shifted,
-                        spread.map(|index| index.saturating_sub(1)),
+                        spread,
                         false,
                         super::collect::last_argument_is_literal(
                             call.arguments.get(1..).unwrap_or_default(),
@@ -105,36 +103,13 @@ impl ImportCollector {
                         (callee, Vec::new(), None, false, false)
                     }
                     Some(Expression::ArrayExpression(array)) => {
-                        let arguments: Vec<_> = array
-                            .elements
-                            .iter()
-                            .map(|element| {
-                                if matches!(
-                                    element,
-                                    oxc_ast::ast::ArrayExpressionElement::Elision(_)
-                                ) {
-                                    return ValueExpression::Undefined;
-                                }
-                                element
-                                    .as_expression()
-                                    .map_or(ValueExpression::Unknown, |value| {
-                                        self.value_expression(value)
-                                    })
-                            })
-                            .collect();
-                        for (slot, (element, ordinary)) in
-                            array.elements.iter().zip(&arguments).enumerate()
-                        {
-                            let (expression, spread) = match element {
-                                oxc_ast::ast::ArrayExpressionElement::SpreadElement(spread) => {
-                                    (Some(&spread.argument), true)
-                                }
-                                element => (element.as_expression(), false),
-                            };
-                            self.note_callback_argument(
-                                call.span, slot, expression, ordinary, spread,
-                            );
-                        }
+                        let arguments = self.array_element_values(&array.elements);
+                        self.note_callback_array_elements(
+                            call.span,
+                            0,
+                            &array.elements,
+                            &arguments,
+                        );
                         let spread = array.elements.iter().position(|element| {
                             matches!(
                                 element,

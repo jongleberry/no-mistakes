@@ -188,6 +188,7 @@ pub(super) fn check_file(ctx: &Context<'_>, file: &Path, diagnostics: &mut Analy
         &env,
         &calls_by_key,
         &sites_by_caller,
+        None,
         &mut walk,
         &mut FxHashMap::default(),
     );

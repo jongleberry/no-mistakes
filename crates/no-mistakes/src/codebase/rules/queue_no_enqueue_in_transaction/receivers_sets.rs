@@ -31,7 +31,14 @@ pub(in super::super) fn invalidated_locals<'a>(
         .collect();
     for write in &flow.identifier_writes {
         let key = (write.scope, write.name.as_str());
-        if write.members.is_empty() && callable_bindings.contains(&key) {
+        if write.members.is_empty()
+            && (callable_bindings.contains(&key)
+                || flow
+                    .callbacks
+                    .bindings
+                    .get(&write.scope)
+                    .is_some_and(|bindings| bindings.contains_key(write.name.as_str())))
+        {
             names.insert(key);
         }
     }

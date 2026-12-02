@@ -9,6 +9,7 @@ impl<'a> Visit<'a> for ImportCollector {
     fn visit_expression(&mut self, expression: &Expression<'a>) {
         self.note_widened_string_assertion(expression);
         self.record_callable_value_use(expression);
+        self.note_discarded_expression_calls(expression);
         visit_expression_with_annex_b_initializer(self, expression);
     }
 
@@ -114,7 +115,10 @@ impl<'a> Visit<'a> for ImportCollector {
 
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
         self.invalidate_bounded_expression(&assignment.right);
-        self.note_callback_escape(assignment.span.start, &assignment.right);
+        if assignment.operator.is_assign() || assignment.operator.is_logical() {
+            self.note_callback_escape(assignment.span, assignment.span.end, &assignment.right);
+            self.note_callback_member_write(assignment);
+        }
         visit_assignment_expression_with_calls(self, assignment);
     }
 

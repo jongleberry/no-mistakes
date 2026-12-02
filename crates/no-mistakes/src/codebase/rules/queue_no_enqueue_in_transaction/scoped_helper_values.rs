@@ -1,8 +1,34 @@
+#[path = "scoped_helper_members.rs"]
+mod members;
+
+use super::super::scoped_escapes::{
+    is_global_object_method, push_written_member_values, WriteCutoff,
+};
 use super::{reexports, CallableId, FileEnv, FxHashSet, ResolvedApi, ValueCall, ValueExpression};
+use members::{project_member, MemberOutcome};
+
+pub(super) fn collect_promise_executors(
+    argument: &ValueExpression,
+    pending: &mut Vec<CallableId>,
+) -> bool {
+    match argument {
+        ValueExpression::Callable(executor) => {
+            pending.push(*executor);
+            true
+        }
+        ValueExpression::Either(left, right)
+        | ValueExpression::Nullish(left, right)
+        | ValueExpression::Default(left, right) => {
+            collect_promise_executors(left, pending) && collect_promise_executors(right, pending)
+        }
+        _ => false,
+    }
+}
 
 pub(in super::super::super) fn callback_publishes<'a>(
     env: &FileEnv<'a>,
     argument: &'a ValueExpression,
+    cutoff: WriteCutoff,
     pending: &mut Vec<CallableId>,
 ) -> bool {
     let mut visited = FxHashSet::default();
@@ -20,6 +46,7 @@ pub(in super::super::super) fn callback_publishes<'a>(
                 continue;
             }
             Some(ResolvedApi::Other) => continue,
+            None if unresolved_import_reaches_publisher(env, argument) => return true,
             None => {}
         }
         match argument {
@@ -38,12 +65,20 @@ pub(in super::super::super) fn callback_publishes<'a>(
                 } else if let Some(bound) = callback_binding(env, *scope, name) {
                     arguments.push(bound);
                 }
+                push_written_member_values(env, *scope, name, None, cutoff, &mut arguments);
             }
             ValueExpression::Member(receiver, member) => {
-                arguments.push(immutable_member(env, receiver, member).unwrap_or(receiver));
+                match project_member(env, receiver, member, cutoff) {
+                    MemberOutcome::Resolved(values) | MemberOutcome::Unproven(values) => {
+                        arguments.extend(values);
+                    }
+                }
             }
             ValueExpression::Object(fields, _) | ValueExpression::Array(fields) => {
                 arguments.extend(fields.values());
+            }
+            ValueExpression::OpenObject(fields, spreads, dynamic) => {
+                arguments.extend(fields.values().chain(spreads.iter()).chain(dynamic.iter()));
             }
             ValueExpression::Call(start, end) => {
                 if let Some(call) = env
@@ -64,21 +99,22 @@ pub(in super::super::super) fn callback_publishes<'a>(
             | ValueExpression::Default(left, right) => {
                 arguments.extend([right.as_ref(), left.as_ref()]);
             }
+            ValueExpression::Awaited(value) => arguments.push(value.as_ref()),
             _ => {}
         }
     }
     false
 }
 
-pub(super) fn unproven_member_callback(env: &FileEnv<'_>, argument: &ValueExpression) -> bool {
-    let ValueExpression::Member(receiver, member) = argument else {
-        return false;
-    };
-    reexports::resolve_imported_expr(env, argument).is_none()
-        && immutable_member(env, receiver, member).is_none()
+pub(super) fn unproven_member_callback(
+    env: &FileEnv<'_>,
+    argument: &ValueExpression,
+    cutoff: WriteCutoff,
+) -> bool {
+    members::unproven_member_callback(env, argument, cutoff, &mut FxHashSet::default())
 }
 
-fn callback_binding<'a>(
+pub(in super::super::super) fn callback_binding<'a>(
     env: &FileEnv<'a>,
     scope: usize,
     name: &'a str,
@@ -90,51 +126,6 @@ fn callback_binding<'a>(
         .get(&scope)
         .and_then(|bindings| bindings.get(name))
         .or_else(|| env.local_bindings.get(&(scope, name)).copied())
-}
-
-fn immutable_member<'a>(
-    env: &FileEnv<'a>,
-    receiver: &'a ValueExpression,
-    member: &'a str,
-) -> Option<&'a ValueExpression> {
-    let mut receiver = receiver;
-    let mut path = vec![member];
-    let mut seen = FxHashSet::default();
-    loop {
-        let Some(&member) = path.last() else {
-            return Some(receiver);
-        };
-        match receiver {
-            ValueExpression::Member(parent, name) => {
-                path.push(name);
-                receiver = parent;
-            }
-            ValueExpression::Named {
-                scope: Some(scope),
-                name,
-                ..
-            } => {
-                let key = (*scope, name.as_str());
-                if !seen.insert(key)
-                    || env.invalidated_locals.contains(&key)
-                    || env.has_member_write(*scope, name, member)
-                    || (path.len() > 1
-                        && (env
-                            .nested_member_writes
-                            .contains(&(*scope, name, Some(member)))
-                            || env.nested_member_writes.contains(&(*scope, name, None))))
-                {
-                    return None;
-                }
-                receiver = callback_binding(env, *scope, name)?;
-            }
-            ValueExpression::Object(fields, _) | ValueExpression::Array(fields) => {
-                receiver = fields.get(member)?;
-                path.pop();
-            }
-            _ => return None,
-        }
-    }
 }
 
 pub(super) fn unresolved_import_reaches_publisher(
@@ -179,15 +170,21 @@ pub(in super::super::super) fn argument_escapes(
     env: &FileEnv<'_>,
     call: &ValueCall,
     followed: &[usize],
+    cutoff: WriteCutoff,
     pending: &mut Vec<CallableId>,
 ) -> bool {
-    (0..call
-        .arguments
-        .len()
-        .max(usize::from(call.spread_at == Some(0))))
+    if is_global_object_method(env, call, "is") {
+        return false;
+    }
+    let skip_target = is_global_object_method(env, call, "assign") && call.spread_at != Some(0);
+    (usize::from(skip_target)
+        ..call
+            .arguments
+            .len()
+            .max(usize::from(call.spread_at == Some(0))))
         .filter(|index| !followed.contains(index))
         .any(|index| {
             super::builtins::callback_argument(env, call, index)
-                .is_some_and(|argument| callback_publishes(env, argument, pending))
+                .is_some_and(|argument| callback_publishes(env, argument, cutoff, pending))
         })
 }

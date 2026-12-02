@@ -1,5 +1,64 @@
 use super::*;
 
+#[derive(Default)]
+struct ObjectAccumulator {
+    fields: FxHashMap<String, ValueExpression>,
+    shadowable: FxHashMap<String, ValueExpression>,
+    spreads: Vec<ValueExpression>,
+    dynamic: Vec<ValueExpression>,
+    has_unknown: bool,
+}
+
+impl ObjectAccumulator {
+    fn mark_open(&mut self) {
+        self.has_unknown = true;
+        for (key, value) in self.fields.drain() {
+            self.shadowable.insert(key, value);
+        }
+    }
+
+    fn mark_spread(&mut self, spread: ValueExpression) {
+        self.mark_open();
+        self.spreads.push(spread);
+    }
+
+    fn mark_dynamic(&mut self, value: ValueExpression) {
+        self.mark_open();
+        self.dynamic.push(value);
+    }
+
+    fn set_field(&mut self, key: String, value: ValueExpression) {
+        self.shadowable.remove(&key);
+        self.fields.insert(key, value);
+    }
+
+    fn finish(mut self, ordinary: &ValueExpression) -> Option<ValueExpression> {
+        let null_prototype = matches!(ordinary, ValueExpression::Object(_, true));
+        if !self.has_unknown {
+            if let ValueExpression::Object(orig_fields, _) = ordinary {
+                if orig_fields.as_ref() == &self.fields {
+                    return None;
+                }
+            }
+            return Some(ValueExpression::Object(
+                std::sync::Arc::new(self.fields),
+                null_prototype,
+            ));
+        }
+        if !self.shadowable.is_empty() {
+            self.spreads.push(ValueExpression::Object(
+                std::sync::Arc::new(self.shadowable),
+                false,
+            ));
+        }
+        Some(ValueExpression::OpenObject(
+            std::sync::Arc::new(self.fields),
+            self.spreads.into(),
+            self.dynamic.into(),
+        ))
+    }
+}
+
 impl ImportCollector {
     pub(super) fn callback_aggregate_alternative(
         &self,
@@ -8,79 +67,114 @@ impl ImportCollector {
     ) -> Option<ValueExpression> {
         match expressions::unwrap_value_wrappers(expression) {
             Expression::ObjectExpression(object) => {
-                if let ValueExpression::Object(fields, null_prototype) = ordinary {
-                    self.callback_object_alternative(object, fields, *null_prototype)
+                let mut acc = ObjectAccumulator::default();
+                self.collect_object_properties(object, &mut acc);
+                acc.finish(ordinary)
+            }
+            Expression::ArrayExpression(array) => {
+                if let ValueExpression::Array(fields) = ordinary {
+                    self.callback_array_alternative(array, fields)
                 } else {
-                    self.callback_aggregate_members(object.properties.iter().map(|property| {
-                        match property {
-                            ObjectPropertyKind::ObjectProperty(property) => &property.value,
-                            ObjectPropertyKind::SpreadProperty(spread) => &spread.argument,
-                        }
-                    }))
+                    self.callback_spread_array(array)
                 }
             }
-            Expression::ArrayExpression(array)
-                if !matches!(ordinary, ValueExpression::Array(_)) =>
-            {
-                self.callback_aggregate_members(array.elements.iter().filter_map(|element| {
-                    match element {
-                        oxc_ast::ast::ArrayExpressionElement::SpreadElement(spread) => {
-                            Some(&spread.argument)
-                        }
-                        element => element.as_expression(),
-                    }
-                }))
+            Expression::SequenceExpression(sequence) => {
+                self.callback_aggregate_alternative(sequence.expressions.last()?, ordinary)
             }
             _ => None,
         }
     }
 
-    fn callback_aggregate_members<'a>(
+    fn callback_array_alternative(
         &self,
-        expressions: impl Iterator<Item = &'a Expression<'a>>,
-    ) -> Option<ValueExpression> {
-        let fields: FxHashMap<_, _> = expressions
-            .enumerate()
-            .filter_map(|(slot, expression)| {
-                let value = self.callback_escape_value(expression);
-                (!matches!(value, ValueExpression::Unknown)).then(|| (slot.to_string(), value))
-            })
-            .collect();
-        (!fields.is_empty()).then(|| ValueExpression::Array(std::sync::Arc::new(fields)))
-    }
-
-    fn callback_object_alternative(
-        &self,
-        object: &ObjectExpression<'_>,
+        array: &oxc_ast::ast::ArrayExpression<'_>,
         fields: &FxHashMap<String, ValueExpression>,
-        null_prototype: bool,
     ) -> Option<ValueExpression> {
         let mut alternatives = fx_map();
-        for property in &object.properties {
-            let ObjectPropertyKind::ObjectProperty(property) = property else {
-                return None;
+        for (index, element) in array.elements.iter().enumerate() {
+            let Some(expr) = element.as_expression() else {
+                continue;
             };
-            let key = write_targets::property_key(&property.key)?;
-            let Some(ordinary_field) = fields.get(&key) else {
+            let key = index.to_string();
+            let Some(ordinary_elem) = fields.get(&key) else {
                 continue;
             };
             let value = self
-                .callback_alternative(&property.value)
-                .or_else(|| self.callback_aggregate_alternative(&property.value, ordinary_field));
+                .callback_alternative(expr)
+                .or_else(|| self.callback_aggregate_alternative(expr, ordinary_elem));
             if let Some(value) = value {
                 alternatives.insert(key, value);
-            } else {
-                alternatives.remove(&key);
             }
         }
         if alternatives.is_empty() {
             return None;
         }
-        let mut fields = fields.clone();
-        fields.extend(alternatives);
-        Some(ValueExpression::Object(
-            std::sync::Arc::new(fields),
-            null_prototype,
-        ))
+        let mut updated = fields.clone();
+        updated.extend(alternatives);
+        Some(ValueExpression::Array(std::sync::Arc::new(updated)))
+    }
+
+    fn callback_spread_array(
+        &self,
+        array: &oxc_ast::ast::ArrayExpression<'_>,
+    ) -> Option<ValueExpression> {
+        let mut combined: Option<ValueExpression> = None;
+        for element in &array.elements {
+            let expr = match element {
+                oxc_ast::ast::ArrayExpressionElement::SpreadElement(spread) => &spread.argument,
+                element => {
+                    let Some(expr) = element.as_expression() else {
+                        continue;
+                    };
+                    expr
+                }
+            };
+            let value = self.callback_escape_value(expr);
+            if matches!(value, ValueExpression::Unknown) {
+                continue;
+            }
+            combined = Some(match combined {
+                None => value,
+                Some(prev) => {
+                    ValueExpression::Either(std::sync::Arc::new(prev), std::sync::Arc::new(value))
+                }
+            });
+        }
+        combined.map(|value| {
+            let mut fields = fx_map();
+            fields.insert("*".to_string(), value);
+            ValueExpression::Array(std::sync::Arc::new(fields))
+        })
+    }
+
+    fn collect_object_properties(
+        &self,
+        object: &ObjectExpression<'_>,
+        acc: &mut ObjectAccumulator,
+    ) {
+        for property in &object.properties {
+            match property {
+                ObjectPropertyKind::SpreadProperty(spread) => {
+                    if let Expression::ObjectExpression(inner) =
+                        expressions::unwrap_value_wrappers(&spread.argument)
+                    {
+                        self.collect_object_properties(inner, acc);
+                    } else {
+                        acc.mark_spread(self.callback_escape_value(&spread.argument));
+                    }
+                }
+                ObjectPropertyKind::ObjectProperty(property) => {
+                    let Some(key) = (property.kind == PropertyKind::Init)
+                        .then(|| write_targets::property_key(&property.key))
+                        .flatten()
+                    else {
+                        acc.mark_dynamic(self.callback_escape_value(&property.value));
+                        continue;
+                    };
+                    let value = self.callback_escape_value(&property.value);
+                    acc.set_field(key, value);
+                }
+            }
+        }
     }
 }

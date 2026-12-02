@@ -46,9 +46,17 @@ pub(crate) fn prepare(
     has_failures: bool,
 ) -> RatchetNativeFile {
     let retained;
-    let tokens = if tokens.is_empty() && has_failures {
-        retained = fingerprint_text::lex_with_prefix(source).0;
-        retained.as_slice()
+    let tokens = if (tokens.is_empty() && has_failures)
+        || tokens
+            .iter()
+            .any(|token| matches!(token.token, Token::UnicodeStringLiteral(_)))
+    {
+        retained = fingerprint_text::lex_native_with_prefix(source);
+        if retained.is_empty() {
+            tokens
+        } else {
+            retained.as_slice()
+        }
     } else {
         tokens
     };

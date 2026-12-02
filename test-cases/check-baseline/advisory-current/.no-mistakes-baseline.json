@@ -26,6 +26,12 @@
       "count": 1
     },
     {
+      "kind": "advisory:postgres-no-offset",
+      "file": "db/unicode.sql",
+      "fingerprint": "c10a449f522044b648efa6f4a6e97488",
+      "count": 1
+    },
+    {
       "kind": "advisory:postgres-sql-shape-policy",
       "file": "src/queries.ts",
       "fingerprint": "c22d85b6b6ed1d6bc91759e9d95539bd",

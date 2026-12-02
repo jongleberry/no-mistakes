@@ -27,7 +27,7 @@ fn baseline_ratchet_tracks_complete_sql_for_advisory_findings() {
     );
     assert_eq!(
         baseline["counts"]["advisory:postgres-no-offset"],
-        json!({"new": 4, "baselined": 3, "exempted": 0, "stale": 1}),
+        json!({"new": 5, "baselined": 3, "exempted": 0, "stale": 2}),
         "{report}",
     );
     assert_eq!(
@@ -56,7 +56,7 @@ fn baseline_ratchet_preserves_native_advisories_when_native_sql_is_disabled() {
     let read_document =
         || serde_json::from_slice::<serde_json::Value>(&fs::read(&path).unwrap()).unwrap();
     let original = native_entries(&read_document()["entries"]);
-    assert_eq!(original.len(), 4);
+    assert_eq!(original.len(), 5);
     let config = ["--config", "baseline-advisory-only.yml"];
     let (_, report) = check(current.path(), &config);
     assert!(

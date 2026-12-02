@@ -1,0 +1,1 @@
+SELECT U&'\0062' FROM orders OFFSET 1;

@@ -27,6 +27,18 @@
     },
     {
       "kind": "unanalyzable",
+      "file": "db/escaped-unicode.sql",
+      "fingerprint": "9a9192b1bba3960ea7784f5172d4e004",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "db/escaped-unicode.sql",
+      "fingerprint": "ad172542ee0e62162fc498404454d11d",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
       "file": "db/lexical-edit.sql",
       "fingerprint": "732af445310b168452aa34a5328f264b",
       "count": 1
@@ -34,7 +46,7 @@
     {
       "kind": "unanalyzable",
       "file": "db/lexical-format.sql",
-      "fingerprint": "ec20224ca15a7e9e74bfb61c385d5b0c",
+      "fingerprint": "8000b47c178b0e9e92668da7dc1256a7",
       "count": 1
     },
     {

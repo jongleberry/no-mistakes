@@ -13,15 +13,12 @@ use sqlparser::tokenizer::{Token, Tokenizer};
 pub(super) struct Narrowing {
     pub(super) stars: FxHashMap<StarKey, usize>,
     pub(super) assumed: bool,
-    /// Narrowing was attempted: the joined text parsed, so an empty `stars`
-    /// means every star was kept, or it did not parse. Refusal leaves it false.
-    pub(super) attempted: bool,
-    /// The joined text did not parse; only then may each piece be read alone.
+    /// The joined text failed to parse. A raw hole or an opaque append outside
+    /// a select list refuses narrowing and leaves this false.
     pub(super) unparsed: bool,
 }
 
-/// `text` is the pieces joined in order, behind a synthetic `SELECT 1` when
-/// `unseen_head` says they continue a statement the caller began.
+/// `text` is the pieces joined in order after the optional synthetic `head`.
 ///
 /// An unrecoverable `append` (an `Opaque` marker) or a raw-text interpolation
 /// (`sql_placeholder_N`) can add columns, tables, aliases or a predicate on a
@@ -33,6 +30,7 @@ pub(super) struct Narrowing {
 pub(super) fn narrowing(
     fragments: &[CallSqlFragment],
     text: &str,
+    head: &str,
     unseen_head: bool,
 ) -> Narrowing {
     if fragments.iter().any(|f| has_raw_hole(&f.sql)) {
@@ -41,22 +39,21 @@ pub(super) fn narrowing(
     let opaque = fragments
         .iter()
         .any(|f| f.assembly == CallSqlFragmentAssembly::Opaque);
-    if opaque && !opaque_only_in_select_lists(fragments, unseen_head) {
+    if opaque && !opaque_only_in_select_lists(fragments, head) {
         return Narrowing::default();
     }
     let stars = fragment_parse::narrowed_stars(text).or_else(|| {
-        opaque.then(|| fragment_parse::narrowed_stars(&with_values(fragments, text)))?
+        opaque.then(|| fragment_parse::narrowed_stars(&with_values(fragments, head)))?
     });
     Narrowing {
-        attempted: true,
         unparsed: stars.is_none(),
         stars: stars.unwrap_or_default(),
         assumed: opaque || unseen_head,
     }
 }
 
-fn opaque_only_in_select_lists(fragments: &[CallSqlFragment], unseen_head: bool) -> bool {
-    let mut head = String::from(if unseen_head { "SELECT 1 " } else { "" });
+fn opaque_only_in_select_lists(fragments: &[CallSqlFragment], head: &str) -> bool {
+    let mut head = String::from(head);
     for fragment in fragments {
         if fragment.assembly == CallSqlFragmentAssembly::Opaque && !ends_in_select_list(&head) {
             return false;
@@ -117,16 +114,12 @@ fn ends_in_select_list(head: &str) -> bool {
 
 /// `text` with each unrecoverable append read as a `NULL` value, for a hole an
 /// expression such as `COALESCE(<hole>, 0)` needs before it parses.
-fn with_values(fragments: &[CallSqlFragment], text: &str) -> String {
-    let mut out = String::from(&text[..text.len() - joined_len(fragments)]);
+fn with_values(fragments: &[CallSqlFragment], head: &str) -> String {
+    let mut out = String::from(head);
     for fragment in fragments {
         let opaque = fragment.assembly == CallSqlFragmentAssembly::Opaque;
         out.push_str(if opaque { "NULL" } else { &fragment.sql });
         out.push('\n');
     }
     out
-}
-
-fn joined_len(fragments: &[CallSqlFragment]) -> usize {
-    fragments.iter().map(|f| f.sql.len() + 1).sum()
 }

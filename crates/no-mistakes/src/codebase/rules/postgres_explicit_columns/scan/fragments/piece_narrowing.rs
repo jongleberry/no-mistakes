@@ -1,6 +1,7 @@
 use super::super::fragment_parse::{self, has_raw_hole, StarKey};
 use crate::codebase::postgres::embedded::{CallSqlFragment, CallSqlFragmentAssembly};
 use crate::fx::FxHashMap;
+use no_mistakes_postgres_sql::idents::relation_part_key;
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, Tokenizer};
@@ -36,12 +37,7 @@ pub(super) fn narrowed_alone(
 }
 
 fn standalone(sql: &str) -> String {
-    let head = sql.split_whitespace().next().unwrap_or("");
-    if head.eq_ignore_ascii_case("select") || head.eq_ignore_ascii_case("with") {
-        sql.to_string()
-    } else {
-        format!("SELECT 1 {sql}")
-    }
+    format!("{}{sql}", super::joined::helper_head(sql))
 }
 
 fn reads_whole_row_elsewhere(fragments: &[CallSqlFragment], index: usize) -> bool {
@@ -55,30 +51,33 @@ fn reads_whole_row_elsewhere(fragments: &[CallSqlFragment], index: usize) -> boo
 /// `x.*`, a `NATURAL` join, or a bare derived alias outside a relation slot
 /// (`c IS NOT NULL`, `ORDER BY c`, `to_jsonb(c)`).
 fn reads_row_whole(sql: &str, aliases: &[String]) -> bool {
-    let Ok(tokens) = Tokenizer::new(&PostgreSqlDialect {}, sql).tokenize() else {
+    let Ok(mut tokens) = Tokenizer::new(&PostgreSqlDialect {}, sql).tokenize_with_location() else {
         return true;
     };
-    let code: Vec<&Token> = tokens
-        .iter()
-        .filter(|token| !matches!(token, Token::Whitespace(_)))
-        .collect();
-    code.iter().enumerate().any(|(at, token)| {
-        let previous = at.checked_sub(1).map(|before| code[before]);
-        let distinct_from = matches!(previous, Some(Token::Word(w)) if w.keyword == Keyword::FROM)
-            && matches!(at.checked_sub(2).map(|i| code[i]), Some(Token::Word(w)) if w.keyword == Keyword::DISTINCT);
-        let next = code.get(at + 1);
-        match token {
-            Token::Mul => match previous {
-                Some(Token::Period | Token::Comma) => true,
-                Some(Token::Word(word)) => word.keyword == Keyword::SELECT,
-                _ => false,
-            },
+    tokens.retain(|token| !matches!(token.token, Token::Whitespace(_)));
+    tokens.iter().enumerate().any(|(at, token)| {
+        let previous = at.checked_sub(1);
+        match &token.token {
+            Token::Mul => previous.is_some_and(|idx| {
+                let before = &tokens[idx];
+                matches!(before.token, Token::Period | Token::Comma)
+                    || fragment_parse::is_select_star_prev(&tokens, idx, before)
+            }),
             Token::Word(word) if word.keyword == Keyword::NATURAL => true,
-            Token::Word(word) => {
-                aliases.iter().any(|alias| alias.eq_ignore_ascii_case(&word.value))
-                    && !matches!(next, Some(Token::Period))
-                    && !matches!(previous, Some(Token::Period))
-                    && (distinct_from || !in_relation_slot(previous))
+            Token::Word(_) => {
+                if !fragment_parse::word_value(token)
+                    .is_some_and(|name| aliases.contains(&relation_part_key(&name)))
+                {
+                    return false;
+                }
+                let before = previous.map(|idx| &tokens[idx].token);
+                let next = tokens.get(at + 1).map(|token| &token.token);
+                let distinct_from = matches!(before, Some(Token::Word(w)) if w.keyword == Keyword::FROM)
+                    && at.checked_sub(2)
+                        .is_some_and(|idx| fragment_parse::is_kw(&tokens[idx], Keyword::DISTINCT));
+                !matches!(next, Some(Token::Period))
+                    && !matches!(before, Some(Token::Period))
+                    && (distinct_from || !in_relation_slot(before))
             }
             _ => false,
         }

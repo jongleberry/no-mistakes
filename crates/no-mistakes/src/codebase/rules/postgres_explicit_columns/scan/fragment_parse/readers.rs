@@ -159,10 +159,14 @@ pub(super) fn read_qualified_name_backwards(
 
 pub(super) fn is_bare_star_prev(tokens: &[TokenWithSpan], pi: usize, t: &TokenWithSpan) -> bool {
     matches!(t.token, Token::Comma | Token::LParen)
-        || is_kw(t, Keyword::SELECT)
+        || is_kw(t, Keyword::RETURNING)
+        || is_select_star_prev(tokens, pi, t)
+}
+
+pub(in super::super) fn is_select_star_prev(tokens: &[TokenWithSpan], pi: usize, t: &TokenWithSpan) -> bool {
+    is_kw(t, Keyword::SELECT)
         || is_kw(t, Keyword::DISTINCT)
         || is_kw(t, Keyword::ALL)
-        || is_kw(t, Keyword::RETURNING)
         || (matches!(t.token, Token::RParen)
             && super::token_scopes::is_distinct_on_rparen(tokens, pi))
 }

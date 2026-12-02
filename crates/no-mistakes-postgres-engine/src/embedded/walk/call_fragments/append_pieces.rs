@@ -1,6 +1,6 @@
 use super::super::ScopeVisitor;
 use super::{partial, runtime_loop, MAX_PREFIX_BYTES};
-use crate::embedded::{CallSqlFragment, CallSqlFragmentAssembly};
+use crate::embedded::{CallSqlFragment, CallSqlFragmentAssembly, ParamAppendOwner};
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{Expression, LogicalOperator};
 
@@ -94,11 +94,21 @@ pub(super) fn note_param_pieces(
     let function = visitor.member_query_proof.function_ids.last().copied();
     let owners = &mut visitor.call_fragment_state.param_owners;
     let next = owners.len() as u32 + 1;
-    let owner = *owners
+    let id = *owners
         .entry((function, receiver.to_string()))
         .or_insert(next);
+    let owner = ParamAppendOwner {
+        id,
+        branches: visitor
+            .call_fragment_state
+            .param_append_branches
+            .iter()
+            .filter(|(owner, _, _)| *owner == function)
+            .map(|&(_, id, arm)| (id, arm))
+            .collect(),
+    };
     for piece in &mut pieces {
-        piece.append_owner = Some(owner);
+        piece.append_owner = Some(owner.clone());
     }
     visitor.call_fragment_state.param_appends.extend(pieces);
 }

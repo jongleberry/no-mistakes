@@ -45,6 +45,49 @@ fn invalid_or_unclosed_function_literals_leave_the_body_unknown() {
 }
 
 #[test]
+fn invalid_quoted_routine_languages_are_unknown() {
+    for name in [
+        "unclosed_language",
+        "unclosed_language_with_doubled_quote",
+        "empty_language",
+    ] {
+        let definition = source(name);
+        let function = function_from_definition("f()", definition.trim_end());
+        assert_eq!(function.language, None, "{name}");
+    }
+}
+
+#[test]
+fn routine_named_return_keeps_its_real_body_and_language() {
+    let procedural = function_from_definition("return()", &source("keyword_routine_name"));
+    assert_eq!(procedural.language.as_deref(), Some("plpgsql"));
+    assert_eq!(procedural.body.as_deref(), Some("BEGIN RETURN 1; END"));
+
+    let standard = function_from_definition("return()", &source("keyword_inline_return"));
+    assert_eq!(standard.language.as_deref(), Some("sql"));
+    assert_eq!(standard.body.as_deref(), Some(" 1;\n"));
+}
+
+#[test]
+fn inline_sql_body_delimiters_ignore_keywords_used_as_identifiers() {
+    for (name, expected) in [
+        ("keyword_result_type", " 1;\n"),
+        ("qualified_keyword_result_type", " 2;\n"),
+        ("keyword_routine_setting", " 3;\n"),
+        ("language_routine_setting", " 4;\n"),
+        ("language_result_type", " 5;\n"),
+        (
+            "atomic_keyword_columns",
+            "\n  SELECT begin + if + loop + CASE WHEN true THEN 1 ELSE 0 END FROM jobs;\n",
+        ),
+    ] {
+        let function = function_from_definition("f()", &source(name));
+        assert_eq!(function.language.as_deref(), Some("sql"), "{name}");
+        assert_eq!(function.body.as_deref(), Some(expected), "{name}");
+    }
+}
+
+#[test]
 fn quoted_function_keys_and_planner_settings_preserve_distinct_contracts() {
     let function = function_from_definition(
         "\"odd\"\"(name\"(integer,text)",

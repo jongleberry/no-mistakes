@@ -1,0 +1,1 @@
+CREATE FUNCTION public.f() RETURNS return RETURN 1;

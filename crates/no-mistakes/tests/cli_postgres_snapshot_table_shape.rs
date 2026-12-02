@@ -403,3 +403,25 @@ fn postgres_table_shape_catalog_usage_errors_check_json_snapshot() {
         assert_eq!(report[case]["exitCode"], 2, "{case}: {}", report[case]);
     }
 }
+
+#[test]
+fn postgres_table_shape_implicit_sql_routines_check_json_snapshot() {
+    let root = rules_path("postgres-table-shape", "fixture", "implicit-sql-routines");
+    assert_saved_fixture(
+        "postgres_table_shape_implicit_sql_routines",
+        &[("routines", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
+fn postgres_table_shape_multilevel_partition_usage_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-table-shape",
+        "fixture",
+        "multilevel-partition-usage",
+    );
+    assert_saved_fixture(
+        "postgres_table_shape_multilevel_partition_usage",
+        &[("partitions", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}

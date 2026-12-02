@@ -4,6 +4,14 @@ mod case;
 mod end_alias;
 
 pub(crate) fn end(parser: &Parser<'_>, start: usize) -> usize {
+    body_end(parser, start, false)
+}
+
+pub(in crate::source) fn catalog_end(parser: &Parser<'_>) -> usize {
+    body_end(parser, parser.index(), true)
+}
+
+fn body_end(parser: &Parser<'_>, start: usize, catalog: bool) -> usize {
     let mut depth: usize = 0;
     let mut cases = Vec::new();
     let mut parentheses: usize = 0;
@@ -15,7 +23,11 @@ pub(crate) fn end(parser: &Parser<'_>, start: usize) -> usize {
     loop {
         let token = parser.token_at(index);
         if token.token == Token::EOF {
-            return unclosed_end.unwrap_or(index);
+            return if catalog {
+                index
+            } else {
+                unclosed_end.unwrap_or(index)
+            };
         }
         match token.token {
             Token::LParen => parentheses += 1,
@@ -36,10 +48,15 @@ pub(crate) fn end(parser: &Parser<'_>, start: usize) -> usize {
             && (depth == 0
                 || (declaration || child_boundary(parser, index))
                     && keyword(&parser.token_at(next(parser, index)).token, Keyword::ATOMIC));
-        if block {
+        let procedural_block =
+            catalog && procedural_block_start(&token.token, index == child_start, parentheses);
+        if block || procedural_block {
             declaration = false;
             depth += 1;
-            child_start = next(parser, next(parser, index));
+            child_start = next(parser, index);
+            if block {
+                child_start = next(parser, child_start);
+            }
             aliases.clear();
         } else if keyword(&token.token, Keyword::CASE) && case::is_expression(parser, index) {
             cases.push(parentheses);
@@ -66,6 +83,13 @@ pub(crate) fn end(parser: &Parser<'_>, start: usize) -> usize {
         }
         index += 1;
     }
+}
+
+fn procedural_block_start(token: &Token, at_statement_start: bool, parentheses: usize) -> bool {
+    at_statement_start
+        && parentheses == 0
+        && matches!(token, Token::Word(word) if word.quote_style.is_none()
+            && ["begin", "if", "loop"].iter().any(|name| word.value.eq_ignore_ascii_case(name)))
 }
 
 fn declaration_start(parser: &Parser<'_>, index: usize) -> bool {

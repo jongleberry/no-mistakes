@@ -1,5 +1,6 @@
 use super::*;
 mod boundary;
+pub(in crate::source) use boundary::catalog_end as catalog_atomic_end;
 use boundary::end;
 pub(crate) use boundary::end as atomic_body_end;
 

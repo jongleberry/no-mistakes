@@ -8,6 +8,9 @@ mod begin_atomic;
 #[doc(hidden)]
 pub use begin_atomic::conceal_body_keyword;
 mod body;
+mod catalog_routines;
+#[doc(hidden)]
+pub use catalog_routines::{catalog_atomic_close, inline_language_keyword, inline_return_keyword};
 mod columns;
 mod completeness;
 mod conflict_calls;

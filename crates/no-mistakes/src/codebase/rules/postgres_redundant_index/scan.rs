@@ -2,7 +2,6 @@ use super::redundancy::{describe_index, is_redundant_prefix, LiveIndex};
 use super::{CompiledOptions, RULE_ID};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
-use super::allow::CaseGroups;
 use super::findings::{finding, stale_allowlist};
 use crate::codebase::postgres::collect_prepared_schema_facts;
 use crate::codebase::ts_source::SourceStore;
@@ -27,7 +26,6 @@ pub(super) fn scan(
     let index_drops = named_drops(root, &facts, |file| &file.dropped_indexes);
     let table_drops = named_drops(root, &facts, |file| &file.dropped_tables);
     let indexes = live_indexes(root, &facts, &index_drops, &table_drops);
-    let groups = CaseGroups::collect(indexes.values().flatten().map(|live| live.index));
     let mut used = BTreeSet::new();
     let mut findings = super::migration_definitions::scan(root, &facts, opts);
     for table_indexes in indexes.values() {
@@ -36,7 +34,6 @@ pub(super) fn scan(
             table_indexes,
             opts,
             sources,
-            &groups,
             &mut used,
         ));
     }
@@ -53,7 +50,7 @@ pub(super) fn scan(
             .iter()
             .all(|pattern| scope.glob(pattern))
     {
-        findings.extend(stale_allowlist(opts, &used, &groups));
+        findings.extend(stale_allowlist(opts, &used));
     }
     Ok(findings)
 }
@@ -63,7 +60,6 @@ fn scan_table(
     table_indexes: &[LiveIndex<'_>],
     opts: &CompiledOptions,
     sources: &SourceStore,
-    groups: &CaseGroups,
     used: &mut BTreeSet<String>,
 ) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
@@ -92,25 +88,22 @@ fn scan_table(
         if directive_on_line(&source, shorter.index.line, &opts.allow_directive) {
             continue;
         }
-        let raw_name = shorter.index.raw_name.as_deref().unwrap_or(name);
-        let key = format!("{}.{}", shorter.index.table_name, raw_name);
-        if opts.record_allowed_sql_index(shorter.index, name, &key, groups, used) {
+        let table = shorter.index.table_identity.as_deref();
+        if table.is_some_and(|table| opts.record_allowed_sql_index(table, name, used)) {
             continue;
         }
-        let (key, note) = groups
-            .allow_target(shorter.index, name)
-            .map_or((key, String::new()), |target| {
-                let note = format!(
-                    "{}; allow it as {target}",
-                    groups.ambiguity_note(shorter.index)
-                );
-                (target, note)
-            });
+        let key = match table {
+            Some(table) => format!("{table}.{name}"),
+            None => {
+                let raw_name = shorter.index.raw_name.as_deref().unwrap_or(name);
+                format!("{}.{raw_name}", shorter.index.table_name)
+            }
+        };
         findings.push(finding(
             &shorter.rel,
             shorter.index.line.max(1),
             format!(
-                "{key}: redundant index — its columns are a strict prefix of {} with the same predicate; drop it{note}",
+                "{key}: redundant index — its columns are a strict prefix of {} with the same predicate; drop it",
                 describe_index(longer.index)
             ),
             &key,

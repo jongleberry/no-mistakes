@@ -71,6 +71,11 @@ test("compare exits 1 on new diagnostics, 0 otherwise, and 2 on malformed input"
   assert.equal(run("compare", f("malformed.json"), f("baseline.json")).status, 2);
 });
 
+test("normalize rejects ESLint fatal parse errors instead of dropping them", () => {
+  const raw = [{ filePath: "/work/consumer/a.ts", messages: [{ ruleId: null, fatal: true, message: "Parsing error", line: 1 }] }];
+  assert.throws(() => normalize("eslint", raw, "/work/consumer"), /could not lint/);
+});
+
 test("normalize command writes the filtered file", () => {
   const out = path.join(mkdtempSync(path.join(os.tmpdir(), "cpc-")), "out.json");
   const result = spawnSync(process.execPath, [script, "normalize", "oxlint", path.join(fixtures, "oxlint-raw.json"), out], { encoding: "utf8" });

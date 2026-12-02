@@ -1,5 +1,18 @@
 //! Split rewritten SQL tokens into nonempty chunks and navigate whitespace.
-use sqlparser::tokenizer::{Token, TokenWithSpan};
+use sqlparser::tokenizer::{Location, Token, TokenWithSpan};
+
+pub(crate) fn last_statement_terminator(
+    tokens: &[TokenWithSpan],
+    before: Option<Location>,
+) -> Option<Location> {
+    let mut boundary = StatementBoundary::default();
+    tokens
+        .iter()
+        .take_while(|token| before.is_none_or(|end| token.span.end <= end))
+        .filter(|token| boundary.terminator(&token.token))
+        .map(|token| token.span.start)
+        .last()
+}
 
 pub(super) fn located_chunks(original: &[TokenWithSpan]) -> impl Iterator<Item = &[TokenWithSpan]> {
     let mut boundary = StatementBoundary::default();

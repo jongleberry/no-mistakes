@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 mod chr;
 mod chunks;
-pub(crate) use chunks::next_policy_chunk;
 use chunks::split_statement_tokens;
+pub(crate) use chunks::{last_statement_terminator, next_policy_chunk};
 pub(super) use chunks::{next_non_ws, skip_ws};
 pub(crate) use generated::rewrite_located as rewrite_virtual_generated_columns_located;
 mod create_compat;

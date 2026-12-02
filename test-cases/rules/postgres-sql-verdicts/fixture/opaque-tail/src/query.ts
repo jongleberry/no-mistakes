@@ -12,6 +12,10 @@ export function copyAccount(id: string, scopes: string[], tail: string) {
   query(`WITH candidate AS (SELECT 1) ${tail}`);
   query(`LOCK TABLE accounts IN ACCESS EXCLUSIVE MODE${tail}`);
   query("SELECT FROM");
+  query(SQL`SELECT FROM; SELECT id FROM `.append(tail));
+  query(`SELECT id FROM ${tail}; SELECT FROM`);
+  query(SQL`SELECT ';' AS marker FROM `.append(tail));
+  query(SQL`SELECT FROM; SELECT '`.append(tail));
 }
 
 export function findAccount(tail: string) {

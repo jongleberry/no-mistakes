@@ -7,6 +7,7 @@ pub struct StatementPolicySources<'a> {
     pub bind_values: super::super::bounds::BindValues,
     pub collect_lock_inventory: bool,
     pub sql_batch: bool,
+    pub opaque_sql_prefix: bool,
     pub collect_json_writes: bool,
     pub collect_duplicate_keyed_lookups: bool,
     pub collect_lookup_steps: bool,

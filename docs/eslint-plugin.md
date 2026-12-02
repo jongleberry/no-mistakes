@@ -284,7 +284,12 @@ See
 Opt-in and inert until configured. Not in `configs.recommended` or
 `configs.strict`. No autofix and no editor suggestion. `builderMethods` is the
 list of builder method names, and `tagNames` is the list of SQL tag
-identifiers. Both must be non-empty. A repeated `if` that appends a string,
+identifiers. Both must be non-empty. `fluentMethods` is optional and defaults
+to `["append"]` (`SQLStatement.append` in `sql-template-strings` returns
+`this`), resolving fluent chains on one named builder back to its root
+identifier; set `fluentMethods` for another builder library or `[]` to disable
+chaining. The plugin exports `PostgresNoCorrelatedSqlBuilderOptions`. A
+repeated `if` that appends a string,
 untagged template, or configured tag to one builder for one selector suggests
 one switch that returns a complete statement and throws in `default`.
 See

@@ -31,13 +31,13 @@ function sqlPiece(node, tags) {
   return Boolean(name && tags.has(name));
 }
 
-function directAppend(call, methods, tags, parameterName, context) {
-  const invoked = appendInvocation(call, methods, context);
+function directAppend(call, methods, fluentMethods, tags, parameterName, context) {
+  const invoked = appendInvocation(call, methods, fluentMethods, context);
   if (!invoked) return null;
   const piece = unwrapTs(invoked.piece);
   if (parameterName)
-    return piece?.type === "Identifier" && piece.name === parameterName ? invoked.object : null;
-  return sqlPiece(piece, tags) ? invoked.object : null;
+    return piece?.type === "Identifier" && piece.name === parameterName ? invoked : null;
+  return sqlPiece(piece, tags) ? invoked : null;
 }
 
 function returnedCall(func) {
@@ -66,7 +66,7 @@ function functionFromBinding(identifier, context) {
   return isFunction(init) ? init : null;
 }
 
-function forwarderAppend(call, methods, tags, context) {
+function forwarderAppend(call, methods, fluentMethods, tags, context) {
   const callee = unwrapTs(call.callee);
   if (callee?.type !== "Identifier") {
     return null;
@@ -83,12 +83,12 @@ function forwarderAppend(call, methods, tags, context) {
       ? returnedCall(func)
       : null;
   if (inner?.type === "CallExpression") {
-    return directAppend(inner, methods, tags, func.params[0].name, context);
+    return directAppend(inner, methods, fluentMethods, tags, func.params[0].name, context);
   }
   return null;
 }
 
-function findAppends(node, methods, tags, context) {
+function findAppends(node, methods, fluentMethods, tags, context) {
   const builders = new Map();
   const unknown = [];
   const visit = (current) => {
@@ -96,14 +96,20 @@ function findAppends(node, methods, tags, context) {
       return;
     }
     if (current.type === "CallExpression") {
-      const object =
-        directAppend(current, methods, tags, null, context) ||
-        forwarderAppend(current, methods, tags, context);
-      if (object) {
-        const variable = resolveVariable(object, context);
+      const target =
+        directAppend(current, methods, fluentMethods, tags, null, context) ||
+        forwarderAppend(current, methods, fluentMethods, tags, context);
+      if (target) {
+        const variable = resolveVariable(target.object, context);
         // One guard contributes once per actual receiver binding, in source order.
         if (variable) {
-          if (!builders.has(variable)) builders.set(variable, { object, call: current });
+          if (!builders.has(variable)) {
+            builders.set(variable, {
+              object: target.object,
+              call: current,
+              optional: target.optional,
+            });
+          }
         } else unknown.push(current);
       }
     }

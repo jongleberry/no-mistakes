@@ -8,6 +8,7 @@ const { findAppends } = require("./postgres-no-correlated-sql-builder-append");
 const { completeGuards } = require("./postgres-correlated-completion");
 
 const RULE_ID = "postgres-no-correlated-sql-builder";
+const DEFAULT_FLUENT_METHODS = ["append"];
 
 function isFunction(node) {
   return (
@@ -36,10 +37,10 @@ function selectorOf(test) {
   return null;
 }
 
-function readGuards(statement, methods, tags, context) {
+function readGuards(statement, methods, fluentMethods, tags, context) {
   const selector = selectorOf(unwrapTs(statement.test));
   if (!selector) return { guards: [], unknown: [] };
-  const found = findAppends(statement.consequent, methods, tags, context);
+  const found = findAppends(statement.consequent, methods, fluentMethods, tags, context);
   const test = unwrapTs(statement.test);
   const value = stringText(test.left) ?? stringText(test.right);
   return {
@@ -48,19 +49,20 @@ function readGuards(statement, methods, tags, context) {
       selector,
       builder: builder.object,
       call: builder.call,
+      optional: builder.optional,
       value,
     })),
     unknown: found.unknown,
   };
 }
 
-function guardsOf(func, methods, tags, context) {
+function guardsOf(func, methods, fluentMethods, tags, context) {
   const guards = [];
   const unknown = [];
   const visit = (node) => {
     if (!node || typeof node !== "object" || isFunction(node)) return;
     if (node.type === "IfStatement") {
-      const read = readGuards(node, methods, tags, context);
+      const read = readGuards(node, methods, fluentMethods, tags, context);
       guards.push(...read.guards);
       unknown.push(...read.unknown);
     }
@@ -102,6 +104,7 @@ module.exports = rule(
         additionalProperties: false,
         properties: {
           builderMethods: { type: "array", items: { type: "string", minLength: 1 } },
+          fluentMethods: { type: "array", items: { type: "string", minLength: 1 } },
           tagNames: { type: "array", items: { type: "string", minLength: 1 } },
         },
       },
@@ -116,12 +119,13 @@ module.exports = rule(
   (context) => {
     const option = context.options?.[0] ?? {};
     const methods = new Set(option.builderMethods ?? []);
+    const fluentMethods = new Set(option.fluentMethods ?? DEFAULT_FLUENT_METHODS);
     const tags = new Set(option.tagNames ?? []);
     if (methods.size === 0 || tags.size === 0) return {};
     const suppressed = ruleSuppression(context, RULE_ID);
 
     function check(func) {
-      const found = guardsOf(func, methods, tags, context);
+      const found = guardsOf(func, methods, fluentMethods, tags, context);
       const reported = new Set();
       for (const call of found.unknown) {
         if (reported.has(call) || suppressed(call)) continue;

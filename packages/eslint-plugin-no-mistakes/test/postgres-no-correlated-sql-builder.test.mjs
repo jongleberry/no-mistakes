@@ -38,6 +38,9 @@ const suite = {
     // reports static keys, member tags, call forwarding, and a one-step forwarder.
     // Zero findings.
     correlatedFile("static-call-limits.ts"),
+    // resolves fluent append() chains on a named builder to the root identifier.
+    // Zero findings.
+    correlatedFile("fluent-chains-valid.ts"),
     // is inert until both builder methods and tag names are configured.
     // Zero findings.
     {
@@ -73,6 +76,26 @@ const suite = {
     // Unanalyzable member, require(), and import-equals member receivers.
     // Identifier query.append stays correlated. One suppressed append stays quiet.
     correlatedFile("unanalyzable-receivers.ts"),
+    // Fluent chains from fresh builders/members, unknown fluent methods, correlated chains,
+    // correlated builders in chain arguments, and optional fluent steps.
+    correlatedFile("fluent-chains-invalid.ts"),
+    // Custom fluentMethods allows configured chain methods and still reports unknown ones.
+    correlatedFile("fluent-chains-custom.ts", {
+      builderMethods: ["where", "andWhere"],
+      fluentMethods: ["where", "andWhere", "withParam"],
+      tagNames: ["sql"],
+    }),
+    // Default fluentMethods (["append"]) does not unwrap non-append builder methods.
+    correlatedFile("fluent-chains-custom.ts", {
+      builderMethods: ["where", "andWhere"],
+      tagNames: ["sql"],
+    }),
+    // Empty fluentMethods disables fluent receiver resolution even for append().
+    correlatedFile("fluent-chains-valid.ts", {
+      builderMethods: ["append"],
+      fluentMethods: [],
+      tagNames: ["sql"],
+    }),
   ],
 };
 

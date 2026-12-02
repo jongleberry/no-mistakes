@@ -24,7 +24,20 @@ function methodReference(expression, methods, context, seen = new Set()) {
   return methodReference(def.node.init, methods, context, seen);
 }
 
-function appendInvocation(call, methods, context) {
+function resolveFluentReceiver(expression, fluentMethods) {
+  let current = unwrapTs(expression);
+  let optional = false;
+  while (current?.type === "CallExpression") {
+    const callee = unwrapTs(current.callee);
+    const name = memberName(callee);
+    if (!name || !fluentMethods.has(name)) break;
+    if (current.optional || callee.optional) optional = true;
+    current = unwrapTs(callee.object);
+  }
+  return { object: current, optional };
+}
+
+function appendInvocation(call, methods, fluentMethods, context) {
   const node = unwrapTs(call.callee);
   const name = memberName(node);
   // Configured receiver methods win over Function.prototype forwarding.
@@ -33,7 +46,8 @@ function appendInvocation(call, methods, context) {
     if (call.arguments.length !== 1) return null;
     const piece = call.arguments[0];
     if (piece.type === "SpreadElement") return null;
-    return { object: unwrapTs(node.object), piece };
+    const { object, optional } = resolveFluentReceiver(node.object, fluentMethods);
+    return { object, optional, piece };
   }
   if (name !== "call" && name !== "apply") return null;
   if (!methodReference(node.object, methods, context)) return null;
@@ -49,7 +63,7 @@ function appendInvocation(call, methods, context) {
     piece = array.elements[0];
     if (!piece) return null;
   }
-  return piece.type === "SpreadElement" ? null : { object, piece };
+  return piece.type === "SpreadElement" ? null : { object, optional: false, piece };
 }
 
 module.exports = { appendInvocation };

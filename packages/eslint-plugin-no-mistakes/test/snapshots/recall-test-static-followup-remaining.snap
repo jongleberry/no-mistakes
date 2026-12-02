@@ -780,6 +780,24 @@
       "options": null
     },
     {
+      "file": "test-cases/eslint-snippets/fixture/postgres-no-correlated-sql-builder/fluent-chains-custom.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": null
+    },
+    {
+      "file": "test-cases/eslint-snippets/fixture/postgres-no-correlated-sql-builder/fluent-chains-invalid.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": null
+    },
+    {
+      "file": "test-cases/eslint-snippets/fixture/postgres-no-correlated-sql-builder/fluent-chains-valid.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": null
+    },
+    {
       "file": "test-cases/eslint-snippets/fixture/postgres-no-correlated-sql-builder/forwarded-method-controls.ts",
       "findings": [],
       "kind": "valid",

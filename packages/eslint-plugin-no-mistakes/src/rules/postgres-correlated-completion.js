@@ -64,6 +64,7 @@ function completeGuards(group, func) {
   if (
     !group.every(
       (guard) =>
+        !guard.optional &&
         !guard.call.optional &&
         !unwrapTs(guard.call.callee).optional &&
         unconditionalAppend(guard.node.consequent, guard.call),

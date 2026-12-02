@@ -28,26 +28,7 @@ pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>>
     super::check_sourced_standalone(&root, config, check_with_files)
 }
 
-pub(crate) fn check_with_files(
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-) -> Result<Vec<RuleFinding>> {
-    super::check_with_borrowed_source_store(root, config, files, |root, config, files, sources| {
-        check_with_files_and_sources(root, config, files, sources, false)
-    })
-}
-
-pub(crate) fn check_with_files_and_sources(
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-    sources: &SourceStore,
-    defer_suppression: bool,
-) -> Result<Vec<RuleFinding>> {
-    diagnostics_with_files_and_sources(root, config, files, sources, defer_suppression)
-        .map(|output| output.findings)
-}
+super::diagnostic_source_rule_entrypoints!();
 
 pub fn diagnostics_with_files_and_sources(
     root: &Path,

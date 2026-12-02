@@ -25,7 +25,7 @@ pub(in crate::codebase::rules) fn run(
             ),
         ),
         super::super::github_actions_runner_policy::RULE_ID => Some(
-            super::super::github_actions_runner_policy::check_with_files_and_sources(
+            super::super::github_actions_runner_policy::check_with_files_sources_and_deferred_suppression(
                 root, config, files, sources, defer_suppression,
             ),
         ),

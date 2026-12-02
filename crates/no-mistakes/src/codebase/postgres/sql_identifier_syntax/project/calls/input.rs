@@ -1,11 +1,7 @@
-fn normalize_input(mut value: Input, syntax: &Syntax, owners: &Owners<'_>, ratchet: bool) -> Input {
+fn normalize_input(mut value: Input, syntax: &Syntax, owners: &Owners<'_>) -> Input {
     if let Input::Reference(reference) = value {
         value = local_binding_span(owners, reference)
-            .and_then(|binding| {
-                syntax.constants.get(&binding).or_else(|| {
-                    ratchet.then(|| syntax.ratchet_tagged_constants.get(&binding)).flatten()
-                })
-            })
+            .and_then(|binding| syntax.constants.get(&binding))
             .cloned()
             .unwrap_or(Input::Unknown);
     }
@@ -32,67 +28,71 @@ fn local_binding_span(owners: &Owners<'_>, reference: Span) -> Option<Span> {
 }
 
 pub(super) fn expand_ratchet_constant_aliases(syntax: &mut Syntax, owners: &Owners<'_>) {
-    let Some(members) = &mut syntax.ratchet_members else {
+    let Some(members) = syntax.ratchet_members.take() else {
         return;
     };
     let aliases = &syntax.ratchet_constant_aliases;
-    let mut resolved = FxHashMap::default();
-    for (_, input) in members {
-        if let Input::Reference(reference) = input {
-            *input = follow_aliases(*reference, owners, aliases, &mut resolved)
-                .map_or(Input::Unknown, Input::Reference);
+    let mut expanded = Vec::with_capacity(members.len());
+    for (call_span, input) in members {
+        let Input::Reference(reference) = input else {
+            expanded.push((call_span, input));
+            continue;
+        };
+        let mut pending = vec![reference];
+        let mut seen = FxHashSet::default();
+        while let Some(reference) = pending.pop() {
+            let Some(binding) = local_binding_span(owners, reference) else {
+                continue;
+            };
+            if !seen.insert(binding) {
+                continue;
+            }
+            expanded.push((call_span, Input::Reference(reference)));
+            if let Some(targets) = aliases.get(&binding) {
+                pending.extend(targets.iter().copied().rev());
+            }
         }
     }
-}
-
-fn follow_aliases(
-    mut reference: Span,
-    owners: &Owners<'_>,
-    aliases: &FxHashMap<Span, Span>,
-    resolved: &mut FxHashMap<Span, Option<Span>>,
-) -> Option<Span> {
-    use std::collections::hash_map::Entry;
-
-    let mut path = Vec::new();
-    let terminal = loop {
-        let Some(binding) = local_binding_span(owners, reference) else {
-            break None;
-        };
-        let Some(&next) = aliases.get(&binding) else {
-            break Some(reference);
-        };
-        match resolved.entry(binding) {
-            Entry::Occupied(entry) => break *entry.get(),
-            Entry::Vacant(entry) => entry.insert(None),
-        };
-        path.push(binding);
-        reference = next;
-    };
-    for binding in path {
-        resolved.insert(binding, terminal);
-    }
-    terminal
+    syntax.ratchet_members = Some(expanded);
 }
 
 pub(super) fn ratchet_members(
     syntax: &mut Syntax,
     owners: &Owners<'_>,
 ) -> Vec<(Span, u32, String)> {
-    syntax
-        .ratchet_members
-        .take()
-        .into_iter()
-        .flatten()
-        .filter(|(span, _)| !syntax.recovery.sinks.values().any(|sinks| sinks.contains(span)))
-        .filter_map(|(span, input)| {
-            let input = normalize_input(input, syntax, owners, true);
-            let Input::Sql { text, .. } = input else {
-                return None;
-            };
-            super::super::super::embedded::has_diagnostic_leading_statement(&text).then(|| {
-                let line = crate::codebase::ts_source::byte_offset_to_line(syntax.source, span.0 as usize);
-                (span, line, text)
-            })
-        })
-        .collect()
+    let mut out = Vec::new();
+    for (span, input) in syntax.ratchet_members.take().into_iter().flatten() {
+        if syntax
+            .recovery
+            .sinks
+            .values()
+            .any(|sinks| sinks.contains(&span))
+        {
+            continue;
+        }
+        let line = crate::codebase::ts_source::byte_offset_to_line(syntax.source, span.0 as usize);
+        let mut push_sql = |item: &Input| {
+            if let Input::Sql { text, .. } = item {
+                if super::super::super::embedded::has_diagnostic_leading_statement(text) {
+                    out.push((span, line, text.clone()));
+                }
+            }
+        };
+        match &input {
+            Input::Reference(reference) => {
+                if let Some(binding) = local_binding_span(owners, *reference) {
+                    if let Some(item) = syntax.constants.get(&binding) {
+                        push_sql(item);
+                    }
+                    if let Some(items) = syntax.ratchet_constants.get(&binding) {
+                        for item in items {
+                            push_sql(item);
+                        }
+                    }
+                }
+            }
+            _ => push_sql(&input),
+        }
+    }
+    out
 }

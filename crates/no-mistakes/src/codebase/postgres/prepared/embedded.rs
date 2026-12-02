@@ -68,13 +68,14 @@ pub(super) fn collect(
                                 .map_err(|error| format!("could not analyze Rust SQL: {error}")),
                         })
                 });
-                let calls = calls.as_ref().map(|parsed| match parsed {
-                    Ok(calls) => calls.as_slice(),
-                    Err(error) => {
+                let (calls, parsed_ok) = match calls.as_ref() {
+                    Ok(Ok(calls)) => (Ok(calls.as_slice()), true),
+                    Ok(Err(error)) => {
                         record_parse_failure(out, path, &rel, scans, error.clone());
-                        &[]
+                        (Ok(&[][..]), false)
                     }
-                });
+                    Err(error) => (Err(error), false),
+                };
                 match calls {
                     Ok(calls) => {
                         let calls: Vec<_> = calls
@@ -88,10 +89,12 @@ pub(super) fn collect(
                             calls,
                             ..Default::default()
                         };
-                        if scans.iter().any(|scan| {
-                            scan.non_ts_application.is_some()
-                                && scan.includes_ratchet_site(path, &rel)
-                        }) {
+                        if parsed_ok
+                            && scans.iter().any(|scan| {
+                                scan.non_ts_application.is_some()
+                                    && scan.includes_ratchet_site(path, &rel)
+                            })
+                        {
                             out.ratchet_non_ts.insert((path.clone(), profile.clone()));
                         }
                         let stored = out

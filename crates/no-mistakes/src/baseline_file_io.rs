@@ -129,3 +129,7 @@ pub(crate) fn check_path(root: &Path, path: &Path) -> Result<bool> {
     }
     anyhow::bail!("could not resolve baseline path {}", path.display())
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "baseline_file_io_tests.rs"]
+mod tests;

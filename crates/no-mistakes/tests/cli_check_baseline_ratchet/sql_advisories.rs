@@ -1,4 +1,4 @@
-use super::{check, fixture};
+use super::{check, fixture, invoke};
 use serde_json::json;
 use std::{fs, path::PathBuf};
 
@@ -135,6 +135,93 @@ fn baseline_ratchet_fingerprints_imported_offset_sql_at_origin() {
     assert_eq!(
         report["baselineRatchet"]["counts"]["advisory:postgres-no-offset"],
         json!({"new": 1, "baselined": 0, "exempted": 0, "stale": 1}),
+        "{report}"
+    );
+}
+
+#[test]
+fn baseline_ratchet_tracks_identifier_text_object_member_queries() {
+    let initial = crate::saved_fixture::materialize_path(&fixture("object-text-initial"));
+    let (status, init_report) = check(initial.path(), &["--write-baseline"]);
+    assert_eq!(status, 0, "{init_report}");
+    assert_eq!(
+        init_report["baselineRatchet"]["counts"]["unproven-query"],
+        json!({"new": 0, "baselined": 4, "exempted": 0, "stale": 0}),
+        "{init_report}"
+    );
+    let current = crate::saved_fixture::materialize_path(&fixture("object-text-current"));
+    fs::copy(
+        initial.path().join(".no-mistakes-baseline.json"),
+        current.path().join(".no-mistakes-baseline.json"),
+    )
+    .unwrap();
+    let (status, report) = check(current.path(), &[]);
+    assert_eq!(status, 1, "{report}");
+    assert_eq!(
+        report["baselineRatchet"]["counts"]["unproven-query"],
+        json!({"new": 2, "baselined": 2, "exempted": 0, "stale": 2}),
+        "{report}"
+    );
+}
+
+#[test]
+fn baseline_ratchet_preserves_python_entries_on_syntax_error() {
+    let initial = crate::saved_fixture::materialize_path(&fixture("python-parse-error-initial"));
+    let (status, init_report) = check(initial.path(), &["--write-baseline"]);
+    assert_eq!(status, 0, "{init_report}");
+    let original = fs::read(initial.path().join(".no-mistakes-baseline.json")).unwrap();
+    let broken = crate::saved_fixture::materialize_path(&fixture("python-parse-error-broken"));
+    let baseline_path = broken.path().join(".no-mistakes-baseline.json");
+    fs::copy(
+        initial.path().join(".no-mistakes-baseline.json"),
+        &baseline_path,
+    )
+    .unwrap();
+    let (status, report) = check(broken.path(), &[]);
+    assert_eq!(status, 1, "{report}");
+    assert!(
+        !report["incomplete"].as_array().unwrap().is_empty(),
+        "{report}"
+    );
+    assert_eq!(report["baselineRatchet"]["stale"], json!([]), "{report}");
+    let output = invoke(broken.path(), "json", &["--write-baseline"]);
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr)
+        .contains("cannot write the check baseline without enabled checks and a complete report"));
+    assert_eq!(fs::read(&baseline_path).unwrap(), original);
+}
+
+#[test]
+fn baseline_ratchet_tracks_conditional_const_member_queries_in_low_effort() {
+    let initial = crate::saved_fixture::materialize_path(&fixture("low-conditional-initial"));
+    let (status, init_report) = check(initial.path(), &["--write-baseline"]);
+    assert_eq!(status, 0, "{init_report}");
+    assert_eq!(
+        init_report["baselineRatchet"]["counts"]["unproven-query"],
+        json!({"new": 0, "baselined": 3, "exempted": 0, "stale": 0}),
+        "{init_report}"
+    );
+    assert_eq!(
+        init_report["baselineRatchet"]["counts"]["unanalyzable"],
+        json!({"new": 0, "baselined": 1, "exempted": 0, "stale": 0}),
+        "{init_report}"
+    );
+    let current = crate::saved_fixture::materialize_path(&fixture("low-conditional-current"));
+    fs::copy(
+        initial.path().join(".no-mistakes-baseline.json"),
+        current.path().join(".no-mistakes-baseline.json"),
+    )
+    .unwrap();
+    let (status, report) = check(current.path(), &[]);
+    assert_eq!(status, 1, "{report}");
+    assert_eq!(
+        report["baselineRatchet"]["counts"]["unproven-query"],
+        json!({"new": 1, "baselined": 2, "exempted": 0, "stale": 1}),
+        "{report}"
+    );
+    assert_eq!(
+        report["baselineRatchet"]["counts"]["unanalyzable"],
+        json!({"new": 0, "baselined": 1, "exempted": 0, "stale": 0}),
         "{report}"
     );
 }

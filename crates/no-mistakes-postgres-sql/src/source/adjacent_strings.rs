@@ -4,6 +4,14 @@ pub(crate) mod escape;
 use sqlparser::tokenizer::{Token, TokenWithSpan, Whitespace};
 
 pub(crate) fn prepare(tokens: &mut Vec<TokenWithSpan>) {
+    fold(tokens, false);
+}
+
+pub(crate) fn prepare_procedural(tokens: &mut Vec<TokenWithSpan>) {
+    fold(tokens, true);
+}
+
+fn fold(tokens: &mut Vec<TokenWithSpan>, raw_escapes: bool) {
     let mut output: Vec<TokenWithSpan> = Vec::with_capacity(tokens.len());
     let mut input = std::mem::take(tokens).into_iter().peekable();
     while let Some(mut token) = input.next() {
@@ -11,6 +19,11 @@ pub(crate) fn prepare(tokens: &mut Vec<TokenWithSpan>) {
         if let Token::SingleQuotedString(value) | Token::EscapedStringLiteral(value) =
             &mut token.token
         {
+            let mut bytes = Vec::new();
+            let decode_bytes = escaped && raw_escapes;
+            if decode_bytes && escape::append(value, &mut bytes, |_, _| {}).is_none() {
+                return;
+            }
             loop {
                 let mut gap = Vec::new();
                 // PostgreSQL's quote-continuation scanner accepts line comments,
@@ -31,22 +44,36 @@ pub(crate) fn prepare(tokens: &mut Vec<TokenWithSpan>) {
                 let newline = gap
                     .iter()
                     .any(|part| part.span.end.line > part.span.start.line);
-                let continuation = input.peek().and_then(|next| {
+                let continuation = input.peek().filter(|_| newline).and_then(|next| {
                     let Token::SingleQuotedString(part) = &next.token else {
                         return None;
                     };
-                    if escaped {
+                    if decode_bytes {
+                        let start = bytes.len();
+                        if escape::append(part, &mut bytes, |_, _| {}).is_some() {
+                            Some(String::new())
+                        } else {
+                            bytes.truncate(start);
+                            None
+                        }
+                    } else if escaped {
                         escape::decode(part)
                     } else {
                         Some(part.clone())
                     }
                 });
-                if let Some(part) = continuation.filter(|_| newline) {
+                if let Some(part) = continuation {
                     let next = input.next().unwrap();
                     value.push_str(&part);
                     // Remove consumed gap tokens so token ends stay monotonic.
                     token.span.end = next.span.end;
                 } else {
+                    if decode_bytes {
+                        let Ok(decoded) = String::from_utf8(bytes) else {
+                            return;
+                        };
+                        *value = decoded;
+                    }
                     output.push(token);
                     output.extend(gap);
                     break;

@@ -50,8 +50,9 @@ fn query_start(pair: &[&TokenWithSpan]) -> bool {
     (keyword(pair[0], "FOR") || keyword(pair[0], "IN") || keyword(pair[0], "IS"))
         && (keyword(pair[1], "SELECT")
             || keyword(pair[1], "WITH")
+            || keyword(pair[1], "VALUES") && !keyword(pair[0], "IS")
             || keyword(pair[0], "IN")
-                && ["INSERT", "UPDATE", "DELETE", "VALUES"]
+                && ["INSERT", "UPDATE", "DELETE"]
                     .iter()
                     .any(|kind| keyword(pair[1], kind)))
 }

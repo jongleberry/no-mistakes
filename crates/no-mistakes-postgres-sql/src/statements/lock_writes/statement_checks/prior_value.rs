@@ -2,6 +2,7 @@ use super::{
     helpers, lock_clause, simple_select_table, single, PlaceholderPositions, StatementLockCheck,
 };
 use crate::idents::{ident_key, unwrap_expr};
+use crate::lock_inventory::tokens::RowLockMode;
 use sqlparser::ast::{BinaryOperator, Expr, SelectItem, SetExpr, Update, UpdateTableFromKind};
 use std::collections::BTreeMap;
 
@@ -35,13 +36,11 @@ pub(super) fn classify(
         .get(&name)
         .filter(|cte| cte.single_reference && lock_clause::replaceable(cte.query, true))?
         .query;
+    let modes = modes(query);
     if !lock_clause::replaceable(query, false)
-        && !modes(query).is_some_and(|modes| {
-            !modes.is_empty()
-                && modes
-                    .iter()
-                    .all(|mode| *mode != crate::lock_inventory::tokens::RowLockMode::Update)
-        })
+        && !modes
+            .as_ref()
+            .is_some_and(|modes| !modes.is_empty() && !modes.contains(&RowLockMode::Update))
     {
         return None;
     }
@@ -93,7 +92,11 @@ pub(super) fn classify(
             && !returning::reads_source(update, &alias, &exposed))
         .then(|| super::key_proof::redundancy(query, relation, target_key, locked_access.only));
     }
-    if !lock_clause::retains_first_row(query.limit_clause.as_ref())
+    if !modes.is_some_and(|modes| {
+        modes
+            .iter()
+            .any(|mode| matches!(mode, RowLockMode::Share | RowLockMode::NoKeyUpdate))
+    }) || !lock_clause::retains_first_row(query.limit_clause.as_ref())
         || order::uses_prior(
             query,
             &select.projection,

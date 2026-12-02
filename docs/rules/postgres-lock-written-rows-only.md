@@ -85,17 +85,21 @@ those scopes.
 An unresolved callback, unresolved SQL, or a `search_path` change in a
 callback also withholds rewrite advice in the connected scopes.
 
-Trigger lock checks follow evaluated queries, including `VALUES` loop queries
-and subqueries inside named arguments. They skip scalar projections that
-PostgreSQL discards when simplifying `EXISTS`. Plain views and rule definitions
-store their queries for later use. Escaped string continuations can contribute
-bytes to one UTF-8 character. Each recovered query keeps the physical line
-where it begins, even when a literal joins multiple queries on one decoded line.
+Trigger lock checks follow evaluated queries, including `VALUES` cursor and loop
+queries and subqueries inside named arguments. They skip scalar projections that
+PostgreSQL discards when simplifying `EXISTS` and query bodies skipped by a zero
+row limit. Plain views and rule definitions store their queries for later use.
+`CREATE TABLE AS ... WITH NO DATA` copies only the shape. Escaped string
+continuations can contribute bytes to one UTF-8 character. Each recovered query
+keeps the physical line where it begins, even when a literal joins multiple
+queries on one decoded line.
 
 Verify that any `RETURNING old.column` rewrite retains the required lock
 strength, row selection, and returned columns. This includes the join key
-and any row limit. An explicit limit must preserve the first matching row for
-the check to advise a prior-value rewrite. A bare `RETURNING *` can include
+and any row limit. `FOR KEY SHARE` permits a concurrent non-key update, so the
+check retains the guard finding when the CTE's prior values come from that lock.
+An explicit limit must preserve the first matching row for the check to advise
+a prior-value rewrite. A bare `RETURNING *` can include
 values from the locking CTE.
 A guard configured to fail takes precedence over rewrite advice. A rewrite
 configured to fail takes precedence when the catalog proves it safe.

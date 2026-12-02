@@ -58,3 +58,15 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE FUNCTION empty_cursor_arguments() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  c CURSOR FOR SELECT id FROM jobs;
+BEGIN
+  FOR r IN c() LOOP
+    NULL;
+  END LOOP;
+  OPEN c();
+  RETURN NEW;
+END;
+$$;

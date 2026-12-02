@@ -18,6 +18,7 @@ mod insert_source;
 mod json_writes;
 mod keyed_lookups;
 mod limit;
+pub(crate) use limit::is_zero_limited;
 mod lines;
 #[doc(hidden)]
 pub mod lock_writes;

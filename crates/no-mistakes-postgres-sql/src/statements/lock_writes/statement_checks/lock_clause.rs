@@ -153,6 +153,9 @@ fn has_unskipped_source(
     target: Option<&str>,
     respect_wait_policy: bool,
 ) -> bool {
+    if crate::statements::is_zero_limited(query) {
+        return false;
+    }
     let skipped = if respect_wait_policy {
         let mut targets = skip_targets(query);
         targets.extend_from_slice(inherited_targets);

@@ -1,4 +1,5 @@
 use crate::erased_visit::VisitErased;
+use crate::statements::is_zero_limited;
 use crate::statements::lock_writes::collect_discarded_exists_queries;
 use sqlparser::ast::{Expr, Query, Spanned, Statement, Visitor};
 use std::collections::BTreeSet;
@@ -41,8 +42,13 @@ pub(crate) fn body_facts(
             }
         }
         for statement in executed {
-            if !matches!(statement, Statement::CreateView(view) if !view.materialized) {
-                let _ = statement.visit_erased(&mut locks);
+            match statement {
+                Statement::CreateView(view) if !view.materialized => {}
+                Statement::CreateTable(table) if table.with_data.is_some_and(|data| !data.data) => {
+                }
+                _ => {
+                    let _ = statement.visit_erased(&mut locks);
+                }
             }
         }
         if procedural {
@@ -87,8 +93,13 @@ impl Visitor for Locks<'_> {
     }
 
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
-        let ignored = self.ignored.last().copied().unwrap_or(false)
+        let mut ignored = self.ignored.last().copied().unwrap_or(false)
             || self.discarded.contains(&std::ptr::from_ref(query));
+        if !ignored && is_zero_limited(query) {
+            let _ = query.with.visit_erased(self);
+            let _ = query.limit_clause.visit_erased(self);
+            ignored = true;
+        }
         self.ignored.push(ignored);
         if !ignored && !query.locks.is_empty() {
             let start = query.span().start;

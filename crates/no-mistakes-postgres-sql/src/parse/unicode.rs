@@ -43,9 +43,12 @@ pub(crate) fn tokenize_raw_unicode(sql: &str) -> Vec<TokenWithSpan> {
 }
 
 pub(crate) fn tokenize_escape_continuations(sql: &str, raw_literals: bool) -> Vec<TokenWithSpan> {
-    let prepared = super::source_escape::prepare(sql, raw_literals);
+    let prepared = super::source_escape::prepare(sql, true);
     let mut tokens = tokenize_with_location(&prepared.sql, raw_literals);
     prepared.restore(&mut tokens);
+    if !raw_literals {
+        crate::source::adjacent_strings::prepare_procedural(&mut tokens);
+    }
     tokens
 }
 

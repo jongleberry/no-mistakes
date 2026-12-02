@@ -51,11 +51,10 @@ pub(in super::super) fn bound_cursor_args<'a>(
     let [Token::LParen, args @ .., Token::RParen] = &code[len..] else {
         return None;
     };
-    (args.is_empty()
-        || assignment::comma_parts(args)?
-            .into_iter()
-            .all(|arg| assignment::expression(cursor_arg_value(arg))))
-    .then_some((len + 1, args))
+    assignment::comma_parts(args)?
+        .into_iter()
+        .all(|arg| assignment::expression(cursor_arg_value(arg)))
+        .then_some((len + 1, args))
 }
 
 pub(in super::super) fn cursor_arg_value<'a>(arg: &'a [&'a Token]) -> &'a [&'a Token] {

@@ -91,3 +91,9 @@ await query("WITH scores AS (SELECT id FROM scores FOR UPDATE), changed AS (UPDA
 await query("WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = (SELECT x.n FROM JSON_TABLE(to_jsonb(p.balance), '$' COLUMNS (n int PATH '$')) x CROSS JOIN (VALUES (0)) AS p(spare)) FROM prior p WHERE s.id = p.id RETURNING p.balance");
 await query("WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = (SELECT x.n FROM XMLTABLE('/r' PASSING CAST(concat('<r>', p.balance, '</r>') AS xml) COLUMNS n int PATH 'text()') x CROSS JOIN (VALUES (0)) AS p(spare)) FROM prior p WHERE s.id = p.id RETURNING p.balance");
 await query("WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = (SELECT x.n FROM JSON_TABLE(to_jsonb(2), '$' COLUMNS (n int PATH '$')) x CROSS JOIN (VALUES (0)) AS p(spare)) FROM prior p WHERE s.id = p.id RETURNING p.balance");
+await query("DELETE FROM jobs WHERE EXISTS (SELECT 1 FROM (SELECT id FROM scores LIMIT 0) s FOR UPDATE)");
+await query("DELETE FROM jobs WHERE EXISTS (SELECT 1 FROM (SELECT id FROM scores LIMIT 1) s FOR UPDATE)");
+await query("DELETE FROM jobs WHERE EXISTS (SELECT 1 FROM (SELECT id FROM scores LIMIT 0 OFFSET (SELECT id FROM guards WHERE id = 1 FOR UPDATE)) s FOR UPDATE)");
+await query("UPDATE scores w SET balance = 1 FROM jobs s TABLESAMPLE BERNOULLI ((SELECT id FROM guards WHERE id = 1 FOR UPDATE)) WHERE w.id = s.id");
+await query("UPDATE scores w SET balance = 1 FROM jobs s TABLESAMPLE BERNOULLI (10) REPEATABLE (1) WHERE w.id = s.id");
+await query("WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR KEY SHARE) UPDATE scores w SET balance = w.balance + 1 FROM prior p WHERE w.id = p.id RETURNING p.balance");

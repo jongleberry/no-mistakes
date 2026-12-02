@@ -206,3 +206,24 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE FUNCTION row_execution_locks() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  c refcursor;
+  v bigint;
+BEGIN
+  CREATE TEMP TABLE shape_only AS SELECT id FROM jobs FOR UPDATE WITH NO DATA;
+  CREATE TEMP TABLE copied_jobs AS SELECT id FROM jobs FOR UPDATE WITH DATA;
+  OPEN c FOR VALUES ((SELECT id FROM jobs WHERE id = 1 FOR UPDATE));
+  FETCH c INTO v;
+  CLOSE c;
+  ASSERT (SELECT id FROM jobs WHERE id = 1 FOR UPDATE) IS NOT NULL, E'\xC3\xA9';
+  ASSERT (SELECT id FROM jobs WHERE id = 1 FOR SHARE) IS NOT NULL, E'\xC3'
+                                                                 '\xA9';
+  EXECUTE 'SELECT id FROM jobs LIMIT 0 FOR UPDATE';
+  EXECUTE 'SELECT id FROM jobs LIMIT 1 FOR UPDATE';
+  PERFORM id FROM jobs LIMIT 0 OFFSET (SELECT id FROM jobs WHERE id = 1 FOR SHARE);
+  EXECUTE 'WITH changed AS (UPDATE jobs SET id = (SELECT id FROM jobs WHERE id = 1 FOR SHARE) WHERE id = 1 RETURNING id) SELECT id FROM changed LIMIT 0';
+  RETURN NEW;
+END;
+$$;

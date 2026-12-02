@@ -114,10 +114,15 @@ fn check_source(
     }
     let guarded = match source {
         TableFactor::Table {
-            name, args: None, ..
-        } => ctes
-            .get(&object_name_identity(name))
-            .is_some_and(|cte| cte.has_guard),
+            name,
+            args: None,
+            sample,
+            ..
+        } => {
+            ctes.get(&object_name_identity(name))
+                .is_some_and(|cte| cte.has_guard)
+                || sample.is_some() && super::contains_guard(sample, ctes)
+        }
         _ => super::contains_guard(source, ctes),
     };
     if guarded {

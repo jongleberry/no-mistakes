@@ -14,7 +14,9 @@ statement per batch, or passes the ids with
 client for the whole job, and it calls `rebuildRows` for
 every batch of ids until none are left, fetching
 the ids with a bounded (keyset or limited) query, not one
-unbounded select of every matching id.
+unbounded select of every matching id. A temp
+table created `ON COMMIT DROP` and filled with `COPY`
+inside one short per-batch transaction also passes.
 
 Failing: it creates a temp table on a checked-out client
 and keeps that client while it reads batches from the temp

@@ -138,12 +138,14 @@ fn output_label(expr: &Expr) -> Option<(String, bool)> {
         Expr::Function(function) => function_label(function).map(|name| (name, true)),
         Expr::Identifier(ident) => Some((ident_key(ident), true)),
         Expr::CompoundIdentifier(parts) => parts.last().map(|ident| (ident_key(ident), true)),
-        Expr::CompoundFieldAccess { access_chain, .. } => {
-            access_chain.iter().rev().find_map(|access| match access {
+        Expr::CompoundFieldAccess { root, access_chain } => access_chain
+            .iter()
+            .rev()
+            .find_map(|access| match access {
                 AccessExpr::Dot(Expr::Identifier(name)) => Some((ident_key(name), true)),
                 _ => None,
             })
-        }
+            .or_else(|| output_label(root)),
         Expr::Collate { expr, .. } => output_label(expr),
         Expr::IsNormalized { negated: false, .. } => Some(("is_normalized".into(), true)),
         Expr::Case { else_result, .. } => {
@@ -160,6 +162,13 @@ fn output_label(expr: &Expr) -> Option<(String, bool)> {
         Expr::Value(_)
         | Expr::BinaryOp { .. }
         | Expr::UnaryOp { .. }
+        | Expr::Between { .. }
+        | Expr::In { .. }
+        | Expr::Like { .. }
+        | Expr::ILike { .. }
+        | Expr::SimilarTo { .. }
+        | Expr::AnyOp { .. }
+        | Expr::AllOp { .. }
         | Expr::IsNull(_)
         | Expr::IsNotNull(_)
         | Expr::IsTrue(_)

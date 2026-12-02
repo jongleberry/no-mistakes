@@ -47,6 +47,7 @@ pub(in super::super) fn bare_read(
                 view_input: false,
                 known_peer_column: scope.known_columns.contains(&name),
                 peers: Vec::new(),
+                aliased_peers: Vec::new(),
                 opaque_peer: false,
             };
             let joins = scope

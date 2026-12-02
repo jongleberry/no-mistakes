@@ -61,7 +61,7 @@ impl Scope {
         self.preceding.extend(other.preceding);
         self.predicates.extend(other.predicates);
         self.using_aliases.extend(other.using_aliases);
-        self.merged_using.extend(other.merged_using);
+        super::using::append_outputs(&mut self.merged_using, other.merged_using);
         self.lateral_outputs.extend(other.lateral_outputs);
         self.derived_columns.extend(other.derived_columns);
         self.physical_inputs.extend(other.physical_inputs);

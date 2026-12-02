@@ -18,7 +18,7 @@ impl<'a> Bindings<'a> {
         candidate: bool,
     ) -> FxHashSet<usize> {
         let operand = self.register(factor, candidate);
-        self.scope.merged_using.extend(operand.merged_using);
+        super::using::append_outputs(&mut self.scope.merged_using, operand.merged_using);
         operand
             .dependencies
             .map(|dependencies| dependencies.all.clone())

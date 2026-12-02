@@ -15,4 +15,9 @@ SELECT ((SELECT 1 AS inner_name)),
        true IS UNKNOWN, true IS NOT UNKNOWN,
        1 IS DISTINCT FROM 1, 1 IS NOT DISTINCT FROM 1,
        '1' IS JSON, 'a' IS NOT NORMALIZED,
-       ('a' IS NORMALIZED)::text;
+       ('a' IS NORMALIZED)::text,
+       (ARRAY[1])[1],
+       1 BETWEEN 0 AND 2,
+       1 IN (1, 2),
+       'a' LIKE 'a', 'a' ILIKE 'A', 'a' SIMILAR TO 'a',
+       1 = ANY (ARRAY[1]), 1 = ALL (ARRAY[1]);

@@ -84,13 +84,16 @@
     "notes": {
       "columns": {
         "id": {
-          "dataType": "bigint"
+          "dataType": "bigint",
+          "ordinalPosition": 1
         },
         "owner_id": {
-          "dataType": "bigint"
+          "dataType": "bigint",
+          "ordinalPosition": 2
         },
         "display_name": {
-          "dataType": "text"
+          "dataType": "text",
+          "ordinalPosition": 3
         }
       }
     },

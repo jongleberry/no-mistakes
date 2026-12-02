@@ -113,6 +113,7 @@ pub(super) fn record_predicate(
                                 view_input: true,
                                 known_peer_column: false,
                                 peers,
+                                aliased_peers: Vec::new(),
                                 opaque_peer: output.opaque_input,
                             }],
                         },

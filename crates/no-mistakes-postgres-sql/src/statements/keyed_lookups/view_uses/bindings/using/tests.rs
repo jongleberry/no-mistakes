@@ -24,6 +24,7 @@ fn sources_of_a_merged_column_share_one_operand_layout() {
         &mut FxHashSet::default(),
     );
     let sources: &[UsingSource] = &scope.using_aliases["merged"]["id"];
+    assert!(!super::catalog_only(sources));
     let [left, peer] = sources else {
         panic!("expected two physical sources in the left operand");
     };
@@ -38,8 +39,24 @@ fn predicates_constrain_the_retained_using_source() {
         env!("CARGO_MANIFEST_DIR"),
         "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/merged-ids.sql"
     ));
-    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
-    let proof: Vec<_> = statements
+    assert_eq!(
+        fixture_key_proofs(sql),
+        [true, true, true, false, false, true, true, true, false, true, true]
+    );
+}
+
+#[test]
+fn lateral_key_proofs_follow_merged_names_and_row_selection() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/lateral-row-selection.sql"
+    ));
+    assert_eq!(fixture_key_proofs(sql), [false, false, false, true, false]);
+}
+
+fn fixture_key_proofs(sql: &str) -> Vec<bool> {
+    Parser::parse_sql(&PostgreSqlDialect {}, sql)
+        .unwrap()
         .iter()
         .map(|statement| {
             let Statement::Query(query) = statement else {
@@ -59,9 +76,5 @@ fn predicates_constrain_the_retained_using_source() {
             };
             view.key_proof == super::super::key::KeyProof::Qualified
         })
-        .collect();
-    assert_eq!(
-        proof,
-        [true, true, true, false, false, true, true, true, false, true, true]
-    );
+        .collect()
 }

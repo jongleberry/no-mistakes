@@ -1,4 +1,4 @@
-use super::{BaselineDocument, BaselineReport, BaselineSite, VERSION};
+use super::{BaselineCoverage, BaselineDocument, BaselineReport, BaselineSite, VERSION};
 use crate::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
 use anyhow::{ensure, Context, Result};
 use no_mistakes_rule_kernel::baseline::relative_baseline_path;
@@ -65,18 +65,25 @@ impl BaselineRun {
         }))
     }
 
-    pub fn finish(self, sites: Vec<BaselineSite>, complete: bool) -> Result<BaselineReport> {
+    pub fn finish(
+        self,
+        sites: Vec<BaselineSite>,
+        coverage: BaselineCoverage,
+    ) -> Result<BaselineReport> {
         let existing = self.baseline.is_some();
         let baseline = self
             .baseline
             .map_or_else(Vec::new, |baseline| baseline.entries);
-        let mut report = BaselineReport::compare(self.file.clone(), baseline, sites, complete);
+        let (mut report, unchecked) =
+            BaselineReport::compare(self.file.clone(), baseline, sites, coverage);
         if self.write {
             ensure!(
-                complete,
+                matches!(coverage, BaselineCoverage::Complete { .. }),
                 "cannot write the check baseline without enabled checks and a complete report"
             );
-            let doc = report.document(!existing);
+            let mut doc = report.document(!existing);
+            doc.entries.extend(unchecked);
+            doc.entries.sort_unstable();
             validate(&doc)?;
             crate::baseline_file_io::publish(&self.root, &self.file, &doc, existing)?;
             if !existing {
@@ -85,8 +92,9 @@ impl BaselineRun {
                     self.file,
                     doc.entries,
                     current.into_iter().chain(report.exempted).collect(),
-                    true,
-                );
+                    coverage,
+                )
+                .0;
             }
             for entry in report.stale.drain(..) {
                 report

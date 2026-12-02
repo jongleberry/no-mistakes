@@ -21,7 +21,8 @@ no-mistakes check --format json
 The first write captures active debt. Subsequent writes prune stale entries and
 preserve the ceilings for entries still present. New sites still fail. A
 missing baseline fails ordinary checks. Baseline writes require enabled checks
-and a complete report. Run generation with the same configuration and analysis
+and a complete report. A run preserves SQL entries when the corresponding SQL
+analysis is disabled. Run generation with the same configuration and analysis
 effort as CI.
 
 Each entry records a kind, a repository-relative file, a fingerprint, and an
@@ -29,6 +30,8 @@ occurrence count. Kinds are `unanalyzable`, `unproven-query`, and
 `advisory:<rule>`. An extra identical occurrence uses an additional slot.
 SQL fingerprints omit physical source locations. Editing the SQL or moving it
 to another file requires fixing or explicitly exempting the new site.
+Interior whitespace in an unterminated quoted value remains significant because
+it can be part of the value.
 
 ## SQL examples
 

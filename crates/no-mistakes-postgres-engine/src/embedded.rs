@@ -56,6 +56,8 @@ pub mod site_identity;
 mod source_positions;
 pub use source_positions::EmbeddedSqlSourcePosition;
 mod tags;
+#[doc(hidden)]
+pub use tags::is_string_raw_tag_spelling;
 mod text;
 pub use tags::matches_trusted_sql_import;
 pub(super) use text::unpublished_sql_text;

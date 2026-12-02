@@ -73,6 +73,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "execute(",
           "target": "unanalyzable"
+        },
+        {
+          "file": "src/raw-template.ts",
+          "line": 3,
+          "message": "src/raw-template.ts:3: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "execute(buildQuery(String.raw`SELECT id FROM orders WHERE label = '",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/raw-template.ts",
+          "line": 3,
+          "message": "src/raw-template.ts:3: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "execute(buildQuery(String.raw`SELECT id FROM orders WHERE label = '",
+          "target": "annotation"
         }
       ],
       "unprovenMemberQuerySites": [
@@ -258,8 +274,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "unanalyzable": {
             "baselined": 3,
             "exempted": 3,
-            "new": 5,
-            "stale": 6
+            "new": 6,
+            "stale": 7
           },
           "unproven-query": {
             "baselined": 6,
@@ -329,10 +345,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "db/lexical-edit.sql",
-            "fingerprint": "ef79983254d0967ce76cd0b34a4fd063",
+            "fingerprint": "55293093a9ff44521db1c1f79fd7aabd",
             "kind": "unanalyzable",
             "line": 1,
-            "sourceLine": "SELECT id FROM 'relocated"
+            "sourceLine": "SELECT id FROM 'unclosed"
           },
           {
             "file": "db/row-lock.sql",
@@ -399,6 +415,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "sourceLine": "client.query('SELECT $1', { values: [1, ,] });"
           },
           {
+            "file": "src/raw-template.ts",
+            "fingerprint": "d2873b498d6e186b39a6960e4f80cb9f",
+            "kind": "unanalyzable",
+            "line": 3,
+            "sourceLine": "execute(buildQuery(String.raw`SELECT id FROM orders WHERE label = '"
+          },
+          {
             "file": "src/reasonless-advisory.ts",
             "fingerprint": "b59e0a787d5bc9ad451b4d0b959cb392",
             "kind": "advisory:no-empty-or-comments-only-files",
@@ -424,7 +447,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           {
             "count": 1,
             "file": "db/lexical-edit.sql",
-            "fingerprint": "ec20224ca15a7e9e74bfb61c385d5b0c",
+            "fingerprint": "732af445310b168452aa34a5328f264b",
             "kind": "unanalyzable"
           },
           {
@@ -474,6 +497,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "file": "src/query-options.ts",
             "fingerprint": "fe8652b5734d6822465795539623032a",
             "kind": "unproven-query"
+          },
+          {
+            "count": 1,
+            "file": "src/raw-template.ts",
+            "fingerprint": "2bfa387d8042be31df52a83b78a0b63e",
+            "kind": "unanalyzable"
           },
           {
             "count": 1,

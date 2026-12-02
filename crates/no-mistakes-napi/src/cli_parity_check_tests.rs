@@ -77,3 +77,25 @@ fn check_baseline_reports_stale_sites_after_complete_empty_discovery() {
     assert_eq!(batched["reports"][0]["result"], standalone);
     assert_eq!(standalone["baselineRatchet"]["stale"][0]["file"], "src/deleted.ts");
 }
+
+#[test]
+fn check_baseline_preserves_sql_entries_with_only_advisory_checks() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/check-baseline/current");
+    let config = "baseline-advisory-only.yml";
+    let standalone: Value = serde_json::from_str(
+        &check_json_impl(test_json_arg(json!({"root": root, "config": config}).to_string())).unwrap(),
+    )
+    .unwrap();
+    let batched: Value = serde_json::from_str(
+        &crate::analyze_project::analyze_project_json_impl(test_json_arg(
+            json!({"root": root, "config": config, "reports": [{"type": "check"}]}).to_string(),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(batched["reports"][0]["result"], standalone);
+    let stale = standalone["baselineRatchet"]["stale"].as_array().unwrap();
+    assert_eq!(stale.len(), 1, "{standalone}");
+    assert_eq!(stale[0]["kind"], "advisory:no-empty-or-comments-only-files");
+}

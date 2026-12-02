@@ -1,12 +1,12 @@
 use super::{empty_results, fact_collection, finite_set_plan, prepared, results, CheckResults};
 use crate::check_parallel::{run_domain_checks, DomainCheckInputs};
 use anyhow::Result;
+use no_mistakes::check_ratchet::BaselineCoverage;
 use std::path::PathBuf;
 use std::sync::Arc;
 mod entry;
 mod playwright;
 mod setup;
-
 pub(super) use entry::run_all_with_session_options;
 pub use entry::{
     run_all_with_evidence, run_all_with_options, run_all_with_sql_verdicts, write_baseline,
@@ -96,7 +96,7 @@ fn run(
         results.runner_config_deadlines = runner_deadline_plan
             .as_ref()
             .map(|plan| plan.deadline_evidence(&Default::default()));
-        results.finish_baseline(baseline, false)?;
+        results.finish_baseline(baseline, BaselineCoverage::Incomplete)?;
         return Ok(results);
     }
     fact_demand.include_discovered_files(
@@ -117,6 +117,7 @@ fn run(
     );
     no_mistakes::invocation::set_timeout_phase("check.parse");
     no_mistakes::invocation::check_timeout()?;
+    let coverage = BaselineCoverage::planned(&plan);
     let ((fs_files, mut facts), facts_duration) =
         fact_collection::collect(fact_collection::CollectInput {
             session: &session,
@@ -194,6 +195,6 @@ fn run(
         include_sql_verdicts: options.include_sql_verdicts,
     })?;
     results.incomplete = session.check_failures();
-    results.finish_baseline(baseline, true)?;
+    results.finish_baseline(baseline, coverage)?;
     Ok(results)
 }

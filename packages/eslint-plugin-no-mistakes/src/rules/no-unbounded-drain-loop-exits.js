@@ -52,7 +52,9 @@ function conditionFact(expression, expected, context) {
   }
   if (current.type !== "Identifier") return null;
   const variable = resolveVariable(current, context);
-  if (!variable || variable.defs.length !== 1) return null;
+  if (!variable || variable.defs.length !== 1 || variable.defs[0].type === "ImportBinding") {
+    return null;
+  }
   if (variable.references.some((reference) => reference.isWrite() && !reference.init)) return null;
   return { variable, truthy };
 }

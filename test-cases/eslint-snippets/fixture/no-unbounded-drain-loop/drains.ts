@@ -1,5 +1,5 @@
 import { write as execute, read } from "@example/db";
-import { write as unrelated } from "@example/other";
+import { clearExpired, expired as importedExpired, write as unrelated } from "@example/other";
 
 async function drain() {
   for (;;) {
@@ -334,5 +334,17 @@ async function issue5145FollowUps(deadline: number, skip: boolean) {
   for (;;) {
     let result = await execute(jobBatch);
     if (!result.rowCount) break;
+  }
+  for (;;) {
+    const { rowCount } = await execute(jobBatch);
+    if (!rowCount) break;
+    try {
+      if (importedExpired) {
+        clearExpired();
+        break;
+      }
+    } finally {
+      if (importedExpired) continue;
+    }
   }
 }

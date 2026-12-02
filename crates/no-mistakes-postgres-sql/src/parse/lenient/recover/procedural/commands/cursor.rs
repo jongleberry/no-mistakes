@@ -1,15 +1,16 @@
 use super::super::boundary;
+use super::super::labels::identifier;
 use super::{assignment, query, word, Token};
 
 pub(super) fn cursor_reference_len<'a>(
     mut tokens: impl Iterator<Item = &'a Token>,
 ) -> Option<usize> {
-    if !matches!(tokens.next(), Some(Token::Word(_))) {
+    if !tokens.next().is_some_and(identifier) {
         return None;
     }
     let mut len = 1;
     while matches!(tokens.next(), Some(Token::Period)) {
-        if !matches!(tokens.next(), Some(Token::Word(_))) {
+        if !tokens.next().is_some_and(identifier) {
             return None;
         }
         len += 2;
@@ -59,7 +60,7 @@ pub(in super::super) fn bound_cursor_args<'a>(
 
 pub(in super::super) fn cursor_arg_value<'a>(arg: &'a [&'a Token]) -> &'a [&'a Token] {
     match arg {
-        [Token::Word(_), Token::Assignment | Token::RArrow, value @ ..] => value,
+        [name, Token::Assignment | Token::RArrow, value @ ..] if identifier(name) => value,
         _ => arg,
     }
 }

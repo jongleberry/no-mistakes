@@ -98,3 +98,20 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE FUNCTION keyword_labels_and_exception() RETURNS trigger LANGUAGE plpgsql AS $$
+<<data>>
+BEGIN
+  <<next>>
+  LOOP
+    EXIT next;
+  END LOOP next;
+  RETURN NEW;
+EXCEPTION WHEN unique_violation THEN
+  PERFORM (SELECT id FROM jobs FOR UPDATE);
+  RETURN NEW;
+WHEN OTHERS THEN
+  PERFORM id FROM jobs FOR UPDATE;
+  RETURN NEW;
+END data;
+$$;

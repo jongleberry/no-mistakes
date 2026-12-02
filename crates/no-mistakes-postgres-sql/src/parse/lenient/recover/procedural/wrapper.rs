@@ -113,8 +113,11 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
             };
             pending = &code[at + 1..];
         } else {
-            pending = after_control(code, opening, &mut blocks)
-                .unwrap_or_else(|| after_sql_statement(code));
+            pending = match after_control(code, opening, &mut blocks) {
+                Some(Some(rest)) => rest,
+                Some(None) => return false,
+                None => after_sql_statement(code),
+            };
         }
     }
     began && !pending_declare && blocks.is_empty()
@@ -159,7 +162,7 @@ fn after_control<'a>(
     code: &'a [&'a Token],
     opening: Option<String>,
     blocks: &mut Vec<Block>,
-) -> Option<&'a [&'a Token]> {
+) -> Option<Option<&'a [&'a Token]>> {
     let [first, rest @ ..] = code else {
         return None;
     };
@@ -167,10 +170,15 @@ fn after_control<'a>(
         ("THEN", Some(Block::If(false)))
     } else if word(first, "CASE") {
         let header = &code[..next_semicolon(code)];
-        let when = boundary(header, "WHEN")?;
-        let then = boundary(&header[when..], "THEN").filter(|&at| at > 1)?;
-        blocks.push(Block::Case(false));
-        return Some(&code[when + then + 1..]);
+        let next = boundary(header, "WHEN").and_then(|when| {
+            boundary(&header[when..], "THEN")
+                .filter(|&at| at > 1)
+                .map(|then| {
+                    blocks.push(Block::Case(false));
+                    &code[when + then + 1..]
+                })
+        });
+        return Some(next);
     } else if ["FOR", "FOREACH", "WHILE"]
         .iter()
         .any(|kind| word(first, kind))
@@ -178,12 +186,15 @@ fn after_control<'a>(
         ("LOOP", Some(Block::Loop(opening)))
     } else if word(first, "LOOP") {
         blocks.push(Block::Loop(opening));
-        return Some(rest);
+        return Some(Some(rest));
     } else {
         return None;
     };
-    let at = boundary(&code[..next_semicolon(code)], marker)
-        .filter(|&at| !word(first, "IF") || at > 1)?;
-    blocks.extend(block);
-    Some(&code[at + 1..])
+    let next = boundary(&code[..next_semicolon(code)], marker)
+        .filter(|&at| !word(first, "IF") || at > 1)
+        .map(|at| {
+            blocks.extend(block);
+            &code[at + 1..]
+        });
+    Some(next)
 }

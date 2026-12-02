@@ -151,7 +151,12 @@ impl BodyState {
         if word(first, "PERFORM") {
             return sql::perform(&code[1..]);
         }
-        if ["EXIT", "CONTINUE", "RETURN", "RAISE", "ASSERT"]
+        if word(first, "ASSERT") {
+            return assignment::comma_parts(&code[1..]).is_some_and(|parts| {
+                matches!(parts.len(), 1 | 2) && parts.into_iter().all(assignment::expression)
+            });
+        }
+        if ["EXIT", "CONTINUE", "RETURN", "RAISE"]
             .iter()
             .any(|kind| word(first, kind))
         {

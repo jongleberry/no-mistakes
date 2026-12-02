@@ -244,7 +244,8 @@ fn postgres_catalog_view_and_write_columns_snapshot() {
             ("migration-additive.sql", 3),
             ("migration-additive.sql", 3),
             ("migration-additive.sql", 4),
-            ("migration-conditional.sql", 4),
+            ("migration-conditional.sql", 5),
+            ("migration-conditional.sql", 7),
             ("migration-temp.sql", 4),
             ("migration-temp.sql", 7),
             ("migration.sql", 3),
@@ -253,6 +254,8 @@ fn postgres_catalog_view_and_write_columns_snapshot() {
             ("queries.mts", 12),
             ("queries.mts", 13),
             ("queries.mts", 15),
+            ("queries.mts", 16),
+            ("queries.mts", 17),
             ("writes.sql", 1)
         ]
     );
@@ -305,7 +308,11 @@ fn postgres_catalog_view_and_system_column_ownership_snapshot() {
         .iter()
         .map(|finding| finding["target"].as_str().unwrap())
         .collect();
-    assert_eq!(targets, ["typed_records.Key", "items.token"], "{summary}");
+    assert_eq!(
+        targets,
+        ["typed_records.Key", "items.token", "partially_typed_records.token"],
+        "{summary}"
+    );
 }
 
 #[test]

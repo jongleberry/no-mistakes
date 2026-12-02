@@ -26,6 +26,10 @@
       }
     },
     "legacy_records": { "definition": "SELECT * FROM items" },
+    "partially_typed_records": {
+      "definition": "SELECT token FROM items",
+      "columns": { "token": { "dataType": "", "ordinalPosition": 1 } }
+    },
     "typed_records": {
       "definition": "SELECT CAST(NULL AS uuid) AS \"Key\"",
       "columns": {

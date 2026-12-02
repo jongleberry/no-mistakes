@@ -9,21 +9,35 @@ use ops::{add, create, existing_key};
 pub(crate) struct LiveColumn<'a> {
     pub(super) name: &'a str,
     pub(super) generated: bool,
+    pub(super) generated_after_guard: Option<bool>,
 }
 
 #[derive(Clone)]
 pub(crate) struct LiveTable<'a> {
     pub(super) name: &'a str,
     pub(super) columns: Vec<LiveColumn<'a>>,
-    pub(crate) complete: bool,
+    pub(super) complete: bool,
     pub(super) ordered: bool,
     pub(super) temporary: bool,
 }
 
 pub(crate) type LiveTables<'a> = BTreeMap<String, LiveTable<'a>>;
 
-pub(crate) fn live_tables<'a>(schema: &[&'a SqlSchemaFileFacts]) -> LiveTables<'a> {
-    replay(schema, None, LiveTables::new())
+impl LiveTable<'_> {
+    pub(crate) fn is_complete(&self) -> bool {
+        self.complete
+            && self
+                .columns
+                .iter()
+                .all(|column| column.generated_after_guard.is_none())
+    }
+}
+
+pub(crate) fn live_tables<'a>(
+    schema: &[&'a SqlSchemaFileFacts],
+    baseline: &LiveTables<'a>,
+) -> LiveTables<'a> {
+    replay(schema, None, baseline.clone())
 }
 
 /// Catalog state when `line` of `path` executes: earlier files plus that file's

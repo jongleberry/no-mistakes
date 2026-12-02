@@ -66,9 +66,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "migration-conditional.sql",
+          "import": "conditional_items.stored_note",
+          "line": 5,
+          "message": "migration-conditional.sql:5: do not write generated column `conditional_items.stored_note`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.conditional_items SET stored_note = 1 WHERE id = 1;",
+          "target": "stored_note"
+        },
+        {
+          "file": "migration-conditional.sql",
           "import": "items.doubled",
-          "line": 4,
-          "message": "migration-conditional.sql:4: do not write generated column `items.doubled`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "line": 7,
+          "message": "migration-conditional.sql:7: do not write generated column `items.doubled`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE public.items SET doubled = 10 WHERE id = 1;",
           "target": "doubled"
@@ -99,6 +108,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "INSERT INTO public.items VALUES (1, 5, 10), (2, 8, 16);",
           "target": "doubled"
+        },
+        {
+          "file": "queries.mts",
+          "import": "conditional_items.stored_note",
+          "line": 17,
+          "message": "queries.mts:17: do not write generated column `conditional_items.stored_note`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "query(\"UPDATE public.conditional_items SET stored_note = 1 WHERE id = 1\");",
+          "target": "stored_note"
+        },
+        {
+          "file": "queries.mts",
+          "import": "future_items.generated_note",
+          "line": 16,
+          "message": "queries.mts:16: do not write generated column `future_items.generated_note`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "query(\"INSERT INTO public.future_items (id, generated_note) VALUES (1, 2), (2, 3)\");",
+          "target": "generated_note"
         },
         {
           "file": "queries.mts",

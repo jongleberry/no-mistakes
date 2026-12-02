@@ -40,7 +40,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated, measured reason.
 
 - SHOULD NOT take row locks unrelated to the work or its serialization invariant.
 - MUST NOT lock or upsert several rows in unspecified order; `ORDER BY` the key, or use `SKIP LOCKED` for competing workers.
-- MUST NOT hold a transaction or pooled client across an external call or unrelated work, such as a queue enqueue or Redis call; release clients in `finally`.
+- MUST NOT hold a transaction or pooled client across an external call or unrelated work, such as a queue enqueue or Redis call; release clients in `finally`. Exception: the enqueue-inside-transaction case in `queue-rules` (the enqueue is the only durable handoff, tolerates collisions, and the worker is idempotent and treats a missing row as a retry).
 - MUST NOT request another connection from a pool (`pool.query`, `pool.connect()`, a helper that does) while holding a client or open transaction from that same pool; when the pool is full every holder waits on itself, so each waits until checkout times out or the server ends the idle transaction. Use the held client.
 - SHOULD NOT use session temp tables as scratch state across several statements on a pooled connection; they pin the connection for the whole job and churn `pg_class` and `pg_attribute` at job rate. Use a keyset statement per batch or `unnest($1::type[])`. A bulk `COPY` into a temp table inside one short transaction is fine.
 - MUST NOT `Promise.all` statements on one transaction client expecting parallelism; merge them into one statement.

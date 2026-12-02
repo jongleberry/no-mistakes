@@ -14,6 +14,7 @@ pub(in super::super) struct Scope {
     pub(super) lateral_outputs: FxHashMap<String, FxHashSet<usize>>,
     pub(in super::super) using_aliases:
         FxHashMap<String, std::sync::Arc<super::using::UsingSources>>,
+    pub(in super::super) merged_using: super::using::UsingSources,
     pub(in super::super) derived_columns: FxHashMap<String, Vec<String>>,
     pub(in super::super) physical_inputs: Vec<PhysicalInput>,
     pub(in super::super) bindings: FxHashMap<String, Option<usize>>,
@@ -40,6 +41,7 @@ impl Scope {
             candidates: self.candidates.clone(),
             join_outputs: self.join_outputs.clone(),
             using_aliases: self.using_aliases.clone(),
+            merged_using: self.merged_using.clone(),
             lateral_outputs: self.lateral_outputs.clone(),
             physical_inputs: self.physical_inputs.clone(),
             bindings: self.bindings.clone(),
@@ -57,6 +59,7 @@ impl Scope {
         self.preceding.extend(other.preceding);
         self.predicates.extend(other.predicates);
         self.using_aliases.extend(other.using_aliases);
+        self.merged_using.extend(other.merged_using);
         self.lateral_outputs.extend(other.lateral_outputs);
         self.derived_columns.extend(other.derived_columns);
         self.physical_inputs.extend(other.physical_inputs);

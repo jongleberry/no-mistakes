@@ -1,0 +1,18 @@
+{
+  "formatVersion": 2,
+  "schema": "app",
+  "coverage": "complete",
+  "views": {
+    "app.qualified_plain": {
+      "materialized": false,
+      "definition": "SELECT 1 AS id, 'app' AS display_name",
+      "indexes": {}
+    },
+    "audit.qualified_plain": {
+      "materialized": true,
+      "definition": "SELECT 1 AS id, 'audit' AS display_name",
+      "indexes": {}
+    }
+  },
+  "tables": {}
+}

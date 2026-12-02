@@ -26,10 +26,7 @@ pub(super) fn collect_bindings(
     let mut bindings = Bindings::new(&is_cte, outer, candidates, id_refs);
     for root in &select.from {
         let sole_input = select.from.len() == 1 && root.joins.is_empty();
-        bindings.join_chain(root, scalar || !sole_input);
-        bindings
-            .finished_roots
-            .merge(std::mem::take(&mut bindings.scope));
+        bindings.join_root(root, scalar || !sole_input);
     }
     let mut scope = bindings.finish(select.selection.as_ref());
     scope.collect_output_labels(&select.projection);
@@ -91,7 +88,17 @@ impl<'a> Bindings<'a> {
         self.finished_roots
     }
 
-    pub(super) fn register(&mut self, factor: &'a TableFactor, candidate: bool) {
+    pub(super) fn join_root(&mut self, root: &'a sqlparser::ast::TableWithJoins, candidate: bool) {
+        self.join_chain(root, candidate);
+        self.finished_roots.merge(std::mem::take(&mut self.scope));
+    }
+
+    pub(super) fn register_root(&mut self, factor: &'a TableFactor, candidate: bool) {
+        let merged = self.register(factor, candidate);
+        self.scope.merged_using.extend(merged);
+    }
+
+    fn register(&mut self, factor: &'a TableFactor, candidate: bool) -> using::UsingSources {
         let lateral = matches!(
             factor,
             TableFactor::Derived { lateral: true, .. }
@@ -117,8 +124,7 @@ impl<'a> Bindings<'a> {
                 table_with_joins,
                 alias,
             } => {
-                self.register_nested(factor, table_with_joins, alias.as_ref(), candidate);
-                return;
+                return self.register_nested(factor, table_with_joins, alias.as_ref(), candidate);
             }
             _ => None,
         };
@@ -136,7 +142,7 @@ impl<'a> Bindings<'a> {
         }
         let alias = super::super::table::factor_alias(factor);
         let Some(qualifier) = qualifier else {
-            return;
+            return using::UsingSources::new();
         };
         if lateral {
             let prefix = &self.scope.preceding[&std::ptr::from_ref(factor)];
@@ -184,5 +190,6 @@ impl<'a> Bindings<'a> {
                     .insert(object_name_identity(name), index);
             }
         }
+        using::UsingSources::new()
     }
 }

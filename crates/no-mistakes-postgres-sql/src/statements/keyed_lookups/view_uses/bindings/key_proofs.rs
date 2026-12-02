@@ -5,6 +5,8 @@ use crate::statements::keyed_lookups::view_uses::refs::bare::bare_read;
 use sqlparser::ast::Expr;
 use std::ops::Range;
 
+mod merged;
+
 pub(super) fn record_predicate(
     scope: &Scope,
     outer: &[Scope],
@@ -17,7 +19,8 @@ pub(super) fn record_predicate(
     if inputs.is_empty() {
         return;
     }
-    let allow_bare = !scope.known_columns.contains("id")
+    let allow_bare = !scope.merged_using.contains_key("id")
+        && !scope.known_columns.contains("id")
         && !scope
             .join_outputs
             .values()
@@ -65,7 +68,10 @@ pub(super) fn record_predicate(
             );
     }
     for (qualifier, output) in &scope.join_outputs {
-        if output.renamed || output.known_columns.contains("id") {
+        if output.renamed
+            || output.known_columns.contains("id")
+            || output.merged_using.contains_key("id")
+        {
             continue;
         }
         for &index in output
@@ -115,6 +121,15 @@ pub(super) fn record_predicate(
             }
         }
     }
+    merged::record(
+        scope,
+        outer,
+        predicate,
+        inputs,
+        constrained,
+        candidates,
+        id_refs,
+    );
 }
 
 fn depends_on(scope: &Scope, index: usize, qualifier: &str, column: &str) -> bool {
@@ -127,4 +142,11 @@ fn depends_on(scope: &Scope, index: usize, qualifier: &str, column: &str) -> boo
             .get(qualifier)
             .and_then(|columns| columns.get(column))
             .is_some_and(|sources| sources.iter().any(|source| source.index == index))
+        || scope.join_outputs.get(qualifier).is_some_and(|output| {
+            if let Some(sources) = output.merged_using.get(column) {
+                sources.iter().any(|source| source.index == index)
+            } else {
+                !output.known_columns.contains(column) && output.candidates.contains(&index)
+            }
+        })
 }

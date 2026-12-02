@@ -91,6 +91,10 @@ pub(in super::super) fn record_output_column(
     column: &str,
     candidates: &mut [Candidate],
 ) {
+    if let Some(sources) = output.merged_using.get(column) {
+        record_using_read(column, sources, candidates);
+        return;
+    }
     if output.known_columns.contains(column) {
         return;
     }

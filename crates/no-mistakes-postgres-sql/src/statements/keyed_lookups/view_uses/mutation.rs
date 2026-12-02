@@ -44,13 +44,13 @@ fn collect<'a>(
     let mut bindings = Bindings::new(is_cte, &[], candidates, id_refs);
     let (returning, selection) = match statement {
         Statement::Update(update) => {
-            bindings.join_chain(&update.table, false);
+            bindings.join_root(&update.table, false);
             if let Some(
                 UpdateTableFromKind::BeforeSet(from) | UpdateTableFromKind::AfterSet(from),
             ) = &update.from
             {
                 for chain in from {
-                    bindings.join_chain(chain, true);
+                    bindings.join_root(chain, true);
                 }
             }
             (update.returning.as_deref(), update.selection.as_ref())
@@ -58,16 +58,16 @@ fn collect<'a>(
         Statement::Delete(delete) => {
             let (FromTable::WithFromKeyword(from) | FromTable::WithoutKeyword(from)) = &delete.from;
             for chain in from {
-                bindings.join_chain(chain, false);
+                bindings.join_root(chain, false);
             }
             for chain in delete.using.iter().flatten() {
-                bindings.join_chain(chain, true);
+                bindings.join_root(chain, true);
             }
             (delete.returning.as_deref(), delete.selection.as_ref())
         }
         Statement::Merge(merge) => {
-            bindings.register(&merge.table, false);
-            bindings.register(&merge.source, true);
+            bindings.register_root(&merge.table, false);
+            bindings.register_root(&merge.source, true);
             let returning = match &merge.output {
                 Some(OutputClause::Returning { select_items, .. }) => Some(select_items.as_slice()),
                 _ => None,

@@ -4,7 +4,7 @@ use crate::statements::keyed_lookups::join::join_constraint;
 use sqlparser::ast::{JoinConstraint, JoinOperator, TableFactor, TableWithJoins};
 
 impl<'a> Bindings<'a> {
-    pub(in super::super) fn join_chain(&mut self, table: &'a TableWithJoins, candidate: bool) {
+    pub(super) fn join_chain(&mut self, table: &'a TableWithJoins, candidate: bool) {
         let first_candidate = self.candidates.len();
         let mut left = table
             .joins
@@ -20,17 +20,17 @@ impl<'a> Bindings<'a> {
                 )
             })
             .then(|| self.join_columns(&table.relation));
-        let mut merged_using = using::UsingSources::new();
         let mut renamed_left = left.is_some() && renamed_join_output(&table.relation);
-        self.register(&table.relation, candidate || !table.joins.is_empty());
+        self.register_root(&table.relation, candidate || !table.joins.is_empty());
         for join in &table.joins {
             let constraint = join_constraint(&join.join_operator);
             let right_start = self.candidates.len();
-            self.register(&join.relation, true);
+            let mut right_using = self.register(&join.relation, true);
             let right_end = self.candidates.len();
             let (limits_left, limits_right) = limited_sides(&join.join_operator);
             if let Some(JoinConstraint::On(predicate)) = constraint {
-                let prefix = self.scope.snapshot();
+                let mut prefix = self.scope.snapshot();
+                prefix.merged_using.extend(right_using.clone());
                 let start = if limits_left {
                     first_candidate
                 } else {
@@ -50,6 +50,8 @@ impl<'a> Bindings<'a> {
                     .predicates
                     .insert(std::ptr::from_ref(predicate), prefix);
             }
+            let mut left_using = std::mem::take(&mut self.scope.merged_using);
+            let mut output = using::UsingSources::new();
             if let Some(left) = left.as_mut() {
                 let right = self.join_columns(&join.relation);
                 let renamed_right = renamed_join_output(&join.relation);
@@ -80,25 +82,27 @@ impl<'a> Bindings<'a> {
                             left,
                             &columns,
                             limits_left,
-                            &merged_using,
+                            &left_using,
                         );
                         let right_sources = self.record_using(
                             right_start..right_end,
                             &right,
                             &columns,
                             limits_right,
-                            &using::UsingSources::new(),
+                            &right_using,
                         );
-                        let merged =
+                        output =
                             using::merged_sources(&join.join_operator, left_sources, right_sources);
-                        self.register_using_alias(constraint, &merged);
-                        merged_using.extend(merged);
+                        self.register_using_alias(constraint, &output);
                     }
                     _ => {}
                 }
                 append(left, right);
                 renamed_left |= renamed_right;
             }
+            left_using.append(&mut right_using);
+            left_using.extend(output);
+            self.scope.merged_using = left_using;
         }
     }
 

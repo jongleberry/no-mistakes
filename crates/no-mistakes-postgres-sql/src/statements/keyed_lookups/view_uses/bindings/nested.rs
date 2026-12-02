@@ -1,5 +1,8 @@
-use super::{ident_key, relation_part_key, Bindings, FxHashSet, PhysicalInput};
+use super::{
+    ident_key, relation_part_key, using::UsingSources, Bindings, FxHashSet, PhysicalInput,
+};
 use sqlparser::ast::{TableAlias, TableFactor, TableWithJoins};
+use std::sync::Arc;
 
 #[derive(Clone)]
 pub(in super::super) struct JoinOutput {
@@ -7,6 +10,7 @@ pub(in super::super) struct JoinOutput {
     pub(in super::super) opaque_input: bool,
     pub(in super::super) candidates: Vec<usize>,
     pub(in super::super) known_columns: FxHashSet<String>,
+    pub(in super::super) merged_using: Arc<UsingSources>,
     pub(in super::super) renamed: bool,
 }
 
@@ -17,7 +21,7 @@ impl<'a> Bindings<'a> {
         join: &'a TableWithJoins,
         alias: Option<&TableAlias>,
         candidate: bool,
-    ) {
+    ) -> UsingSources {
         if let Some(alias) = alias {
             let mut outer = std::mem::take(&mut self.scope);
             let ptr = std::ptr::from_ref(factor);
@@ -62,6 +66,11 @@ impl<'a> Bindings<'a> {
                     .collect()
             };
             let renamed = renamed || inner.join_outputs.values().any(|output| output.renamed);
+            let merged_using = if renamed {
+                Default::default()
+            } else {
+                inner.merged_using.clone()
+            };
             let physical_inputs = inner
                 .physical_inputs
                 .iter()
@@ -94,6 +103,7 @@ impl<'a> Bindings<'a> {
                     physical_inputs,
                     opaque_input,
                     known_columns,
+                    merged_using: Arc::new(merged_using.clone()),
                     renamed,
                 },
             );
@@ -102,15 +112,19 @@ impl<'a> Bindings<'a> {
                 .insert(std::ptr::from_ref(factor), inner);
             self.scope.inputs += 1;
             self.scope.bindings.insert(qualifier, None);
+            merged_using
         } else {
             let mut outer = std::mem::take(&mut self.scope);
             let previous_roots = std::mem::take(&mut self.finished_roots);
             self.finished_roots = previous_roots.snapshot();
             self.finished_roots.merge(outer.snapshot());
             self.join_chain(join, candidate);
-            outer.merge(std::mem::take(&mut self.scope));
+            let mut inner = std::mem::take(&mut self.scope);
+            let merged_using = std::mem::take(&mut inner.merged_using);
+            outer.merge(inner);
             self.scope = outer;
             self.finished_roots = previous_roots;
+            merged_using
         }
     }
 }

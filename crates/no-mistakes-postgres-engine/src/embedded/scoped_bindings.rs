@@ -59,6 +59,7 @@ pub struct ScopedExecutors {
     pub(super) transaction_isolation:
         HashMap<u32, no_mistakes_postgres_sql::statement_facts::SqlIsolation>,
     pub(super) transaction_parameters: crate::fx::FxHashSet<u32>,
+    pub(super) transaction_callback_starts: crate::fx::FxHashSet<u32>,
     pub(super) delayed: std::collections::HashSet<u32>,
     pub(super) undeclared: HashMap<u32, HashMap<String, UndeclaredReceiverTypes>>,
     pub(super) undeclared_this: Vec<(Span, UndeclaredReceiverTypes)>,

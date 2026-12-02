@@ -35,6 +35,7 @@ pub use lenient::LocatedStatement;
 pub(crate) use lenient::ProceduralBodyState;
 #[doc(hidden)]
 pub use prepared::PreparedSql;
+pub(crate) mod procedural_boundary;
 mod radix_numbers;
 mod recursive_view;
 pub(crate) use recursive_view::RecursiveViews;

@@ -161,19 +161,7 @@ impl BodyState {
 }
 
 fn boundary(code: &[&Token], expected: &str) -> Option<usize> {
-    let mut depth = 0usize;
-    let mut cases = 0usize;
-    for (at, token) in code.iter().enumerate().skip(1) {
-        match token {
-            Token::LParen | Token::LBracket => depth += 1,
-            Token::RParen | Token::RBracket => depth = depth.saturating_sub(1),
-            _ if word(token, "CASE") => cases += 1,
-            _ if word(token, "END") => cases = cases.saturating_sub(1),
-            _ if depth == 0 && cases == 0 && word(token, expected) => return Some(at),
-            _ => {}
-        }
-    }
-    None
+    crate::parse::procedural_boundary::find(code.iter().copied().enumerate().skip(1), expected)
 }
 
 fn word(token: &Token, expected: &str) -> bool {

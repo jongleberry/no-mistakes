@@ -29,6 +29,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/catalog-versions.ts",
+          "line": 22,
+          "message": "src/catalog-versions.ts:22: redundant-subquery-lock: the key subquery locks rows that the same write already locks; move its filter onto the outer write or remove the explicit row lock when concurrent updates and row-level security cannot change matched rows",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE payload IS NOT NULL FOR UPDATE)\");",
+          "target": "redundant-subquery-lock"
+        },
+        {
+          "file": "src/catalog-versions.ts",
+          "line": 30,
+          "message": "src/catalog-versions.ts:30: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await tx.query(\"DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE payload IS NOT NULL FOR UPDATE)\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/catalog-versions.ts",
+          "line": 32,
+          "message": "src/catalog-versions.ts:32: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE payload IS NOT NULL FOR UPDATE)\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/catalog-versions.ts",
           "line": 5,
           "message": "src/catalog-versions.ts:5: redundant-subquery-lock: the key subquery locks rows that the same write already locks; move its filter onto the outer write or remove the explicit row lock when concurrent updates and row-level security cannot change matched rows",
           "rule": "postgres-lock-written-rows-only",
@@ -810,6 +834,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "schema.sql:30: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "EXECUTE 'SELECT ' || (SELECT id FROM jobs WHERE id = 1 FOR UPDATE)::text;",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 47,
+          "message": "schema.sql:47: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "FETCH ABSOLUTE (SELECT id AS case FROM jobs WHERE id = 1 FOR UPDATE) FROM c INTO job_id;",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 48,
+          "message": "schema.sql:48: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "IF (CASE WHEN (SELECT true AS case FROM jobs WHERE id = 1 FOR UPDATE)",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 52,
+          "message": "schema.sql:52: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "FOR job_id IN SELECT id AS case FROM jobs WHERE id = 1 FOR UPDATE LOOP",
           "target": "row-lock-in-trigger-function"
         }
       ],

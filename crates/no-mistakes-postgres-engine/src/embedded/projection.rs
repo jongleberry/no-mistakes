@@ -57,6 +57,7 @@ pub fn extract_with_scopes(
     EmbeddedSqlFileFacts {
         lock_helper_summaries: collected.lock_helper_summaries,
         imported_lock_helpers: collected.imported_lock_helpers,
+        transaction_callback_parents: collected.transaction_callback_parents,
         matched_factory_names,
         matched_type_names,
         path: path.to_path_buf(),

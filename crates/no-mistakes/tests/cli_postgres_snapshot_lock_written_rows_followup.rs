@@ -205,7 +205,7 @@ fn issue_4768_lock_placement_edges_5154_snapshot() {
     );
     assert_eq!(
         lines("trigger-value-edges", "row-lock-in-trigger-function"),
-        [10, 11, 12, 13, 14, 16, 19, 22, 23, 24, 26, 29, 30]
+        [10, 11, 12, 13, 14, 16, 19, 22, 23, 24, 26, 29, 30, 47, 48, 52]
     );
     assert_eq!(
         lines("trigger-source-lines", "row-lock-in-trigger-function"),
@@ -219,6 +219,12 @@ fn issue_4768_lock_placement_edges_5154_snapshot() {
         .as_array()
         .unwrap()
         .is_empty());
-    assert_eq!(lines("catalog-versions", "redundant-subquery-lock"), [5]);
-    assert_eq!(lines("catalog-versions", "guard-exists-lock"), [10, 15]);
+    assert_eq!(
+        lines("catalog-versions", "redundant-subquery-lock"),
+        [5, 22]
+    );
+    assert_eq!(
+        lines("catalog-versions", "guard-exists-lock"),
+        [10, 15, 30, 32]
+    );
 }

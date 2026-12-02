@@ -43,7 +43,7 @@ under `checks` to enable it.
 | --- | --- |
 | `redundant-subquery-lock` | A single-table `UPDATE` or `DELETE` uses an uncorrelated, unbounded locking subquery to select a proven unique, non-null key for a same-relation comparison. |
 | `prelock-to-read-prior-value` | A locking CTE joins an update on a unique key proven by `schemaCatalogPath` and projects non-key values exclusively for `RETURNING`. The pre-lock must be covered by the update's guaranteed `FOR NO KEY UPDATE` lock strength. PostgreSQL 18 supports `RETURNING old.column` directly when the join key stays stable under concurrent writes. |
-| `guard-exists-lock` | A row lock in an evaluated write predicate or source, including `MERGE` action conditions, CTE sources, derived tables, and table function arguments. This also covers locking CTEs when the catalog cannot establish a safe rewrite. |
+| `guard-exists-lock` | A row lock in an evaluated write predicate, including `MERGE` action conditions and `ON CONFLICT DO UPDATE WHERE`, or a source of `UPDATE`, `DELETE`, or `MERGE`, including CTEs, derived tables, and table function arguments. This also covers locking CTEs when the catalog cannot establish a safe rewrite. |
 | `row-lock-in-trigger-function` | A row lock in a statically recovered PL/pgSQL function declared `RETURNS trigger` in a selected SQL file, including locks inside procedural expressions such as `ASSERT`, `RAISE ... USING`, assignments, loop conditions, and cursor arguments. Set `sqlInclude` to restrict which SQL files are analyzed. |
 
 This membership delete first locks the rows selected by the subquery.
@@ -76,8 +76,8 @@ capture that evidence. Guard findings remain visible when the row-security
 state is enabled or unknown.
 
 `TABLESAMPLE` can omit rows that match the filter, so sampled sources keep
-the guard finding. Dropping a schema makes prior catalog evidence uncertain
-for later statements in the same execution scope.
+the guard finding. An index or schema drop can invalidate catalog evidence
+in its execution scope and in callers of a configured transaction callback.
 
 Verify that any `RETURNING old.column` rewrite retains the required lock
 strength, row selection, and returned columns. This includes the join key

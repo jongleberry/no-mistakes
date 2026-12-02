@@ -1,11 +1,16 @@
 use super::ScopeVisitor;
 
 impl ScopeVisitor<'_> {
-    pub(in crate::embedded::walk) fn enter_function(&mut self) {
-        self.member_query_proof.next_function_id += 1;
-        self.member_query_proof
-            .function_ids
-            .push(self.member_query_proof.next_function_id);
+    pub(in crate::embedded::walk) fn enter_function(&mut self, start: u32) {
+        let proof = &mut self.member_query_proof;
+        proof.next_function_id += 1;
+        if self.scoped.transaction_callback_starts.contains(&start) {
+            let parent = proof.function_ids.last().copied().unwrap_or(0);
+            proof
+                .transaction_callback_parents
+                .insert(proof.next_function_id, parent);
+        }
+        proof.function_ids.push(proof.next_function_id);
         self.var_scopes.push(self.scopes.len().saturating_sub(1));
         self.function_scopes
             .push(self.scopes.len().saturating_sub(1));

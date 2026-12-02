@@ -1,5 +1,6 @@
 use super::{owners, ScopeCollector};
 use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, CallExpression, Expression, FormalParameters};
 use oxc_span::{GetSpan, Span};
 use std::collections::{HashMap, HashSet};
@@ -9,7 +10,7 @@ pub(super) struct Candidate {
     call_start: u32,
     name: String,
     binding_start: u32,
-    scope_end: u32,
+    scope: Span,
     isolation: SqlIsolation,
 }
 
@@ -17,16 +18,12 @@ pub(super) fn candidate(
     call: &CallExpression<'_>,
     factories: &HashSet<String>,
 ) -> Option<Candidate> {
-    let Expression::Identifier(factory) =
-        no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&call.callee)
-    else {
+    let Expression::Identifier(factory) = unwrap_ts_wrappers(&call.callee) else {
         return None;
     };
-    if !factories.contains(factory.name.as_str()) {
-        return None;
-    }
-    let callback = call.arguments.first()?.as_expression()?;
-    let params = match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(callback) {
+    factories.contains(factory.name.as_str()).then_some(())?;
+    let callback = unwrap_ts_wrappers(call.arguments.first()?.as_expression()?);
+    let params = match callback {
         Expression::ArrowFunctionExpression(callback) => &callback.params,
         Expression::FunctionExpression(callback) => &callback.params,
         _ => return None,
@@ -40,7 +37,7 @@ pub(super) fn candidate(
         call_start: call.span.start,
         name: name.name.to_string(),
         binding_start: name.span.start,
-        scope_end: callback.span().end,
+        scope: callback.span(),
         isolation: super::isolation::from_argument(call.arguments.get(1)),
     })
 }
@@ -60,7 +57,10 @@ impl ScopeCollector {
                 &self.provisional_factories,
                 &candidate.factory,
             );
-            let span = Span::new(candidate.binding_start, candidate.scope_end);
+            self.found
+                .transaction_callback_starts
+                .insert(candidate.scope.start);
+            let span = Span::new(candidate.binding_start, candidate.scope.end);
             if hit.confirmed {
                 self.found
                     .transactions

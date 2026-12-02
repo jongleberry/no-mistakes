@@ -37,3 +37,22 @@ BEGIN
   ASSERT (SELECT id FROM jobs FOR UPDATE) = 1, 'ordinary routine';
 END;
 $$;
+
+CREATE FUNCTION cursor_keyword_aliases() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  c SCROLL CURSOR FOR SELECT id FROM jobs;
+  job_id integer;
+BEGIN
+  OPEN c;
+  FETCH ABSOLUTE (SELECT id AS case FROM jobs WHERE id = 1 FOR UPDATE) FROM c INTO job_id;
+  IF (CASE WHEN (SELECT true AS case FROM jobs WHERE id = 1 FOR UPDATE)
+           THEN true ELSE false END) THEN
+    NULL;
+  END IF;
+  FOR job_id IN SELECT id AS case FROM jobs WHERE id = 1 FOR UPDATE LOOP
+    NULL;
+  END LOOP;
+  CLOSE c;
+  RETURN NEW;
+END;
+$$;

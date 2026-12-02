@@ -20,6 +20,7 @@ fn verdict_recording_errors_when_embedded_path_has_no_statement_facts() {
         crate::codebase::postgres::EmbeddedSqlFileFacts {
             lock_helper_summaries: Default::default(),
             imported_lock_helpers: Default::default(),
+            transaction_callback_parents: Default::default(),
             path: embedded_path.clone(),
             executor_bindings: Vec::new(),
             calls: Vec::new(),

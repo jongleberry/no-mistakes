@@ -63,16 +63,22 @@ impl<'a> CatalogInvalidations<'a> {
     pub(super) fn collect(
         calls: &[EmbeddedSqlCall],
         grouped: &BTreeMap<usize, Vec<&'a SqlStatementFileFacts>>,
+        callback_parents: &crate::fx::FxHashMap<u32, u32>,
     ) -> Self {
         let mut invalidations = Self::default();
         for (index, call) in calls.iter().enumerate() {
             let versions = grouped.get(&index).map(Vec::as_slice).unwrap_or_default();
-            if call.is_unanalyzable()
+            if versions.iter().any(|facts| {
+                facts.lock_writes.relation_identity_changed || facts.lock_writes.index_dropped
+            }) {
+                invalidations.uncertain_scopes.extend(std::iter::successors(
+                    Some(call.execution_scope),
+                    |scope| callback_parents.get(scope).copied(),
+                ));
+            } else if call.is_unanalyzable()
                 || versions.is_empty()
                 || versions.iter().any(|facts| {
                     facts.parse_failed
-                        || facts.lock_writes.relation_identity_changed
-                        || facts.lock_writes.index_dropped
                         || facts.lock_writes.dynamic_setting_name
                         || facts
                             .setting_uses

@@ -25,8 +25,13 @@ pub(super) fn scan_file(
     let check_outside = enabled(CHECKS[3]);
     let grouped = statements::group(statements);
     let unresolved = statements::unresolved_transactions(&embedded.calls, &grouped);
-    let catalog_invalidations =
-        catalog.map(|_| statements::CatalogInvalidations::collect(&embedded.calls, &grouped));
+    let catalog_invalidations = catalog.map(|_| {
+        statements::CatalogInvalidations::collect(
+            &embedded.calls,
+            &grouped,
+            &embedded.transaction_callback_parents,
+        )
+    });
     sequences::scan(
         &mut output,
         (&file, &source),

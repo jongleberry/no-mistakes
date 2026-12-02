@@ -34,12 +34,22 @@ pub(super) fn push_query_payload(
     let query = code[at + 1];
     let start = location_offset(&body.sql, query.span.start.line, query.span.start.column)
         .expect("query token belongs to the routine body");
-    let loop_token = keyword(code[at], "IN").then(|| loop_boundary(&code[at + 2..]));
-    let loop_start = loop_token.map(|token| {
+    let loop_at = if keyword(code[at], "IN") {
+        crate::parse::procedural_boundary::find(
+            code.iter()
+                .map(|token| &token.token)
+                .enumerate()
+                .skip(at + 2),
+            "LOOP",
+        )
+    } else {
+        None
+    };
+    let end = loop_at.map_or(chunk_end, |at| {
+        let token = code[at];
         location_offset(&body.sql, token.span.start.line, token.span.start.column)
             .expect("loop token belongs to the routine body")
     });
-    let end = loop_start.unwrap_or(chunk_end);
     assert!(start < end, "validated query starts before its chunk end");
     push_schema_statement(body, start, end, ordinal, executed, (false, false), result);
     let payload = result.last_mut().expect("query payload was just added");
@@ -92,33 +102,6 @@ fn complete_sql_declare(code: &[&TokenWithSpan]) -> bool {
     let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens);
     matches!(parser.parse_statement(), Ok(Statement::Declare { .. }))
         && parser.peek_token().token == Token::EOF
-}
-
-fn loop_boundary<'a>(code: &[&'a TokenWithSpan]) -> &'a TokenWithSpan {
-    let mut depth = 0usize;
-    let mut cases = 0usize;
-    code.iter()
-        .find(|token| match &token.token {
-            Token::LParen | Token::LBracket => {
-                depth += 1;
-                false
-            }
-            Token::RParen | Token::RBracket => {
-                depth = depth.saturating_sub(1);
-                false
-            }
-            _ if keyword(token, "CASE") => {
-                cases += 1;
-                false
-            }
-            _ if keyword(token, "END") => {
-                cases = cases.saturating_sub(1);
-                false
-            }
-            _ => depth == 0 && cases == 0 && keyword(token, "LOOP"),
-        })
-        .copied()
-        .expect("validated FOR header contains LOOP")
 }
 
 fn keyword(token: &TokenWithSpan, expected: &str) -> bool {

@@ -136,25 +136,7 @@ fn next(tokens: &[Token], at: usize) -> usize {
 }
 
 fn control_end(tokens: &[Token], start: usize, expected: &str) -> Option<usize> {
-    let mut depth = 0usize;
-    let mut cases = 0usize;
-    for (at, token) in tokens.iter().enumerate().skip(start) {
-        match token {
-            Token::LParen => depth += 1,
-            Token::RParen => depth = depth.saturating_sub(1),
-            _ => {}
-        }
-        if word(token, "CASE") {
-            cases += 1;
-        }
-        if word(token, "END") {
-            cases = cases.saturating_sub(1);
-        }
-        if depth == 0 && cases == 0 && word(token, expected) {
-            return Some(at);
-        }
-    }
-    None
+    crate::parse::procedural_boundary::find(tokens.iter().enumerate().skip(start), expected)
 }
 
 fn word(token: &Token, name: &str) -> bool {

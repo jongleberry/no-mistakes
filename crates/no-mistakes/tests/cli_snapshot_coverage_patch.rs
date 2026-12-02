@@ -279,3 +279,68 @@ fn coverage_patch_unchanged_directives_json_matches_snapshot() {
         ]
     );
 }
+
+#[test]
+fn coverage_patch_declaration_only_json_matches_snapshot() {
+    let base = rules_path("coverage-patch", "fixture", "declaration-only-base");
+    let patch = rules_path("coverage-patch", "fixture", "declaration-only-patch");
+    let repository = super::saved_fixture::materialize_path(&base);
+    let root = repository.path();
+    let git = Repository::init(root).unwrap();
+    let mut index = git.index().unwrap();
+    index.add_all(["*"], IndexAddOption::DEFAULT, None).unwrap();
+    index.write().unwrap();
+    let tree = git.find_tree(index.write_tree().unwrap()).unwrap();
+    let author = Signature::now("Fixture", "fixture@example.invalid").unwrap();
+    git.commit(Some("HEAD"), &author, &author, "base", &tree, &[])
+        .unwrap();
+    for file in [
+        "src/lib.rs",
+        "src/types.rs",
+        "src/mixed.rs",
+        "src/exec.rs",
+        "src/unparseable.rs",
+        "src/types.ts",
+        "src/mixed.ts",
+        "src/types.d.ts",
+        "src/exec.ts",
+        "src/unknown.py",
+    ] {
+        std::fs::copy(patch.join(file), root.join(file)).unwrap();
+    }
+
+    let cases = [
+        "rust-decl-only",
+        "rust-mixed-decl-only",
+        "rust-executable",
+        "rust-unparseable",
+        "ts-decl-only",
+        "ts-executable",
+        "unsupported-ext",
+    ]
+    .map(|case| (case, root.to_owned(), root.join(format!("{case}.yml"))));
+    let results = assert_saved_fixture_report("coverage_patch_declaration_only", &cases, &[], &[]);
+
+    for pass_case in ["rust-decl-only", "rust-mixed-decl-only", "ts-decl-only"] {
+        assert_eq!(results[pass_case]["exitCode"], 0, "{pass_case}");
+        assert!(
+            results[pass_case]["report"]["rules"]
+                .as_array()
+                .unwrap()
+                .is_empty(),
+            "{pass_case}"
+        );
+    }
+    for (fail_case, expected_line) in [
+        ("rust-executable", 4),
+        ("rust-unparseable", 2),
+        ("ts-executable", 4),
+        ("unsupported-ext", 2),
+    ] {
+        assert_eq!(results[fail_case]["exitCode"], 1, "{fail_case}");
+        let rules = results[fail_case]["report"]["rules"].as_array().unwrap();
+        assert_eq!(rules.len(), 1, "{fail_case}");
+        assert_eq!(rules[0]["target"], "unanalyzable", "{fail_case}");
+        assert_eq!(rules[0]["line"], expected_line, "{fail_case}");
+    }
+}

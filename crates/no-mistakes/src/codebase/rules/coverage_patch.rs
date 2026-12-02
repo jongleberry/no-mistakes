@@ -15,6 +15,8 @@ use std::sync::Arc;
 
 pub use no_mistakes_rules_quality::coverage_patch::RULE_ID;
 
+mod executable;
+
 pub fn check_with_files(
     root: &Path,
     config: &NoMistakesConfig,
@@ -132,14 +134,24 @@ fn run_application(
             rule.message.as_deref(),
         ) {
             Some(findings) => output.findings.extend(findings),
-            None => output.unanalyzable(
-                policy,
-                unavailable(
+            None => {
+                if let Some(line) = executable::first_executable_changed_line(
+                    root,
                     file,
-                    first as usize,
-                    "no LCOV record for this changed file; include it in the coverage run",
-                ),
-            ),
+                    &lines.added,
+                    first,
+                    sources,
+                ) {
+                    output.unanalyzable(
+                        policy,
+                        unavailable(
+                            file,
+                            line as usize,
+                            "no LCOV record for this changed file; include it in the coverage run",
+                        ),
+                    );
+                }
+            }
         }
     }
     Ok(output)

@@ -136,7 +136,11 @@ fn depends_on(scope: &Scope, index: usize, qualifier: &str, column: &str) -> boo
     scope
         .lateral_outputs
         .get(qualifier)
-        .is_some_and(|dependencies| dependencies.contains(&index))
+        .is_some_and(|dependencies| {
+            dependencies
+                .for_column(Some(column))
+                .any(|candidate| *candidate == index)
+        })
         || scope
             .using_aliases
             .get(qualifier)

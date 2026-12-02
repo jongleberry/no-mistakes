@@ -76,7 +76,7 @@ impl Classification {
             }
             let bare = relation_suffix_key(name);
             let qualified = format!("{schema}.{bare}");
-            if catalog_kind(catalog, &qualified).is_none() {
+            if catalog_kind(catalog, &catalog_name(catalog, &qualified)).is_none() {
                 bail!("{RULE_ID} option views: {qualified} is listed as both plain and materialized");
             }
         }
@@ -111,13 +111,25 @@ impl Classification {
 }
 
 pub(super) fn catalog_name<'a>(catalog: &SchemaCatalog, name: &'a str) -> Cow<'a, str> {
-    if relation_suffix_key(name) == name {
-        let qualified = format!("{}.{name}", default_schema(Some(catalog)));
-        if catalog.declared_schema().is_some() || catalog_kind(catalog, &qualified).is_some() {
-            return Cow::Owned(qualified);
-        }
+    let qualified = default_qualified_name(name, Some(catalog));
+    let bare = relation_suffix_key(name);
+    let public_name = matches!(&qualified, Cow::Owned(_)) || name.strip_prefix("public.") == Some(bare);
+    if catalog.declared_schema().is_none()
+        && public_name
+        && catalog.has_exact_relation(bare)
+        && catalog_kind(catalog, &qualified).is_none()
+    {
+        return Cow::Borrowed(bare);
     }
-    Cow::Borrowed(name)
+    qualified
+}
+
+pub(super) fn default_qualified_name<'a>(name: &'a str, catalog: Option<&SchemaCatalog>) -> Cow<'a, str> {
+    if relation_suffix_key(name) == name {
+        Cow::Owned(format!("{}.{name}", default_schema(catalog)))
+    } else {
+        Cow::Borrowed(name)
+    }
 }
 
 fn catalog_kind(catalog: &SchemaCatalog, name: &str) -> Option<Kind> {

@@ -3,11 +3,12 @@ use crate::idents::{ident_key, relation_part_key};
 use crate::statements::keyed_lookups::query::outputs::wildcard_owners::local_relation_key;
 use crate::statements::keyed_lookups::table::{derived_columns, factor_alias, factor_qualifier};
 use sqlparser::ast::{Spanned, TableFactor};
+use std::sync::Arc;
 
 #[derive(Default)]
 pub(super) struct Operand {
     pub(super) merged_using: UsingSources,
-    pub(super) dependencies: FxHashSet<usize>,
+    pub(super) dependencies: Option<Arc<lateral::LateralDependencies>>,
 }
 
 impl<'a> Bindings<'a> {
@@ -18,7 +19,10 @@ impl<'a> Bindings<'a> {
     ) -> FxHashSet<usize> {
         let operand = self.register(factor, candidate);
         self.scope.merged_using.extend(operand.merged_using);
-        operand.dependencies
+        operand
+            .dependencies
+            .map(|dependencies| dependencies.all.clone())
+            .unwrap_or_default()
     }
 
     pub(super) fn register(&mut self, factor: &'a TableFactor, candidate: bool) -> Operand {
@@ -64,9 +68,10 @@ impl<'a> Bindings<'a> {
         }
         let dependencies = if lateral {
             let prefix = &self.scope.preceding[&std::ptr::from_ref(factor)];
-            lateral::dependencies(factor, prefix, &self.lateral_ancestors)
+            let dependencies = lateral::dependencies(factor, prefix, &self.lateral_ancestors);
+            (!dependencies.all.is_empty()).then(|| Arc::new(dependencies))
         } else {
-            FxHashSet::default()
+            None
         };
         let operand = Operand {
             dependencies,
@@ -76,10 +81,10 @@ impl<'a> Bindings<'a> {
         let Some(qualifier) = qualifier else {
             return operand;
         };
-        if !operand.dependencies.is_empty() {
+        if let Some(dependencies) = &operand.dependencies {
             self.scope
                 .lateral_outputs
-                .insert(qualifier.clone(), operand.dependencies.clone());
+                .insert(qualifier.clone(), Arc::clone(dependencies));
         }
         let physical = name.filter(|name| {
             !(name.0.len() == 1

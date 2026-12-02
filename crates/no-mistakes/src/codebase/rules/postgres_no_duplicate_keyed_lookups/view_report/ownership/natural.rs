@@ -1,4 +1,6 @@
 use super::{relation_owns_column, SchemaCatalog, SqlViewUseFact};
+use super::super::super::views::catalog_name;
+use no_mistakes_postgres_sql::statement_facts::SqlAliasedNaturalJoinPeer;
 
 pub(super) fn uses_other_columns(
     usage: &SqlViewUseFact,
@@ -14,6 +16,7 @@ pub(super) fn uses_other_columns(
         let Some(layout) = layout.as_deref() else {
             uncertain |= group.opaque
                 || !group.relations.is_empty()
+                || !group.aliased_relations.is_empty()
                 || group.known_columns.iter().any(|name| name != "id");
             continue;
         };
@@ -28,6 +31,13 @@ pub(super) fn uses_other_columns(
             uncertain |= group.opaque;
             for relation in &group.relations {
                 match catalog.and_then(|catalog| relation_owns_column(catalog, relation, name)) {
+                    Some(true) => return Some(true),
+                    None => uncertain = true,
+                    Some(false) => {}
+                }
+            }
+            for peer in &group.aliased_relations {
+                match aliased_peer_owns_column(peer, catalog, name) {
                     Some(true) => return Some(true),
                     None => uncertain = true,
                     Some(false) => {}
@@ -58,10 +68,32 @@ pub(super) fn uses_id(
                 None => unknown = true,
             }
         }
+        for peer in &group.aliased_relations {
+            match aliased_peer_owns_column(peer, catalog, "id") {
+                Some(true) => shared = true,
+                None => unknown = true,
+                Some(false) => {}
+            }
+        }
         if shared && owns_id == Some(true) {
             return Some(true);
         }
         uncertain |= shared || unknown;
     }
     (!uncertain).then_some(false)
+}
+
+fn aliased_peer_owns_column(peer: &SqlAliasedNaturalJoinPeer, catalog: Option<&SchemaCatalog>, name: &str) -> Option<bool> {
+    if peer.column_aliases.iter().any(|alias| alias == name) {
+        return Some(true);
+    }
+    let catalog = catalog?;
+    let relation = catalog_name(catalog, &peer.relation);
+    let renamed = peer.column_aliases.len();
+    if let Some(view) = catalog.view_column_layout(&relation) {
+        return Some(view.iter().skip(renamed).any(|column| column == name));
+    }
+    catalog.bounded_relation(&relation).map(|table| {
+        table.columns.iter().skip(renamed).any(|column| column.name == name)
+    })
 }

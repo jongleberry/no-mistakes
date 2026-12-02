@@ -1,96 +1,12 @@
 "use strict";
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
-const { isReassigned, resolveVariable } = require("./async-target-bindings");
-const {
-  arrayElementOrigin,
-  arrayExpression,
-  bindingPattern,
-  patternSegment,
-} = require("./openai-chat-iterable");
+const { isDefinedValue, markDefinedDefaults, propertyValue } = require("./openai-chat-defaults");
+const { arrayElementOrigin, bindingPattern, patternSegment } = require("./openai-chat-iterable");
 const { isProperPrefix, matchKind, missingHead } = require("./openai-chat-match");
-const { objectExpression, propertyValue, spreadIsPrimitive } = require("./openai-chat-object");
+const { objectExpression, spreadIsPrimitive } = require("./openai-chat-object");
 const { OTHER, SDK, UNKNOWN } = require("./openai-chat-path");
 const { propertyBlocked } = require("./openai-chat-writes");
-
-const DEFINED_TYPES = new Set([
-  "ArrayExpression",
-  "ArrowFunctionExpression",
-  "BinaryExpression",
-  "ClassExpression",
-  "FunctionExpression",
-  "Literal",
-  "NewExpression",
-  "ObjectExpression",
-  "TemplateLiteral",
-  "UpdateExpression",
-]);
-
-function isDefinedValue(node, context, seen = new Set()) {
-  node = unwrapSequence(unwrapExpression(node));
-  if (!node || seen.has(node)) return false;
-  if (DEFINED_TYPES.has(node.type)) return true;
-  if (node.type === "UnaryExpression") return node.operator !== "void";
-  if (node.type !== "Identifier") return false;
-  const variable = resolveVariable(node, context);
-  if (!variable || variable.defs.length !== 1 || isReassigned(node, context)) return false;
-  const def = variable.defs[0];
-  if (def.type !== "Variable" || def.node?.id?.type !== "Identifier") return false;
-  return isDefinedValue(def.node.init, context, new Set(seen).add(node));
-}
-
-function arrayElementNode(source, index, context) {
-  const array = arrayExpression(source, context, new Set());
-  if (!array || index >= array.elements.length) return null;
-  for (let i = 0; i <= index; i += 1) {
-    if (array.elements[i]?.type === "SpreadElement") return null;
-  }
-  return array.elements[index] || null;
-}
-
-function arrayRestSource(source, index, context) {
-  const array = arrayExpression(source, context, new Set());
-  if (!array) return null;
-  for (let i = 0; i < index && i < array.elements.length; i += 1) {
-    if (array.elements[i]?.type === "SpreadElement") return null;
-  }
-  return { type: "ArrayExpression", elements: array.elements.slice(index) };
-}
-
-function markDefinedDefaults(pattern, source, context, skippedDefaults) {
-  if (!pattern || !source) return;
-  if (pattern.type === "ArrayPattern") {
-    for (let index = 0; index < pattern.elements.length; index += 1) {
-      const element = pattern.elements[index];
-      if (!element) continue;
-      if (element.type === "RestElement") {
-        if (element.argument.type === "ArrayPattern") {
-          markDefinedDefaults(
-            element.argument,
-            arrayRestSource(source, index, context),
-            context,
-            skippedDefaults,
-          );
-        }
-        continue;
-      }
-      const value = arrayElementNode(source, index, context);
-      if (!value || !isDefinedValue(value, context)) continue;
-      if (element.type === "AssignmentPattern") skippedDefaults.add(element);
-      markDefinedDefaults(bindingPattern(element), value, context, skippedDefaults);
-    }
-    return;
-  }
-  for (const prop of pattern.properties) {
-    if (prop.type === "RestElement") continue;
-    const name = patternSegment(prop, context);
-    if (name === undefined) continue;
-    const value = propertyValue(source, name, context);
-    if (typeof value !== "object" || !value || !isDefinedValue(value, context)) continue;
-    if (prop.value.type === "AssignmentPattern") skippedDefaults.add(prop.value);
-    markDefinedDefaults(bindingPattern(prop.value), value, context, skippedDefaults);
-  }
-}
 
 function hasPotentialSdk(node, tools, seen = new Set()) {
   const value = unwrapSequence(unwrapExpression(node));
@@ -138,7 +54,7 @@ function tracedProperty(source, name, segments, status, tools) {
       };
     }
   }
-  const property = propertyValue(source, name, tools.context);
+  const property = propertyValue(source, name, tools);
   if (property === "missing") return null;
   if (property === "unresolved") return { segments: next, status: UNKNOWN, source: null };
   if (!property) return { segments: next, status, source: null };
@@ -148,7 +64,7 @@ function tracedProperty(source, name, segments, status, tools) {
 
 function walkPattern(pattern, segments, status, source, tools) {
   if (pattern.type === "ArrayPattern") {
-    markDefinedDefaults(pattern, source, tools.context, tools.skippedDefaults);
+    markDefinedDefaults(pattern, source, tools, tools.skippedDefaults);
     const elements = source
       ? arrayElementOrigin(source, tools.context, tools.modules, tools.classify)
       : null;
@@ -209,4 +125,4 @@ function walkPattern(pattern, segments, status, source, tools) {
   }
 }
 
-module.exports = { markDefinedDefaults, walkPattern };
+module.exports = { walkPattern };

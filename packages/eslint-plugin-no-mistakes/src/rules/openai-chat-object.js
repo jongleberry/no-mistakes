@@ -25,6 +25,12 @@ function objectExpression(node, context, seen, variables = [], base = []) {
   return objectExpression(def.node.init, context, next, variables.concat(resolved), []);
 }
 
+function isProtoProperty(prop) {
+  if (prop.computed || prop.method || prop.kind !== "init") return false;
+  if (prop.key.type === "Identifier") return prop.key.name === "__proto__";
+  return prop.key.type === "Literal" && prop.key.value === "__proto__";
+}
+
 function staticKey(prop) {
   if (prop.computed) {
     const literal = literalString(unwrap(prop.key));
@@ -71,6 +77,7 @@ function lookup(found, name, context, seen) {
   }
   let value = null;
   let blocked = false;
+  let proto = null;
   const next = new Set(seen);
   next.add(objectNode);
   for (const prop of objectNode.properties) {
@@ -92,6 +99,10 @@ function lookup(found, name, context, seen) {
       if (!spreadIsPrimitive(prop.argument, context, next)) blocked = true;
       continue;
     }
+    if (isProtoProperty(prop)) {
+      proto = prop.value;
+      continue;
+    }
     const key = staticKey(prop);
     if (key === undefined) {
       blocked = true;
@@ -109,7 +120,12 @@ function lookup(found, name, context, seen) {
   }
   if (blocked) return undefined;
   if (value) return value;
-  return null;
+  if (!proto) return null;
+  const protoNode = unwrap(proto);
+  if (protoNode?.type === "Literal" && protoNode.value === null) return null;
+  const innerProto = objectExpression(proto, context, next) || arrowObject(proto, context, next);
+  if (!innerProto || next.has(innerProto.object)) return undefined;
+  return lookup(innerProto, name, context, next);
 }
 
 function unresolved(segments) {
@@ -150,17 +166,6 @@ function read(node, segments, index, tools, seen, binding) {
   });
 }
 
-function propertyValue(root, name, context) {
-  if (!root) return null;
-  if (typeof name !== "string") return null;
-  const found = objectExpression(root, context, new Set());
-  if (!found) return null;
-  const value = lookup(found, name, context, new Set());
-  if (value === undefined) return "unresolved";
-  if (!value) return "missing";
-  return value;
-}
-
 function classStaticPath(root, segments, tools, seen) {
   const found = classStaticMember(
     root,
@@ -196,4 +201,4 @@ function memberOrigin(node, context, modules, seen, classify) {
   return origin;
 }
 
-module.exports = { memberOrigin, objectExpression, objectPath, propertyValue, spreadIsPrimitive };
+module.exports = { lookup, memberOrigin, objectExpression, objectPath, spreadIsPrimitive };

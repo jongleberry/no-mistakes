@@ -244,3 +244,26 @@ origAlias.client.chat.completions.create({});
 const cleanBase = { client: { chat: { completions: { create() {} } } } };
 const cleanAlias = cleanBase;
 cleanAlias.client.chat.completions.create({});
+
+const protoSdk = { __proto__: { client: new OpenAI() } };
+protoSdk.client.chat.completions.create({});
+
+const protoOverridden = {
+  client: { chat: { completions: { create() {} } } },
+  __proto__: { client: new OpenAI() },
+};
+protoOverridden.client.chat.completions.create({});
+
+const protoNull = { __proto__: null };
+protoNull.client.chat.completions.create({});
+
+function protoArg(proto) {
+  const withProto = { __proto__: proto };
+  withProto.client.chat.completions.create({});
+}
+
+const cyclicProto = { __proto__: cyclicProto };
+cyclicProto.client.chat.completions.create({});
+
+const computedProto = { ["__proto__"]: new OpenAI() };
+computedProto["__proto__"].chat.completions.create({});

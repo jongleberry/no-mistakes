@@ -56,3 +56,9 @@ chatFromMember.completions.create({});
 
 const sdkHolders = { OpenAI };
 new sdkHolders.OpenAI.default().chat.completions.create({});
+
+let assignedCtor;
+new (assignedCtor = factories.Client)().chat.completions.create({});
+new (assignedCtor ||= factories.Client)().chat.completions.create({});
+let localAssigned;
+new (localAssigned = factories.Local)().chat.completions.create({});

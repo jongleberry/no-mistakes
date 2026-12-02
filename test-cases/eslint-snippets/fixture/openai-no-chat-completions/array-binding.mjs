@@ -72,3 +72,28 @@ eitherSdk.create({});
 
 const [{ chat: { completions: nullishLocal } }] = null ?? [{ chat: { completions: { create() {} } } }];
 nullishLocal.create({});
+
+const box = { clients: [new OpenAI()] };
+const [{ chat: { completions: boxMember } }] = box.clients;
+boxMember.create({});
+
+const boxAlias = box.clients;
+const [{ chat: { completions: boxAliasEl } }] = boxAlias;
+boxAliasEl.create({});
+
+const localBox = { clients: [{ chat: { completions: { create() {} } } }] };
+const [{ chat: { completions: localBoxEl } }] = localBox.clients;
+localBoxEl.create({});
+
+class StaticList {
+  static clients = [new OpenAI()];
+}
+const [{ chat: { completions: staticListEl } }] = StaticList.clients;
+staticListEl.create({});
+
+const [{ chat: { completions: unknownBoxEl } }] = unknownBox.clients;
+unknownBoxEl.create({});
+
+const numBox = { missing: 1 };
+const [{ chat: { completions: numBoxEl } }] = numBox.missing.x;
+numBoxEl.create({});

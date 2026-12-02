@@ -327,3 +327,31 @@ function moreDefaultEdges(paramClient, unknownArray) {
   void nonObjDyn;
 }
 void moreDefaultEdges;
+
+class DestructureHolder {
+  static client = new OpenAI();
+  static local = { chat: { completions: { create() {} } } };
+}
+const {
+  client: { chat: { completions: fromStaticField } },
+} = DestructureHolder;
+fromStaticField.create({});
+const {
+  local: { chat: { completions: fromLocalStaticDefault } } = new OpenAI(),
+} = DestructureHolder;
+void fromLocalStaticDefault;
+const {
+  missing: { chat: { completions: fromMissingStatic } },
+} = DestructureHolder;
+void fromMissingStatic;
+
+class StaticWrittenHolder {
+  static client = {};
+  static {
+    this.client = new OpenAI();
+  }
+}
+const {
+  client: { chat: { completions: fromStaticWritten } },
+} = StaticWrittenHolder;
+void fromStaticWritten;

@@ -20,6 +20,11 @@ function classifyNew(node, context, modules, seen, tools) {
       classifyNew(right, context, modules, seen, tools),
     );
   }
+  if (node.type === "AssignmentExpression") {
+    return node.operator === "="
+      ? classifyNew(node.right, context, modules, seen, tools)
+      : unknown();
+  }
   if (node.type === "MemberExpression") {
     const peeled = pathOf(node, context, false);
     const origin = tools.classify(peeled.root, context, modules, seen);

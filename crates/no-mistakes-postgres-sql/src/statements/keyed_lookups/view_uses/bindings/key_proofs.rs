@@ -1,6 +1,6 @@
 use super::{key, Candidate, Scope};
 use crate::fx::FxHashSet;
-use crate::statement_facts::{SqlBareViewRowRead, SqlBareViewRowScope, SqlSchemaQualifiedViewRead};
+use crate::statement_facts::{SqlBareViewRowRead, SqlBareViewRowScope, SqlViewKeyDependencies};
 use crate::statements::keyed_lookups::view_uses::refs::bare::bare_read;
 use sqlparser::ast::Expr;
 use std::ops::Range;
@@ -39,8 +39,8 @@ pub(super) fn record_predicate(
             qualifiers: &qualifiers[..len],
             unaliased: candidate.unaliased.as_deref(),
             allow_bare,
-            depends_on_view: &|qualifier, column, schema| {
-                depends_on(scope, index, qualifier, column, schema)
+            depends_on_view: &|qualifier, column, conditions| {
+                depends_on(scope, index, qualifier, column, conditions)
             },
             has_qualified_peer: &|qualifier| {
                 scope.bindings.contains_key(qualifier)
@@ -85,8 +85,8 @@ pub(super) fn record_predicate(
                 qualifiers: &[qualifier.as_str()],
                 unaliased: None,
                 allow_bare,
-                depends_on_view: &|qualifier, column, schema| {
-                    depends_on(scope, index, qualifier, column, schema)
+                depends_on_view: &|qualifier, column, conditions| {
+                    depends_on(scope, index, qualifier, column, conditions)
                 },
                 has_qualified_peer: &|_| false,
             };
@@ -150,7 +150,7 @@ fn depends_on(
     index: usize,
     qualifier: &str,
     column: &str,
-    schema: &mut Vec<SqlSchemaQualifiedViewRead>,
+    conditions: &mut SqlViewKeyDependencies,
 ) -> bool {
     if scope
         .using_aliases
@@ -169,7 +169,7 @@ fn depends_on(
         return false;
     };
     if let Some(dependencies) = output.independence(column, index) {
-        schema.extend(dependencies);
+        conditions.extend(dependencies);
         false
     } else {
         true

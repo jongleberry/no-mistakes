@@ -1,4 +1,4 @@
-use super::{natural, relation_owns_column, schema_dependency_applies, SchemaCatalog, SqlViewUseFact};
+use super::{dependencies, natural, relation_owns_column, SchemaCatalog, SqlViewUseFact};
 use super::super::super::views::default_qualified_name;
 use no_mistakes_postgres_sql::statement_facts::{SqlBareViewRowRead, SqlQualifiedViewKey};
 
@@ -38,14 +38,14 @@ fn qualified_peer_key(
     catalog: Option<&SchemaCatalog>,
     owns_id: Option<bool>,
 ) -> Option<bool> {
-    if key.schema_dependencies.iter().any(|read| schema_dependency_applies(read, catalog)) {
-        return Some(false);
-    }
     let view = default_qualified_name(relation, catalog);
     for peer in &key.peer_relations {
         if default_qualified_name(peer, catalog) == view {
             return Some(false);
         }
+    }
+    if !dependencies::independent(&key.dependencies, catalog)? {
+        return Some(false);
     }
     key.bare_id.as_ref().map_or(Some(true), |read| {
         owns_key_column(read, catalog, owns_id)

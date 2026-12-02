@@ -1,6 +1,6 @@
 use super::nested::JoinOutput;
 use crate::fx::{FxHashMap, FxHashSet};
-use crate::statement_facts::{SqlAliasedViewPeer, SqlBareViewRowScope};
+use crate::statement_facts::{SqlAliasedViewPeer, SqlBareViewRowScope, SqlViewKeyCondition};
 use sqlparser::ast::{Expr, TableFactor};
 use std::sync::Arc;
 
@@ -28,6 +28,40 @@ pub(in super::super) struct Scope {
     pub(in super::super) known_inputs: usize,
     pub(in super::super) known_columns: FxHashSet<String>,
     pub(super) row_selecting_join: bool,
+    pub(super) merged_column_layout: bool,
+}
+
+impl Scope {
+    pub(super) fn values_width(&self) -> crate::statement_facts::SqlViewValuesWidth {
+        use crate::statement_facts::SqlViewValuesWidth;
+        if self.merged_column_layout {
+            return SqlViewValuesWidth {
+                known: self.known_columns.len(),
+                unknown: true,
+                ..SqlViewValuesWidth::default()
+            };
+        }
+        let mut width = SqlViewValuesWidth {
+            known: self.derived_columns.values().map(Vec::len).sum(),
+            relations: self
+                .physical_inputs
+                .iter()
+                .map(|input| input.relation.clone())
+                .collect(),
+            unknown: self.known_inputs > self.derived_columns.len()
+                || self.inputs
+                    > self.known_inputs + self.physical_inputs.len() + self.join_outputs.len(),
+        };
+        for output in self.join_outputs.values() {
+            width.known += output.values_width.known;
+            width
+                .relations
+                .extend(output.values_width.relations.iter().cloned());
+            width.unknown |= output.values_width.unknown;
+        }
+        width.relations.sort_unstable();
+        width
+    }
 }
 
 #[derive(Clone)]
@@ -40,6 +74,17 @@ pub(in super::super) struct PhysicalInput {
 }
 
 impl PhysicalInput {
+    pub(super) fn column_condition(&self, column: &str, present: bool) -> SqlViewKeyCondition {
+        SqlViewKeyCondition::Column {
+            peer: SqlAliasedViewPeer {
+                relation: self.relation.clone(),
+                column_aliases: self.column_aliases.clone(),
+            },
+            column: column.to_owned(),
+            present,
+        }
+    }
+
     pub(in super::super) fn record_peer(&self, scope: &mut SqlBareViewRowScope) {
         if self.column_aliases.is_empty() {
             scope.peers.push(self.relation.clone());
@@ -68,6 +113,7 @@ impl Scope {
             known_inputs: self.known_inputs,
             known_columns: self.known_columns.clone(),
             row_selecting_join: self.row_selecting_join,
+            merged_column_layout: self.merged_column_layout,
             ..Self::default()
         }
     }
@@ -90,5 +136,6 @@ impl Scope {
         self.known_inputs += other.known_inputs;
         self.known_columns.extend(other.known_columns);
         self.row_selecting_join |= other.row_selecting_join;
+        self.merged_column_layout |= other.merged_column_layout;
     }
 }

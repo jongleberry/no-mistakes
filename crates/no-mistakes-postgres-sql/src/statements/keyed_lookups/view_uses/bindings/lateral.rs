@@ -1,21 +1,24 @@
 use super::Scope;
 use crate::erased_visit::VisitErased;
-use crate::idents::{ident_key, relation_part_key};
+use crate::fx::FxHashSet;
+use crate::idents::ident_key;
 use crate::statements::keyed_lookups::query::outputs::wildcard_owners::{
     factor_wildcards, function_wildcards, local_relation_key, WildcardOwners,
 };
 use crate::statements::keyed_lookups::table::column_reference;
 use sqlparser::ast::{
-    Expr, Query, Select, SelectItem, SelectItemQualifiedWildcardKind, TableFactor, Visitor,
+    AccessExpr, Expr, Query, Select, SelectItem, SelectItemQualifiedWildcardKind, TableFactor,
+    Visitor,
 };
 use std::ops::ControlFlow;
+mod bare;
 mod dependencies;
 mod outputs;
 mod qualified;
+pub(super) use bare::{possible_columns, preceding_column};
 pub(super) use dependencies::LateralDependencies;
 pub(in super::super) use dependencies::RowDependencies;
 use dependencies::RowDependency;
-pub(super) use outputs::preceding_column;
 use outputs::OutputUses;
 
 pub(super) fn dependencies(
@@ -31,6 +34,7 @@ pub(super) fn dependencies(
         nested: WildcardOwners::default(),
         candidates: RowDependencies::default(),
         outputs: OutputUses::for_factor(factor),
+        field_names: FxHashSet::default(),
         query_depth: 0,
     };
     let _ = factor.visit_erased(&mut references);
@@ -44,6 +48,7 @@ struct References<'a> {
     nested: WildcardOwners,
     candidates: RowDependencies,
     outputs: OutputUses,
+    field_names: FxHashSet<*const Expr>,
     query_depth: usize,
 }
 
@@ -56,38 +61,6 @@ impl References<'_> {
             .chain(self.ancestors.iter().rev())
             .chain(self.outer.iter().rev());
         qualified::collect(scopes, qualifier, column, &mut self.candidates);
-    }
-
-    fn bare(&mut self, column: &str) {
-        let scopes = std::iter::once(self.prefix).chain(self.ancestors.iter().rev());
-        let mut visible = scopes.clone().chain(self.outer.iter().rev());
-        for scope in visible.clone() {
-            if preceding_column(scope, column, &mut self.candidates) {
-                return;
-            }
-        }
-        let qualifier = relation_part_key(column);
-        if self.nested.contains(&qualifier) {
-            return;
-        }
-        if visible.any(|scope| scope.bindings.contains_key(&qualifier)) {
-            self.qualified(&qualifier, None);
-            return;
-        }
-        for scope in scopes {
-            self.candidates
-                .extend(scope.candidates.iter().copied().map(RowDependency::from));
-            for output in scope.join_outputs.values() {
-                self.candidates
-                    .extend(output.candidates.iter().copied().map(RowDependency::from));
-            }
-            self.candidates.extend(
-                scope
-                    .lateral_outputs
-                    .values()
-                    .flat_map(|output| output.all.iter().cloned()),
-            );
-        }
     }
 }
 
@@ -145,7 +118,10 @@ impl Visitor for References<'_> {
         self.outputs.enter(expr, &mut self.candidates);
         self.nested.enter_expression(expr);
         match expr {
-            Expr::Identifier(name) if !self.outputs.labels.contains(&std::ptr::from_ref(expr)) => {
+            Expr::Identifier(name)
+                if !self.outputs.labels.contains(&std::ptr::from_ref(expr))
+                    && !self.field_names.remove(&std::ptr::from_ref(expr)) =>
+            {
                 let name = ident_key(name);
                 if !self.nested.contains_column(&name) {
                     self.bare(&name);
@@ -155,6 +131,15 @@ impl Visitor for References<'_> {
                 if let Some((name, qualifier)) = column_reference(parts) {
                     self.qualified(&qualifier, Some(&ident_key(name)));
                 }
+            }
+            Expr::CompoundFieldAccess { access_chain, .. } => {
+                self.field_names
+                    .extend(access_chain.iter().filter_map(|access| match access {
+                        AccessExpr::Dot(field @ Expr::Identifier(_)) => {
+                            Some(std::ptr::from_ref(field))
+                        }
+                        _ => None,
+                    }));
             }
             Expr::QualifiedWildcard(name, _) => self.qualified(&local_relation_key(name), None),
             Expr::Function(function) => {

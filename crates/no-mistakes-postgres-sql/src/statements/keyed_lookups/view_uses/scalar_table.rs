@@ -66,6 +66,7 @@ impl Candidate {
             bare_row_reads: Vec::new(),
             using_row_reads: Vec::new(),
             correlated_columns: Vec::new(),
+            values_sort_reads: Vec::new(),
             natural_join_peers: Vec::new(),
             line: at.line.max(1) as usize,
             column: at.column.max(1) as usize,

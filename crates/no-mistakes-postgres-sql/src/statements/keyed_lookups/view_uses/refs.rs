@@ -144,3 +144,24 @@ impl Scope {
             .flatten()
     }
 }
+
+pub(super) fn row_candidates<'a>(
+    scope: &'a Scope,
+    qualifier: &str,
+) -> impl Iterator<Item = usize> + 'a {
+    let direct = scope.bindings.get(qualifier).copied().flatten();
+    let joined = scope.join_outputs.get(qualifier);
+    let using = scope.using_aliases.get(qualifier);
+    direct
+        .into_iter()
+        .chain(
+            joined
+                .into_iter()
+                .flat_map(|output| output.candidates.iter().copied()),
+        )
+        .chain(
+            using
+                .into_iter()
+                .flat_map(|columns| columns.values().flatten().map(|source| source.index)),
+        )
+}

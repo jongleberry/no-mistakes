@@ -2,7 +2,7 @@ use crate::fx::FxHashSet;
 use crate::idents::{
     function_arg_expr, ident_key, object_name_ident, relation_suffix_key, unwrap_expr,
 };
-use crate::statement_facts::{SqlBareViewRowRead, SqlQualifiedViewKey, SqlSchemaQualifiedViewRead};
+use crate::statement_facts::{SqlBareViewRowRead, SqlQualifiedViewKey, SqlViewKeyDependencies};
 use crate::statements::keyed_lookups::table::column_reference;
 use sqlparser::ast::{BinaryOperator, Expr, JoinConstraint};
 
@@ -18,8 +18,7 @@ pub(super) struct KeyTarget<'a> {
     pub(super) qualifiers: &'a [&'a str],
     pub(super) unaliased: Option<&'a str>,
     pub(super) allow_bare: bool,
-    pub(super) depends_on_view:
-        &'a dyn Fn(&str, &str, &mut Vec<SqlSchemaQualifiedViewRead>) -> bool,
+    pub(super) depends_on_view: &'a dyn Fn(&str, &str, &mut SqlViewKeyDependencies) -> bool,
     pub(super) has_qualified_peer: &'a dyn Fn(&str) -> bool,
 }
 
@@ -32,14 +31,14 @@ pub(super) struct PredicateProof {
 #[derive(Default)]
 pub(super) struct KeyConditions {
     pub(super) peer_relations: Vec<String>,
-    pub(super) schema_dependencies: Vec<SqlSchemaQualifiedViewRead>,
+    pub(super) dependencies: SqlViewKeyDependencies,
 }
 
 impl KeyConditions {
     pub(super) fn into_fact(self, bare_id: Option<SqlBareViewRowRead>) -> SqlQualifiedViewKey {
         SqlQualifiedViewKey {
             peer_relations: self.peer_relations,
-            schema_dependencies: self.schema_dependencies,
+            dependencies: self.dependencies,
             bare_id,
         }
     }
@@ -79,8 +78,7 @@ fn record(
                 } else {
                     KeyProof::Qualified
                 };
-                if conditions.peer_relations.is_empty() && conditions.schema_dependencies.is_empty()
-                {
+                if conditions.peer_relations.is_empty() && conditions.dependencies.is_empty() {
                     found.key = found.key.max(key);
                 } else {
                     found.conditional.push((key, conditions));
@@ -120,7 +118,7 @@ fn independent_key(key: &Expr, target: &KeyTarget<'_>, conditions: &mut KeyCondi
                 || (target.depends_on_view)(
                     &qualified,
                     &ident_key(column),
-                    &mut conditions.schema_dependencies,
+                    &mut conditions.dependencies,
                 )
             {
                 return false;

@@ -10,7 +10,7 @@ use sqlparser::ast::{Distinct, Expr, GroupByExpr, OrderByKind, Query, Select, Va
 
 impl OutputUses {
     pub(in super::super) fn add_order_labels(&mut self, query: &Query, top_level: bool) {
-        let limits_rows = query.limit_clause.is_some() || query.fetch.is_some();
+        let limits_rows = crate::statements::keyed_lookups::query::selects_rows(query);
         if let Some(select) = query.body.as_select().filter(|select| {
             limits_rows
                 || select

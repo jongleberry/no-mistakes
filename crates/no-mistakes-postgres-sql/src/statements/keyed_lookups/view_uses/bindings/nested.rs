@@ -5,6 +5,7 @@ use super::{
     Bindings, FxHashSet, PhysicalInput,
 };
 use crate::idents::{ident_key, relation_part_key};
+use crate::statement_facts::SqlViewValuesWidth;
 use sqlparser::ast::{TableAlias, TableFactor, TableWithJoins};
 use std::sync::Arc;
 
@@ -16,6 +17,7 @@ pub(in super::super) struct JoinOutput {
     pub(in super::super) known_columns: FxHashSet<String>,
     pub(in super::super) merged_using: Arc<UsingSources>,
     pub(in super::super) renamed: bool,
+    pub(in super::super) values_width: SqlViewValuesWidth,
 }
 
 impl JoinOutput {
@@ -64,6 +66,7 @@ impl<'a> Bindings<'a> {
                 .preceding
                 .insert(ptr, self.lateral_ancestors.pop().unwrap());
             let inner = std::mem::replace(&mut self.scope, outer);
+            let values_width = inner.values_width();
             let dependencies = joined_dependencies(&inner, !alias.columns.is_empty(), dependencies);
             let qualifier = relation_part_key(&ident_key(&alias.name));
             let candidates = inner
@@ -137,6 +140,7 @@ impl<'a> Bindings<'a> {
                     known_columns,
                     merged_using: Arc::new(merged_using.clone()),
                     renamed,
+                    values_width,
                 },
             );
             self.scope

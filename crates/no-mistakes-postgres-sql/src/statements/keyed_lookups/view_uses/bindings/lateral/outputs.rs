@@ -5,45 +5,6 @@ use sqlparser::ast::{Expr, TableFactor};
 
 mod labels;
 
-pub(in super::super) fn preceding_column(
-    scope: &super::Scope,
-    column: &str,
-    references: &mut RowDependencies,
-) -> bool {
-    let merged = scope.merged_using.get(column);
-    if let Some(sources) = merged {
-        references.extend(sources.iter().map(|source| source.index.into()));
-    }
-    if let Some(dependencies) = scope.merged_value_dependencies.get(column) {
-        references.extend(dependencies.iter().cloned());
-        return true;
-    }
-    let mut resolved = merged.is_some();
-    for (qualifier, columns) in &scope.derived_columns {
-        if columns.iter().any(|name| name == column) {
-            resolved = true;
-            if let Some(dependencies) = scope.lateral_outputs.get(qualifier) {
-                references.extend(dependencies.for_column(Some(column)).cloned());
-            }
-        }
-    }
-    for (qualifier, output) in &scope.join_outputs {
-        if output.known_columns.contains(column) {
-            resolved = true;
-            if let Some(dependencies) = scope.lateral_outputs.get(qualifier) {
-                references.extend(dependencies.for_column(Some(column)).cloned());
-            }
-        }
-    }
-    for input in &scope.physical_inputs {
-        if input.column_aliases.iter().any(|name| name == column) {
-            resolved = true;
-            references.extend(input.candidate.map(super::RowDependency::from));
-        }
-    }
-    resolved
-}
-
 #[derive(Default)]
 pub(super) struct OutputUses {
     projection: FxHashMap<*const Expr, String>,
@@ -113,7 +74,7 @@ impl OutputUses {
         let eager = function_clauses::is_eager(function);
         let scalar = outputs::known_scalar(function);
         if let Some((_, _, affects_rows)) = &mut self.active_sort {
-            *affects_rows |= eager || set_returning || !scalar;
+            *affects_rows |= set_returning || (function.over.is_none() && (eager || !scalar));
         }
         if let Some((pointer, _, _)) = self.active {
             if (eager || (!set_returning && function_clauses::could_be_custom_aggregate(function)))

@@ -1,19 +1,21 @@
 use crate::fx::{FxHashMap, FxHashSet};
-use crate::statement_facts::SqlSchemaQualifiedViewRead;
+use crate::statement_facts::{
+    SqlSchemaQualifiedViewRead, SqlViewKeyCondition, SqlViewKeyDependencies,
+};
 
 pub(in super::super::super) type RowDependencies = FxHashSet<RowDependency>;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(in super::super::super) struct RowDependency {
     pub(super) index: usize,
-    pub(super) schema: Option<SqlSchemaQualifiedViewRead>,
+    pub(super) conditions: Vec<SqlViewKeyCondition>,
 }
 
 impl From<usize> for RowDependency {
     fn from(index: usize) -> Self {
         Self {
             index,
-            schema: None,
+            conditions: Vec::new(),
         }
     }
 }
@@ -22,11 +24,21 @@ impl RowDependency {
     pub(super) fn under_schema(index: usize, relation: &str, matches_default_schema: bool) -> Self {
         Self {
             index,
-            schema: Some(SqlSchemaQualifiedViewRead {
+            conditions: vec![SqlViewKeyCondition::Schema(SqlSchemaQualifiedViewRead {
                 relation: relation.to_owned(),
                 matches_default_schema,
-            }),
+            })],
         }
+    }
+
+    pub(in super::super) fn guarded(mut self, conditions: &[SqlViewKeyCondition]) -> Self {
+        if conditions.is_empty() {
+            return self;
+        }
+        self.conditions.extend_from_slice(conditions);
+        self.conditions.sort_unstable();
+        self.conditions.dedup();
+        self
     }
 }
 
@@ -100,16 +112,19 @@ impl LateralDependencies {
         &self,
         column: &str,
         index: usize,
-    ) -> Option<Vec<SqlSchemaQualifiedViewRead>> {
-        let mut schema = Vec::new();
+    ) -> Option<SqlViewKeyDependencies> {
+        let mut conditions = Vec::new();
         for dependency in self
             .for_column(Some(column))
             .filter(|dependency| dependency.index == index)
         {
-            schema.push(dependency.schema.clone()?);
+            if dependency.conditions.is_empty() {
+                return None;
+            }
+            conditions.push(dependency.conditions.clone());
         }
-        schema.sort_unstable();
-        schema.dedup();
-        Some(schema)
+        conditions.sort_unstable();
+        conditions.dedup();
+        Some(conditions)
     }
 }

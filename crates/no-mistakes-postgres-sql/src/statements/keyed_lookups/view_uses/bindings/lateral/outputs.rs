@@ -26,6 +26,14 @@ pub(in super::super) fn preceding_column(
             }
         }
     }
+    for (qualifier, output) in &scope.join_outputs {
+        if output.known_columns.contains(column) {
+            resolved = true;
+            if let Some(dependencies) = scope.lateral_outputs.get(qualifier) {
+                references.extend(dependencies.for_column(Some(column)));
+            }
+        }
+    }
     resolved
 }
 

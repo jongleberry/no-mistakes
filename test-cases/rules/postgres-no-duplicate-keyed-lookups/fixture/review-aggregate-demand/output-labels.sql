@@ -23,4 +23,5 @@ SELECT ((SELECT 1 AS inner_name)),
        1 = ANY (ARRAY[1]), 1 = ALL (ARRAY[1]),
        EXTRACT(year FROM DATE '2024-01-01'), SUBSTRING('abc' FROM 1),
        TRIM(' a '), TRIM(LEADING 'a' FROM 'abc'), TRIM(TRAILING 'c' FROM 'abc'),
-       OVERLAY('abc' PLACING 'x' FROM 1), POSITION('a' IN 'abc'), CEIL(1.2), FLOOR(1.2);
+       OVERLAY('abc' PLACING 'x' FROM 1), POSITION('a' IN 'abc'), CEIL(1.2), FLOOR(1.2),
+       TIMESTAMP '2024-01-01' AT TIME ZONE 'UTC';

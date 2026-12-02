@@ -125,7 +125,7 @@ pub(super) fn append_outputs(left: &mut UsingSources, right: UsingSources) {
     }
 }
 
-fn catalog_only(sources: &[UsingSource]) -> bool {
+pub(in super::super) fn catalog_only(sources: &[UsingSource]) -> bool {
     !sources.is_empty() && sources.iter().all(UsingSource::requires_catalog)
 }
 

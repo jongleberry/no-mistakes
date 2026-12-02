@@ -3,6 +3,7 @@ use sqlparser::ast::{Expr, TrimWhereField};
 pub(super) fn label(expr: &Expr) -> Option<&'static str> {
     Some(match expr {
         Expr::Extract { .. } => "extract",
+        Expr::AtTimeZone { .. } => "timezone",
         Expr::Substring {
             shorthand: true, ..
         } => "substr",

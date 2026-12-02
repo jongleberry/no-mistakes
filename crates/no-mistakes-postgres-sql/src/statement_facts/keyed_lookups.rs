@@ -36,6 +36,8 @@ pub struct SqlViewUseFact {
     pub unqualified_columns: Vec<String>,
     /// A join output aliases a read column at an unknown source position.
     pub unresolved_column_ownership: bool,
+    /// Qualified reads whose binding depends on the default schema.
+    pub schema_qualified_reads: Vec<SqlSchemaQualifiedViewRead>,
     /// An explicit qualified row argument proves an embedding.
     pub qualified_embedding: bool,
     /// Bare JSON arguments whose column ownership must be resolved.
@@ -50,6 +52,12 @@ pub struct SqlViewUseFact {
     pub line: usize,
     /// One-based SQL column.
     pub column: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SqlSchemaQualifiedViewRead {
+    pub relation: String,
+    pub matches_default_schema: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

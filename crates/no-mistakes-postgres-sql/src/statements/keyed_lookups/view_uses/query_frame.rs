@@ -118,7 +118,13 @@ impl Scope {
             aliases.extend(columns.iter().cloned());
         } else if let Some(output) = self.join_outputs.get(key) {
             aliases.extend(output.known_columns.iter().cloned());
-            aliases.extend(output.merged_using.keys().cloned());
+            aliases.extend(
+                output
+                    .merged_using
+                    .iter()
+                    .filter(|(_, sources)| !super::bindings::catalog_only(sources))
+                    .map(|(column, _)| column.clone()),
+            );
             relations.opaque_peer |= output.opaque_input;
             for input in &output.physical_inputs {
                 wildcard_relation(input, relations);

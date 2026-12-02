@@ -64,9 +64,9 @@ object rest parameters and chains of imported function components. It can
 read inline object spreads and local constant objects whose references are
 spread-only. Later attributes or spreads can overwrite a forwarded key.
 Accessor properties, runtime spread sources, opaque component definitions,
-and unresolved imports use the shared `options.unanalyzable` policy. It defaults
-to `advise` and accepts `report` or `ignore`. Repository-level `unanalyzable`
-supplies a shared setting.
+spreads within JSX attribute values, and unresolved imports use the shared
+`options.unanalyzable` policy. It defaults to `advise` and accepts `report`
+or `ignore`. Repository-level `unanalyzable` supplies a shared setting.
 
 ## Suppression
 

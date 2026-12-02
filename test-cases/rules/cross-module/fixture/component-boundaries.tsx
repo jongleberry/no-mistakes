@@ -28,6 +28,17 @@ function LocalAlias(props: Props) {
   return <button {...attrs} />;
 }
 
+function Layout(props: Props) {
+  return <section>{props.footer}</section>;
+}
+
+const NestedAttribute = (props: Props) => <Layout footer={<button {...props} />} />;
+
+const MixedRender = (props: Props) => <section>
+  <button {...props} />
+  <Layout footer={<button {...{ ...props }} />} />
+</section>;
+
 export const Boundaries = () => <>
   <ComputedOverwrite {...legacy} />
   <DynamicOmit {...legacy} />
@@ -35,4 +46,6 @@ export const Boundaries = () => <>
   <Reassigned {...legacy} />
   <LocalAlias {...legacy} />
   <Widgets.Button.Nested {...legacy} />
+  <NestedAttribute {...legacy} />
+  <MixedRender {...legacy} />
 </>;

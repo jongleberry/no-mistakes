@@ -165,35 +165,9 @@ impl<'a> Collector<'_, 'a> {
             self.facts.components.insert(binding, component);
         } else if !exported
             && matches!(init, Expression::ObjectExpression(_))
-            && self.spread_only_binding(binding)
+            && self.spread_only_binding(binding, false)
         {
             self.facts.objects.insert(binding, self.shape(init));
         }
-    }
-
-    fn spread_only_binding(&self, binding: SymbolId) -> bool {
-        let scopes = self.semantic.scoping();
-        scopes.get_resolved_references(binding).all(|reference| {
-            let nodes = self.semantic.nodes();
-            let mut node = reference.node_id();
-            loop {
-                match nodes.parent_kind(node) {
-                    AstKind::JSXSpreadAttribute(_) => return true,
-                    AstKind::SpreadElement(_) => {
-                        return matches!(
-                            nodes.parent_kind(nodes.parent_id(node)),
-                            AstKind::ObjectExpression(_)
-                        );
-                    }
-                    AstKind::ParenthesizedExpression(_)
-                    | AstKind::TSAsExpression(_)
-                    | AstKind::TSSatisfiesExpression(_)
-                    | AstKind::TSNonNullExpression(_) => {
-                        node = nodes.parent_id(node);
-                    }
-                    _ => return false,
-                }
-            }
-        })
     }
 }

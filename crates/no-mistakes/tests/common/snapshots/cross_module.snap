@@ -259,7 +259,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "advisories": [
         {
           "file": "component-boundaries.tsx",
-          "line": 32,
+          "line": 43,
           "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<ComputedOverwrite {...legacy} />",
@@ -267,7 +267,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "component-boundaries.tsx",
-          "line": 33,
+          "line": 44,
           "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<DynamicOmit {...legacy} />",
@@ -275,7 +275,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "component-boundaries.tsx",
-          "line": 35,
+          "line": 46,
           "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Reassigned {...legacy} />",
@@ -283,7 +283,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "component-boundaries.tsx",
-          "line": 36,
+          "line": 47,
           "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<LocalAlias {...legacy} />",
@@ -291,10 +291,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "component-boundaries.tsx",
-          "line": 37,
+          "line": 48,
           "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Widgets.Button.Nested {...legacy} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "component-boundaries.tsx",
+          "line": 49,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<NestedAttribute {...legacy} />",
           "target": "unanalyzable"
         },
         {
@@ -401,10 +409,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "component-boundaries.tsx",
-          "line": 34,
+          "line": 45,
           "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at component-boundaries.tsx:18.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<NestedFragment {...legacy} />",
+          "target": "data-testid"
+        },
+        {
+          "file": "component-boundaries.tsx",
+          "line": 50,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at component-boundaries.tsx:38.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<MixedRender {...legacy} />",
           "target": "data-testid"
         },
         {

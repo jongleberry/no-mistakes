@@ -24,7 +24,7 @@ impl Collector<'_, '_> {
     ) -> Component {
         let (parameter, known_parameter) = self.parameter(params);
         let mut sites = Vec::new();
-        let complete = body.is_some_and(|body| self.render_expression(body, &mut sites));
+        let mut complete = body.is_some_and(|body| self.render_expression(body, &mut sites));
         if let Some(parameter) = &parameter {
             for site in &sites {
                 for attribute in &site.attrs {
@@ -35,6 +35,7 @@ impl Collector<'_, '_> {
                     }
                 }
             }
+            complete = complete && self.spread_only_binding(parameter.binding, true);
         }
         Component {
             parameter,
@@ -73,7 +74,7 @@ impl Collector<'_, '_> {
             _ => return (None, false),
         };
         let param = binding
-            .filter(|binding| self.spread_only_binding(*binding))
+            .filter(|binding| self.spread_only_binding(*binding, false))
             .map(|binding| Parameter { binding, omitted });
         let known = param.is_some();
         (param, known)

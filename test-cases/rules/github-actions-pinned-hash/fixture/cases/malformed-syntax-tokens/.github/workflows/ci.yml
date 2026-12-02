@@ -1,0 +1,13 @@
+name: Malformed syntax tokens
+on: [push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: >- # v6.0.2
+          actions/checkout@0123456789abcdef0123456789abcdef01234567
+      - uses: *checkout
+      - uses: &checkout_anchor
+          actions/checkout@0123456789abcdef0123456789abcdef01234567
+      - uses: actions/checkout@v4
+      - bad: [

@@ -404,6 +404,26 @@ fn github_actions_pinned_hash_json_matches_snapshot() {
                 rules_path(RULE, "fixture", "yaml-shapes"),
                 rules_path(RULE, "configs", "shapes/with-block-uses-pass.yml"),
             ),
+            (
+                "many-comments-env-uses",
+                rules_path(RULE, "fixture", "cases/many-comments-env-uses"),
+                rules_path(RULE, "configs", "images-report.yml"),
+            ),
+            (
+                "flow-next-line-quoted",
+                rules_path(RULE, "fixture", "cases/flow-next-line-quoted"),
+                rules_path(RULE, "configs", "empty.yml"),
+            ),
+            (
+                "malformed-syntax-tokens",
+                rules_path(RULE, "fixture", "cases/malformed-syntax-tokens"),
+                rules_path(RULE, "configs", "empty.yml"),
+            ),
+            (
+                "parallel-images",
+                rules_path(RULE, "fixture", "cases/parallel-images"),
+                rules_path(RULE, "configs", "images-on.yml"),
+            ),
         ],
     );
 }

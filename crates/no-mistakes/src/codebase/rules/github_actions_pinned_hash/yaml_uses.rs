@@ -2,7 +2,7 @@ use super::{RuleFinding, RULE_ID};
 use crate::codebase::yaml_document::Document;
 
 mod collect;
-use collect::collect_uses;
+use collect::collect_uses_from_root;
 use granit_parser::ScalarStyle;
 use regex::Regex;
 
@@ -11,6 +11,7 @@ pub(super) struct ActionUse<'doc> {
     pub(super) value: &'doc str,
     pub(super) line: usize,
     pub(super) comment_line: usize,
+    pub(super) continuation_quote: Option<char>,
 }
 
 pub(super) fn append_uses(
@@ -21,8 +22,37 @@ pub(super) fn append_uses(
     version_re: &Regex,
     findings: &mut Vec<RuleFinding>,
 ) {
+    append_uses_slice(doc, 0, false, content, file, sha_re, version_re, findings);
+}
+
+pub(super) fn append_uses_from_comment_free(
+    doc: &Document,
+    start_root: usize,
+    content: &str,
+    file: &str,
+    sha_re: &Regex,
+    version_re: &Regex,
+    findings: &mut Vec<RuleFinding>,
+) {
+    append_uses_slice(doc, start_root, true, content, file, sha_re, version_re, findings);
+}
+
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Shared action emission helper avoids duplicating budget and pinning checks."
+)]
+fn append_uses_slice(
+    doc: &Document,
+    start_root: usize,
+    fallback_line_comments: bool,
+    content: &str,
+    file: &str,
+    sha_re: &Regex,
+    version_re: &Regex,
+    findings: &mut Vec<RuleFinding>,
+) {
     let source_lines: Vec<&str> = content.lines().collect();
-    let (actions, incomplete) = collect_uses(doc, &source_lines);
+    let (actions, incomplete) = collect_uses_from_root(doc, start_root, &source_lines);
     findings.extend(incomplete.into_iter().map(|line| RuleFinding {
         causes: Vec::new(),
         rule: RULE_ID.to_string(),
@@ -36,7 +66,18 @@ pub(super) fn append_uses(
         if exempt(action.value) {
             continue;
         }
-        let comment = doc.comment(action.comment_line).unwrap_or("");
+        let comment = doc.comment(action.comment_line).unwrap_or_else(|| {
+            if fallback_line_comments {
+                source_lines
+                    .get(action.comment_line.saturating_sub(1))
+                    .and_then(|line| {
+                        super::fallback::trailing_comment(line, action.continuation_quote)
+                    })
+                    .unwrap_or("")
+            } else {
+                ""
+            }
+        });
         if let Some(finding) =
             unpinned_finding(file, action.line, action.value, sha_re, version_re, comment)
         {
@@ -89,17 +130,20 @@ fn push_use<'doc>(
     source_lines: &[&str],
     key_id: usize,
     val_id: usize,
+    in_flow_mapping: bool,
     alias_line: Option<usize>,
     out: &mut Vec<ActionUse<'doc>>,
 ) {
     let Some(value) = doc.scalar(val_id).map(str::trim).filter(|v| !v.is_empty()) else {
         return;
     };
-    let (line, comment_line) = resolve_lines(doc, source_lines, key_id, val_id, alias_line);
+    let (line, comment_line, continuation_quote) =
+        resolve_lines(doc, source_lines, key_id, val_id, in_flow_mapping, alias_line);
     out.push(ActionUse {
         value,
         line,
         comment_line,
+        continuation_quote,
     });
 }
 
@@ -108,22 +152,38 @@ fn resolve_lines(
     source_lines: &[&str],
     key_id: usize,
     val_id: usize,
+    in_flow_mapping: bool,
     alias_line: Option<usize>,
-) -> (usize, usize) {
+) -> (usize, usize, Option<char>) {
     let node = &doc.nodes[val_id];
     if doc.is_alias(val_id) {
-        return (alias_line.unwrap_or(node.line), node.line);
+        return (alias_line.unwrap_or(node.line), node.line, None);
     }
     if !matches!(
         node.scalar_style,
         Some(ScalarStyle::Literal | ScalarStyle::Folded)
     ) {
-        return (alias_line.unwrap_or(node.line), node.end_line);
+        let quote = match node.scalar_style {
+            Some(ScalarStyle::DoubleQuoted) if node.end_line > node.line => Some('"'),
+            Some(ScalarStyle::SingleQuoted) if node.end_line > node.line => Some('\''),
+            _ => None,
+        };
+        let is_quoted = matches!(
+            node.scalar_style,
+            Some(ScalarStyle::SingleQuoted | ScalarStyle::DoubleQuoted)
+        );
+        let reported_line = if in_flow_mapping && is_quoted {
+            doc.nodes[key_id].line
+        } else {
+            node.line
+        };
+        return (alias_line.unwrap_or(reported_line), node.end_line, quote);
     }
     let key_line = doc.nodes[key_id].line;
     let header_line = (key_line..node.line)
         .rev()
         .find(|&candidate| doc.comment(candidate).is_some())
+        .or_else(|| super::fallback::block_header_line(source_lines, key_line, node.line))
         .unwrap_or(key_line);
     let last = node.end_line.min(source_lines.len());
     let content_line = (node.line..=last)
@@ -132,5 +192,5 @@ fn resolve_lines(
             !trimmed.is_empty() && !trimmed.starts_with('#')
         })
         .unwrap_or(node.line);
-    (alias_line.unwrap_or(content_line), header_line)
+    (alias_line.unwrap_or(content_line), header_line, None)
 }

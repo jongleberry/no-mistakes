@@ -221,3 +221,16 @@ fn walk_steps_skips_unsupported_shapes_without_losing_step_positions() {
     assert_eq!(steps[2].inputs[0].value_line, 19);
     assert_eq!(value(&steps[3], "path"), None);
 }
+
+#[test]
+fn yaml_plain_decodes_escaped_quotes_and_trailing_comments() {
+    assert_eq!(yaml_plain("'it''s #1'"), "it's #1");
+    assert_eq!(yaml_plain("'it''s.lock'"), "it's.lock");
+    assert_eq!(yaml_plain("'it''s.lock' # trailing"), "it's.lock");
+    assert_eq!(yaml_plain("\"widgets\\\"lock\""), "widgets\\\"lock");
+    assert_eq!(
+        yaml_plain("\"cache\\\\widgets # suffix\" # trailing"),
+        "cache\\\\widgets # suffix"
+    );
+    assert_eq!(yaml_plain("plain # comment"), "plain");
+}

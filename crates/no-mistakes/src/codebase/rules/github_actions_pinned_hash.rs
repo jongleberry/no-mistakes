@@ -8,8 +8,10 @@ use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
 mod execution;
+mod fallback;
 mod yaml_images;
 mod yaml_uses;
+use fallback::append_malformed_uses;
 #[doc(hidden)]
 pub use execution::diagnostics_with_files_and_sources;
 
@@ -100,15 +102,36 @@ fn check_source(
                 yaml_images::append_images(&doc, &file, &mut findings);
             }
             if let Some(line) = incomplete_line {
-                append_malformed_uses(
-                    content,
-                    &file,
-                    uses_re,
-                    sha_re,
-                    version_re,
-                    line,
-                    &mut findings,
-                );
+                if let Some(comment_free) = Document::parse_with_scalars(content) {
+                    let start_root = doc.roots().len();
+                    yaml_uses::append_uses_from_comment_free(
+                        &comment_free,
+                        start_root,
+                        content,
+                        &file,
+                        sha_re,
+                        version_re,
+                        &mut findings,
+                    );
+                    if images {
+                        yaml_images::append_images_from_root(
+                            &comment_free,
+                            start_root,
+                            &file,
+                            &mut findings,
+                        );
+                    }
+                } else {
+                    append_malformed_uses(
+                        content,
+                        &file,
+                        uses_re,
+                        sha_re,
+                        version_re,
+                        line,
+                        &mut findings,
+                    );
+                }
                 findings.push(super::source_access::unanalyzable_source(
                     root,
                     path,
@@ -141,42 +164,6 @@ fn check_source(
             .then(left.message.cmp(&right.message))
     });
     findings
-}
-
-// Fallback when YAML fails to parse: keep simple `uses:` findings alongside the unanalyzable diagnostic.
-fn append_malformed_uses(
-    content: &str,
-    file: &str,
-    uses_re: &Regex,
-    sha_re: &Regex,
-    version_re: &Regex,
-    first_line: usize,
-    findings: &mut Vec<RuleFinding>,
-) {
-    for (i, line) in content
-        .lines()
-        .enumerate()
-        .skip(first_line.saturating_sub(1))
-    {
-        let Some(caps) = uses_re.captures(line) else {
-            continue;
-        };
-        let raw = caps.get(1).map_or("", |m| m.as_str());
-        let uses_value = raw
-            .strip_prefix('"')
-            .and_then(|s| s.strip_suffix('"'))
-            .or_else(|| raw.strip_prefix('\'').and_then(|s| s.strip_suffix('\'')))
-            .unwrap_or(raw);
-        if yaml_uses::exempt(uses_value) {
-            continue;
-        }
-        let trailing = caps.get(2).map_or("", |m| m.as_str()).trim();
-        if let Some(finding) =
-            yaml_uses::unpinned_finding(file, i + 1, uses_value, sha_re, version_re, trailing)
-        {
-            findings.push(finding);
-        }
-    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

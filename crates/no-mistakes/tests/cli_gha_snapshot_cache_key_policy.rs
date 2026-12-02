@@ -10,6 +10,7 @@ fn github_actions_cache_key_policy_json_matches_snapshot() {
         "hash-off",
         "unreadable",
         "literal-cache-paths",
+        "single-quote-escape",
     ]
     .into_iter()
     .map(|fixture| {

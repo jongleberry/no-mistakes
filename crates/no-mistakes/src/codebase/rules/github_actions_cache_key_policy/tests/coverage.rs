@@ -60,10 +60,7 @@ fn plain_text_and_action_names_drop_quotes_comments_and_wrappers() {
     assert!(!text::is_cache_action("actions/checkout@v4"));
     assert!(!text::is_cache_action("actions/cache-extra@v4"));
 
-    assert_eq!(
-        text::yaml_plain("\"widgets\\\"lock\""),
-        "\"widgets\\\"lock\""
-    );
+    assert_eq!(text::yaml_plain("\"widgets\\\"lock\""), "widgets\\\"lock");
     assert_eq!(text::yaml_plain("\"widgets.lock\" # note"), "widgets.lock");
     assert_eq!(text::yaml_plain("'orders.lock'"), "orders.lock");
     assert_eq!(

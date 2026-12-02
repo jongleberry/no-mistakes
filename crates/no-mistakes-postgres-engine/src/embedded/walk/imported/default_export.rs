@@ -4,8 +4,8 @@
 //! `QUERY`, and every other expression default under `default`. A namespace
 //! member (`ns.CONST`) is not a hole this walk can fill.
 
-use super::super::super::super::tags::quasi_text;
-use super::super::super::ScopeVisitor;
+use super::super::super::super::super::tags::quasi_text;
+use super::{Initializers, ScopeVisitor};
 use crate::embedded::helpers::{sentinel, ExportedConstant};
 use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 use oxc_ast::ast::{ExportDefaultDeclaration, ExportDefaultDeclarationKind, Expression};
@@ -13,9 +13,17 @@ use oxc_ast::ast::{ExportDefaultDeclaration, ExportDefaultDeclarationKind, Expre
 /// Local name `record_local_export_binding` uses for an expression default.
 const DEFAULT_LOCAL: &str = "default";
 
-pub(super) fn record(visitor: &mut ScopeVisitor<'_>, export: &ExportDefaultDeclaration<'_>) {
+pub(super) fn record<'p, 'a: 'p>(
+    visitor: &mut ScopeVisitor<'_>,
+    export: &ExportDefaultDeclaration<'_>,
+    initializers: impl FnOnce() -> &'p Initializers<'p, 'a>,
+) {
     if let ExportDefaultDeclarationKind::Identifier(ident) = &export.declaration {
-        super::record_export(visitor, Some(ident.name.as_str()));
+        super::record_export(
+            visitor,
+            Some(ident.name.as_str()),
+            initializers().get(ident.name.as_str()).copied(),
+        );
         return;
     }
     let Some(expression) = export.declaration.as_expression() else {
@@ -25,7 +33,11 @@ pub(super) fn record(visitor: &mut ScopeVisitor<'_>, export: &ExportDefaultDecla
     // still calls the binding `default`.
     let expression = expression.get_inner_expression();
     let constant = if let Expression::Identifier(ident) = expression {
-        super::exported_constant(visitor, ident.name.as_str())
+        super::exported_constant(
+            visitor,
+            ident.name.as_str(),
+            initializers().get(ident.name.as_str()).copied(),
+        )
     } else {
         literal_constant(visitor, expression)
     };

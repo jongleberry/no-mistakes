@@ -112,16 +112,23 @@ fn repeated_labels_and_multiple_tags_cannot_satisfy_empty_fields() {
     use super::super::comment::parse_reason_text;
     assert_eq!(
         parse_reason_text(
+            "lock-reason:",
             "lock-reason: prevents: duplicates; writer:\nlock-reason: prevents: ; writer: worker"
         ),
         ReasonStatus::MissingPrevents
     );
     assert_eq!(
-        parse_reason_text("lock-reason: prevents: ; prevents: ; writer: worker"),
+        parse_reason_text(
+            "lock-reason:",
+            "lock-reason: prevents: ; prevents: ; writer: worker"
+        ),
         ReasonStatus::MissingPrevents
     );
     assert_eq!(
-        parse_reason_text("lock-reason: prevents: ;\nlock-reason: prevents: dup; writer: worker"),
+        parse_reason_text(
+            "lock-reason:",
+            "lock-reason: prevents: ;\nlock-reason: prevents: dup; writer: worker"
+        ),
         ReasonStatus::Valid
     );
 }

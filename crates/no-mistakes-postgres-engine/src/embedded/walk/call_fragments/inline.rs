@@ -9,6 +9,12 @@ use oxc_ast::ast::{
 };
 
 impl ScopeVisitor<'_> {
+    pub(in crate::embedded::walk) fn clear_builder_fragment_by_name(&mut self, name: &str) {
+        if let Some(index) = self.lookup_scope(name) {
+            self.clear_builder_fragment(index, name);
+        }
+    }
+
     pub(in crate::embedded::walk) fn clear_builder_fragment(
         &mut self,
         scope_index: usize,

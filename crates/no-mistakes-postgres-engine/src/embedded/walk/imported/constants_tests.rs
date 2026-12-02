@@ -1,4 +1,4 @@
-use super::local_name;
+use super::names::local_name;
 use oxc_allocator::Allocator;
 use oxc_ast::ast::{ModuleExportName, Statement};
 use oxc_parser::Parser;

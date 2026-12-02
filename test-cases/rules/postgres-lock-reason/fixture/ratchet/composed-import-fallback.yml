@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-lock-reason
+    scope: repository
+    severity: error
+    include: ["composed-import-fallback/**/*.mts"]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      maxUnmarked: 1

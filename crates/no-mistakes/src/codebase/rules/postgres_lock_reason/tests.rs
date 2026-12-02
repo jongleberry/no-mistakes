@@ -24,7 +24,7 @@ fn parse_ts_index(source: &str) -> CommentIndex {
     .unwrap()
 }
 
-fn fixture(scenario: &str) -> PathBuf {
+pub(super) fn fixture(scenario: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/postgres-lock-reason/fixture")
         .join(scenario)
@@ -33,49 +33,65 @@ fn fixture(scenario: &str) -> PathBuf {
 #[test]
 fn parses_valid_and_incomplete_lock_reason_comments() {
     assert_eq!(
-        parse_reason_text("lock-reason: prevents: double refund; writer: refund worker retry"),
-        ReasonStatus::Valid
-    );
-    assert_eq!(
-        parse_reason_text("LOCK-REASON: WRITER: job runner; PREVENTS: duplicate claim"),
+        parse_reason_text(
+            "lock-reason:",
+            "lock-reason: prevents: double refund; writer: refund worker retry"
+        ),
         ReasonStatus::Valid
     );
     assert_eq!(
         parse_reason_text(
+            "lock-reason:",
+            "LOCK-REASON: WRITER: job runner; PREVENTS: duplicate claim"
+        ),
+        ReasonStatus::Valid
+    );
+    assert_eq!(
+        parse_reason_text(
+            "lock-reason:",
             "*\n * lock-reason:\n * prevents: double debit\n * writer: retry worker\n"
         ),
         ReasonStatus::Valid
     );
     assert_eq!(
-        parse_reason_text("lock-reason: writer: refund worker retry"),
+        parse_reason_text("lock-reason:", "lock-reason: writer: refund worker retry"),
         ReasonStatus::MissingPrevents
     );
     assert_eq!(
-        parse_reason_text("lock-reason: prevents: ; writer: refund worker retry"),
+        parse_reason_text(
+            "lock-reason:",
+            "lock-reason: prevents: ; writer: refund worker retry"
+        ),
         ReasonStatus::MissingPrevents
     );
     assert_eq!(
-        parse_reason_text("lock-reason: prevents: double refund"),
+        parse_reason_text("lock-reason:", "lock-reason: prevents: double refund"),
         ReasonStatus::MissingWriter
     );
     assert_eq!(
-        parse_reason_text("lock-reason: prevents: double refund; writer:   "),
+        parse_reason_text(
+            "lock-reason:",
+            "lock-reason: prevents: double refund; writer:   "
+        ),
         ReasonStatus::MissingWriter
     );
     assert_eq!(
-        parse_reason_text("lock-reason: needed for consistency"),
+        parse_reason_text("lock-reason:", "lock-reason: needed for consistency"),
         ReasonStatus::MissingBoth
     );
     assert_eq!(
-        parse_reason_text("no-mistakes: deadlock-safe -- ordered by account_id"),
+        parse_reason_text(
+            "lock-reason:",
+            "no-mistakes: deadlock-safe -- ordered by account_id"
+        ),
         ReasonStatus::Absent
     );
     assert_eq!(
-        parse_reason_text("my-lock-reason: prevents: a; writer: b"),
+        parse_reason_text("lock-reason:", "my-lock-reason: prevents: a; writer: b"),
         ReasonStatus::Absent
     );
     assert_eq!(
-        parse_reason_text("lock-reason: reprevents: a; cowriter: b"),
+        parse_reason_text("lock-reason:", "lock-reason: reprevents: a; cowriter: b"),
         ReasonStatus::MissingBoth
     );
 }
@@ -215,7 +231,7 @@ fn co_demand_does_not_repeat_prepared_sql_projections() {
     assert_eq!(both, only);
 }
 
-fn rule_config(options: serde_json::Value) -> NoMistakesConfig {
+pub(super) fn rule_config(options: serde_json::Value) -> NoMistakesConfig {
     serde_json::from_value(serde_json::json!({
         "rules": [{
             "rule": RULE_ID,
@@ -357,7 +373,10 @@ fn lexers_cover_escapes_dollar_quotes_templates_and_unterminated_inputs() {
 #[test]
 fn reason_status_merge_and_multi_tag_parsing_cover_all_branches() {
     assert_eq!(
-        parse_reason_text("lock-reason: incomplete\nlock-reason: prevents: dup; writer: worker"),
+        parse_reason_text(
+            "lock-reason:",
+            "lock-reason: incomplete\nlock-reason: prevents: dup; writer: worker"
+        ),
         ReasonStatus::Valid
     );
     assert_eq!(
@@ -399,119 +418,8 @@ fn reason_status_merge_and_multi_tag_parsing_cover_all_branches() {
         ReasonStatus::MissingWriter,
         ReasonStatus::Valid,
     ] {
-        assert!(!comment::reason_message("a.sql", 1, "for-update", status).is_empty());
+        assert!(
+            !comment::reason_message("a.sql", 1, "for-update", status, "lock-reason").is_empty()
+        );
     }
-}
-
-#[test]
-fn findings_and_options_cover_undeclared_executors_legacy_policy_and_unreadable_sql() {
-    use crate::codebase::postgres::{SqlFunctionCallFact, UndeclaredExecutorType};
-    use crate::codebase::rules::validate_options::collect_config_errors as collect;
-    use crate::config::v2::Unanalyzable;
-
-    let mut out = Vec::new();
-    let undeclared = vec![
-        UndeclaredExecutorType {
-            type_name: "Db".into(),
-            module: "@example/db".into(),
-            line: 2,
-            span: (0, 1),
-            receiver_name: "db".into(),
-            owner: None,
-            explicit_annotation: true,
-            configured_type: true,
-            known_type: false,
-        },
-        UndeclaredExecutorType {
-            type_name: "Pool".into(),
-            module: "pg".into(),
-            line: 3,
-            span: (0, 1),
-            receiver_name: "pool".into(),
-            owner: None,
-            explicit_annotation: true,
-            configured_type: false,
-            known_type: true,
-        },
-        UndeclaredExecutorType {
-            type_name: String::new(),
-            module: String::new(),
-            line: 4,
-            span: (0, 1),
-            receiver_name: "tx".into(),
-            owner: None,
-            explicit_annotation: false,
-            configured_type: false,
-            known_type: false,
-        },
-    ];
-    findings::push_undeclared_executors("app.ts", &undeclared, &mut out);
-    assert_eq!(out.len(), 3);
-    assert!(out[0].message.contains("configured executor receiver"));
-    assert!(out[1].message.contains("undeclared executor type"));
-    assert!(out[2].message.contains("has no declared executor type"));
-
-    let compiled = CompiledOptions::from_rule(
-        &rule_config(serde_json::json!({
-            "trustedSqlTags": [{ "module": "@example/sql", "name": "sql" }],
-            "helpers": ["lock_row"],
-        }))
-        .rules[0],
-    )
-    .unwrap();
-    assert!(compiled.scans_executors());
-    assert!(!findings::matches_sql_helper(
-        &compiled,
-        &SqlFunctionCallFact::new(Vec::new(), 1, 1, None)
-    ));
-
-    for (raw, expected) in [
-        ("report", Unanalyzable::Report),
-        ("fail", Unanalyzable::Report),
-        ("advise", Unanalyzable::Advise),
-        ("ignore", Unanalyzable::Ignore),
-    ] {
-        let cfg = rule_config(serde_json::json!({ "unanalyzableSql": raw }));
-        assert_eq!(resolve_unanalyzable(&cfg, &cfg.rules[0]).unwrap(), expected);
-    }
-
-    let invalid = rule_config(serde_json::json!({
-        "helpers": ["  "],
-        "unanalyzableSql": "bogus",
-    }));
-    let mut errors = Vec::new();
-    collect(
-        Path::new("."),
-        None,
-        &invalid,
-        RULE_ID,
-        collect_application_errors,
-        &mut errors,
-    );
-    assert_eq!(errors.len(), 2);
-
-    let root = fixture("error");
-    let cfg = rule_config(serde_json::json!({
-        "executorNames": [],
-        "sqlInclude": ["sql/**/*.sql"],
-        "unanalyzable": "report",
-    }));
-    let missing_findings = check_with_files(&root, &cfg, &[root.join("sql/missing.sql")]).unwrap();
-    assert!(missing_findings
-        .iter()
-        .any(|f| f.message.contains("SQL source could not be read")));
-}
-
-#[test]
-fn project_scope_with_schema_catalog_path_loads_and_checks() {
-    let root = fixture("project-scope");
-    let session = AnalysisSession::new(None);
-    let config = session
-        .config(&root, Some(Path::new(".no-mistakes.yml")))
-        .unwrap();
-    let files = vec![root.join("sql/locks.sql"), root.join("src/app.ts")];
-    let findings = check_with_files(&root, &config, &files).unwrap();
-    assert_eq!(findings.len(), 1);
-    assert_eq!(findings[0].file, "sql/locks.sql");
-    assert_eq!(findings[0].line, 4);
 }

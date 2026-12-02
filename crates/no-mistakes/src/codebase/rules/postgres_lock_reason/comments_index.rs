@@ -15,6 +15,7 @@ struct CommentSpan {
 
 pub(super) struct CommentIndex {
     comments: Vec<CommentSpan>,
+    tag: String,
     first_code_col: Vec<usize>,
     last_code_col: Vec<usize>,
     semicolons: Vec<(usize, usize)>,
@@ -28,10 +29,16 @@ impl CommentIndex {
         scan::for_sql(source)
     }
 
+    pub(super) fn with_marker(mut self, marker: &str) -> Self {
+        self.tag = format!("{}:", marker.to_ascii_lowercase());
+        self
+    }
+
     fn empty(source: &str) -> Self {
         let lines = source.bytes().filter(|&b| b == b'\n').count() + 2;
         Self {
             comments: Vec::new(),
+            tag: format!("{}:", super::comment::DEFAULT_MARKER),
             first_code_col: vec![0; lines],
             last_code_col: vec![0; lines],
             semicolons: Vec::new(),

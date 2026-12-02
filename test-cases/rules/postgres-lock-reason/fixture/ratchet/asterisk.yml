@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-lock-reason
+    scope: repository
+    severity: error
+    include: ["markers/asterisk.sql"]
+    options:
+      executorNames: []
+      sqlInclude: ["markers/asterisk.sql"]
+      marker: "*"

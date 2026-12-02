@@ -1,7 +1,7 @@
 use super::comments_index::CommentIndex;
 use super::findings::{
-    is_lock_category, matches_sql_helper, push_reason_finding, statement_has_lock_work,
-    unanalyzable_finding, FileOutcome, TsComments, PARSE_GAP, ROUTINE_GAP,
+    is_lock_category, matches_sql_helper, statement_has_lock_work, unanalyzable_finding,
+    FileOutcome, SiteIdentity, TsComments, PARSE_GAP, ROUTINE_GAP,
 };
 use super::options::CompiledOptions;
 use crate::codebase::check_facts::SqlFactContext;
@@ -20,7 +20,7 @@ pub(super) fn collect(
     files: &[PathBuf],
     sources: &SourceStore,
     facts: &dyn SqlFactContext,
-) -> Result<(Vec<RuleFinding>, Vec<RuleFinding>)> {
+) -> Result<FileOutcome> {
     let sql = compile_sql_include(&options.schema.sql_include)?;
     let rows = files
         .par_iter()
@@ -32,13 +32,11 @@ pub(super) fn collect(
             }
         })
         .collect::<Result<Vec<_>>>()?;
-    let mut findings = Vec::new();
-    let mut unanalyzable = Vec::new();
+    let mut out = FileOutcome::default();
     for row in rows {
-        findings.extend(row.findings);
-        unanalyzable.extend(row.unanalyzable);
+        out.append(row);
     }
-    Ok((findings, unanalyzable))
+    Ok(out)
 }
 
 fn native(
@@ -64,7 +62,7 @@ fn native(
         return Ok(out);
     }
     let source = sources.read_source_path(path)?;
-    let comments = CommentIndex::for_sql(&source);
+    let comments = CommentIndex::for_sql(&source).with_marker(&options.marker);
     for statement in statements
         .iter()
         .filter(|s| !s.parse_failed && statement_has_lock_work(options, s))
@@ -80,7 +78,14 @@ fn native(
                 lock.statement_end_line,
             );
             let isolation = statement.lock_isolation.at(lock.line, lock.column, None);
-            push_reason_finding(rel, lock.line, &lock.category, status, isolation, &mut out);
+            out.push_reason(
+                rel,
+                (lock.line, SiteIdentity::local(lock.line, lock.column)),
+                &lock.category,
+                status,
+                &options.marker,
+                isolation,
+            );
         }
         for call in statement
             .function_calls
@@ -89,7 +94,14 @@ fn native(
         {
             let status = comments.status_for_sql_line(call.line, call.column);
             let isolation = statement.lock_isolation.at(call.line, call.column, None);
-            push_reason_finding(rel, call.line, "helper", status, isolation, &mut out);
+            out.push_reason(
+                rel,
+                (call.line, SiteIdentity::local(call.line, call.column)),
+                "helper",
+                status,
+                &options.marker,
+                isolation,
+            );
         }
     }
     Ok(out)
@@ -121,6 +133,7 @@ fn typescript(
         path,
         sources,
         syntax: postgres.lock_reason_syntax.as_ref(),
+        marker: &options.marker,
         spans: postgres
             .embedded_sql
             .first()
@@ -138,13 +151,16 @@ fn typescript(
                 .map_or(super::comment::ReasonStatus::Absent, |comments| {
                     comments.status_for_ts_offset(call.line as usize, call.offset)
                 });
-            push_reason_finding(
+            out.push_reason(
                 rel,
-                call.line as usize,
+                (
+                    call.line as usize,
+                    SiteIdentity::local(0, call.offset as usize),
+                ),
                 "helper",
                 status,
+                &options.marker,
                 SqlIsolation::Unknown,
-                &mut out,
             );
         }
     }

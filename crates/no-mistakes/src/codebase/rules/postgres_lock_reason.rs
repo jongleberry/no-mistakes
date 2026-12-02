@@ -13,6 +13,9 @@ mod comments_index;
 mod embedded;
 mod findings;
 mod options;
+#[cfg(test)]
+mod configuration_tests;
+mod ratchet;
 mod scan;
 #[cfg(test)]
 mod tests;
@@ -79,19 +82,33 @@ pub fn diagnostics_with_files_sources_and_facts(
         let fact_ctx = view
             .as_ref()
             .map_or(facts as &dyn SqlFactContext, |view| view);
-        let (mut findings, mut unanalyzable) =
-            scan::collect(root, &options, &selected, sources, fact_ctx)?;
+        let mut out = scan::collect(root, &options, &selected, sources, fact_ctx)?;
+        let mut ratchet = ratchet::apply(
+            root,
+            config,
+            sources,
+            rule,
+            options.max_unmarked,
+            &mut out,
+            &mut diagnostics,
+        );
         if let Some(prefix) = &rule.message {
-            for finding in findings.iter_mut().chain(unanalyzable.iter_mut()) {
+            for finding in out
+                .findings
+                .iter_mut()
+                .chain(out.unanalyzable.iter_mut())
+                .chain(ratchet.iter_mut())
+            {
                 finding.message = format!("{prefix} {}", finding.message);
             }
         }
         if !defer_suppression {
-            super::suppress_rule_findings_with_sources(root, &mut findings, sources);
-            super::suppress_rule_findings_with_sources(root, &mut unanalyzable, sources);
+            super::suppress_rule_findings_with_sources(root, &mut out.findings, sources);
+            super::suppress_rule_findings_with_sources(root, &mut out.unanalyzable, sources);
         }
-        diagnostics.findings.extend(findings);
-        for finding in unanalyzable {
+        diagnostics.findings.extend(out.findings);
+        diagnostics.advisories.extend(ratchet);
+        for finding in out.unanalyzable {
             diagnostics.unanalyzable(policy, finding);
         }
     }

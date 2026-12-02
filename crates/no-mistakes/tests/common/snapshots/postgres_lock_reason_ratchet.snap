@@ -1,0 +1,479 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "asterisk": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "at": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "composed-import": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "composed-import.yml",
+          "line": 1,
+          "message": "postgres-lock-reason found 2 unmarked PostgreSQL lock sites exceeding options.maxUnmarked (1). Add reasons to the unmarked locks.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "rules:",
+          "target": "max-unmarked"
+        },
+        {
+          "file": "composed-import/queries.mts",
+          "line": 7,
+          "message": "composed-import/queries.mts:7: PostgreSQL advisory-lock lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "void query(statement);",
+          "target": "advisory-lock"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "composed-import-fallback": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "composed-import-fallback.yml",
+          "line": 1,
+          "message": "postgres-lock-reason found 2 unmarked PostgreSQL lock sites exceeding options.maxUnmarked (1). Add reasons to the unmarked locks.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "rules:",
+          "target": "max-unmarked"
+        },
+        {
+          "file": "composed-import-fallback/queries.mts",
+          "line": 7,
+          "message": "composed-import-fallback/queries.mts:7: PostgreSQL advisory-lock lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "void query(statement);",
+          "target": "advisory-lock"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "distinct-fragment-offsets": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "distinct-fragment-offsets.yml",
+          "line": 1,
+          "message": "postgres-lock-reason found 2 unmarked PostgreSQL lock sites exceeding options.maxUnmarked (1). Add reasons to the unmarked locks.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "rules:",
+          "target": "max-unmarked"
+        },
+        {
+          "file": "same-file/distinct.ts",
+          "line": 4,
+          "message": "same-file/distinct.ts:4: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const firstLock = \" FOR UPDATE\", secondLock = \" FOR UPDATE\";",
+          "target": "for-update"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "imported": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "imported.yml",
+          "line": 1,
+          "message": "postgres-lock-reason found 2 unmarked PostgreSQL lock sites exceeding options.maxUnmarked (1). Add reasons to the unmarked locks.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "rules:",
+          "target": "max-unmarked"
+        },
+        {
+          "file": "origins/queries.mts",
+          "line": 7,
+          "message": "origins/queries.mts:7: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "void query(statement);",
+          "target": "helper"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "imported-builder": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "imported-builder.yml",
+          "line": 1,
+          "message": "postgres-lock-reason found 2 unmarked PostgreSQL lock sites exceeding options.maxUnmarked (1). Add reasons to the unmarked locks.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "rules:",
+          "target": "max-unmarked"
+        },
+        {
+          "file": "imported-builder/queries.mts",
+          "line": 5,
+          "message": "imported-builder/queries.mts:5: PostgreSQL advisory-lock lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const statement = sql`SELECT pg_advisory_lock(1), pg_advisory_lock(2)`;",
+          "target": "advisory-lock"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "imported-helpers": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "imported-helpers.yml",
+          "line": 1,
+          "message": "postgres-lock-reason found 2 unmarked PostgreSQL lock sites exceeding options.maxUnmarked (1). Add reasons to the unmarked locks.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "rules:",
+          "target": "max-unmarked"
+        },
+        {
+          "file": "imported-helpers/queries.mts",
+          "line": 4,
+          "message": "imported-helpers/queries.mts:4: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "void query(`${first}`);",
+          "target": "helper"
+        },
+        {
+          "file": "imported-helpers/queries.mts",
+          "line": 6,
+          "message": "imported-helpers/queries.mts:6: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "void query(`${second}`);",
+          "target": "helper"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "imported-locks": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "conditional/query.mts",
+          "line": 6,
+          "message": "conditional/query.mts:6: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(flag ? `${first}` : `${second}`, [1]);",
+          "target": "for-update"
+        },
+        {
+          "file": "imported-locks.yml",
+          "line": 1,
+          "message": "postgres-lock-reason found 2 unmarked PostgreSQL lock sites exceeding options.maxUnmarked (1). Add reasons to the unmarked locks.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "rules:",
+          "target": "max-unmarked"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "label": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "marker-category": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "markers/marker-category.sql",
+          "line": 3,
+          "message": "markers/marker-category.sql:3: PostgreSQL for-update lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT id FROM jobs FOR UPDATE;",
+          "target": "for-update"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "marker-prevents": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "markers/marker-prevents.sql",
+          "line": 3,
+          "message": "markers/marker-prevents.sql:3: PostgreSQL advisory-lock lock has a `prevents:` comment missing `prevents:`. Name the outcome the lock prevents alongside `writer:`, for example: `prevents: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT pg_advisory_lock(1);",
+          "target": "advisory-lock"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "marker-writer": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "markers/marker-writer.sql",
+          "line": 3,
+          "message": "markers/marker-writer.sql:3: PostgreSQL advisory-lock lock has a `writer:` comment missing `writer:`. Name the competing writer alongside `prevents:`, for example: `writer: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT pg_advisory_lock(1);",
+          "target": "advisory-lock"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "over": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "over.yml",
+          "line": 1,
+          "message": "postgres-lock-reason found 3 unmarked PostgreSQL lock sites exceeding options.maxUnmarked (2). Add reasons to the unmarked locks.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "rules:",
+          "target": "max-unmarked"
+        },
+        {
+          "file": "sql/check.sql",
+          "line": 5,
+          "message": "sql/check.sql:5: PostgreSQL for-update lock has no `reviewed-lock:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `reviewed-lock: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT id FROM jobs WHERE id = $1 FOR UPDATE; SELECT id FROM jobs WHERE id = $2 FOR UPDATE;",
+          "target": "for-update"
+        },
+        {
+          "file": "src/check.ts",
+          "line": 6,
+          "message": "src/check.ts:6: PostgreSQL for-update lock has no `reviewed-lock:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `reviewed-lock: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await query(\"SELECT id FROM jobs WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "for-update"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "overlap": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "physical": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "repeated-locks": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "same-file-append": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "shifted": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "shifted.yml",
+          "line": 1,
+          "message": "postgres-lock-reason found 2 unmarked PostgreSQL lock sites exceeding options.maxUnmarked (1). Add reasons to the unmarked locks.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "rules:",
+          "target": "max-unmarked"
+        },
+        {
+          "file": "shifted/shifted-queries.mts",
+          "line": 15,
+          "message": "shifted/shifted-queries.mts:15: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "void query(firstHelper);",
+          "target": "helper"
+        },
+        {
+          "file": "shifted/shifted-queries.mts",
+          "line": 7,
+          "message": "shifted/shifted-queries.mts:7: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "void query(firstLock);",
+          "target": "for-update"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "under": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "under.yml",
+          "line": 1,
+          "message": "postgres-lock-reason found 3 unmarked PostgreSQL lock sites below options.maxUnmarked (4). Lower options.maxUnmarked to 3.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "rules:",
+          "target": "max-unmarked"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unicode": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "markers/unicode.sql",
+          "line": 2,
+          "message": "markers/unicode.sql:2: PostgreSQL for-update lock has no `é:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `é: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT id FROM jobs WHERE id = $1 FOR UPDATE;",
+          "target": "for-update"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

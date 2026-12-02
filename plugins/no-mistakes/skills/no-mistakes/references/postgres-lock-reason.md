@@ -1,8 +1,8 @@
 # PostgreSQL lock reason
 
-Enable `postgres-lock-reason` to require a `lock-reason:` comment on every
-configured PostgreSQL row lock, table lock, advisory lock, and configured lock
-helper call in production SQL.
+Enable `postgres-lock-reason` to require a reason comment on every configured
+PostgreSQL row lock, table lock, advisory lock, and lock helper call in
+production SQL.
 
 The rule is off by default and defaults to `severity: advisory` (non-failing).
 Raise a rule application to `severity: error` once existing production locks
@@ -10,8 +10,9 @@ are documented. Exclude test files and test helpers via `include` / `exclude`
 or the referenced project's `postgres` scope.
 
 Each lock site needs a comment in the same SQL statement or on contiguous lines
-directly above the statement or executor/helper call containing `lock-reason:`
-with two non-empty labelled parts:
+directly above the statement or executor/helper call. Begin the reason with
+the configured marker, which defaults to `lock-reason`, followed by a colon and
+two non-empty labelled parts.
 
 ```sql
 -- lock-reason: prevents: double refund; writer: refund worker retry
@@ -26,6 +27,10 @@ Use `category: ux` for locks that avoid user-facing contention. A waiting
 `SERIALIZABLE` transaction can still abort with `40001`. Use
 `READ COMMITTED` with `lock_timeout` for these locks. When isolation is
 unknown, the configured `unanalyzable` policy applies.
+
+Use `marker` to set the comment prefix and `maxUnmarked` to set the maximum
+number of unsuppressed lock sites without a marker. Lower the ceiling when the
+rule reports a lower count.
 
 Configure executor selection (`importSpecifier`, `executorNames`,
 `executorFactoryNames`, `executorTypeNames`, `executorOptionProperties`,

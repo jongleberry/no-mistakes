@@ -6,6 +6,7 @@ use oxc_ast::ast::{CallExpression, Expression};
 use oxc_span::GetSpan;
 
 mod append_pieces;
+mod authored_origins;
 mod collect;
 mod inline;
 mod inline_append;
@@ -24,6 +25,7 @@ const MAX_PREFIX_BYTES: usize = 4096;
 #[derive(Default)]
 pub(super) struct CallFragmentState {
     builders: FxHashMap<(usize, String), BuilderTrace>,
+    authored_builders: FxHashMap<std::num::NonZeroU32, (String, Box<[u32]>)>,
     function_returns: FxHashMap<(u32, String), BuilderTrace>,
     pub(super) call_fragments: FxHashMap<(u32, u32), Vec<CallSqlFragment>>,
     pub(super) runtime_for_of_scopes: Vec<(usize, usize)>,
@@ -33,12 +35,6 @@ pub(super) struct CallFragmentState {
 }
 
 impl ScopeVisitor<'_> {
-    pub(super) fn clear_builder_fragment_by_name(&mut self, name: &str) {
-        if let Some(index) = self.lookup_scope(name) {
-            self.clear_builder_fragment(index, name);
-        }
-    }
-
     pub(super) fn note_builder_init(
         &mut self,
         scope_index: usize,
@@ -51,6 +47,7 @@ impl ScopeVisitor<'_> {
             return;
         }
         let init = unwrap_ts_wrappers(init);
+        self.note_authored_builder(name, init, sql);
         if inline_append::try_copy_builder_init(self, scope_index, name, init) {
             return;
         }

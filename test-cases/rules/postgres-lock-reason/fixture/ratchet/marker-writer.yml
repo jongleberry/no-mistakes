@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-lock-reason
+    scope: repository
+    severity: error
+    include: ["markers/marker-writer.sql"]
+    options:
+      executorNames: []
+      sqlInclude: ["markers/marker-writer.sql"]
+      marker: writer

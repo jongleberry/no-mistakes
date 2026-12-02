@@ -3,7 +3,7 @@
 //! The walk sees only this file, so it composes a private hole where the
 //! helper's SQL would go and records the call's arguments. The projection step
 //! later resolves the import and fills the hole (see `helpers`).
-use super::super::helpers::split::{compose, plain, Marker};
+use super::super::helpers::split::{plain, Marker};
 use super::super::helpers::{sentinel, ImportedSite, SiteArg};
 use super::resolve::functions::provenance::RecoveredSql;
 use super::ScopeVisitor;
@@ -13,6 +13,8 @@ use oxc_ast::ast::{
     CallExpression, Expression, ImportDeclarationSpecifier, ImportOrExportKind, Program, Statement,
 };
 mod args;
+mod builder_recovery;
+pub(in crate::embedded::walk) use builder_recovery::recover_call;
 pub(super) mod clause;
 #[cfg(test)]
 #[macro_use]
@@ -74,36 +76,6 @@ impl ScopeVisitor<'_> {
 /// return that same (mutable) builder.
 pub(super) fn passes_builder(visitor: &ScopeVisitor<'_>, call: &CallExpression<'_>) -> bool {
     classify(visitor, call).is_some_and(|(_, builder)| builder.is_some())
-}
-
-/// The SQL a call to imported helper `name` contributes: a hole, preceded by
-/// the builder's own text when the helper receives one.
-pub(in crate::embedded::walk) fn recover_call(
-    visitor: &ScopeVisitor<'_>,
-    call: &CallExpression<'_>,
-    name: &str,
-) -> Option<RecoveredSql> {
-    if call.optional
-        || !visitor.is_hole_helper(name)
-        || super::closed_values::closed_call(visitor, call)
-    {
-        return None;
-    }
-    let (args, builder) = classify(visitor, call)?;
-    builders_accepted(visitor, name, &args)?;
-    let hole = site_hole(visitor, call, name, args, true);
-    let Some(argument) = builder else {
-        return Some(hole);
-    };
-    let (sql, positions, origin) = visitor.functions.argument_base(argument, call, visitor)?;
-    let base = RecoveredSql {
-        invocations: Default::default(),
-        origins: vec![call.span.start; sql.len()],
-        sql,
-        line: origin,
-        positions,
-    };
-    compose([base, hole])
 }
 
 /// `helper(builder, ..)` on an imported helper, when `builder` is a tracked

@@ -1,7 +1,7 @@
 use super::{PlaceholderPositions, PreparedSql};
 use crate::parse::last_statement_terminator;
-use sqlparser::dialect::PostgreSqlDialect;
-use sqlparser::tokenizer::{Location, Tokenizer};
+use crate::parse::unicode::tokenize_recovery_boundaries;
+use sqlparser::tokenizer::Location;
 
 pub(super) fn last_terminator(
     sql: &str,
@@ -16,10 +16,7 @@ pub(super) fn last_terminator(
     if !tokens.is_empty() && prepared.tokens_preserve_source_positions() {
         return last_statement_terminator(tokens, before);
     }
-    let mut prefix_tokens = Vec::new();
-    // The tokenizer can retain complete leading statements after a lexical error.
-    let _ = Tokenizer::new(&PostgreSqlDialect {}, prepared.normalized())
-        .tokenize_with_location_into_buf(&mut prefix_tokens);
+    let prefix_tokens = tokenize_recovery_boundaries(prepared.normalized());
     last_statement_terminator(&prefix_tokens, before)
 }
 

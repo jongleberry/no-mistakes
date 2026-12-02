@@ -11,6 +11,8 @@ use oxc_span::GetSpan;
 use oxc_syntax::scope::ScopeFlags;
 use std::collections::HashSet;
 
+mod functions;
+
 /// Fragment ownership, including aliases, parameter defaults and helpers.
 pub(in crate::embedded::tags) fn collect_fragment_bindings(
     program: &Program<'_>,
@@ -151,19 +153,8 @@ impl<'a> Visit<'a> for Collector<'_> {
     }
 
     fn visit_function(&mut self, function: &Function<'a>, flags: ScopeFlags) {
-        let name = self
-            .helper_names
-            .get(&function.span.start)
-            .cloned()
-            .or_else(|| {
-                function
-                    .id
-                    .as_ref()
-                    .map(|id| self.bindings.declaration(id.span.start))
-            });
-        // Async and generator calls return Promise/iterator values, not SQL.
-        let target = name.filter(|_| !function.r#async && !function.generator);
-        self.return_targets.push(target.map(|name| (true, name)));
+        let target = self.function_key(function);
+        self.return_targets.push(target);
         walk::walk_function(self, function, flags);
         self.return_targets.pop();
     }

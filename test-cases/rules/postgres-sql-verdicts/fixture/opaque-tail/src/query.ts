@@ -13,12 +13,19 @@ export function copyAccount(id: string, scopes: string[], tail: string) {
   query(`LOCK TABLE accounts IN ACCESS EXCLUSIVE MODE${tail}`);
   query("SELECT FROM");
   query(SQL`SELECT FROM; SELECT id FROM `.append(tail));
-  query(`SELECT id FROM ${tail}; SELECT FROM`);
+  query(`SELECT id FROM
+    ${tail}; SELECT FROM`);
   query(SQL`SELECT ';' AS marker FROM `.append(tail));
   query(SQL`SELECT FROM; SELECT '`.append(tail));
+  query(SQL`SELECT 1_; SELECT id FROM `.append(tail));
 }
 
 export function findAccount(tail: string) {
   const scopes = sql.raw(tail);
   query(sql`SELECT id FROM accounts WHERE scopes && ${scopes}::api_scopes[]`);
 }
+
+export const accountProjection = function accountProjection(stop: boolean) {
+  if (!stop) query(sql`SELECT ${accountProjection(true)}`);
+  return sql`now()`;
+};

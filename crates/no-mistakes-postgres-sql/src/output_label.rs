@@ -115,6 +115,7 @@ pub(super) fn type_label(data_type: &DataType) -> Option<String> {
         DataType::Uuid => "uuid",
         DataType::JSON => "json",
         DataType::JSONB => "jsonb",
+        DataType::Regclass => "regclass",
         DataType::Bytea => "bytea",
         DataType::Bit(_) => "bit",
         DataType::BitVarying(_) | DataType::VarBit(_) => "varbit",

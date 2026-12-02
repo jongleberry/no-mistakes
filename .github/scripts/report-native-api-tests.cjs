@@ -113,10 +113,13 @@ function markdown(summary, { reportOnly = false } = {}) {
         );
       } else if (item.ownRequests.length > 0) {
         const own = item.ownRequests
-          .map((req) => `${req.request} (${req.heldMs.toFixed(1)} ms)`)
+          .map(
+            (req) =>
+              `${req.request} (${req.heldMs.toFixed(1)} ms${req.estimated ? " call duration" : " held"})`,
+          )
           .join("; ");
         lines.push(
-          `- \`${item.name}\` (${item.durationMs.toFixed(1)} ms total): held lock in ${own}.`,
+          `- \`${item.name}\` (${item.durationMs.toFixed(1)} ms total): active native call(s) ${own}.`,
         );
       }
     }

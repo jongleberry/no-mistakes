@@ -50,6 +50,7 @@ function analyzeLockEvents(events) {
     const completed = [];
     let prevEndedAtMs = -Infinity;
     for (const event of group) {
+      const durationMeasured = finiteNumber(event.acquiredAtMs) || finiteNumber(event.heldMs);
       const acquiredAtMs = finiteNumber(event.acquiredAtMs)
         ? event.acquiredAtMs
         : Math.max(event.startedAtMs, prevEndedAtMs);
@@ -69,6 +70,10 @@ function analyzeLockEvents(events) {
             test: holder.test ?? null,
             file: holder.file ?? null,
             heldMs: finiteNumber(holder.heldMs) ? holder.heldMs : 0,
+            estimated:
+              typeof holder.estimated === "boolean"
+                ? holder.estimated
+                : !finiteNumber(holder.heldMs),
             overlapMs: finiteNumber(holder.overlapMs)
               ? holder.overlapMs
               : finiteNumber(holder.heldMs)
@@ -90,6 +95,7 @@ function analyzeLockEvents(events) {
             test: holder.test ?? null,
             file: holder.file ?? null,
             heldMs: holder.heldMs,
+            estimated: holder.estimated,
             overlapMs,
           });
         }
@@ -103,6 +109,7 @@ function analyzeLockEvents(events) {
         acquiredAtMs,
         waitMs,
         heldMs,
+        estimated: !durationMeasured,
         blockedBy,
       };
       completed.push(record);
@@ -152,7 +159,12 @@ function attributeSlowTests(slowPassed, analyzedEvents) {
     const ownRequests = [...matching]
       .sort((a, b) => b.heldMs - a.heldMs || a.request.localeCompare(b.request))
       .slice(0, 3)
-      .map((event) => ({ request: event.request, heldMs: event.heldMs, waitMs: event.waitMs }));
+      .map((event) => ({
+        request: event.request,
+        heldMs: event.heldMs,
+        waitMs: event.waitMs,
+        estimated: event.estimated,
+      }));
     attributions.push({
       file: row.file,
       name: row.name,
@@ -168,7 +180,10 @@ function attributeSlowTests(slowPassed, analyzedEvents) {
 
 function formatHolder(holder) {
   const location = holder.test ? ` (test: ${holder.test})` : "";
-  return `${holder.request}${location} ran for ${holder.heldMs.toFixed(1)} ms`;
+  if (holder.estimated) {
+    return `${holder.request}${location} call duration ${holder.heldMs.toFixed(1)} ms (may include queue/lock wait)`;
+  }
+  return `${holder.request}${location} held lock for ${holder.heldMs.toFixed(1)} ms`;
 }
 
 function defaultLockEventsPath(reportPath) {

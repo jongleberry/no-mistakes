@@ -138,13 +138,13 @@ test("an over-budget test blocked behind a long lock holder names that holder an
     assert.equal(completed.status, 1);
     assert.match(
       completed.stderr,
-      /blocked parity test blocked by checkJson \(test-cases\/rules\/large-fixture\) \(test: oversized holder test\) ran for 4900\.0 ms/,
+      /blocked parity test blocked by checkJson \(test-cases\/rules\/large-fixture\) \(test: oversized holder test\) call duration 4900\.0 ms \(may include queue\/lock wait\)/,
     );
     const summaryMd = fs.readFileSync(path.join(outputDir, "native-api-tests-summary.md"), "utf8");
     assert.match(summaryMd, /#### Lock attribution for over-budget tests/);
     assert.match(
       summaryMd,
-      /`blocked parity test` \(5050\.0 ms total, waited 4850\.0 ms\): blocked by checkJson \(test-cases\/rules\/large-fixture\) \(test: oversized holder test\) ran for 4900\.0 ms\./,
+      /`blocked parity test` \(5050\.0 ms total, waited 4850\.0 ms\): blocked by checkJson \(test-cases\/rules\/large-fixture\) \(test: oversized holder test\) call duration 4900\.0 ms \(may include queue\/lock wait\)\./,
     );
   } finally {
     fs.rmSync(outputDir, { recursive: true, force: true });

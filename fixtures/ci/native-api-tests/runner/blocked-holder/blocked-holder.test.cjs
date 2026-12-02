@@ -1,5 +1,4 @@
 const path = require("node:path");
-const { setTimeout: delay } = require("node:timers/promises");
 const { installNativeApiLockTrace } = require("../../../../../tests/js/native-api-lock-trace.js");
 
 const addonPath = path.join(__dirname, "locked-addon.cjs");
@@ -8,14 +7,20 @@ const addon = require(addonPath);
 
 let holderPromise;
 
-test("long lock holder request", async () => {
+test("long lock holder request", () => {
   holderPromise = addon.checkJson(
-    Buffer.from(JSON.stringify({ root: "fixtures/oversized-holder", holdMs: 4_900 })),
+    Buffer.from(JSON.stringify({ root: "fixtures/oversized-holder", manualRelease: true })),
   );
-  await delay(50);
 });
 
 test("blocked request crosses budget behind holder", async () => {
-  await addon.checkJson(Buffer.from(JSON.stringify({ root: "fixtures/tiny-waiter", holdMs: 250 })));
-  await holderPromise;
+  const timer = setTimeout(() => addon.releaseHolder(), 5_100);
+  try {
+    await addon.checkJson(
+      Buffer.from(JSON.stringify({ root: "fixtures/tiny-waiter", holdMs: 50 })),
+    );
+    await holderPromise;
+  } finally {
+    clearTimeout(timer);
+  }
 });

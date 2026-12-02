@@ -124,13 +124,13 @@ test(
       assert.equal(gate.status, 1, `${gate.error ?? ""}\n${gate.stdout}\n${gate.stderr}`);
       assert.match(
         gate.stderr,
-        /blocked request crosses budget behind holder blocked by checkJson \(fixtures\/oversized-holder\) \(test: long lock holder request\) ran for \d+\.\d ms/,
+        /blocked request crosses budget behind holder blocked by checkJson \(fixtures\/oversized-holder\) \(test: long lock holder request\) call duration \d+\.\d ms \(may include queue\/lock wait\)/,
       );
       const markdown = fs.readFileSync(path.join(artifacts, "native-api-tests-summary.md"), "utf8");
       assert.match(markdown, /#### Lock attribution for over-budget tests/);
       assert.match(
         markdown,
-        /blocked by checkJson \(fixtures\/oversized-holder\) \(test: long lock holder request\) ran for \d+\.\d ms/,
+        /blocked by checkJson \(fixtures\/oversized-holder\) \(test: long lock holder request\) call duration \d+\.\d ms \(may include queue\/lock wait\)/,
       );
     } finally {
       fs.rmSync(directory, { recursive: true, force: true });

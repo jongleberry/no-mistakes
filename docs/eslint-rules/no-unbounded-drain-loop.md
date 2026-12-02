@@ -6,20 +6,30 @@ A database drain loop that stops only on an empty result can run indefinitely
 while new work arrives. Give the loop a maximum batch count or a deadline.
 
 The rule checks `for (;;)`, `while (true)`, and `do ... while (true)` with
-an inline empty-result break following a directly awaited configured executor.
-It recognizes `rowCount` and `rows.length` on the query result and on
-destructured `const` bindings. The supported empty-result tests are `!x`,
-`x === 0`, and `0 === x`; loose equality such as `rowCount == 0` is not
-recognized, so that loop is not checked. The guard must be an `if` whose only
-statement is `break`, so `if (!rowCount) { cleanup(); break; }` is not checked.
-An `else` branch on the guard is checked like the rest of the body: it
-keeps the loop in this check unless it contains a separate exit, such as a
-deadline `break`.
+an inline empty-result `break` or `return` following a directly awaited
+configured executor. Both the `const` binding of the awaited result and the
+empty-result guard must be direct statements of the loop body; when either sits
+inside a nested block such as an `if`, the loop is not checked and produces no
+diagnostic. It recognizes `rowCount` and `rows.length` on `const` result-object
+bindings as well as destructured `const` bindings, so
+`let result = await write(batch); if (!result.rowCount) break;` produces no
+diagnostic. The supported empty-result tests are `!x`, `x === 0`, and
+`0 === x`; loose equality such as `rowCount == 0` is not recognized, so that
+loop is not checked. The guard must be an `if` whose only consequent statement
+is `break` (unlabeled or labeled to exit the loop) or `return`, so
+`if (!rowCount) { cleanup(); break; }` is not checked. An `else` branch on the
+guard is checked like the rest of the body: it keeps the loop in this check
+unless it contains a separate exit, such as a deadline `break`.
 
-Any exit other than an empty-result break leaves the loop outside this check:
-a `break`, `return`, or uncaught `throw`, or a labeled `continue` that targets
-an enclosing loop. An exit that an enclosing `finally` always cancels with a
-top-level `continue` does not count; a conditional `continue` does not cancel it. Several empty-result breaks together still need a bound.
+Any exit other than an empty-result `break` or `return` leaves the loop outside
+this check: a `break`, `return`, or uncaught `throw`, or a labeled `continue`
+that targets an enclosing loop. An exit does not count when an enclosing
+`finally` cancels it with an unconditional `continue` (or branches that all
+`continue`) or with a `continue` guarded by the same immutable condition as the
+exit, such as `if (expired) break` paired with
+`finally { if (expired) continue; }`. A `continue` guarded by a negated,
+reassigned, or unrelated condition does not cancel it. Several empty-result
+exits together still need a bound.
 
 ## Disallowed
 

@@ -82,5 +82,54 @@
     "file": "eslint-snippets/fixture/no-unbounded-drain-loop/drains.ts",
     "line": 180,
     "message": "This database drain loop stops only on an empty result. Add a maximum batch count or a deadline."
+  },
+  {
+    "code": "no-mistakes(no-unbounded-drain-loop)",
+    "column": 3,
+    "file": "eslint-snippets/fixture/no-unbounded-drain-loop/drains.ts",
+    "line": 196,
+    "message": "This database drain loop stops only on an empty result. Add a maximum batch count or a deadline."
+  },
+  {
+    "code": "no-mistakes(no-unbounded-drain-loop)",
+    "column": 3,
+    "file": "eslint-snippets/fixture/no-unbounded-drain-loop/drains.ts",
+    "line": 206,
+    "message": "This database drain loop stops only on an empty result. Add a maximum batch count or a deadline."
+  },
+  {
+    "code": "no-mistakes(no-unbounded-drain-loop)",
+    "column": 3,
+    "file": "eslint-snippets/fixture/no-unbounded-drain-loop/drains.ts",
+    "line": 224,
+    "message": "This database drain loop stops only on an empty result. Add a maximum batch count or a deadline."
+  },
+  {
+    "code": "no-mistakes(no-unbounded-drain-loop)",
+    "column": 3,
+    "file": "eslint-snippets/fixture/no-unbounded-drain-loop/drains.ts",
+    "line": 276,
+    "message": "This database drain loop stops only on an empty result. Add a maximum batch count or a deadline."
+  },
+  {
+    "code": "no-mistakes(no-unbounded-drain-loop)",
+    "column": 3,
+    "file": "eslint-snippets/fixture/no-unbounded-drain-loop/drains.ts",
+    "line": 282,
+    "message": "This database drain loop stops only on an empty result. Add a maximum batch count or a deadline."
+  },
+  {
+    "code": "no-mistakes(no-unbounded-drain-loop)",
+    "column": 10,
+    "file": "eslint-snippets/fixture/no-unbounded-drain-loop/drains.ts",
+    "line": 299,
+    "message": "This database drain loop stops only on an empty result. Add a maximum batch count or a deadline."
+  },
+  {
+    "code": "no-mistakes(no-unbounded-drain-loop)",
+    "column": 5,
+    "file": "eslint-snippets/fixture/no-unbounded-drain-loop/drains.ts",
+    "line": 304,
+    "message": "This database drain loop stops only on an empty result. Add a maximum batch count or a deadline."
   }
 ]

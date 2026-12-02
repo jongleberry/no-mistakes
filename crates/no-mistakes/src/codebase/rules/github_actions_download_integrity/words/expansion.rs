@@ -54,43 +54,17 @@ pub(super) fn take_expansion(
             (top.close, top.kind, top.quote)
         };
         if quote != '\0' {
-            if matches!(quote, '"' | ANSI_C) && ch == '\\' && index + 1 < chars.len() {
-                push_escaped(chars, &mut index, word, line);
-                continue;
-            }
-            if quote == '"' && push_expansion(&mut frames, chars, &mut index, word) {
-                continue;
-            }
-            if (quote == ANSI_C && ch == '\'') || (quote != ANSI_C && ch == quote) {
-                let last = frames.len() - 1;
-                frames[last].quote = '\0';
-            }
-            word.push(ch);
-            index += 1;
+            step_quoted(&mut frames, quote, chars, &mut index, word, line);
             continue;
         }
         if ch == '\\' && index + 1 < chars.len() {
             push_escaped(chars, &mut index, word, line);
             continue;
         }
-        if matches!(frame_kind, FrameKind::CommandSub | FrameKind::Subshell) {
-            if is_comment_start(chars, index) {
-                take_comment(chars, &mut index, word);
-                continue;
-            }
-            if let Some(doc) = take_heredoc_start(chars, &mut index, word) {
-                if let Some(heredocs) = active_heredocs(&mut frames) {
-                    heredocs.push(doc);
-                }
-                continue;
-            }
-            if ch == '\n' {
-                if let Some(heredocs) = active_heredocs(&mut frames).filter(|docs| !docs.is_empty())
-                {
-                    take_heredoc_bodies(chars, &mut index, word, line, heredocs);
-                    continue;
-                }
-            }
+        if matches!(frame_kind, FrameKind::CommandSub | FrameKind::Subshell)
+            && step_command_sub_syntax(&mut frames, chars, &mut index, word, line)
+        {
+            continue;
         }
         if ch == '\'' || ch == '"' {
             let last = frames.len() - 1;
@@ -112,7 +86,7 @@ pub(super) fn take_expansion(
             index += 1;
             continue;
         }
-        if ch == opener_for(frame_close) {
+        if ch == if frame_close == ')' { '(' } else { '{' } {
             let kind = match frame_kind {
                 FrameKind::CommandSub => FrameKind::Subshell,
                 other => other,
@@ -128,12 +102,61 @@ pub(super) fn take_expansion(
     (index, frames.is_empty())
 }
 
+fn step_quoted(
+    frames: &mut Vec<Frame>,
+    quote: char,
+    chars: &[char],
+    index: &mut usize,
+    word: &mut String,
+    line: &mut usize,
+) {
+    let ch = chars[*index];
+    if matches!(quote, '"' | ANSI_C) && ch == '\\' && *index + 1 < chars.len() {
+        push_escaped(chars, index, word, line);
+        return;
+    }
+    if quote == '"' && push_expansion(frames, chars, index, word) {
+        return;
+    }
+    if (quote == ANSI_C && ch == '\'') || (quote != ANSI_C && ch == quote) {
+        frames.last_mut().expect("active frame").quote = '\0';
+    }
+    word.push(ch);
+    *index += 1;
+}
+
+fn step_command_sub_syntax(
+    frames: &mut [Frame],
+    chars: &[char],
+    index: &mut usize,
+    word: &mut String,
+    line: &mut usize,
+) -> bool {
+    if is_comment_start(chars, *index) {
+        take_comment(chars, index, word);
+        return true;
+    }
+    if let Some(doc) = take_heredoc_start(chars, index, word) {
+        if let Some(heredocs) = active_heredocs(frames) {
+            heredocs.push(doc);
+        }
+        return true;
+    }
+    if chars[*index] == '\n' {
+        if let Some(heredocs) = active_heredocs(frames).filter(|docs| !docs.is_empty()) {
+            take_heredoc_bodies(chars, index, word, line, heredocs);
+            return true;
+        }
+    }
+    false
+}
+
 fn active_heredocs(frames: &mut [Frame]) -> Option<&mut Vec<Heredoc>> {
     frames
         .iter_mut()
         .rev()
-        .find(|frame| frame.kind == FrameKind::CommandSub)
-        .map(|frame| &mut frame.heredocs)
+        .find(|f| f.kind == FrameKind::CommandSub)
+        .map(|f| &mut f.heredocs)
 }
 
 fn push_expansion(
@@ -151,22 +174,20 @@ fn push_expansion(
             frames.push(Frame::new(')', FrameKind::Arithmetic));
             word.push_str("$((");
             *index += 3;
-            true
         }
         Some('(') => {
             frames.push(Frame::new(')', FrameKind::CommandSub));
             word.push_str("$(");
             *index += 2;
-            true
         }
         Some('{') => {
             frames.push(Frame::new('}', FrameKind::Param));
             word.push_str("${");
             *index += 2;
-            true
         }
-        _ => false,
+        _ => return false,
     }
+    true
 }
 
 fn push_escaped(chars: &[char], index: &mut usize, word: &mut String, line: &mut usize) {
@@ -176,8 +197,4 @@ fn push_escaped(chars: &[char], index: &mut usize, word: &mut String, line: &mut
         *line += 1;
     }
     *index += 2;
-}
-
-fn opener_for(close: char) -> char {
-    if close == ')' { '(' } else { '{' }
 }

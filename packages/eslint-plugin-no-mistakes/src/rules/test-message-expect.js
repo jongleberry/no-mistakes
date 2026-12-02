@@ -54,8 +54,9 @@ function isNestedBinding(variable) {
 function isNamespace(node, context, seen, modules = null) {
   node = unwrap(node);
   if (allowedModule(requireSource(node, context), modules)) return true;
-  if (node?.type !== "Identifier" || seen.has(node.name)) return false;
+  if (node?.type !== "Identifier") return false;
   const variable = resolveVariable(node, context);
+  if (!variable || seen.has(variable)) return false;
   const def = variable?.defs.length === 1 ? variable.defs[0] : null;
   if (def?.type === "ImportBinding") {
     const source = staticImportSource(def);
@@ -66,7 +67,10 @@ function isNamespace(node, context, seen, modules = null) {
     ) {
       return true;
     }
-    if (def.node.type !== "ImportDefaultSpecifier") return false;
+    if (def.node.type !== "ImportDefaultSpecifier") {
+      const imported = def.node.imported;
+      return source === "vitest" && (imported?.name ?? imported?.value) === "default";
+    }
     return !modules
       ? source === "@playwright/test" || EXPECT_MODULES.has(source)
       : EXPECT_MODULES.has(source);
@@ -79,7 +83,7 @@ function isNamespace(node, context, seen, modules = null) {
     return false;
   }
   if (variable.references.some((ref) => ref.isWrite() && !ref.init)) return false;
-  seen.add(node.name);
+  seen.add(variable);
   if (allowedModule(requireSource(def.node.init, context), modules)) return true;
   return isNamespace(def.node.init, context, seen, modules);
 }

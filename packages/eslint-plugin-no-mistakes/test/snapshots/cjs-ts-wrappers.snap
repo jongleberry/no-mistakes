@@ -49,6 +49,24 @@
       "options": null
     },
     {
+      "file": "erased-require.test.ts",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 17,
+          "endLine": 3,
+          "file": "erased-require.test.ts",
+          "line": 3,
+          "message": "Module mock boundary does not allow mocking internal module \"./dep\".",
+          "messageId": "boundary",
+          "ruleId": "no-mistakes/module-mock-boundary",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
       "file": "mocks.test.ts",
       "findings": [
         {
@@ -552,6 +570,18 @@
   ],
   "no-vitest-sequential:sequential": [
     {
+      "file": "inline-expect.test.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": null
+    },
+    {
+      "file": "nested-runner-alias.test.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": null
+    },
+    {
       "file": "not-a-runner.test.ts",
       "findings": [],
       "kind": "valid",
@@ -648,6 +678,195 @@
       "options": null
     },
     {
+      "file": "block-runner-alias.test.ts",
+      "findings": [
+        {
+          "column": 3,
+          "endColumn": 19,
+          "endLine": 5,
+          "file": "block-runner-alias.test.ts",
+          "line": 5,
+          "message": "Use parallel tests instead of .sequential.",
+          "messageId": "sequential",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 17,
+          "endLine": 10,
+          "file": "block-runner-alias.test.ts",
+          "line": 10,
+          "message": "Use parallel tests instead of .sequential.",
+          "messageId": "sequential",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
+      "file": "extended-require.test.ts",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 15,
+          "endLine": 4,
+          "file": "extended-require.test.ts",
+          "line": 4,
+          "message": "Cannot tell whether this call runs tests sequentially. Use a static vitest import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 20,
+          "endLine": 8,
+          "file": "extended-require.test.ts",
+          "line": 8,
+          "message": "Use parallel tests instead of .sequential.",
+          "messageId": "sequential",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 20,
+          "endLine": 11,
+          "file": "extended-require.test.ts",
+          "line": 11,
+          "message": "Cannot tell whether this call runs tests sequentially. Use a static vitest import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 22,
+          "endLine": 15,
+          "file": "extended-require.test.ts",
+          "line": 15,
+          "message": "Cannot tell whether this call runs tests sequentially. Use a static vitest import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 24,
+          "endLine": 19,
+          "file": "extended-require.test.ts",
+          "line": 19,
+          "message": "Cannot tell whether this call runs tests sequentially. Use a static vitest import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 31,
+          "endLine": 21,
+          "file": "extended-require.test.ts",
+          "line": 21,
+          "message": "Cannot tell whether this call runs tests sequentially. Use a static vitest import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 30,
+          "endLine": 23,
+          "file": "extended-require.test.ts",
+          "line": 23,
+          "message": "Cannot tell whether this call runs tests sequentially. Use a static vitest import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 24,
+          "endLine": 28,
+          "file": "extended-require.test.ts",
+          "line": 28,
+          "message": "Cannot tell whether this call runs tests sequentially. Use a static vitest import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 30,
+          "endLine": 39,
+          "file": "extended-require.test.ts",
+          "line": 39,
+          "message": "Cannot tell whether this call runs tests sequentially. Use a static vitest import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
+      "file": "destructured-let.test.ts",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 15,
+          "endLine": 3,
+          "file": "destructured-let.test.ts",
+          "line": 3,
+          "message": "Use parallel tests instead of .sequential.",
+          "messageId": "sequential",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
+      "file": "written-destructured-alias.test.ts",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 15,
+          "endLine": 4,
+          "file": "written-destructured-alias.test.ts",
+          "line": 4,
+          "message": "Cannot tell whether this call runs tests sequentially. Use a static vitest import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
+      "file": "double-import-equals.test.ts",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 15,
+          "endLine": 5,
+          "file": "double-import-equals.test.ts",
+          "line": 5,
+          "message": "Use parallel tests instead of .sequential.",
+          "messageId": "sequential",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
       "file": "helper.js",
       "findings": [
         {
@@ -689,6 +908,24 @@
           "endLine": 10,
           "file": "helper.js",
           "line": 10,
+          "message": "Use parallel tests instead of .sequential.",
+          "messageId": "sequential",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
+      "file": "inline-expect-eligibility.js",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 20,
+          "endLine": 2,
+          "file": "inline-expect-eligibility.js",
+          "line": 2,
           "message": "Use parallel tests instead of .sequential.",
           "messageId": "sequential",
           "ruleId": "no-mistakes/no-vitest-sequential",
@@ -1216,6 +1453,17 @@
           "messageId": "sequential",
           "ruleId": "no-mistakes/no-vitest-sequential",
           "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 42,
+          "endLine": 7,
+          "file": "member-require.test.ts",
+          "line": 7,
+          "message": "Use parallel tests instead of .sequential.",
+          "messageId": "sequential",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
         }
       ],
       "kind": "invalid",
@@ -1252,6 +1500,39 @@
           "endLine": 9,
           "file": "reassigned-destructure.test.ts",
           "line": 9,
+          "message": "Cannot tell whether this call runs tests sequentially. Use a static vitest import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 19,
+          "endLine": 13,
+          "file": "reassigned-destructure.test.ts",
+          "line": 13,
+          "message": "Cannot tell whether this call runs tests sequentially. Use a static vitest import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 23,
+          "endLine": 15,
+          "file": "reassigned-destructure.test.ts",
+          "line": 15,
+          "message": "Cannot tell whether this call runs tests sequentially. Use a static vitest import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 23,
+          "endLine": 21,
+          "file": "reassigned-destructure.test.ts",
+          "line": 21,
           "message": "Cannot tell whether this call runs tests sequentially. Use a static vitest import.",
           "messageId": "unanalyzable",
           "ruleId": "no-mistakes/no-vitest-sequential",
@@ -1895,6 +2176,64 @@
       "options": null
     },
     {
+      "file": "named-default-runner.test.ts",
+      "findings": [
+        {
+          "column": 3,
+          "endColumn": 40,
+          "endLine": 4,
+          "file": "named-default-runner.test.ts",
+          "line": 4,
+          "message": "Do not assert on err.message; check the error type or code instead.",
+          "messageId": "message",
+          "ruleId": "no-mistakes/test-no-error-message-matching",
+          "severity": 2
+        },
+        {
+          "column": 10,
+          "endColumn": 43,
+          "endLine": 5,
+          "file": "named-default-runner.test.ts",
+          "line": 5,
+          "message": "Do not assert on err.message; check the error type or code instead.",
+          "messageId": "message",
+          "ruleId": "no-mistakes/test-no-error-message-matching",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
+      "file": "named-default-expect.test.ts",
+      "findings": [
+        {
+          "column": 3,
+          "endColumn": 43,
+          "endLine": 4,
+          "file": "named-default-expect.test.ts",
+          "line": 4,
+          "message": "Do not assert on err.message; check the error type or code instead.",
+          "messageId": "message",
+          "ruleId": "no-mistakes/test-no-error-message-matching",
+          "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 38,
+          "endLine": 10,
+          "file": "named-default-expect.test.ts",
+          "line": 10,
+          "message": "Do not assert on err.message; check the error type or code instead.",
+          "messageId": "message",
+          "ruleId": "no-mistakes/test-no-error-message-matching",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
       "file": "cjs.test.ts",
       "findings": [
         {
@@ -2295,6 +2634,90 @@
       "options": null
     },
     {
+      "file": "native-dynamic.test.ts",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 32,
+          "endLine": 3,
+          "file": "native-dynamic.test.ts",
+          "line": 3,
+          "message": "Cannot tell whether this call writes a fixed temporary path. Use a static fs or path binding.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-fixed-temp-paths",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 36,
+          "endLine": 4,
+          "file": "native-dynamic.test.ts",
+          "line": 4,
+          "message": "Cannot tell whether this call writes a fixed temporary path. Use a static fs or path binding.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-fixed-temp-paths",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 41,
+          "endLine": 5,
+          "file": "native-dynamic.test.ts",
+          "line": 5,
+          "message": "Cannot tell whether this call writes a fixed temporary path. Use a static fs or path binding.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-fixed-temp-paths",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 26,
+          "endLine": 8,
+          "file": "native-dynamic.test.ts",
+          "line": 8,
+          "message": "Cannot tell whether this call writes a fixed temporary path. Use a static fs or path binding.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-fixed-temp-paths",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 36,
+          "endLine": 10,
+          "file": "native-dynamic.test.ts",
+          "line": 10,
+          "message": "Cannot tell whether this call writes a fixed temporary path. Use a static fs or path binding.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-fixed-temp-paths",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 28,
+          "endLine": 14,
+          "file": "native-dynamic.test.ts",
+          "line": 14,
+          "message": "Cannot tell whether this call writes a fixed temporary path. Use a static fs or path binding.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-fixed-temp-paths",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 29,
+          "endLine": 20,
+          "file": "native-dynamic.test.ts",
+          "line": 20,
+          "message": "Cannot tell whether this call writes a fixed temporary path. Use a static fs or path binding.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-fixed-temp-paths",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
       "file": "paths.test.ts",
       "findings": [
         {
@@ -2620,12 +3043,6 @@
       "options": null
     },
     {
-      "file": "computed-key.test.ts",
-      "findings": [],
-      "kind": "valid",
-      "options": null
-    },
-    {
       "file": "reassigned-dynamic.test.ts",
       "findings": [],
       "kind": "valid",
@@ -2683,6 +3100,42 @@
       "file": "reassigned-let-receiver.test.ts",
       "findings": [],
       "kind": "valid",
+      "options": null
+    },
+    {
+      "file": "computed-key.test.ts",
+      "findings": [
+        {
+          "column": 3,
+          "endColumn": 16,
+          "endLine": 4,
+          "file": "computed-key.test.ts",
+          "line": 4,
+          "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+          "messageId": "shared",
+          "ruleId": "no-mistakes/test-no-shared-state",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
+      "file": "same-name-relay.test.ts",
+      "findings": [
+        {
+          "column": 3,
+          "endColumn": 26,
+          "endLine": 6,
+          "file": "same-name-relay.test.ts",
+          "line": 6,
+          "message": "Cannot tell whether this test registration is a test registration. Use a static import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-shared-state",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
       "options": null
     },
     {
@@ -2869,6 +3322,17 @@
           "endLine": 15,
           "file": "shapes.test.ts",
           "line": 15,
+          "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+          "messageId": "shared",
+          "ruleId": "no-mistakes/test-no-shared-state",
+          "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 22,
+          "endLine": 21,
+          "file": "shapes.test.ts",
+          "line": 21,
           "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
           "messageId": "shared",
           "ruleId": "no-mistakes/test-no-shared-state",
@@ -3460,6 +3924,155 @@
       ]
     },
     {
+      "file": "extended-dynamic.test.ts",
+      "findings": [
+        {
+          "column": 8,
+          "endColumn": 12,
+          "endLine": 3,
+          "file": "extended-dynamic.test.ts",
+          "line": 3,
+          "message": "Cannot tell whether this modifier skips a test. Use a static test, it, or describe binding.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-skips",
+          "severity": 2
+        },
+        {
+          "column": 19,
+          "endColumn": 23,
+          "endLine": 4,
+          "file": "extended-dynamic.test.ts",
+          "line": 4,
+          "message": "Cannot tell whether this modifier skips a test. Use a static test, it, or describe binding.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-skips",
+          "severity": 2
+        },
+        {
+          "column": 30,
+          "endColumn": 35,
+          "endLine": 8,
+          "file": "extended-dynamic.test.ts",
+          "line": 8,
+          "message": "Cannot tell whether this modifier skips a test. Use a static test, it, or describe binding.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-skips",
+          "severity": 2
+        },
+        {
+          "column": 15,
+          "endColumn": 19,
+          "endLine": 9,
+          "file": "extended-dynamic.test.ts",
+          "line": 9,
+          "message": "Cannot tell whether this modifier skips a test. Use a static test, it, or describe binding.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-skips",
+          "severity": 2
+        },
+        {
+          "column": 31,
+          "endColumn": 37,
+          "endLine": 10,
+          "file": "extended-dynamic.test.ts",
+          "line": 10,
+          "message": "Cannot tell whether this modifier skips a test. Use a static test, it, or describe binding.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-skips",
+          "severity": 2
+        },
+        {
+          "column": 16,
+          "endColumn": 20,
+          "endLine": 11,
+          "file": "extended-dynamic.test.ts",
+          "line": 11,
+          "message": "Cannot tell whether this modifier skips a test. Use a static test, it, or describe binding.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-skips",
+          "severity": 2
+        },
+        {
+          "column": 44,
+          "endColumn": 49,
+          "endLine": 12,
+          "file": "extended-dynamic.test.ts",
+          "line": 12,
+          "message": "Test modifier 'runIf' can remove CI coverage. Run the complete test and provide its required environment, or explicitly allow this modifier.",
+          "messageId": "modifier",
+          "ruleId": "no-mistakes/test-no-skips",
+          "severity": 2
+        },
+        {
+          "column": 13,
+          "endColumn": 17,
+          "endLine": 13,
+          "file": "extended-dynamic.test.ts",
+          "line": 13,
+          "message": "Test modifier 'skip' can remove CI coverage. Run the complete test and provide its required environment, or explicitly allow this modifier.",
+          "messageId": "modifier",
+          "ruleId": "no-mistakes/test-no-skips",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": [
+        {
+          "testModules": [
+            "./custom-test"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "template-import.test.ts",
+      "findings": [
+        {
+          "column": 5,
+          "endColumn": 9,
+          "endLine": 2,
+          "file": "template-import.test.ts",
+          "line": 2,
+          "message": "Test modifier 'skip' can remove CI coverage. Run the complete test and provide its required environment, or explicitly allow this modifier.",
+          "messageId": "modifier",
+          "ruleId": "no-mistakes/test-no-skips",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": [
+        {
+          "testModules": [
+            "./custom-test"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "namespace-relay.test.ts",
+      "findings": [
+        {
+          "column": 12,
+          "endColumn": 16,
+          "endLine": 3,
+          "file": "namespace-relay.test.ts",
+          "line": 3,
+          "message": "Test modifier 'skip' can remove CI coverage. Run the complete test and provide its required environment, or explicitly allow this modifier.",
+          "messageId": "modifier",
+          "ruleId": "no-mistakes/test-no-skips",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": [
+        {
+          "testModules": [
+            "./custom-test"
+          ]
+        }
+      ]
+    },
+    {
       "file": "configured.test.ts",
       "findings": [
         {
@@ -3971,6 +4584,26 @@
   ],
   "test-no-typed-enqueue-fake:enqueue-exact": [
     {
+      "file": "computed-framework.test.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": [
+        {
+          "singleExportPattern": "^enqueue$"
+        }
+      ]
+    },
+    {
+      "file": "nested-target.test.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": [
+        {
+          "singleExportPattern": "^enqueue$"
+        }
+      ]
+    },
+    {
       "file": "tuple.test.ts",
       "findings": [],
       "kind": "valid",
@@ -4101,6 +4734,116 @@
       ]
     },
     {
+      "file": "member-framework.test.ts",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 24,
+          "endLine": 5,
+          "file": "member-framework.test.ts",
+          "line": 5,
+          "message": "Cannot tell whether this enqueue fake is an enqueue export. Use a static import or require.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-typed-enqueue-fake",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": [
+        {
+          "singleExportPattern": "^enqueue$"
+        }
+      ]
+    },
+    {
+      "file": "let-type-query.test.ts",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 29,
+          "endLine": 3,
+          "file": "let-type-query.test.ts",
+          "line": 3,
+          "message": "Cannot tell whether this enqueue fake is an enqueue export. Use a static import or require.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-typed-enqueue-fake",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 30,
+          "endLine": 6,
+          "file": "let-type-query.test.ts",
+          "line": 6,
+          "message": "Cannot tell whether this enqueue fake is an enqueue export. Use a static import or require.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-typed-enqueue-fake",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 41,
+          "endLine": 9,
+          "file": "let-type-query.test.ts",
+          "line": 9,
+          "message": "Cannot tell whether this enqueue fake is an enqueue export. Use a static import or require.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-typed-enqueue-fake",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 37,
+          "endLine": 10,
+          "file": "let-type-query.test.ts",
+          "line": 10,
+          "message": "Cannot tell whether this enqueue fake is an enqueue export. Use a static import or require.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-typed-enqueue-fake",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 36,
+          "endLine": 12,
+          "file": "let-type-query.test.ts",
+          "line": 12,
+          "message": "Cannot tell whether this enqueue fake is an enqueue export. Use a static import or require.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-typed-enqueue-fake",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 38,
+          "endLine": 19,
+          "file": "let-type-query.test.ts",
+          "line": 19,
+          "message": "Cannot tell whether this enqueue fake is an enqueue export. Use a static import or require.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-typed-enqueue-fake",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 34,
+          "endLine": 20,
+          "file": "let-type-query.test.ts",
+          "line": 20,
+          "message": "Cannot tell whether this enqueue fake is an enqueue export. Use a static import or require.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-typed-enqueue-fake",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": [
+        {
+          "singleExportPattern": "^enqueue$"
+        }
+      ]
+    },
+    {
       "file": "cjs.test.ts",
       "findings": [
         {
@@ -4175,6 +4918,17 @@
           "endLine": 6,
           "file": "dynamic.test.ts",
           "line": 6,
+          "message": "Cannot tell whether this enqueue fake is an enqueue export. Use a static import or require.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-typed-enqueue-fake",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 41,
+          "endLine": 11,
+          "file": "dynamic.test.ts",
+          "line": 11,
           "message": "Cannot tell whether this enqueue fake is an enqueue export. Use a static import or require.",
           "messageId": "unanalyzable",
           "ruleId": "no-mistakes/test-no-typed-enqueue-fake",
@@ -4657,6 +5411,12 @@
   ],
   "test-no-wall-time-assertions:wall": [
     {
+      "file": "computed-matcher.test.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": null
+    },
+    {
       "file": "fake-timers.test.ts",
       "findings": [],
       "kind": "valid",
@@ -4831,6 +5591,12 @@
       "options": null
     },
     {
+      "file": "stable-mutable.mock.test.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": null
+    },
+    {
       "file": "expect-only.test.ts",
       "findings": [],
       "kind": "valid",
@@ -4846,6 +5612,60 @@
       "file": "pattern-quiet.test.ts",
       "findings": [],
       "kind": "valid",
+      "options": null
+    },
+    {
+      "file": "dynamic-apply.test.ts",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 1,
+          "endLine": 4,
+          "file": "dynamic-apply.test.ts",
+          "line": 1,
+          "message": "Cannot tell whether a module mock mocks a module. Use a static vi.mock or jest.mock call.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/vitest-mock-test-file-naming",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
+      "file": "computed-destructure.test.ts",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 1,
+          "endLine": 5,
+          "file": "computed-destructure.test.ts",
+          "line": 1,
+          "message": "Tests that mock modules (vi.mock/vi.doMock) must use a .mock.test.<ext> filename. vi.fn()/vi.spyOn stubs do not count.",
+          "messageId": "needsMock",
+          "ruleId": "no-mistakes/vitest-mock-test-file-naming",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
+      "file": "destructured-vi.test.ts",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 1,
+          "endLine": 5,
+          "file": "destructured-vi.test.ts",
+          "line": 1,
+          "message": "Cannot tell whether a module mock mocks a module. Use a static vi.mock or jest.mock call.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/vitest-mock-test-file-naming",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
       "options": null
     },
     {
@@ -4908,7 +5728,7 @@
         {
           "column": 1,
           "endColumn": 1,
-          "endLine": 7,
+          "endLine": 4,
           "file": "computed-key.test.ts",
           "line": 1,
           "message": "Tests that mock modules (vi.mock/vi.doMock) must use a .mock.test.<ext> filename. vi.fn()/vi.spyOn stubs do not count.",
@@ -4962,7 +5782,7 @@
         {
           "column": 1,
           "endColumn": 1,
-          "endLine": 5,
+          "endLine": 4,
           "file": "dynamic-forward.test.ts",
           "line": 1,
           "message": "Cannot tell whether a module mock mocks a module. Use a static vi.mock or jest.mock call.",
@@ -4998,7 +5818,7 @@
         {
           "column": 1,
           "endColumn": 1,
-          "endLine": 7,
+          "endLine": 4,
           "file": "member-alias.test.ts",
           "line": 1,
           "message": "Cannot tell whether a module mock mocks a module. Use a static vi.mock or jest.mock call.",
@@ -5037,8 +5857,26 @@
           "endLine": 9,
           "file": "mutable-alias.mock.test.ts",
           "line": 1,
-          "message": "Tests without module mocking (vi.mock/vi.doMock) must not use a .mock.test.<ext> filename.",
-          "messageId": "unnecessaryMock",
+          "message": "Cannot tell whether a module mock mocks a module. Use a static vi.mock or jest.mock call.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/vitest-mock-test-file-naming",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
+      "file": "stable-mutable.test.ts",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 1,
+          "endLine": 4,
+          "file": "stable-mutable.test.ts",
+          "line": 1,
+          "message": "Tests that mock modules (vi.mock/vi.doMock) must use a .mock.test.<ext> filename. vi.fn()/vi.spyOn stubs do not count.",
+          "messageId": "needsMock",
           "ruleId": "no-mistakes/vitest-mock-test-file-naming",
           "severity": 2
         }

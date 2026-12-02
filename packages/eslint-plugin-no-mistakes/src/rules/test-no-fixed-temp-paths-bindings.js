@@ -3,10 +3,12 @@
 const { unwrapExpression } = require("./async-ast");
 const { filesystemPathCount } = require("./test-no-fixed-temp-paths-sinks");
 const { literalString } = require("./logical-call");
+const { patternExport } = require("./ast-property-name");
 const { isReassigned, memberPropertyName, resolveVariable } = require("./async-target-bindings");
 const { importSpecifierName, requireResolution, requireSource } = require("./async-target-sources");
 
 const UNRESOLVED = Symbol("unresolved");
+const UNRESOLVED_REALPATH = Symbol("unresolved realpath");
 const NODE_MODULES = new Set(["path", "os", "fs", "fs/promises", "child_process"]);
 const PATH_METHODS = new Set([
   "appendFile",
@@ -45,8 +47,10 @@ function memberBinding(object, member) {
   return object && member && !member.includes(".") ? `${object}.${member}` : null;
 }
 
-function unresolvedMember(member) {
+function unresolvedMember(object, member) {
+  if (member === "native" && object === UNRESOLVED_REALPATH) return UNRESOLVED;
   if (member === null || member === "promises") return UNRESOLVED;
+  if (member === "realpath" || member === "realpathSync") return UNRESOLVED_REALPATH;
   const bare = member.replace(/Sync$/, "");
   const candidate =
     PATH_METHODS.has(bare) || PROCESS_METHODS.has(bare) || filesystemPathCount("fs", member) > 0;
@@ -66,17 +70,6 @@ function importedBinding(definition, extraModules) {
   if (!source || node.type !== "ImportSpecifier") return source;
   const name = importSpecifierName(node);
   return name === "default" ? source : memberBinding(source, name);
-}
-
-function destructuredMember(pattern, name) {
-  const property = pattern.properties.find(
-    (item) =>
-      item.type === "Property" && item.value.type === "Identifier" && item.value.name === name,
-  );
-  if (!property) return null;
-  return !property.computed && property.key.type === "Identifier"
-    ? property.key.name
-    : literalString(property.key);
 }
 
 function isReassignedGlobal(node, context) {
@@ -102,8 +95,10 @@ function bindingResolver(context, extraModules) {
     if (node?.type === "MemberExpression") {
       const object = resolve(node.object);
       const member = memberPropertyName(node);
-      if (object === UNRESOLVED && node.computed && member == null) return null;
-      if (object === UNRESOLVED) return unresolvedMember(member);
+      if (object === UNRESOLVED || object === UNRESOLVED_REALPATH) {
+        if (node.computed && member == null) return null;
+        return unresolvedMember(object, member);
+      }
       return memberBinding(object, member);
     }
     if (node?.type !== "Identifier") return null;
@@ -129,22 +124,28 @@ function bindingResolver(context, extraModules) {
       const value = resolve(init);
       if (id.type === "Identifier") binding = value;
       else if (id.type === "ObjectPattern") {
-        const member = destructuredMember(id, node.name);
-        const unknownKey = id.properties.some(
-          (item) =>
-            item.type === "Property" &&
-            item.computed &&
-            item.value?.name === node.name &&
-            literalString(item.key) == null,
-        );
-        if (value === UNRESOLVED) binding = unknownKey ? null : unresolvedMember(member);
-        else if (value) binding = member ? memberBinding(value, member) : null;
+        const member = patternExport(id, node.name);
+        if (value === UNRESOLVED || value === UNRESOLVED_REALPATH)
+          binding = member == null ? null : unresolvedMember(value, member);
+        else if (
+          member &&
+          value &&
+          id.properties.some(
+            ({ type, value: local }) =>
+              type === "Property" && local.type === "Identifier" && local.name === node.name,
+          )
+        ) {
+          binding = memberBinding(value, member);
+        }
       } else if (value === UNRESOLVED) binding = UNRESOLVED;
     }
     bindings.set(variable, binding);
     return binding;
   }
-  return resolve;
+  return (node) => {
+    const binding = resolve(node);
+    return binding === UNRESOLVED_REALPATH ? UNRESOLVED : binding;
+  };
 }
 
 function isFilesystemMock(node, binding, extraMockModules) {

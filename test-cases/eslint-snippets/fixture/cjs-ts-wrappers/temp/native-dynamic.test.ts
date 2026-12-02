@@ -1,0 +1,20 @@
+declare const moduleName: string;
+const fs = require(moduleName);
+fs.realpath.native("/tmp/demo");
+fs.realpathSync.native("/tmp/demo");
+(fs.realpath as any).native("/tmp/demo");
+const resolvePath = fs.realpath;
+const alias = resolvePath;
+alias.native("/tmp/demo");
+const { realpathSync: resolvePathSync } = fs;
+resolvePathSync.native("/tmp/demo");
+const read = fs.readFile;
+read.native("/tmp/demo");
+const { native: nativeRealpath } = fs.realpath;
+nativeRealpath("/tmp/demo");
+const { native: unrelatedNative } = fs.readFile;
+unrelatedNative("/tmp/demo");
+
+declare const fallback: typeof import("node:fs").realpath;
+const { realpath = fallback } = require(moduleName);
+realpath.native("/tmp/demo");

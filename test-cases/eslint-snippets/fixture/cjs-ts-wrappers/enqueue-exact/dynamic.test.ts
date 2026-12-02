@@ -8,3 +8,4 @@ vi.fn<typeof jobs.enqueue>();
 vi.mocked(jobs.enqueue);
 vi.mocked(require(spec)["enqueue"]);
 vi.mocked(jobs["enqueue"]);
+vi.mocked(require(spec).default.enqueue);

@@ -24,7 +24,7 @@ const { moduleMember } = require("../src/rules/test-no-wall-time-assertions-bind
 
 function withContext(code, visitor, filename = "probe.test.ts") {
   const linter = new Linter({ configType: "flat", cwd: "/tmp" });
-  linter.verify(
+  const diagnostics = linter.verify(
     code,
     {
       files: ["**"],
@@ -48,6 +48,7 @@ function withContext(code, visitor, filename = "probe.test.ts") {
     },
     filename,
   );
+  assert.deepEqual(diagnostics, []);
 }
 
 describe("CommonJS and TypeScript wrapper edge coverage", () => {
@@ -346,6 +347,7 @@ describe("CommonJS and TypeScript wrapper edge coverage", () => {
         },
       }),
     );
+    assert.ok(wallResults.length > 0);
     assert.equal(
       wallResults.every((entry) => entry === null),
       true,

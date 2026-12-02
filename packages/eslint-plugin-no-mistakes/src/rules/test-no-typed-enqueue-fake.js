@@ -4,12 +4,15 @@ const { posix } = require("node:path");
 const { options, rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { isTransparentExpression, unwrapExpression } = require("./async-ast");
-const { isReassigned, resolveVariable } = require("./async-target-bindings");
-const { requireResolution } = require("./async-target-sources");
 const { isUnresolved, moduleLoad } = require("./module-load");
 const { reportUnanalyzable, UNANALYZABLE_SCHEMA } = require("./rule-unanalyzable");
 const { memberPropertyName } = require("./logical-call");
-const { opaqueFrameworkReceiver } = require("./test-no-typed-enqueue-fake-opaque");
+const {
+  isNestedTarget,
+  isUnsupportedMember,
+  opaqueFrameworkReceiver,
+  stableLetLoad,
+} = require("./test-no-typed-enqueue-fake-opaque");
 const {
   isFrameworkMockType,
   isFrameworkReceiver,
@@ -19,15 +22,6 @@ const {
 } = require("./test-no-typed-enqueue-fake-helpers");
 
 const id = "test-no-typed-enqueue-fake";
-
-function stableLetLoad(node, context) {
-  const target = unwrapExpression(node);
-  if (target?.type !== "Identifier" || isReassigned(target, context)) return false;
-  const variable = resolveVariable(target, context);
-  const def = variable?.defs.length === 1 ? variable.defs[0] : null;
-  if (def?.type !== "Variable" || def.parent?.kind === "const") return false;
-  return requireResolution(def.node?.init, context)?.source === null;
-}
 
 function exportPattern(pattern) {
   if (pattern === undefined) return null;
@@ -100,12 +94,6 @@ module.exports = rule(
       return Boolean(params?.some((param) => typeQueryUnresolved(param, lintContext)));
     }
 
-    function typeQueryName(expr) {
-      let current = expr;
-      while (current?.type === "TSQualifiedName") current = current.left;
-      return current;
-    }
-
     function knownExportName(expr) {
       if (expr?.type === "TSQualifiedName") {
         return expr.right?.type === "Identifier" ? expr.right.name : null;
@@ -114,7 +102,7 @@ module.exports = rule(
     }
 
     function excludedExport(expr) {
-      if (expr?.type === "MemberExpression" && expr.computed) return true;
+      if (isUnsupportedMember(expr)) return true;
       if (expr?.type === "TSQualifiedName" && expr.left?.type !== "Identifier") return true;
       const name = knownExportName(expr);
       return Boolean(exportMatcher && name && !exportMatcher.test(name));
@@ -131,7 +119,14 @@ module.exports = rule(
       }
       if (typeNode?.type === "TSTypeQuery") {
         if (excludedExport(typeNode.exprName)) return false;
-        return isUnresolved(moduleLoad(typeQueryName(typeNode.exprName), lintContext));
+        const { left } = typeNode.exprName;
+        const target = left ?? typeNode.exprName;
+        const destructured = isNestedTarget(target, lintContext);
+        if (left && destructured) return false;
+        return (
+          isUnresolved(moduleLoad(target, lintContext)) ||
+          (!destructured && stableLetLoad(target, lintContext))
+        );
       }
       if (typeNode?.type !== "TSTypeReference") return false;
       const typeName = typeNode.typeName;

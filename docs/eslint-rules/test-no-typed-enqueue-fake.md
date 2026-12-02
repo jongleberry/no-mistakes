@@ -105,3 +105,5 @@ const enqueue = vi.fn<typeof enqueueEmail>();
 ## Related rules
 
 - [`module-mock-preserve-exports`](module-mock-preserve-exports.md) checks that permitted module mocks preserve unmodified exports.
+
+A member initializer such as `const vi = require(frameworkName).vi` can produce an advisory for an unresolved enqueue fake. A `typeof` query can also produce the advisory when it reads a stable `let` namespace binding initialized by an unresolved require. The check covers direct export members through stable namespace aliases, including a `const` destructure of the default export or an object-rest binding. Aliases of destructured named exports stay quiet when used as the namespace of a qualified type query. An unresolved `vi.mocked(require(spec).default.enqueue)` call reports an advisory. Named nested members and computed keys stay quiet.

@@ -1,3 +1,4 @@
+<!-- cspell:ignore realpath -->
 # `no-mistakes/test-no-fixed-temp-paths`
 
 ## Why
@@ -143,3 +144,5 @@ before the first code token to apply a broader suppression.
 
 - [`test-no-shared-state`](test-no-shared-state.md) identifies shared mutable
   state that can make tests order-dependent.
+
+The `realpath.native` and `realpathSync.native` methods can produce an advisory when reached through an unresolved filesystem binding.

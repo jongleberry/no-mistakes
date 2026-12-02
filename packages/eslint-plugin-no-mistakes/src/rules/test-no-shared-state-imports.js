@@ -1,7 +1,7 @@
 "use strict";
 
 const { unwrapExpression } = require("./async-ast");
-const { isReassigned } = require("./async-target-bindings");
+const { isReassigned, memberPropertyName } = require("./async-target-bindings");
 const { requireResolution, requireSource } = require("./async-target-sources");
 const { literalString } = require("./logical-call");
 const { isUnresolved, moduleLoad } = require("./module-load");
@@ -14,12 +14,11 @@ const REGISTRATION_MODIFIERS = new Set(["concurrent", "each", "fails", "only", "
 function patternNames(pattern) {
   const found = [];
   for (const property of pattern?.properties || []) {
-    if (property.type !== "Property" || property.computed) continue;
+    if (property.type !== "Property") continue;
     let value = property.value;
     while (value?.type === "AssignmentPattern") value = value.left;
     if (value?.type !== "Identifier") continue;
-    const key =
-      property.key?.type === "Identifier" ? property.key.name : literalString(property.key);
+    const key = memberPropertyName({ property: property.key, computed: property.computed });
     if (TEST_NAMES.has(key)) found.push({ key, local: value });
   }
   return found;
@@ -93,9 +92,10 @@ function recordTopLevelRequires(node, testCalleeNames, namespaces, testAliases, 
 }
 
 function dynamicBinding(callee, context, seen = new Set()) {
-  if (callee?.type !== "Identifier" || seen.has(callee.name)) return null;
-  seen.add(callee.name);
+  if (callee?.type !== "Identifier") return null;
   const variable = resolveVariable(callee, context);
+  if (!variable || seen.has(variable)) return null;
+  seen.add(variable);
   const def = variable?.defs.length === 1 ? variable.defs[0] : null;
   if (def?.type !== "Variable" || isReassigned(callee, context)) return null;
   const init = unwrapExpression(def.node.init);

@@ -173,3 +173,5 @@ literals do not.
 ## Related rules
 
 - [`test-no-shared-state`](test-no-shared-state.md) keeps tests isolated.
+
+The rule recognizes `import { default as vt } from "vitest"` when `vt.test` registers the test or `vt.expect` makes the assertion.

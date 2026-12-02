@@ -2,8 +2,16 @@
 
 const { stableConstInitializer } = require("./async-target-bindings");
 const { requireResolution } = require("./async-target-sources");
+const { isUnresolved, moduleLoad } = require("./module-load");
 const { literalString } = require("./module-mock-helpers");
 const { unwrapExpression } = require("./async-ast");
+
+// extend is a transparent Playwright/Vitest fixture wrapper, including chained .extend().
+const RUNNER_CHAIN = new Set(
+  "skip skipIf runIf only todo fixme each for concurrent sequential fails fail serial parallel describe extend".split(
+    " ",
+  ),
+);
 
 function immutableKey(node, context) {
   const seen = new Set();
@@ -62,4 +70,34 @@ function requireMemberBinding(object, name, context, admit, testModules) {
   return admitted?.framework ? admitted : null;
 }
 
-module.exports = { memberName, patternBindingName, requireExport, requireMemberBinding };
+function unresolvedRunner(node, context, seen = new Set()) {
+  const root = unwrapExpression(node);
+  if (root?.type === "CallExpression") {
+    const callee = unwrapExpression(root.callee);
+    if (
+      callee?.type === "MemberExpression" &&
+      ["extend", "runIf", "skipIf"].includes(memberName(callee, context))
+    ) {
+      return unresolvedRunner(callee.object, context, seen);
+    }
+  }
+  if (root?.type === "Identifier") {
+    const init = stableConstInitializer(root, context, seen);
+    if (init && unresolvedRunner(init, context, seen)) return true;
+  }
+  if (root?.type === "MemberExpression") {
+    if (root.computed || moduleLoad(root.object, context)?.source != null) return false;
+    if (RUNNER_CHAIN.has(memberName(root, context)))
+      return unresolvedRunner(root.object, context, seen);
+  }
+  return isUnresolved(moduleLoad(root, context));
+}
+
+module.exports = {
+  memberName,
+  patternBindingName,
+  requireExport,
+  requireMemberBinding,
+  unresolvedRunner,
+  RUNNER_CHAIN,
+};

@@ -19,7 +19,13 @@ const groups = [
     rule: "no-vitest-sequential",
     dir: "sequential",
     invalid: [
+      "block-runner-alias.test.ts",
+      "extended-require.test.ts",
+      "destructured-let.test.ts",
+      "written-destructured-alias.test.ts",
+      "double-import-equals.test.ts",
       "helper.js",
+      "inline-expect-eligibility.js",
       "default-import.test.ts",
       "sequence-require.test.ts",
       "wrappers.test.ts",
@@ -52,6 +58,8 @@ const groups = [
       "default-alias.test.ts",
     ],
     valid: [
+      "inline-expect.test.ts",
+      "nested-runner-alias.test.ts",
       "not-a-runner.test.ts",
       "builtin-pattern.test.ts",
       "redeclare.js",
@@ -90,6 +98,7 @@ const groups = [
     rule: "module-mock-boundary",
     dir: "boundary",
     invalid: [
+      "erased-require.test.ts",
       "mocks.test.ts",
       "dynamic.test.ts",
       "shapes.test.ts",
@@ -133,6 +142,9 @@ const groups = [
     rule: "vitest-mock-test-file-naming",
     dir: "naming",
     invalid: [
+      "dynamic-apply.test.ts",
+      "computed-destructure.test.ts",
+      "destructured-vi.test.ts",
       "foo.test.ts",
       "cast-method.test.ts",
       "cast-namespace.test.ts",
@@ -144,11 +156,13 @@ const groups = [
       "member-alias.test.ts",
       "alias.mock.test.ts",
       "mutable-alias.mock.test.ts",
+      "stable-mutable.test.ts",
       "pattern-alias.test.ts",
       "utility.test.ts",
     ],
     valid: [
       "foo.mock.test.ts",
+      "stable-mutable.mock.test.ts",
       "expect-only.test.ts",
       "default-alias.test.ts",
       "pattern-quiet.test.ts",
@@ -164,6 +178,8 @@ const groups = [
     rule: "test-no-shared-state",
     dir: "shared",
     invalid: [
+      "computed-key.test.ts",
+      "same-name-relay.test.ts",
       "cjs.test.ts",
       "wrappers.test.ts",
       "dynamic.test.ts",
@@ -192,7 +208,6 @@ const groups = [
       "not-a-callee.test.ts",
       "suppressed.test.ts",
       "reassign.test.ts",
-      "computed-key.test.ts",
       "reassigned-dynamic.test.ts",
       "let-namespace-quiet.test.ts",
       "member-receiver.test.ts",
@@ -229,6 +244,7 @@ const groups = [
       "decoy-timer.test.ts",
     ],
     valid: [
+      "computed-matcher.test.ts",
       "fake-timers.test.ts",
       "local-fluent.test.ts",
       "late-fake-timers.test.ts",
@@ -248,6 +264,8 @@ const groups = [
     rule: "test-no-error-message-matching",
     dir: "message",
     invalid: [
+      "named-default-runner.test.ts",
+      "named-default-expect.test.ts",
       "cjs.test.ts",
       "wrappers.test.ts",
       "dynamic.test.ts",
@@ -295,6 +313,8 @@ const groups = [
     dir: "enqueue-exact",
     options: [{ singleExportPattern: "^enqueue$" }],
     invalid: [
+      "member-framework.test.ts",
+      "let-type-query.test.ts",
       "cjs.test.ts",
       "dynamic.test.ts",
       "type-namespace.test.ts",
@@ -312,6 +332,8 @@ const groups = [
       "namespace-alias.test.ts",
     ],
     valid: [
+      "computed-framework.test.ts",
+      "nested-target.test.ts",
       "tuple.test.ts",
       "reassign.test.ts",
       "other-export.test.ts",
@@ -379,6 +401,9 @@ const groups = [
     dir: "skips",
     options: [{ testModules: ["./custom-test"] }],
     invalid: [
+      "extended-dynamic.test.ts",
+      "template-import.test.ts",
+      "namespace-relay.test.ts",
       "configured.test.ts",
       "default-import.test.ts",
       "wrappers.test.ts",
@@ -412,6 +437,7 @@ const groups = [
     rule: "test-no-fixed-temp-paths",
     dir: "temp",
     invalid: [
+      "native-dynamic.test.ts",
       "paths.test.ts",
       "dynamic.test.ts",
       "promises.test.ts",

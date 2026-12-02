@@ -45,6 +45,18 @@ function patternExport(pattern, name) {
   return undefined;
 }
 
+function hasTopLevelRestBinding(pattern, name) {
+  return (
+    pattern?.type === "ObjectPattern" &&
+    pattern.properties.some(
+      (property) =>
+        property.type === "RestElement" &&
+        property.argument.type === "Identifier" &&
+        property.argument.name === name,
+    )
+  );
+}
+
 function staticComputedPropertyName(node) {
   return literalString(unwrapExpression(node));
 }
@@ -55,6 +67,7 @@ function stringMemberPropertyName(node) {
 }
 
 module.exports = {
+  hasTopLevelRestBinding,
   literalString,
   memberPropertyName,
   patternExport,

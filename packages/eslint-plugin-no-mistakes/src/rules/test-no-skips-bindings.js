@@ -2,10 +2,12 @@
 const { options } = require("../helpers");
 const { resolveVariable } = require("./async-target-bindings");
 const { requireResolution } = require("./async-target-sources");
+const { literalString } = require("./logical-call");
 const { importSpecifierName } = require("./test-no-shared-state-callees");
 const { unwrapExpression, isFunction, isTransparentExpression } = require("./async-ast");
 const {
   memberName,
+  RUNNER_CHAIN,
   patternBindingName,
   requireExport,
   requireMemberBinding,
@@ -14,12 +16,6 @@ const NAMES = new Set(["it", "test", "describe"]);
 const MODULES = new Set(["vitest", "@playwright/test"]);
 const CONFIGURED_NAMESPACE = "configured-test-module";
 const testModulesByContext = new WeakMap();
-// extend is a transparent Playwright/Vitest fixture wrapper, including chained .extend().
-const CHAIN = new Set(
-  "skip skipIf runIf only todo fixme each for concurrent sequential fails fail serial parallel describe extend".split(
-    " ",
-  ),
-);
 function admit(source, importedName, namespace, testModules) {
   if (MODULES.has(source)) {
     if (namespace) return importedName === "*" ? source : null;
@@ -89,7 +85,7 @@ function imported(node, context, namespace = false, seen = new Set()) {
       else if (required) source = required.source;
       else if (init.type === "ImportExpression" && awaited) {
         const specifier = unwrapExpression(init.source);
-        source = specifier?.type === "Literal" ? specifier.value : null;
+        source = literalString(specifier);
       }
       if (declaration.id.type === "ObjectPattern") {
         const configured = Boolean(source) && testModules.has(source) && !MODULES.has(source);
@@ -99,8 +95,11 @@ function imported(node, context, namespace = false, seen = new Set()) {
       } else if (declaration.id.type === "Identifier" && declaration.id.name === node.name) {
         importedName = "*";
       }
-      if (!source && init.type === "Identifier" && declaration.id.type === "ObjectPattern") {
+      if (!source && init.type === "Identifier") {
         const namespaceSource = imported(init, context, true, seen);
+        if (namespace && declaration.id.type === "Identifier" && namespaceSource)
+          return namespaceSource;
+        if (declaration.id.type !== "ObjectPattern") continue;
         if (
           !namespace &&
           namespaceSource === CONFIGURED_NAMESPACE &&
@@ -156,7 +155,7 @@ function testBinding(node, context, visited = new Set()) {
         name,
       };
   }
-  if (!CHAIN.has(name)) return null;
+  if (!RUNNER_CHAIN.has(name)) return null;
   const binding = testBinding(node.object, context, visited);
   if (!binding) return null;
   if (name === "each" || name === "for") return { ...binding, table: name };

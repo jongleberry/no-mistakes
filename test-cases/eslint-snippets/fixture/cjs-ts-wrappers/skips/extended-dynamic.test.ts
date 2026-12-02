@@ -1,0 +1,13 @@
+declare const specifier: string;
+const runner = require(specifier).test.extend({});
+runner.skip("case", () => {});
+runner.concurrent.skip("parallel case", () => {});
+runner["concurrent"].skip("computed case", () => {});
+runner.custom.skip("unrelated case", () => {});
+declare const enabled: boolean;
+const enabledRunner = runner.runIf(enabled);
+enabledRunner.skip("gated case", () => {});
+const disabledRunner = runner.skipIf(!enabled);
+disabledRunner.skip("inverted gate", () => {});
+const knownRunner = require("vitest").test.runIf(enabled);
+knownRunner.skip("known runner", () => {});

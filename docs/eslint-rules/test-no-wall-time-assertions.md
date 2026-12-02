@@ -83,6 +83,8 @@ expect(performance.now() - start).toBeLessThan(200);
   the scope of local `const` tracking.
 - Fake-timer detection exempts the whole file, even if a later test switches
   back to real timers.
+- Computed matcher calls such as `expect(elapsed)["toBeLessThan"](10)` fall
+  outside the matcher syntax this rule checks.
 
 ## Related rules
 

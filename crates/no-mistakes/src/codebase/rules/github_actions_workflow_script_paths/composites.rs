@@ -1,5 +1,6 @@
 use super::scripts::{self, ScriptHit, ScriptHitKind, WorkingDir};
 use crate::codebase::ts_source::SourceStore;
+use crate::fx::FxHashSet;
 use serde_yaml::{Mapping, Value};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -11,6 +12,12 @@ pub(super) struct CompositeOutcome {
     pub(super) hits: Vec<ScriptHit>,
 }
 
+struct WalkState {
+    visited: BTreeMap<String, usize>,
+    reported: FxHashSet<String>,
+    hits: Vec<ScriptHit>,
+}
+
 pub(super) fn scan_local_action(
     root: &Path,
     sources: &SourceStore,
@@ -18,26 +25,24 @@ pub(super) fn scan_local_action(
     script_dirs: &[String],
 ) -> Option<CompositeOutcome> {
     let rel_dir = normalize_local_uses(uses)?;
-    let mut visited = BTreeMap::new();
-    let mut hits = Vec::new();
-    let action_path = walk_action(
-        root,
-        sources,
-        &rel_dir,
-        script_dirs,
-        0,
-        &mut visited,
-        &mut hits,
-    );
-    for (path, depth) in visited {
+    let mut state = WalkState {
+        visited: BTreeMap::new(),
+        reported: FxHashSet::default(),
+        hits: Vec::new(),
+    };
+    let action_path = walk_action(root, sources, &rel_dir, script_dirs, 0, &mut state);
+    for (path, depth) in state.visited {
         if depth >= MAX_ACTION_DEPTH {
-            hits.push(unanalyzable_hit(
+            state.hits.push(unanalyzable_hit(
                 &path,
                 &format!("calls local action `{path}` nested more than {MAX_ACTION_DEPTH} levels deep, so its repository scripts could not be checked against workflow path filters."),
             ));
         }
     }
-    Some(CompositeOutcome { action_path, hits })
+    Some(CompositeOutcome {
+        action_path,
+        hits: state.hits,
+    })
 }
 
 fn walk_action(
@@ -46,8 +51,7 @@ fn walk_action(
     rel_dir: &str,
     script_dirs: &[String],
     depth: usize,
-    visited: &mut BTreeMap<String, usize>,
-    hits: &mut Vec<ScriptHit>,
+    state: &mut WalkState,
 ) -> String {
     let Some((action_path, full_path, source)) = read_action(root, sources, rel_dir) else {
         let missing = if rel_dir.is_empty() {
@@ -55,39 +59,39 @@ fn walk_action(
         } else {
             format!("{rel_dir}/action.yml")
         };
-        hits.push(ScriptHit {
-            line: 1,
-            kind: ScriptHitKind::Unanalyzable {
-                token: missing.clone(),
-                detail: format!(
+        if state.reported.insert(format!("missing:{missing}")) {
+            state.hits.push(unanalyzable_hit(
+                &missing,
+                &format!(
                     "calls local action `{missing}`, which could not be read to check repository scripts against workflow path filters."
                 ),
-            },
-        });
+            ));
+        }
         return missing;
     };
-    if visited
+    if state
+        .visited
         .get(&action_path)
         .is_some_and(|shallowest| *shallowest <= depth)
     {
         return action_path;
     }
-    let scanned = visited
+    let scanned = state
+        .visited
         .insert(action_path.clone(), depth)
         .is_some_and(|previous| previous < MAX_ACTION_DEPTH);
     if depth >= MAX_ACTION_DEPTH {
         return action_path;
     }
     let Ok(value) = sources.parse_loaded_yaml(&full_path, &source, true) else {
-        hits.push(ScriptHit {
-            line: 1,
-            kind: ScriptHitKind::Unanalyzable {
-                token: action_path.clone(),
-                detail: format!(
+        if !scanned && state.reported.insert(format!("yaml:{action_path}")) {
+            state.hits.push(unanalyzable_hit(
+                &action_path,
+                &format!(
                     "calls local action `{action_path}` containing invalid YAML, so its repository scripts could not be checked against workflow path filters."
                 ),
-            },
-        });
+            ));
+        }
         return action_path;
     };
     let Some(runs) = value.get("runs").and_then(Value::as_mapping) else {
@@ -110,9 +114,11 @@ fn walk_action(
             if let Some(script) = run_val.as_str() {
                 let dir = step_working_dir(step);
                 let shell = mapping_get(step, "shell").and_then(Value::as_str);
-                hits.extend(scripts::scan_run(script, shell, dir, script_dirs));
+                state
+                    .hits
+                    .extend(scripts::scan_run(script, shell, dir, script_dirs));
             } else {
-                hits.push(unanalyzable_hit(
+                state.hits.push(unanalyzable_hit(
                     "run",
                     "has a non-string `run` value; write a literal shell script so workflow path filters can be checked.",
                 ));
@@ -120,17 +126,13 @@ fn walk_action(
         }
         if let Some(nested) = mapping_get(step, "uses").and_then(Value::as_str) {
             if let Some(nested_dir) = normalize_local_uses(nested) {
-                walk_action(
-                    root,
-                    sources,
-                    &nested_dir,
-                    script_dirs,
-                    depth + 1,
-                    visited,
-                    hits,
-                );
-            } else if nested.trim().starts_with("./") {
-                hits.push(unanalyzable_hit(
+                walk_action(root, sources, &nested_dir, script_dirs, depth + 1, state);
+            } else if nested.trim().starts_with("./")
+                && state
+                    .reported
+                    .insert(format!("dynamic:{action_path}:{nested}"))
+            {
+                state.hits.push(unanalyzable_hit(
                     nested,
                     &format!(
                         "uses dynamic local action `{nested}`, which cannot be statically checked against workflow path filters."

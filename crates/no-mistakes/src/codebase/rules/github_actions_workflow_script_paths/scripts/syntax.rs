@@ -19,16 +19,69 @@ pub(super) fn control_depth(words: &[words::Word]) -> (usize, usize) {
     (opens, closes)
 }
 
-pub(super) fn shell_base(shell: &str) -> &str {
-    let token = shell.split_whitespace().next().unwrap_or(shell);
-    token.rsplit(['/', '\\']).next().unwrap_or(token)
+// GitHub Actions splits `shell:` templates with .NET's `ProcessStartInfo.Arguments`
+// (CommandLineToArgvW double-quote + backslash-before-quote rules; apostrophes and
+// non-quote Windows `\` stay literal). POSIX shell parsers (`words::parse`,
+// `split_quoted_words`) mangle Windows paths and single quotes, and no workspace
+// crate implements .NET/Windows argv splitting.
+pub(super) fn shell_tokens(shell: &str) -> Vec<String> {
+    let mut words = Vec::new();
+    let mut current = String::new();
+    let mut started = false;
+    let mut in_quotes = false;
+    let mut chars = shell.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch == '\\' {
+            let mut slashes = 1usize;
+            while chars.peek() == Some(&'\\') {
+                chars.next();
+                slashes += 1;
+            }
+            if chars.peek() == Some(&'"') {
+                current.extend(std::iter::repeat_n('\\', slashes / 2));
+                if slashes % 2 == 1 {
+                    chars.next();
+                    current.push('"');
+                }
+            } else {
+                current.extend(std::iter::repeat_n('\\', slashes));
+            }
+            started = true;
+            continue;
+        }
+        if ch == '"' {
+            in_quotes = !in_quotes;
+            started = true;
+            continue;
+        }
+        if ch.is_whitespace() && !in_quotes {
+            if started {
+                words.push(std::mem::take(&mut current));
+                started = false;
+            }
+        } else {
+            current.push(ch);
+            started = true;
+        }
+    }
+    if started {
+        words.push(current);
+    }
+    words
 }
 
-pub(super) fn shell_invocation_options(shell: &str) -> impl Iterator<Item = &str> {
-    shell
-        .split_whitespace()
+pub(super) fn shell_base(shell: &str) -> String {
+    let tokens = shell_tokens(shell);
+    let token = tokens.first().map(String::as_str).unwrap_or(shell);
+    token.rsplit(['/', '\\']).next().unwrap_or(token).to_string()
+}
+
+pub(super) fn shell_invocation_options(shell: &str) -> Vec<String> {
+    shell_tokens(shell)
+        .into_iter()
         .skip(1)
-        .take_while(|arg| arg.trim_matches(['\'', '"']) != "{0}")
+        .take_while(|arg| arg != "{0}")
+        .collect()
 }
 
 fn known_shell(name: &str) -> bool {
@@ -128,7 +181,7 @@ pub(in super::super) fn scan_run(
     if let Some(name) = shell.map(shell_base).filter(|name| !known_shell(name)) {
         return vec![unanalyzable(
             1,
-            name.to_string(),
+            name.clone(),
             format!(
                 "runs with shell `{name}`, which this check cannot parse, so repository scripts in the step were not checked against workflow path filters. Use a shell this check parses."
             ),

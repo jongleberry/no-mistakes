@@ -152,7 +152,7 @@ fn first_script_arg<'a>(
             || (value_flags == PYTHON_VAL_FLAGS
                 && super::shell_cmd::clustered_value_option(text, "WX", Some("bBdEiIOPqRsSuvx")))
             || (value_flags == RUBY_VAL_FLAGS
-                && super::shell_cmd::clustered_value_option(text, "IrE", Some("acdlpsvwWy")))
+                && super::shell_cmd::ruby_clustered_value_option(text))
             || (value_flags == TS_NODE_VAL_FLAGS
                 && super::shell_cmd::clustered_value_option(text, "PrCOID", Some("HTshiv")))
             || (value_flags == PERL_VAL_FLAGS

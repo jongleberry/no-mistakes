@@ -78,6 +78,10 @@ fn monitor_may_be_enabled<'a>(mut options: impl Iterator<Item = (&'a str, bool, 
         if matches!(option, "--" | "-") || !option.starts_with(['-', '+']) {
             return false;
         }
+        if matches!(option, "--rcfile" | "--init-file") {
+            let _ = options.next();
+            continue;
+        }
         if option
             .strip_prefix('-')
             .is_some_and(|flags| !flags.starts_with('-') && flags.contains('m'))

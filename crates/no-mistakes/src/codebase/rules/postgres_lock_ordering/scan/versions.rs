@@ -90,7 +90,6 @@ pub(super) fn findings_for_file(
     let mut output = crate::codebase::rules::PostgresFindings::default();
     let statements = crate::codebase::rules::index_sql_variants(statements);
     for (call_index, original) in embedded.calls.iter().enumerate() {
-        let span = embedded.call_spans[call_index];
         let first_finding = output.len();
         if original.variants.is_empty() {
             let prepared = statements.get(&(call_index, 0)).copied();
@@ -105,7 +104,7 @@ pub(super) fn findings_for_file(
                 catalog,
                 prepared,
                 Some((
-                    span.0,
+                    embedded.call_spans[call_index].0,
                     &embedded.source_comment_spans,
                 )),
             ));
@@ -116,22 +115,37 @@ pub(super) fn findings_for_file(
                     .copied()
                     .ok_or(anyhow::anyhow!("prepared SQL variant facts are missing"))?;
                 output.extend(prepared_findings(
-                    file, source, (&call, span.0, &embedded.source_comment_spans),
-                    statement, opts, catalog, dedup,
+                    file,
+                    source,
+                    (
+                        &call,
+                        embedded.call_spans[call_index].0,
+                        &embedded.source_comment_spans,
+                    ),
+                    statement,
+                    opts,
+                    catalog,
+                    dedup,
                 ));
             }
         }
         if facts.baseline_sql_gaps.is_some()
-            && output.0.extract_if(first_finding.., |item| {
-                item.finding.target.as_deref() == Some(super::UNPARSEABLE_TARGET)
-            }).count() > 0
+            && output
+                .0
+                .extract_if(first_finding.., |item| {
+                    item.finding.target.as_deref() == Some(super::UNPARSEABLE_TARGET)
+                })
+                .count()
+                > 0
         {
             facts.record_baseline_sql_gap(
                 &embedded.path,
-                span,
+                embedded.call_spans[call_index],
                 original.line,
                 (&opts.embedded, false),
-                original.sql_text.iter()
+                original
+                    .sql_text
+                    .iter()
                     .chain(original.variants.iter().map(|variant| &variant.sql_text))
                     .map(String::as_str),
             );

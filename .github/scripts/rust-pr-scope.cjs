@@ -1,6 +1,7 @@
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { readChangedFiles } = require("./pr-diff-scope.cjs");
+const { allJobs, formatScopeOutputs, selectRustCrates } = require("./rust-crate-scope.cjs");
 
 const INDEPENDENT_PREFIXES = [
   "packages/eslint-plugin-no-mistakes/",
@@ -37,8 +38,10 @@ function rustRequired(changes) {
 }
 
 if (require.main === module) {
-  const required = process.argv.includes("--all") || rustRequired(readChangedFiles());
-  process.stdout.write(`rust=${required}\n`);
+  const selection = process.argv.includes("--all")
+    ? { rust: true, all: true, selectedCrates: null, jobs: allJobs(true) }
+    : selectRustCrates(readChangedFiles(), { triggersRust });
+  process.stdout.write(formatScopeOutputs(selection));
 }
 
 module.exports = { isNonRustDocumentation, rustRequired, triggersRust };

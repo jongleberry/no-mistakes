@@ -1,0 +1,198 @@
+const assert = require("node:assert/strict");
+const { spawnSync } = require("node:child_process");
+const { readFileSync } = require("node:fs");
+const path = require("node:path");
+const { test } = require("node:test");
+const YAML = require("yaml");
+const {
+  CRATE_JOBS,
+  buildGraph,
+  expandReverseDeps,
+  loadWorkspaceGraph,
+  selectRustCrates,
+} = require("./rust-crate-scope.cjs");
+const { triggersRust } = require("./rust-pr-scope.cjs");
+
+const REPO_ROOT = path.resolve(__dirname, "../..");
+const graph = loadWorkspaceGraph(REPO_ROOT);
+const workflowText = readFileSync(path.join(__dirname, "../workflows/ci.yml"), "utf8");
+const workflow = YAML.parse(workflowText);
+
+const jobs = (...on) =>
+  Object.fromEntries(CRATE_JOBS.map(({ output }) => [output, on.includes(output)]));
+const ALL = jobs(...CRATE_JOBS.map(({ output }) => output));
+const NONE = jobs();
+const select = (paths) =>
+  selectRustCrates(
+    paths.map((filePath) => ({ status: "M", path: filePath })),
+    { triggersRust, graph },
+  );
+const check = (filePath, expected, all = false) => {
+  const { rust, all: actualAll, jobs: actualJobs } = select([filePath]);
+  assert.deepEqual(
+    { rust, all: actualAll, jobs: actualJobs },
+    { rust: true, all, jobs: expected },
+    filePath,
+  );
+};
+const runScopeCli = (args = [], input = "") =>
+  spawnSync(process.execPath, [path.join(__dirname, "rust-pr-scope.cjs"), ...args], {
+    input,
+    encoding: "utf8",
+  });
+const gateBaseEnv = {
+  ...process.env,
+  PATCH_REQUIRED: "true",
+  RUST_REQUIRED: "true",
+  MACOS_REQUIRED: "true",
+  WINDOWS_REQUIRED: "true",
+  MACOS_EVENT: "pull_request",
+};
+const runTestsGate = (results, extraEnv = {}) =>
+  spawnSync(process.execPath, [path.join(__dirname, "tests-gate.cjs")], {
+    encoding: "utf8",
+    env: { ...gateBaseEnv, RESULTS: JSON.stringify(results), ...extraEnv },
+  });
+
+test("workspace graph loads Cargo manifests and transitive reverse dependencies", () => {
+  const expectedMembers =
+    "no-mistakes no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-ts-facts";
+  for (const m of expectedMembers.split(" ")) assert.ok(graph.names.has(m), m);
+  const fromCoverage = expandReverseDeps(["no-mistakes-coverage"], graph);
+  assert.ok(fromCoverage.has("no-mistakes-rules-quality") && fromCoverage.has("no-mistakes"));
+  assert.ok(!fromCoverage.has("no-mistakes-lockfile"));
+  const fromInvocation = expandReverseDeps(["no-mistakes-invocation"], graph);
+  assert.ok(fromInvocation.has("no-mistakes-lockfile") && fromInvocation.has("no-mistakes"));
+  assert.ok(!fromInvocation.has("no-mistakes-coverage"));
+});
+
+test("leaf crate and no-mistakes changes select crates plus transitive reverse dependencies", () => {
+  for (const [filePath, expected] of [
+    ["crates/no-mistakes-lockfile/src/lib.rs", jobs("rust-lockfile")],
+    ["crates/no-mistakes-invocation/src/invocation.rs", jobs("rust-lockfile", "rust-invocation")],
+    ["crates/no-mistakes-coverage/src/lib.rs", jobs("rust-complexity", "rust-coverage")],
+    ["crates/no-mistakes-metrics/src/lib.rs", jobs("rust-complexity")],
+    ["crates/no-mistakes-ts-facts/src/ast.rs", jobs("rust-complexity")],
+    ["crates/no-mistakes-postgres-sql/src/lib.rs", NONE],
+    ["crates/no-mistakes/src/lib.rs", NONE],
+    ["crates/no-mistakes/tests/common/saved_fixture.rs", jobs("rust-lockfile", "rust-invocation")],
+  ]) {
+    check(filePath, expected);
+  }
+  assert.deepEqual([...select(["crates/no-mistakes/src/lib.rs"]).selectedCrates].sort(), [
+    "no-mistakes",
+    "no-mistakes-napi",
+  ]);
+});
+
+test("workspace inputs, shared fixtures, and unknown paths fail open to every crate", () => {
+  const failOpenPaths =
+    "Cargo.toml Cargo.lock rust-toolchain.toml .cargo/config.toml .github/workflows/ci.yml .github/scripts/rust-crate-scope.cjs packages/no-mistakes/index.js docs/rules/example.md crates/AGENTS.md crates/no-mistakes/fixtures/ts-resolver/case/index.ts fixtures/check-runner/empty/file.ts test-cases/shared-unmapped/fixture.ts unknown/input.js";
+  for (const filePath of failOpenPaths.split(" ")) check(filePath, ALL, true);
+});
+
+test("fixture-backed tests select crates whose tests load each fixture tree", () => {
+  check("fixtures/coverage/standard_records.lcov", jobs("rust-complexity", "rust-coverage"));
+  check("fixtures/invocation/deadline-json/unicode.json", jobs("rust-lockfile", "rust-invocation"));
+  for (const filePath of [
+    "fixtures/lockfile/pnpm-parser/basic.yaml",
+    "fixtures/rules/pnpm12-issue-1035/case/pnpm-lock.yaml",
+    "fixtures/test-plan/pnpm-impact/pnpm-lock.yaml",
+    "fixtures/test-plan/swift-resolved/fixture/Package.resolved",
+    "test-cases/lockfile/npm/fixture/package-lock.json",
+    "test-cases/keyed-diff/basic/fixture/before.json",
+  ]) {
+    check(filePath, jobs("rust-lockfile"));
+  }
+  for (const filePath of [
+    "fixtures/metrics/complexity/example.ts",
+    "fixtures/metrics/crap/ceiling.rs",
+    "fixtures/metrics/duplication/send.ts",
+    "test-cases/rules/complexity/fixture/rust-same-line-macros/src/two_macros.rs",
+  ]) {
+    check(filePath, jobs("rust-complexity"));
+  }
+});
+
+test("non-Rust docs keep scope narrow while empty or unreadable inputs fail open", () => {
+  assert.deepEqual(
+    select(["crates/no-mistakes-lockfile/src/lib.rs", "README.md"]).jobs,
+    jobs("rust-lockfile"),
+  );
+  assert.deepEqual(
+    select(["README.md", "packages/eslint-plugin-no-mistakes/src/index.js"]).jobs,
+    NONE,
+  );
+  assert.equal(select(["README.md"]).rust, false);
+  assert.deepEqual(select([]).jobs, ALL);
+  const missingRoot = selectRustCrates([{ status: "M", path: "crates/no-mistakes/src/lib.rs" }], {
+    triggersRust,
+    repoRoot: path.join(REPO_ROOT, "does-not-exist-workspace-dir"),
+  });
+  assert.deepEqual({ all: missingRoot.all, jobs: missingRoot.jobs }, { all: true, jobs: ALL });
+  const partial = buildGraph([{ name: "no-mistakes", dir: "crates/no-mistakes", deps: [] }]);
+  assert.equal(
+    selectRustCrates([{ status: "M", path: "crates/no-mistakes/src/lib.rs" }], {
+      triggersRust,
+      graph: partial,
+    }).jobs["rust-lockfile"],
+    true,
+  );
+});
+
+test("rust-pr-scope CLI emits per-crate outputs for scoped changes, docs-only, and --all", () => {
+  const lines = (rust, enabled) =>
+    [
+      `rust=${rust}`,
+      ...CRATE_JOBS.map(({ output }) => `${output}=${enabled.includes(output)}`),
+      "",
+    ].join("\n");
+  for (const [args, input, stdout] of [
+    [[], "M\0crates/no-mistakes-lockfile/src/lib.rs\0", lines(true, ["rust-lockfile"])],
+    [[], "M\0crates/no-mistakes/src/lib.rs\0", lines(true, [])],
+    [[], "M\0README.md\0", lines(false, [])],
+    [
+      ["--all"],
+      "",
+      lines(
+        true,
+        CRATE_JOBS.map(({ output }) => output),
+      ),
+    ],
+  ]) {
+    const result = runScopeCli(args, input);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, stdout);
+  }
+});
+
+test("ci.yml wires crate outputs and tests-gate accepts only explicit crate skips", () => {
+  const gateEnv = workflow.jobs["tests-gate"].steps.at(-1).env;
+  for (const { job, output, env } of CRATE_JOBS) {
+    assert.equal(
+      workflow.jobs.changes.outputs[output],
+      `\${{ steps.rust-paths.outputs.${output} != 'false' }}`,
+    );
+    assert.equal(
+      workflow.jobs[job].if,
+      `\${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.${output} == 'true' }}`,
+    );
+    assert.ok(workflow.jobs["tests-gate"].needs.includes(job), job);
+    assert.equal(gateEnv[env], `\${{ needs.changes.outputs.${output} }}`, env);
+    const skipped = { changes: { result: "success" }, [job]: { result: "skipped" } };
+    assert.equal(runTestsGate(skipped, { [env]: "false" }).status, 0, job);
+    for (const v of ["true", "", undefined]) {
+      assert.equal(runTestsGate(skipped, v === undefined ? {} : { [env]: v }).status, 1, job);
+    }
+    for (const r of ["failure", "cancelled"]) {
+      assert.equal(
+        runTestsGate({ changes: { result: "success" }, [job]: { result: r } }, { [env]: "false" })
+          .status,
+        1,
+      );
+    }
+  }
+  assert.equal(workflow.jobs["tests-gate"].name, "Tests with coverage");
+  assert.equal(workflow.jobs["ast-analysis"].name, "AST analysis");
+  assert.match(workflowText, /node --test[^\n]*rust-crate-scope\.test\.cjs/);
+});

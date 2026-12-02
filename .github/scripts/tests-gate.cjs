@@ -11,6 +11,12 @@ const rustJobs = new Set([
   "coverage-tests",
   "rule-kernel-tests",
 ]);
+const crateJobEnv = {
+  "lockfile-tests": "LOCKFILE_REQUIRED",
+  "invocation-tests": "INVOCATION_REQUIRED",
+  "complexity-tests": "COMPLEXITY_REQUIRED",
+  "coverage-tests": "COVERAGE_REQUIRED",
+};
 const mergeGroupSkipped = new Set(["packages", "javascript-coverage", "tests"]);
 const macosJobs = new Set(["native-rust-tests-macos", "native-api-tests-macos"]);
 const windowsJobs = new Set(["native-test-build", "native-rust-tests", "native-api-tests"]);
@@ -24,6 +30,7 @@ for (const [name, { result }] of Object.entries(jobs)) {
   if (result === "skipped") {
     if (name === "coverage-patch" && process.env.PATCH_REQUIRED === "false") continue;
     if (rustJobs.has(name) && process.env.RUST_REQUIRED === "false") continue;
+    if (crateJobEnv[name] && process.env[crateJobEnv[name]] === "false") continue;
     if (name === "rust-tests-merge-group" && event !== "merge_group") continue;
     if (mergeGroupSkipped.has(name) && event === "merge_group") continue;
     if (name === "standalone-pr" && event !== "pull_request") continue;

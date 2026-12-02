@@ -243,6 +243,15 @@ gate accepts intentional skips, and `AST analysis` still runs the repository
 checks using the Linux runtime. The Linux runtime and JavaScript jobs also
 run for documentation-only changes.
 
+When Rust validation runs, the [crate selector](../../.github/scripts/rust-crate-scope.cjs)
+maps changed paths and crate-owned fixtures onto Cargo workspace members,
+expands transitive reverse dependencies from the Cargo manifests, and gates
+each per-crate job (`lockfile-tests`, `invocation-tests`, `complexity-tests`,
+`coverage-tests`) on its crates being selected. Workspace-level inputs, shared
+fixtures, unmapped paths, and manifest read failures fail open to running every
+crate job, while `tests-gate` only accepts a skipped per-crate job when its
+selection output is explicitly `false`.
+
 ## Cache capacity and cold-build validation
 
 The issue #3330 audit found 35 cache records totaling 10.526 GiB, above the

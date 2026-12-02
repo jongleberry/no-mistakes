@@ -78,6 +78,10 @@ jobs:
       macos: ${{ steps.rust-paths.outputs.rust != 'false' }}
       windows: ${{ steps.rust-paths.outputs.rust != 'false' }}
       rust: ${{ steps.rust-paths.outputs.rust != 'false' }}
+      rust-lockfile: ${{ steps.rust-paths.outputs.rust-lockfile != 'false' }}
+      rust-invocation: ${{ steps.rust-paths.outputs.rust-invocation != 'false' }}
+      rust-complexity: ${{ steps.rust-paths.outputs.rust-complexity != 'false' }}
+      rust-coverage: ${{ steps.rust-paths.outputs.rust-coverage != 'false' }}
 
     steps:
       - name: Checkout
@@ -374,7 +378,7 @@ jobs:
       - name: Test parallel CI contracts
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
-        run: node --test .github/scripts/release-download-retry.test.cjs .github/scripts/cache-retention.test.cjs .github/scripts/cache-topology.test.cjs .github/scripts/standalone-shards.test.cjs .github/scripts/javascript-coverage-gate.test.cjs .github/scripts/standalone-build-resources.test.cjs .github/scripts/standalone-download.test.cjs .github/scripts/network-setup-retry.test.cjs .github/scripts/vitest-shard.config.test.cjs .github/scripts/ci-parallel-layout.test.cjs .github/scripts/libtest-argv-runner.test.cjs .github/scripts/cargo-cache-inputs.test.cjs .github/scripts/native-cargo-units.test.cjs .github/scripts/native-compile-profile.test.cjs .github/scripts/native-compile-profile-workflow.test.cjs .github/scripts/pr-diff-scope.test.cjs .github/scripts/push-diff-base.test.cjs .github/scripts/fixture-baseline-workflow.test.cjs .github/scripts/test-correspondence-baseline.test.cjs .github/scripts/smoke-tests.test.cjs .github/scripts/rust-pr-scope.test.cjs .github/scripts/rust-build-deadlines.test.cjs .github/scripts/postgres-source-identities.test.cjs .github/scripts/coverage-patch-workflow.test.cjs .github/scripts/ci-no-serialization.test.cjs .github/scripts/ci-push-cache-only.test.cjs
+        run: node --test .github/scripts/release-download-retry.test.cjs .github/scripts/cache-retention.test.cjs .github/scripts/cache-topology.test.cjs .github/scripts/standalone-shards.test.cjs .github/scripts/javascript-coverage-gate.test.cjs .github/scripts/standalone-build-resources.test.cjs .github/scripts/standalone-download.test.cjs .github/scripts/network-setup-retry.test.cjs .github/scripts/vitest-shard.config.test.cjs .github/scripts/ci-parallel-layout.test.cjs .github/scripts/libtest-argv-runner.test.cjs .github/scripts/cargo-cache-inputs.test.cjs .github/scripts/native-cargo-units.test.cjs .github/scripts/native-compile-profile.test.cjs .github/scripts/native-compile-profile-workflow.test.cjs .github/scripts/pr-diff-scope.test.cjs .github/scripts/push-diff-base.test.cjs .github/scripts/fixture-baseline-workflow.test.cjs .github/scripts/test-correspondence-baseline.test.cjs .github/scripts/smoke-tests.test.cjs .github/scripts/rust-pr-scope.test.cjs .github/scripts/rust-crate-scope.test.cjs .github/scripts/rust-build-deadlines.test.cjs .github/scripts/postgres-source-identities.test.cjs .github/scripts/coverage-patch-workflow.test.cjs .github/scripts/ci-no-serialization.test.cjs .github/scripts/ci-push-cache-only.test.cjs
       - name: Check repository documentation and consumer identifiers
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
@@ -2065,7 +2069,7 @@ jobs:
   lockfile-tests:
     name: Lockfile crate tests
     needs: changes
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-lockfile == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -2085,7 +2089,7 @@ jobs:
   invocation-tests:
     name: Invocation crate tests
     needs: changes
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-invocation == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -2105,7 +2109,7 @@ jobs:
   complexity-tests:
     name: Complexity crate tests
     needs: changes
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-complexity == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -2125,7 +2129,7 @@ jobs:
   coverage-tests:
     name: Coverage crate tests
     needs: changes
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-coverage == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -3066,6 +3070,10 @@ jobs:
           RESULTS: ${{ toJSON(needs) }}
           PATCH_REQUIRED: ${{ github.event_name == 'pull_request' }}
           RUST_REQUIRED: ${{ needs.changes.outputs.rust }}
+          LOCKFILE_REQUIRED: ${{ needs.changes.outputs.rust-lockfile }}
+          INVOCATION_REQUIRED: ${{ needs.changes.outputs.rust-invocation }}
+          COMPLEXITY_REQUIRED: ${{ needs.changes.outputs.rust-complexity }}
+          COVERAGE_REQUIRED: ${{ needs.changes.outputs.rust-coverage }}
           MACOS_REQUIRED: ${{ needs.changes.outputs.macos }}
           MACOS_EVENT: ${{ github.event_name }}
           WINDOWS_REQUIRED: ${{ needs.changes.outputs.windows }}

@@ -42,6 +42,11 @@
       "materialized": false,
       "definition": "SELECT id, display_name AS \"case\", display_name AS f1, display_name AS score, display_name AS text FROM ordinary_people",
       "indexes": {}
+    },
+    "view_payload": {
+      "materialized": false,
+      "definition": "SELECT id, payload FROM payload_rows",
+      "indexes": {}
     }
   },
   "tables": {
@@ -86,6 +91,20 @@
         },
         "display_name": {
           "dataType": "text"
+        }
+      }
+    },
+    "merge_payloads": {
+      "columns": {
+        "payload": {
+          "dataType": "jsonb"
+        }
+      }
+    },
+    "app.view_people": {
+      "columns": {
+        "k": {
+          "dataType": "bigint"
         }
       }
     }

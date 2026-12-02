@@ -115,14 +115,8 @@ impl Audit {
             Expr::CompoundIdentifier(parts) if parts.len() >= 2 => {
                 self.inspect_qualified_identifier(parts);
             }
-            Expr::CompoundFieldAccess { access_chain, .. } => {
-                self.row_refs
-                    .extend(access_chain.iter().filter_map(|access| match access {
-                        sqlparser::ast::AccessExpr::Dot(name @ Expr::Identifier(_)) => {
-                            Some(std::ptr::from_ref(name))
-                        }
-                        _ => None,
-                    }));
+            Expr::CompoundFieldAccess { root, access_chain } => {
+                self.inspect_field_access(root, access_chain);
             }
             Expr::QualifiedWildcard(name, _) => self.disallow_wildcard(&object_name_identity(name)),
             Expr::Identifier(name) => self.inspect_bare_identifier(&ident_key(name), ptr),

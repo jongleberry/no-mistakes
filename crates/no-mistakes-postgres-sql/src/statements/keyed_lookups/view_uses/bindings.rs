@@ -12,15 +12,17 @@ use crate::idents::{ident_key, object_name_identity, relation_part_key};
 pub(super) use nested::JoinOutput;
 pub(super) use prefix::{PhysicalInput, Scope};
 use sqlparser::ast::{Distinct, Expr, Select, Spanned, TableFactor};
+pub(super) use using::UsingSource;
 
 pub(super) fn collect_bindings(
     select: &Select,
     scalar: bool,
     is_cte: impl Fn(&str) -> bool,
+    outer: &[Scope],
     candidates: &mut Vec<Candidate>,
     id_refs: &mut FxHashSet<*const Expr>,
 ) -> Scope {
-    let mut bindings = Bindings::new(&is_cte, candidates, id_refs);
+    let mut bindings = Bindings::new(&is_cte, outer, candidates, id_refs);
     for root in &select.from {
         let sole_input = select.from.len() == 1 && root.joins.is_empty();
         bindings.join_chain(root, scalar || !sole_input);
@@ -45,6 +47,7 @@ pub(super) fn collect_bindings(
 
 pub(super) struct Bindings<'a> {
     is_cte: &'a dyn Fn(&str) -> bool,
+    outer: &'a [Scope],
     candidates: &'a mut Vec<Candidate>,
     id_refs: &'a mut FxHashSet<*const Expr>,
     scope: Scope,
@@ -54,11 +57,13 @@ pub(super) struct Bindings<'a> {
 impl<'a> Bindings<'a> {
     pub(super) fn new(
         is_cte: &'a dyn Fn(&str) -> bool,
+        outer: &'a [Scope],
         candidates: &'a mut Vec<Candidate>,
         id_refs: &'a mut FxHashSet<*const Expr>,
     ) -> Self {
         Self {
             is_cte,
+            outer,
             candidates,
             id_refs,
             scope: Scope::default(),
@@ -72,6 +77,7 @@ impl<'a> Bindings<'a> {
             let scope = &self.finished_roots;
             key_proofs::record_predicate(
                 scope,
+                self.outer,
                 predicate,
                 0..self.candidates.len(),
                 0..self.candidates.len(),

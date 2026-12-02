@@ -28,6 +28,8 @@ pub struct SqlViewUseFact {
     pub proven_id: bool,
     /// Candidate ID predicates whose source column requires catalog resolution.
     pub column_keys: Vec<SqlBareViewRowRead>,
+    /// Candidate keys using a visible qualified peer with the same short name as the view.
+    pub qualified_peer_keys: Vec<SqlQualifiedViewKey>,
     /// Positional aliases applied to the relation columns at this reference.
     pub column_aliases: Vec<String>,
     /// Unqualified columns whose binding needs catalog evidence.
@@ -48,6 +50,12 @@ pub struct SqlViewUseFact {
     pub line: usize,
     /// One-based SQL column.
     pub column: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SqlQualifiedViewKey {
+    pub peer_relations: Vec<String>,
+    pub bare_id: Option<SqlBareViewRowRead>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]

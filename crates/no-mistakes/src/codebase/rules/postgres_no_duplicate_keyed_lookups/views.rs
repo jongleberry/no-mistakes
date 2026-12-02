@@ -6,7 +6,7 @@ use no_mistakes_postgres_sql::idents::{
 };
 use regex::Regex;
 use serde::Deserialize;
-use std::collections::BTreeSet;
+use std::{borrow::Cow, collections::BTreeSet};
 
 #[derive(Default, Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
@@ -84,7 +84,9 @@ impl Classification {
     }
 
     pub(super) fn kind(&self, name: &str, catalog: Option<&SchemaCatalog>) -> Kind {
-        if let Some(kind) = catalog.and_then(|catalog| catalog_kind(catalog, name)) {
+        if let Some(kind) = catalog.and_then(|catalog| {
+            catalog_kind(catalog, &catalog_name(catalog, name))
+        }) {
             return kind;
         }
         let schema = default_schema(catalog);
@@ -106,6 +108,16 @@ impl Classification {
             Kind::Other
         }
     }
+}
+
+pub(super) fn catalog_name<'a>(catalog: &SchemaCatalog, name: &'a str) -> Cow<'a, str> {
+    if relation_suffix_key(name) == name {
+        let qualified = format!("{}.{name}", default_schema(Some(catalog)));
+        if catalog_kind(catalog, &qualified).is_some() {
+            return Cow::Owned(qualified);
+        }
+    }
+    Cow::Borrowed(name)
 }
 
 fn catalog_kind(catalog: &SchemaCatalog, name: &str) -> Option<Kind> {

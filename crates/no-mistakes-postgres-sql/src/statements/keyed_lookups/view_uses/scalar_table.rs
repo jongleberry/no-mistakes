@@ -54,6 +54,7 @@ impl Candidate {
             key_proof: KeyProof::None,
             correlated_bare_id: false,
             column_keys: Vec::new(),
+            qualified_peer_keys: Vec::new(),
             unaliased: None,
             column_aliases: Vec::new(),
             embedded: false,

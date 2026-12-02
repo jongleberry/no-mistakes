@@ -1,10 +1,38 @@
 use super::super::{bindings::JoinOutput, Candidate};
 use super::Audit;
 use crate::idents::{ident_key, relation_part_key};
-use crate::statement_facts::SqlBareViewRowRead;
-use sqlparser::ast::Ident;
+use sqlparser::ast::{AccessExpr, Expr, Ident};
 
 impl Audit {
+    pub(in crate::statements::keyed_lookups::view_uses) fn inspect_field_access(
+        &mut self,
+        root: &Expr,
+        access_chain: &[AccessExpr],
+    ) {
+        let mut prefix = match root {
+            Expr::Identifier(name) => vec![name.clone()],
+            Expr::CompoundIdentifier(parts) => parts.clone(),
+            _ => Vec::new(),
+        };
+        if !prefix.is_empty() {
+            for access in access_chain {
+                let AccessExpr::Dot(Expr::Identifier(field)) = access else {
+                    break;
+                };
+                prefix.push(field.clone());
+            }
+        }
+        if prefix.len() > 1 {
+            self.inspect_qualified_identifier(&prefix);
+            self.row_refs.insert(std::ptr::from_ref(root));
+        }
+        self.row_refs
+            .extend(access_chain.iter().filter_map(|access| match access {
+                AccessExpr::Dot(name @ Expr::Identifier(_)) => Some(std::ptr::from_ref(name)),
+                _ => None,
+            }));
+    }
+
     pub(in crate::statements::keyed_lookups::view_uses) fn inspect_qualified_identifier(
         &mut self,
         parts: &[Ident],
@@ -45,21 +73,15 @@ impl Audit {
 
 pub(super) fn record_using_read(
     column: &str,
-    sources: &[(usize, crate::statement_facts::SqlBareViewRowScope)],
+    sources: &[super::super::bindings::UsingSource],
     candidates: &mut [Candidate],
 ) {
-    for (index, source) in sources {
-        let candidate = &mut candidates[*index];
-        if source.peers.is_empty() && !source.opaque_peer {
+    for source in sources {
+        let candidate = &mut candidates[source.index];
+        if source.is_sole() {
             candidate.other_use = true;
         } else {
-            super::bare::add_column_read(
-                candidate,
-                SqlBareViewRowRead {
-                    name: column.to_owned(),
-                    scopes: vec![source.clone()],
-                },
-            );
+            super::bare::add_column_read(candidate, source.read(column));
         }
     }
 }

@@ -2,8 +2,8 @@ use super::bindings::{Bindings, Scope};
 use super::{Audit, Candidate};
 use crate::fx::FxHashSet;
 use sqlparser::ast::{
-    Assignment, Expr, FromTable, MergeAction, MergeInsertKind, MergeUpdateKind, OutputClause,
-    SelectItem, Statement, UpdateTableFromKind,
+    Assignment, Expr, FromTable, MergeAction, MergeClauseKind, MergeInsertKind, MergeUpdateKind,
+    OutputClause, SelectItem, Statement, UpdateTableFromKind,
 };
 
 impl Audit {
@@ -41,7 +41,7 @@ fn collect<'a>(
     candidates: &mut Vec<Candidate>,
     id_refs: &mut FxHashSet<*const Expr>,
 ) -> Option<(Scope, &'a [SelectItem])> {
-    let mut bindings = Bindings::new(is_cte, candidates, id_refs);
+    let mut bindings = Bindings::new(is_cte, &[], candidates, id_refs);
     let (returning, selection) = match statement {
         Statement::Update(update) => {
             bindings.join_chain(&update.table, false);
@@ -72,7 +72,13 @@ fn collect<'a>(
                 Some(OutputClause::Returning { select_items, .. }) => Some(select_items.as_slice()),
                 _ => None,
             };
-            (returning, Some(merge.on.as_ref()))
+            let inserts_unmatched = merge.clauses.iter().any(|clause| {
+                matches!(
+                    clause.clause_kind,
+                    MergeClauseKind::NotMatched | MergeClauseKind::NotMatchedByTarget
+                ) && !matches!(clause.action, MergeAction::DoNothing { .. })
+            });
+            (returning, (!inserts_unmatched).then_some(merge.on.as_ref()))
         }
         _ => return None,
     };

@@ -34,7 +34,16 @@ pub(super) fn statement_default_isolation(
                 options.as_deref(),
             ) == PostgresSqlExecution::ExecutesForAnalysis
             {
-                statement_default_isolation(statement, prepared, tokens)
+                match statement.as_ref() {
+                    // EXPLAIN runs the query directly, outside materialized-view refresh.
+                    Statement::CreateView(view)
+                        if view.materialized
+                            && !crate::parse::materialized_view_without_data(view, tokens) =>
+                    {
+                        creation_default_isolation(&view.query, view.if_not_exists)
+                    }
+                    inner => statement_default_isolation(inner, prepared, tokens),
+                }
             } else if let Statement::Execute { parameters, .. } = statement.as_ref() {
                 possible_default_isolation(parameters)
             } else {
@@ -48,11 +57,6 @@ pub(super) fn statement_default_isolation(
         } => default_isolation(query),
         Statement::CreateTable(table) if table.with_data.is_none_or(|clause| clause.data) => {
             creation_default_isolation(table.query.as_deref()?, table.if_not_exists)
-        }
-        Statement::CreateView(view)
-            if view.materialized && !crate::parse::materialized_view_without_data(view, tokens) =>
-        {
-            creation_default_isolation(&view.query, view.if_not_exists)
         }
         Statement::Update(update) if super::settings_table::may_change_default(update) => {
             Some(SqlIsolation::Unknown)

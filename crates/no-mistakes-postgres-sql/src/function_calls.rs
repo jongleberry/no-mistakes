@@ -25,6 +25,21 @@ pub(super) fn collect_executed(statement: &Statement, out: &mut Vec<SqlFunctionC
     }
 }
 
+pub(super) fn collect_policy(statement: &Statement, out: &mut Vec<SqlFunctionCallFact>) {
+    if matches!(
+        statement,
+        Statement::CreateFunction(_) | Statement::CreateProcedure { .. }
+    ) {
+        let start = out.len();
+        collect(statement, out);
+        for call in &mut out[start..] {
+            call.in_stored_routine = true;
+        }
+    } else {
+        collect_executed(statement, out);
+    }
+}
+
 pub(super) fn collect_projected(
     statement: &Statement,
     out: &mut Vec<SqlFunctionCallFact>,

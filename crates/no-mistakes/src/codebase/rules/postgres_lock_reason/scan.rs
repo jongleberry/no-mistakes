@@ -77,7 +77,7 @@ fn native(
                 lock.statement_start_column,
                 lock.statement_end_line,
             );
-            let isolation = statement.lock_isolation.at(lock.line, lock.column, None);
+            let isolation = lock.isolation_at(&statement.lock_isolation, None);
             out.push_reason(
                 rel,
                 (lock.line, SiteIdentity::local(lock.line, lock.column)),

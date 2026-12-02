@@ -6,20 +6,10 @@ use sqlparser::tokenizer::{Location, Span, TokenWithSpan};
 use std::ops::ControlFlow;
 use std::sync::Arc;
 
+mod fact;
+pub use fact::InventoryLockFact;
 pub(super) mod tokens;
 use tokens::Segments;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-#[doc(hidden)]
-pub struct InventoryLockFact {
-    pub category: String,
-    pub fingerprint: String,
-    pub line: usize,
-    pub column: usize,
-    pub statement_start_line: usize,
-    pub statement_start_column: usize,
-    pub statement_end_line: usize,
-}
 
 pub(super) fn unanalyzed_routines(statements: &[Statement]) -> Vec<usize> {
     statements
@@ -89,11 +79,20 @@ impl<'sql> Collector<'sql> {
         if self.primary.has_candidates_at(start)
             || fallback.is_some_and(|source| source.has_candidates_at(start))
         {
+            let inventory_start = self.inventory.len();
             let _ = statement.visit(&mut Scan {
                 primary: &self.primary,
                 fallback,
                 inventory: &mut self.inventory,
             });
+            if matches!(
+                statement,
+                Statement::CreateFunction(_) | Statement::CreateProcedure { .. }
+            ) {
+                for lock in &mut self.inventory[inventory_start..] {
+                    lock.in_stored_routine = true;
+                }
+            }
         }
     }
 
@@ -136,8 +135,13 @@ impl<'sql> Collector<'sql> {
                 &right.fingerprint,
             ))
         });
-        self.inventory.dedup_by(|left, right| {
-            (left.line, left.column, &left.category) == (right.line, right.column, &right.category)
+        self.inventory.dedup_by(|duplicate, kept| {
+            let same_site = (duplicate.line, duplicate.column, &duplicate.category)
+                == (kept.line, kept.column, &kept.category);
+            if same_site {
+                kept.in_stored_routine |= duplicate.in_stored_routine;
+            }
+            same_site
         });
         self.inventory
     }
@@ -175,24 +179,6 @@ impl Visitor for Scan<'_, '_> {
 
 fn advisory_name(name: &str) -> bool {
     name.starts_with("pg_advisory_") || name.starts_with("pg_try_advisory_")
-}
-
-fn record(
-    category: &str,
-    statement: &str,
-    at: Location,
-    statement_span: Span,
-    out: &mut Vec<InventoryLockFact>,
-) {
-    out.push(InventoryLockFact {
-        category: category.to_owned(),
-        fingerprint: format!("{category}:{statement}"),
-        line: at.line as usize,
-        column: at.column as usize,
-        statement_start_line: statement_span.start.line as usize,
-        statement_start_column: statement_span.start.column as usize,
-        statement_end_line: statement_span.end.line as usize,
-    });
 }
 
 #[cfg(test)]

@@ -34,9 +34,15 @@ fn postgres_lock_reason_isolation_gaps_check_json_snapshot() {
             assert_eq!(
                 (locations("rules"), locations("advisories")),
                 (
-                    vec![("materialized.sql", 16)],
                     vec![
-                        ("materialized.sql", 31),
+                        ("materialized.sql", 25),
+                        ("materialized.sql", 32),
+                        ("materialized.sql", 49),
+                        ("materialized.sql", 57),
+                    ],
+                    vec![
+                        ("routine.sql", 15),
+                        ("routine.sql", 16),
                         ("routine.sql", 3),
                         ("routine.sql", 5),
                         ("unproven.ts", 7),

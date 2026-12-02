@@ -1,10 +1,9 @@
-use super::super::super::group_aliases::grouping_keys;
 use super::OutputUses;
 use crate::fx::FxHashMap;
 use crate::idents::{ident_key, unwrap_expr};
 use crate::statements::keyed_lookups::{
-    conditions::literal_condition, query::outputs::wildcard_owners::WildcardOwners,
-    select_item_expr, table::output_label,
+    conditions::literal_condition, grouping::grouping_keys,
+    query::outputs::wildcard_owners::WildcardOwners, select_item_expr, table::output_label,
 };
 use sqlparser::ast::{Distinct, Expr, GroupByExpr, OrderByKind, Query, Select, Value};
 
@@ -90,11 +89,20 @@ impl OutputUses {
                 Expr::Identifier(name) => {
                     let name = ident_key(name);
                     let Some(&index) = labels.get(&name) else {
+                        self.track_direct_grouping(
+                            select,
+                            expression,
+                            selects_rows,
+                            grouping_inputs.is_some(),
+                        );
                         continue;
                     };
                     if let Some(inputs) = grouping_inputs {
                         match inputs.current_column_exists(&name) {
-                            Some(true) => continue,
+                            Some(true) => {
+                                self.track_direct_grouping(select, expression, selects_rows, true);
+                                continue;
+                            }
                             None => guards = inputs.current_missing_columns(&name),
                             Some(false) => {}
                         }
@@ -108,6 +116,14 @@ impl OutputUses {
                 .and_then(|index| select.projection.get(index))
                 .and_then(select_item_expr)
                 .map(std::ptr::from_ref);
+            if ordinal.is_none() {
+                self.track_direct_grouping(
+                    select,
+                    expression,
+                    selects_rows,
+                    grouping_inputs.is_some(),
+                );
+            }
             if let Some(projection) = projection {
                 if guards.is_empty() {
                     if selects_rows {
@@ -124,6 +140,17 @@ impl OutputUses {
                     map.entry(projection).or_default().push(guards);
                 }
             }
+        }
+    }
+    fn track_direct_grouping(
+        &mut self,
+        select: &Select,
+        expression: &Expr,
+        selects_rows: bool,
+        is_grouping: bool,
+    ) {
+        if is_grouping && !selects_rows && self.root_select == Some(std::ptr::from_ref(select)) {
+            self.direct_grouping.insert(std::ptr::from_ref(expression));
         }
     }
 }

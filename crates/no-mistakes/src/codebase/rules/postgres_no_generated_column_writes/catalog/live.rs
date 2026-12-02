@@ -5,11 +5,13 @@ use std::path::Path;
 mod ops;
 use ops::{add, create, existing_key};
 
+#[derive(Clone)]
 pub(crate) struct LiveColumn<'a> {
     pub(super) name: &'a str,
     pub(super) generated: bool,
 }
 
+#[derive(Clone)]
 pub(crate) struct LiveTable<'a> {
     pub(super) name: &'a str,
     pub(super) columns: Vec<LiveColumn<'a>>,
@@ -21,7 +23,7 @@ pub(crate) struct LiveTable<'a> {
 pub(crate) type LiveTables<'a> = BTreeMap<String, LiveTable<'a>>;
 
 pub(crate) fn live_tables<'a>(schema: &[&'a SqlSchemaFileFacts]) -> LiveTables<'a> {
-    replay(schema, None)
+    replay(schema, None, LiveTables::new())
 }
 
 /// Catalog state when `line` of `path` executes: earlier files plus that file's
@@ -31,15 +33,16 @@ pub(crate) fn tables_before<'a>(
     path: &Path,
     line: usize,
     column: usize,
+    baseline: &LiveTables<'a>,
 ) -> LiveTables<'a> {
-    replay(schema, Some((path, line, column)))
+    replay(schema, Some((path, line, column)), baseline.clone())
 }
 
 fn replay<'a>(
     schema: &[&'a SqlSchemaFileFacts],
     cutoff: Option<(&Path, usize, usize)>,
+    mut tables: LiveTables<'a>,
 ) -> LiveTables<'a> {
-    let mut tables = BTreeMap::new();
     let mut ordered: Vec<_> = schema.iter().collect();
     ordered.sort_by(|left, right| {
         crate::codebase::postgres::cmp_sql_rel(

@@ -64,34 +64,34 @@ fn reindex(cursor: &mut Cursor<'_>) -> bool {
 fn vacuum(cursor: &mut Cursor<'_>) -> bool {
     if token(cursor, Token::LParen) {
         loop {
-            if cursor.word("PARALLEL") {
+            if vacuum_option(cursor, "parallel") {
                 if !number(cursor, true) {
                     return false;
                 }
-            } else if cursor.word("BUFFER_USAGE_LIMIT") {
+            } else if vacuum_option(cursor, "buffer_usage_limit") {
                 if !(number(cursor, true) || buffer_limit(cursor)) {
                     return false;
                 }
-            } else if cursor.word("INDEX_CLEANUP") {
+            } else if vacuum_option(cursor, "index_cleanup") {
                 if !(cursor.word("AUTO") || quoted_value(cursor, &["auto"])) {
                     vacuum_boolean(cursor);
                 }
-            } else if [
-                "FULL",
-                "FREEZE",
-                "VERBOSE",
-                "ANALYZE",
-                "ANALYSE",
-                "DISABLE_PAGE_SKIPPING",
-                "SKIP_LOCKED",
-                "PROCESS_MAIN",
-                "PROCESS_TOAST",
-                "TRUNCATE",
-                "SKIP_DATABASE_STATS",
-                "ONLY_DATABASE_STATS",
-            ]
-            .iter()
-            .any(|name| cursor.word(name))
+            } else if cursor.word("ANALYSE")
+                || [
+                    "full",
+                    "freeze",
+                    "verbose",
+                    "analyze",
+                    "disable_page_skipping",
+                    "skip_locked",
+                    "process_main",
+                    "process_toast",
+                    "truncate",
+                    "skip_database_stats",
+                    "only_database_stats",
+                ]
+                .iter()
+                .any(|name| vacuum_option(cursor, name))
             {
                 vacuum_boolean(cursor);
             } else {
@@ -126,6 +126,16 @@ fn vacuum(cursor: &mut Cursor<'_>) -> bool {
             return true;
         }
     }
+}
+
+fn vacuum_option(cursor: &mut Cursor<'_>, name: &str) -> bool {
+    if cursor.word(name) {
+        return true;
+    }
+    let matched = matches!(cursor.tokens.get(cursor.at), Some(Token::Word(word))
+        if word.quote_style == Some('"') && word.value == name);
+    cursor.at += usize::from(matched);
+    matched
 }
 
 fn vacuum_relation(cursor: &mut Cursor<'_>) -> bool {

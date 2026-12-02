@@ -12,3 +12,4 @@ CREATE TABLE derived_values (
 VACUUM (BUFFER_USAGE_LIMIT "1GB") events;
 VACUUM (VERBOSE) ONLY public.events, audit.events *;
 VACUUM (ANALYZE) ONLY (public.events) (id);
+VACUUM ("verbose", "analyze" true, "parallel" 0, "buffer_usage_limit" "1GB") events;

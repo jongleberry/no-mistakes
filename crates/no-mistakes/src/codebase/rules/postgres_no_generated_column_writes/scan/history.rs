@@ -1,3 +1,4 @@
+use super::super::catalog::LiveTables;
 use super::CompiledOptions;
 use crate::codebase::postgres::dml::GeneratedTableColumns;
 use crate::codebase::postgres::{SqlSchemaFileFacts, SqlStatementFileFacts};
@@ -58,6 +59,7 @@ pub(super) fn snapshots(
     file: &SqlSchemaFileFacts,
     statements: &[SqlStatementFileFacts],
     opts: &CompiledOptions,
+    baseline: &LiveTables<'_>,
 ) -> BTreeMap<usize, Catalogs> {
     let mut out = BTreeMap::new();
     for (line, column) in statements.iter().flat_map(|statement| {
@@ -68,7 +70,7 @@ pub(super) fn snapshots(
     }) {
         out.entry(events_before(file, line, column))
             .or_insert_with(|| {
-                let tables = super::super::catalog::tables_before(schema, &file.path, line, column);
+                let tables = super::super::catalog::tables_before(schema, &file.path, line, column, baseline);
                 Catalogs::build(&tables, opts)
             });
     }

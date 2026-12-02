@@ -1,5 +1,5 @@
 use super::super::{
-    finding::{relation_message, sql_finding},
+    finding::{fragment_uncertainty, relation_message, sql_finding},
     fragment_ast::FragmentStar,
     fragment_parse::FragmentContext,
 };
@@ -75,16 +75,15 @@ impl FileScanner<'_> {
                     self.findings
                         .push(sql_finding(self.rel, line, &text, &relation));
                 }
-            } else if self.catalog.relation(&relation).is_none()
-                && self.catalog.view_relation(&relation).is_none()
-        && self.catalog.builtin_relation(&relation).is_none()
+            } else if let Some(detail) =
+                fragment_uncertainty(self.catalog, &relation, self.opts.max_columns, kind)
             {
                 self.emit_advisory(
                     origin,
                     line,
                     &format!("unresolved:{relation}"),
                     star.returning,
-                    format!("unresolved relation `{relation}` for {kind} in SQL fragment"),
+                    detail,
                 );
             }
         }

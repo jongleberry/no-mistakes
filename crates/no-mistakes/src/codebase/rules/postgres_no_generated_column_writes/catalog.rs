@@ -5,7 +5,7 @@ use crate::codebase::rules::config_diagnostic::ConfigAnchor;
 mod configured;
 mod live;
 mod snapshot;
-pub(super) use snapshot::apply_snapshot;
+pub(super) use snapshot::SnapshotTables;
 pub(super) use live::{live_tables, tables_before, LiveTables};
 
 pub(super) fn catalog_from_tables(

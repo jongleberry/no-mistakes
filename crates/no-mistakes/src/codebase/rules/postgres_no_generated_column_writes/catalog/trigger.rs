@@ -11,7 +11,7 @@ pub(crate) fn trigger_catalog_from_tables(
             .iter()
             .filter(|column| {
                 !column.generated
-                    && column.generated_after_guard.is_none()
+                    && column.generated_after_guard != Some(true)
                     && columns
                         .iter()
                         .any(|name| name.eq_ignore_ascii_case(column.name))

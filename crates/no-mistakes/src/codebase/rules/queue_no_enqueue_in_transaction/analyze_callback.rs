@@ -44,7 +44,7 @@ pub(super) fn drain_callbacks<'a>(
             *cursor += 1;
             if let Some(call) = call.filter(|_| walk.defer_async) {
                 let builtin = scoped_escapes::followed_builtin(env, site, call, context, false);
-                if escapes.arguments(call, builtin, helper_publishes) {
+                if escapes.arguments(call, builtin, None, helper_publishes) {
                     walk.report_unanalyzable(env, site, scoped_escapes::ARGUMENT);
                     if builtin.is_none() && exact_target(site).is_none() {
                         continue;

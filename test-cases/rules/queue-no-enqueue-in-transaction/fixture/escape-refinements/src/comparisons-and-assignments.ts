@@ -84,3 +84,14 @@ export async function moduleLevelAggregateEscape() {
   consume(moduleBox)
   await tx.commit()
 }
+
+export async function writeAfterCommitStaysClean() {
+  const box: { cb?: unknown } = {}
+  const handlers: { nested: { send: unknown } } = { nested: { send: formatReceipt } }
+  const tx = await beginTransaction()
+  consume(box)
+  consume(handlers.nested)
+  await tx.commit()
+  box.cb = enqueue
+  handlers.nested.send = enqueue
+}

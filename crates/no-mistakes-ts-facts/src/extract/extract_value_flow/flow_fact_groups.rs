@@ -1,4 +1,10 @@
-pub type WrittenMemberValues = Vec<(Option<String>, ValueExpression)>;
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WrittenMemberValue {
+    pub owner: Option<CallableId>,
+    pub offset: u32,
+    pub member: Option<String>,
+    pub value: ValueExpression,
+}
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CallbackFacts {
@@ -10,7 +16,7 @@ pub struct CallbackFacts {
     /// Stored and returned callable values, ordered by source offset per owner.
     pub escapes: FxHashMap<Option<CallableId>, Vec<CallbackEscape>>,
     /// Values written to members of local bindings, keyed by `(scope, binding_name)`.
-    pub written_member_values: FxHashMap<(usize, String), WrittenMemberValues>,
+    pub written_member_values: FxHashMap<(usize, String), Vec<WrittenMemberValue>>,
     pub discarded_calls: FxHashSet<(u32, u32)>,
     pub generators_with_simple_parameters: FxHashSet<CallableId>,
 }

@@ -71,8 +71,70 @@ function commaAggregateCleanHelper(items: Job[]) {
 
 function arrayLengthCleanHelper() {
   const callbacks = [enqueue]
+  const spreadCallbacks = [...[], enqueue]
   consume(callbacks.length)
   consume(callbacks[1])
+  consume(spreadCallbacks.length)
+}
+
+function spreadArrayWholeEscapeHelper() {
+  const spreadCallbacks = [...[], enqueue]
+  consume(spreadCallbacks)
+}
+
+function conditionalAliasDiamondCleanHelper(flag: boolean, other: boolean) {
+  const a0 = { run: formatReceipt, send: enqueue }
+  const b0 = { run: formatReceipt, send: enqueue }
+  const a1 = flag ? a0 : b0
+  const b1 = other ? a0 : b0
+  const a2 = flag ? a1 : b1
+  const b2 = other ? a1 : b1
+  const a3 = flag ? a2 : b2
+  const b3 = other ? a2 : b2
+  const a4 = flag ? a3 : b3
+  const b4 = other ? a3 : b3
+  const a5 = flag ? a4 : b4
+  const b5 = other ? a4 : b4
+  const a6 = flag ? a5 : b5
+  const b6 = other ? a5 : b5
+  const a7 = flag ? a6 : b6
+  const b7 = other ? a6 : b6
+  const a8 = flag ? a7 : b7
+  const b8 = other ? a7 : b7
+  const a9 = flag ? a8 : b8
+  const b9 = other ? a8 : b8
+  const a10 = flag ? a9 : b9
+  const b10 = other ? a9 : b9
+  const a11 = flag ? a10 : b10
+  const b11 = other ? a10 : b10
+  const a12 = flag ? a11 : b11
+  const b12 = other ? a11 : b11
+  const a13 = flag ? a12 : b12
+  const b13 = other ? a12 : b12
+  const a14 = flag ? a13 : b13
+  const b14 = other ? a13 : b13
+  const a15 = flag ? a14 : b14
+  const b15 = other ? a14 : b14
+  const a16 = flag ? a15 : b15
+  const b16 = other ? a15 : b15
+  const a17 = flag ? a16 : b16
+  const b17 = other ? a16 : b16
+  const a18 = flag ? a17 : b17
+  const b18 = other ? a17 : b17
+  const a19 = flag ? a18 : b18
+  const b19 = other ? a18 : b18
+  const a20 = flag ? a19 : b19
+  const b20 = other ? a19 : b19
+  const a21 = flag ? a20 : b20
+  const b21 = other ? a20 : b20
+  const a22 = flag ? a21 : b21
+  const b22 = other ? a21 : b21
+  const a23 = flag ? a22 : b22
+  const b23 = other ? a22 : b22
+  const a24 = flag ? a23 : b23
+  const b24 = other ? a23 : b23
+  const a25 = flag ? a24 : b24
+  consume(a25.run)
 }
 
 function arrayIndexPublishingHelper() {
@@ -164,6 +226,8 @@ export async function memberAndConditionalHelpers(
   commaAggregatePublishingHelper(items, flag)
   commaAggregateCleanHelper(items)
   arrayLengthCleanHelper()
+  spreadArrayWholeEscapeHelper()
+  conditionalAliasDiamondCleanHelper(flag, !flag)
   arrayIndexPublishingHelper()
   nestedArrayObjectPublishingHelper(items, flag)
   nestedArrayObjectCleanHelper(items, flag)

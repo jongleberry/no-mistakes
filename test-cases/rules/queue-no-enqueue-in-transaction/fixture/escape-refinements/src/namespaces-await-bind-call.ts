@@ -1,3 +1,4 @@
+import { transaction } from '@sample/database'
 import { beginTransaction } from '@sample/transactions'
 import * as jobs from '@sample/jobs'
 import { enqueue } from '@sample/jobs'
@@ -78,6 +79,16 @@ function callSpreadVariablePublisher(job: Job) {
 
 function callSpreadReceiverAndClean(job: Job) {
   invoke.call(...([null, formatReceipt, job] as const))
+}
+
+export async function callSpreadTransactionCases(
+  job: Job,
+  extra: readonly [() => unknown],
+) {
+  await transaction.call(...([null, 'call-spread-clean', () => formatReceipt(job)] as const))
+  await transaction.call(...([null, 'call-spread-publish', () => enqueue(job)] as const))
+  await transaction.call(...([null, 'call-spread-inner', ...extra] as const))
+  await transaction.call(...([null, 'call-spread-tail'] as const), ...extra)
 }
 
 export async function namespacesAwaitBindAndCall(

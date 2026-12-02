@@ -1,9 +1,9 @@
 #[path = "scoped_helper_members.rs"]
 mod members;
 
-use super::super::scoped_escapes::{is_non_escaping_builtin, is_object_assign};
+use super::super::scoped_escapes::{is_global_object_method, push_written_member_values};
 use super::{reexports, CallableId, FileEnv, FxHashSet, ResolvedApi, ValueCall, ValueExpression};
-use members::{project_member, push_written_member_values, MemberOutcome};
+use members::{project_member, MemberOutcome, WriteCutoff};
 
 pub(super) fn collect_promise_executors(
     argument: &ValueExpression,
@@ -26,6 +26,7 @@ pub(super) fn collect_promise_executors(
 pub(in super::super::super) fn callback_publishes<'a>(
     env: &FileEnv<'a>,
     argument: &'a ValueExpression,
+    cutoff: WriteCutoff,
     pending: &mut Vec<CallableId>,
 ) -> bool {
     let mut visited = FxHashSet::default();
@@ -62,10 +63,10 @@ pub(in super::super::super) fn callback_publishes<'a>(
                 } else if let Some(bound) = callback_binding(env, *scope, name) {
                     arguments.push(bound);
                 }
-                push_written_member_values(env, *scope, name, None, &mut arguments);
+                push_written_member_values(env, *scope, name, None, cutoff, &mut arguments);
             }
             ValueExpression::Member(receiver, member) => {
-                match project_member(env, receiver, member) {
+                match project_member(env, receiver, member, cutoff) {
                     MemberOutcome::Resolved(values) | MemberOutcome::Unproven(values) => {
                         arguments.extend(values);
                     }
@@ -164,12 +165,13 @@ pub(in super::super::super) fn argument_escapes(
     env: &FileEnv<'_>,
     call: &ValueCall,
     followed: &[usize],
+    cutoff: WriteCutoff,
     pending: &mut Vec<CallableId>,
 ) -> bool {
-    if is_non_escaping_builtin(env, call) {
+    if is_global_object_method(env, call, "is") {
         return false;
     }
-    let skip_target = is_object_assign(env, call) && call.spread_at != Some(0);
+    let skip_target = is_global_object_method(env, call, "assign") && call.spread_at != Some(0);
     (usize::from(skip_target)
         ..call
             .arguments
@@ -178,6 +180,6 @@ pub(in super::super::super) fn argument_escapes(
         .filter(|index| !followed.contains(index))
         .any(|index| {
             super::builtins::callback_argument(env, call, index)
-                .is_some_and(|argument| callback_publishes(env, argument, pending))
+                .is_some_and(|argument| callback_publishes(env, argument, cutoff, pending))
         })
 }

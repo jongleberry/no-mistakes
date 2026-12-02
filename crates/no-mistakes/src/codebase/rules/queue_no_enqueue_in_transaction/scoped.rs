@@ -117,7 +117,12 @@ pub(super) fn check(
                         scoped_escapes::followed_builtin(env, site, call, context, owned_method);
                     if !scoped_escapes::is_stored_operation(&stored_spans, site, Some(call))
                         && !scoped_candidates::ambiguous_publisher(env, site)
-                        && escapes.arguments(call, builtin, &mut helper_publishes)
+                        && escapes.arguments(
+                            call,
+                            builtin,
+                            Some((lifetime.owner, lifetime.end)),
+                            &mut helper_publishes,
+                        )
                     {
                         walk.report_unanalyzable(env, site, scoped_escapes::ARGUMENT);
                         escaped_calls.insert(key);

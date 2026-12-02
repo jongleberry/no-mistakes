@@ -24,11 +24,12 @@ impl EscapeChecks<'_, '_> {
         &self,
         call: &ValueCall,
         builtin: Option<BuiltinCall>,
+        cutoff: Option<(Option<CallableId>, u32)>,
         memo: &mut FxHashMap<CallableId, bool>,
     ) -> bool {
         let mut pending = Vec::new();
         let followed = builtin.map_or(&[][..], |builtin| builtin.callbacks);
-        helpers::argument_escapes(self.env, call, followed, &mut pending)
+        helpers::argument_escapes(self.env, call, followed, cutoff, &mut pending)
             || self.pending_publishes(pending, memo)
     }
 
@@ -43,12 +44,13 @@ impl EscapeChecks<'_, '_> {
         let Some(escapes) = self.env.file_facts.value_flow.callbacks.escapes.get(&owner) else {
             return;
         };
+        let cutoff = (range.end < u32::MAX).then_some((owner, range.end));
         let start = escapes.partition_point(|escape| escape.offset < range.start);
         let end = escapes.partition_point(|escape| escape.offset < range.end);
         for escape in &escapes[start..end] {
             let mut pending = Vec::new();
             if escape.opaque
-                || helpers::callback_publishes(self.env, &escape.value, &mut pending)
+                || helpers::callback_publishes(self.env, &escape.value, cutoff, &mut pending)
                 || self.pending_publishes(pending, memo)
             {
                 let target = String::from("unanalyzable");
@@ -78,15 +80,7 @@ impl EscapeChecks<'_, '_> {
     }
 }
 
-pub(super) fn is_non_escaping_builtin(env: &FileEnv<'_>, call: &ValueCall) -> bool {
-    is_global_object_method(env, call, "is")
-}
-
-pub(super) fn is_object_assign(env: &FileEnv<'_>, call: &ValueCall) -> bool {
-    is_global_object_method(env, call, "assign")
-}
-
-fn is_global_object_method(env: &FileEnv<'_>, call: &ValueCall, target: &str) -> bool {
+pub(super) fn is_global_object_method(env: &FileEnv<'_>, call: &ValueCall, target: &str) -> bool {
     if call.bound {
         return false;
     }
@@ -107,6 +101,31 @@ fn is_global_object_method(env: &FileEnv<'_>, call: &ValueCall, target: &str) ->
                     && !env.imports.contains_key(name.as_str())
         ),
         _ => false,
+    }
+}
+
+pub(super) fn push_written_member_values<'a>(
+    env: &FileEnv<'a>,
+    scope: usize,
+    name: &str,
+    member: Option<&str>,
+    cutoff: Option<(Option<CallableId>, u32)>,
+    out: &mut Vec<&'a ValueExpression>,
+) {
+    let writes = env
+        .file_facts
+        .value_flow
+        .callbacks
+        .written_member_values
+        .get(&(scope, name.to_string()));
+    for write in writes.into_iter().flatten() {
+        let after_cutoff = cutoff
+            .is_some_and(|(tx_owner, tx_end)| write.owner == tx_owner && write.offset >= tx_end);
+        if !after_cutoff
+            && (member.is_none() || write.member.is_none() || write.member.as_deref() == member)
+        {
+            out.push(&write.value);
+        }
     }
 }
 

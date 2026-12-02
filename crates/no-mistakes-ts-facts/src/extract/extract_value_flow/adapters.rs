@@ -80,11 +80,12 @@ impl ImportCollector {
                 if raw.ends_with(".call") {
                     let (arguments, spread) = self.value_arguments(&call.arguments);
                     let shifted: Vec<_> = arguments.into_iter().skip(1).collect();
-                    let shifted = self.note_call_callback_arguments(call, shifted);
+                    let (shifted, spread) =
+                        self.note_call_callback_arguments(call, shifted, spread);
                     return (
                         callee,
                         shifted,
-                        spread.map(|index| index.saturating_sub(1)),
+                        spread,
                         false,
                         super::collect::last_argument_is_literal(
                             call.arguments.get(1..).unwrap_or_default(),

@@ -77,7 +77,9 @@ pub(in super::super) fn reaches_publisher(
             .get(&Some(owner))
             .into_iter()
             .flatten()
-            .any(|escape| escape.opaque || callback_publishes(env, &escape.value, &mut pending))
+            .any(|escape| {
+                escape.opaque || callback_publishes(env, &escape.value, None, &mut pending)
+            })
         {
             return true;
         }
@@ -89,7 +91,7 @@ pub(in super::super) fn reaches_publisher(
                     .find(|call| call.context == Some(owner))
             });
             if let Some(call) = call.filter(|call| call.bound) {
-                if argument_escapes(env, call, &[], &mut pending) {
+                if argument_escapes(env, call, &[], None, &mut pending) {
                     return true;
                 }
                 continue;
@@ -173,7 +175,7 @@ fn inspect_site(
                     || builtins::callback_argument(env, call, slot)
                         .is_some_and(|argument| unproven_member_callback(env, argument))
             })
-        }) || argument_escapes(env, call, &[], pending)
+        }) || argument_escapes(env, call, &[], None, pending)
         {
             return true;
         }

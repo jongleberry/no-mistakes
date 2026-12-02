@@ -134,7 +134,11 @@ impl ImportCollector {
                 }
             });
         }
-        combined
+        combined.map(|value| {
+            let mut fields = fx_map();
+            fields.insert("*".to_string(), value);
+            ValueExpression::Array(std::sync::Arc::new(fields))
+        })
     }
 
     fn collect_object_properties(

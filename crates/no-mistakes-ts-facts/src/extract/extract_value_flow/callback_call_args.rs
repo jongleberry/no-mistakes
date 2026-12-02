@@ -76,7 +76,8 @@ impl ImportCollector {
         &mut self,
         call: &CallExpression<'_>,
         shifted: Vec<ValueExpression>,
-    ) -> Vec<ValueExpression> {
+        spread: Option<usize>,
+    ) -> (Vec<ValueExpression>, Option<usize>) {
         let rest_args = call.arguments.get(1..).unwrap_or_default();
         if let Some(Argument::SpreadElement(spread)) = call.arguments.first() {
             if let Expression::ArrayExpression(array) =
@@ -88,10 +89,20 @@ impl ImportCollector {
                 ) {
                     let tail_elements = array.elements.get(1..).unwrap_or_default();
                     let mut combined = self.array_element_values(tail_elements);
+                    let tail_spread = tail_elements.iter().position(|element| {
+                        matches!(
+                            element,
+                            oxc_ast::ast::ArrayExpressionElement::SpreadElement(_)
+                        )
+                    });
+                    let rest_spread = rest_args
+                        .iter()
+                        .position(|arg| arg.as_expression().is_none())
+                        .map(|index| combined.len() + index);
                     self.note_callback_array_elements(call.span, 0, tail_elements, &combined);
                     self.note_callback_arguments_at(call.span, combined.len(), rest_args, &shifted);
                     combined.extend(shifted);
-                    return combined;
+                    return (combined, tail_spread.or(rest_spread));
                 }
             }
             self.note_callback_argument(
@@ -105,10 +116,10 @@ impl ImportCollector {
             let mut combined = Vec::with_capacity(shifted.len() + 1);
             combined.push(ValueExpression::Unknown);
             combined.extend(shifted);
-            return combined;
+            return (combined, Some(0));
         }
         self.note_callback_arguments(call.span, rest_args, &shifted);
-        shifted
+        (shifted, spread.map(|index| index.saturating_sub(1)))
     }
 
     pub(in super::super::super) fn array_element_values(

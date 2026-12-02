@@ -38,6 +38,7 @@ impl ImportCollector {
         if !may_carry_callback(&value) {
             return;
         }
+        let owner = self.current_function_id();
         for (full_name, members, _) in targets {
             let Some(first_member) = members.first() else {
                 continue;
@@ -51,7 +52,12 @@ impl ImportCollector {
                 .written_member_values
                 .entry((scope, base.to_string()))
                 .or_default()
-                .push((first_member.clone(), value.clone()));
+                .push(WrittenMemberValue {
+                    owner,
+                    offset: assignment.span.end,
+                    member: first_member.clone(),
+                    value: value.clone(),
+                });
         }
     }
 

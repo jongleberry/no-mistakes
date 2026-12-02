@@ -1343,17 +1343,6 @@
         "messageId": "unanalyzable",
         "ruleId": "no-mistakes/openai-no-chat-completions",
         "severity": 2
-      },
-      {
-        "column": 1,
-        "endColumn": 48,
-        "endLine": 8,
-        "file": "dynamic-import.mjs",
-        "line": 8,
-        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
-        "messageId": "unanalyzable",
-        "ruleId": "no-mistakes/openai-no-chat-completions",
-        "severity": 2
       }
     ],
     "name": "dynamic-import.mjs",
@@ -1804,30 +1793,7 @@
   },
   {
     "file": "file-specifier.mjs",
-    "findings": [
-      {
-        "column": 1,
-        "endColumn": 37,
-        "endLine": 4,
-        "file": "file-specifier.mjs",
-        "line": 4,
-        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
-        "messageId": "unanalyzable",
-        "ruleId": "no-mistakes/openai-no-chat-completions",
-        "severity": 2
-      },
-      {
-        "column": 1,
-        "endColumn": 36,
-        "endLine": 5,
-        "file": "file-specifier.mjs",
-        "line": 5,
-        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
-        "messageId": "unanalyzable",
-        "ruleId": "no-mistakes/openai-no-chat-completions",
-        "severity": 2
-      }
-    ],
+    "findings": [],
     "name": "file-specifier.mjs",
     "options": {
       "modules": [
@@ -2123,30 +2089,7 @@
   },
   {
     "file": "local-module.mjs",
-    "findings": [
-      {
-        "column": 1,
-        "endColumn": 33,
-        "endLine": 4,
-        "file": "local-module.mjs",
-        "line": 4,
-        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
-        "messageId": "unanalyzable",
-        "ruleId": "no-mistakes/openai-no-chat-completions",
-        "severity": 2
-      },
-      {
-        "column": 1,
-        "endColumn": 40,
-        "endLine": 5,
-        "file": "local-module.mjs",
-        "line": 5,
-        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
-        "messageId": "unanalyzable",
-        "ruleId": "no-mistakes/openai-no-chat-completions",
-        "severity": 2
-      }
-    ],
+    "findings": [],
     "name": "local-module.mjs",
     "options": {
       "modules": [
@@ -2958,6 +2901,28 @@
         "messageId": "unanalyzable",
         "ruleId": "no-mistakes/openai-no-chat-completions",
         "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 55,
+        "endLine": 288,
+        "file": "object-member.mjs",
+        "line": 288,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 23,
+        "endColumn": 54,
+        "endLine": 293,
+        "file": "object-member.mjs",
+        "line": 293,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
       }
     ],
     "name": "object-member.mjs",
@@ -3298,19 +3263,7 @@
   },
   {
     "file": "require-local.cjs",
-    "findings": [
-      {
-        "column": 1,
-        "endColumn": 35,
-        "endLine": 2,
-        "file": "require-local.cjs",
-        "line": 2,
-        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
-        "messageId": "unanalyzable",
-        "ruleId": "no-mistakes/openai-no-chat-completions",
-        "severity": 2
-      }
-    ],
+    "findings": [],
     "name": "require-local.cjs",
     "options": {
       "modules": [

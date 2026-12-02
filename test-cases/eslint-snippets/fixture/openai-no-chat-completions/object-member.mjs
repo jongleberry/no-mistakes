@@ -278,3 +278,23 @@ const assignHolder = { client: {} };
 assignedAlias = assignHolder;
 assignedAlias.client = new OpenAI();
 assignHolder.client.chat.completions.create({});
+
+const nestedHolder = {
+  nested: { client: {} },
+  other: { client: { chat: { completions: { create() {} } } } },
+};
+const nestedAlias = nestedHolder.nested;
+nestedAlias.client = new OpenAI();
+nestedHolder.nested.client.chat.completions.create({});
+nestedHolder.other.client.chat.completions.create({});
+
+const {
+  nested: {
+    client: { chat: { completions: destructuredNested } },
+  },
+} = nestedHolder;
+destructuredNested.create({});
+
+const cleanNested = { nested: { client: { chat: { completions: { create() {} } } } } };
+const cleanNestedAlias = cleanNested.nested;
+cleanNestedAlias.client.chat.completions.create({});

@@ -11,8 +11,9 @@ nothing until `modules` names the SDK package.
 
 The rule resolves the receiver to a configured module. A same-named
 `chat.completions` chain on a local object or on another library stays quiet.
-A receiver this file cannot trace, including a parameter or a relative import,
-reports `unanalyzable` instead of passing silently.
+A receiver this file cannot trace from in-file code, such as a parameter or a
+dynamic import specifier, reports `unanalyzable` instead of passing silently;
+static imports from another module stay quiet.
 
 ## Disallowed
 
@@ -92,11 +93,11 @@ client.chat.completions.create();
 ```
 
 - `modules` lists exact package specifiers whose default export, named
-  exports, or namespace construct a client. A relative specifier is never
-  treated as that package. When options are given, `modules` must list at
-  least one package. An options object without `modules`, or with an empty
-  array, is a configuration error. Setting only the severity (`"error"`)
-  is valid and reports nothing.
+  exports, or namespace construct a client. Relative, subpath, `file:`, and
+  absolute specifiers are never treated as that package and stay quiet. When
+  options are given, `modules` must list at least one package. An options
+  object without `modules`, or with an empty array, is a configuration error.
+  Setting only the severity (`"error"`) is valid and reports nothing.
 - `chain` is the member path, one property per entry. It defaults to
   `["chat", "completions"]`. A trailing call such as `.create()` may follow
   the path. A call in the middle (`client.chat().completions`) is that call's
@@ -202,9 +203,10 @@ logical assignment (`client ||= {}`) can be either side, so it is unknown when
 those differ. Calling the result of the chain
 (`client.chat.completions.create.bind(receiver)(input)`) is still that chain.
 A `yield` expression is the value passed to `next()`, so it is unknown.
-Another file's re-export is
-not visible here, so `import { client } from "./openai-client"` reports
-`unanalyzable`.
+Another file's exports are outside this file's scope, so static imports from
+relative paths, subpath imports, `file:` specifiers, or absolute paths stay
+quiet; cross-file tracing belongs in the CLI check. Dynamic or opaque
+import and `require` specifiers still report `unanalyzable`.
 
 ## Fix
 

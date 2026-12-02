@@ -47,8 +47,7 @@ function isAssigned(node) {
   }
 }
 
-// A write to this name, or to a property under it, means the initializer is stale.
-function writtenPath(identifier, context) {
+function memberChain(identifier, context) {
   const names = [];
   let current = unwrapTransparentParent(identifier);
   while (
@@ -56,11 +55,17 @@ function writtenPath(identifier, context) {
     unwrapTransparentParent(current.parent.object) === current
   ) {
     const name = propertyName(current.parent, context);
-    if (name == null) return isAssigned(current.parent) ? names : null;
+    if (name == null) return { node: current.parent, names, complete: false };
     names.push(name);
     current = unwrapTransparentParent(current.parent);
   }
-  return isAssigned(current) ? names : null;
+  return { node: current, names, complete: true };
+}
+
+// A write to this name, or to a property under it, means the initializer is stale.
+function writtenPath(identifier, context) {
+  const chain = memberChain(identifier, context);
+  return isAssigned(chain.node) ? chain.names : null;
 }
 
 function blocksProperty(write, path) {
@@ -71,35 +76,41 @@ function blocksProperty(write, path) {
   return true;
 }
 
-function aliasTarget(reference, context) {
-  const id = unwrapTransparentParent(reference.identifier);
-  const parent = id?.parent;
+function aliasReference(reference, context) {
+  const chain = memberChain(reference.identifier, context);
+  if (!chain.complete) return null;
+  const parent = chain.node.parent;
+  let target = null;
   if (
     parent?.type === "VariableDeclarator" &&
     parent.id?.type === "Identifier" &&
-    unwrap(parent.init) === id
+    unwrap(parent.init) === chain.node
   ) {
-    return resolveVariable(parent.id, context);
-  }
-  if (
+    target = parent.id;
+  } else if (
     parent?.type === "AssignmentExpression" &&
     parent.operator === "=" &&
     parent.left?.type === "Identifier" &&
-    unwrap(parent.right) === id
+    unwrap(parent.right) === chain.node
   ) {
-    return resolveVariable(parent.left, context);
+    target = parent.left;
   }
-  return null;
+  const variable = target ? resolveVariable(target, context) : null;
+  return variable ? { variable, prefix: chain.names } : null;
 }
 
-function propertyBlocked(variable, path, context, seen = new Set()) {
+function propertyBlocked(variable, path, context, seen = new Set(), isAlias = false) {
   if (!variable || seen.has(variable)) return false;
-  seen.add(variable);
+  const next = new Set(seen).add(variable);
   return variable.references.some((reference) => {
     const written = writtenPath(reference.identifier, context);
-    if (written != null && blocksProperty(written, path)) return true;
-    const alias = aliasTarget(reference, context);
-    return alias ? propertyBlocked(alias, path, context, seen) : false;
+    if (written != null && (!isAlias || written.length > 0) && blocksProperty(written, path)) {
+      return true;
+    }
+    const alias = aliasReference(reference, context);
+    return alias && blocksProperty(alias.prefix, path)
+      ? propertyBlocked(alias.variable, path.slice(alias.prefix.length), context, next, true)
+      : false;
   });
 }
 

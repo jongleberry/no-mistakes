@@ -20,16 +20,6 @@ function unknown() {
   return { status: UNKNOWN, segments: [] };
 }
 
-function isLocalSpecifier(source) {
-  return (
-    source.startsWith(".") ||
-    source.startsWith("/") ||
-    source.startsWith("\\") ||
-    source.startsWith("#") ||
-    source.startsWith("file:")
-  );
-}
-
 function constString(node, context) {
   const current = unwrapExpression(node);
   if (current?.type !== "Identifier") return null;
@@ -96,7 +86,7 @@ function moduleOrigin(fact, modules) {
   ) {
     return unknown();
   }
-  if (!fact.source || isLocalSpecifier(fact.source)) return unknown();
+  if (!fact.source) return unknown();
   if (!modules.has(fact.source)) return other();
   // A named export is that member. The default export is the client root.
   if (fact.status === "export" && fact.exported && fact.exported !== "default") {
@@ -107,7 +97,7 @@ function moduleOrigin(fact, modules) {
 
 function importOrigin(node, modules) {
   const source = literalString(unwrapExpression(node.source));
-  if (!source || isLocalSpecifier(source)) return unknown();
+  if (!source) return unknown();
   return modules.has(source) ? sdk() : other();
 }
 

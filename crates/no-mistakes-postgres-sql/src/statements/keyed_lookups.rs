@@ -5,7 +5,7 @@ mod expr_norm;
 mod function_clauses;
 mod grouping;
 mod history;
-mod join;
+pub(super) mod join;
 mod nested;
 mod normalize;
 mod query;

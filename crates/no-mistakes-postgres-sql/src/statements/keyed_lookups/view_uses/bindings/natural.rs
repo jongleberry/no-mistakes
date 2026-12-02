@@ -84,7 +84,6 @@ impl<'a> Bindings<'a> {
                 ),
                 _ => RowDependencies::default(),
             };
-            let extends_left = null_extension.is_some() && limits_left;
             if let Some(extension) = null_extension {
                 if let (Some(JoinConstraint::Natural), Some(left), Some(right)) =
                     (constraint, left.as_ref(), right.as_ref())
@@ -120,7 +119,7 @@ impl<'a> Bindings<'a> {
                     .enumerate()
                     .take(right_end)
                     .skip(right_start),
-                extends_left.then_some(&match_dependencies),
+                &match_dependencies,
             );
             let mut left_using = std::mem::take(&mut self.scope.merged_using);
             let mut output = using::UsingSources::new();

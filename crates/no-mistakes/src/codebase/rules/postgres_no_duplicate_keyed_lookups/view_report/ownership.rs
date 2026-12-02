@@ -80,7 +80,8 @@ pub(super) fn plain_view(usage: &SqlViewUseFact, catalog: Option<&SchemaCatalog>
         Verdict::Uncertain(_) => uncertain = true,
         Verdict::Clear => {}
     }
-    let mut embedded = usage.qualified_embedding;
+    let mut embedded = usage.qualified_embedding
+        || usage.schema_qualified_embeddings.iter().any(|read| schema_dependency_applies(read, catalog));
     let mut maybe_embedded = false;
     for argument in &usage.row_arguments {
         let own_column = owns_column(&argument.name);

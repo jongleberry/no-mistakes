@@ -1,6 +1,6 @@
 use super::{single_output, Ctes, SingleOutput};
 use crate::idents::ident_key;
-use sqlparser::ast::{ObjectName, Select, TableFactor, TableWithJoins};
+use sqlparser::ast::{JoinConstraint, ObjectName, Select, TableFactor, TableWithJoins};
 use std::ops::ControlFlow;
 
 pub(super) fn single_relation_label(
@@ -18,7 +18,19 @@ pub(super) fn single_relation_label(
         let Some(binding) = binding else {
             return (ctes.external?)(&name).map(SingleOutput::Named);
         };
-        binding
+        let (relation, scope) = binding;
+        match relation {
+            Relation::Factor(relation) => (relation, scope),
+            Relation::Using(columns) => {
+                let [column] = columns else {
+                    return None;
+                };
+                let [part] = column.0.as_slice() else {
+                    return None;
+                };
+                return Some(SingleOutput::Named(ident_key(part.as_ident()?)));
+            }
+        }
     } else {
         let [TableWithJoins { relation, joins }] = select.from.as_slice() else {
             return None;
@@ -70,7 +82,12 @@ pub(super) fn renamed(
         })
 }
 
-fn find_relation<'a>(scope: &Ctes<'a>, qualifier: &str) -> Option<&'a TableFactor> {
+enum Relation<'a> {
+    Factor(&'a TableFactor),
+    Using(&'a [ObjectName]),
+}
+
+fn find_relation<'a>(scope: &Ctes<'a>, qualifier: &str) -> Option<Relation<'a>> {
     match find_before(scope.relations, qualifier, scope.before) {
         ControlFlow::Break(found) => found,
         ControlFlow::Continue(()) => None,
@@ -81,22 +98,39 @@ fn find_before<'a>(
     chains: &'a [TableWithJoins],
     qualifier: &str,
     before: Option<&TableFactor>,
-) -> ControlFlow<Option<&'a TableFactor>> {
-    for factor in chains.iter().flat_map(|chain| {
-        std::iter::once(&chain.relation).chain(chain.joins.iter().map(|join| &join.relation))
-    }) {
-        if before.is_some_and(|before| std::ptr::eq(before, factor)) {
-            return ControlFlow::Break(None);
+) -> ControlFlow<Option<Relation<'a>>> {
+    for chain in chains {
+        find_factor(&chain.relation, qualifier, before)?;
+        for join in &chain.joins {
+            find_factor(&join.relation, qualifier, before)?;
+            if let Some(JoinConstraint::UsingAlias(columns, alias)) =
+                crate::statements::join_constraint(&join.join_operator)
+            {
+                if ident_key(alias) == qualifier {
+                    return ControlFlow::Break(Some(Relation::Using(columns)));
+                }
+            }
         }
-        if let TableFactor::NestedJoin {
-            table_with_joins,
-            alias: None,
-        } = factor
-        {
-            find_before(std::slice::from_ref(table_with_joins), qualifier, before)?;
-        } else if binds_qualifier(factor, qualifier) {
-            return ControlFlow::Break(Some(factor));
-        }
+    }
+    ControlFlow::Continue(())
+}
+
+fn find_factor<'a>(
+    factor: &'a TableFactor,
+    qualifier: &str,
+    before: Option<&TableFactor>,
+) -> ControlFlow<Option<Relation<'a>>> {
+    if before.is_some_and(|before| std::ptr::eq(before, factor)) {
+        return ControlFlow::Break(None);
+    }
+    if let TableFactor::NestedJoin {
+        table_with_joins,
+        alias: None,
+    } = factor
+    {
+        find_before(std::slice::from_ref(table_with_joins), qualifier, before)?;
+    } else if binds_qualifier(factor, qualifier) {
+        return ControlFlow::Break(Some(Relation::Factor(factor)));
     }
     ControlFlow::Continue(())
 }

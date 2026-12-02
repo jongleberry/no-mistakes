@@ -38,6 +38,7 @@ pub struct SqlViewUseFact {
     pub unresolved_column_ownership: bool,
     /// Qualified reads whose binding depends on the default schema.
     pub schema_qualified_reads: Vec<SqlSchemaQualifiedViewRead>,
+    pub schema_qualified_embeddings: Vec<SqlSchemaQualifiedViewRead>,
     /// An explicit qualified row argument proves an embedding.
     pub qualified_embedding: bool,
     /// Bare JSON arguments whose column ownership must be resolved.

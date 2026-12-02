@@ -164,7 +164,9 @@ impl OutputUses {
                     .push((name.clone(), self.shared_outputs.contains(&pointer)));
             }
             self.columns
-                .insert(name, std::mem::replace(dependencies, shared));
+                .entry(name)
+                .or_default()
+                .extend(std::mem::replace(dependencies, shared));
         }
     }
 

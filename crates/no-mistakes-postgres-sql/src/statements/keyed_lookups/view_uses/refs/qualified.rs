@@ -5,6 +5,9 @@ use crate::statement_facts::SqlSchemaQualifiedViewRead;
 use crate::statements::keyed_lookups::table::column_reference;
 use sqlparser::ast::{AccessExpr, Expr, Ident};
 
+mod embedding;
+pub(super) use embedding::mark_embedding;
+
 impl Audit {
     pub(super) fn mark_qualified_read<'a>(
         candidates: &mut [Candidate],

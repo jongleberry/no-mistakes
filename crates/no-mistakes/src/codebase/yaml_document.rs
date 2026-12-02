@@ -32,17 +32,29 @@ pub(crate) struct Document {
 
 impl Document {
     pub(crate) fn parse(source: &str) -> Option<Self> {
-        let (document, failure) = parse::parse_internal(source, false, false);
+        let (document, failure) = parse::parse_internal(source, parse::ParseOptions::default());
         failure.is_none().then_some(document)
     }
 
     pub(crate) fn parse_with_scalars(source: &str) -> Option<Self> {
-        let (document, failure) = parse::parse_internal(source, true, false);
+        let (document, failure) = parse::parse_internal(
+            source,
+            parse::ParseOptions {
+                decode_scalars: true,
+                emit_comments: false,
+            },
+        );
         failure.is_none().then_some(document)
     }
 
     pub(crate) fn parse_with_comments(source: &str) -> (Self, Option<usize>) {
-        let (mut document, failure) = parse::parse_internal(source, true, true);
+        let (mut document, failure) = parse::parse_internal(
+            source,
+            parse::ParseOptions {
+                decode_scalars: true,
+                emit_comments: true,
+            },
+        );
         let incomplete_line = failure.map(|(complete_roots, line)| {
             document.roots.truncate(complete_roots);
             line
@@ -51,7 +63,7 @@ impl Document {
     }
 
     pub(crate) fn parse_lenient(source: &str) -> Self {
-        parse::parse_internal(source, false, false).0
+        parse::parse_internal(source, parse::ParseOptions::default()).0
     }
 
     pub(super) fn empty() -> Self {

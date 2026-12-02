@@ -5,8 +5,9 @@ mod project;
 mod stars;
 mod writes;
 use super::super::{SqlColumnClause, SqlStatementFileFacts, SqlVariantLocations};
+use crate::erased_visit::VisitErased;
 use crate::statement_facts::SqlLocationDemand;
-use sqlparser::ast::{Expr, Query, Select, SetExpr, Statement, TableFactor, Visit, Visitor};
+use sqlparser::ast::{Expr, Query, Select, SetExpr, Statement, TableFactor, Visitor};
 use sqlparser::tokenizer::{Span, TokenWithSpan};
 use std::ops::ControlFlow;
 
@@ -63,7 +64,7 @@ impl Locations {
         work::full_walk();
         self.locking
             .extend(crate::locking::collect_located(statement, &self.binds));
-        let _: ControlFlow<()> = statement.visit(self);
+        let _: ControlFlow<()> = statement.visit_erased(self);
     }
     pub(super) fn project(
         &self,

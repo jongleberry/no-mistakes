@@ -1,9 +1,10 @@
+use no_mistakes_postgres_sql::erased_visit_fn::{visit_expressions};
 use super::super::evaluate::{check_qualifiers, names_column};
 use super::RULE_ID;
 use crate::codebase::postgres::{CatalogTable, SchemaCatalog, TriggerEvent, TriggerTiming};
 use anyhow::{ensure, Result};
 use serde::Deserialize;
-use sqlparser::ast::{visit_expressions, TableConstraint};
+use sqlparser::ast::{TableConstraint};
 use sqlparser::{dialect::PostgreSqlDialect, parser::Parser, tokenizer::Token};
 use std::ops::ControlFlow;
 

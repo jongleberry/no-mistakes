@@ -1,4 +1,5 @@
-use sqlparser::ast::{Query, Visit, Visitor};
+use no_mistakes_postgres_sql::erased_visit::VisitErased;
+use sqlparser::ast::{Query, Visitor};
 use std::collections::HashSet;
 use std::ops::ControlFlow;
 
@@ -17,5 +18,5 @@ pub(super) fn complete(query: &Query, visited: &HashSet<*const Query>) -> bool {
         }
     }
 
-    query.visit(&mut Complete(visited)).is_continue()
+    query.visit_erased(&mut Complete(visited)).is_continue()
 }

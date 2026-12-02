@@ -1,9 +1,10 @@
 use super::{at, Star};
+use crate::erased_visit::VisitErased;
 use crate::idents::object_name_key;
 use crate::statements::select::arg_expr;
 use sqlparser::ast::{
     Expr, FunctionArgExpr, FunctionArguments, SelectItem, SelectItemQualifiedWildcardKind, Spanned,
-    Visit, Visitor,
+    Visitor,
 };
 use std::ops::ControlFlow;
 
@@ -26,7 +27,7 @@ pub(super) fn items(items: &[SelectItem]) -> Vec<Star> {
                 }
             }
             _ => {
-                let _: ControlFlow<()> = item.visit(&mut Functions {
+                let _: ControlFlow<()> = item.visit_erased(&mut Functions {
                     out: &mut out,
                     depth: 0,
                 });

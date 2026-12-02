@@ -1,7 +1,8 @@
+use crate::erased_visit::VisitErased;
 use crate::statement_facts::SqlGroupingQuery;
 use sqlparser::ast::{
     DuplicateTreatment, Expr, FunctionArguments, GroupByExpr, ObjectNamePart, Query, Select,
-    SetExpr, Statement, Value, Visit, Visitor,
+    SetExpr, Statement, Value, Visitor,
 };
 use std::{ops::ControlFlow, sync::Arc};
 
@@ -13,7 +14,7 @@ pub(super) fn collect(
     let Some(parameter_sites) = parameter_sites else {
         return;
     };
-    let _: ControlFlow<()> = statement.visit(&mut Roots {
+    let _: ControlFlow<()> = statement.visit_erased(&mut Roots {
         out,
         depth: 0,
         parameter_sites,

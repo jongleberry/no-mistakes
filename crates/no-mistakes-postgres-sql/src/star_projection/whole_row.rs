@@ -1,10 +1,10 @@
 use super::shadow::Shadows;
-use crate::fx::FxHashSet;
 use crate::idents::{ident_key, object_name_key};
+use crate::{erased_visit::VisitErased, fx::FxHashSet};
 use sqlparser::ast::{
     AccessExpr, Expr, FunctionArg, FunctionArgExpr, FunctionArguments, JoinConstraint,
     JoinOperator, OrderByExpr, Query, Select, SelectItem, SelectItemQualifiedWildcardKind,
-    TableFactor, Visit, Visitor,
+    TableFactor, Visitor,
 };
 use std::ops::ControlFlow;
 
@@ -49,20 +49,20 @@ impl WholeRowUses {
         for item in super::visible_items(select, narrowed) {
             uses.record_projection(item);
         }
-        let _ = select.projection.visit(&mut uses);
-        let _ = select.distinct.visit(&mut uses);
-        let _ = select.selection.visit(&mut uses);
-        let _ = select.having.visit(&mut uses);
-        let _ = select.group_by.visit(&mut uses);
-        let _ = select.named_window.visit(&mut uses);
+        let _ = select.projection.visit_erased(&mut uses);
+        let _ = select.distinct.visit_erased(&mut uses);
+        let _ = select.selection.visit_erased(&mut uses);
+        let _ = select.having.visit_erased(&mut uses);
+        let _ = select.group_by.visit_erased(&mut uses);
+        let _ = select.named_window.visit_erased(&mut uses);
         for expression in order {
-            let _ = expression.visit(&mut uses);
+            let _ = expression.visit_erased(&mut uses);
         }
         for table in &select.from {
             uses.visit_factor(&table.relation);
             for join in &table.joins {
                 uses.visit_factor(&join.relation);
-                let _ = join.join_operator.visit(&mut uses);
+                let _ = join.join_operator.visit_erased(&mut uses);
                 uses.all |= is_natural(&join.join_operator);
             }
         }
@@ -86,11 +86,11 @@ impl WholeRowUses {
                 self.visit_factor(&table_with_joins.relation);
                 for join in &table_with_joins.joins {
                     self.visit_factor(&join.relation);
-                    let _ = join.join_operator.visit(self);
+                    let _ = join.join_operator.visit_erased(self);
                 }
             }
             other => {
-                let _ = other.visit(self);
+                let _ = other.visit_erased(self);
             }
         }
     }

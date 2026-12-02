@@ -1,3 +1,4 @@
+use no_mistakes_postgres_sql::erased_visit::VisitErased;
 mod lineage;
 use super::scope::definitions;
 use super::{candidate, existence, filters, union, unique};
@@ -148,7 +149,7 @@ pub(super) fn query(
         order_owners: Vec::new(),
         out: Vec::new(),
     };
-    let _ = query.visit(&mut scan);
+    let _ = query.visit_erased(&mut scan);
     scan.out.sort_by_key(|finding| (finding.site, finding.code));
     scan.out
         .dedup_by_key(|finding| (finding.site, finding.code));

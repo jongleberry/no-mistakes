@@ -2,8 +2,9 @@
 mod keys;
 mod rows;
 use crate::dml::writes::names;
+use crate::erased_visit::VisitErased;
 use crate::statements::{SqlJsonWriteFact, SqlWriteColumns};
-use sqlparser::ast::{Assignment, AssignmentTarget, Expr, Statement, Visit, Visitor};
+use sqlparser::ast::{Assignment, AssignmentTarget, Expr, Statement, Visitor};
 use std::ops::ControlFlow;
 
 pub(super) fn collect(statement: &Statement, out: &mut Vec<SqlJsonWriteFact>) {
@@ -36,7 +37,7 @@ pub(super) fn collect(statement: &Statement, out: &mut Vec<SqlJsonWriteFact>) {
             ControlFlow::Continue(())
         }
     }
-    let _: ControlFlow<()> = statement.visit(&mut Writes(out));
+    let _: ControlFlow<()> = statement.visit_erased(&mut Writes(out));
 }
 
 fn assignments(table: &str, values: &[Assignment], out: &mut Vec<SqlJsonWriteFact>) {

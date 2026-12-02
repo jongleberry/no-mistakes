@@ -1,8 +1,9 @@
 //! A scalar cast cannot hide data-backed expansion or an opaque derived-column origin.
 use super::super::super::super::value::{is_placeholder_ident_at, PlaceholderPositions};
 use super::super::super::pins::Resolver;
+use crate::erased_visit::VisitErased;
 use crate::{SqlBoundItem, SqlBoundItemKind};
-use sqlparser::ast::{Expr, Query, Visit, Visitor};
+use sqlparser::ast::{Expr, Query, Visitor};
 use std::ops::ControlFlow;
 
 pub(super) fn expression(
@@ -48,7 +49,7 @@ pub(super) fn expression(
     }
     // Full AST traversal includes casts, nested calls, argument/filter/window expressions,
     // without COALESCE/aggregate traversal boundaries that could hide an expanding child.
-    expr.visit(&mut Finite {
+    expr.visit_erased(&mut Finite {
         items,
         resolver,
         positions,

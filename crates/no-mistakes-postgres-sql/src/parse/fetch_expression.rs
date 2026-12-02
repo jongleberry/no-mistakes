@@ -1,4 +1,5 @@
 //! Parse expression counts through LIMIT, then restore the original FETCH AST.
+use crate::erased_visit_mut::VisitMutErased;
 use sqlparser::{
     ast::{Fetch, LimitClause, Query, Spanned, VisitMut, VisitorMut},
     keywords::Keyword,
@@ -152,7 +153,7 @@ pub(crate) fn restore<T: VisitMut>(tree: &mut T, clauses: &[Clause]) {
             ControlFlow::Continue(())
         }
     }
-    let _ = tree.visit(&mut Restore(clauses));
+    let _ = tree.visit_mut_erased(&mut Restore(clauses));
 }
 
 fn keyword(token: &Token, value: Keyword) -> bool {

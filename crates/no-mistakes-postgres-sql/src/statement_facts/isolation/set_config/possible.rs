@@ -1,3 +1,4 @@
+use crate::erased_visit::VisitErased;
 use std::ops::ControlFlow;
 
 use sqlparser::ast::{
@@ -9,7 +10,9 @@ use super::SqlIsolation;
 use crate::idents::{function_arg_expr, unwrap_expr};
 
 pub(in super::super) fn possible_default_isolation(node: &impl Visit) -> Option<SqlIsolation> {
-    node.visit(&mut PossibleDefaultIsolation).break_value()
+    let mut visitor = PossibleDefaultIsolation(None);
+    let _ = node.visit_erased(&mut visitor);
+    visitor.0
 }
 
 pub(super) enum IsolationSetting<'a> {
@@ -61,21 +64,22 @@ fn identifies(part: &ObjectNamePart, expected: &str) -> bool {
     })
 }
 
-struct PossibleDefaultIsolation;
+struct PossibleDefaultIsolation(Option<SqlIsolation>);
 
 impl Visitor for PossibleDefaultIsolation {
-    type Break = SqlIsolation;
+    type Break = ();
 
-    fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<Self::Break> {
+    fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
         match expr {
             Expr::Function(function) if isolation_setting(function).is_some() => {
-                ControlFlow::Break(SqlIsolation::Unknown)
+                self.0 = Some(SqlIsolation::Unknown);
+                ControlFlow::Break(())
             }
             _ => ControlFlow::Continue(()),
         }
     }
 
-    fn pre_visit_table_factor(&mut self, table: &TableFactor) -> ControlFlow<Self::Break> {
+    fn pre_visit_table_factor(&mut self, table: &TableFactor) -> ControlFlow<()> {
         let (name, args) = match table {
             TableFactor::Table {
                 name,
@@ -86,7 +90,8 @@ impl Visitor for PossibleDefaultIsolation {
             _ => return ControlFlow::Continue(()),
         };
         if classify_call(name, args).is_some() {
-            ControlFlow::Break(SqlIsolation::Unknown)
+            self.0 = Some(SqlIsolation::Unknown);
+            ControlFlow::Break(())
         } else {
             ControlFlow::Continue(())
         }

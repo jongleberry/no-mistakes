@@ -4,9 +4,10 @@ use super::function_clauses::is_eager;
 use super::scope::ScopeSnapshot;
 use super::select_exprs::target_identity;
 use super::LookupHistory;
+use crate::erased_visit_mut::VisitMutErased;
 use crate::fx::{FxHashMap, FxHashSet};
 use crate::idents::unwrap_expr;
-use sqlparser::ast::{Expr, GroupByExpr, Query, Value, VisitMut, VisitorMut};
+use sqlparser::ast::{Expr, GroupByExpr, Query, Value, VisitorMut};
 use std::borrow::Cow;
 use std::mem::{discriminant, Discriminant};
 use std::ops::ControlFlow;
@@ -78,7 +79,7 @@ impl GroupReuse {
             return Cow::Borrowed(expr);
         }
         let mut filtered = expr.clone();
-        let _ = filtered.visit(&mut GroupedExpressions {
+        let _ = filtered.visit_mut_erased(&mut GroupedExpressions {
             reuse: self,
             depth: 0,
         });
@@ -116,13 +117,13 @@ impl VisitorMut for GroupedExpressions<'_> {
         if let Expr::Function(function) = expr {
             if function.over.is_some() {
                 if self.depth == 0 {
-                    let _ = function.args.visit(self);
-                    let _ = function.filter.visit(self);
+                    let _ = function.args.visit_mut_erased(self);
+                    let _ = function.filter.visit_mut_erased(self);
                 }
                 self.depth += 1;
             } else if is_eager(function) {
                 if self.depth == 0 && !function.within_group.is_empty() {
-                    let _ = function.args.visit(self);
+                    let _ = function.args.visit_mut_erased(self);
                 }
                 self.depth += 1;
             }

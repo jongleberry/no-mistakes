@@ -83,7 +83,7 @@ fn operand(
     let mut references = Vec::new();
     let mut bare_anchors = None;
     let mut relation = None;
-    let complete = sqlparser::ast::visit_expressions(expression, |expr| {
+    let complete = crate::erased_visit_fn::visit_expressions(expression, |expr| {
         if matches!(
             expr,
             Expr::Subquery(_)

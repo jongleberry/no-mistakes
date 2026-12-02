@@ -1,6 +1,7 @@
 //! Limit and key-walk facts for the bounded-iteration SQL shapes.
 mod bind_identity;
 mod conjuncts;
+use crate::erased_visit::VisitErased;
 use bind_identity::Int4Bindings;
 mod page;
 mod probes;
@@ -10,7 +11,7 @@ mod tests;
 use super::limit::{is_empty_page, limit_site_at, next_table_fetch, Tokens};
 use super::{walk_executed, SqlLimitFact, SqlSweepFact};
 use crate::idents::ident_key;
-use sqlparser::ast::{Query, Statement, Visit, Visitor};
+use sqlparser::ast::{Query, Statement, Visitor};
 use std::collections::HashMap;
 use std::ops::ControlFlow;
 
@@ -30,7 +31,7 @@ pub(super) fn collect(
         walk_executed(statement, &mut executed);
         collector.int4_bindings = Int4Bindings::for_statement(statement);
         for statement in executed {
-            let _ = statement.visit(&mut collector);
+            let _ = statement.visit_erased(&mut collector);
         }
     }
     collector

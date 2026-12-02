@@ -1,7 +1,8 @@
 //! AST projections preserve quoted identity and literal boundaries without reparsing.
 use super::{locations::Locations, types::*};
+use crate::erased_visit::VisitErased;
 use sqlparser::ast::{
-    Expr, Ident, ObjectName, ObjectNamePart, Spanned, Visit, VisitMut, Visitor, VisitorMut,
+    Expr, Ident, ObjectName, ObjectNamePart, Spanned, VisitMut, Visitor, VisitorMut,
 };
 use std::ops::ControlFlow;
 
@@ -52,7 +53,7 @@ pub(super) fn expression_with_arrays(
         columns: Vec::new(),
         functions: Vec::new(),
     };
-    let _ = expr.visit(&mut refs);
+    let _ = expr.visit_erased(&mut refs);
     refs.columns.sort_by_key(|name| {
         name.parts
             .iter()

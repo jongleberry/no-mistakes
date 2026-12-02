@@ -1,7 +1,8 @@
 //! Caller-input proof borrows recovered positions and visits every expression once.
 use super::conditional_form;
+use crate::erased_visit::VisitErased;
 use crate::statements::value::{is_placeholder_ident_at, PlaceholderPositions};
-use sqlparser::ast::{ArrayElemTypeDef, DataType, Expr, Function, Query, Visit, Visitor};
+use sqlparser::ast::{ArrayElemTypeDef, DataType, Expr, Function, Query, Visitor};
 use std::ops::ControlFlow;
 
 pub(super) fn input_depends_on_data_at(expr: &Expr, positions: PlaceholderPositions<'_>) -> bool {
@@ -55,7 +56,7 @@ pub(super) fn input_depends_on_data_at(expr: &Expr, positions: PlaceholderPositi
         positions,
         conditional_depth: 0,
     };
-    let _ = expr.visit(&mut found);
+    let _ = expr.visit_erased(&mut found);
     found.data
 }
 

@@ -4,10 +4,10 @@ use super::super::normalize::{extract_lookup_key, LookupKey};
 use super::super::query::has_zero_limit;
 use super::super::scope::ScopeSnapshot;
 use super::super::table::lookup_table;
+use crate::erased_visit::VisitErased;
 use crate::idents::{ident_key, object_name_identity, relation_suffix_name};
 use sqlparser::ast::{
-    Distinct, Expr, GroupByExpr, LimitClause, OrderByKind, Query, Select, SetExpr, Spanned, Visit,
-    Visitor,
+    Distinct, Expr, GroupByExpr, LimitClause, OrderByKind, Query, Select, SetExpr, Spanned, Visitor,
 };
 use std::ops::ControlFlow;
 
@@ -110,5 +110,8 @@ fn projection_is_unproven(select: &Select) -> bool {
         }
     }
 
-    select.projection.visit(&mut CheckProjection).is_break()
+    select
+        .projection
+        .visit_erased(&mut CheckProjection)
+        .is_break()
 }

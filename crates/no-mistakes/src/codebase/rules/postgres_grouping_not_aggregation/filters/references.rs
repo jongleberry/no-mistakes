@@ -1,5 +1,6 @@
+use no_mistakes_postgres_sql::erased_visit::VisitErased;
 use super::super::{expressions::ident, scope::definitions, walk};
-use sqlparser::ast::{Cte, Query, TableFactor, Visit, Visitor};
+use sqlparser::ast::{Cte, Query, TableFactor, Visitor};
 use std::{
     collections::{BTreeMap, BTreeSet},
     ops::ControlFlow,
@@ -70,6 +71,6 @@ pub(super) fn cte(query: &Query, target: &Cte) -> BTreeSet<usize> {
         definitions: BTreeMap::new(),
         factors: BTreeSet::new(),
     };
-    let _ = query.visit(&mut references);
+    let _ = query.visit_erased(&mut references);
     references.factors
 }

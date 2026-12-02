@@ -1,5 +1,6 @@
 use super::super::LocatedStatement;
 use super::queries;
+use crate::erased_visit_fn::visit_statements;
 mod ddl_foreign;
 mod ddl_metadata;
 pub(crate) mod keywords;
@@ -9,7 +10,7 @@ pub(crate) use unsupported::extension_has_version;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod utility_tests;
 use crate::types::SqlUnanalyzableStatement;
-use sqlparser::ast::{visit_statements, DiscardObject, Statement};
+use sqlparser::ast::{DiscardObject, Statement};
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::ops::ControlFlow;

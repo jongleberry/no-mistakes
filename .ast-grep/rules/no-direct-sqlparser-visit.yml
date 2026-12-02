@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/ast-grep/ast-grep/main/schemas/rule.json
+#
+# Every sqlparser `Visit::visit::<V>` call instantiates the walk of the whole
+# AST for visitor type V, so each new visitor adds minutes to the release build
+# of the crates that use it. See docs/development/compile-time.md.
+id: no-direct-sqlparser-visit
+language: rust
+severity: error
+message: >-
+  Direct sqlparser `.visit(&mut visitor)` call. Use `.visit_erased(...)`
+  (`no_mistakes_postgres_sql::erased_visit::VisitErased`), `.visit_mut_erased(...)`,
+  or `.visit_captured(...)` so the AST walk is compiled once, not once per
+  visitor type.
+rule:
+  any:
+    - pattern: $NODE.visit(&mut $VISITOR)
+    - pattern: $NODE.visit(self)
+    - pattern: $NODE.visit($VISITOR)
+files:
+  - "crates/no-mistakes-postgres-sql/src/**"
+  - "crates/no-mistakes-postgres-engine/src/**"
+  - "crates/no-mistakes/src/codebase/rules/postgres_*/**"
+ignores:
+  - "**/tests/**"
+  - "**/*_tests.rs"
+  - "**/tests.rs"
+  - "**/test_support.rs"
+  - "crates/no-mistakes-postgres-sql/src/erased_visit*.rs"

@@ -6,6 +6,7 @@ use super::function_clauses::{
 use super::select_exprs::WindowRowGuards;
 use super::windows::WindowPlan;
 use super::{query::walk_exists, walk_query, LookupHistory, ScopeStack};
+use crate::erased_visit::VisitErased;
 use crate::idents::function_arg_expr;
 use crate::statement_facts::SqlDuplicateKeyedLookupFact;
 use sqlparser::ast::{Expr, Query, Visit, Visitor};
@@ -61,7 +62,7 @@ struct Nested<'a> {
 impl Nested<'_> {
     fn walk(&mut self, node: &impl Visit) {
         if self.guards.is_reachable() {
-            let _ = node.visit(self);
+            let _ = node.visit_erased(self);
         }
     }
 

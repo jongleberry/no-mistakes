@@ -1,3 +1,4 @@
+use no_mistakes_postgres_sql::erased_visit::VisitErased;
 use super::{
     scope::{definitions, CatalogScope},
     walk,
@@ -47,5 +48,5 @@ pub(super) fn catalogued(node: &impl Visit, scope: &CatalogScope<'_>) -> bool {
         shadowed: Vec::new(),
         definitions: Default::default(),
     };
-    node.visit(&mut known).is_continue() && known.count > 0
+    node.visit_erased(&mut known).is_continue() && known.count > 0
 }

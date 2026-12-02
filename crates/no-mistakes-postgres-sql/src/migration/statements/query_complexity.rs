@@ -1,7 +1,7 @@
+use crate::erased_visit::VisitErased;
 use crate::types::{SqlComplexQuery, SqlQueryComplexity};
 use sqlparser::ast::{
-    CteAsMaterialized, Distinct, Query, SetExpr, SetOperator, Statement, TableFactor, Visit,
-    Visitor,
+    CteAsMaterialized, Distinct, Query, SetExpr, SetOperator, Statement, TableFactor, Visitor,
 };
 use sqlparser::tokenizer::{Location, Token, TokenWithSpan, Whitespace};
 use std::collections::BTreeSet;
@@ -94,7 +94,7 @@ fn extract(
     tokens: &[TokenWithSpan],
 ) -> Option<SqlComplexQuery> {
     let mut visitor = Complexity::default();
-    let _ = statement.visit(&mut visitor);
+    let _ = statement.visit_erased(&mut visitor);
     (!visitor.0.is_empty()).then(|| SqlComplexQuery {
         line,
         kinds: visitor.0,

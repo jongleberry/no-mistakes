@@ -1,8 +1,9 @@
 //! Prepared statements project facts at declaration and create destinations at execution.
 use super::super::{bounds, SqlBoundFact};
+use crate::erased_visit_fn::visit_expressions;
 use crate::idents::ident_key;
 use crate::SqlViewReads;
-use sqlparser::ast::{visit_expressions, DiscardObject, Expr, Statement, Value};
+use sqlparser::ast::{DiscardObject, Expr, Statement, Value};
 use std::collections::BTreeMap;
 use std::ops::ControlFlow;
 

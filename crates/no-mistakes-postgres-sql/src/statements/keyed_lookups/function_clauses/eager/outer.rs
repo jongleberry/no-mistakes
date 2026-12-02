@@ -1,4 +1,5 @@
 use super::super::super::query::outputs::wildcard_owners::{local_relation_key, WildcardOwners};
+use crate::erased_visit::VisitErased;
 use crate::idents::{ident_key, relation_part_key};
 use sqlparser::ast::{Expr, Query, Select, TableFactor, Visit, Visitor};
 use std::ops::ControlFlow;
@@ -13,7 +14,7 @@ pub(super) fn has_current_reference(input: &impl Visit, current: &WildcardOwners
 
 fn has_reference_matching(input: &impl Visit, current: Option<&WildcardOwners>) -> bool {
     input
-        .visit(&mut OuterReference {
+        .visit_erased(&mut OuterReference {
             owners: WildcardOwners::default(),
             current,
         })

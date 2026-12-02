@@ -1,6 +1,7 @@
 use super::super::conditions::decimal_integer;
 use super::super::expr_norm::function::is_conditional_keyword;
 use super::super::expr_norm::types::{has_builtin_type, integer_type_alias};
+use crate::erased_visit_mut::VisitMutErased;
 use crate::idents::{ident_key, unwrap_expr};
 use crate::order::canonical_order_options;
 use sqlparser::ast::{
@@ -151,7 +152,7 @@ fn normalize(node: &mut impl VisitMut, normalize_targets: bool) {
         }
     }
 
-    let _ = node.visit(&mut Identifiers {
+    let _ = node.visit_mut_erased(&mut Identifiers {
         normalize_targets,
         quoted_keyword_function: None,
     });

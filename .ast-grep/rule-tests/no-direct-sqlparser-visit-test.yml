@@ -1,0 +1,15 @@
+id: no-direct-sqlparser-visit
+valid:
+  - |
+    fn walk(statement: &Statement, visitor: &mut Calls) {
+        let _ = statement.visit_erased(&mut visitor);
+    }
+invalid:
+  - |
+    fn walk(statement: &Statement, visitor: &mut Calls) {
+        let _ = statement.visit(&mut visitor);
+    }
+  - |
+    fn walk(statement: &Statement, visitor: &mut Calls) {
+        let _ = statement.visit(visitor);
+    }

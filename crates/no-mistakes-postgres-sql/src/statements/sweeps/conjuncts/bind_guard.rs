@@ -1,5 +1,6 @@
 use super::placeholders::is_recovered_placeholder;
-use sqlparser::ast::{AccessExpr, Expr, InTarget, Value, Visit, Visitor};
+use crate::erased_visit::VisitErased;
+use sqlparser::ast::{AccessExpr, Expr, InTarget, Value, Visitor};
 use std::ops::ControlFlow;
 
 /// A guard can enable a walk, but cannot select individual rows.
@@ -51,6 +52,6 @@ pub(super) fn is_bind_guard(expr: &Expr, recovered_placeholder_positions: &[(u32
         field_labels: Vec::new(),
         recovered_placeholder_positions,
     };
-    let _ = expr.visit(&mut guard);
+    let _ = expr.visit_erased(&mut guard);
     guard.bind && !guard.row_dependent
 }

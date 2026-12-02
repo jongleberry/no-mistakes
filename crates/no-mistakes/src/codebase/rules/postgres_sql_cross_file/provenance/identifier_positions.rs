@@ -1,6 +1,7 @@
 //! Placeholder indexes that occupy SQL identifier positions.
+use no_mistakes_postgres_sql::erased_visit::VisitErased;
 use crate::codebase::postgres::{parse_postgres_sql, EmbeddedSqlCall};
-use sqlparser::ast::{ObjectName, Statement, Visit, Visitor};
+use sqlparser::ast::{ObjectName, Statement, Visitor};
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 
@@ -116,7 +117,7 @@ fn indexes(statements: &[Statement]) -> Indexes {
         columns: BTreeSet::new(),
     };
     for statement in statements {
-        let _ = statement.visit(&mut RelationIndexes {
+        let _ = statement.visit_erased(&mut RelationIndexes {
             indexes: &mut found.relations,
         });
         walk::walk_statement(statement, &mut found);

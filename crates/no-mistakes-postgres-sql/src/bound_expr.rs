@@ -1,4 +1,5 @@
-use sqlparser::ast::{visit_expressions_mut, BinaryOperator, Expr, ObjectNamePart, Value};
+use crate::erased_visit_fn::visit_expressions_mut;
+use sqlparser::ast::{BinaryOperator, Expr, ObjectNamePart, Value};
 use std::ops::ControlFlow;
 
 pub fn conjuncts_of(expr: &Expr, out: &mut Vec<Expr>) {

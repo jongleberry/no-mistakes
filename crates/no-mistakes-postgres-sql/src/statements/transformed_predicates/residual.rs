@@ -37,7 +37,7 @@ pub(super) fn mark(
                 continue;
             }
             let mut owners = BTreeSet::new();
-            let proof = sqlparser::ast::visit_expressions(value, |expr| {
+            let proof = crate::erased_visit_fn::visit_expressions(value, |expr| {
                 if matches!(
                     expr,
                     Expr::Subquery(_)

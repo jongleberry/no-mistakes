@@ -2,6 +2,7 @@ mod columns;
 mod ctes;
 mod joins;
 mod on;
+use crate::erased_visit::VisitErased;
 use joins::JoinScope;
 mod scalar_arrays;
 mod scope;
@@ -15,7 +16,7 @@ use crate::idents::{ident_key, object_name_ident};
 use crate::statements::{SqlBareRead, SqlQualifiedRead, SqlQualifiedScope};
 use columns::output_names;
 pub(in super::super) use columns::projection_columns;
-use sqlparser::ast::{ObjectName, Query, SetExpr, Visit};
+use sqlparser::ast::{ObjectName, Query, SetExpr};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::ControlFlow;
 
@@ -58,7 +59,7 @@ pub(in super::super) fn reads_outer_rows(
         positions: positions.map(<[(u32, u32)]>::to_vec),
         ..Scan::default()
     };
-    let _ = query.visit(&mut scan);
+    let _ = query.visit_erased(&mut scan);
     let mut qualified: Vec<SqlQualifiedRead> = scan
         .unresolved
         .into_iter()

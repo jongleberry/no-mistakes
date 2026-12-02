@@ -1,6 +1,7 @@
 use super::super::{
     bounds::TableTokenCursor, SqlRelationPredicateFact, SqlSelectFact, SqlStarProjectionFact,
 };
+use crate::erased_visit::VisitErased;
 use crate::idents::ident_key;
 use sqlparser::ast::{CopySource, Query, SetExpr, Spanned, Statement, Visit, Visitor};
 use std::ops::ControlFlow;
@@ -137,7 +138,7 @@ fn nested<T: Visit>(
     cursor: &mut TableTokenCursor,
     out: &mut Vec<SqlSelectFact>,
 ) {
-    let _ = node.visit(&mut Nested {
+    let _ = node.visit_erased(&mut Nested {
         ctes,
         in_insert_select,
         cursor,

@@ -1,6 +1,7 @@
 use super::Resolver;
 use crate::bound_expr::canonical_bound_expr;
-use sqlparser::ast::{visit_expressions_mut, Expr};
+use crate::erased_visit_fn::visit_expressions_mut;
+use sqlparser::ast::Expr;
 use std::ops::ControlFlow;
 
 impl Resolver {

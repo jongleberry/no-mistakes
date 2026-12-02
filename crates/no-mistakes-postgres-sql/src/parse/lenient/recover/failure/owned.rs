@@ -1,9 +1,8 @@
 //! Statements the narrow PostgreSQL grammar still owns.
 //! sqlparser 0.64 parses them, but that parse is not a schema fact.
 use super::keywords;
-use sqlparser::ast::{
-    visit_expressions, Expr, Ident, ObjectName, ObjectNamePart, ObjectType, RoleKeyword, Statement,
-};
+use crate::erased_visit_fn::visit_expressions;
+use sqlparser::ast::{Expr, Ident, ObjectName, ObjectNamePart, ObjectType, RoleKeyword, Statement};
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::ops::ControlFlow;
 

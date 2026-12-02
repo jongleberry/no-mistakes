@@ -1,11 +1,12 @@
 mod count;
 
 use self::count::count_boolean;
+use crate::erased_visit::VisitErased;
 use crate::idents::unwrap_expr;
 use crate::statement_facts::{SqlQueryShape, SqlQueryShapeFact};
 use sqlparser::ast::{
     Cte, CteAsMaterialized, Distinct, Expr, GroupByExpr, Query, SelectItem, SetExpr, Spanned,
-    Statement, UnaryOperator, Visit, Visitor,
+    Statement, UnaryOperator, Visitor,
 };
 use sqlparser::tokenizer::{Location, Token, TokenWithSpan};
 use std::ops::ControlFlow;
@@ -35,7 +36,7 @@ pub(super) fn collect(
         let mut executed = Vec::new();
         crate::statements::walk_executed(statement, &mut executed);
         for statement in executed {
-            let _ = statement.visit(&mut Collector(&mut out));
+            let _ = statement.visit_erased(&mut Collector(&mut out));
         }
     }
     out

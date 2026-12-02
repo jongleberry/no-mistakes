@@ -1,6 +1,7 @@
 use super::{functions, Scope, TableTokenCursor};
+use crate::erased_visit_fn::visit_expressions;
 use crate::idents::ident_key;
-use sqlparser::ast::{visit_expressions, Expr, ObjectName, Statement};
+use sqlparser::ast::{Expr, ObjectName, Statement};
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 use std::sync::Arc;

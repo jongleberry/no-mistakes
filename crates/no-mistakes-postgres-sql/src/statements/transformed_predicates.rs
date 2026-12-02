@@ -13,11 +13,12 @@ mod tests;
 use super::select::uses::scope::BaseRel;
 use super::value::PlaceholderPositions;
 use super::{SqlTransformedColumnClause as Clause, SqlTransformedColumnUseFact};
+use crate::erased_visit::VisitErased;
 use cte_scope::QueryScopes;
 use scope::base_relations;
 use sqlparser::ast::{
     Expr, JoinOperator, Query, Select, SelectItem, SetExpr, Statement, TableFactor, TableWithJoins,
-    Visit, Visitor,
+    Visitor,
 };
 use std::ops::ControlFlow;
 
@@ -27,7 +28,7 @@ pub(super) fn collect(
     tokens: &[sqlparser::tokenizer::TokenWithSpan],
     out: &mut Vec<SqlTransformedColumnUseFact>,
 ) {
-    let _: ControlFlow<()> = statement.visit(&mut Collector {
+    let _: ControlFlow<()> = statement.visit_erased(&mut Collector {
         ctes: QueryScopes::default(),
         correlated: correlated::Scopes::default(),
         positions,

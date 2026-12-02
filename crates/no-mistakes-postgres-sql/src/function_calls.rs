@@ -1,5 +1,6 @@
 //! Syntactic calls shared by SQL policies; names and locations retain SQL identity.
-use sqlparser::ast::{Expr, OrderBy, Query, Select, Statement, TableFactor, Visit, Visitor};
+use crate::erased_visit::VisitErased;
+use sqlparser::ast::{Expr, OrderBy, Query, Select, Statement, TableFactor, Visitor};
 use std::ops::ControlFlow;
 
 mod clause;
@@ -54,7 +55,7 @@ pub(super) fn collect_with_synthetic_where(
     synthetic_select: bool,
     synthetic_where: bool,
 ) {
-    let _ = statement.visit(&mut Calls {
+    let _ = statement.visit_erased(&mut Calls {
         out,
         roots: clauses::Roots::default(),
         current: None,
@@ -72,7 +73,7 @@ pub(super) fn collect_expression(
     clause: Option<SqlFunctionClause>,
     in_cte: bool,
 ) {
-    let _ = expression.visit(&mut Calls {
+    let _ = expression.visit_erased(&mut Calls {
         out,
         roots: clauses::Roots::default(),
         current: clause,

@@ -6,6 +6,18 @@ use sqlparser::ast::{Distinct, Expr, OrderByKind, Query, Select, Value};
 
 impl OutputUses {
     pub(in super::super) fn add_order_labels(&mut self, query: &Query) {
+        if let Some(select) = query.body.as_select().filter(|select| {
+            matches!(select.distinct, Some(Distinct::Distinct))
+                && (query.limit_clause.is_some() || query.fetch.is_some())
+        }) {
+            self.shared_outputs.extend(
+                select
+                    .projection
+                    .iter()
+                    .filter_map(select_item_expr)
+                    .map(std::ptr::from_ref),
+            );
+        }
         let items = query.order_by.as_ref().and_then(|order| match &order.kind {
             OrderByKind::Expressions(items) => Some(items),
             _ => None,

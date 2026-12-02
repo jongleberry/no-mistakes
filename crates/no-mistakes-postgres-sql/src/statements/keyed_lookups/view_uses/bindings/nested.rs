@@ -76,6 +76,11 @@ impl<'a> Bindings<'a> {
             } else {
                 inner.merged_using.clone()
             };
+            let merged_value_dependencies = if renames_columns {
+                Default::default()
+            } else {
+                inner.merged_value_dependencies.clone()
+            };
             let physical_inputs = inner
                 .physical_inputs
                 .iter()
@@ -118,6 +123,7 @@ impl<'a> Bindings<'a> {
             Operand {
                 merged_using,
                 dependencies,
+                merged_value_dependencies,
             }
         } else {
             let mut outer = std::mem::take(&mut self.scope);
@@ -128,12 +134,14 @@ impl<'a> Bindings<'a> {
             let mut inner = std::mem::take(&mut self.scope);
             let dependencies = joined_dependencies(join, &inner, false, dependencies);
             let merged_using = std::mem::take(&mut inner.merged_using);
+            let merged_value_dependencies = std::mem::take(&mut inner.merged_value_dependencies);
             outer.merge(inner);
             self.scope = outer;
             self.finished_roots = previous_roots;
             Operand {
                 merged_using,
                 dependencies,
+                merged_value_dependencies,
             }
         }
     }

@@ -1,3 +1,4 @@
+mod lateral_columns;
 mod peers;
 
 use super::{key, key_proofs, using, Bindings, FxHashSet};
@@ -31,6 +32,8 @@ impl<'a> Bindings<'a> {
             self.register_root(&table.relation, candidate || !table.joins.is_empty());
         for join in &table.joins {
             let constraint = join_constraint(&join.join_operator);
+            let columns: Vec<_> = key::using_columns(constraint).collect();
+            let left_dependencies = lateral_columns::left_dependencies(&self.scope, &columns);
             let right_start = self.candidates.len();
             let right_operand = self.register(&join.relation, true);
             let right_end = self.candidates.len();
@@ -46,6 +49,9 @@ impl<'a> Bindings<'a> {
             if let Some(JoinConstraint::On(predicate)) = constraint {
                 let mut prefix = self.scope.snapshot();
                 using::append_outputs(&mut prefix.merged_using, right_operand.merged_using.clone());
+                prefix
+                    .merged_value_dependencies
+                    .extend(right_operand.merged_value_dependencies.clone());
                 let start = if limits_left {
                     first_candidate
                 } else {
@@ -108,7 +114,6 @@ impl<'a> Bindings<'a> {
                     Some(
                         constraint @ (JoinConstraint::Using(_) | JoinConstraint::UsingAlias(_, _)),
                     ) => {
-                        let columns: Vec<_> = key::using_columns(Some(constraint)).collect();
                         let left_sources = self.record_using(
                             first_candidate..right_start,
                             left,
@@ -135,6 +140,14 @@ impl<'a> Bindings<'a> {
             using::append_outputs(&mut left_using, right_operand.merged_using);
             left_using.extend(output);
             self.scope.merged_using = left_using;
+            self.scope
+                .merged_value_dependencies
+                .extend(lateral_columns::merge(
+                    join,
+                    left_dependencies,
+                    &right_operand.dependencies,
+                    right_operand.merged_value_dependencies,
+                ));
             if let Some(output) = right_operand.dependencies {
                 dependencies.extend(&output.all);
             }

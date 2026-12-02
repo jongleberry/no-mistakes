@@ -19,3 +19,33 @@ SELECT to_jsonb(v.*) FROM view_people v JOIN (
 SELECT to_jsonb(v.*) FROM view_people v JOIN (
   LATERAL (SELECT (to_jsonb(v.*)->>'id')::int AS id) d CROSS JOIN (VALUES (0)) p(n)
 ) j USING (id);
+
+-- A known local whole-row alias can supply an independent key.
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT (to_jsonb(p)->>'n')::int AS id FROM (VALUES (1)) p(n)
+) d USING (id);
+
+-- Only the preserved side supplies a derived merged value in a LEFT JOIN.
+SELECT to_jsonb(v.*) FROM view_people v CROSS JOIN (VALUES (1)) p(k)
+LEFT JOIN LATERAL (SELECT (to_jsonb(v.*)->>'id')::int AS k) q USING (k)
+JOIN LATERAL (SELECT k AS id) d USING (id);
+SELECT to_jsonb(v.*) FROM view_people v
+CROSS JOIN LATERAL (SELECT (to_jsonb(v.*)->>'id')::int AS k) p
+LEFT JOIN (VALUES (1)) q(k) USING (k)
+JOIN LATERAL (SELECT k AS id) d USING (id);
+
+-- A set-returning output can suppress candidate key rows.
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT p.k AS id, generate_series(1, CASE WHEN p.k = (to_jsonb(v.*)->>'id')::int THEN 1 ELSE 0 END) AS payload
+  FROM (VALUES (1), (2)) p(k)
+) d USING (id);
+
+-- Duplicate elimination can shift an offset to a different key.
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT DISTINCT p.k AS id, CASE WHEN (to_jsonb(v.*)->>'id')::int = 1 THEN p.n ELSE 0 END AS payload
+  FROM (VALUES (1, 1), (1, 2), (2, 3)) p(k, n) ORDER BY id OFFSET 1 LIMIT 1
+) d USING (id);
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT p.k AS id, CASE WHEN (to_jsonb(v.*)->>'id')::int = 1 THEN p.n ELSE 0 END AS payload
+  FROM (VALUES (1, 1), (1, 2), (2, 3)) p(k, n) ORDER BY id OFFSET 1 LIMIT 1
+) d USING (id);

@@ -43,9 +43,9 @@ fn is_two_space_job_heading(line: &str) -> bool {
 }
 
 #[test]
-fn validate_job_drops_cargo_package_tree_before_rust_cache_save() {
+fn package_job_drops_cargo_package_tree_before_rust_cache_save() {
     let workflow = release_workflow();
-    let validate = job_body(&workflow, "validate-rust");
+    let validate = job_body(&workflow, "validate-packages");
     let rust_cache = validate
         .find("Swatinem/rust-cache")
         .expect("Validate must set up Swatinem/rust-cache before package verification");
@@ -73,9 +73,11 @@ fn validate_job_drops_cargo_package_tree_before_rust_cache_save() {
 }
 
 #[test]
-fn validate_job_drops_test_executables_after_tests_before_package_verification() {
+fn validate_job_drops_test_executables_and_leaves_package_verification_to_its_own_job() {
     // The v0.87.1 release ran every test, then `cargo publish --dry-run` hit
     // `No space left on device`: debug test executables fill the runner disk.
+    // Package verification now runs in `validate-packages` on its own disk;
+    // run 46775364767 timed out when it shared validate-rust's one-job cargo cap.
     let workflow = release_workflow();
     let validate = job_body(&workflow, "validate-rust");
     let rust_tests = validate
@@ -102,17 +104,23 @@ fn validate_job_drops_test_executables_after_tests_before_package_verification()
     let cleanup_heading = validate
         .find("name: Drop Rust test executables")
         .expect("Validate must free test executables before package verification");
-    let publish = validate
-        .find("cargo publish --dry-run --locked --workspace")
-        .unwrap();
+    assert!(
+        !validate.contains("cargo publish"),
+        "package verification must not run behind validate-rust's single-job cargo cap"
+    );
+    let packages = job_body(&workflow, "validate-packages");
+    assert!(packages.contains("run: cargo publish --dry-run --locked --workspace\n"));
+    assert!(!packages.contains("CARGO_BUILD_JOBS"));
     assert!(
         rust_tests < integration_tests
             && integration_tests < doctests
-            && doctests < cleanup_heading
-            && cleanup_heading < publish,
-        "test executables must be dropped after Rust tests and before cargo publish"
+            && doctests < cleanup_heading,
+        "test executables must be dropped after Rust tests"
     );
-    let step = &validate[cleanup_heading..publish];
+    let step_end = validate[cleanup_heading..]
+        .find("\n\n")
+        .map_or(validate.len(), |offset| cleanup_heading + offset);
+    let step = &validate[cleanup_heading..step_end];
     // drop-rust-test-executables.test.cjs pins which files the script keeps.
     assert!(
         step.contains(

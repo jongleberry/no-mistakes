@@ -72,15 +72,6 @@
     "expected": ["Run Rust doctests"]
   },
   {
-    "name": "package verification without the lockfile",
-    "change": {
-      "step": "Check Cargo packages",
-      "replace": " --locked",
-      "with": ""
-    },
-    "expected": ["Check Cargo packages"]
-  },
-  {
     "name": "missing compiler provenance",
     "change": {
       "step": "Record Rust resource budget",

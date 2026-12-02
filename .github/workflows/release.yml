@@ -379,27 +379,14 @@ jobs:
         run: bash "$RUNNER_TEMP/validation-tools/.github/scripts/with-resource-samples.sh" bash "$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh" doc
 
       # Test executables retain code even with debugger symbols disabled;
-      # reclaim their disk space before package verification builds. They are not reused after the tests ran, and rust-cache never
-      # saves workspace artifacts, so drop them before packaging.
+      # reclaim their disk space before rust-cache saves. They are not reused after the tests ran, and rust-cache never
+      # saves workspace artifacts.
       - name: Drop Rust test executables
         timeout-minutes: 2
         run: |
           df -h /
           bash "$RUNNER_TEMP/validation-tools/.github/scripts/drop-rust-test-executables.sh" target
           df -h /
-
-      - name: Check Cargo packages
-        timeout-minutes: 10
-        run: bash "$RUNNER_TEMP/validation-tools/.github/scripts/with-resource-samples.sh" cargo publish --dry-run --locked --workspace
-
-      # rust-cache's post step walks `target/package/**/tests/{target,trybuild}`.
-      # Those dirs are absent from the packaged crate, and Node's ENOENT
-      # (`Error: ENOENT: …, opendir '…'`) becomes a GitHub error annotation
-      # even though the Validate job succeeded.
-      - name: Drop cargo package verification tree
-        if: always()
-        timeout-minutes: 1
-        run: rm -rf target/package
 
       - name: Diagnose Rust disk usage after failure
         if: ${{ failure() }}
@@ -410,6 +397,61 @@ jobs:
           else
             df -h .
           fi
+
+  # Package verification builds every packaged crate from scratch in a clean
+  # tree and shares nothing with the test build, so it runs beside validate-rust
+  # instead of after it. Run 46775364767 timed out at 10 minutes behind that
+  # job's CARGO_BUILD_JOBS=1 cap; CI's Package checks job runs the same command
+  # at about 10 to 11 minutes with default parallelism.
+  validate-packages:
+    name: Validate Cargo packages
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CARGO_INCREMENTAL: "0"
+      # Resumed tags may predate the workspace profile defaults.
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    permissions:
+      contents: read
+    steps:
+      - name: Download prepared source
+        timeout-minutes: 5
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-source
+          path: prepared-release
+
+      - name: Extract prepared source
+        timeout-minutes: 2
+        run: tar -xzf prepared-release/release-source.tgz
+
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with:
+          toolchain: stable
+
+      - name: Cache Rust build artifacts
+        timeout-minutes: 5
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          prefix-key: v1-rust-release
+          shared-key: validate-packages
+          cache-bin: "false"
+
+      - name: Check Cargo packages
+        timeout-minutes: 25
+        run: cargo publish --dry-run --locked --workspace
+
+      # rust-cache's post step walks `target/package/**/tests/{target,trybuild}`.
+      # Those dirs are absent from the packaged crate, and Node's ENOENT
+      # (`Error: ENOENT: …, opendir '…'`) becomes a GitHub error annotation
+      # even though the job succeeded.
+      - name: Drop cargo package verification tree
+        if: always()
+        timeout-minutes: 1
+        run: rm -rf target/package
 
   validate-js:
     name: Validate JavaScript
@@ -502,19 +544,22 @@ jobs:
     name: Validate
     needs:
       - validate-rust
+      - validate-packages
       - validate-js
     if: ${{ always() }}
     runs-on: ubuntu-slim
     timeout-minutes: 2
     permissions: {}
     steps:
-      - name: Require both validation suites
+      - name: Require all validation suites
         timeout-minutes: 1
         env:
           RUST_RESULT: ${{ needs.validate-rust.result }}
+          PACKAGES_RESULT: ${{ needs.validate-packages.result }}
           JS_RESULT: ${{ needs.validate-js.result }}
         run: |
           test "$RUST_RESULT" = success
+          test "$PACKAGES_RESULT" = success
           test "$JS_RESULT" = success
 
   # Each target is its own job so its npm publish can start when that build

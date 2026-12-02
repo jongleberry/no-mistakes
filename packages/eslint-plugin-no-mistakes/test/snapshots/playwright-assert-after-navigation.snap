@@ -138,6 +138,17 @@
           "messageId": "missingAssertion",
           "ruleId": "no-mistakes/playwright-assert-after-navigation",
           "severity": 2
+        },
+        {
+          "column": 11,
+          "endColumn": 38,
+          "endLine": 32,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/helpers.spec.ts",
+          "line": 32,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
         }
       ],
       "kind": "invalid",
@@ -185,6 +196,75 @@
           "endLine": 83,
           "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/flow.spec.ts",
           "line": 83,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
+      "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/parallel.spec.ts",
+      "findings": [
+        {
+          "column": 22,
+          "endColumn": 42,
+          "endLine": 5,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/parallel.spec.ts",
+          "line": 5,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 5,
+          "endColumn": 25,
+          "endLine": 10,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/parallel.spec.ts",
+          "line": 10,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 22,
+          "endColumn": 38,
+          "endLine": 16,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/parallel.spec.ts",
+          "line": 16,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 22,
+          "endColumn": 48,
+          "endLine": 20,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/parallel.spec.ts",
+          "line": 20,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
+      "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/multitab.spec.ts",
+      "findings": [
+        {
+          "column": 9,
+          "endColumn": 34,
+          "endLine": 5,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/multitab.spec.ts",
+          "line": 5,
           "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
           "messageId": "missingAssertion",
           "ruleId": "no-mistakes/playwright-assert-after-navigation",

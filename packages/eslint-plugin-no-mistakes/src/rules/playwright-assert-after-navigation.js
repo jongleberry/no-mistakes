@@ -7,12 +7,9 @@ const { importedFunction } = require("./async-consumer-imported-proof");
 const { localFunction } = require("./async-consumer-local-proof");
 const { createBrowserBindings } = require("./playwright-browser-bindings");
 const { bindArgument, fixtureBindings, valueOf } = require("./playwright-navigation-bindings");
-const {
-  applyEvent,
-  copyFlows,
-  joinFlows,
-  navigationEvent,
-} = require("./playwright-navigation-events");
+const { completePromiseAll, promiseAllMembers } = require("./playwright-navigation-concurrency");
+const { navigationEvent } = require("./playwright-navigation-events");
+const { applyEvent, copyFlow, emptyFlow, joinFlows } = require("./playwright-navigation-flow");
 
 const RULE_ID = "playwright-assert-after-navigation";
 
@@ -48,16 +45,24 @@ module.exports = rule(
       active.add(fn);
       let returned = [];
 
+      function eventFor(node) {
+        return node?.type === "CallExpression" && !node.optional
+          ? navigationEvent(node, scope, bindings)
+          : null;
+      }
+
       function expression(node, current, waits = false) {
         node = unwrapExpression(node);
         if (node?.type === "AwaitExpression") return expression(node.argument, current, true);
         if (node?.type !== "CallExpression" || node.optional) return current;
-        const event = waits && navigationEvent(node, scope, bindings);
+        const event = waits && eventFor(node);
         if (event) {
           for (const flow of current) applyEvent(flow, event, importSite ?? node, report);
           return current;
         }
         if (waits) {
+          const members = promiseAllMembers(node, scope);
+          if (members) return completePromiseAll(members, current, expression, eventFor);
           if (!registrars.has(scope)) {
             registrars.set(scope, createBrowserBindings(scope, modules).extractStepTarget);
           }
@@ -106,7 +111,7 @@ module.exports = rule(
             return current;
           case "IfStatement": {
             const afterTest = expression(node.test, current);
-            const alternate = copyFlows(afterTest);
+            const alternate = afterTest.map(copyFlow);
             return joinFlows(
               statement(node.consequent, afterTest),
               node.alternate ? statement(node.alternate, alternate) : alternate,
@@ -142,7 +147,7 @@ module.exports = rule(
             target.fn,
             context,
             fixtureBindings(target.fn, context),
-            [{ pending: new Set(), actions: new Set() }],
+            [emptyFlow()],
             null,
             true,
           );

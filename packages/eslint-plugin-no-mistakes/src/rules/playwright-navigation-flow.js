@@ -1,0 +1,91 @@
+"use strict";
+
+const MAX_ACTION_STATES = 32;
+
+function emptyFlow() {
+  return { pending: new Set(), actions: new Set(), possibleActions: new Set() };
+}
+
+function copyFlow({ pending, actions, possibleActions }) {
+  return {
+    pending: new Set(pending),
+    actions: new Set(actions),
+    possibleActions: new Set(possibleActions),
+  };
+}
+
+function applyEvent(flow, event, site, report) {
+  const { kind, page } = event;
+  const confirmsAction = kind === "urlWait" || event.confirmsAction;
+  if (kind === "action") {
+    flow.actions.add(page);
+    flow.possibleActions.delete(page);
+    return;
+  }
+
+  const direct = kind === "navigation";
+  if (direct || (confirmsAction && flow.actions.has(page))) {
+    for (const pending of flow.pending) report(pending.site);
+    flow.pending.clear();
+    flow.pending.add({ site, page, allowsUrlAssertion: direct });
+    flow.actions.delete(page);
+    flow.possibleActions.delete(page);
+    return;
+  }
+  if (kind !== "urlWait") {
+    for (const pending of flow.pending) {
+      if (pending.page === page && (kind !== "urlAssertion" || pending.allowsUrlAssertion)) {
+        flow.pending.delete(pending);
+      }
+    }
+  }
+  if (confirmsAction && flow.possibleActions.delete(page)) {
+    // The action occurred on some path. The preceding navigation might belong to another one.
+    flow.pending.add({ site, page, allowsUrlAssertion: false });
+  }
+}
+
+function summarizeFlows(flows) {
+  const summary = copyFlow(flows[0]);
+  for (const flow of flows.slice(1)) {
+    for (const pending of flow.pending) summary.pending.add(pending);
+    for (const page of summary.actions) {
+      if (flow.actions.has(page)) continue;
+      summary.actions.delete(page);
+      summary.possibleActions.add(page);
+    }
+    for (const page of [...flow.actions, ...flow.possibleActions]) {
+      if (!summary.actions.has(page)) summary.possibleActions.add(page);
+    }
+  }
+  return summary;
+}
+
+function joinFlows(left, right) {
+  if (left.length === 0 || right.length === 0) return left.length ? left : right;
+  const joined = [];
+  const overflow = [];
+  for (const flow of [...left, ...right]) {
+    if (flow.possibleActions.size) {
+      overflow.push(flow);
+      continue;
+    }
+    const actions = [...flow.actions];
+    const match = joined.find(
+      (candidate) =>
+        candidate.actions.size === actions.length &&
+        actions.every((page) => candidate.actions.has(page)),
+    );
+    if (match) {
+      for (const pending of flow.pending) match.pending.add(pending);
+    } else if (joined.length < MAX_ACTION_STATES) {
+      joined.push(flow);
+    } else {
+      overflow.push(flow);
+    }
+  }
+  if (overflow.length) joined.push(summarizeFlows(overflow));
+  return joined;
+}
+
+module.exports = { applyEvent, copyFlow, emptyFlow, joinFlows, summarizeFlows };

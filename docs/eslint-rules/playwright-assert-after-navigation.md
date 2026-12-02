@@ -70,13 +70,18 @@ linted file. For a same-file helper, it points to the navigation itself.
 
 The rule analyzes statement order and explicit `if` branches. Each path
 where an action runs needs a destination assertion after its URL check.
-The analysis tracks up to 32 distinct combinations of pending actions at a
-branch join.
+A branch join keeps up to 32 action combinations distinct and summarizes any
+additional paths, retaining their pending checks and possible actions.
+
+In an awaited `Promise.all()` with an inline array, the rule follows each
+member and recognizes an action paired with a URL check. An assertion in a
+sibling promise runs concurrently, so put the destination assertion after the
+group resolves.
 
 The rule skips hooks and the bodies of loops, exception handlers, and
-unresolved or concurrent calls. A navigation found before such a statement
-still needs an assertion in supported flow. For example, put the assertion
-after a loop that only collects destination details.
+unresolved calls. A navigation found before such a statement still needs an
+assertion in supported flow. For example, put the assertion after a loop
+that only collects destination details.
 
 ## Suppression
 

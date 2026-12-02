@@ -26,3 +26,10 @@ test("asserts in helpers", async ({ page }) => {
 test("uses a dynamically selected helper", async ({ page }) => {
   await goSomewhere(page);
 });
+
+test("passes a page through a defaulted helper parameter", async ({ page }) => {
+  async function openOrders(destination = page) {
+    await destination.goto("/orders");
+  }
+  await openOrders(page);
+});

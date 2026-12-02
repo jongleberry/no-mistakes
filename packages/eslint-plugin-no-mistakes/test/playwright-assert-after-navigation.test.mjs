@@ -21,7 +21,14 @@ it("snapshots missing web-first assertions after navigation", async () => {
         { ecmaVersion: 2024, sourceType: "module", parser: tsParser },
         {
           valid: [spec("suppressed"), spec("suppressed-file")],
-          invalid: [spec("direct"), spec("actions"), spec("helpers"), spec("flow")],
+          invalid: [
+            spec("direct"),
+            spec("actions"),
+            spec("helpers"),
+            spec("flow"),
+            spec("parallel"),
+            spec("multitab"),
+          ],
         },
       ),
     }),

@@ -45,6 +45,7 @@ function fixtureBindings(fn, context) {
 }
 
 function bindArgument(param, value, bindings, context) {
+  if (param?.type === "AssignmentPattern") param = param.left;
   if (param?.type === "Identifier") {
     const variable = variableFor(param, context);
     if (variable && value) bindings.set(variable, value);

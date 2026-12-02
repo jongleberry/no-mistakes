@@ -104,3 +104,41 @@ SELECT to_jsonb(v.*), (ROW(ARRAY[1, 2], 3)).f1[1]
 FROM (VALUES (1)) n(owner_id) JOIN view_labels v ON v.id = n.owner_id ORDER BY f1;
 SELECT to_jsonb(v.*), (SELECT v FROM no_alias_columns n LIMIT 1)
 FROM (VALUES (1)) n(owner_id) JOIN view_people v ON v.id = n.owner_id;
+
+-- Catalog layout proves where an ID exposed by a join output comes from.
+SELECT j.embedded FROM (view_people v CROSS JOIN no_alias_columns n
+    CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS embedded) p) j
+CROSS JOIN (VALUES (1)) x(dummy) WHERE j.id = 1;
+SELECT j.embedded FROM (view_people v CROSS JOIN unknown_notes n
+    CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS embedded) p) j
+CROSS JOIN (VALUES (1)) x(dummy) WHERE j.id = 1;
+SELECT j.embedded FROM (view_people v
+    CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS embedded) p) j(person_id)
+CROSS JOIN (VALUES (1)) x(dummy) WHERE j.person_id = 1;
+
+SELECT to_jsonb(v.*) FROM view_people v CROSS JOIN no_alias_columns n
+JOIN (VALUES (1)) x(id) USING (id);
+SELECT to_jsonb(v.*), j.id FROM view_people v CROSS JOIN no_alias_columns n
+LEFT JOIN (VALUES (1)) x(id) USING (id) AS j WHERE v.id = 1;
+SELECT to_jsonb(v.*) FROM view_people v CROSS JOIN no_alias_columns n
+JOIN (VALUES ('A')) x(display_name) USING (display_name) WHERE v.id = 1;
+SELECT to_jsonb(v.*) FROM view_people v CROSS JOIN (VALUES (1, 'a')) n(owner_id, tag)
+JOIN (VALUES (1, 'a')) x(id, tag) USING (id, tag);
+
+SELECT to_jsonb(v.*) FROM view_without_id v JOIN notes n ON id = n.owner_id;
+SELECT to_jsonb(v.*) FROM view_people v JOIN unknown_notes n ON id = n.owner_id;
+SELECT to_jsonb(v.*) FROM view_people v JOIN unknown_notes n ON id = n.owner_id WHERE v.id = 1;
+SELECT to_jsonb(p.*) FROM view_people p NATURAL JOIN v key_only;
+SELECT to_jsonb(v.*) FROM view_people v NATURAL JOIN no_alias_columns n;
+SELECT to_jsonb(v.*) FROM view_people v NATURAL JOIN unknown_notes n;
+SELECT to_jsonb(v.*) FROM view_without_id v NATURAL JOIN (VALUES (1)) x(id);
+
+-- A wildcard may expand a renamed, schema-qualified or USING output.
+SELECT n.*, to_jsonb(v.*) FROM notes n(note_id, owner_id, display_name)
+JOIN view_people v ON v.id = n.owner_id ORDER BY display_name;
+SELECT public.notes.*, to_jsonb(v.*) FROM public.notes
+JOIN view_people v ON v.id = public.notes.owner_id ORDER BY display_name;
+SELECT j.*, to_jsonb(v.*) FROM view_people v
+LEFT JOIN (VALUES (1)) n(id) USING (id) AS j WHERE v.id = 1 ORDER BY id;
+SELECT DISTINCT ON (v) n.*, to_jsonb(v.*) FROM alias_columns n
+JOIN view_people v ON v.id = n.owner_id;

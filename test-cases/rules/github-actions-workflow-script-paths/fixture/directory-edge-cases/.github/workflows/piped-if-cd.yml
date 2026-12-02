@@ -17,3 +17,7 @@ jobs:
             cd ..
           fi
           ./scripts/after-nested-piped-if.sh
+      - run: |
+          : | if true; then cd scripts; fi
+          { :; } | cat
+          ./scripts/after-adjacent-brace.sh

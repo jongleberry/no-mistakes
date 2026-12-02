@@ -110,10 +110,13 @@ fn unwrap_package_runner<'a>(name: &str, words: &'a [Word], start: usize) -> Opt
 }
 
 fn unwrap_ts_node<'a>(words: &'a [Word], mut index: usize) -> Option<ScriptArg<'a>> {
+    let mut dir_flag = None;
     while let Some(word) = words.get(index) {
         let text = word.text.as_str();
         if text == "--" {
-            return words.get(index + 1).map(ScriptArg::Path);
+            return words
+                .get(index + 1)
+                .map(|next| dir_flag.map_or(ScriptArg::Path(next), ScriptArg::DirectoryFlag));
         }
         if TSX_INLINE_FLAGS.contains(&text) {
             return None;
@@ -123,7 +126,9 @@ fn unwrap_ts_node<'a>(words: &'a [Word], mut index: usize) -> Option<ScriptArg<'
             continue;
         }
         if directory_flag(text, false) {
-            return Some(ScriptArg::DirectoryFlag(word));
+            dir_flag.get_or_insert(word);
+            index += 1 + usize::from(!text.contains('='));
+            continue;
         }
         if TS_NODE_VAL_FLAGS.contains(&text)
             || super::shell_cmd::clustered_value_option(text, "PrCOID", Some("HTshiv"))
@@ -135,7 +140,7 @@ fn unwrap_ts_node<'a>(words: &'a [Word], mut index: usize) -> Option<ScriptArg<'
             index += 1;
             continue;
         }
-        return Some(ScriptArg::Path(word));
+        return Some(dir_flag.map_or(ScriptArg::Path(word), ScriptArg::DirectoryFlag));
     }
     None
 }

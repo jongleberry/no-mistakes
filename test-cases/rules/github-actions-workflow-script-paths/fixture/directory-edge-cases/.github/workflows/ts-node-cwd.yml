@@ -10,3 +10,6 @@ jobs:
       - run: ts-node --dir scripts ./build.ts
       - run: ts-node --cwd . ./scripts/noop-cwd.ts
       - run: ts-node --cwd=./ ./scripts/noop-cwd-eq.ts
+      - run: ts-node --cwd=scripts -e 'console.log(1)'
+      - run: ts-node -T -- scripts/escaped.ts
+      - run: ts-node -T

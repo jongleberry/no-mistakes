@@ -232,6 +232,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": ".github/workflows/nested-bash-monitor-order.yml",
+          "line": 20,
+          "message": ".github/workflows/nested-bash-monitor-order.yml:20: job `monitor` step 5 runs repository script `scripts/after-set-o-list.sh`, which is not covered by on.push.paths. Add `scripts/after-set-o-list.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/after-set-o-list.sh",
+          "target": "scripts/after-set-o-list.sh"
+        },
+        {
+          "file": ".github/workflows/nested-bash-monitor-order.yml",
           "line": 8,
           "message": ".github/workflows/nested-bash-monitor-order.yml:8: job `monitor` step 1 runs repository script `scripts/monitor-cleared.sh`, which is not covered by on.push.paths. Add `scripts/monitor-cleared.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
           "rule": "github-actions-workflow-script-paths",
@@ -263,6 +271,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "scripts/after-plain-pipe-cd.sh"
         },
         {
+          "file": ".github/workflows/piped-if-cd.yml",
+          "line": 23,
+          "message": ".github/workflows/piped-if-cd.yml:23: job `piped` step 4 runs repository script `scripts/after-adjacent-brace.sh`, which is not covered by on.push.paths. Add `scripts/after-adjacent-brace.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/after-adjacent-brace.sh",
+          "target": "scripts/after-adjacent-brace.sh"
+        },
+        {
           "file": ".github/workflows/pushd-no-operand.yml",
           "line": 12,
           "message": ".github/workflows/pushd-no-operand.yml:12: job `pushd` step 1 runs repository script `scripts/after-pushd-n.sh`, which is not covered by on.push.paths. Add `scripts/after-pushd-n.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
@@ -285,6 +301,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "- run: ts-node --cwd=./ ./scripts/noop-cwd-eq.ts",
           "target": "scripts/noop-cwd-eq.ts"
+        },
+        {
+          "file": ".github/workflows/ts-node-cwd.yml",
+          "line": 14,
+          "message": ".github/workflows/ts-node-cwd.yml:14: job `ts-node` step 7 runs repository script `scripts/escaped.ts`, which is not covered by on.push.paths. Add `scripts/escaped.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: ts-node -T -- scripts/escaped.ts",
+          "target": "scripts/escaped.ts"
         }
       ],
       "warnings": []

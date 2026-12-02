@@ -14,3 +14,7 @@ jobs:
           set -m +om pipefail -m
           : | cd ..
           ./after-clustered-om.sh
+      - shell: bash --norc -e {0}
+        run: |
+          set -o
+          ./scripts/after-set-o-list.sh

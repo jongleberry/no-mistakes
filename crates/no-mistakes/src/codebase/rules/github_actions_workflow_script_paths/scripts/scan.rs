@@ -28,7 +28,15 @@ pub(super) fn scan_nested(
     }
     let groups = pipeline_groups(&parsed.commands, &bash_scope.subshells);
     let mut pipeline = state.pipeline;
-    let mut group_dirs = Vec::new();
+    let mut group_dirs: Vec<(
+        usize,
+        WorkingDir,
+        DirectoryHistory,
+        i32,
+        bool,
+        PipelineSettings,
+        bool,
+    )> = Vec::new();
     let mut history = DirectoryHistory::default();
     let mut timeline = vec![(0usize, dir.clone(), pipeline)];
     let mut depth = 0i32;
@@ -38,20 +46,6 @@ pub(super) fn scan_nested(
             .commands
             .get(index + 1)
             .map_or(usize::MAX, |next| next.anchor);
-        for &(end, final_stage) in &groups[index] {
-            let parent = pipeline.parent();
-            if !final_stage || parent != Some(true) {
-                group_dirs.push((
-                    end,
-                    dir.clone(),
-                    history.clone(),
-                    depth,
-                    conditional_cd,
-                    pipeline,
-                    final_stage && parent.is_none(),
-                ));
-            }
-        }
         while let Some((
             _,
             parent_dir,
@@ -78,6 +72,20 @@ pub(super) fn scan_nested(
             depth = parent_depth;
             conditional_cd = parent_conditional;
             timeline.push((command.anchor, dir.clone(), pipeline));
+        }
+        for &(end, final_stage) in &groups[index] {
+            let parent = pipeline.parent();
+            if end > index && (!final_stage || parent != Some(true)) {
+                group_dirs.push((
+                    end,
+                    dir.clone(),
+                    history.clone(),
+                    depth,
+                    conditional_cd,
+                    pipeline,
+                    final_stage && parent.is_none(),
+                ));
+            }
         }
         let parent = pipeline.parent();
         let plain_pipeline_stage = command.pipeline && groups[index].is_empty();

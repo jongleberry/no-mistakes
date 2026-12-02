@@ -94,6 +94,7 @@ impl<'a> Visit<'a> for Syntax<'_> {
     }
     fn visit_call_expression(&mut self, value: &CallExpression<'a>) {
         self.metadata.reference(span(value.span));
+        self.record_member_query(value);
         let choice = super::choice::take_call(self, &value.callee);
         let chosen = choice.is_some();
         if chosen {

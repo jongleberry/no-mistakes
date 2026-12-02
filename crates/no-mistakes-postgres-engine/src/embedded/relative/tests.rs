@@ -150,6 +150,7 @@ fn excluded_profile_drops_relative_member_spans() {
                 span: (4, 12),
                 line: 1,
                 receiver: "db".into(),
+                recovered_sql: Vec::new(),
             },
         )]),
         call_spans: std::collections::BTreeMap::from([(1, (4, 12))]),

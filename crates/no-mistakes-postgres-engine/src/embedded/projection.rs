@@ -16,7 +16,38 @@ pub fn extract_with_scopes(
     program: &Program<'_>,
     source: &str,
     options: &EmbeddedSqlOptions,
-    demand: (bool, bool),
+    (head_calls_only, exact_sql_origins): (bool, bool),
+    scoped: &mut scoped_bindings::ScopedCollection,
+) -> EmbeddedSqlFileFacts {
+    extract_with_scope_demand(
+        path,
+        program,
+        source,
+        options,
+        SqlProjectionDemand {
+            head_calls_only,
+            exact_sql_origins,
+            ratchet_member_sql: false,
+        },
+        scoped,
+    )
+}
+
+#[doc(hidden)]
+#[derive(Clone, Copy, Default)]
+pub struct SqlProjectionDemand {
+    pub head_calls_only: bool,
+    pub exact_sql_origins: bool,
+    pub ratchet_member_sql: bool,
+}
+
+#[doc(hidden)]
+pub fn extract_with_scope_demand(
+    path: &Path,
+    program: &Program<'_>,
+    source: &str,
+    options: &EmbeddedSqlOptions,
+    demand: SqlProjectionDemand,
     scoped: &mut scoped_bindings::ScopedCollection,
 ) -> EmbeddedSqlFileFacts {
     record_embedded_collection!();
@@ -92,6 +123,6 @@ pub fn extract_with_scopes(
         unproven_member_queries: collected.unproven_member_queries,
         postgres_rule_ids: Vec::new(),
         record_unproven_spans: true,
-        ratchet_unproven: None,
+        ratchet_unproven: demand.ratchet_member_sql.then(Vec::new),
     }
 }

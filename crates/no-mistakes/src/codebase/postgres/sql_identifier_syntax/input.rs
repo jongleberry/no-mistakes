@@ -1,4 +1,26 @@
 use super::*;
+
+impl Syntax<'_> {
+    pub(super) fn record_member_query(&mut self, call: &CallExpression<'_>) {
+        let Some(outputs) = &mut self.ratchet_members else {
+            return;
+        };
+        if super::super::embedded::member_query_receiver(call).is_none() {
+            return;
+        }
+        if let Some(argument) = call
+            .arguments
+            .first()
+            .and_then(|argument| argument.as_expression())
+        {
+            outputs.push((
+                span(call.span),
+                input(argument, &mut self.env_references, &self.template_binds),
+            ));
+        }
+    }
+}
+
 pub(super) fn input(
     expression: &Expression<'_>,
     env: &mut FxHashMap<String, Span>,

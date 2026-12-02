@@ -2,10 +2,7 @@ use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres_analysis::{RatchetSqlSite, SqlGapSites};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use rayon::prelude::*;
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    path::Path,
-};
+use std::{collections::BTreeSet, path::Path};
 
 mod advisory;
 pub(crate) use advisory::{advisory_digest, line_digest};
@@ -35,7 +32,7 @@ pub(crate) fn collect(
                 .and_then(|sink| sink.get(path).map(|entry| entry.value().clone()))
                 .unwrap_or_default();
             let mut proven = BTreeSet::new();
-            let mut unproven = BTreeMap::new();
+            let mut unproven = SqlGapSites::new();
             for (profile, embedded) in &postgres.embedded_sql {
                 if !postgres.ratchet_profiles.contains(profile) {
                     continue;
@@ -44,13 +41,14 @@ pub(crate) fn collect(
                     .postgres_statements(path, Some(profile))
                     .unwrap_or_default();
                 record_queries(embedded, statements, &mut proven, &mut gaps);
-                unproven.extend(
-                    embedded
-                        .ratchet_unproven
-                        .iter()
-                        .flatten()
-                        .map(|site| (site.span, site.line as usize)),
-                );
+                for site in embedded.ratchet_unproven.iter().flatten() {
+                    record_unproven(&mut unproven, site.span, site.line, &site.recovered_sql);
+                }
+            }
+            for (span, line, text) in &postgres.sql_identifier_syntax.ratchet_members {
+                if !unproven.contains_key(span) {
+                    record_unproven(&mut unproven, *span, *line, std::slice::from_ref(text));
+                }
             }
             for (profile, rule, index) in &postgres.sql_identifier_syntax.low_applications {
                 if let Ok(projection) = super::sql_identifier_syntax::statement_policy::projection(
@@ -94,7 +92,7 @@ pub(crate) fn collect(
                     unproven
                         .into_iter()
                         .filter(|(span, _)| !proven.contains(span))
-                        .map(|(span, line)| make_site(span, line, BTreeSet::new(), true)),
+                        .map(|(span, (line, prefixes))| make_site(span, line, prefixes, true)),
                 )
                 .collect::<Vec<_>>()
         })
@@ -102,6 +100,14 @@ pub(crate) fn collect(
     sites.extend(native::collect(root, facts));
     sites.extend(non_ts::collect(root, sources, facts));
     sites
+}
+
+fn record_unproven(sites: &mut SqlGapSites, span: Span, line: u32, sql: &[String]) {
+    sites
+        .entry(span)
+        .or_insert_with(|| (line as usize, BTreeSet::new()))
+        .1
+        .extend(sql.iter().map(|text| fingerprint::sql_fingerprint(text)));
 }
 
 fn record_queries(

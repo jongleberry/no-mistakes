@@ -213,8 +213,8 @@ pub(crate) fn collect(
         ts,
         source,
         profiles,
-        &Default::default(),
-        &Default::default(),
+        (&Default::default(), &Default::default()),
         &mut Default::default(),
+        false,
     )
 }

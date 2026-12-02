@@ -117,9 +117,7 @@ pub fn is_database_call(call: &CallExpression<'_>, bindings: &HashSet<String>) -
     callee_name(call, bindings, &ScopedExecutors::default()).is_some()
 }
 
-pub(super) fn member_query_receiver<'a>(
-    call: &'a CallExpression<'a>,
-) -> Option<&'a Expression<'a>> {
+pub fn member_query_receiver<'a>(call: &'a CallExpression<'a>) -> Option<&'a Expression<'a>> {
     match unwrap_ts_wrappers(&call.callee) {
         Expression::StaticMemberExpression(member) if member.property.name == QUERY_PROPERTY => {
             Some(&member.object)

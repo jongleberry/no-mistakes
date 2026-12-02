@@ -51,8 +51,10 @@ execute("/* list-orders */ SELECT id FROM orders WHERE account_id = $1 LIMIT 50"
 
 A SQL-looking member call such as `client.query("SELECT id FROM orders")`
 in a configured PostgreSQL scan belongs to `unproven-query` when check recovers
-a statement head and cannot prove the executor. Configure the executor's
-import, factory, or type so its SQL is checked by the relevant rules.
+a statement head and cannot prove the executor. This also applies to low-effort
+scans. Edits to SQL recovered from a local constant change the fingerprint.
+Configure the executor's import, factory, or type so the relevant rules can
+check its SQL.
 
 For an intentional SQL analysis gap, put the reason on the call's line or on
 the preceding line. For a standalone SQL statement, use the same directive

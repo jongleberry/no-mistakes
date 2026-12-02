@@ -1,6 +1,6 @@
 use super::Bindings;
 use crate::idents::ident_key;
-use crate::statement_facts::{SqlAliasedNaturalJoinPeer, SqlNaturalJoinPeers};
+use crate::statement_facts::{SqlAliasedViewPeer, SqlNaturalJoinPeers};
 use crate::statements::keyed_lookups::query::outputs::wildcard_owners::local_relation_key;
 use crate::statements::keyed_lookups::table::{derived_columns, factor_alias};
 use sqlparser::ast::TableFactor;
@@ -21,7 +21,7 @@ impl Bindings<'_> {
             {
                 let relation = local_relation_key(name);
                 if let Some(alias) = alias.as_ref().filter(|alias| !alias.columns.is_empty()) {
-                    peers.aliased_relations.push(SqlAliasedNaturalJoinPeer {
+                    peers.aliased_relations.push(SqlAliasedViewPeer {
                         relation,
                         column_aliases: alias
                             .columns

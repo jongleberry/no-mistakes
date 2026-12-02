@@ -32,7 +32,7 @@ impl<'a> Bindings<'a> {
         for join in &table.joins {
             let constraint = join_constraint(&join.join_operator);
             let right_start = self.candidates.len();
-            let mut right_operand = self.register(&join.relation, true);
+            let right_operand = self.register(&join.relation, true);
             let right_end = self.candidates.len();
             let (limits_left, limits_right) = limited_sides(&join.join_operator);
             let limits_left_id = |index| {
@@ -45,9 +45,7 @@ impl<'a> Bindings<'a> {
             };
             if let Some(JoinConstraint::On(predicate)) = constraint {
                 let mut prefix = self.scope.snapshot();
-                prefix
-                    .merged_using
-                    .extend(right_operand.merged_using.clone());
+                using::append_outputs(&mut prefix.merged_using, right_operand.merged_using.clone());
                 let start = if limits_left {
                     first_candidate
                 } else {
@@ -134,7 +132,7 @@ impl<'a> Bindings<'a> {
                 append(left, right);
                 renamed_left |= renamed_right;
             }
-            left_using.append(&mut right_operand.merged_using);
+            using::append_outputs(&mut left_using, right_operand.merged_using);
             left_using.extend(output);
             self.scope.merged_using = left_using;
             if let Some(output) = right_operand.dependencies {

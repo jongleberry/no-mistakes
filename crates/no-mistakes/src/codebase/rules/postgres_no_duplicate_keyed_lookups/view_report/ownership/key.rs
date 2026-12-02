@@ -61,8 +61,10 @@ fn owns_key_column(
         return Some(false);
     }
     let mut unknown = scope.opaque_peer;
-    for relation in &scope.peers {
-        match catalog.and_then(|catalog| relation_owns_column(catalog, relation, &read.name)) {
+    let peers = scope.peers.iter().map(|relation| catalog.and_then(|catalog| relation_owns_column(catalog, relation, &read.name)));
+    let aliased_peers = scope.aliased_peers.iter().map(|peer| natural::aliased_peer_owns_column(peer, catalog, &read.name));
+    for owned in peers.chain(aliased_peers) {
+        match owned {
             Some(true) => return Some(false),
             Some(false) => {}
             None => unknown = true,

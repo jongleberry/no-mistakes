@@ -1,57 +1,14 @@
 use super::{key, Bindings};
-use crate::fx::FxHashMap;
 use crate::idents::{ident_key, relation_part_key};
-use crate::statement_facts::{SqlBareViewRowRead, SqlBareViewRowScope, SqlNaturalJoinPeers};
+use crate::statement_facts::SqlNaturalJoinPeers;
 use crate::statements::keyed_lookups::view_uses::refs::qualified::record_candidate_column;
 use sqlparser::ast::{JoinConstraint, JoinOperator};
 use std::{collections::BTreeMap, ops::Range, sync::Arc};
 
 pub(in super::super) type UsingSources = BTreeMap<String, Vec<UsingSource>>;
 
-#[derive(Clone)]
-pub(in super::super) struct UsingSource {
-    pub(in super::super) index: usize,
-    operand: Arc<UsingOperand>,
-    own_relation: Option<usize>,
-}
-
-struct UsingOperand {
-    relations: Vec<String>,
-    unaliased_count: usize,
-    opaque: bool,
-    requires_catalog: bool,
-}
-
-impl UsingSource {
-    pub(in super::super) fn is_sole(&self) -> bool {
-        !self.operand.requires_catalog
-            && !self.operand.opaque
-            && self.operand.relations.len() == usize::from(self.own_relation.is_some())
-    }
-
-    pub(in super::super) fn read(&self, column: &str) -> SqlBareViewRowRead {
-        let peers = self
-            .operand
-            .relations
-            .iter()
-            .take(self.operand.unaliased_count)
-            .enumerate()
-            .filter(|(index, _)| self.own_relation != Some(*index))
-            .map(|(_, relation)| relation.clone())
-            .collect();
-        SqlBareViewRowRead {
-            name: column.to_owned(),
-            scopes: vec![SqlBareViewRowScope {
-                view_input: true,
-                known_peer_column: false,
-                peers,
-                opaque_peer: self.operand.opaque
-                    || (self.operand.unaliased_count..self.operand.relations.len())
-                        .any(|index| self.own_relation != Some(index)),
-            }],
-        }
-    }
-}
+mod source;
+pub(in super::super) use source::UsingSource;
 
 impl Bindings<'_> {
     pub(super) fn record_using(
@@ -120,45 +77,15 @@ impl Bindings<'_> {
                 } else if preserved.known_columns.iter().any(|known| known == column) {
                     return None;
                 } else {
-                    conditional.get_or_insert_with(|| {
+                    let sources = conditional.get_or_insert_with(|| {
                         self.using_operand_sources(indices.clone(), preserved, true)
-                    })
+                    });
+                    if sources.is_empty() {
+                        return None;
+                    }
+                    sources
                 };
                 Some((column.to_owned(), sources.clone()))
-            })
-            .collect()
-    }
-
-    fn using_operand_sources(
-        &self,
-        indices: Range<usize>,
-        operand: &SqlNaturalJoinPeers,
-        requires_catalog: bool,
-    ) -> Vec<UsingSource> {
-        let shared = Arc::new(UsingOperand {
-            relations: operand
-                .relations
-                .iter()
-                .chain(operand.aliased_relations.iter().map(|peer| &peer.relation))
-                .cloned()
-                .collect(),
-            unaliased_count: operand.relations.len(),
-            opaque: operand.opaque,
-            requires_catalog,
-        });
-        let mut relation_positions = FxHashMap::default();
-        for (position, name) in shared.relations.iter().enumerate() {
-            relation_positions.entry(name.as_str()).or_insert(position);
-        }
-        indices
-            .filter_map(|index| {
-                let relation = &self.candidates[index].relation;
-                let own_relation = relation_positions.get(relation.as_str()).copied();
-                (own_relation.is_some() || shared.opaque).then(|| UsingSource {
-                    index,
-                    operand: Arc::clone(&shared),
-                    own_relation,
-                })
             })
             .collect()
     }
@@ -177,6 +104,29 @@ impl Bindings<'_> {
             .using_aliases
             .insert(qualifier, Arc::new(sources.clone()));
     }
+}
+
+pub(super) fn append_outputs(left: &mut UsingSources, right: UsingSources) {
+    use std::collections::btree_map::Entry;
+    for (column, mut sources) in right {
+        match left.entry(column) {
+            Entry::Vacant(entry) => {
+                entry.insert(sources);
+            }
+            Entry::Occupied(mut entry) => {
+                let existing = entry.get_mut();
+                match (catalog_only(existing), catalog_only(&sources)) {
+                    (true, false) => *existing = sources,
+                    (false, true) => {}
+                    _ => existing.append(&mut sources),
+                }
+            }
+        }
+    }
+}
+
+fn catalog_only(sources: &[UsingSource]) -> bool {
+    !sources.is_empty() && sources.iter().all(UsingSource::requires_catalog)
 }
 
 pub(super) fn merged_sources(

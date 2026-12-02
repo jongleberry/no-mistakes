@@ -69,37 +69,45 @@ impl QueryFrame {
     }
 }
 
-impl Scope {
-    pub(super) fn collect_output_labels(&mut self, projection: &[SelectItem], outer: &[Scope]) {
-        use sqlparser::ast::SelectItemQualifiedWildcardKind::ObjectName;
-        let mut aliases = FxHashSet::default();
-        let mut relations = SqlBareViewRowScope::default();
-        let scopes = std::iter::once(&*self).chain(outer.iter().rev());
-        for item in projection {
-            if let Some(label) = output_label(item) {
-                aliases.insert(label);
-                continue;
-            }
-            let SelectItem::QualifiedWildcard(ObjectName(name), options) = item else {
-                continue;
-            };
-            if *options != Default::default() {
-                continue;
-            }
-            let key = local_relation_key(name);
-            if let Some(scope) = scopes
-                .clone()
-                .find(|scope| scope.bindings.contains_key(&key))
-            {
-                scope.collect_wildcard(&key, &mut aliases, &mut relations);
-            } else {
-                relations.opaque_peer = true;
-            }
+pub(super) fn collect_output_labels(
+    current: &mut Scope,
+    projection: &[SelectItem],
+    outer: &[Scope],
+) {
+    use sqlparser::ast::SelectItemQualifiedWildcardKind::ObjectName;
+    let mut aliases = FxHashSet::default();
+    let mut relations = SqlBareViewRowScope::default();
+    let scopes = std::iter::once(&*current).chain(outer.iter().rev());
+    for item in projection {
+        if let Some(label) = output_label(item) {
+            aliases.insert(label);
+            continue;
         }
-        self.output_aliases = aliases;
-        self.wildcard_relations = relations;
+        let SelectItem::QualifiedWildcard(wildcard, options) = item else {
+            continue;
+        };
+        if *options != Default::default() {
+            continue;
+        }
+        let ObjectName(name) = wildcard else {
+            relations.opaque_peer = true;
+            continue;
+        };
+        let key = local_relation_key(name);
+        if let Some(scope) = scopes
+            .clone()
+            .find(|scope| scope.bindings.contains_key(&key))
+        {
+            scope.collect_wildcard(&key, &mut aliases, &mut relations);
+        } else {
+            relations.opaque_peer = true;
+        }
     }
+    current.output_aliases = aliases;
+    current.wildcard_relations = relations;
+}
 
+impl Scope {
     fn collect_wildcard(
         &self,
         key: &str,
@@ -151,3 +159,6 @@ pub(super) fn mark_scalar_body(body: &SetExpr, scalar_queries: &mut FxHashSet<*c
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

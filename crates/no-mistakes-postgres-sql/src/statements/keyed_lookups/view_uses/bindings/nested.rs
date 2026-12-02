@@ -3,7 +3,7 @@ use super::{
     PhysicalInput,
 };
 use crate::idents::{ident_key, relation_part_key};
-use sqlparser::ast::{TableAlias, TableFactor, TableWithJoins};
+use sqlparser::ast::{JoinConstraint, JoinOperator, TableAlias, TableFactor, TableWithJoins};
 use std::sync::Arc;
 
 #[derive(Clone)]
@@ -33,12 +33,14 @@ impl<'a> Bindings<'a> {
                 .expect("aliased joins have a preceding scope");
             self.lateral_ancestors.push(prefix);
             let finished_roots = std::mem::take(&mut self.finished_roots);
-            let dependencies = joined_dependencies(self.join_chain(join, candidate));
+            let dependencies = self.join_chain(join, candidate);
             self.finished_roots = finished_roots;
             outer
                 .preceding
                 .insert(ptr, self.lateral_ancestors.pop().unwrap());
             let inner = std::mem::replace(&mut self.scope, outer);
+            let dependencies =
+                joined_dependencies(join, &inner, !alias.columns.is_empty(), dependencies);
             let qualifier = relation_part_key(&ident_key(&alias.name));
             let candidates = inner
                 .candidates
@@ -122,8 +124,9 @@ impl<'a> Bindings<'a> {
             let previous_roots = std::mem::take(&mut self.finished_roots);
             self.finished_roots = previous_roots.snapshot();
             self.finished_roots.merge(outer.snapshot());
-            let dependencies = joined_dependencies(self.join_chain(join, candidate));
+            let dependencies = self.join_chain(join, candidate);
             let mut inner = std::mem::take(&mut self.scope);
+            let dependencies = joined_dependencies(join, &inner, false, dependencies);
             let merged_using = std::mem::take(&mut inner.merged_using);
             outer.merge(inner);
             self.scope = outer;
@@ -136,6 +139,25 @@ impl<'a> Bindings<'a> {
     }
 }
 
-fn joined_dependencies(dependencies: FxHashSet<usize>) -> Option<Arc<LateralDependencies>> {
-    (!dependencies.is_empty()).then(|| Arc::new(LateralDependencies::whole(dependencies)))
+fn joined_dependencies(
+    join: &TableWithJoins,
+    scope: &super::Scope,
+    renamed: bool,
+    dependencies: FxHashSet<usize>,
+) -> Option<Arc<LateralDependencies>> {
+    (!dependencies.is_empty()).then(|| {
+        let cross_join = !renamed
+            && scope.join_outputs.is_empty()
+            && join.joins.iter().all(|join| {
+                matches!(
+                    join.join_operator,
+                    JoinOperator::CrossJoin(JoinConstraint::None)
+                )
+            });
+        Arc::new(if cross_join {
+            LateralDependencies::cross_join(scope, dependencies)
+        } else {
+            LateralDependencies::whole(dependencies)
+        })
+    })
 }

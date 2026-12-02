@@ -104,7 +104,7 @@ pub(in crate::statements::keyed_lookups) fn known_scalar(function: &Function) ->
     }
     let identity = object_name_identity(&function.name);
     let name = identity.strip_prefix("pg_catalog.").unwrap_or(&identity);
-    matches!(name, "current_setting" | "row_to_json" | "random")
+    super::super::builtins::catalog_scalar_name(name)
         || crate::statements::SCALAR_BUILTINS.contains(&name)
         || crate::statements::SET_RETURNING_BUILTINS.contains(&name)
 }

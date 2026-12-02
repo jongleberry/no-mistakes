@@ -1,14 +1,19 @@
 use crate::fx::{FxHashMap, FxHashSet};
-use crate::idents::{ident_key, unwrap_expr};
-use crate::statements::keyed_lookups::table::{derived_columns, output_label};
-use sqlparser::ast::{Distinct, Expr, OrderByKind, Query, Select, TableFactor};
+use crate::statements::keyed_lookups::table::derived_columns;
+use sqlparser::ast::{Expr, TableFactor};
+
+mod labels;
 
 pub(super) fn preceding_column(
     scope: &super::Scope,
     column: &str,
     references: &mut FxHashSet<usize>,
 ) -> bool {
-    let mut resolved = false;
+    let merged = scope.merged_using.get(column);
+    if let Some(sources) = merged {
+        references.extend(sources.iter().map(|source| source.index));
+    }
+    let mut resolved = merged.is_some();
     for (qualifier, columns) in &scope.derived_columns {
         if columns.iter().any(|name| name == column) {
             resolved = true;
@@ -30,8 +35,33 @@ pub(in super::super) struct LateralDependencies {
 impl LateralDependencies {
     pub(in super::super) fn whole(all: FxHashSet<usize>) -> Self {
         Self {
+            shared: all.clone(),
             all,
             ..Self::default()
+        }
+    }
+
+    pub(in super::super) fn cross_join(scope: &super::Scope, all: FxHashSet<usize>) -> Self {
+        let mut recorded = FxHashSet::default();
+        let mut shared = FxHashSet::default();
+        for output in scope.lateral_outputs.values() {
+            recorded.extend(output.all.iter().copied());
+            shared.extend(output.shared.iter().copied());
+        }
+        shared.extend(all.difference(&recorded).copied());
+        let mut columns = FxHashMap::<String, FxHashSet<usize>>::default();
+        for (qualifier, labels) in &scope.derived_columns {
+            for label in labels {
+                let dependencies = columns.entry(label.clone()).or_default();
+                if let Some(output) = scope.lateral_outputs.get(qualifier) {
+                    dependencies.extend(output.for_column(Some(label)));
+                }
+            }
+        }
+        Self {
+            all,
+            shared,
+            columns,
         }
     }
 
@@ -55,6 +85,7 @@ pub(super) struct OutputUses {
     active: Option<(*const Expr, String, FxHashSet<usize>)>,
     columns: FxHashMap<String, FxHashSet<usize>>,
     pub(super) labels: FxHashSet<*const Expr>,
+    shared_outputs: FxHashSet<*const Expr>,
 }
 
 impl OutputUses {
@@ -93,10 +124,13 @@ impl OutputUses {
     }
 
     pub(super) fn leave(&mut self, expression: &Expr, dependencies: &mut FxHashSet<usize>) {
-        if let Some((_, name, shared)) = self
+        if let Some((pointer, name, mut shared)) = self
             .active
             .take_if(|(pointer, _, _)| std::ptr::eq(*pointer, expression))
         {
+            if self.shared_outputs.contains(&pointer) {
+                shared.extend(dependencies.iter());
+            }
             self.columns
                 .insert(name, std::mem::replace(dependencies, shared));
         }
@@ -110,32 +144,5 @@ impl OutputUses {
             shared,
             columns: self.columns,
         }
-    }
-
-    pub(super) fn add_order_labels(&mut self, query: &Query) {
-        let items = query.order_by.as_ref().and_then(|order| match &order.kind {
-            OrderByKind::Expressions(items) => Some(items),
-            _ => None,
-        });
-        if let Some((items, select)) =
-            items.zip(crate::output_label::leftmost_output(&query.body).as_select())
-        {
-            self.add_labels(select, items.iter().map(|item| &item.expr));
-        }
-    }
-
-    pub(super) fn add_distinct_labels(&mut self, select: &Select) {
-        if let Some(Distinct::On(items)) = &select.distinct {
-            self.add_labels(select, items.iter());
-        }
-    }
-
-    fn add_labels<'a>(&mut self, select: &Select, expressions: impl Iterator<Item = &'a Expr>) {
-        let labels: FxHashSet<_> = select.projection.iter().filter_map(output_label).collect();
-        self.labels
-            .extend(expressions.map(unwrap_expr).filter_map(|expr| {
-                matches!(expr, Expr::Identifier(name) if labels.contains(&ident_key(name)))
-                    .then_some(std::ptr::from_ref(expr))
-            }));
     }
 }

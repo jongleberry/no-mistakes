@@ -28,7 +28,7 @@ pub(super) fn collect_bindings(
         bindings.join_root(root, scalar || !sole_input);
     }
     let mut scope = bindings.finish(select.selection.as_ref());
-    scope.collect_output_labels(&select.projection, outer);
+    super::query_frame::collect_output_labels(&mut scope, &select.projection, outer);
     if let Some(Distinct::On(expressions)) = &select.distinct {
         scope.distinct_names.extend(
             expressions

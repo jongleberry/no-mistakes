@@ -82,3 +82,9 @@ CROSS JOIN LATERAL (SELECT DISTINCT ON (k) 1 AS k) d WHERE v.id = d.k;
 SELECT d.payload FROM view_people v
 CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS payload, (to_jsonb(v.*)->>'id')::int AS k ORDER BY k) d
 WHERE v.id = d.k;
+
+-- Primitive expressions and subscript-only access have PostgreSQL output labels.
+SELECT to_jsonb(v) FROM view_people v CROSS JOIN (SELECT (ARRAY[1])[1]) d WHERE v.id = 1;
+SELECT to_jsonb(v) FROM view_people v CROSS JOIN (SELECT 1 BETWEEN 0 AND 2) d WHERE v.id = 1;
+SELECT to_jsonb(v) FROM view_people v CROSS JOIN (SELECT 1 IN (1, 2)) d WHERE v.id = 1;
+SELECT to_jsonb(v) FROM view_people v CROSS JOIN (SELECT 'a' LIKE 'a') d WHERE v.id = 1;

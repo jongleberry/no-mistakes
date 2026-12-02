@@ -26,10 +26,11 @@ all succeeded.
 
 ## Consumer check
 
-Every push to `main` runs the `Consumer check` workflow
-(`.github/workflows/consumer-check.yml`). It checks that the commit does not
-break the repositories that depend on `no-mistakes`, and replaces local
-pre-release validation. The consumer repositories are listed in the
+Pushes to `main` trigger the `Consumer check` workflow
+(`.github/workflows/consumer-check.yml`), which checks the newest `main` tip
+of each merge burst so regressions do not break the repositories that depend
+on `no-mistakes`, replacing local pre-release validation. The consumer
+repositories are listed in the
 `CONSUMER_REPOS` repository variable, a JSON array of public `owner/repo`
 strings, so no repository is named in the source. An empty or malformed
 variable, or a repository that is not public, fails the workflow instead of
@@ -53,8 +54,8 @@ pending push run. See the workflow file for the job layout.
 The consumers require `no-mistakes check` to pass before merging, so a red leg
 means `main` has a regression a consumer would hit. The workflow is advisory:
 it is not a required check and does not run on pull requests. A red run blocks
-the next release; fix `main` and confirm a green run before dispatching
-`Release`. The run must be for the commit `Release` publishes: dispatch from the
+the next release and may come from any commit merged since the last green run;
+fix `main` and confirm a green run before dispatching `Release`. The run must be for the commit `Release` publishes: dispatch from the
 `main` tip whose run is green, and if `main` moves before preparation, wait for
 the new tip's run. A `resume_version` dispatch publishes an older tag, so
 confirm a green run for that tag first: dispatch `Consumer check` from `main`

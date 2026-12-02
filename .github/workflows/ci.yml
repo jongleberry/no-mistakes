@@ -667,7 +667,7 @@ jobs:
         uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
         with:
           cache-workspace-crates: false
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: false
           shared-key: linux-runtime-v1
       - name: Install pnpm dependencies
         timeout-minutes: 5

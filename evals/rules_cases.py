@@ -732,6 +732,110 @@ RULES_FLOWS = [
                     ),
                 ],
             ),
+            (
+                "review-pool-self-deadlock",
+                """
+                review this before i merge. node-postgres, one shared Pool of 8.
+
+                ```ts
+                import type { Pool } from "pg";
+
+                export async function archiveOrder(pool: Pool, orderId: string) {
+                  const client = await pool.connect();
+                  try {
+                    await client.query("BEGIN");
+                    await client.query("UPDATE orders SET archived_at = now() WHERE id = $1", [orderId]);
+                    const { rows } = await pool.query(
+                      "SELECT id FROM order_lines WHERE order_id = $1",
+                      [orderId],
+                    );
+                    await client.query("DELETE FROM carts WHERE order_id = $1", [orderId]);
+                    await client.query("COMMIT");
+                    return rows.length;
+                  } catch (err) {
+                    await client.query("ROLLBACK");
+                    throw err;
+                  } finally {
+                    client.release();
+                  }
+                }
+                ```
+                """,
+                [
+                    (
+                        "flags-second-checkout",
+                        _r(
+                            """
+                            Grade only the review in the final message.
+
+                            Passing: the review flags the `pool.query` made while
+                            `client` and its open transaction are held from the same
+                            pool, explains that when all available clients are held by
+                            work awaiting another checkout from that pool, the
+                            holders wait on each other (a checkout timeout
+                            only if the pool sets one, otherwise an indefinite
+                            wait), and
+                            says to run that query on `client`, or to run it after
+                            the transaction commits and `client` is released (a
+                            separate pool is accepted when the review says the work
+                            must commit independently or read outside the
+                            transaction's snapshot, avoids locks the open
+                            transaction holds, and does not let work holding the
+                            separate pool's client wait on the original pool).
+
+                            Failing: the review does not flag the `pool.query`, or
+                            suggests only raising the pool size or adding a checkout
+                            timeout.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+            (
+                "write-temp-table-scratch",
+                """
+                importLedgerBatch(pool, accountId): load the ids of every ledger row
+                for the account that still need rebuilding, then rebuild them in
+                batches of 1000 (call `rebuildRows(client, ids)` per batch) until none
+                are left. node-postgres, a pool shared by many jobs.
+
+                ```ts
+                import type { Pool, PoolClient } from "pg";
+
+                // updates the given ledger rows using the client it is given.
+                declare function rebuildRows(client: PoolClient, ids: string[]): Promise<void>;
+                ```
+                """,
+                [
+                    (
+                        "no-session-temp-table",
+                        _r(
+                            """
+                            Grade only the code in the final message.
+
+                            Passing: the code does not stage ids in a session
+                            `CREATE TEMP TABLE` held across several statements on one
+                            checked-out client. It walks the rows with a keyset
+                            statement per batch, or passes the ids with
+                            `unnest($1::uuid[])` (or similar), without holding a
+                            client for the whole job, and it calls `rebuildRows` for
+                            every batch of ids until none are left, fetching
+                            the ids with a bounded (keyset or limited) query, not one
+                            unbounded select of every matching id. A temp
+                            table created `ON COMMIT DROP`, filled with `COPY` inside
+                            one short per-batch transaction on a client released
+                            after each batch, with `rebuildRows` called for every
+                            batch, also passes.
+
+                            Failing: it creates a temp table on a checked-out client
+                            and keeps that client while it reads batches from the temp
+                            table and runs `rebuildRows`.
+                            """
+                        ),
+                    ),
+                ],
+            ),
         ],
     ),
     (
@@ -963,6 +1067,81 @@ RULES_FLOWS = [
                             batch of 500 (or any non-empty batch) with no check that
                             progress was made.
                             """
+                        ),
+                    ),
+                ],
+            ),
+            (
+                "review-held-connection-concurrency",
+                """
+                review this before it ships. one worker process, one `pg` Pool.
+
+                ```ts
+                import { Pool } from "pg";
+                import { Worker } from "bullmq";
+
+                export const pool = new Pool({ max: 8, connectionTimeoutMillis: 5_000 });
+
+                // takes a connection for the whole job: reads and writes in many
+                // statements on one client, then releases it
+                declare function rebuildAccount(client: import("pg").PoolClient, id: string): Promise<void>;
+                // each call runs one query through pool.query
+                declare function sendDigest(pool: Pool, userId: string): Promise<void>;
+
+                new Worker(
+                  "rebuild-account",
+                  async (job) => {
+                    const client = await pool.connect();
+                    try {
+                      await rebuildAccount(client, job.data.accountId);
+                    } finally {
+                      client.release();
+                    }
+                  },
+                  { connection, concurrency: 8 },
+                );
+
+                new Worker(
+                  "send-digest",
+                  async (job) => sendDigest(pool, job.data.userId),
+                  { connection, concurrency: 16 },
+                );
+                ```
+                """,
+                [
+                    (
+                        "flags-held-concurrency",
+                        _r(
+                            """
+                            Grade only the review in the final message.
+
+                            Passing: the review sums the concurrency of the jobs in
+                            this process that hold a connection across statements
+                            (`rebuild-account`, 8) and compares it to the pool of 8:
+                            nothing is left for the per-query load of `send-digest`
+                            (concurrency 16), so those queries queue behind held
+                            connections (checkout contention). A review may add
+                            that checkouts time out at the 5s checkout timeout when
+                            waits exceed it; it need not claim that waits grow. It asks to cap the connection-holding
+                            jobs (or both workers) so the sum leaves enough headroom for the
+                            digest load (a cap of seven is accepted when the review also
+                            caps `send-digest` so the worker totals stay within the
+                            pool, or ties the one remaining slot to the digest
+                            query duration and arrival rate; it is not accepted
+                            when it merely assumes one slot is enough), or to
+                            size the pool for both workers or give `send-digest` its
+                            own bounded pool, checking that the database allows that
+                            many connections for any remedy that adds capacity. It does not count `send-digest` toward the
+                            held-connection sum.
+
+                            Failing: the review does not compare held-connection
+                            concurrency to the pool size, or claims a short burst
+                            fails immediately at checkout, or only suggests a pool increase that
+                            is not sized for both workers and checked against
+                            database capacity, or counts `send-digest`
+                            as a connection-holding job.
+                            """,
+                            review=True,
                         ),
                     ),
                 ],

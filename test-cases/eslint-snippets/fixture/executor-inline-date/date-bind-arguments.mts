@@ -38,3 +38,11 @@ export async function cyclicDate(query: SessionExecutor) {
   const at: Date = new Date(at);
   return writeDate(row.id, at, query);
 }
+
+export async function dateGetter(query: SessionExecutor, at: Date) {
+  const { rows } = await query<Widget>(sql`SELECT id, timestamp FROM widgets`);
+  const row = rows[0];
+  if (!row) return;
+  if (at.toISOString() < "2020-01-01") return;
+  return writeDate(row.id, at, query);
+}

@@ -59,7 +59,7 @@ it("proves omitted optional fields and safe Date binds in forwarding-only mode",
     [20, 26, 32, 40],
     [12],
     [13],
-    [30, 39],
+    [30, 39, 47],
     [28],
   ]);
   await expect(snapshotDocument(rows)).toMatchFileSnapshot(

@@ -779,8 +779,10 @@ run(0 ?? read, account);
   from the row cannot carry stale row data. A branded string
   (`string & { readonly brand: "Id" }`) is not a primitive scalar. A `??` test
   (`if (row ?? fallback)`) is not a null guard, so the row stays unproven.
-  A `Date` parameter or `const` binding is accepted only when no use
-  (a setter call, a write, an escape) could write row data into it.
+  A `Date` parameter or `const` binding is accepted only when it has no writes or
+  potentially mutating escapes. A method call on the `Date`, including
+  `at.getTime()` or `at.toISOString()`, counts as a possible write because a
+  subclass can override the method.
   A null guard and each `Date` bind interpolation in a trusted SQL tag count as reads.
   These stay reported, in both positions: a `Date` or other non-primitive row
   field (`row.at`, `new Date(row.at)`), the row, the rows, or an alias of either,

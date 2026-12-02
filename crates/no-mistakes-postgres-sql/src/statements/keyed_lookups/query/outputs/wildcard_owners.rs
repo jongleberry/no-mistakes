@@ -64,10 +64,6 @@ impl WildcardOwners {
         self.local.pop();
     }
 
-    pub(in crate::statements::keyed_lookups) fn has_inputs(&self) -> bool {
-        self.local.iter().any(|scope| scope.has_inputs)
-    }
-
     pub(in crate::statements::keyed_lookups) fn contains(&self, qualifier: &str) -> bool {
         self.local
             .iter()

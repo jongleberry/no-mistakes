@@ -44,3 +44,34 @@ fn wildcard_arguments_of_table_functions_follow_the_visible_owner() {
         ]
     );
 }
+
+#[test]
+fn bare_aggregate_arguments_follow_their_visible_input_columns() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-aggregate-demand/bare-outer-arguments.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let current_owns: Vec<_> = statements
+        .iter()
+        .map(|statement| {
+            let Statement::Query(root) = statement else {
+                panic!("expected one saved SELECT");
+            };
+            let [SelectItem::UnnamedExpr(Expr::Subquery(inner))] =
+                root.body.as_select().unwrap().projection.as_slice()
+            else {
+                panic!("expected a scalar subquery");
+            };
+            let select = inner.body.as_select().unwrap();
+            let [SelectItem::UnnamedExpr(Expr::Function(function))] = select.projection.as_slice()
+            else {
+                panic!("expected an aggregate");
+            };
+            let mut current = WildcardOwners::default();
+            current.enter_select(select);
+            current_argument(function, &current)
+        })
+        .collect();
+    assert_eq!(current_owns, [false, false, true, true, true]);
+}

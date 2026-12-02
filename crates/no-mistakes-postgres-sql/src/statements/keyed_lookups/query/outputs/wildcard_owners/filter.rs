@@ -2,14 +2,13 @@ use super::{factor_wildcards, function_wildcards, local_relation_key, WildcardOw
 use crate::erased_visit::VisitErased;
 use crate::fx::FxHashSet;
 use crate::idents::{dot_field_names, ident_key, relation_part_key, unwrap_expr};
-use crate::statements::keyed_lookups::{
-    grouping::grouping_keys, query::values_column_ordinal, table::output_label,
-};
+use crate::statements::keyed_lookups::{grouping::grouping_keys, query::values_column_ordinal};
 use sqlparser::ast::{
     Distinct, Expr, GroupByExpr, ObjectName, OrderByKind, Query, Select, SetExpr, TableFactor,
     Values, Visitor,
 };
 use std::ops::ControlFlow;
+mod labels;
 
 pub(super) fn uses_local_row(filter: &Expr, owners: &WildcardOwners) -> bool {
     filter
@@ -32,13 +31,6 @@ struct FilterReferences<'a> {
 impl FilterReferences<'_> {
     fn reads_local(&self, key: &str) -> bool {
         !self.nested.contains(key) && self.owners.contains(key)
-    }
-
-    fn mark_labels<'a>(&mut self, select: &Select, expressions: impl Iterator<Item = &'a Expr>) {
-        let labels: FxHashSet<_> = select.projection.iter().filter_map(output_label).collect();
-        self.output_labels.extend(expressions.map(unwrap_expr)
-            .filter(|expr| matches!(expr, Expr::Identifier(name) if labels.contains(&ident_key(name))))
-            .map(std::ptr::from_ref));
     }
 
     fn mark_values_labels<'a>(
@@ -70,14 +62,17 @@ impl FilterReferences<'_> {
     }
 
     fn wildcard_width(&self, qualifier: &str) -> Option<usize> {
+        let layout = self.wildcard_layout(qualifier)?;
+        layout.complete.then_some(layout.columns.len())
+    }
+
+    fn wildcard_layout(&self, qualifier: &str) -> Option<&super::shape::Layout> {
         self.nested
             .local
             .iter()
             .rev()
             .chain(self.owners.local.iter().rev())
             .find_map(|scope| scope.inputs.qualifiers.get(qualifier))
-            .copied()
-            .flatten()
     }
 }
 

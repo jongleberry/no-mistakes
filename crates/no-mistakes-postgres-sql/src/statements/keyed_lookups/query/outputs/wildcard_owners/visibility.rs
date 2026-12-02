@@ -5,7 +5,6 @@ use sqlparser::ast::{Expr, TableFactor};
 
 #[derive(Default)]
 pub(super) struct LocalScope {
-    pub(super) has_inputs: bool,
     pub(super) inputs: Inputs,
     pub(super) predicates: FxHashMap<*const Expr, Inputs>,
     pub(super) prefixes: FxHashMap<*const TableFactor, Inputs>,
@@ -29,7 +28,6 @@ impl WildcardOwners {
         self.predicates
             .push((std::ptr::from_ref(expr), self.local.split_off(depth)));
         self.local.push(LocalScope {
-            has_inputs: !inputs.qualifiers.is_empty(),
             inputs,
             ..LocalScope::default()
         });
@@ -95,7 +93,6 @@ fn enter_factor(
         depth,
     });
     owners.local.push(LocalScope {
-        has_inputs: !inputs.qualifiers.is_empty(),
         inputs,
         ..LocalScope::default()
     });

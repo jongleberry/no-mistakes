@@ -94,10 +94,7 @@ impl WildcardOwners {
         chains: &[TableWithJoins],
         is_cte: Option<&dyn Fn(&str) -> bool>,
     ) {
-        let mut scope = LocalScope {
-            has_inputs: !chains.is_empty(),
-            ..LocalScope::default()
-        };
+        let mut scope = LocalScope::default();
         for chain in chains {
             scope.register_chain(chain, is_cte);
         }

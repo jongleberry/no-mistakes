@@ -18,3 +18,12 @@ SELECT to_jsonb(v.*) FROM view_ids v NATURAL JOIN no_alias_columns p(id);
 SELECT to_jsonb(v.*) FROM view_ids v NATURAL JOIN no_alias_columns p(owner_id);
 SELECT to_jsonb(v.*) FROM view_people v(id) JOIN (VALUES (1)) p(id) USING (id);
 SELECT to_jsonb(v.*) FROM view_people v(label, id) JOIN (VALUES ('A')) p(id) USING (id);
+
+-- An unrelated candidate for NATURAL ownership does not displace a confirmed output.
+SELECT to_jsonb(v.*)
+FROM (view_people v LEFT JOIN (VALUES (0)) p(id) USING (id))
+CROSS JOIN (no_alias_columns t NATURAL LEFT JOIN (VALUES (0)) q(x)) WHERE id = 1;
+
+-- The explicitly renamed peer supplies no ID when the catalog confirms its layout.
+SELECT to_jsonb(v.*) FROM (view_people v CROSS JOIN notes p(other_id))
+JOIN (VALUES (1)) d(id) USING (id);

@@ -25,7 +25,7 @@ pub use isolation::{SqlIsolation, SqlIsolationChanges, SqlIsolationEffect};
 pub use iteration::{SqlConjunctFact, SqlCursorBound, SqlLimitFact, SqlLimitValue, SqlSweepFact};
 pub use json_writes::SqlJsonWriteFact;
 pub use keyed_lookups::{
-    SqlAliasedNaturalJoinPeer, SqlBareViewRowScope, SqlNaturalJoinPeers, SqlQualifiedViewKey,
+    SqlAliasedViewPeer, SqlBareViewRowScope, SqlNaturalJoinPeers, SqlQualifiedViewKey,
 };
 pub use keyed_lookups::{SqlBareViewRowRead, SqlDuplicateKeyedLookupFact, SqlViewUseFact};
 #[doc(hidden)]

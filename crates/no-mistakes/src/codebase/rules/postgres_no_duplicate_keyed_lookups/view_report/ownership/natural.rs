@@ -1,6 +1,6 @@
 use super::{relation_owns_column, SchemaCatalog, SqlViewUseFact};
 use super::super::super::views::catalog_name;
-use no_mistakes_postgres_sql::statement_facts::SqlAliasedNaturalJoinPeer;
+use no_mistakes_postgres_sql::statement_facts::SqlAliasedViewPeer;
 
 pub(super) fn uses_other_columns(
     usage: &SqlViewUseFact,
@@ -83,7 +83,7 @@ pub(super) fn uses_id(
     (!uncertain).then_some(false)
 }
 
-fn aliased_peer_owns_column(peer: &SqlAliasedNaturalJoinPeer, catalog: Option<&SchemaCatalog>, name: &str) -> Option<bool> {
+pub(super) fn aliased_peer_owns_column(peer: &SqlAliasedViewPeer, catalog: Option<&SchemaCatalog>, name: &str) -> Option<bool> {
     if peer.column_aliases.iter().any(|alias| alias == name) {
         return Some(true);
     }
@@ -93,7 +93,12 @@ fn aliased_peer_owns_column(peer: &SqlAliasedNaturalJoinPeer, catalog: Option<&S
     if let Some(view) = catalog.view_column_layout(&relation) {
         return Some(view.iter().skip(renamed).any(|column| column == name));
     }
-    catalog.bounded_relation(&relation).map(|table| {
-        table.columns.iter().skip(renamed).any(|column| column.name == name)
-    })
+    let table = catalog.bounded_relation(&relation)?;
+    if renamed >= table.columns.len() || !table.columns.iter().any(|column| column.name == name) {
+        return Some(false);
+    }
+    if table.columns.iter().any(|column| column.ordinal_position == 0) {
+        return None;
+    }
+    Some(table.columns.iter().skip(renamed).any(|column| column.name == name))
 }

@@ -62,13 +62,13 @@ pub struct SqlQualifiedViewKey {
 pub struct SqlNaturalJoinPeers {
     pub known_columns: Vec<String>,
     pub relations: Vec<String>,
-    pub aliased_relations: Vec<SqlAliasedNaturalJoinPeer>,
+    pub aliased_relations: Vec<SqlAliasedViewPeer>,
     pub opaque: bool,
     pub constrains_id: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SqlAliasedNaturalJoinPeer {
+pub struct SqlAliasedViewPeer {
     pub relation: String,
     pub column_aliases: Vec<String>,
 }
@@ -91,6 +91,7 @@ pub struct SqlBareViewRowScope {
     pub known_peer_column: bool,
     /// Physical peers whose catalog columns can claim this name.
     pub peers: Vec<String>,
+    pub aliased_peers: Vec<SqlAliasedViewPeer>,
     /// At least one peer has unknown output names.
     pub opaque_peer: bool,
 }

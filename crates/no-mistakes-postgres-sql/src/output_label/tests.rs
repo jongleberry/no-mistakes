@@ -51,6 +51,14 @@ fn scalar_and_conditional_output_labels_preserve_only_known_postgresql_names() {
             Some("?column?".into()),
             Some("?column?".into()),
             Some("is_normalized".into()),
+            Some("array".into()),
+            Some("?column?".into()),
+            Some("?column?".into()),
+            Some("?column?".into()),
+            Some("?column?".into()),
+            Some("?column?".into()),
+            Some("?column?".into()),
+            Some("?column?".into()),
         ]
     );
 }

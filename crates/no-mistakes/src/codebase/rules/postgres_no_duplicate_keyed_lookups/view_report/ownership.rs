@@ -162,8 +162,10 @@ fn bare_owner(
         let unknown_view = scope.view_input && own_column.is_none();
         let mut peer_owns_column = scope.known_peer_column;
         let mut opaque_peer = scope.opaque_peer;
-        for peer in &scope.peers {
-            match catalog.and_then(|catalog| relation_owns_column(catalog, peer, &read.name)) {
+        let peers = scope.peers.iter().map(|peer| catalog.and_then(|catalog| relation_owns_column(catalog, peer, &read.name)));
+        let aliased_peers = scope.aliased_peers.iter().map(|peer| natural::aliased_peer_owns_column(peer, catalog, &read.name));
+        for owned in peers.chain(aliased_peers) {
+            match owned {
                 Some(true) => peer_owns_column = true,
                 Some(false) => {}
                 None => opaque_peer = true,

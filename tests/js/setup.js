@@ -33,3 +33,6 @@ process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH ||= join(
   "napi",
   "test-addon.js",
 );
+
+// With CI=true typescript-estree infers single-run mode and counts parses per file for the whole worker; tests share workers, so a repeat parse of one fixture loses module resolution.
+process.env.TSESTREE_SINGLE_RUN ||= "false";

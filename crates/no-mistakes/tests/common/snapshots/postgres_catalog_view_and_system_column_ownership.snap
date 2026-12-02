@@ -7,6 +7,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": "predicate-keys.mts",
+          "line": 7,
+          "message": "predicate-keys.mts:7: postgres-required-predicates application #2 has unresolved SQL for partition-key: unknown-relation-owner",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(\"SELECT p.tenant_id FROM partition_items p CROSS JOIN pg_catalog.pg_class c WHERE relallfrozen = $1 AND p.tenant_id = $2\");",
+          "target": "partition-key"
+        },
+        {
           "file": "queries.mts",
           "line": 5,
           "message": "queries.mts:5: postgres-bounded-statements application #0 has unresolved SQL for select: unknown-relation",
@@ -68,6 +76,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "predicate-keys.mts",
+          "import": "p.tenant_id",
+          "line": 6,
+          "message": "predicate-keys.mts:6: SELECT reads partitioned table partition_items without constraining partition key column tenant_id; add a predicate on tenant_id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(\"SELECT p.tenant_id FROM partition_items p CROSS JOIN pg_catalog.pg_class c WHERE relallfrozen = $1\");",
+          "target": "partition_items"
+        },
+        {
+          "file": "predicate-keys.mts",
+          "import": "v.KEY",
+          "line": 3,
+          "message": "predicate-keys.mts:3: SELECT on case_records does not constrain required column KEY",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query('SELECT v.key FROM case_records v WHERE v.\"Key\" = $1');",
+          "target": "case_records"
+        },
+        {
+          "file": "predicate-keys.mts",
+          "import": "v.\"Key\"",
+          "line": 4,
+          "message": "predicate-keys.mts:4: SELECT on case_records does not constrain required column \"Key\"",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(\"SELECT v.key FROM case_records v WHERE v.KEY = $1\");",
+          "target": "case_records"
+        },
         {
           "file": "queries.mts",
           "line": 3,

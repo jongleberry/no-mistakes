@@ -45,6 +45,10 @@ fn new_options_reject_invalid_values() {
             "option requireColumns: empty column name",
         ),
         (
+            "relations:\n  - {table: orders, requireColumns: [orders.account_id]}\n",
+            "option requireColumns: expected a column identifier",
+        ),
+        (
             "partitionKeys: require\nschemaCatalogPath: schema.json\npartitionKeyExemptions:\n  - {table: '', reason: reviewed}\n",
             "option partitionKeyExemptions: empty table name",
         ),

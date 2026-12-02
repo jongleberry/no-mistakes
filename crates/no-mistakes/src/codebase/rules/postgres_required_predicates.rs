@@ -18,6 +18,17 @@ pub(crate) struct RelationOption {
     pub(crate) require_columns: Vec<String>,
 }
 
+struct RequiredColumn {
+    configured: String,
+    name: String,
+}
+
+struct CompiledRelation {
+    table: String,
+    require: Vec<String>,
+    require_columns: Vec<RequiredColumn>,
+}
+
 #[derive(Deserialize, Default, Clone)]
 #[serde(default, rename_all = "camelCase")]
 pub(crate) struct PartitionExemption {
@@ -55,7 +66,7 @@ pub(crate) struct CompiledOptions {
     exclude: GlobMatcher,
     schema: PostgresSchemaOptions,
     embedded: EmbeddedSqlOptions,
-    relations: Vec<RelationOption>,
+    relations: Vec<CompiledRelation>,
     fail_unanalyzable: bool,
     advise_unanalyzable: bool,
     schema_catalog_path: Option<String>,
@@ -110,7 +121,7 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
             .with_exclude_executor_names(&opts.exclude_executor_names)
             .with_scoped_executors(&opts.executor_factory_names, &opts.executor_type_names)
             .with_trusted_sql_tags(&opts.trusted_sql_tags),
-        relations: opts.relations.clone(),
+        relations: validate::compile_relations(&opts.relations)?,
         fail_unanalyzable: crate::codebase::postgres::fail_unanalyzable_sql(
             RULE_ID,
             &opts.unanalyzable_sql,

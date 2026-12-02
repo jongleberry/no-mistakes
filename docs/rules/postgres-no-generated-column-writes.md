@@ -16,9 +16,9 @@ A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../configurat
 
 Set `schemaCatalogPath` to use column order and generated-column metadata from
 [`postgres catalog`](../cli/postgres-catalog.md) for application writes. The
-catalog supplies the migration baseline for existing tables. Application
-writes use the state after replaying the selected schema files. Migration
-writes use the state immediately before each write.
+catalog supplies the migration baseline for existing tables. Writes in
+schema files that contain table DDL use the state immediately before each
+write. Other writes use the state after replaying the selected schema files.
 
 See [context and motivating cases](postgres-no-generated-column-writes-context.md).
 

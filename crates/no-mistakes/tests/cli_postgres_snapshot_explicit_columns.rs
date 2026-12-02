@@ -282,7 +282,7 @@ fn postgres_catalog_view_and_system_column_ownership_snapshot() {
     );
     let summary = &report["catalog"]["report"];
     let advisories = summary["advisories"].as_array().unwrap();
-    assert_eq!(advisories.len(), 7, "{summary}");
+    assert_eq!(advisories.len(), 8, "{summary}");
     assert_eq!(
         advisories
             .iter()
@@ -317,9 +317,16 @@ fn postgres_catalog_view_and_system_column_ownership_snapshot() {
             "{summary}"
         );
     }
+    let uncertain_partition: Vec<_> = advisories
+        .iter()
+        .filter(|row| row["file"] == "predicate-keys.mts" && row["target"] == "partition-key")
+        .map(|row| row["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(uncertain_partition, [7], "{summary}");
     let findings = summary["rules"].as_array().unwrap();
     let targets: Vec<_> = findings
         .iter()
+        .filter(|finding| finding["rule"] == "postgres-no-transformed-uuid-predicates")
         .map(|finding| finding["target"].as_str().unwrap())
         .collect();
     assert_eq!(
@@ -327,6 +334,13 @@ fn postgres_catalog_view_and_system_column_ownership_snapshot() {
         ["typed_records.Key", "items.token", "partially_typed_records.token"],
         "{summary}"
     );
+    let mut predicate_findings: Vec<_> = findings
+        .iter()
+        .filter(|row| row["file"] == "predicate-keys.mts")
+        .map(|row| (row["line"].as_u64().unwrap(), row["import"].as_str().unwrap()))
+        .collect();
+    predicate_findings.sort_unstable();
+    assert_eq!(predicate_findings, [(3, "v.KEY"), (4, "v.\"Key\""), (6, "p.tenant_id")], "{summary}");
 }
 
 #[test]

@@ -161,63 +161,95 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 21,
-          "message": "src/query.ts:21: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT E'bad//uZZZZ'; SELECT id FROM \"",
+          "message": "src/query.ts:21: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT (._); SELECT id FROM \"",
           "rule": "postgres-lock-ordering",
-          "sourceLine": "query(SQL`SELECT E'bad\\\\uZZZZ'; SELECT id FROM `.append(tail));",
+          "sourceLine": "query(SQL`SELECT (._); SELECT id FROM `.append(tail));",
           "target": "row-lock-order"
         },
         {
           "file": "src/query.ts",
           "line": 21,
-          "message": "src/query.ts:21: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: invalid-sql, opaque-sql-tail; known SQL prefix \"SELECT E'bad//uZZZZ'; SELECT id FROM \"",
+          "message": "src/query.ts:21: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: invalid-sql, opaque-sql-tail; known SQL prefix \"SELECT (._); SELECT id FROM \"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(SQL`SELECT (._); SELECT id FROM `.append(tail));",
+          "target": "statement:CREATE TABLE"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 22,
+          "message": "src/query.ts:22: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT 1 GROUP BY DISTINCT/* group */ROLLUP (()); SELECT FROM; SELECT id FROM \"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(SQL`SELECT 1 GROUP BY DISTINCT/* group */ROLLUP (()); SELECT FROM; SELECT id FROM `.append(tail));",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 22,
+          "message": "src/query.ts:22: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: invalid-sql, opaque-sql-tail; known SQL prefix \"SELECT 1 GROUP BY DISTINCT/* group */ROLLUP (()); SELECT FROM; SELECT id FROM \"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(SQL`SELECT 1 GROUP BY DISTINCT/* group */ROLLUP (()); SELECT FROM; SELECT id FROM `.append(tail));",
+          "target": "statement:CREATE TABLE"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 23,
+          "message": "src/query.ts:23: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT E'bad//uZZZZ'; SELECT id FROM \"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(SQL`SELECT E'bad\\\\uZZZZ'; SELECT id FROM `.append(tail));",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 23,
+          "message": "src/query.ts:23: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: invalid-sql, opaque-sql-tail; known SQL prefix \"SELECT E'bad//uZZZZ'; SELECT id FROM \"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(SQL`SELECT E'bad\\\\uZZZZ'; SELECT id FROM `.append(tail));",
           "target": "statement:CREATE TABLE"
         },
         {
           "file": "src/query.ts",
-          "line": 22,
-          "message": "src/query.ts:22: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT E'it//'s; still a value//uZZZZ' FROM \"",
+          "line": 24,
+          "message": "src/query.ts:24: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT E'it//'s; still a value//uZZZZ' FROM \"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "query(SQL`SELECT E'it\\\\'s; still a value\\\\uZZZZ' FROM `.append(tail));",
           "target": "row-lock-order"
         },
         {
           "file": "src/query.ts",
-          "line": 22,
-          "message": "src/query.ts:22: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: opaque-sql-tail; known SQL prefix \"SELECT E'it//'s; still a value//uZZZZ' FROM \"",
+          "line": 24,
+          "message": "src/query.ts:24: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: opaque-sql-tail; known SQL prefix \"SELECT E'it//'s; still a value//uZZZZ' FROM \"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(SQL`SELECT E'it\\\\'s; still a value\\\\uZZZZ' FROM `.append(tail));",
           "target": "statement:CREATE TABLE"
         },
         {
           "file": "src/query.ts",
-          "line": 27,
-          "message": "src/query.ts:27: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM accounts WHERE scopes && sql_placeholder_1::api_scopes[]\"",
+          "line": 29,
+          "message": "src/query.ts:29: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM accounts WHERE scopes && sql_placeholder_1::api_scopes[]\"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "query(sql`SELECT id FROM accounts WHERE scopes && ${scopes}::api_scopes[]`);",
           "target": "row-lock-order"
         },
         {
           "file": "src/query.ts",
-          "line": 27,
-          "message": "src/query.ts:27: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: opaque-sql-tail; known SQL prefix \"SELECT id FROM accounts WHERE scopes && sql_placeholder_1::api_scopes[]\"",
+          "line": 29,
+          "message": "src/query.ts:29: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: opaque-sql-tail; known SQL prefix \"SELECT id FROM accounts WHERE scopes && sql_placeholder_1::api_scopes[]\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(sql`SELECT id FROM accounts WHERE scopes && ${scopes}::api_scopes[]`);",
           "target": "statement:CREATE TABLE"
         },
         {
           "file": "src/query.ts",
-          "line": 31,
-          "message": "src/query.ts:31: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT sql_placeholder_1\"",
+          "line": 33,
+          "message": "src/query.ts:33: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT sql_placeholder_1\"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "if (!stop) query(sql`SELECT ${accountProjection(true)}`);",
           "target": "row-lock-order"
         },
         {
           "file": "src/query.ts",
-          "line": 31,
-          "message": "src/query.ts:31: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: opaque-sql-tail; known SQL prefix \"SELECT sql_placeholder_1\"",
+          "line": 33,
+          "message": "src/query.ts:33: postgres-sql-statement-policy application #0 has unresolved SQL for statement:CREATE TABLE: opaque-sql-tail; known SQL prefix \"SELECT sql_placeholder_1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "if (!stop) query(sql`SELECT ${accountProjection(true)}`);",
           "target": "statement:CREATE TABLE"
@@ -532,6 +564,144 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "src/query.ts",
+          "knownPrefix": "SELECT (._); SELECT id FROM ",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "invalid-sql",
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            923,
+            976
+          ],
+          "status": "abstain",
+          "subcheck": "statement:CREATE TABLE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "SELECT (._); SELECT id FROM ",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            923,
+            976
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "SELECT 1 GROUP BY DISTINCT/* group */ROLLUP (()); SELECT FROM; SELECT id FROM ",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "invalid-sql",
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1083,
+            980
+          ],
+          "status": "abstain",
+          "subcheck": "statement:CREATE TABLE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
+          "knownPrefix": "SELECT 1 GROUP BY DISTINCT/* group */ROLLUP (()); SELECT FROM; SELECT id FROM ",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1083,
+            980
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/query.ts",
           "knownPrefix": "SELECT 1_; SELECT id FROM ",
           "profile": {
             "executorFactoryNames": [],
@@ -624,8 +794,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            923,
-            985
+            1087,
+            1149
           ],
           "status": "abstain",
           "subcheck": "statement:CREATE TABLE"
@@ -658,8 +828,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            923,
-            985
+            1087,
+            1149
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -692,8 +862,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            1058,
-            989
+            1153,
+            1222
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -726,8 +896,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            1058,
-            989
+            1153,
+            1222
           ],
           "status": "abstain",
           "subcheck": "statement:CREATE TABLE"
@@ -966,8 +1136,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            1141,
-            1216
+            1305,
+            1380
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -1000,8 +1170,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            1141,
-            1216
+            1305,
+            1380
           ],
           "status": "abstain",
           "subcheck": "statement:CREATE TABLE"
@@ -1102,8 +1272,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            1311,
-            1356
+            1475,
+            1520
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -1136,8 +1306,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            1311,
-            1356
+            1475,
+            1520
           ],
           "status": "abstain",
           "subcheck": "statement:CREATE TABLE"

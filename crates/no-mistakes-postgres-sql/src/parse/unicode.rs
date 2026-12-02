@@ -42,19 +42,6 @@ pub(crate) fn tokenize_raw_unicode(sql: &str) -> Vec<TokenWithSpan> {
     tokenize_with_location(sql, true)
 }
 
-pub(crate) fn tokenize_recovery_boundaries(sql: &str) -> Vec<TokenWithSpan> {
-    let masked = sql
-        .contains('\\')
-        .then(|| super::source_escape::for_boundaries(sql));
-    let sql = masked.as_deref().unwrap_or(sql);
-    let mut tokens = Vec::new();
-    // Raw tokenization keeps quotes intact without validating numeric literals.
-    let _ = Tokenizer::new(&RawPostgresDialect, sql)
-        .with_unescape(false)
-        .tokenize_with_location_into_buf(&mut tokens);
-    tokens
-}
-
 pub(super) fn tokenize_with_location(sql: &str, raw_unicode: bool) -> Vec<TokenWithSpan> {
     let Some((masked, literals)) = mask_literals(sql) else {
         return Vec::new();

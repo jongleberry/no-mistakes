@@ -2,9 +2,6 @@
 use sqlparser::tokenizer::{Location, Token, TokenWithSpan};
 use std::collections::HashMap;
 
-mod quote;
-use quote::{plain_value, Mask};
-
 pub(super) struct Prepared {
     pub sql: String,
     continuations: HashMap<Location, String>,
@@ -21,14 +18,6 @@ impl Prepared {
 }
 
 pub(super) fn prepare(sql: &str) -> Prepared {
-    prepare_with_mode(sql, false)
-}
-
-pub(super) fn for_boundaries(sql: &str) -> String {
-    prepare_with_mode(sql, true).sql
-}
-
-fn prepare_with_mode(sql: &str, boundaries: bool) -> Prepared {
     let mut cursor = Cursor {
         sql,
         at: 0,
@@ -36,16 +25,6 @@ fn prepare_with_mode(sql: &str, boundaries: bool) -> Prepared {
     };
     let mut output = sql.as_bytes().to_vec();
     let mut continuations = HashMap::new();
-    let initial_mask = if boundaries {
-        Mask::Escapes
-    } else {
-        Mask::None
-    };
-    let continuation_mask = if boundaries {
-        Mask::Escapes
-    } else {
-        Mask::Quote
-    };
     while let Some(character) = cursor.peek() {
         if cursor.starts("--") {
             cursor.line_comment();
@@ -54,16 +33,13 @@ fn prepare_with_mode(sql: &str, boundaries: bool) -> Prepared {
         } else if character == '$' && !cursor.identifier_before() && cursor.dollar_body() {
             // Dollar bodies are decoded and prepared only by their own boundary.
         } else if character == '"' || character == '\'' {
-            cursor.quoted(character, false, Mask::None, &mut output);
+            cursor.quoted(character, false, false, &mut output);
         } else if matches!(character, 'e' | 'E')
             && cursor.sql.as_bytes().get(cursor.at + 1) == Some(&b'\'')
             && !cursor.identifier_before()
         {
             cursor.next();
-            if cursor
-                .quoted('\'', true, initial_mask, &mut output)
-                .is_none()
-            {
+            if cursor.quoted('\'', true, false, &mut output).is_none() {
                 continue;
             }
             loop {
@@ -84,22 +60,36 @@ fn prepare_with_mode(sql: &str, boundaries: bool) -> Prepared {
                 }
                 let location = cursor.location;
                 let start = cursor.at + 1;
-                let Some(end) = cursor.quoted('\'', true, continuation_mask, &mut output) else {
+                let Some(end) = cursor.quoted('\'', true, true, &mut output) else {
                     break;
                 };
-                if !boundaries {
-                    continuations.insert(location, plain_value(&sql[start..end]));
-                }
+                continuations.insert(location, plain_value(&sql[start..end]));
             }
         } else {
             cursor.next();
         }
     }
     Prepared {
-        // Only ASCII bytes are replaced, so UTF-8 and all locations survive.
+        // Only ASCII quote bytes are replaced, so UTF-8 and all locations survive.
         sql: String::from_utf8(output).unwrap(),
         continuations,
     }
+}
+
+/// Collapse doubled quotes while retaining escapes for the existing E decoder.
+fn plain_value(value: &str) -> String {
+    let mut output = String::new();
+    let mut characters = value.chars().peekable();
+    while let Some(character) = characters.next() {
+        output.push(character);
+        if character == '\\' {
+            // Closed E-mode strings cannot end in an incomplete escape.
+            output.push(characters.next().unwrap());
+        } else if character == '\'' && characters.peek() == Some(&'\'') {
+            characters.next();
+        }
+    }
+    output
 }
 
 struct Cursor<'a> {
@@ -189,5 +179,32 @@ impl Cursor<'_> {
             self.next();
         }
         true
+    }
+    fn quoted(
+        &mut self,
+        quote: char,
+        escaped: bool,
+        mask: bool,
+        output: &mut [u8],
+    ) -> Option<usize> {
+        self.next();
+        while let Some(character) = self.peek() {
+            let at = self.at;
+            self.next();
+            if escaped && character == '\\' {
+                if mask && self.peek() == Some('\'') {
+                    // A plain continuation tokenizer must not close on this quote.
+                    output[self.at] = b'_';
+                }
+                self.next();
+            } else if character == quote {
+                if self.peek() == Some(quote) {
+                    self.next();
+                } else {
+                    return Some(at);
+                }
+            }
+        }
+        None
     }
 }

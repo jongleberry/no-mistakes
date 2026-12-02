@@ -46,6 +46,7 @@ mod standalone_table;
 mod statement_head;
 mod table_boundary;
 mod table_only;
+pub(crate) use sql_text::last_lexical_separator;
 use sql_text::located_statements;
 pub(super) use sql_text::{normalize_copy_data, normalize_copy_data_for_tokens};
 pub(super) mod unicode;

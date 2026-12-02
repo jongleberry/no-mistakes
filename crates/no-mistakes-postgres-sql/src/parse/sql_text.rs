@@ -3,14 +3,18 @@
 /// Semicolons inside quotes, dollar quotes, and comments stay in the statement.
 /// A leading `--` comment is not the statement line, so a next-line suppression
 /// still points at the SQL.
-fn split_sql(sql: &str, data: &mut Vec<(usize, usize, usize)>) -> Vec<(usize, usize, String)> {
+fn split_sql(
+    sql: &str,
+    data: &mut Vec<(usize, usize, usize)>,
+    mut emit: impl FnMut(usize, usize, (usize, usize)),
+) -> Option<usize> {
     let bytes = sql.as_bytes();
     let mut index = 0usize;
     let mut line = 1usize;
     let mut start = 0usize;
     let mut start_line = 1usize;
     let mut code_line = None;
-    let mut out = Vec::new();
+    let mut last_separator = None;
     while index < bytes.len() {
         if code_line.is_none()
             && !bytes[index].is_ascii_whitespace()
@@ -51,13 +55,8 @@ fn split_sql(sql: &str, data: &mut Vec<(usize, usize, usize)>) -> Vec<(usize, us
             quote @ (b'\'' | b'"') => index = skip_quoted(bytes, index, quote, &mut line),
             b'$' => index = dollar::skip(sql, index, &mut line),
             b';' => {
-                push(
-                    &mut out,
-                    sql,
-                    start,
-                    index,
-                    code_line.unwrap_or((start_line, start)),
-                );
+                emit(start, index, code_line.unwrap_or((start_line, start)));
+                last_separator = Some(index);
                 let copy = super::copy_data::is_copy_stdin(&sql[start..index]);
                 index += 1;
                 if copy {
@@ -76,14 +75,12 @@ fn split_sql(sql: &str, data: &mut Vec<(usize, usize, usize)>) -> Vec<(usize, us
             _ => index += 1,
         }
     }
-    push(
-        &mut out,
-        sql,
-        start,
-        sql.len(),
-        code_line.unwrap_or((start_line, start)),
-    );
-    out
+    emit(start, sql.len(), code_line.unwrap_or((start_line, start)));
+    last_separator
+}
+
+pub(crate) fn last_lexical_separator(sql: &str) -> Option<usize> {
+    split_sql(sql, &mut Vec::new(), |_, _, _| {})
 }
 
 fn push(
@@ -154,7 +151,7 @@ fn normalize_copy(sql: &str) -> std::borrow::Cow<'_, str> {
         return std::borrow::Cow::Borrowed(sql);
     }
     let mut ranges = Vec::new();
-    split_sql(sql, &mut ranges);
+    split_sql(sql, &mut ranges, |_, _, _| {});
     if ranges.is_empty() {
         return std::borrow::Cow::Borrowed(sql);
     }
@@ -177,7 +174,11 @@ mod tests;
 /// First-code columns are projected from the same split, in one forward character pass.
 pub(super) fn located_statements(sql: &str) -> Vec<(usize, usize, String)> {
     let (mut previous, mut column) = (0, 1);
-    split_sql(sql, &mut Vec::new())
+    let mut statements = Vec::new();
+    split_sql(sql, &mut Vec::new(), |start, end, at| {
+        push(&mut statements, sql, start, end, at);
+    });
+    statements
         .into_iter()
         .map(|(line, code, text)| {
             for character in sql[previous..code].chars() {

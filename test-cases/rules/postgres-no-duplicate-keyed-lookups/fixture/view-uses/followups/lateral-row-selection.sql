@@ -156,3 +156,33 @@ SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
   FROM (VALUES (1, 1), (1, 2), (2, 3), (2, 4)) p(k, n)
   GROUP BY GROUPING SETS ((1, payload)) HAVING TRUE
 ) d USING (id);
+
+-- Grouping changes aggregate keys and leaves independent scalar keys intact.
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT count(*) AS id, CASE WHEN (to_jsonb(v.*)->>'id')::int = 2 THEN 0 ELSE p.n END AS bucket
+  FROM (VALUES (1), (2)) p(n) GROUP BY 2
+) d USING (id);
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT 1 AS id, CASE WHEN (to_jsonb(v.*)->>'id')::int = 2 THEN 0 ELSE p.n END AS bucket,
+         count(*) AS group_size
+  FROM (VALUES (1), (2)) p(n) GROUP BY bucket
+) d USING (id);
+
+-- A sort expression without a row selector can read the view without selecting its key.
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT 1 AS id, p.n + ((SELECT to_jsonb(v.*))->>'id')::int AS sort_key
+  FROM (VALUES (1), (2)) p(n) ORDER BY sort_key
+) d USING (id);
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT 1 AS id
+  FROM (VALUES (1), (2)) p(n) ORDER BY p.n + ((SELECT to_jsonb(v.*))->>'id')::int
+) d USING (id);
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT p.n AS id FROM (VALUES (1), (2)) p(n)
+  ORDER BY p.n = ((SELECT to_jsonb(v.*))->>'id')::int DESC LIMIT 1
+) d USING (id);
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT p.n AS id FROM (VALUES (1), (2)) p(n)
+  ORDER BY pg_catalog.generate_series(1, CASE WHEN p.n = ((SELECT to_jsonb(v.*))->>'id')::int
+                                             THEN 1 ELSE 0 END)
+) d USING (id);

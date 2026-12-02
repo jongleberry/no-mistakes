@@ -29,3 +29,9 @@ export async function writeAcrossCommit(executor: QueryExecutor) {
   await executor('UPDATE items SET active = true WHERE id = 7');
   await executor('SELECT id FROM items WHERE id = 7 FOR UPDATE');
 }
+
+export async function lockAcrossCommit(finish: QueryExecutor, lock: QueryExecutor) {
+  await lock('SELECT id FROM items WHERE id = 12 FOR UPDATE');
+  await finish('COMMIT');
+  await lock('SELECT id FROM items WHERE id = 13 FOR UPDATE');
+}

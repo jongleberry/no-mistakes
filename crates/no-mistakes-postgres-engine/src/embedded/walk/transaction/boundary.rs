@@ -1,6 +1,43 @@
 use super::{options, ScopeVisitor};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
+use std::ops::Range;
+
+impl ScopeVisitor<'_> {
+    pub(in crate::embedded::walk) fn invalidate_argument_receivers(
+        &mut self,
+        confirmed: Range<usize>,
+        pending: Range<usize>,
+        imported: Range<usize>,
+    ) {
+        let mutated = &self.transaction_options.mutated;
+        if mutated.is_empty() {
+            return;
+        }
+        for call in self.calls[confirmed]
+            .iter_mut()
+            .chain(
+                self.pending_calls[pending]
+                    .iter_mut()
+                    .map(|item| &mut item.call),
+            )
+            .chain(
+                self.imported_lock_helpers[imported]
+                    .iter_mut()
+                    .map(|item| &mut item.call),
+            )
+        {
+            if call
+                .transaction_id
+                .and_then(super::source_identity)
+                .is_some_and(|id| mutated.contains(&id))
+            {
+                call.executor_transaction_known = false;
+                call.transaction_isolation = Default::default();
+            }
+        }
+    }
+}
 
 pub(in crate::embedded::walk) fn end_boundary(
     visitor: &mut ScopeVisitor<'_>,

@@ -84,7 +84,7 @@ pub(super) fn project(
             if call
                 .transaction_id
                 .and_then(|id| invalidated.get(&id))
-                .is_some_and(|end| *end <= call.execution_range.0)
+                .is_some_and(|end| *end < call.execution_range.1)
             {
                 call.executor_transaction_known = false;
                 call.transaction_isolation = Default::default();
@@ -106,22 +106,27 @@ fn complete(
     for (path, file) in files {
         let mut provenance = SqlSourcePrerequisites::default();
         for (profile, (options, embedded)) in file.postgres().embedded_sql.iter().enumerate() {
-            for invocation in &embedded.imported_lock_helpers {
-                let (calls, receiver_uncertain) = lock_helpers::complete(
+            for invocations in embedded
+                .imported_lock_helpers
+                .chunk_by(|a, b| a.span == b.span)
+            {
+                let completion = lock_helpers::complete(
                     &mut shared,
                     path,
                     options,
-                    invocation,
+                    invocations,
                     &mut definitions,
                 );
-                lock_helpers::record_invalidation(
-                    &mut invalidations,
-                    path,
-                    profile,
-                    invocation,
-                    receiver_uncertain,
-                );
-                locks.push((path.clone(), profile, invocation.span, calls));
+                for invocation in invocations {
+                    lock_helpers::record_invalidation(
+                        &mut invalidations,
+                        path,
+                        profile,
+                        invocation,
+                        completion.invalidates(invocation),
+                    );
+                }
+                locks.push((path.clone(), profile, invocations[0].span, completion.calls));
             }
             for pending in &embedded.pending_imported {
                 shared.failures.clear();

@@ -74,6 +74,15 @@ fn postgres_transported_executors_check_json_snapshot() {
                 "await q('SELECT id FROM items WHERE id = 11 FOR UPDATE'); // after commit",
                 "unanalyzable"
             ),
+            (
+                "await q('SELECT id FROM items WHERE id = $1 FOR UPDATE', [(await finishTransaction(q), id)]);",
+                "unanalyzable"
+            ),
+            (
+                "await q('SELECT id FROM items WHERE id = $1 FOR UPDATE', [(await finishAfterArgument(q, id), id)]);",
+                "unanalyzable"
+            ),
+            ("await lockAcrossCommit(q, q);", "unanalyzable"),
         ]),
     );
     assert_eq!(
@@ -93,16 +102,28 @@ fn postgres_transported_executors_check_json_snapshot() {
             ),
         ]),
     );
-    assert!(report["advisories"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|finding| {
-            finding["sourceLine"]
-                .as_str()
-                .is_some_and(|line| line.starts_with("await finishAfterArgument"))
-                && finding["message"]
-                    .as_str()
-                    .is_some_and(|message| message.contains("transaction SQL is unresolved"))
-        }));
+    let advisories = report["advisories"].as_array().unwrap();
+    for (site, reason) in [
+        ("await finishAfterArgument", "transaction SQL is unresolved"),
+        (
+            "[(await finishTransaction(q), id)]",
+            "transaction membership is unresolved",
+        ),
+        (
+            "[(await finishAfterArgument(q, id), id)]",
+            "transaction membership is unresolved",
+        ),
+        (
+            "await lockAcrossCommit",
+            "transaction membership is unresolved",
+        ),
+    ] {
+        assert!(
+            advisories.iter().any(|finding| {
+                finding["sourceLine"].as_str().unwrap().contains(site)
+                    && finding["message"].as_str().unwrap().contains(reason)
+            }),
+            "{site}: {advisories:?}"
+        );
+    }
 }

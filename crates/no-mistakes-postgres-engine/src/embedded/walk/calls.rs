@@ -99,11 +99,13 @@ impl<'a> ScopeVisitor<'a> {
         if let Some((name, values)) = variants {
             self.set_variants(&name, values);
         }
+        let first_call = self.calls.len();
         let first_helper = self.imported_lock_helpers.len();
         let ended_transactions = self.record_lock_helper_call(call);
         let helpers = first_helper..self.imported_lock_helpers.len();
         let before = (self.calls.len(), self.pending_calls.len());
         resolve::record_executor_call(self, call);
+        let after = (self.calls.len(), self.pending_calls.len());
         super::transaction::end_boundary(self, call, before.0);
         let arguments = self.begin_executor_arguments(call, before);
         self.record_argument_append_effects(&append_effect, call.span.start);
@@ -114,7 +116,6 @@ impl<'a> ScopeVisitor<'a> {
             statement_append.as_ref().map(|(name, _)| name.as_str()),
         );
         walk::walk_call_expression(self, call);
-        self.transaction_options.mutated.extend(ended_transactions);
         self.builder_reference_exemptions.truncate(exemptions);
         self.finish_argument_invocation(invocation);
         self.record_argument_helper_effects(&helper_effect.0, call.span.start);
@@ -124,6 +125,8 @@ impl<'a> ScopeVisitor<'a> {
             // reuse without erasing its own pending executor arguments.
             self.finish_executor_arguments(call, arguments);
         }
+        self.invalidate_argument_receivers(first_call..after.0, before.1..after.1, helpers.clone());
+        self.transaction_options.mutated.extend(ended_transactions);
         self.apply_call_builder_effect(helper_effect);
         self.apply_append_alias_effect(append_effect);
         // An unknown helper can replace a module namespace's `.query` export.

@@ -30,7 +30,7 @@ mod row_values;
 mod row_variant;
 mod select;
 mod sweeps;
-mod table_function;
+pub(crate) mod table_function;
 mod tokens;
 mod transformed_predicates;
 mod trigger;

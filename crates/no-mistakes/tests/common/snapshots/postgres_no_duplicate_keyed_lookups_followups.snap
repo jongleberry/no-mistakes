@@ -1739,6 +1739,94 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "view_people"
         },
         {
+          "file": "followups/review-join-match-dependencies.sql",
+          "line": 114,
+          "message": "followups/review-join-match-dependencies.sql:114: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_ids v",
+          "target": "view_ids"
+        },
+        {
+          "file": "followups/review-join-match-dependencies.sql",
+          "line": 12,
+          "message": "followups/review-join-match-dependencies.sql:12: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/review-join-match-dependencies.sql",
+          "line": 22,
+          "message": "followups/review-join-match-dependencies.sql:22: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_ids v,",
+          "target": "view_ids"
+        },
+        {
+          "file": "followups/review-join-match-dependencies.sql",
+          "line": 31,
+          "message": "followups/review-join-match-dependencies.sql:31: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_ids v,",
+          "target": "view_ids"
+        },
+        {
+          "file": "followups/review-join-match-dependencies.sql",
+          "line": 41,
+          "message": "followups/review-join-match-dependencies.sql:41: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "RIGHT JOIN view_ids v USING (id)",
+          "target": "view_ids"
+        },
+        {
+          "file": "followups/review-join-match-dependencies.sql",
+          "line": 49,
+          "message": "followups/review-join-match-dependencies.sql:49: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "CROSS JOIN view_ids v",
+          "target": "view_ids"
+        },
+        {
+          "file": "followups/review-join-match-dependencies.sql",
+          "line": 5,
+          "message": "followups/review-join-match-dependencies.sql:5: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_ids v",
+          "target": "view_ids"
+        },
+        {
+          "file": "followups/review-join-match-dependencies.sql",
+          "line": 66,
+          "message": "followups/review-join-match-dependencies.sql:66: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/review-join-match-dependencies.sql",
+          "line": 77,
+          "message": "followups/review-join-match-dependencies.sql:77: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/review-join-match-dependencies.sql",
+          "line": 91,
+          "message": "followups/review-join-match-dependencies.sql:91: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_ids v",
+          "target": "view_ids"
+        },
+        {
+          "file": "followups/review-join-match-dependencies.sql",
+          "line": 99,
+          "message": "followups/review-join-match-dependencies.sql:99: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_ids v",
+          "target": "view_ids"
+        },
+        {
           "file": "followups/review-lateral-columns.sql",
           "line": 10,
           "message": "followups/review-lateral-columns.sql:10: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",

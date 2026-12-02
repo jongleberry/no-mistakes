@@ -18,13 +18,13 @@ pub(super) fn shared_names(
     join: &JoinOperator,
 ) -> Vec<String> {
     let left_names: FxHashSet<_> = explicit_names(left).collect();
-    let full = matches!(join, JoinOperator::FullOuter(_));
-    let retained_catalog_columns = (is_left(join) || full) && has_catalog_inputs(left);
+    let outer = is_left(join) || is_right(join) || matches!(join, JoinOperator::FullOuter(_));
+    let retained_catalog_columns = outer && has_catalog_inputs(left);
     let mut common: Vec<_> = explicit_names(right)
         .filter(|column| retained_catalog_columns || left_names.contains(column))
         .cloned()
         .collect();
-    if (is_right(join) || full) && has_catalog_inputs(right) {
+    if outer && has_catalog_inputs(right) {
         common.extend(left_names.into_iter().cloned());
     }
     common.sort_unstable();
@@ -99,6 +99,7 @@ pub(super) fn merge<'a>(
     mut columns: FxHashMap<String, RowDependencies>,
     right_layout: Option<&super::JoinColumns>,
     candidates: impl Iterator<Item = (usize, &'a Candidate)> + Clone,
+    left_null_matches: Option<&RowDependencies>,
 ) -> FxHashMap<String, RowDependencies> {
     for (column, (mut dependencies, left_absent)) in left {
         match &join.join_operator {
@@ -121,6 +122,7 @@ pub(super) fn merge<'a>(
                 if let Some(layout) = right_layout
                     .filter(|layout| !explicit_names(layout).any(|name| name == &column))
                 {
+                    dependencies.extend(left_null_matches.into_iter().flatten().cloned());
                     let guards: Vec<_> = right_columns(layout, &column, false).collect();
                     dependencies = dependencies
                         .into_iter()

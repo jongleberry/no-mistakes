@@ -93,6 +93,8 @@ fn bare_aggregate_arguments_follow_their_visible_input_columns() {
             (false, false),
             (false, false),
             (false, false),
+            (false, false),
+            (true, false),
             (false, false)
         ]
     );

@@ -135,14 +135,20 @@ pub(in super::super) fn record_output_column(
     column: &str,
     candidates: &mut [Candidate],
 ) {
-    if let Some(sources) = output.merged_using.get(column) {
+    let merged = output.merged_using.get(column);
+    if let Some(sources) = merged {
         record_using_read(column, sources, candidates);
-        return;
+        if !super::super::bindings::catalog_only(sources) {
+            return;
+        }
     }
     if output.known_columns.contains(column) {
         return;
     }
     for &index in &output.candidates {
+        if merged.is_some_and(|sources| sources.iter().any(|source| source.index == index)) {
+            continue;
+        }
         let candidate = &mut candidates[index];
         if output.renamed {
             candidate.unresolved_column_ownership = true;

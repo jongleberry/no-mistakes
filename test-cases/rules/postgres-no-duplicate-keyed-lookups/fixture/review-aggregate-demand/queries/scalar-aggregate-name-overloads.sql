@@ -24,3 +24,14 @@ SELECT (
   FROM orders i WHERE false
 )
 FROM orders o;
+
+CREATE FUNCTION public.sum(varchar) RETURNS text
+LANGUAGE sql IMMUTABLE AS 'SELECT $1::text';
+
+SELECT (
+  SELECT pg_catalog.count(*)::text
+      || sum((SELECT a.n FROM accounts a WHERE a.id = o.account_id)::varchar)
+      || (SELECT b.n FROM accounts b WHERE b.id = o.account_id)::text
+  FROM orders i WHERE false
+)
+FROM orders o;

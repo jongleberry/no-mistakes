@@ -4,26 +4,16 @@ use super::{
     SqlAliasedViewPeer, SqlViewKeyCondition,
 };
 
-pub(in super::super) fn match_dependencies(
+pub(in super::super) fn match_dependencies<'a>(
     left: &LeftDependencies,
     right: &Operand,
-    natural_right: Option<&super::super::JoinColumns>,
+    right_layout: Option<&super::super::JoinColumns>,
+    natural: bool,
+    candidates: impl Iterator<Item = (usize, &'a Candidate)> + Clone,
 ) -> RowDependencies {
     let mut matched = RowDependencies::default();
     for (column, (left, left_absence)) in left {
-        if let Some(layout) =
-            natural_right.filter(|layout| !explicit_names(layout).any(|name| name == column))
-        {
-            for presence in right_columns(layout, column, true) {
-                matched.extend(
-                    left.iter()
-                        .cloned()
-                        .map(|dep| dep.guarded(std::slice::from_ref(&presence))),
-                );
-            }
-        } else {
-            matched.extend(left.iter().cloned());
-        }
+        let mut column_matches = left.clone();
         let right_values = right
             .dependencies
             .iter()
@@ -35,7 +25,20 @@ pub(in super::super) fn match_dependencies(
                     .into_iter()
                     .flatten(),
             );
-        if natural_right.is_some() && !left_absence.is_empty() {
+        if let Some(layout) = right_layout.filter(|_| !natural) {
+            let physical = candidates
+                .clone()
+                .filter(|(_, candidate)| contains_site(layout, candidate))
+                .map(|(index, candidate)| {
+                    RowDependency::from(index).guarded(&[SqlViewKeyCondition::Column {
+                        peer: candidate_peer(candidate),
+                        column: column.clone(),
+                        present: true,
+                    }])
+                });
+            column_matches.extend(physical);
+        }
+        if natural && !left_absence.is_empty() {
             let right_values: Vec<_> = right_values.collect();
             for condition in left_absence {
                 if let SqlViewKeyCondition::Column { peer, column, .. } = condition {
@@ -44,7 +47,7 @@ pub(in super::super) fn match_dependencies(
                         column: column.clone(),
                         present: true,
                     };
-                    matched.extend(
+                    column_matches.extend(
                         right_values
                             .iter()
                             .map(|dep| (*dep).clone().guarded(std::slice::from_ref(&presence))),
@@ -52,7 +55,21 @@ pub(in super::super) fn match_dependencies(
                 }
             }
         } else {
-            matched.extend(right_values.cloned());
+            column_matches.extend(right_values.cloned());
+        }
+        if let Some(layout) = right_layout
+            .filter(|layout| natural && !explicit_names(layout).any(|name| name == column))
+        {
+            for presence in right_columns(layout, column, true) {
+                matched.extend(
+                    column_matches
+                        .iter()
+                        .cloned()
+                        .map(|dep| dep.guarded(std::slice::from_ref(&presence))),
+                );
+            }
+        } else {
+            matched.extend(column_matches);
         }
     }
     matched
@@ -65,21 +82,14 @@ pub(in super::super) fn catalog_matches<'a>(
 ) -> RowDependencies {
     let mut matches = RowDependencies::default();
     for (index, candidate) in candidates {
-        let site = (candidate.line, candidate.column);
-        let includes = |side: &super::super::JoinColumns| {
-            side.relation_sites.contains(&site) || side.aliased_sites.contains(&site)
-        };
-        let peer = if includes(left) {
+        let peer = if contains_site(left, candidate) {
             right
-        } else if includes(right) {
+        } else if contains_site(right, candidate) {
             left
         } else {
             continue;
         };
-        let candidate = SqlAliasedViewPeer {
-            relation: candidate.relation.clone(),
-            column_aliases: candidate.column_aliases.clone(),
-        };
+        let candidate = candidate_peer(candidate);
         let peers = peer
             .peers
             .relations
@@ -97,4 +107,16 @@ pub(in super::super) fn catalog_matches<'a>(
         }));
     }
     matches
+}
+
+fn contains_site(layout: &super::super::JoinColumns, candidate: &Candidate) -> bool {
+    let site = (candidate.line, candidate.column);
+    layout.relation_sites.contains(&site) || layout.aliased_sites.contains(&site)
+}
+
+fn candidate_peer(candidate: &Candidate) -> SqlAliasedViewPeer {
+    SqlAliasedViewPeer {
+        relation: candidate.relation.clone(),
+        column_aliases: candidate.column_aliases.clone(),
+    }
 }

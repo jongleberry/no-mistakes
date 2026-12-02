@@ -1,7 +1,9 @@
 use super::{factor_wildcards, function_wildcards, local_relation_key, WildcardOwners};
 use crate::erased_visit::VisitErased;
-use crate::idents::{ident_key, relation_part_key};
-use sqlparser::ast::{Expr, ObjectName, Query, Select, TableFactor, Visitor};
+use crate::fx::FxHashSet;
+use crate::idents::{ident_key, relation_part_key, unwrap_expr};
+use crate::statements::keyed_lookups::table::output_label;
+use sqlparser::ast::{Expr, ObjectName, OrderByKind, Query, Select, TableFactor, Visitor};
 use std::ops::ControlFlow;
 
 pub(super) fn uses_local_row(filter: &Expr, owners: &WildcardOwners) -> bool {
@@ -9,6 +11,7 @@ pub(super) fn uses_local_row(filter: &Expr, owners: &WildcardOwners) -> bool {
         .visit_erased(&mut FilterReferences {
             owners,
             nested: WildcardOwners::default(),
+            order_labels: FxHashSet::default(),
         })
         .is_break()
 }
@@ -16,6 +19,7 @@ pub(super) fn uses_local_row(filter: &Expr, owners: &WildcardOwners) -> bool {
 struct FilterReferences<'a> {
     owners: &'a WildcardOwners,
     nested: WildcardOwners,
+    order_labels: FxHashSet<*const Expr>,
 }
 
 impl FilterReferences<'_> {
@@ -29,6 +33,20 @@ impl Visitor for FilterReferences<'_> {
 
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
         self.nested.enter_query(query);
+        let order = query.order_by.as_ref().and_then(|order| match &order.kind {
+            OrderByKind::Expressions(items) => Some(items),
+            _ => None,
+        });
+        if let Some((order, select)) =
+            order.zip(crate::output_label::leftmost_output(&query.body).as_select())
+        {
+            let labels: FxHashSet<_> = select.projection.iter().filter_map(output_label).collect();
+            self.order_labels.extend(
+                order.iter().map(|item| unwrap_expr(&item.expr))
+                    .filter(|expr| matches!(expr, Expr::Identifier(name) if labels.contains(&ident_key(name))))
+                    .map(std::ptr::from_ref),
+            );
+        }
         ControlFlow::Continue(())
     }
 
@@ -65,7 +83,8 @@ impl Visitor for FilterReferences<'_> {
         let reads_local = match expr {
             Expr::Identifier(name) => {
                 let column = ident_key(name);
-                !self.nested.contains_column(&column)
+                !self.order_labels.contains(&std::ptr::from_ref(expr))
+                    && !self.nested.contains_column(&column)
                     && (self.owners.contains_column(&column)
                         || self.reads_local(&relation_part_key(&column))
                         || self.owners.has_unknown_columns())
@@ -124,7 +143,10 @@ mod tests {
             .collect();
         assert_eq!(
             local,
-            [true, true, false, false, true, false, true, true, false, true, false, false]
+            [
+                true, true, false, false, true, false, true, true, false, true, false, false,
+                false, true, true
+            ]
         );
     }
 

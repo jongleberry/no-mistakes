@@ -157,7 +157,9 @@ impl OutputUses {
         let identity = crate::idents::object_name_identity(&function.name);
         let name = identity.strip_prefix("pg_catalog.").unwrap_or(&identity);
         if builtins::catalog_set_returning_name(name)
-            || (!outputs::known_scalar(function) && !function_clauses::is_eager(function))
+            || (!outputs::catalog_nonaggregate_name(name)
+                && !outputs::known_scalar(function)
+                && !function_clauses::is_eager(function))
         {
             self.shared_outputs.insert(pointer);
         }

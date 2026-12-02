@@ -90,6 +90,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "+ (SELECT b.n FROM accounts b WHERE b.id = o.account_id)",
           "target": "accounts"
+        },
+        {
+          "file": "queries/custom-aggregate-overload.sql",
+          "line": 5,
+          "message": "queries/custom-aggregate-overload.sql:5: duplicate keyed lookup of `accounts` on `id = o.account_id` (already looked up at line 4). Verify that consolidation preserves row multiplicity and unmatched rows.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "+ (SELECT b.n FROM accounts b WHERE b.id = o.account_id)",
+          "target": "accounts"
         }
       ],
       "warnings": []

@@ -113,9 +113,6 @@ include!("extract_created_require_cjs.rs");
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "tests/binding_and_hoist_coverage.rs"]
 mod binding_and_hoist_coverage;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-#[path = "tests/bounded_math_writes.rs"]
-mod bounded_math_writes;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "tests/collector_scope_coverage.rs"]
 mod collector_scope_coverage;
@@ -123,6 +120,8 @@ mod collector_scope_coverage;
 mod coverage_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod extra_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod extract_bounded_math_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod import_metadata_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

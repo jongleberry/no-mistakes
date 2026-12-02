@@ -1,3 +1,5 @@
+<!-- cspell:ignore baselined -->
+
 # Check baseline ratchet
 
 Use a check baseline to adopt failure-on-growth for existing PostgreSQL analysis

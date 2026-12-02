@@ -1035,12 +1035,18 @@ test("check exports component test ID rule options", () => {
 test("check baseline has named public report types and an asynchronous writer", () => {
   const report = readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8");
   const index = readFileSync(join(packageRoot, "index.d.ts"), "utf8");
-  assert.match(report, /export type CheckBaselineKind = "unanalyzable" \| "unproven-query" \| `advisory:\$\{string\}`/);
+  assert.match(
+    report,
+    /export type CheckBaselineKind = "unanalyzable" \| "unproven-query" \| `advisory:\$\{string\}`/,
+  );
   assert.match(report, /baselineRatchet\?: CheckBaselineReport;/);
   assert.match(report, /counts: Partial<Record<CheckBaselineKind, CheckBaselineCounts>>;/);
   assert.match(report, /new: CheckBaselineSite\[\];/);
   assert.match(report, /baselined: CheckBaselineSite\[\];/);
   assert.match(report, /exempted: CheckBaselineSite\[\];/);
   assert.match(report, /stale: CheckBaselineEntry\[\];/);
-  assert.match(index, /export function writeCheckBaseline\(\s+options\?: WithInvocationOptions<CheckOptions>,\s+\): Promise<WithInvocationResult<CheckReport>>;/);
+  assert.match(
+    index,
+    /export function writeCheckBaseline\(\s+options\?: WithInvocationOptions<CheckOptions>,\s+\): Promise<WithInvocationResult<CheckReport>>;/,
+  );
 });

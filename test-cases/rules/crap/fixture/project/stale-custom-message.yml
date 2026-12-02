@@ -1,0 +1,12 @@
+version: 2
+rules:
+  - rule: crap
+    scope: repository
+    include:
+      - src/**
+    message: Keep CRAP baselines current.
+    options:
+      max: 3
+      baselineFile: stale-baseline.json
+      lcovFiles:
+        - coverage.lcov

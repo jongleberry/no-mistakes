@@ -26,7 +26,11 @@ fn standalone_crap_keeps_valid_records_and_routes_source_diagnostics() {
     let findings = check_with_files(root, &custom, &files).unwrap();
     assert_eq!(findings.len(), 3);
     assert!(findings.iter().any(|finding| {
-        finding.target.as_deref() == Some("stale-baseline") && finding.file == "src/before.ts"
+        finding.target.as_deref() == Some("stale-baseline")
+            && finding.file == "src/before.ts"
+            && finding
+                .message
+                .starts_with("Review this source.: stale baseline entry for `removed`")
     }));
     assert!(findings
         .iter()

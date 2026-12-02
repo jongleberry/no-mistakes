@@ -122,14 +122,15 @@ fn append_stale_baseline_findings(
             Some(_) => None,
         };
         if let Some(default_message) = detail {
+            let message = match request.custom_message {
+                Some(custom) => format!("{custom}: {default_message}"),
+                None => default_message,
+            };
             diagnostics.findings.push(RuleFinding {
                 rule: RULE_ID.to_string(),
                 file: finding_file.to_string(),
                 line: finding_line,
-                message: request
-                    .custom_message
-                    .map(str::to_owned)
-                    .unwrap_or(default_message),
+                message,
                 import: None,
                 target: Some("stale-baseline".to_string()),
                 causes: Vec::new(),

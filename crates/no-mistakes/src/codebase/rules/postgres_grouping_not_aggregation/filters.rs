@@ -3,6 +3,7 @@ use super::{
     expressions::*,
     walk,
 };
+use no_mistakes_postgres_sql::erased_visit_fn::visit_expressions;
 use sqlparser::ast::*;
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;

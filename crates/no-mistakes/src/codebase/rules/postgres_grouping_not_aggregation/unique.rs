@@ -1,5 +1,6 @@
 use super::{expressions::*, walk};
 use crate::codebase::postgres::canonical_bound_expr;
+use no_mistakes_postgres_sql::erased_visit_fn::visit_expressions_mut;
 use sqlparser::ast::*;
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;

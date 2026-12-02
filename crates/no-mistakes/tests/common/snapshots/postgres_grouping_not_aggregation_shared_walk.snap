@@ -1,0 +1,42 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "shared_walk": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "queries.sql",
+          "line": 1,
+          "message": "queries.sql:1: [aggregate-existence-test] COUNT is used only as a boolean existence test; use EXISTS or NOT EXISTS with the same filters (SQL column 1)",
+          "rule": "postgres-grouping-not-aggregation",
+          "sourceLine": "SELECT COUNT(*) > 0 FROM post_reads;",
+          "target": "aggregate-existence-test"
+        },
+        {
+          "file": "queries.sql",
+          "line": 4,
+          "message": "queries.sql:4: [distinct-join-filter] every CTE consumer tests membership or existence; remove the CTE DISTINCT (SQL column 3)",
+          "rule": "postgres-grouping-not-aggregation",
+          "sourceLine": "SELECT DISTINCT post_id FROM post_reads",
+          "target": "distinct-join-filter"
+        },
+        {
+          "file": "queries.sql",
+          "line": 8,
+          "message": "queries.sql:8: [distinct-over-unique-key] catalog uniqueness and equality pins already identify each deduplication key; remove DISTINCT while preserving COUNT(expression), or remove grouping without aggregates (SQL column 1)",
+          "rule": "postgres-grouping-not-aggregation",
+          "sourceLine": "SELECT COUNT(DISTINCT p.id) FROM posts AS p WHERE p.created_at IS NOT NULL;",
+          "target": "distinct-over-unique-key"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

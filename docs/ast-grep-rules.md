@@ -321,9 +321,8 @@ baseline directly.
 
 ### Compile-time guard
 
-- `no-direct-sqlparser-visit` rejects `node.visit(&mut visitor)` in the
-  PostgreSQL crates. Each sqlparser visitor type compiles its own copy of the
-  whole AST walk, so a new visitor or closure walker costs minutes of release
-  build time. Call `visit_erased`, `visit_mut_erased`, or `visit_captured`, or
-  the `erased_visit_fn` closure walkers, so one walk serves every visitor. See
+- `no-direct-sqlparser-visit` rejects `node.visit(&mut visitor)` and sqlparser
+  closure walkers in PostgreSQL code. Call `visit_erased`, `visit_mut_erased`,
+  or `visit_captured` to share the AST walk. Import closure walkers explicitly
+  from `erased_visit_fn` or use the full shared module path in the call. See
   [compile time](development/compile-time.md).

@@ -29,6 +29,7 @@ fn walk_dyn<N: Visit + ?Sized>(node: &N, visitor: &mut dyn Visitor<Break = ()>) 
 
 struct Erased<'a>(&'a mut dyn Visitor<Break = ()>);
 
+#[deny(clippy::missing_trait_methods)]
 impl Visitor for Erased<'_> {
     type Break = ();
 

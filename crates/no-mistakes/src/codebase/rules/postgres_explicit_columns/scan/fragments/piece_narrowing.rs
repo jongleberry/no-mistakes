@@ -1,4 +1,5 @@
 use super::super::fragment_parse::{self, has_raw_hole, StarKey};
+use super::helper_paths::branches;
 use crate::codebase::postgres::embedded::{CallSqlFragment, CallSqlFragmentAssembly};
 use crate::fx::FxHashMap;
 use no_mistakes_postgres_sql::idents::relation_part_key;
@@ -7,10 +8,9 @@ use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, Tokenizer};
 
 /// Stars each piece of a helper narrows when read alone, for a helper whose
-/// pieces do not join into one statement because they sit on different
-/// branches (`if`/`else`, an early `return`). The stars only count when
-/// no later piece is unrecoverable and no other piece reads a row whole
-/// (`c.*`). `starts` holds each piece's first line in the joined text.
+/// pieces cannot be assembled or its alternatives exceed the limit. The stars
+/// only count when no later piece is unrecoverable and no compatible append
+/// reads a row whole (`c.*`).
 pub(super) fn narrowed_alone(
     fragments: &[CallSqlFragment],
     starts: &[usize],
@@ -21,12 +21,15 @@ pub(super) fn narrowed_alone(
         .rposition(|f| f.assembly == CallSqlFragmentAssembly::Opaque || has_raw_hole(&f.sql))
         .map_or(0, |at| at + 1);
     for (index, fragment) in fragments.iter().enumerate().skip(blocked_from) {
-        if reads_whole_row_elsewhere(fragments, index) {
-            continue;
-        }
-        let Some(stars) = fragment_parse::narrowed_stars(&standalone(&fragment.sql)) else {
+        let sql = &fragment.sql;
+        let statement = format!("{}{sql}", super::joined::helper_head(sql));
+        let Some(stars) = fragment_parse::narrowed_stars(&statement).filter(|stars| !stars.is_empty())
+        else {
             continue;
         };
+        if reads_whole_row_elsewhere(fragments, index, &statement) {
+            continue;
+        }
         let offset = starts[index] - 1;
         for (mut key, kept) in stars {
             key.0 += offset;
@@ -36,16 +39,16 @@ pub(super) fn narrowed_alone(
     merged
 }
 
-fn standalone(sql: &str) -> String {
-    format!("{}{sql}", super::joined::helper_head(sql))
-}
-
-fn reads_whole_row_elsewhere(fragments: &[CallSqlFragment], index: usize) -> bool {
-    let aliases = fragment_parse::parse_context(&standalone(&fragments[index].sql)).derived_aliases;
-    fragments
-        .iter()
-        .enumerate()
-        .any(|(at, fragment)| at != index && reads_row_whole(&fragment.sql, &aliases))
+fn reads_whole_row_elsewhere(fragments: &[CallSqlFragment], index: usize, statement: &str) -> bool {
+    let aliases = fragment_parse::parse_context(statement).derived_aliases;
+    let branches_at_star = branches(&fragments[index]);
+    fragments.iter().enumerate().any(|(at, fragment)| {
+        at != index
+            && !branches_at_star
+                .iter()
+                .any(|&(branch, arm)| branches(fragment).contains(&(branch, !arm)))
+            && reads_row_whole(&fragment.sql, &aliases)
+    })
 }
 
 /// `x.*`, a `NATURAL` join, or a bare derived alias outside a relation slot

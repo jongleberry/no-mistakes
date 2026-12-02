@@ -8,19 +8,29 @@ impl FileScanner<'_> {
         fragments: impl Iterator<Item = &'a CallSqlFragment>,
     ) {
         for group in group_by_helper(fragments) {
+            if group[0].append_owner.is_none() {
+                self.scan_fragment(group[0], &JoinedPieces::standalone(), 0);
+                continue;
+            }
             if let Some(paths) = helper_paths(&group) {
                 for path in paths {
-                    let owned: Vec<_> = path.into_iter().cloned().collect();
-                    let pieces = JoinedPieces::helper(&owned);
-                    for (index, fragment) in owned.iter().enumerate() {
-                        self.scan_fragment(fragment, &pieces, index);
-                    }
+                    self.scan_helper_path(path, JoinedPieces::helper);
                 }
             } else {
-                for fragment in group {
-                    self.scan_fragment(fragment, &JoinedPieces::standalone(), 0);
-                }
+                self.scan_helper_path(group, JoinedPieces::capped_helper);
             }
+        }
+    }
+
+    fn scan_helper_path(
+        &mut self,
+        path: Vec<&CallSqlFragment>,
+        assemble: fn(&[CallSqlFragment]) -> JoinedPieces,
+    ) {
+        let owned: Vec<_> = path.into_iter().cloned().collect();
+        let pieces = assemble(&owned);
+        for (index, fragment) in owned.iter().enumerate() {
+            self.scan_fragment(fragment, &pieces, index);
         }
     }
 }
@@ -45,7 +55,6 @@ fn group_by_helper<'a>(
 }
 
 fn helper_paths<'a>(group: &[&'a CallSqlFragment]) -> Option<Vec<Vec<&'a CallSqlFragment>>> {
-    group[0].append_owner.as_ref()?;
     let mut pending = vec![(group.to_vec(), None)];
     let mut complete = Vec::new();
     while let Some((pieces, previous)) = pending.pop() {
@@ -77,6 +86,6 @@ fn helper_paths<'a>(group: &[&'a CallSqlFragment]) -> Option<Vec<Vec<&'a CallSql
     Some(complete)
 }
 
-fn branches(fragment: &CallSqlFragment) -> &[(u32, bool)] {
+pub(super) fn branches(fragment: &CallSqlFragment) -> &[(u32, bool)] {
     fragment.append_owner.as_ref().map_or(&[], |owner| &owner.branches)
 }

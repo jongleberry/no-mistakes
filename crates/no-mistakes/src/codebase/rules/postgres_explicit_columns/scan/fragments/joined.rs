@@ -40,11 +40,8 @@ impl JoinedPieces {
     fn build(fragments: &[CallSqlFragment], unseen_head: bool) -> Self {
         let head = if unseen_head { helper_head(&fragments[0].sql) } else { "" };
         let mut text = String::from(head);
-        let mut starts = Vec::with_capacity(fragments.len());
-        let mut line = 1;
+        let starts = piece_start_lines(fragments);
         for fragment in fragments {
-            starts.push(line);
-            line += fragment.sql.matches('\n').count() + 1;
             text.push_str(&fragment.sql);
             text.push('\n');
         }
@@ -80,6 +77,17 @@ impl JoinedPieces {
             first_opaque: fragments
                 .iter()
                 .position(|fragment| fragment.assembly == CallSqlFragmentAssembly::Opaque),
+        }
+    }
+
+    pub(super) fn capped_helper(fragments: &[CallSqlFragment]) -> Self {
+        let starts = piece_start_lines(fragments);
+        let stars = super::piece_narrowing::narrowed_alone(fragments, &starts);
+        Self {
+            starts,
+            survivors: RefCell::new(stars),
+            narrowing_assumed: true,
+            ..Self::standalone()
         }
     }
 
@@ -165,6 +173,17 @@ impl JoinedPieces {
             .chain(&self.context.derived_aliases)
             .any(|declared| declared == name)
     }
+}
+
+fn piece_start_lines(fragments: &[CallSqlFragment]) -> Vec<usize> {
+    fragments
+        .iter()
+        .scan(1, |line, fragment| {
+            let start = *line;
+            *line += fragment.sql.matches('\n').count() + 1;
+            Some(start)
+        })
+        .collect()
 }
 
 pub(super) fn helper_head(sql: &str) -> &'static str {

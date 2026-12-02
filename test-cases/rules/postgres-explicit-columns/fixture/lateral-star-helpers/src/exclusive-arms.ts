@@ -81,4 +81,25 @@ export function appendManyProjectionAlternatives(query: SQLStatement, flags: boo
   query.append(sql` FROM widget_counts counts JOIN LATERAL (
     SELECT * FROM widgets WHERE id = counts.widget_id
   ) c ON TRUE`);
+  if (flags[5]) {
+    query.append(sql` CROSS JOIN LATERAL (SELECT * FROM items) picked`);
+  } else {
+    query.append(sql` CROSS JOIN items picked WHERE to_jsonb(picked) IS NOT NULL`);
+  }
+}
+
+export function appendManyWholeRowAlternatives(query: SQLStatement, flags: boolean[]): void {
+  if (flags[0]) query.append(sql`, c.*`);
+  else query.append(sql`, c.id`);
+  if (flags[1]) query.append(sql`, 1`);
+  else query.append(sql`, 0`);
+  if (flags[2]) query.append(sql`, 1`);
+  else query.append(sql`, 0`);
+  if (flags[3]) query.append(sql`, 1`);
+  else query.append(sql`, 0`);
+  if (flags[4]) query.append(sql`, 1`);
+  else query.append(sql`, 0`);
+  query.append(sql` FROM widget_counts counts JOIN LATERAL (
+    SELECT * FROM widgets WHERE id = counts.widget_id
+  ) c ON TRUE`);
 }

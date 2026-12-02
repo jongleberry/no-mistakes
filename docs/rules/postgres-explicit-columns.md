@@ -150,8 +150,9 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
     (`function appendFrom(q: SQLStatement) { q.append(...) }`) contributes its
     pieces in order. Each explicit `if`/`else` alternative includes the appends
     it shares with other arms. If the alternative limit is exceeded, the rule
-    checks the appends individually without narrowing. When the caller's
-    projection is unavailable, the rule assumes it lists explicit columns and
+    uses the per-append fallback and reports stars it can narrow as advisories.
+    A visible whole-row read on a compatible arm keeps the finding. When the
+    caller's projection is unavailable, the rule assumes it lists explicit columns and
     supplies a left relation for an opening `JOIN`. A narrowed star in a
     `LATERAL` or derived table produces an advisory. A whole-row read such as
     `, c.*` keeps the finding for that alternative and for the same star in the report.

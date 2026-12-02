@@ -50,7 +50,9 @@ pub use bindings::member_query_receiver;
 pub use undeclared::{
     summarize_undeclared_executor_types, UndeclaredExecutorType, UndeclaredExecutorTypeSummary,
 };
-pub use unproven::{has_diagnostic_leading_statement, retain_unproven_spans, UnprovenMemberQuery};
+pub use unproven::{
+    has_diagnostic_leading_statement, member_query_text, retain_unproven_spans, UnprovenMemberQuery,
+};
 pub mod scoped_bindings;
 pub mod site_identity;
 mod source_positions;

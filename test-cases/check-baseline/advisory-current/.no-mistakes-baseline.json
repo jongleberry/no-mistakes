@@ -38,6 +38,18 @@
       "count": 1
     },
     {
+      "kind": "advisory:postgres-sql-shape-policy",
+      "file": "src/same-line.ts",
+      "fingerprint": "a9c771b9b547afc8d7b999580b7e2050",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-sql-shape-policy",
+      "file": "src/same-line.ts",
+      "fingerprint": "fd65a97a315bae9c10c0e5aaf98712a3",
+      "count": 1
+    },
+    {
       "kind": "unanalyzable",
       "file": "src/opaque.rs",
       "fingerprint": "4021f5f3d2ef51438d4f18a474b516e8",

@@ -142,7 +142,13 @@ fn add_unproven(
         if let Some(ratchet) = &mut facts.ratchet_unproven {
             ratchet.push(site.clone());
         }
-        if super::super::unproven::keep_unproven_span(source, site.span, &facts.postgres_rule_ids) {
+        if !site.ratchet_only
+            && super::super::unproven::keep_unproven_span(
+                source,
+                site.span,
+                &facts.postgres_rule_ids,
+            )
+        {
             facts.unproven_member_queries.push(site);
         }
     }

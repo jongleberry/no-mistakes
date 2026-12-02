@@ -1,4 +1,6 @@
 use super::EmbeddedSqlFileFacts;
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use oxc_ast::ast::{CallExpression, Expression, ObjectPropertyKind, PropertyKind};
 use oxc_span::Span;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -7,6 +9,7 @@ pub struct UnprovenMemberQuery {
     pub line: u32,
     pub receiver: String,
     pub recovered_sql: Vec<String>,
+    pub ratchet_only: bool,
 }
 
 impl UnprovenMemberQuery {
@@ -16,24 +19,62 @@ impl UnprovenMemberQuery {
         source: &str,
         recovered: &super::EmbeddedSqlCall,
         retain_sql: bool,
+        object_sql: impl FnOnce() -> Option<String>,
     ) -> Option<Self> {
         let mut sql = recovered
             .sql_text
             .iter()
             .chain(recovered.variants.iter().map(|variant| &variant.sql_text))
             .filter(|sql| has_diagnostic_leading_statement(sql));
-        let first = sql.next()?;
+        let (recovered_sql, ratchet_only) = match sql.next() {
+            Some(first) if retain_sql => {
+                (std::iter::once(first).chain(sql).cloned().collect(), false)
+            }
+            Some(_) => (Vec::new(), false),
+            None if retain_sql => (
+                vec![object_sql().filter(|text| has_diagnostic_leading_statement(text))?],
+                true,
+            ),
+            None => return None,
+        };
         Some(Self {
             span: (call.start, call.end),
             line: recovered.line,
             receiver: source[receiver.start as usize..receiver.end as usize].to_owned(),
-            recovered_sql: if retain_sql {
-                std::iter::once(first).chain(sql).cloned().collect()
-            } else {
-                Vec::new()
-            },
+            recovered_sql,
+            ratchet_only,
         })
     }
+}
+
+#[doc(hidden)]
+pub fn member_query_text<'a>(call: &'a CallExpression<'a>) -> Option<&'a Expression<'a>> {
+    super::member_query_receiver(call)?;
+    let Expression::ObjectExpression(object) =
+        unwrap_ts_wrappers(super::first_call_argument(call)?)
+    else {
+        return None;
+    };
+    let mut text = None;
+    for property in &object.properties {
+        let ObjectPropertyKind::ObjectProperty(property) = property else {
+            return None;
+        };
+        if property.key.is_computed() {
+            return None;
+        }
+        if property
+            .key
+            .static_name()
+            .is_some_and(|name| name == "text")
+        {
+            if property.kind != PropertyKind::Init || property.method || text.is_some() {
+                return None;
+            }
+            text = Some(&property.value);
+        }
+    }
+    text
 }
 
 #[doc(hidden)]
@@ -61,5 +102,5 @@ pub fn retain_unproven_spans(facts: &mut EmbeddedSqlFileFacts, source: &str) {
     let rule_ids = facts.postgres_rule_ids.clone();
     facts
         .unproven_member_queries
-        .retain(|site| keep_unproven_span(source, site.span, &rule_ids));
+        .retain(|site| !site.ratchet_only && keep_unproven_span(source, site.span, &rule_ids));
 }

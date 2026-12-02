@@ -76,6 +76,12 @@
     {
       "kind": "unproven-query",
       "file": "src/member-constant.ts",
+      "fingerprint": "7b0554c1ee45a8643a6577586d67d34e",
+      "count": 1
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/member-constant.ts",
       "fingerprint": "b46c61fc89b41740b9b645877666ce3b",
       "count": 1
     },

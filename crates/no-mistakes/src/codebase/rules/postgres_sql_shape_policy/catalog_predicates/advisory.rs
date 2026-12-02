@@ -80,13 +80,16 @@ impl Checks<'_> {
             std::iter::once(0).chain(source.match_indices('\n').map(|(offset, _)| offset + 1));
         let start = starts.nth(line.saturating_sub(1)).unwrap_or(source.len());
         let end = starts.next().unwrap_or(source.len());
+        let span = self
+            .ratchet_offset(file, location, start..end)
+            .map_or((start, end), |offset| (offset, offset + 1));
         self.facts.record_sql_advisory(SqlObligationVerdict {
             profile: self.opts.embedded.clone(),
             rule: RULE_ID.into(),
             application: None,
             subcheck: subcheck.into(),
             file: file.into(),
-            span: (start as u32, end as u32),
+            span: (span.0 as u32, span.1 as u32),
             status,
             advisory: true,
             evidence: None,
@@ -94,5 +97,25 @@ impl Checks<'_> {
             helper_lines: Vec::new(),
             residual_reasons: vec![message],
         });
+    }
+
+    fn ratchet_offset(
+        &self,
+        file: &str,
+        site: &CatalogSite<'_>,
+        line: std::ops::Range<usize>,
+    ) -> Option<usize> {
+        let prepared = self.facts.prepared();
+        prepared.baseline_sql_gaps.as_ref()?;
+        if let Some(offset) = site.advisory_offset.filter(|offset| line.contains(offset)) {
+            return Some(offset);
+        }
+        if site.advisory_path.is_some() {
+            return None;
+        }
+        let file = prepared.embedded_sql(&self.root.join(file), &self.opts.embedded).ok()?;
+        let &(start, end) = file.call_spans.get(site.call_index?)?;
+        let offset = line.start.max(start as usize);
+        (offset < line.end.min(end as usize)).then_some(offset)
     }
 }

@@ -208,6 +208,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/member-constant.ts",
+            "fingerprint": "7b0554c1ee45a8643a6577586d67d34e",
+            "kind": "unproven-query",
+            "line": 8,
+            "sourceLine": "client.query({ text: 'SELECT   id FROM items' });"
+          },
+          {
+            "file": "src/member-constant.ts",
             "fingerprint": "b46c61fc89b41740b9b645877666ce3b",
             "kind": "unproven-query",
             "line": 7,
@@ -278,9 +285,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "stale": 7
           },
           "unproven-query": {
-            "baselined": 6,
+            "baselined": 7,
             "exempted": 2,
-            "new": 6,
+            "new": 7,
             "stale": 4
           }
         },
@@ -363,6 +370,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "kind": "unproven-query",
             "line": 4,
             "sourceLine": "client.query(changed);"
+          },
+          {
+            "file": "src/member-constant.ts",
+            "fingerprint": "d9c8fb142a0bce4b7e617127023928d7",
+            "kind": "unproven-query",
+            "line": 9,
+            "sourceLine": "client.query({ text: 'SELECT id FROM shipments' });"
           },
           {
             "file": "src/new-advisory.ts",

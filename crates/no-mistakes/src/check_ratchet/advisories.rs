@@ -4,13 +4,13 @@ use crate::codebase::rules::{RuleFinding, SuppressedFinding};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::{BTreeMap, VecDeque},
     path::Path,
     sync::Arc,
 };
 
 #[derive(Default)]
-pub struct SqlFingerprints(BTreeMap<(String, String, usize, String), BTreeSet<String>>);
+pub struct SqlFingerprints(BTreeMap<(String, String, usize, String), VecDeque<String>>);
 
 impl SqlFingerprints {
     pub fn remember(
@@ -26,11 +26,11 @@ impl SqlFingerprints {
                 finding.message.clone(),
             ))
             .or_default()
-            .insert(fingerprint(parts));
+            .push_back(fingerprint([fingerprint(parts)]));
     }
 
-    fn get(
-        &self,
+    fn take(
+        &mut self,
         root: &Path,
         facts: &CheckFactMap,
         (rule, file, line, message): (&str, &str, usize, &str),
@@ -40,11 +40,9 @@ impl SqlFingerprints {
         if !rule.starts_with("postgres-") {
             return None;
         }
-        if let Some(parts) = self
-            .0
-            .get(&(rule.into(), file.into(), line, message.into()))
-        {
-            return Some(fingerprint(parts));
+        let key = (rule.into(), file.into(), line, message.into());
+        if let Some(digest) = self.0.get_mut(&key).and_then(VecDeque::pop_front) {
+            return Some(digest);
         }
         let locate = crate::codebase::postgres_analysis::hooks().ratchet_sql_line_digest;
         let statement = locate(&root.join(file), facts, line, span, offset)?;
@@ -62,7 +60,7 @@ pub fn sites(
     config: &NoMistakesConfig,
     advisories: &[RuleFinding],
     suppressed: &[SuppressedFinding],
-    sql: &SqlFingerprints,
+    sql: &mut SqlFingerprints,
 ) -> Vec<BaselineSite> {
     let mut files = BTreeMap::new();
     let mut sites: Vec<_> = advisories
@@ -77,7 +75,7 @@ pub fn sites(
                 source,
                 &finding.message,
                 None,
-                sql.get(
+                sql.take(
                     root,
                     facts,
                     (&finding.rule, &finding.file, finding.line, &finding.message),
@@ -113,7 +111,7 @@ pub fn sites(
             source,
             &finding.reason,
             reason,
-            sql.get(
+            sql.take(
                 root,
                 facts,
                 (&finding.rule, &finding.file, line, &finding.reason),

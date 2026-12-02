@@ -131,6 +131,9 @@ impl FromScope {
         }
         let lateral = match factor {
             TableFactor::Derived { lateral, .. } => Some(*lateral),
+            TableFactor::Table {
+                sample: Some(_), ..
+            } => Some(false),
             TableFactor::NestedJoin { .. } => Some(true),
             TableFactor::Function { .. }
             | TableFactor::Table { args: Some(_), .. }

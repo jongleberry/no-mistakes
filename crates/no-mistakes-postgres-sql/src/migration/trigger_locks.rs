@@ -37,9 +37,12 @@ pub(crate) fn body_facts(
     if trigger.enabled {
         let mut executed = Vec::new();
         for statement in &located {
-            if !matches!(statement.statement, Statement::Prepare { .. }) {
-                crate::statements::walk_executed(&statement.statement, &mut executed);
+            if matches!(statement.statement, Statement::Prepare { .. })
+                || procedural && matches!(statement.statement, Statement::Declare { .. })
+            {
+                continue;
             }
+            crate::statements::walk_executed(&statement.statement, &mut executed);
         }
         for statement in executed {
             match statement {

@@ -18,32 +18,41 @@ pub(super) fn variable_key(token: &TokenWithSpan) -> Option<String> {
 /// name only until its block's `END`, then the outer binding is restored.
 #[derive(Default)]
 pub(super) struct Blocks {
-    // Outer binding saved the first time a block declares a name (None = unbound).
-    frames: Vec<HashMap<String, Option<Option<DynamicSql>>>>,
+    frames: Vec<Frame>,
     declaring: bool,
+}
+
+#[derive(Default)]
+struct Frame {
+    label: Option<String>,
+    outer: HashMap<String, Option<Option<DynamicSql>>>,
 }
 
 impl Blocks {
     pub(super) fn enter(&mut self, code: &[&TokenWithSpan], variables: &mut Variables) {
         // A statement chunk starts with `;`-free keyword chains such as `BEGIN DECLARE x ...`.
         let mut at = 0;
+        let mut label = None;
         while let Some(token) = code.get(at) {
             if matches!(token.token, super::Token::ShiftLeft) {
-                // Skip a `<<label>>` block label before DECLARE/BEGIN.
-                at += code[at..]
+                let width = code[at..]
                     .iter()
                     .position(|token| matches!(token.token, super::Token::ShiftRight))
                     .map_or(1, |end| end + 1);
+                if width == 3 {
+                    label = variable_key(code[at + 1]);
+                }
+                at += width;
                 continue;
             }
             if keyword(token, "DECLARE") {
-                self.open();
+                self.open(label.take());
                 self.declaring = true;
             } else if keyword(token, "BEGIN") {
                 if self.declaring {
                     self.declaring = false;
                 } else {
-                    self.open();
+                    self.open(label.take());
                 }
             } else {
                 break;
@@ -65,8 +74,39 @@ impl Blocks {
         }
     }
 
-    fn open(&mut self) {
-        self.frames.push(HashMap::new());
+    pub(super) fn assign(
+        &mut self,
+        qualifier: Option<&str>,
+        name: String,
+        value: Option<DynamicSql>,
+        variables: &mut Variables,
+    ) {
+        let Some(qualifier) = qualifier else {
+            variables.insert(name, value);
+            return;
+        };
+        let owner = self.frames.iter().rposition(|frame| {
+            frame.label.as_deref() == Some(qualifier) && frame.outer.contains_key(&name)
+        });
+        if let Some(owner) = owner {
+            if let Some(shadowed) = self.frames[owner + 1..]
+                .iter_mut()
+                .find_map(|frame| frame.outer.get_mut(&name))
+            {
+                *shadowed = Some(value);
+            } else {
+                variables.insert(name, value);
+            }
+        } else {
+            variables.remove(qualifier);
+        }
+    }
+
+    fn open(&mut self, label: Option<String>) {
+        self.frames.push(Frame {
+            label,
+            ..Frame::default()
+        });
     }
 
     fn declare(&mut self, code: &[&TokenWithSpan], variables: &mut Variables) {
@@ -75,6 +115,7 @@ impl Blocks {
         };
         if let Some(frame) = self.frames.last_mut() {
             frame
+                .outer
                 .entry(name.clone())
                 .or_insert_with(|| variables.get(&name).cloned());
         }
@@ -83,7 +124,7 @@ impl Blocks {
     }
 
     fn close(&mut self, variables: &mut Variables) {
-        for (name, outer) in self.frames.pop().unwrap_or_default() {
+        for (name, outer) in self.frames.pop().unwrap_or_default().outer {
             match outer {
                 Some(value) => variables.insert(name, value),
                 None => variables.remove(&name),

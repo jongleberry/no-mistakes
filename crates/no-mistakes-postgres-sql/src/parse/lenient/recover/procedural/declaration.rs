@@ -11,11 +11,10 @@ pub(super) fn matches(code: &[&Token]) -> bool {
     if tail.first().is_some_and(|token| word(token, "ALIAS")) {
         return tail.len() == 3 && word(tail[1], "FOR") && matches!(tail[2], Token::Placeholder(_));
     }
-    let default = initializer(tail);
     if let Some(cursor_at) = cursor_position(tail) {
         return cursor(tail, cursor_at);
     }
-    let (datatype, initializer) = match default {
+    let (datatype, initializer) = match initializer(tail) {
         Some(at) => (&tail[..at], Some(&tail[at + 1..])),
         None => (tail, None),
     };
@@ -34,6 +33,9 @@ fn cursor_position(tail: &[&Token]) -> Option<usize> {
 }
 
 pub(super) fn initializer(tail: &[&Token]) -> Option<usize> {
+    if cursor_position(tail).is_some() {
+        return None;
+    }
     tail.iter().enumerate().find_map(|(at, token)| {
         (matches!(token, Token::Assignment | Token::Eq)
             || word(token, "DEFAULT")

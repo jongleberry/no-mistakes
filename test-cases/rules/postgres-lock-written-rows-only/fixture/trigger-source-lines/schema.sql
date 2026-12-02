@@ -227,3 +227,42 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE FUNCTION parenthesized_cursor_lock() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  unused CURSOR FOR SELECT id FROM jobs WHERE id = 1 AND id IN (
+    SELECT id FROM jobs FOR UPDATE
+  );
+  c refcursor;
+  v bigint;
+BEGIN
+  OPEN c FOR (
+    SELECT id FROM jobs WHERE id = 1 FOR UPDATE
+  );
+  FETCH c INTO v;
+  RETURN NEW;
+END;
+$$;
+
+CREATE FUNCTION qualified_assignment_locks() RETURNS trigger LANGUAGE plpgsql AS $$
+<<"Outer Block">>
+DECLARE
+  q text := 'SELECT id FROM jobs FOR UPDATE';
+BEGIN
+  "Outer Block".
+    q := 'SELECT id FROM jobs WHERE id = 1 FOR SHARE';
+  EXECUTE q;
+  q := 'SELECT 1';
+  DECLARE
+    q text := 'SELECT 2';
+    r record;
+  BEGIN
+    "Outer Block".q := 'SELECT id FROM jobs WHERE id = 1 FOR UPDATE';
+    EXECUTE q;
+    SELECT 1 AS q INTO r;
+    r.q := 2;
+  END;
+  EXECUTE q;
+  RETURN NEW;
+END;
+$$;

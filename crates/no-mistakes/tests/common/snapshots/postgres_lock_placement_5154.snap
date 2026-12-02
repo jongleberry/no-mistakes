@@ -251,6 +251,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "src/query.ts",
+          "line": 100,
+          "message": "src/query.ts:100: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR SHARE) UPDATE scores s SET balance = (SELECT count(*)::int FROM jobs TABLESAMPLE BERNOULLI ((SELECT p.balance)) CROSS JOIN (VALUES (0)) AS p(spare)) FROM prior p WHERE s.id = p.id RETURNING p.balance\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 101,
+          "message": "src/query.ts:101: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and preserves row selection and returned columns",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR SHARE) UPDATE scores s SET balance = (SELECT count(*)::int FROM jobs TABLESAMPLE BERNOULLI (10) CROSS JOIN (VALUES (0)) AS p(spare)) FROM prior p WHERE s.id = p.id RETURNING p.balance\");",
+          "target": "prelock-to-read-prior-value"
+        },
+        {
+          "file": "src/query.ts",
           "line": 13,
           "message": "src/query.ts:13: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
           "rule": "postgres-lock-written-rows-only",
@@ -1064,10 +1080,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "schema.sql",
+          "line": 240,
+          "message": "schema.sql:240: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "SELECT id FROM jobs WHERE id = 1 FOR UPDATE",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
           "line": 25,
           "message": "schema.sql:25: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "ordinary integer DEFAULT (SELECT id FROM jobs WHERE id = 2 FOR SHARE);",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 253,
+          "message": "schema.sql:253: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "q := 'SELECT id FROM jobs WHERE id = 1 FOR SHARE';",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 260,
+          "message": "schema.sql:260: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "\"Outer Block\".q := 'SELECT id FROM jobs WHERE id = 1 FOR UPDATE';",
           "target": "row-lock-in-trigger-function"
         },
         {

@@ -1,10 +1,34 @@
 use super::collect;
 
-fn statements(name: &str) -> Vec<sqlparser::ast::Statement> {
+fn fixture(name: &str) -> String {
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/postgres-facts/statements")
         .join(name);
-    crate::parse::parse_postgres_sql(&std::fs::read_to_string(path).unwrap()).unwrap()
+    std::fs::read_to_string(path).unwrap()
+}
+
+fn statements(name: &str) -> Vec<sqlparser::ast::Statement> {
+    crate::parse::parse_postgres_sql(&fixture(name)).unwrap()
+}
+
+fn statement_checks(name: &str) -> Vec<Vec<super::StatementLockCheck>> {
+    let sql = fixture(name);
+    let prepared = crate::parse::PreparedSql::new(&sql);
+    prepared
+        .parse()
+        .unwrap()
+        .iter()
+        .map(|statement| {
+            collect::<true>(
+                std::slice::from_ref(statement),
+                None,
+                false,
+                None,
+                prepared.tokens(),
+            )
+            .statement_checks
+        })
+        .collect()
 }
 
 #[test]
@@ -110,14 +134,7 @@ fn prelock_edges_reject_non_plain_targets_and_record_reversed_and_keys() {
 
 #[test]
 fn statement_lock_checks_cover_joins_order_by_schema_targets_and_aliases() {
-    let statements = statements("lock-statement-checks-coverage.sql");
-    let checks: Vec<_> = statements
-        .iter()
-        .map(|statement| {
-            collect::<true>(std::slice::from_ref(statement), None, false, None, &[])
-                .statement_checks
-        })
-        .collect();
+    let checks = statement_checks("lock-statement-checks-coverage.sql");
     assert!(checks[0].is_empty());
     assert!(checks[1].is_empty());
     assert!(checks[2].is_empty());
@@ -156,16 +173,14 @@ fn statement_lock_checks_cover_joins_order_by_schema_targets_and_aliases() {
 
 #[test]
 fn prior_cte_reference_count_includes_merge_source_only() {
-    let statements = statements("lock-statement-merge-references.sql");
-    assert_eq!(statements.len(), 2);
-    let target = collect::<true>(&statements[..1], None, false, None, &[]);
+    let checks = statement_checks("lock-statement-merge-references.sql");
+    assert_eq!(checks.len(), 2);
     assert!(matches!(
-        target.statement_checks.as_slice(),
+        checks[0].as_slice(),
         [super::StatementLockCheck::PriorValue { .. }]
     ));
-    let source = collect::<true>(&statements[1..], None, false, None, &[]);
     assert_eq!(
-        source.statement_checks,
+        checks[1],
         [
             super::StatementLockCheck::Guard,
             super::StatementLockCheck::Guard
@@ -175,12 +190,10 @@ fn prior_cte_reference_count_includes_merge_source_only() {
 
 #[test]
 fn prior_cte_limits_must_keep_the_first_row() {
-    let statements = statements("prior-value-cte-limits.sql");
-    let prior_value: Vec<_> = statements
-        .iter()
-        .map(|statement| {
-            collect::<true>(std::slice::from_ref(statement), None, false, None, &[])
-                .statement_checks
+    let prior_value: Vec<_> = statement_checks("prior-value-cte-limits.sql")
+        .into_iter()
+        .map(|checks| {
+            checks
                 .iter()
                 .any(|check| matches!(check, super::StatementLockCheck::PriorValue { .. }))
         })
@@ -190,14 +203,7 @@ fn prior_cte_limits_must_keep_the_first_row() {
 
 #[test]
 fn prior_cte_order_resolves_source_columns_and_counts_table_references() {
-    let statements = statements("prior-value-cte-order-and-references.sql");
-    let checks: Vec<_> = statements
-        .iter()
-        .map(|statement| {
-            collect::<true>(std::slice::from_ref(statement), None, false, None, &[])
-                .statement_checks
-        })
-        .collect();
+    let checks = statement_checks("prior-value-cte-order-and-references.sql");
     assert_eq!(checks.len(), 6);
     for index in [0, 1, 4] {
         assert!(

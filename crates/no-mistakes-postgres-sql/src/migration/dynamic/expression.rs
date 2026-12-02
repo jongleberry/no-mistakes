@@ -42,7 +42,7 @@ fn extract_body(body: &RoutineBody) -> Vec<DynamicSql> {
             continue;
         }
         if let Some(at) = assignment_at(&code) {
-            if let Some(name) = assignment_name(&code, at) {
+            if let Some((qualifier, name)) = assignment_name(&code, at) {
                 let origin = body_origin(body, code[at]);
                 let mut value =
                     executed_expression(&code[at + 1..], statement, &variables, body, origin);
@@ -51,7 +51,7 @@ fn extract_body(body: &RoutineBody) -> Vec<DynamicSql> {
                     // execution when a conditional assignment can replace its value.
                     value.executed &= definite;
                 }
-                variables.insert(name, value);
+                blocks.assign(qualifier.as_deref(), name, value, &mut variables);
             }
         }
     }
@@ -140,18 +140,27 @@ fn format_argument_start(tokens: &[&TokenWithSpan]) -> Option<usize> {
     .then_some(4)
 }
 
-fn assignment_name(tokens: &[&TokenWithSpan], assignment: usize) -> Option<String> {
+fn assignment_name(
+    tokens: &[&TokenWithSpan],
+    assignment: usize,
+) -> Option<(Option<String>, String)> {
     let prefix = &tokens[..assignment];
     let boundary = prefix.iter().rposition(|token| {
         matches!(&token.token, Token::Word(word) if word.quote_style.is_none()
             && matches!(word.value.to_ascii_uppercase().as_str(), "DECLARE" | "BEGIN" | "THEN" | "ELSE" | "LOOP"))
     });
-    let name = prefix.get(boundary.map_or(0, |index| index + 1))?;
+    let target = &prefix[boundary.map_or(0, |index| index + 1)..];
+    let name = target.first()?;
     if matches!(&name.token, Token::Word(word) if word.quote_style.is_none() && is_control_word(&word.value))
     {
         return None;
     }
-    variable_key(name)
+    if let [qualifier, dot, name] = target {
+        if matches!(dot.token, Token::Period) {
+            return Some((Some(variable_key(qualifier)?), variable_key(name)?));
+        }
+    }
+    Some((None, variable_key(name)?))
 }
 
 fn assignment_at(tokens: &[&TokenWithSpan]) -> Option<usize> {

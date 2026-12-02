@@ -21,7 +21,7 @@ pub(super) fn push_query_payload(
         return;
     }
     let mut remaining = code.as_slice();
-    while let Some(at) = remaining.windows(2).position(query_start) {
+    while let Some(at) = query_start(remaining) {
         let query = remaining[at + 1];
         let loop_at = if keyword(remaining[at], "IN") {
             crate::parse::procedural_boundary::find(
@@ -46,15 +46,36 @@ pub(super) fn push_query_payload(
     }
 }
 
-fn query_start(pair: &[&TokenWithSpan]) -> bool {
-    (keyword(pair[0], "FOR") || keyword(pair[0], "IN") || keyword(pair[0], "IS"))
-        && (keyword(pair[1], "SELECT")
-            || keyword(pair[1], "WITH")
-            || keyword(pair[1], "VALUES") && !keyword(pair[0], "IS")
-            || keyword(pair[0], "IN")
-                && ["INSERT", "UPDATE", "DELETE"]
+fn query_start(tokens: &[&TokenWithSpan]) -> Option<usize> {
+    let mut open = false;
+    tokens.windows(2).enumerate().find_map(|(at, pair)| {
+        open |= keyword(pair[0], "OPEN");
+        let for_query = keyword(pair[0], "FOR");
+        let in_query = keyword(pair[0], "IN");
+        let is_query = keyword(pair[0], "IS");
+        let starts_query = (for_query || in_query || is_query)
+            && (keyword(pair[1], "SELECT")
+                || keyword(pair[1], "WITH")
+                || keyword(pair[1], "VALUES") && !is_query
+                || in_query
+                    && ["INSERT", "UPDATE", "DELETE"]
+                        .iter()
+                        .any(|kind| keyword(pair[1], kind))
+                || for_query && open && parenthesized_query(&tokens[at + 1..]));
+        starts_query.then_some(at)
+    })
+}
+
+fn parenthesized_query(tokens: &[&TokenWithSpan]) -> bool {
+    matches!(tokens[0].token, Token::LParen)
+        && tokens
+            .iter()
+            .find(|token| !matches!(token.token, Token::LParen))
+            .is_some_and(|token| {
+                ["SELECT", "WITH", "VALUES"]
                     .iter()
-                    .any(|kind| keyword(pair[1], kind)))
+                    .any(|expected| keyword(token, expected))
+            })
 }
 
 fn token_offset(body: &RoutineBody, token: &TokenWithSpan) -> usize {

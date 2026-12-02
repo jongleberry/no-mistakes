@@ -91,7 +91,14 @@ impl Visitor for Referenced<'_> {
         else {
             return ControlFlow::Continue(());
         };
-        let non_lateral = matches!(factor, TableFactor::Derived { lateral: false, .. });
+        let non_lateral = matches!(
+            factor,
+            TableFactor::Derived { lateral: false, .. }
+                | TableFactor::Table {
+                    sample: Some(_),
+                    ..
+                }
+        );
         let restriction = ScopeRestriction::enter(&mut self.scopes, non_lateral, 0..limit);
         let group = FromScope::named_group(factor);
         self.source_scopes.push(SourceScope {

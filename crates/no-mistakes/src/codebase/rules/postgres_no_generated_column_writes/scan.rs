@@ -3,6 +3,7 @@ use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::rules::config_diagnostic::ConfigAnchor;
 use crate::codebase::ts_source::relative_slash_path;
+use anyhow::Context;
 use history::{events_before, snapshots, Catalogs};
 use std::path::{Path, PathBuf};
 
@@ -32,9 +33,11 @@ pub(super) fn scan(
     let snapshot = (!opts.schema_catalog_path.trim().is_empty())
         .then(|| prepared.postgres_ordering_catalog(&opts.schema_catalog_path))
         .transpose()?;
-    let baseline = snapshot.map_or_else(super::catalog::LiveTables::new, |snapshot| {
-        super::catalog::before_migrations(snapshot, &schema)
-    });
+    let baseline = snapshot
+        .map(|snapshot| super::catalog::before_migrations(snapshot, &schema))
+        .transpose()
+        .with_context(|| format!("schemaCatalogPath `{}`", opts.schema_catalog_path))?
+        .unwrap_or_default();
     let tables = super::catalog::live_tables(&schema, &baseline);
     let finals = Catalogs::build(&tables, opts);
     let mut findings = crate::codebase::rules::PostgresFindings::default();

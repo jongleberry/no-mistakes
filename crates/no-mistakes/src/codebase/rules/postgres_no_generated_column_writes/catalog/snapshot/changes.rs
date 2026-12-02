@@ -6,7 +6,6 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Default)]
 pub(super) struct MigrationChanges<'a> {
     exact: BTreeMap<&'a str, TableChanges<'a>>,
-    by_suffix: BTreeMap<&'a str, TableChanges<'a>>,
 }
 
 #[derive(Default)]
@@ -27,11 +26,6 @@ impl<'a> MigrationChanges<'a> {
                 continue;
             };
             changes.exact.entry(key).or_default().record(event);
-            changes
-                .by_suffix
-                .entry(relation_suffix_key(key))
-                .or_default()
-                .record(event);
         }
         changes
     }
@@ -43,16 +37,10 @@ impl<'a> MigrationChanges<'a> {
         unique_suffix: bool,
     ) -> bool {
         let bare = relation_suffix_key(key);
-        if bare == key {
-            return self
-                .by_suffix
-                .get(bare)
-                .is_none_or(|changes| changes.restore(table));
-        }
         self.exact
             .get(key)
             .into_iter()
-            .chain(self.exact.get(bare).filter(|_| unique_suffix))
+            .chain(self.exact.get(bare).filter(|_| unique_suffix && bare != key))
             .all(|changes| changes.restore(table))
     }
 }

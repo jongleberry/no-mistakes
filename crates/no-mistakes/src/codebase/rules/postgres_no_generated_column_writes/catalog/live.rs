@@ -19,6 +19,7 @@ pub(crate) struct LiveTable<'a> {
     pub(super) complete: bool,
     pub(super) ordered: bool,
     pub(super) temporary: bool,
+    pub(super) can_qualify: bool,
 }
 
 pub(crate) type LiveTables<'a> = BTreeMap<String, LiveTable<'a>>;

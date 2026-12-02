@@ -111,6 +111,7 @@ pub(super) struct OutputUses {
     columns: FxHashMap<String, FxHashSet<usize>>,
     pub(super) labels: FxHashSet<*const Expr>,
     shared_outputs: FxHashSet<*const Expr>,
+    row_selecting_groups: FxHashSet<*const sqlparser::ast::Select>,
 }
 
 impl OutputUses {

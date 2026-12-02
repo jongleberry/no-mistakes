@@ -90,3 +90,34 @@ SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
   FROM (VALUES (1, 1), (1, 2), (2, 3), (2, 4)) p(k, n)
   GROUP BY 1, 2 ORDER BY (1 = 1), count(*) DESC, id
 ) d USING (id);
+
+SELECT to_jsonb(v.*) FROM view_people v CROSS JOIN LATERAL (
+  SELECT 1 AS k GROUP BY k
+) d WHERE v.id = d.k;
+SELECT to_jsonb(v.*) FROM view_people v CROSS JOIN LATERAL (
+  SELECT (to_jsonb(v.*)->>'id')::int AS k GROUP BY k
+) d WHERE v.id = d.k;
+
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT p.k AS id,
+    CASE WHEN p.k = (to_jsonb(v.*)->>'id')::int THEN 0 ELSE p.n END AS payload
+  FROM (VALUES (1, 1), (1, 2), (2, 3), (2, 4)) p(k, n)
+  GROUP BY 1, 2 HAVING count(*) > 1
+) d USING (id);
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT p.k AS id,
+    CASE WHEN p.k = (to_jsonb(v.*)->>'id')::int THEN 0 ELSE p.n END AS payload
+  FROM (VALUES (1, 1), (1, 2), (2, 3), (2, 4)) p(k, n)
+  GROUP BY 1, payload HAVING count(*) > 1
+) d USING (id);
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT p.k AS id, (to_jsonb(v.*)->>'id')::int AS payload
+  FROM (VALUES (1, 1), (2, 2)) p(k, payload)
+  GROUP BY 1, payload HAVING count(*) > 0
+) d USING (id);
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT p.k AS id,
+    CASE WHEN p.k = (to_jsonb(v.*)->>'id')::int THEN 0 ELSE p.n END AS payload
+  FROM (VALUES (1, 1), (1, 2), (2, 3), (2, 4)) p(k, n)
+  GROUP BY 1, payload HAVING TRUE
+) d USING (id);

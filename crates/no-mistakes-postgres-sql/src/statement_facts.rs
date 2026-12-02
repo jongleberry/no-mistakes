@@ -26,7 +26,7 @@ pub use iteration::{SqlConjunctFact, SqlCursorBound, SqlLimitFact, SqlLimitValue
 pub use json_writes::SqlJsonWriteFact;
 pub use keyed_lookups::{
     SqlAliasedViewPeer, SqlBareViewRowScope, SqlNaturalJoinPeers, SqlQualifiedViewKey,
-    SqlSchemaQualifiedViewRead,
+    SqlSchemaQualifiedViewRead, SqlUsingViewRowRead,
 };
 pub use keyed_lookups::{SqlBareViewRowRead, SqlDuplicateKeyedLookupFact, SqlViewUseFact};
 #[doc(hidden)]

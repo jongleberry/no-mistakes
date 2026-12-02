@@ -44,6 +44,8 @@ pub struct SqlViewUseFact {
     pub row_arguments: Vec<SqlBareViewRowRead>,
     /// Additional bare references that can resolve to a sibling column instead of the view row.
     pub bare_row_reads: Vec<SqlBareViewRowRead>,
+    /// Bare USING row references and the merged column each may read.
+    pub using_row_reads: Vec<SqlUsingViewRowRead>,
     /// Column references that can bind to this view in an enclosing query.
     pub correlated_columns: Vec<SqlBareViewRowRead>,
     /// Output columns on the other side of an implicit NATURAL join.
@@ -52,6 +54,13 @@ pub struct SqlViewUseFact {
     pub line: usize,
     /// One-based SQL column.
     pub column: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SqlUsingViewRowRead {
+    pub binding: SqlBareViewRowRead,
+    /// None means this view definitively supplies the merged column.
+    pub column: Option<SqlBareViewRowRead>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

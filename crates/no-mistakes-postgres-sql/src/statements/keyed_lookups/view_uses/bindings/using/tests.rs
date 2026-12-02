@@ -57,7 +57,7 @@ fn lateral_key_proofs_follow_merged_names_and_row_selection() {
             || !view.column_keys.is_empty()),
         [
             false, false, false, true, false, true, true, false, false, false, true, true, true,
-            false, true, true, false, false, true, false
+            false, true, true, false, false, true, false, true, false, false, false, true, true
         ]
     );
 }

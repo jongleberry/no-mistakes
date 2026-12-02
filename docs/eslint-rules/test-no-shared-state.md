@@ -44,11 +44,15 @@ test("user", () => {
   `let { test: check } = require(specifier); check = localHelper`, does not.
   A destructured `expect` does not. A string-literal key such as
   `const { ["test"]: check } = require("vitest")` retains the runner binding.
-  `const check = require(spec).test` and `let vt = require(spec); vt.test(...)`
-  report `unanalyzable`. A stable `let { runner } = require(specifier); runner.test(...)` does too. A later write of `runner`, and `let { [key]: named }`, do not.
+  A call through `const check = require(spec)["test"]` reports
+  `unanalyzable`, just like `const check = require(spec).test`. A call through
+  `const check = require(spec)[key]` stays silent when the key is a runtime
+  value. `let vt = require(spec); vt.test(...)` and a stable
+  `let { runner } = require(specifier); runner.test(...)` also report
+  `unanalyzable`. A later write of `runner`, and `let { [key]: named }`, do not.
 
 `const vt = require("vitest")`, `const { test } = require("vitest")`,
-`const check = require("vitest").test`,
+`const check = require("vitest").test`, `const check = require("vitest")["test"]`,
 `import vt = require("vitest")`, and `const { test } = require("@playwright/test")`
 register tests. A later write, such as `let { test: check } = require("vitest"); check = local`,
 does not enter test scope. Vitest's default import is not a test callee. A type assertion

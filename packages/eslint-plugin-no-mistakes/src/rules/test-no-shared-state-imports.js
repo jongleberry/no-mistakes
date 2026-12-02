@@ -41,10 +41,10 @@ function recordModuleBinding(source, id, testCalleeNames, namespaces, testAliase
 
 function recordMemberRequire(declaration, testCalleeNames, testAliases, context) {
   const init = unwrapExpression(declaration?.init);
-  if (init?.type !== "MemberExpression" || init.computed) return false;
+  if (init?.type !== "MemberExpression") return false;
   if (declaration?.id?.type !== "Identifier") return false;
   const source = requireSource(init.object, context);
-  const key = init.property?.type === "Identifier" ? init.property.name : null;
+  const key = memberPropertyName(init);
   if ((source !== "vitest" && source !== "@playwright/test") || !TEST_NAMES.has(key)) return false;
   if (!isReassigned(declaration.id, context)) {
     testCalleeNames.add(declaration.id.name);
@@ -117,8 +117,8 @@ function dynamicMemberTest(callee, context) {
   const declaration = dynamicBinding(callee, context)?.def.node;
   const init = unwrapExpression(declaration?.init);
   if (declaration?.id?.type !== "Identifier") return false;
-  if (init?.type !== "MemberExpression" || init.computed) return false;
-  const key = init.property?.type === "Identifier" ? init.property.name : null;
+  if (init?.type !== "MemberExpression") return false;
+  const key = memberPropertyName(init);
   return TEST_NAMES.has(key) && isUnresolved(moduleLoad(init.object, context));
 }
 

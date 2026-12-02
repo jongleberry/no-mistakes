@@ -4,7 +4,8 @@ use super::super::{query::discard_exists_projection, select_item_expr};
 use super::is_eager;
 use crate::erased_visit::VisitErased;
 use crate::fx::FxHashSet;
-use sqlparser::ast::{Expr, Query, Select, TableFactor};
+use crate::idents::ident_key;
+use sqlparser::ast::{Expr, Function, FunctionArguments, Query, Select, TableFactor};
 
 mod outer;
 use outer::{current_argument, qualified_outer_argument};
@@ -54,6 +55,13 @@ enum Phase {
     GuardSelection,
 }
 
+fn could_be_custom_aggregate(function: &Function) -> bool {
+    matches!(&function.args, FunctionArguments::List(list) if !list.args.is_empty())
+        && !matches!(function.name.0.as_slice(), [.., schema, _]
+            if schema.as_ident().is_some_and(|schema| ident_key(schema) == "pg_catalog"))
+        && !super::super::query::outputs::known_scalar(function)
+}
+
 fn visit_early_functions(
     expr: &Expr,
     phase: Phase,
@@ -82,8 +90,7 @@ fn visit_early_functions(
                 return false;
             }
             is_eager(function)
-                || self.phase == Phase::GuardSelection
-                    && !super::super::query::outputs::known_scalar(function)
+                || self.phase == Phase::GuardSelection && could_be_custom_aggregate(function)
         }
     }
 
@@ -148,6 +155,7 @@ fn visit_early_functions(
             }
             if self.runs_early(expr) {
                 let outer_owned = self.depth == 1
+                    && self.nested.in_query()
                     && matches!(expr, Expr::Function(function)
                         if function.over.is_none()
                             && !current_argument(function, &self.nested)

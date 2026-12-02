@@ -11,6 +11,7 @@ pub(in super::super) struct Scope {
     pub(in super::super) nested_joins: FxHashMap<*const TableFactor, Scope>,
     pub(in super::super) predicates: FxHashMap<*const Expr, Scope>,
     pub(in super::super) preceding: FxHashMap<*const TableFactor, Scope>,
+    pub(super) lateral_outputs: FxHashMap<String, usize>,
     pub(in super::super) using_aliases: FxHashMap<String, super::using::UsingSources>,
     pub(in super::super) derived_columns: FxHashMap<String, Vec<String>>,
     pub(in super::super) physical_inputs: Vec<PhysicalInput>,
@@ -38,6 +39,7 @@ impl Scope {
             candidates: self.candidates.clone(),
             join_outputs: self.join_outputs.clone(),
             using_aliases: self.using_aliases.clone(),
+            lateral_outputs: self.lateral_outputs.clone(),
             physical_inputs: self.physical_inputs.clone(),
             bindings: self.bindings.clone(),
             inputs: self.inputs,
@@ -54,6 +56,7 @@ impl Scope {
         self.preceding.extend(other.preceding);
         self.predicates.extend(other.predicates);
         self.using_aliases.extend(other.using_aliases);
+        self.lateral_outputs.extend(other.lateral_outputs);
         self.derived_columns.extend(other.derived_columns);
         self.physical_inputs.extend(other.physical_inputs);
         self.bindings.extend(other.bindings);

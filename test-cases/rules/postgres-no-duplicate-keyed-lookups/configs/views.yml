@@ -8,4 +8,4 @@ rules:
       views:
         namePattern: "^view_"
         plain: [explicit_plain, view_summary]
-        materialized: [explicit_materialized]
+        materialized: [explicit_materialized, public.view_summary]

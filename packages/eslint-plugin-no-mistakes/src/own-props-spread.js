@@ -109,7 +109,8 @@ function isWriteTarget(node) {
       (parent.type === "Property" && parent.value === current) ||
       (parent.type === "AssignmentPattern" && parent.left === current) ||
       parent.type === "ObjectPattern" ||
-      parent.type === "ArrayPattern"
+      parent.type === "ArrayPattern" ||
+      parent.type === "RestElement"
     ) {
       current = parent;
       continue;

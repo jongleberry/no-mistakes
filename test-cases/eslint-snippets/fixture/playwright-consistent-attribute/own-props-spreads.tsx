@@ -195,6 +195,16 @@ export function ArrayDestructuredMutatedProps(props: Record<string, unknown>) {
   return <input {...props} />;
 }
 
+export function RestDestructuredMutatedProps(props: Record<string, unknown>) {
+  [...props["data-testid"]] = ["bad"];
+  return <input {...props} />;
+}
+
+export function ObjectRestDestructuredMutatedProps(props: Record<string, unknown>) {
+  ({ ...props["data-testid"] } = extraProps);
+  return <input {...props} />;
+}
+
 export function AssignmentAliasedMutatedProps(props: Record<string, unknown>) {
   let alias: Record<string, unknown>;
   alias = props;

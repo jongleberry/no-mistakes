@@ -2,7 +2,7 @@ use super::super::exports::Modules;
 use crate::codebase::ts_source::facts::cross_module::jsx::{
     Attribute, Component, FileFacts, Parameter, Site, Tag,
 };
-use crate::fx::{fx_map, fx_set, FxHashMap, FxHashSet};
+use crate::fx::{fx_map, fx_set, FxHashMap};
 use std::path::Path;
 
 mod shapes;
@@ -44,12 +44,16 @@ impl Sink<'_> {
     }
 }
 
+#[derive(Clone, Copy)]
+enum Visit {
+    Active,
+    Complete,
+}
+
 pub(super) struct Flow<'a, 'n> {
     modules: &'n Modules<'a>,
     name: &'n str,
-    active: FxHashSet<(&'a Path, usize)>,
-    completed: FxHashMap<(&'a Path, usize), Sink<'a>>,
-    cycle_hits: usize,
+    visits: FxHashMap<(&'a Path, usize), Visit>,
 }
 
 impl<'a, 'n> Flow<'a, 'n> {
@@ -57,9 +61,7 @@ impl<'a, 'n> Flow<'a, 'n> {
         Self {
             modules,
             name,
-            active: fx_set(),
-            completed: fx_map(),
-            cycle_hits: 0,
+            visits: fx_map(),
         }
     }
 
@@ -68,22 +70,16 @@ impl<'a, 'n> Flow<'a, 'n> {
             return Sink::Unknown;
         };
         let id = (path, std::ptr::from_ref(component).addr());
-        if let Some(&sink) = self.completed.get(&id) {
-            return sink;
-        }
-        if !self.active.insert(id) {
-            self.cycle_hits += 1;
-            return Sink::Unknown;
-        }
+        match self.visits.get(&id) {
+            Some(Visit::Active) => return Sink::Unknown,
+            Some(Visit::Complete) => return Sink::None,
+            None => self.visits.insert(id, Visit::Active),
+        };
         if let Some(observer) = self.modules.observer {
             observer.increment("cross_module.component_resolutions", 1);
         }
-        let cycle_hits = self.cycle_hits;
         let result = self.forward(path, component);
-        self.active.remove(&id);
-        if self.cycle_hits == cycle_hits {
-            self.completed.insert(id, result);
-        }
+        self.visits.insert(id, Visit::Complete);
         result
     }
 

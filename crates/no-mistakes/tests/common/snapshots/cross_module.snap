@@ -218,12 +218,29 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "diamond": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "component-diamond-entry.tsx",
+          "line": 5,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Use 'data-pw' as an explicit attribute or make the props and forwarding target static.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "export const CyclicScreen = () => <CycleJoin {...legacy} />;",
+          "target": "unanalyzable"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "type-diamond-cycle-entry.ts",
+          "line": 1,
+          "message": "Type re-export `Relayed` exposes the `never` placeholder `Draft` in types.ts. Define the real type or remove the re-export.",
+          "rule": "no-placeholder-never-type-reexports",
+          "sourceLine": "export type { Relayed } from \"./type-diamond-cycle\";",
+          "target": "Relayed"
+        },
         {
           "file": "type-diamond-entry.ts",
           "line": 1,

@@ -2,7 +2,7 @@ use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::{DepGraph, ImportTarget};
 use crate::codebase::ts_source::facts::cross_module::FileFacts;
 use crate::codebase::ts_symbols::{Export, ExportKind, FileSymbols};
-use crate::fx::{FxHashMap, FxHashSet};
+use crate::fx::{fx_set, FxHashSet};
 use std::path::Path;
 
 mod syntax;
@@ -25,13 +25,6 @@ pub(super) enum Binding<'a> {
 
 type ExportKey<'a> = (&'a Path, &'a str);
 
-#[derive(Default)]
-struct Resolution<'a> {
-    active: FxHashSet<ExportKey<'a>>,
-    completed: FxHashMap<ExportKey<'a>, Binding<'a>>,
-    cycle_hits: usize,
-}
-
 impl<'a> Modules<'a> {
     pub(super) fn file(&self, path: &Path) -> Option<(&'a FileSymbols, &'a FileFacts)> {
         let file = &self.facts.ts.get(path)?.ts;
@@ -52,17 +45,11 @@ impl<'a> Modules<'a> {
         name: &'a str,
         type_lookup: bool,
     ) -> Binding<'a> {
-        self.follow(
-            file,
-            specifier,
-            name,
-            type_lookup,
-            &mut Resolution::default(),
-        )
+        self.follow(file, specifier, name, type_lookup, &mut fx_set())
     }
 
     pub(super) fn named(&self, file: &'a Path, name: &'a str, type_lookup: bool) -> Binding<'a> {
-        self.resolve(file, name, type_lookup, &mut Resolution::default())
+        self.resolve(file, name, type_lookup, &mut fx_set())
     }
 
     fn resolve(
@@ -70,7 +57,7 @@ impl<'a> Modules<'a> {
         file: &'a Path,
         name: &'a str,
         type_lookup: bool,
-        resolution: &mut Resolution<'a>,
+        seen: &mut FxHashSet<ExportKey<'a>>,
     ) -> Binding<'a> {
         let Some((symbols, _)) = self.file(file) else {
             return Binding::Unknown;
@@ -78,24 +65,14 @@ impl<'a> Modules<'a> {
         if name == "*" {
             return Binding::Namespace(file);
         }
-        let key = (file, name);
-        if let Some(&binding) = resolution.completed.get(&key) {
-            return binding;
-        }
-        if !resolution.active.insert(key) {
-            resolution.cycle_hits += 1;
+        // Repeated paths contribute the same bindings to the root lookup.
+        if !seen.insert((file, name)) {
             return Binding::Missing;
         }
         if let Some(observer) = self.observer {
             observer.increment("cross_module.export_resolutions", 1);
         }
-        let cycle_hits = resolution.cycle_hits;
-        let result = self.export_binding(file, name, symbols, type_lookup, resolution);
-        resolution.active.remove(&key);
-        if resolution.cycle_hits == cycle_hits {
-            resolution.completed.insert(key, result);
-        }
-        result
+        self.export_binding(file, name, symbols, type_lookup, seen)
     }
 
     fn export_binding(
@@ -104,7 +81,7 @@ impl<'a> Modules<'a> {
         name: &'a str,
         symbols: &'a FileSymbols,
         type_lookup: bool,
-        resolution: &mut Resolution<'a>,
+        seen: &mut FxHashSet<ExportKey<'a>>,
     ) -> Binding<'a> {
         let eligible = |export: &&Export| type_lookup || !export.is_type_only;
         if let Some(export) = symbols
@@ -113,7 +90,7 @@ impl<'a> Modules<'a> {
             .filter(eligible)
             .find(|item| export_name(item) == name)
         {
-            return self.explicit_binding(file, export, symbols, type_lookup, resolution);
+            return self.explicit_binding(file, export, symbols, type_lookup, seen);
         }
         if name == "default" {
             return Binding::Missing;
@@ -123,7 +100,7 @@ impl<'a> Modules<'a> {
             .iter()
             .filter(eligible)
             .filter_map(star_source)
-            .map(|source| self.follow(file, source, name, type_lookup, resolution))
+            .map(|source| self.follow(file, source, name, type_lookup, seen))
             .fold(Binding::Missing, merge_star_binding)
     }
 
@@ -133,10 +110,10 @@ impl<'a> Modules<'a> {
         export: &'a Export,
         symbols: &'a FileSymbols,
         type_lookup: bool,
-        resolution: &mut Resolution<'a>,
+        seen: &mut FxHashSet<ExportKey<'a>>,
     ) -> Binding<'a> {
         if let ExportKind::ReExport { source, imported } = &export.kind {
-            return self.follow(file, source, imported, type_lookup, resolution);
+            return self.follow(file, source, imported, type_lookup, seen);
         }
         let local = export.local.as_deref().unwrap_or(&export.name);
         if type_lookup
@@ -151,13 +128,7 @@ impl<'a> Modules<'a> {
             .iter()
             .find(|item| item.local == local && (type_lookup || !item.is_type_only))
         {
-            return self.follow(
-                file,
-                &import.source,
-                &import.imported,
-                type_lookup,
-                resolution,
-            );
+            return self.follow(file, &import.source, &import.imported, type_lookup, seen);
         }
         Binding::Local(file, local)
     }
@@ -168,10 +139,10 @@ impl<'a> Modules<'a> {
         specifier: &str,
         name: &'a str,
         type_lookup: bool,
-        resolution: &mut Resolution<'a>,
+        seen: &mut FxHashSet<ExportKey<'a>>,
     ) -> Binding<'a> {
         match self.target(file, specifier) {
-            Some(ImportTarget::File(target)) => self.resolve(target, name, type_lookup, resolution),
+            Some(ImportTarget::File(target)) => self.resolve(target, name, type_lookup, seen),
             Some(ImportTarget::External) => Binding::External,
             _ => Binding::Unknown,
         }

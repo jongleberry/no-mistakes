@@ -2194,6 +2194,9 @@ jobs:
           cache-on-failure: false
           workspaces: . -> target
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Start isolated PostgreSQL for catalog fixtures
+        timeout-minutes: 5
+        uses: ./.github/actions/start-test-postgres
       - name: Test the N-API crate
         timeout-minutes: 12
         run: cargo test --locked -p no-mistakes-napi --lib --features test-instrumentation

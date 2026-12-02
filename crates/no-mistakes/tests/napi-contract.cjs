@@ -11,10 +11,7 @@ const packageRoot = join(repository, "packages/no-mistakes");
 const fixtureRoot = join(repository, "fixtures/napi/real-addon-dependencies");
 const { nativeExportNames } = require(join(packageRoot, "scripts/api-tests/context.js"));
 
-function resolveAddon(context) {
-  const configured = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH;
-  if (configured) return resolve(configured);
-
+function buildLocalAddon() {
   const cargoArgs = [
     "build",
     "--locked",
@@ -39,41 +36,71 @@ function resolveAddon(context) {
     }
   }
   assert.ok(builtAddon, "Cargo must report the no-mistakes-napi cdylib artifact");
-  if (builtAddon.endsWith(".node")) return builtAddon;
-
-  const tempDir = mkdtempSync(join(tmpdir(), "nm-napi-contract-"));
-  context.after(() => rmSync(tempDir, { recursive: true, force: true }));
-  const nodeAddon = join(tempDir, "no-mistakes.node");
-  copyFileSync(builtAddon, nodeAddon);
-  return nodeAddon;
+  return builtAddon;
 }
 
-test("packages/no-mistakes loads the compiled N-API addon across CJS, ESM, and async JSON seams", async (context) => {
-  const addonPath = resolveAddon(context);
+async function verifyAddon(addonPath) {
   const previousAddonPath = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH;
   process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH = addonPath;
-  context.after(() => {
+  try {
+    const native = require(addonPath);
+    for (const exportName of nativeExportNames()) {
+      assert.equal(typeof native[exportName], "function", `missing native export: ${exportName}`);
+    }
+
+    for (const key of Object.keys(require.cache)) {
+      if (key.startsWith(packageRoot)) delete require.cache[key];
+    }
+    const cjsApi = require(join(packageRoot, "index.js"));
+    const esmApi = await import(pathToFileURL(join(packageRoot, "index.mjs")).href);
+    const expectedVersion = JSON.parse(
+      readFileSync(join(packageRoot, "package.json"), "utf8"),
+    ).version;
+    assert.equal(await cjsApi.version(), expectedVersion);
+    assert.equal(await esmApi.version(), expectedVersion);
+
+    const expected = JSON.parse(readFileSync(join(fixtureRoot, "expected.json"), "utf8"));
+    const actual = await cjsApi.dependencies({ root: fixtureRoot, files: ["entry.ts"] });
+    assert.deepEqual(actual, expected);
+  } finally {
     if (previousAddonPath === undefined) delete process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH;
     else process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH = previousAddonPath;
+  }
+}
+
+if (process.argv.includes("--verify-addon")) {
+  const configured = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH;
+  assert.ok(configured, "expected NO_MISTAKES_TEST_NAPI_ADDON_PATH for child verification");
+  verifyAddon(resolve(configured)).catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
   });
+} else {
+  test("packages/no-mistakes loads the compiled N-API addon across CJS, ESM, and async JSON seams", async () => {
+    const configured = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH;
+    if (configured) {
+      await verifyAddon(resolve(configured));
+      return;
+    }
 
-  const native = require(addonPath);
-  for (const exportName of nativeExportNames()) {
-    assert.equal(typeof native[exportName], "function", `missing native export: ${exportName}`);
-  }
+    const builtAddon = buildLocalAddon();
+    if (builtAddon.endsWith(".node")) {
+      await verifyAddon(builtAddon);
+      return;
+    }
 
-  for (const key of Object.keys(require.cache)) {
-    if (key.startsWith(packageRoot)) delete require.cache[key];
-  }
-  const cjsApi = require(join(packageRoot, "index.js"));
-  const esmApi = await import(pathToFileURL(join(packageRoot, "index.mjs")).href);
-  const expectedVersion = JSON.parse(
-    readFileSync(join(packageRoot, "package.json"), "utf8"),
-  ).version;
-  assert.equal(await cjsApi.version(), expectedVersion);
-  assert.equal(await esmApi.version(), expectedVersion);
-
-  const expected = JSON.parse(readFileSync(join(fixtureRoot, "expected.json"), "utf8"));
-  const actual = await cjsApi.dependencies({ root: fixtureRoot, files: ["entry.ts"] });
-  assert.deepEqual(actual, expected);
-});
+    // Run assertions in a child process so the addon DLL is unloaded before removing tempDir on Windows.
+    const tempDir = mkdtempSync(join(tmpdir(), "nm-napi-contract-"));
+    try {
+      const nodeAddon = join(tempDir, "no-mistakes.node");
+      copyFileSync(builtAddon, nodeAddon);
+      execFileSync(process.execPath, [__filename, "--verify-addon"], {
+        cwd: repository,
+        stdio: "inherit",
+        env: { ...process.env, NO_MISTAKES_TEST_NAPI_ADDON_PATH: nodeAddon },
+      });
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+}

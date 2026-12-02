@@ -6,6 +6,15 @@ use crate::fx::{FxHashMap, FxHashSet};
 use sqlparser::ast::{Join, JoinOperator};
 use std::sync::Arc;
 
+pub(super) fn shared_names(left: &super::JoinColumns, right: &super::JoinColumns) -> Vec<String> {
+    left.peers
+        .known_columns
+        .iter()
+        .filter(|column| right.peers.known_columns.contains(column))
+        .cloned()
+        .collect()
+}
+
 pub(super) fn left_dependencies(
     scope: &Scope,
     columns: &[String],

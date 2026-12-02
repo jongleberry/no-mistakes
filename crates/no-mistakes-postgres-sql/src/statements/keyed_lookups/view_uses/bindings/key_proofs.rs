@@ -1,6 +1,6 @@
 use super::{key, Candidate, Scope};
 use crate::fx::FxHashSet;
-use crate::statement_facts::SqlQualifiedViewKey;
+use crate::statement_facts::{SqlBareViewRowRead, SqlBareViewRowScope, SqlQualifiedViewKey};
 use crate::statements::keyed_lookups::view_uses::refs::bare::bare_read;
 use sqlparser::ast::Expr;
 use std::ops::Range;
@@ -106,24 +106,22 @@ pub(super) fn record_predicate(
                 if output.physical_inputs.len() == 1 && !output.opaque_input {
                     candidates[index].key_proof = key::KeyProof::Qualified;
                 } else {
-                    let peers = output
+                    let mut level = SqlBareViewRowScope {
+                        view_input: true,
+                        opaque_peer: output.opaque_input,
+                        ..SqlBareViewRowScope::default()
+                    };
+                    for input in output
                         .physical_inputs
                         .iter()
                         .filter(|input| input.candidate != Some(index))
-                        .map(|input| input.relation.clone())
-                        .collect();
-                    candidates[index].column_keys.push(
-                        crate::statement_facts::SqlBareViewRowRead {
-                            name: "id".into(),
-                            scopes: vec![crate::statement_facts::SqlBareViewRowScope {
-                                view_input: true,
-                                known_peer_column: false,
-                                peers,
-                                aliased_peers: Vec::new(),
-                                opaque_peer: output.opaque_input,
-                            }],
-                        },
-                    );
+                    {
+                        input.record_peer(&mut level);
+                    }
+                    candidates[index].column_keys.push(SqlBareViewRowRead {
+                        name: "id".into(),
+                        scopes: vec![level],
+                    });
                 }
             }
         }

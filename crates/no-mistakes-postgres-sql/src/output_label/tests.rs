@@ -70,6 +70,8 @@ fn scalar_and_conditional_output_labels_preserve_only_known_postgresql_names() {
             Some("floor".into()),
             Some("timezone".into()),
             Some("varbit".into()),
+            Some("interval".into()),
+            Some("text".into()),
         ]
     );
 }

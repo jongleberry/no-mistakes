@@ -49,3 +49,28 @@ SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
   SELECT p.k AS id, CASE WHEN (to_jsonb(v.*)->>'id')::int = 1 THEN p.n ELSE 0 END AS payload
   FROM (VALUES (1, 1), (1, 2), (2, 3)) p(k, n) ORDER BY id OFFSET 1 LIMIT 1
 ) d USING (id);
+SELECT to_jsonb(v.*) FROM view_people v
+CROSS JOIN (VALUES (1)) p(k)
+CROSS JOIN LATERAL (SELECT (to_jsonb(p)->>'k')::int AS id) d WHERE v.id = d.id;
+SELECT to_jsonb(a.*) FROM view_alias_columns a
+CROSS JOIN (VALUES (1)) v(k)
+CROSS JOIN LATERAL (SELECT CASE WHEN to_jsonb(v) = to_jsonb('A'::text)
+                                THEN 1 ELSE 2 END AS id) d WHERE a.id = d.id;
+
+SELECT to_jsonb(v.*) FROM view_people v
+CROSS JOIN LATERAL (SELECT (to_jsonb(v.*)->>'id')::int AS k) q
+LEFT JOIN (VALUES (0)) p(k) USING (k) AS u
+JOIN LATERAL (SELECT u.k AS id) d USING (id);
+SELECT to_jsonb(v.*) FROM view_people v
+CROSS JOIN (VALUES (1)) p(k)
+LEFT JOIN LATERAL (SELECT (to_jsonb(v.*)->>'id')::int AS k) q USING (k) AS u
+JOIN LATERAL (SELECT u.k AS id) d USING (id);
+
+SELECT to_jsonb(v.*) FROM view_people v
+CROSS JOIN (VALUES (1)) p(k)
+NATURAL LEFT JOIN LATERAL (SELECT (to_jsonb(v.*)->>'id')::int AS k) q
+JOIN LATERAL (SELECT k AS id) d USING (id);
+SELECT to_jsonb(v.*) FROM view_people v
+CROSS JOIN LATERAL (SELECT (to_jsonb(v.*)->>'id')::int AS k) q
+NATURAL LEFT JOIN (VALUES (0)) p(k)
+JOIN LATERAL (SELECT k AS id) d USING (id);

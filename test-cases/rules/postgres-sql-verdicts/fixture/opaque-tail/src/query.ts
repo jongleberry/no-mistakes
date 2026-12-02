@@ -18,6 +18,8 @@ export function copyAccount(id: string, scopes: string[], tail: string) {
   query(SQL`SELECT ';' AS marker FROM `.append(tail));
   query(SQL`SELECT FROM; SELECT '`.append(tail));
   query(SQL`SELECT 1_; SELECT id FROM `.append(tail));
+  query(SQL`SELECT E'bad\\uZZZZ'; SELECT id FROM `.append(tail));
+  query(SQL`SELECT E'it\\'s; still a value\\uZZZZ' FROM `.append(tail));
 }
 
 export function findAccount(tail: string) {

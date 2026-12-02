@@ -47,7 +47,7 @@ rules:
 | `requiredJobs` | `Record<string, string>` | Maps a job identifier (`<workflow-file>:<job-id>` such as `ci.yml:build`, or a bare `<job-id>`) to its only permitted runner label. Reports a finding when the job uses another label or is missing. |
 | `exactLabelJobs` | `Record<string, string[]>` | Maps a runner label to the exact set of workflow-qualified jobs (`<workflow-file>:<job-id>`, such as `ci.yml:test`) permitted to run on that label. Reports both unexpected jobs running on that label and expected jobs not running on it. |
 | `restrictedLabels` | `Record<string, { disallowServices?: boolean, disallowedActionPrefixes?: string[] }>` | Per-label restrictions. When `disallowServices: true`, jobs on that label may not declare `services:`. Any step whose `uses:` starts with an entry in `disallowedActionPrefixes` (case-insensitive prefix match) is reported. |
-| `excludePaths` | `string[]` | Workflow-relative globs excluded from runner policy checks. |
+| `excludePaths` | `string[]` | Repository-relative globs, such as `.github/workflows/legacy.yml`, excluded from runner policy checks. |
 
 The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
 (`report` | `advise` | `ignore`, default `report`) settings also apply.

@@ -17,6 +17,8 @@ pub(super) struct WorkflowScan {
     pub(super) job_lines: BTreeMap<String, usize>,
     pub(super) label_jobs: Vec<(String, WorkflowJob, usize)>,
     pub(super) matched_required: BTreeSet<RequiredJobKey>,
+    pub(super) unresolved_workflow: bool,
+    pub(super) unresolved_jobs: BTreeSet<WorkflowJob>,
     pub(super) diagnostics: AnalysisDiagnostics,
 }
 
@@ -38,6 +40,8 @@ pub(super) fn scan_workflow(
         job_lines: BTreeMap::new(),
         label_jobs: Vec::new(),
         matched_required: BTreeSet::new(),
+        unresolved_workflow: false,
+        unresolved_jobs: BTreeSet::new(),
         diagnostics: AnalysisDiagnostics::default(),
     };
     let loaded = read_workflow_source(root, path, sources, RULE_ID).and_then(|source| {
@@ -46,6 +50,7 @@ pub(super) fn scan_workflow(
     let (source, doc) = match loaded {
         Ok(loaded) => loaded,
         Err(finding) => {
+            out.unresolved_workflow = true;
             out.diagnostics.unanalyzable(policy, *finding);
             return out;
         }
@@ -53,6 +58,7 @@ pub(super) fn scan_workflow(
     let locations = WorkflowLocations::collect(&source);
     out.jobs_line = locations.jobs_line;
     let Some(root_map) = doc.as_mapping() else {
+        out.unresolved_workflow = true;
         out.diagnostics.unanalyzable(
             policy,
             finding(rel, 1, "unanalyzable", "workflow root is not a mapping.".into()),
@@ -63,6 +69,7 @@ pub(super) fn scan_workflow(
         return out;
     };
     if jobs.contains_key("<<") {
+        out.unresolved_workflow = true;
         out.diagnostics.unanalyzable(
             policy,
             finding(
@@ -84,6 +91,10 @@ pub(super) fn scan_workflow(
         let runs_on_line = locations.runs_on_line(job_id);
         out.job_lines.insert(job_id.to_string(), runs_on_line);
         let Some(job) = value.as_mapping() else {
+            out.unresolved_jobs.insert(WorkflowJob {
+                workflow: out.workflow.clone(),
+                job: job_id.to_string(),
+            });
             out.diagnostics.unanalyzable(
                 policy,
                 finding(rel, job_line, job_id, format!("job `{job_id}` is not a mapping.")),
@@ -105,7 +116,12 @@ fn check_job(
     out: &mut WorkflowScan,
 ) {
     let runs_on_line = locations.runs_on_line(job_id);
+    let wj = WorkflowJob {
+        workflow: out.workflow.clone(),
+        job: job_id.to_string(),
+    };
     if job.contains_key("<<") {
+        out.unresolved_jobs.insert(wj);
         out.diagnostics.unanalyzable(
             policy,
             finding(
@@ -119,6 +135,7 @@ fn check_job(
     }
     let Some(runs_on) = job.get("runs-on") else {
         if !job.contains_key("uses") {
+            out.unresolved_jobs.insert(wj);
             out.diagnostics.unanalyzable(
                 policy,
                 finding(
@@ -145,6 +162,7 @@ fn check_job(
             return;
         }
         RunsOn::Unanalyzable(reason) => {
+            out.unresolved_jobs.insert(wj);
             out.diagnostics.unanalyzable(
                 policy,
                 finding(
@@ -156,10 +174,6 @@ fn check_job(
             );
             return;
         }
-    };
-    let wj = WorkflowJob {
-        workflow: out.workflow.clone(),
-        job: job_id.to_string(),
     };
     for label in &labels {
         out.label_jobs.push((label.clone(), wj.clone(), runs_on_line));

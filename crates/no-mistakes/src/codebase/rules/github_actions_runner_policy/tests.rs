@@ -208,3 +208,113 @@ fn locations_and_scan_handle_malformed_and_edge_workflows() {
     .unwrap();
     assert!(compiled.allowed_labels.is_none());
 }
+
+#[test]
+fn matrix_include_matches_original_rows_and_adds_new_keys_without_shared_key() {
+    let overwrite = yaml_job(
+        r#"
+strategy:
+  matrix:
+    os: [linux]
+    include:
+      - os: linux
+        runner: fleet-old
+      - os: linux
+        runner: fleet-new
+runs-on: ${{ matrix.runner }}
+"#,
+    );
+    match resolve_runs_on(&overwrite, overwrite.get("runs-on").unwrap()) {
+        RunsOn::Labels(labels) => assert_eq!(labels, BTreeSet::from(["fleet-new".to_string()])),
+        _ => panic!("expected later include to overwrite added key on original combination"),
+    }
+
+    let add_only = yaml_job(
+        r#"
+strategy:
+  matrix:
+    os: [linux, windows]
+    include:
+      - runner: fleet-small
+runs-on: ${{ matrix.runner }}
+"#,
+    );
+    match resolve_runs_on(&add_only, add_only.get("runs-on").unwrap()) {
+        RunsOn::Labels(labels) => {
+            assert_eq!(labels, BTreeSet::from(["fleet-small".to_string()]));
+        }
+        _ => panic!("expected new-key-only include to apply to all original combinations"),
+    }
+
+    let no_merge_appended = yaml_job(
+        r#"
+strategy:
+  matrix:
+    os: [linux]
+    include:
+      - os: linux
+        runner: fleet-linux
+      - os: macos
+        runner: fleet-old
+      - os: macos
+        runner: fleet-new
+runs-on: ${{ matrix.runner }}
+"#,
+    );
+    match resolve_runs_on(&no_merge_appended, no_merge_appended.get("runs-on").unwrap()) {
+        RunsOn::Labels(labels) => assert_eq!(
+            labels,
+            BTreeSet::from([
+                "fleet-linux".to_string(),
+                "fleet-new".to_string(),
+                "fleet-old".to_string(),
+            ])
+        ),
+        _ => panic!("expected appended include rows to stay distinct"),
+    }
+}
+
+#[test]
+fn unresolved_jobs_respect_unanalyzable_policy_for_required_and_exact_label_jobs() {
+    let root = crate::test_support::rule_fixture_root(RULE_ID).join("main");
+    let files = vec![root.join(".github/workflows/ci.yml")];
+    let sources = SourceStore::new(std::sync::Arc::new(
+        crate::codebase::ts_source::FileInventory::from_paths(&files),
+    ));
+    for mode in ["advise", "ignore"] {
+        let config: NoMistakesConfig = serde_yaml::from_str(&format!(
+            r#"
+rules:
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      unanalyzable: {mode}
+      requiredJobs:
+        "ci.yml:dynamic-runner": fleet-small
+        dynamic-runner: fleet-small
+      exactLabelJobs:
+        fleet-small:
+          - ci.yml:dynamic-runner
+"#
+        ))
+        .unwrap();
+        let diag =
+            diagnostics_with_files_and_sources(&root, &config, &files, &sources, false).unwrap();
+        assert!(
+            diag.findings.iter().all(|f| !f.message.contains("was not found")
+                && !f.message.contains("expects `ci.yml:dynamic-runner`")),
+            "unexpected blocking summary finding under {mode}: {:?}",
+            diag.findings
+        );
+        if mode == "advise" {
+            assert!(
+                diag.advisories
+                    .iter()
+                    .any(|a| a.target.as_deref() == Some("dynamic-runner")),
+                "expected advisory for dynamic-runner job under advise"
+            );
+        } else {
+            assert!(diag.advisories.is_empty());
+        }
+    }
+}

@@ -39,7 +39,9 @@ impl ImportCollector {
                     else {
                         continue;
                     };
-                    let Some(value_expr) = object_literal_property(object_init, &key) else {
+                    let LiteralProperty::Found(value_expr) =
+                        object_literal_property(object_init, &key)
+                    else {
                         continue;
                     };
                     let prop_ordinary = self.value_expression(value_expr);
@@ -78,11 +80,17 @@ impl ImportCollector {
     }
 }
 
+enum LiteralProperty<'a> {
+    Absent,
+    Found(&'a Expression<'a>),
+    Unresolved,
+}
+
 fn object_literal_property<'a>(
     object: &'a ObjectExpression<'a>,
     target: &str,
-) -> Option<&'a Expression<'a>> {
-    let mut found = None;
+) -> LiteralProperty<'a> {
+    let mut state = LiteralProperty::Absent;
     for property in &object.properties {
         match property {
             ObjectPropertyKind::ObjectProperty(property) => {
@@ -90,23 +98,24 @@ fn object_literal_property<'a>(
                     .then(|| write_targets::property_key(&property.key))
                     .flatten();
                 if key.as_deref() == Some(target) {
-                    found = Some(&property.value);
+                    state = LiteralProperty::Found(&property.value);
                 } else if key.is_none() {
-                    found = None;
+                    state = LiteralProperty::Unresolved;
                 }
             }
             ObjectPropertyKind::SpreadProperty(spread) => {
                 if let Expression::ObjectExpression(inner) =
                     expressions::unwrap_value_wrappers(&spread.argument)
                 {
-                    if let Some(value) = object_literal_property(inner, target) {
-                        found = Some(value);
+                    match object_literal_property(inner, target) {
+                        LiteralProperty::Absent => {}
+                        next => state = next,
                     }
                 } else {
-                    found = None;
+                    state = LiteralProperty::Unresolved;
                 }
             }
         }
     }
-    found
+    state
 }

@@ -10,7 +10,9 @@ pub(super) fn register(handles: &mut ScopedHandles, scope: usize, statements: &[
     };
     let mut last_exit = None;
     for statement in statements {
-        if let Some((id, call)) = awaited_close(statement) {
+        let mut closes = Vec::new();
+        collect_awaited_closes(statement, &mut closes);
+        for (id, call) in closes {
             if let Some(handle) = bindings
                 .get(id.name.as_str())
                 .and_then(|offset| handles.starts.get_mut(offset))
@@ -29,40 +31,40 @@ pub(super) fn register(handles: &mut ScopedHandles, scope: usize, statements: &[
     }
 }
 
-fn awaited_close<'a, 'src>(
+fn collect_awaited_closes<'a, 'src>(
     statement: &'a Statement<'src>,
-) -> Option<(&'a IdentifierReference<'src>, &'a CallExpression<'src>)> {
+    out: &mut Vec<(&'a IdentifierReference<'src>, &'a CallExpression<'src>)>,
+) {
     let Statement::ExpressionStatement(statement) = statement else {
-        return None;
+        return;
     };
     if let Expression::AssignmentExpression(assignment) =
         statement.expression.get_inner_expression()
     {
         if assignment.operator.is_assign() {
-            return unconditional_awaited_close(&assignment.right);
+            collect_unconditional_awaited_closes(&assignment.right, out);
         }
-        return None;
+        return;
     }
-    unconditional_awaited_close(&statement.expression)
+    collect_unconditional_awaited_closes(&statement.expression, out);
 }
 
-fn unconditional_awaited_close<'a, 'src>(
+fn collect_unconditional_awaited_closes<'a, 'src>(
     expr: &'a Expression<'src>,
-) -> Option<(&'a IdentifierReference<'src>, &'a CallExpression<'src>)> {
+    out: &mut Vec<(&'a IdentifierReference<'src>, &'a CallExpression<'src>)>,
+) {
     let inner = expr.get_inner_expression();
     if let Expression::SequenceExpression(sequence) = inner {
-        return sequence
-            .expressions
-            .iter()
-            .find_map(unconditional_awaited_close);
+        for operand in &sequence.expressions {
+            collect_unconditional_awaited_closes(operand, out);
+        }
+        return;
     }
-    let (call, true) = direct_call(inner)? else {
-        return None;
-    };
-    let (id, true) = static_method(call)? else {
-        return None;
-    };
-    Some((id, call))
+    if let Some((call, true)) = direct_call(inner) {
+        if let Some((id, true)) = static_method(call) {
+            out.push((id, call));
+        }
+    }
 }
 
 #[derive(Default)]

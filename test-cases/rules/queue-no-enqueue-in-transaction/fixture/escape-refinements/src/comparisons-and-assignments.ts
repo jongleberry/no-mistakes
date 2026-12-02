@@ -5,6 +5,12 @@ import { formatReceipt, type Job } from './utils'
 declare function consume(value: unknown): void
 
 const registry: { handler?: unknown; other?: unknown; text: string } = { text: '' }
+const moduleBox: { cb?: unknown } = {}
+moduleBox.cb = enqueue
+
+function publishInHelper(job: Job) {
+  return enqueue(job)
+}
 
 function compareInHelper(other: unknown) {
   return Object.is(enqueue, other)
@@ -59,4 +65,22 @@ export async function plainLocalRebindingRemainsUnanalyzable(job: Job) {
   send = enqueue
   await tx.commit()
   await send(job)
+}
+
+export async function twoClosesInSequence() {
+  const a = await beginTransaction()
+  const b = await beginTransaction()
+  ;(await a.commit(), await b.commit())
+}
+
+export async function helperCallInsideObjectAssign(job: Job) {
+  const tx = await beginTransaction()
+  Object.assign(registry, { handler: enqueue, res: publishInHelper(job) })
+  await tx.commit()
+}
+
+export async function moduleLevelAggregateEscape() {
+  const tx = await beginTransaction()
+  consume(moduleBox)
+  await tx.commit()
 }

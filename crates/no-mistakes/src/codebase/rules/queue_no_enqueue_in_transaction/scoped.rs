@@ -85,8 +85,8 @@ pub(super) fn check(
             lifetime.start..lifetime.end,
             &mut walk,
             &mut helper_publishes,
-            |span| {
-                stored_spans.push(span);
+            |(start, end)| {
+                stored_spans.push((start, end, lifetime.owner));
             },
         );
         let tx_owner = lifetime.owner.unwrap_or(CallableId(u32::MAX));
@@ -115,7 +115,7 @@ pub(super) fn check(
                 if let Some(call) = call {
                     let builtin =
                         scoped_escapes::followed_builtin(env, site, call, context, owned_method);
-                    if !scoped_escapes::is_stored_operation(&stored_spans, site)
+                    if !scoped_escapes::is_stored_operation(&stored_spans, site, Some(call))
                         && !scoped_candidates::ambiguous_publisher(env, site)
                         && escapes.arguments(call, builtin, &mut helper_publishes)
                     {
@@ -184,7 +184,7 @@ pub(super) fn check(
         candidates.into_values().filter(|(site, api)| {
             api.is_some()
                 || (!escaped_calls.contains(&site_key(site))
-                    && !scoped_escapes::is_stored_operation(&stored_spans, site)
+                    && !scoped_escapes::is_stored_operation(&stored_spans, site, None)
                     && !site
                         .caller_id
                         .is_some_and(|caller| visited.contains(&caller)))

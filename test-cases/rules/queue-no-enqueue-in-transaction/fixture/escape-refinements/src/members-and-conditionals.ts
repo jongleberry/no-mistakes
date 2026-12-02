@@ -32,13 +32,20 @@ async function selectAwaitedMember() {
 
 function destructuredSpreadCleanHelper(items: Job[], key: string) {
   const { send } = { ...{ send: formatReceipt } }
+  const { send: afterSiblingSpread } = { send: formatReceipt, ...{ other: 1 } }
   const { send: afterComputed } = { [key]: enqueue, send: formatReceipt }
   items.forEach(send)
+  items.forEach(afterSiblingSpread)
   items.forEach(afterComputed)
 }
 
 function destructuredUnknownSpreadHelper(items: Job[], options: Record<string, unknown>) {
   const { send } = { send: formatReceipt, ...options }
+  items.forEach(send as (job: Job) => unknown)
+}
+
+function destructuredNestedUnknownSpreadHelper(items: Job[], options: Record<string, unknown>) {
+  const { send } = { send: formatReceipt, ...{ ...options } }
   items.forEach(send as (job: Job) => unknown)
 }
 
@@ -153,6 +160,7 @@ export async function memberAndConditionalHelpers(
   destructuredCleanHelper(items, flag)
   destructuredSpreadCleanHelper(items, key)
   destructuredUnknownSpreadHelper(items, options)
+  destructuredNestedUnknownSpreadHelper(items, options)
   commaAggregatePublishingHelper(items, flag)
   commaAggregateCleanHelper(items)
   arrayLengthCleanHelper()

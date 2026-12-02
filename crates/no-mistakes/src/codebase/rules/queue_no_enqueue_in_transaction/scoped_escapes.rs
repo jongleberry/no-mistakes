@@ -79,13 +79,21 @@ impl EscapeChecks<'_, '_> {
 }
 
 pub(super) fn is_non_escaping_builtin(env: &FileEnv<'_>, call: &ValueCall) -> bool {
+    is_global_object_method(env, call, "is")
+}
+
+pub(super) fn is_object_assign(env: &FileEnv<'_>, call: &ValueCall) -> bool {
+    is_global_object_method(env, call, "assign")
+}
+
+fn is_global_object_method(env: &FileEnv<'_>, call: &ValueCall, target: &str) -> bool {
     if call.bound {
         return false;
     }
     let ValueExpression::Member(receiver, method) = &call.callee else {
         return false;
     };
-    if method != "is" {
+    if method != target {
         return false;
     }
     match receiver.as_ref() {
@@ -102,10 +110,18 @@ pub(super) fn is_non_escaping_builtin(env: &FileEnv<'_>, call: &ValueCall) -> bo
     }
 }
 
-pub(super) fn is_stored_operation(stored_spans: &[(u32, u32)], site: &ResolvedCallSite) -> bool {
-    stored_spans
-        .iter()
-        .any(|&(start, end)| site.offset >= start && site.offset < end)
+pub(super) fn is_stored_operation(
+    stored_spans: &[(u32, u32, Option<CallableId>)],
+    site: &ResolvedCallSite,
+    call: Option<&ValueCall>,
+) -> bool {
+    stored_spans.iter().any(|&(start, end, owner)| {
+        site.offset >= start
+            && site.offset < end
+            && (site.offset == start
+                || call.is_some_and(|call| call.bound)
+                || site.caller_id != owner)
+    })
 }
 
 pub(super) fn followed_builtin(

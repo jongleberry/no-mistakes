@@ -1,7 +1,7 @@
 #[path = "scoped_helper_members.rs"]
 mod members;
 
-use super::super::scoped_escapes::is_non_escaping_builtin;
+use super::super::scoped_escapes::{is_non_escaping_builtin, is_object_assign};
 use super::{reexports, CallableId, FileEnv, FxHashSet, ResolvedApi, ValueCall, ValueExpression};
 use members::{project_member, push_written_member_values, MemberOutcome};
 
@@ -62,9 +62,7 @@ pub(in super::super::super) fn callback_publishes<'a>(
                 } else if let Some(bound) = callback_binding(env, *scope, name) {
                     arguments.push(bound);
                 }
-                if *scope > 0 {
-                    push_written_member_values(env, *scope, name, None, &mut arguments);
-                }
+                push_written_member_values(env, *scope, name, None, &mut arguments);
             }
             ValueExpression::Member(receiver, member) => {
                 match project_member(env, receiver, member) {
@@ -171,10 +169,12 @@ pub(in super::super::super) fn argument_escapes(
     if is_non_escaping_builtin(env, call) {
         return false;
     }
-    (0..call
-        .arguments
-        .len()
-        .max(usize::from(call.spread_at == Some(0))))
+    let skip_target = is_object_assign(env, call) && call.spread_at != Some(0);
+    (usize::from(skip_target)
+        ..call
+            .arguments
+            .len()
+            .max(usize::from(call.spread_at == Some(0))))
         .filter(|index| !followed.contains(index))
         .any(|index| {
             super::builtins::callback_argument(env, call, index)

@@ -6,9 +6,9 @@ use sqlparser::tokenizer::{Token, TokenWithSpan};
 #[derive(PartialEq, Eq)]
 enum Block {
     Begin(Option<String>, bool),
-    If,
+    If(bool),
     Loop(Option<String>),
-    Case,
+    Case(bool),
 }
 
 pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
@@ -49,11 +49,12 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
             blocks.push(Block::Begin(block_label, false));
             pending = rest;
         } else if word(first, "DECLARE") {
-            if pending_declare {
-                return false;
-            }
+            let label = match (pending_label.take(), opening) {
+                (Some(_), Some(_)) => return false,
+                (declared, opened) => declared.or(opened),
+            };
             pending_declare = true;
-            pending_label = opening;
+            pending_label = label;
             pending = if rest.first().is_some_and(|token| word(token, "BEGIN")) {
                 rest
             } else {
@@ -78,9 +79,13 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
             }
             pending = after_sql_statement(code);
         } else if word(first, "ELSE") {
-            if !matches!(blocks.last(), Some(Block::If | Block::Case)) {
+            let Some(Block::If(has_else) | Block::Case(has_else)) = blocks.last_mut() else {
+                return false;
+            };
+            if *has_else {
                 return false;
             }
+            *has_else = true;
             pending = rest;
         } else if word(first, "EXCEPTION") {
             let Some(Block::Begin(_, in_exception)) = blocks.last_mut() else {
@@ -93,9 +98,12 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
             pending = rest;
         } else if word(first, "ELSIF") || word(first, "WHEN") {
             let valid_owner = if word(first, "ELSIF") {
-                matches!(blocks.last(), Some(Block::If))
+                matches!(blocks.last(), Some(Block::If(false)))
             } else {
-                matches!(blocks.last(), Some(Block::Case | Block::Begin(_, true)))
+                matches!(
+                    blocks.last(),
+                    Some(Block::Case(false) | Block::Begin(_, true))
+                )
             };
             let Some(at) = valid_owner
                 .then(|| boundary(&code[..next_semicolon(code)], "THEN"))
@@ -127,8 +135,8 @@ fn after_sql_statement<'a>(code: &'a [&'a Token]) -> &'a [&'a Token] {
 
 fn ending(rest: &[&Token]) -> Option<Block> {
     match rest {
-        [kind] if word(kind, "IF") => Some(Block::If),
-        [kind] if word(kind, "CASE") => Some(Block::Case),
+        [kind] if word(kind, "IF") => Some(Block::If(false)),
+        [kind] if word(kind, "CASE") => Some(Block::Case(false)),
         [kind] if word(kind, "LOOP") => Some(Block::Loop(None)),
         [kind, name] if word(kind, "LOOP") => closing_name(name).map(|n| Block::Loop(Some(n))),
         [] => Some(Block::Begin(None, false)),
@@ -139,7 +147,7 @@ fn ending(rest: &[&Token]) -> Option<Block> {
 
 fn matches_end(open: Block, end: Block) -> bool {
     match (open, end) {
-        (Block::If, Block::If) | (Block::Case, Block::Case) => true,
+        (Block::If(_), Block::If(_)) | (Block::Case(_), Block::Case(_)) => true,
         (Block::Begin(open, _), Block::Begin(end, _)) | (Block::Loop(open), Block::Loop(end)) => {
             end.is_none() || open == end
         }
@@ -156,9 +164,9 @@ fn after_control<'a>(
         return None;
     };
     let (marker, block) = if word(first, "IF") {
-        ("THEN", Some(Block::If))
+        ("THEN", Some(Block::If(false)))
     } else if word(first, "CASE") {
-        ("THEN", Some(Block::Case))
+        ("THEN", Some(Block::Case(false)))
     } else if ["FOR", "FOREACH", "WHILE"]
         .iter()
         .any(|kind| word(first, kind))

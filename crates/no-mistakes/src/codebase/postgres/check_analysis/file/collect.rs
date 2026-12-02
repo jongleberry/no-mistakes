@@ -92,18 +92,17 @@ pub(crate) fn collect_program(
         } else {
             Default::default()
         };
-        let ratchet_calls = plan
-            .baseline_ratchet
-            .then(|| {
-                super::super::super::ratchet::fingerprints(
-                    path,
-                    program,
-                    source,
-                    &embedded_sql,
-                    &sql_identifier_syntax,
-                )
-            })
-            .unwrap_or_default();
+        let ratchet_calls = if plan.baseline_ratchet {
+            super::super::super::ratchet::fingerprints(
+                path,
+                program,
+                source,
+                &embedded_sql,
+                &sql_identifier_syntax,
+            )
+        } else {
+            Default::default()
+        };
         PostgresFileFacts {
             ratchet_profiles,
             ratchet_calls,

@@ -168,10 +168,160 @@ jobs:
           cd consumer
           "$RUNNER_TEMP/cli/no-mistakes" --timeout 0 --lock-timeout 0 check --root .
 
+  plugin:
+    name: ESLint plugin (${{ matrix.repo }})
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        repo: ${{ fromJSON(needs.setup.outputs.repos) }}
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+      CHECK_SCRIPT: ${{ github.workspace }}/no-mistakes/.github/scripts/consumer-plugin-check.cjs
+    steps:
+      - name: Checkout no-mistakes
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.source_ref || github.sha }}
+          path: no-mistakes
+          persist-credentials: false
+      - name: Checkout consumer default branch
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ matrix.repo }}
+          path: consumer
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Install Node.js
+        timeout-minutes: 5
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        with:
+          node-version: 24
+      # The plugin is plain JavaScript, so packing needs no build step.
+      - name: Pack the plugin from this commit
+        timeout-minutes: 5
+        shell: bash
+        working-directory: no-mistakes
+        run: |
+          set -euo pipefail
+          corepack pnpm --dir packages/eslint-plugin-no-mistakes pack --pack-destination "$RUNNER_TEMP/plugin"
+          ls "$RUNNER_TEMP/plugin"
+      - name: Find the lint config that loads the plugin
+        id: detect
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -f "$CHECK_SCRIPT" ]]; then
+            echo "::notice::Skipping the plugin check: this source_ref predates .github/scripts/consumer-plugin-check.cjs."
+            echo "linter=none" >> "$GITHUB_OUTPUT"
+          else
+            node "$CHECK_SCRIPT" detect consumer
+          fi
+      - name: Install consumer dependencies
+        if: ${{ steps.detect.outputs.linter != 'none' }}
+        timeout-minutes: 10
+        shell: bash
+        working-directory: consumer
+        env:
+          PACKAGE_MANAGER: ${{ steps.detect.outputs.package_manager }}
+          YARN_ENABLE_SCRIPTS: "false"
+        run: |
+          set -euo pipefail
+          case "$PACKAGE_MANAGER" in
+            pnpm) corepack pnpm install --frozen-lockfile --ignore-scripts ;;
+            npm) npm ci --ignore-scripts ;;
+            yarn)
+              if [[ -f .yarnrc.yml ]]; then
+                corepack yarn install --immutable
+              else
+                corepack yarn install --frozen-lockfile --ignore-scripts
+              fi ;;
+          esac
+      - name: Lint with the consumer's released plugin
+        if: ${{ steps.detect.outputs.linter != 'none' }}
+        timeout-minutes: 10
+        shell: bash
+        working-directory: consumer
+        env:
+          LINTER: ${{ steps.detect.outputs.linter }}
+          CONFIG: ${{ steps.detect.outputs.config }}
+          PACKAGE_MANAGER: ${{ steps.detect.outputs.package_manager }}
+          RUN_LABEL: baseline
+        run: |
+          set -euo pipefail
+          case "$PACKAGE_MANAGER" in
+            pnpm) runner=(corepack pnpm exec) ;;
+            yarn) runner=(corepack yarn) ;;
+            npm) runner=(npm exec --no --) ;;
+          esac
+          raw="$RUNNER_TEMP/raw-$RUN_LABEL.json"
+          # The consumer's own diagnostics make the linter exit non-zero, so only
+          # the JSON output decides whether the run worked.
+          if [[ "$LINTER" == oxlint ]]; then
+            "${runner[@]}" oxlint -c "$CONFIG" --format json . > "$raw" || true
+          else
+            "${runner[@]}" eslint --format json . > "$raw" || true
+          fi
+          node "$CHECK_SCRIPT" normalize "$LINTER" "$raw" "$RUNNER_TEMP/$RUN_LABEL.json" "$PWD"
+      - name: Swap in the plugin from this commit
+        if: ${{ steps.detect.outputs.linter != 'none' }}
+        timeout-minutes: 10
+        shell: bash
+        working-directory: consumer
+        env:
+          PACKAGE_MANAGER: ${{ steps.detect.outputs.package_manager }}
+          YARN_ENABLE_IMMUTABLE_INSTALLS: "false"
+          YARN_ENABLE_SCRIPTS: "false"
+        run: |
+          set -euo pipefail
+          tarball=$(ls "$RUNNER_TEMP"/plugin/*.tgz)
+          case "$PACKAGE_MANAGER" in
+            pnpm)
+              args=(-D --ignore-scripts)
+              if [[ -f pnpm-workspace.yaml ]]; then args+=(-w); fi
+              corepack pnpm add "${args[@]}" "$tarball" ;;
+            npm) npm install --no-save --ignore-scripts "$tarball" ;;
+            yarn) corepack yarn add -D "file:$tarball" ;;
+          esac
+      - name: Lint with the plugin from this commit
+        if: ${{ steps.detect.outputs.linter != 'none' }}
+        timeout-minutes: 10
+        shell: bash
+        working-directory: consumer
+        env:
+          LINTER: ${{ steps.detect.outputs.linter }}
+          CONFIG: ${{ steps.detect.outputs.config }}
+          PACKAGE_MANAGER: ${{ steps.detect.outputs.package_manager }}
+          RUN_LABEL: candidate
+        run: |
+          set -euo pipefail
+          case "$PACKAGE_MANAGER" in
+            pnpm) runner=(corepack pnpm exec) ;;
+            yarn) runner=(corepack yarn) ;;
+            npm) runner=(npm exec --no --) ;;
+          esac
+          raw="$RUNNER_TEMP/raw-$RUN_LABEL.json"
+          if [[ "$LINTER" == oxlint ]]; then
+            "${runner[@]}" oxlint -c "$CONFIG" --format json . > "$raw" || true
+          else
+            "${runner[@]}" eslint --format json . > "$raw" || true
+          fi
+          node "$CHECK_SCRIPT" normalize "$LINTER" "$raw" "$RUNNER_TEMP/$RUN_LABEL.json" "$PWD"
+      - name: Fail on new plugin diagnostics
+        if: ${{ steps.detect.outputs.linter != 'none' }}
+        timeout-minutes: 2
+        shell: bash
+        run: node "$CHECK_SCRIPT" compare "$RUNNER_TEMP/baseline.json" "$RUNNER_TEMP/candidate.json"
+
   summary:
     name: Consumer check summary
     if: ${{ always() }}
-    needs: [setup, build, check]
+    needs: [setup, build, check, plugin]
     runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
@@ -182,10 +332,11 @@ jobs:
           SETUP_RESULT: ${{ needs.setup.result }}
           BUILD_RESULT: ${{ needs.build.result }}
           CHECK_RESULT: ${{ needs.check.result }}
+          PLUGIN_RESULT: ${{ needs.plugin.result }}
         run: |
           set -euo pipefail
-          echo "setup=$SETUP_RESULT build=$BUILD_RESULT check=$CHECK_RESULT"
-          if [[ "$SETUP_RESULT" != success || "$BUILD_RESULT" != success || "$CHECK_RESULT" != success ]]; then
-            echo "::error::A consumer repository failed no-mistakes check with this commit, or setup or the build failed. This is a release blocker; see the failed job above."
+          echo "setup=$SETUP_RESULT build=$BUILD_RESULT check=$CHECK_RESULT plugin=$PLUGIN_RESULT"
+          if [[ "$SETUP_RESULT" != success || "$BUILD_RESULT" != success || "$CHECK_RESULT" != success || "$PLUGIN_RESULT" != success ]]; then
+            echo "::error::A consumer repository failed no-mistakes check or the ESLint plugin check with this commit, or setup or the build failed. This is a release blocker; see the failed job above."
             exit 1
           fi

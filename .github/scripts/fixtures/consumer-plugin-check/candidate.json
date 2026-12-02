@@ -1,0 +1,6 @@
+[
+  { "rule": "example-rule", "file": "src/a.ts", "line": 4, "message": "Example rule message." },
+  { "rule": "other-rule", "file": "src/b.ts", "line": 9, "message": "Other rule." },
+  { "rule": "new-rule", "file": "src/d.ts", "line": 7, "message": "New rule message." },
+  { "rule": "other-rule", "file": "src/b.ts", "line": 9, "message": "Other rule, second report." }
+]

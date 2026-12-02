@@ -51,6 +51,22 @@ checks the latest `main` tip instead of building every intermediate commit.
 Manual dispatches use their own concurrency group so a dispatch never replaces a
 pending push run. See the workflow file for the job layout.
 
+A second job per consumer, `ESLint plugin`, checks `eslint-plugin-no-mistakes`
+from the same commit. It checks out the consumer's default branch, installs its
+dependencies with its own package manager and frozen lockfile (pnpm, npm, or
+yarn, found from the lockfile at the repository root), and finds the lint config
+at the repository root that loads the plugin: an oxlint config
+(`.oxlintrc.json` or `oxlint.config.*`) or an ESLint flat config
+(`eslint.config.*`). It lints once with the consumer's released plugin as the
+baseline, packs the plugin from this commit, installs that tarball in place of
+the released one, and lints again. Both runs use the linter's JSON output and
+keep only `no-mistakes/*` diagnostics. The job fails when the candidate has a
+diagnostic (rule, file, line) the baseline lacks, and prints each one; diagnostics
+only the baseline has are printed as information. Existing debt therefore does
+not fail the job. A consumer with no config that loads the plugin, or no
+lockfile, is skipped with a notice. The comparison lives in
+`.github/scripts/consumer-plugin-check.cjs`. Install scripts are disabled.
+
 The consumers require `no-mistakes check` to pass before merging, so a red leg
 means `main` has a regression a consumer would hit. The workflow is advisory:
 it is not a required check and does not run on pull requests. A red run blocks

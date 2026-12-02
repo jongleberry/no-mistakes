@@ -1,0 +1,167 @@
+// Consumer check support for eslint-plugin-no-mistakes. Detects the lint setup
+// that loads the plugin, reduces linter JSON to no-mistakes diagnostics, and
+// compares a baseline run (released plugin) with a candidate run (this commit).
+// Design: docs/development/release.md#consumer-check.
+const fs = require("node:fs");
+const path = require("node:path");
+
+const PLUGIN = "eslint-plugin-no-mistakes";
+const OXLINT_CONFIGS = [
+  ".oxlintrc.json",
+  "oxlint.config.ts",
+  "oxlint.config.mts",
+  "oxlint.config.cts",
+  "oxlint.config.js",
+  "oxlint.config.mjs",
+  "oxlint.config.cjs",
+];
+const ESLINT_CONFIGS = [
+  "eslint.config.js",
+  "eslint.config.mjs",
+  "eslint.config.cjs",
+  "eslint.config.ts",
+  "eslint.config.mts",
+  "eslint.config.cts",
+];
+const LOCKFILES = [
+  ["pnpm-lock.yaml", "pnpm"],
+  ["yarn.lock", "yarn"],
+  ["package-lock.json", "npm"],
+];
+const RULE_PATTERN = /^no-mistakes[/(]([^)]+)\)?$/;
+
+function detect(dir) {
+  const loads = (file) =>
+    fs.existsSync(path.join(dir, file)) &&
+    fs.readFileSync(path.join(dir, file), "utf8").includes(PLUGIN);
+  const oxlint = OXLINT_CONFIGS.find(loads);
+  const eslint = ESLINT_CONFIGS.find(loads);
+  const lock = LOCKFILES.find(([file]) => fs.existsSync(path.join(dir, file)));
+  const result = { linter: "none", config: "", packageManager: lock?.[1] ?? "", notice: "" };
+  if (oxlint) Object.assign(result, { linter: "oxlint", config: oxlint });
+  else if (eslint) Object.assign(result, { linter: "eslint", config: eslint });
+  else result.notice = `no oxlint or ESLint config at the repository root loads ${PLUGIN}`;
+  if (result.linter !== "none" && !lock) {
+    result.notice = "no pnpm, yarn, or npm lockfile at the repository root";
+    result.linter = "none";
+  }
+  return result;
+}
+
+function ruleOf(code) {
+  return RULE_PATTERN.exec(code ?? "")?.[1] ?? null;
+}
+
+function relativeFile(file, root) {
+  if (!root || !path.isAbsolute(file)) return file.split(path.sep).join("/");
+  return path.relative(root, file).split(path.sep).join("/");
+}
+
+function normalize(linter, raw, root) {
+  const found = [];
+  if (linter === "oxlint") {
+    for (const item of raw.diagnostics ?? []) {
+      const rule = ruleOf(item.code);
+      if (!rule) continue;
+      const line = item.labels?.[0]?.span?.line ?? 0;
+      found.push({ rule, file: relativeFile(item.filename ?? "", root), line, message: item.message });
+    }
+  } else if (linter === "eslint") {
+    for (const result of raw) {
+      for (const item of result.messages ?? []) {
+        const rule = ruleOf(item.ruleId);
+        if (!rule) continue;
+        found.push({ rule, file: relativeFile(result.filePath, root), line: item.line ?? 0, message: item.message });
+      }
+    }
+  } else {
+    throw new Error(`unknown linter ${linter}`);
+  }
+  return found.sort(compareFindings);
+}
+
+function compareFindings(a, b) {
+  return (
+    a.rule.localeCompare(b.rule) || a.file.localeCompare(b.file) || a.line - b.line || a.message.localeCompare(b.message)
+  );
+}
+
+const keyOf = (item) => `${item.rule}\0${item.file}\0${item.line}`;
+
+function countsByKey(items) {
+  const counts = new Map();
+  for (const item of items) counts.set(keyOf(item), (counts.get(keyOf(item)) ?? 0) + 1);
+  return counts;
+}
+
+function diffSets(minuend, subtrahend) {
+  const remaining = countsByKey(subtrahend);
+  const extra = [];
+  for (const item of minuend) {
+    const left = remaining.get(keyOf(item)) ?? 0;
+    if (left > 0) remaining.set(keyOf(item), left - 1);
+    else extra.push(item);
+  }
+  return extra;
+}
+
+function compare(baseline, candidate) {
+  return {
+    added: diffSets(candidate, baseline).sort(compareFindings),
+    fixed: diffSets(baseline, candidate).sort(compareFindings),
+  };
+}
+
+function readJson(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch (error) {
+    throw new Error(`${file} is not valid linter JSON output: ${error.message}`);
+  }
+}
+
+function render({ added, fixed }) {
+  const lines = [];
+  const show = (item) => `${item.rule}  ${item.file}:${item.line}  ${item.message}`;
+  for (const item of fixed) lines.push(`fixed: ${show(item)}`);
+  for (const item of added) lines.push(`::error file=${item.file},line=${item.line}::new no-mistakes/${item.rule} diagnostic: ${item.message}`);
+  for (const item of added) lines.push(`new: ${show(item)}`);
+  lines.push(`${added.length} new, ${fixed.length} fixed`);
+  return lines.join("\n");
+}
+
+function main(argv) {
+  const [command, ...args] = argv;
+  if (command === "detect") {
+    const result = detect(path.resolve(args[0]));
+    if (result.notice) console.log(`::notice::Skipping the plugin check: ${result.notice}.`);
+    const out = [`linter=${result.linter}`, `config=${result.config}`, `package_manager=${result.packageManager}`];
+    fs.appendFileSync(process.env.GITHUB_OUTPUT ?? "/dev/stdout", `${out.join("\n")}\n`);
+    return 0;
+  }
+  if (command === "normalize") {
+    const [linter, rawFile, outFile, root] = args;
+    const items = normalize(linter, readJson(rawFile), root ? path.resolve(root) : "");
+    fs.writeFileSync(outFile, `${JSON.stringify(items, null, 2)}\n`);
+    console.log(`${items.length} no-mistakes diagnostics in ${rawFile}`);
+    return 0;
+  }
+  if (command === "compare") {
+    const result = compare(readJson(args[0]), readJson(args[1]));
+    console.log(render(result));
+    return result.added.length > 0 ? 1 : 0;
+  }
+  console.error("usage: consumer-plugin-check.cjs detect <dir> | normalize <oxlint|eslint> <raw> <out> [root] | compare <baseline> <candidate>");
+  return 2;
+}
+
+if (require.main === module) {
+  try {
+    process.exitCode = main(process.argv.slice(2));
+  } catch (error) {
+    console.error(`::error::${error.message}`);
+    process.exitCode = 2;
+  }
+}
+
+module.exports = { detect, normalize, compare, render };

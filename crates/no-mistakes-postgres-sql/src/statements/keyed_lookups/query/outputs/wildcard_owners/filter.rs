@@ -60,7 +60,10 @@ impl Visitor for FilterReferences<'_> {
                         .into_iter()
                         .flat_map(|row| row.iter())
                         .filter(|expr| {
-                            !matches!(expr, Expr::Wildcard(_) | Expr::QualifiedWildcard(_, _))
+                            !matches!(
+                                unwrap_expr(expr),
+                                Expr::Wildcard(_) | Expr::QualifiedWildcard(_, _)
+                            )
                         })
                         .count();
                     self.output_labels.extend(expressions.map(unwrap_expr).filter(|expr| {

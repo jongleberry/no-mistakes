@@ -50,7 +50,11 @@ fn has_catalog_inputs(columns: &super::JoinColumns) -> bool {
     !columns.peers.relations.is_empty() || !columns.peers.aliased_relations.is_empty()
 }
 
-fn missing_right_column(right: &super::JoinColumns, column: &str) -> Vec<SqlViewKeyCondition> {
+fn right_columns<'a>(
+    right: &'a super::JoinColumns,
+    column: &str,
+    present: bool,
+) -> impl Iterator<Item = SqlViewKeyCondition> + 'a {
     let bare = right
         .peers
         .relations
@@ -59,13 +63,13 @@ fn missing_right_column(right: &super::JoinColumns, column: &str) -> Vec<SqlView
             relation: relation.clone(),
             column_aliases: Vec::new(),
         });
+    let column = column.to_owned();
     bare.chain(right.peers.aliased_relations.iter().cloned())
-        .map(|peer| SqlViewKeyCondition::Column {
+        .map(move |peer| SqlViewKeyCondition::Column {
             peer,
-            column: column.to_owned(),
-            present: false,
+            column: column.clone(),
+            present,
         })
-        .collect()
 }
 
 type LeftDependencies = FxHashMap<String, (RowDependencies, Vec<SqlViewKeyCondition>)>;
@@ -89,7 +93,7 @@ pub(super) fn merge<'a>(
     left: LeftDependencies,
     right: &Option<Arc<LateralDependencies>>,
     mut columns: FxHashMap<String, RowDependencies>,
-    right_columns: Option<&super::JoinColumns>,
+    right_layout: Option<&super::JoinColumns>,
     candidates: impl Iterator<Item = (usize, &'a Candidate)> + Clone,
 ) -> FxHashMap<String, RowDependencies> {
     for (column, (mut dependencies, left_absent)) in left {
@@ -110,14 +114,23 @@ pub(super) fn merge<'a>(
             JoinOperator::Left(_) | JoinOperator::LeftOuter(_) => {}
             JoinOperator::Right(JoinConstraint::Natural)
             | JoinOperator::RightOuter(JoinConstraint::Natural) => {
-                if let Some(right) =
-                    right_columns.filter(|right| !explicit_names(right).any(|name| name == &column))
+                if let Some(layout) = right_layout
+                    .filter(|layout| !explicit_names(layout).any(|name| name == &column))
                 {
-                    let guards = missing_right_column(right, &column);
+                    let guards: Vec<_> = right_columns(layout, &column, false).collect();
                     dependencies = dependencies
                         .into_iter()
                         .map(|dep| dep.guarded(&guards))
                         .collect();
+                    let retained = retained_right(&column, right, &mut columns);
+                    for presence in right_columns(layout, &column, true) {
+                        dependencies.extend(
+                            retained
+                                .iter()
+                                .cloned()
+                                .map(|dep| dep.guarded(std::slice::from_ref(&presence))),
+                        );
+                    }
                     dependencies.extend(candidates.clone().map(|(index, candidate)| {
                         let presence = SqlViewKeyCondition::Column {
                             peer: SqlAliasedViewPeer {

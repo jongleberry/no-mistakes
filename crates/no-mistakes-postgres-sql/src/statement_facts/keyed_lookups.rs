@@ -129,6 +129,7 @@ pub struct SqlViewValuesSortRead {
     pub ordinal: usize,
     pub width: std::sync::Arc<SqlViewValuesWidth>,
     pub whole_row: bool,
+    pub using_columns: Vec<Option<SqlBareViewRowRead>>,
 }
 
 /// Inputs whose columns can bind a bare name at a single lexical scope.

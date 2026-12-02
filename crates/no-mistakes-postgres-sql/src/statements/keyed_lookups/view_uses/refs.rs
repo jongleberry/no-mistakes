@@ -165,3 +165,21 @@ pub(super) fn row_candidates<'a>(
                 .flat_map(|columns| columns.values().flatten().map(|source| source.index)),
         )
 }
+
+pub(super) fn using_column_reads<'a>(
+    scope: &'a Scope,
+    qualifier: &str,
+    index: usize,
+) -> impl Iterator<Item = Option<crate::statement_facts::SqlBareViewRowRead>> + 'a {
+    scope
+        .using_aliases
+        .get(qualifier)
+        .into_iter()
+        .flat_map(|columns| columns.iter())
+        .flat_map(move |(name, sources)| {
+            sources
+                .iter()
+                .filter(move |source| source.index == index)
+                .map(move |source| (!source.is_sole()).then(|| source.read(name)))
+        })
+}

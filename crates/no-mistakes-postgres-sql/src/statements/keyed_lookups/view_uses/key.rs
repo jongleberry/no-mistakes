@@ -121,7 +121,7 @@ fn independent_key(
                 return false;
             };
             let column = ident_key(column);
-            if target.qualifiers.contains(&qualified.as_str())
+            if column == "id" && target.qualifiers.contains(&qualified.as_str())
                 || under_coalesce
                     && (target.may_be_null_extended)(
                         &qualified,

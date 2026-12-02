@@ -1,6 +1,6 @@
 mod derived;
 
-use crate::idents::{ident_key, implicit_output_label, relation_part_key};
+use crate::idents::{ident_key, implicit_output_label, relation_part_key, unwrap_expr};
 pub(super) use derived::derived_columns;
 use sqlparser::ast::{
     Expr, Ident, ObjectName, SelectItem, SetExpr, TableAlias, TableFactor, TableInheritance,
@@ -91,10 +91,12 @@ fn values_shape<'a>(
         return None;
     };
     let row = values.rows.first()?;
-    if row
-        .iter()
-        .any(|expr| matches!(expr, Expr::Wildcard(_) | Expr::QualifiedWildcard(_, _)))
-    {
+    if row.iter().any(|expr| {
+        matches!(
+            unwrap_expr(expr),
+            Expr::Wildcard(_) | Expr::QualifiedWildcard(_, _)
+        )
+    }) {
         return None;
     }
     Some((row.len(), alias))

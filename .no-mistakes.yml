@@ -161,6 +161,19 @@ checks:
         - "fixtures/metrics/duplication/**"
       command: [cargo, test, --locked, -p, no-mistakes-metrics, -p, no-mistakes-rules-quality]
       fileArgs: none
+    - name: rust-complexity-contract
+      include:
+        - "crates/no-mistakes-metrics/**"
+        - "crates/no-mistakes-rules-quality/**"
+        - crates/no-mistakes/tests/quality_rules_contract.rs
+        - crates/no-mistakes/src/codebase/rules/complexity.rs
+        - "crates/no-mistakes/src/codebase/rules/complexity/**"
+        - crates/no-mistakes/src/codebase/rules/crap.rs
+        - "crates/no-mistakes/src/codebase/rules/crap/**"
+        - crates/no-mistakes/src/codebase/rules/duplication.rs
+        - "crates/no-mistakes/src/codebase/rules/duplication/**"
+      command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "quality_rules_contract::"]
+      fileArgs: none
     # Explicit opt-in: integration sources are modules of shared Cargo suites.
     - name: rust-integration-validation
       include:
@@ -182,6 +195,7 @@ checks:
         - crates/no-mistakes/tests/postgres_engine_contract.rs
         - crates/no-mistakes/tests/postgres_rules_contract.rs
         - crates/no-mistakes/tests/postgres_sql_contract.rs
+        - crates/no-mistakes/tests/quality_rules_contract.rs
       command: [cargo, test, --locked, --workspace, --all-features, --lib, --bins, --tests]
       fileArgs: none
     - name: rust-architecture-validation

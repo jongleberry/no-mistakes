@@ -249,6 +249,13 @@ which checks saved LCOV shard merging and diagnostics across the direct
 CI job feeds `Tests with coverage`, and instrumented workspace coverage keeps
 collecting `no-mistakes-coverage`.
 
+Changes under `crates/no-mistakes-metrics/` or `crates/no-mistakes-rules-quality/`
+select `cargo test --locked -p no-mistakes-metrics -p no-mistakes-rules-quality`
+plus `cargo test --locked -p no-mistakes --test suite_contracts quality_rules_contract::`,
+which runs saved complexity, CRAP, and duplication fixtures through the rule runner.
+The dedicated `complexity-tests` CI job feeds `Tests with coverage`, and instrumented
+workspace coverage keeps collecting both crates.
+
 Production Rust changes under `crates/no-mistakes/src/` also select
 `cargo test --locked -p no-mistakes --lib architecture` to validate prepared
 analysis ownership and canonical graph reuse, even when only a source file changes.

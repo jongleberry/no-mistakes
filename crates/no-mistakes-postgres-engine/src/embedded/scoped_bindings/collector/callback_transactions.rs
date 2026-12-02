@@ -1,4 +1,4 @@
-use super::{owners, ScopeCollector};
+use super::{is_shadowed, owners, ScopeCollector};
 use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, CallExpression, Expression, FormalParameters};
@@ -8,8 +8,7 @@ use std::collections::{HashMap, HashSet};
 pub(super) struct Candidate {
     factory: String,
     call_start: u32,
-    name: String,
-    binding_start: u32,
+    binding: Option<(String, u32)>,
     scope: Span,
     isolation: SqlIsolation,
 }
@@ -28,15 +27,14 @@ pub(super) fn candidate(
         Expression::FunctionExpression(callback) => &callback.params,
         _ => return None,
     };
-    let param = params.items.first()?;
-    let BindingPattern::BindingIdentifier(name) = &param.pattern else {
-        return None;
-    };
+    let binding = params.items.first().and_then(|param| match &param.pattern {
+        BindingPattern::BindingIdentifier(name) => Some((name.name.to_string(), name.span.start)),
+        _ => None,
+    });
     Some(Candidate {
         factory: factory.name.to_string(),
         call_start: call.span.start,
-        name: name.name.to_string(),
-        binding_start: name.span.start,
+        binding,
         scope: callback.span(),
         isolation: super::isolation::from_argument(call.arguments.get(1)),
     })
@@ -52,35 +50,28 @@ impl ScopeCollector {
             ) {
                 continue;
             }
+            self.found
+                .transaction_callback_starts
+                .insert(candidate.scope.start);
+            let Some((name, binding_start)) = candidate.binding else {
+                continue;
+            };
             let hit = owners::name_hit(
                 &self.factories,
                 &self.provisional_factories,
                 &candidate.factory,
             );
-            self.found
-                .transaction_callback_starts
-                .insert(candidate.scope.start);
-            let span = Span::new(candidate.binding_start, candidate.scope.end);
+            let span = Span::new(binding_start, candidate.scope.end);
             if hit.confirmed {
-                self.found
-                    .transactions
-                    .entry(candidate.name)
-                    .or_default()
-                    .push(span);
+                self.found.transactions.entry(name).or_default().push(span);
             } else {
-                self.record(&candidate.name, span, hit);
+                self.record(&name, span, hit);
             }
             self.found
                 .transaction_isolation
-                .insert(candidate.binding_start, candidate.isolation);
+                .insert(binding_start, candidate.isolation);
         }
     }
-}
-
-pub(super) fn is_shadowed(factory: &str, at: u32, shadows: &HashMap<String, Vec<Span>>) -> bool {
-    shadows
-        .get(factory)
-        .is_some_and(|spans| spans.iter().any(|span| span.start <= at && at < span.end))
 }
 
 pub(super) fn record_parameter_shadows(

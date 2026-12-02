@@ -53,28 +53,32 @@ pub(super) fn unresolved_transactions(
         .collect()
 }
 
-#[derive(Default)]
 pub(super) struct CatalogInvalidations<'a> {
     relations: BTreeSet<&'a str>,
     uncertain_scopes: BTreeSet<u32>,
+    changed_catalog_scopes: BTreeSet<u32>,
+    callback_parents: &'a crate::fx::FxHashMap<u32, u32>,
 }
 
 impl<'a> CatalogInvalidations<'a> {
     pub(super) fn collect(
         calls: &[EmbeddedSqlCall],
         grouped: &BTreeMap<usize, Vec<&'a SqlStatementFileFacts>>,
-        callback_parents: &crate::fx::FxHashMap<u32, u32>,
+        callback_parents: &'a crate::fx::FxHashMap<u32, u32>,
     ) -> Self {
-        let mut invalidations = Self::default();
+        let mut invalidations = Self {
+            relations: BTreeSet::new(),
+            uncertain_scopes: BTreeSet::new(),
+            changed_catalog_scopes: BTreeSet::new(),
+            callback_parents,
+        };
         for (index, call) in calls.iter().enumerate() {
             let versions = grouped.get(&index).map(Vec::as_slice).unwrap_or_default();
             if versions.iter().any(|facts| {
                 facts.lock_writes.relation_identity_changed || facts.lock_writes.index_dropped
             }) {
-                invalidations.uncertain_scopes.extend(std::iter::successors(
-                    Some(call.execution_scope),
-                    |scope| callback_parents.get(scope).copied(),
-                ));
+                let owner = invalidations.callback_owner(call.execution_scope);
+                invalidations.changed_catalog_scopes.insert(owner);
             } else if call.is_unanalyzable()
                 || versions.is_empty()
                 || versions.iter().any(|facts| {
@@ -118,7 +122,18 @@ impl<'a> CatalogInvalidations<'a> {
 
     fn permits(&self, call: &EmbeddedSqlCall, relation: Option<&str>) -> bool {
         !self.uncertain_scopes.contains(&call.execution_scope)
+            && (self.changed_catalog_scopes.is_empty()
+                || !self
+                    .changed_catalog_scopes
+                    .contains(&self.callback_owner(call.execution_scope)))
             && relation
                 .is_some_and(|relation| !self.relations.contains(relation_suffix_key(relation)))
+    }
+
+    fn callback_owner(&self, mut scope: u32) -> u32 {
+        while let Some(&parent) = self.callback_parents.get(&scope) {
+            scope = parent;
+        }
+        scope
     }
 }

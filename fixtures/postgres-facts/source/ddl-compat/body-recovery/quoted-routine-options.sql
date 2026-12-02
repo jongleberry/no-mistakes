@@ -77,3 +77,12 @@ BEGIN
   RETURN NEW;
 END;
 $$ COST 2 SUPPORT pg_catalog.varchar_support NOT LEAKPROOF EXTERNAL SECURITY INVOKER;
+
+CREATE FUNCTION block_comment_between_strings() RETURNS trigger LANGUAGE plpgsql AS
+'BEGIN '
+/* End the first string. */ 'PERFORM id FROM jobs FOR UPDATE; RETURN NEW; END;';
+
+CREATE FUNCTION line_comment_between_strings() RETURNS trigger LANGUAGE plpgsql AS
+'BEGIN
+' -- /* This starts with a line comment. */
+'PERFORM id FROM jobs FOR UPDATE; RETURN NEW; END;';

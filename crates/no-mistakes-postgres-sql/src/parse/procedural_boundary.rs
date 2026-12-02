@@ -6,19 +6,19 @@ pub(crate) fn find<'a>(
 ) -> Option<usize> {
     let mut depth = 0usize;
     let mut cases = 0usize;
-    let mut after_as = false;
+    let mut identifier = false;
     for (at, token) in tokens {
         match token {
             Token::Whitespace(_) => continue,
             Token::LParen | Token::LBracket => depth += 1,
             Token::RParen | Token::RBracket => depth = depth.saturating_sub(1),
-            _ if depth > 0 || after_as => {}
+            _ if depth > 0 || identifier => {}
             _ if word(token, "CASE") => cases += 1,
             _ if word(token, "END") => cases = cases.saturating_sub(1),
             _ if cases == 0 && word(token, expected) => return Some(at),
             _ => {}
         }
-        after_as = word(token, "AS");
+        identifier = matches!(token, Token::Period) || !identifier && word(token, "AS");
     }
     None
 }

@@ -1,18 +1,18 @@
-use super::decode;
+use crate::parse::unicode::decode_unicode_string;
 
 #[test]
 fn decodes_doubled_quotes_escape_markers_and_long_scalars() {
     assert_eq!(
-        decode("it''s !! !+01F600", '!').as_deref(),
+        decode_unicode_string("it''s !! !+01F600", '!').as_deref(),
         Some("it's ! 😀")
     );
 }
 
 #[test]
 fn rejects_invalid_surrogates_and_incomplete_scalars() {
-    assert!(decode("!D800!0041", '!').is_none());
-    assert!(decode("!+110000", '!').is_none());
-    assert!(decode("!12", '!').is_none());
+    assert!(decode_unicode_string("!D800!0041", '!').is_none());
+    assert!(decode_unicode_string("!+110000", '!').is_none());
+    assert!(decode_unicode_string("!12", '!').is_none());
 }
 
 #[test]
@@ -25,6 +25,10 @@ fn saved_surrogate_forms_accept_mixed_widths_and_reject_invalid_pairs() {
     for line in saved.lines() {
         let (encoded, expected) = line.split_once('\t').unwrap();
         let expected = (expected != "INVALID").then_some(expected);
-        assert_eq!(decode(encoded, '!').as_deref(), expected, "{encoded}");
+        assert_eq!(
+            decode_unicode_string(encoded, '!').as_deref(),
+            expected,
+            "{encoded}"
+        );
     }
 }

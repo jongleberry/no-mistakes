@@ -20,7 +20,10 @@ pub(in super::super) fn for_header(code: &[&Token]) -> bool {
     {
         return !reverse;
     }
-    if bound_cursor_args(source).is_some() || row_query(source) {
+    if bound_cursor_args(source).is_some()
+        || cursor_reference_len(source.iter().copied()) == Some(source.len())
+        || row_query(source)
+    {
         return !reverse;
     }
     let step = source.iter().position(|token| word(token, "BY"));

@@ -31,3 +31,17 @@ export async function callbackInvalidated() {
   });
   await query("DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE payload IS NOT NULL FOR UPDATE)");
 }
+
+export async function parameterlessCallbackInvalidatesCaller() {
+  await beginTransaction(async () => {
+    await query("DROP INDEX scores_payload_uq");
+  });
+  await query("DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE balance > 0 AND payload IS NOT NULL FOR UPDATE)");
+}
+
+export async function callerInvalidatesCallback() {
+  await query("DROP INDEX scores_payload_uq");
+  await beginTransaction(async (tx) => {
+    await tx.query("DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE balance > 0 AND payload IS NOT NULL FOR UPDATE)");
+  });
+}

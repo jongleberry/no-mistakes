@@ -1,5 +1,5 @@
 use crate::erased_visit::VisitErased;
-use sqlparser::ast::{Query, Spanned, Visitor};
+use sqlparser::ast::{Query, Spanned, Statement, Visitor};
 use std::ops::ControlFlow;
 
 pub(crate) fn body_facts(
@@ -15,8 +15,14 @@ pub(crate) fn body_facts(
     };
     let mut locks = Locks(Vec::new());
     if trigger {
+        let mut executed = Vec::new();
         for statement in &located {
-            let _ = statement.statement.visit_erased(&mut locks);
+            if !matches!(statement.statement, Statement::Prepare { .. }) {
+                crate::statements::walk_executed(&statement.statement, &mut executed);
+            }
+        }
+        for statement in executed {
+            let _ = statement.visit_erased(&mut locks);
         }
         if procedural {
             locks.0.extend(value_lines(sql, declarations));

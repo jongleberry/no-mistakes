@@ -77,7 +77,8 @@ state is enabled or unknown.
 
 `TABLESAMPLE` can omit rows that match the filter, so sampled sources keep
 the guard finding. An index or schema drop can invalidate catalog evidence
-in its execution scope and in callers of a configured transaction callback.
+in its execution scope and across connected scopes of configured transaction
+callbacks and their callers.
 
 Verify that any `RETURNING old.column` rewrite retains the required lock
 strength, row selection, and returned columns. This includes the join key

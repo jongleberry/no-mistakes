@@ -1,4 +1,18 @@
 use super::super::*;
+use sqlparser::tokenizer::{Location, Whitespace};
+
+pub(super) fn has_block_comment(tokens: &[TokenWithSpan], start: Location, end: Location) -> bool {
+    let at = tokens.partition_point(|token| token.span.start < start);
+    tokens[at..]
+        .iter()
+        .take_while(|token| token.span.start < end)
+        .any(|token| {
+            matches!(
+                token.token,
+                Token::Whitespace(Whitespace::MultiLineComment(_))
+            )
+        })
+}
 
 #[derive(Clone, Copy)]
 pub(super) enum LiteralEscape {

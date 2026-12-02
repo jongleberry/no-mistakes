@@ -1,8 +1,8 @@
-pub(super) fn decode(value: &str, escape: char) -> Option<String> {
+pub(super) fn decode(value: &str, escape: char, double_quotes: bool) -> Option<String> {
     let mut output = String::new();
     let mut chars = value.chars().peekable();
     while let Some(character) = chars.next() {
-        if character == '\'' && chars.next_if_eq(&'\'').is_some() {
+        if double_quotes && character == '\'' && chars.next_if_eq(&'\'').is_some() {
             output.push('\'');
             continue;
         }

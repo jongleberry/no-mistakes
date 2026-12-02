@@ -126,3 +126,21 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE FUNCTION cursor_loop_and_keyword_labels() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  c CURSOR FOR SELECT id FROM jobs;
+  r record;
+BEGIN
+  FOR r IN c LOOP
+    PERFORM id FROM jobs FOR UPDATE;
+  END LOOP;
+  FOR r IN SELECT 1 AS as LOOP
+    PERFORM id FROM jobs FOR SHARE;
+  END LOOP;
+  FOR r IN SELECT * FROM (VALUES (1)) AS v("as") ORDER BY v.as LOOP
+    PERFORM id FROM jobs FOR UPDATE;
+  END LOOP;
+  RETURN NEW;
+END;
+$$;

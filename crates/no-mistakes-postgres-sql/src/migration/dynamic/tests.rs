@@ -154,12 +154,12 @@ fn retains_assignment_provenance_and_ignores_non_static_execute_expressions() {
 fn rejects_invalid_literal_suffixes_and_preserves_unknown_format_directives() {
     let tokens = tokenize("'same' 'line'");
     let code = significant(&tokens);
-    assert!(literal::string_expression(&code, None).is_none());
+    assert!(literal::string_expression(&code, None, &tokens).is_none());
 
     for sql in ["'plain' UESCAPE '!'", "U&'!0041' UESCAPE identifier"] {
         let tokens = tokenize(sql);
         let code = significant(&tokens);
-        assert!(literal::string_expression(&code, None).is_none());
+        assert!(literal::string_expression(&code, None, &tokens).is_none());
     }
     assert_eq!(literal::normalize_format("%q %1q").sql, "%q %1q");
     assert!(schema_bodies("DO ' '").is_empty());

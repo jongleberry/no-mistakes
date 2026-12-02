@@ -25,7 +25,8 @@ fn extract_body(body: &RoutineBody) -> Vec<DynamicSql> {
         blocks.enter(&code, &mut variables);
         if let Some(at) = code.iter().position(|token| word(token, "EXECUTE")) {
             let line = body_line(body, code[at]);
-            if let Some(mut sql) = executed_expression(&code[at + 1..], &variables, line) {
+            if let Some(mut sql) = executed_expression(&code[at + 1..], statement, &variables, line)
+            {
                 sql.executed &= executed;
                 sql.stored_routine = !body.executed;
                 sql.trigger_function = body.trigger_function;
@@ -42,7 +43,7 @@ fn extract_body(body: &RoutineBody) -> Vec<DynamicSql> {
         if let Some(at) = assignment_at(&code) {
             if let Some(name) = assignment_name(&code, at) {
                 let line = body_line(body, code[at]);
-                let mut value = executed_expression(&code[at + 1..], &variables, line);
+                let mut value = executed_expression(&code[at + 1..], statement, &variables, line);
                 if let Some(value) = &mut value {
                     // Retain syntactic SQL for policy facts, but invalidate definite
                     // execution when a conditional assignment can replace its value.
@@ -57,6 +58,7 @@ fn extract_body(body: &RoutineBody) -> Vec<DynamicSql> {
 
 fn executed_expression(
     tokens: &[&TokenWithSpan],
+    original: &[TokenWithSpan],
     variables: &Variables,
     line: usize,
 ) -> Option<DynamicSql> {
@@ -69,7 +71,7 @@ fn executed_expression(
             return Some(value.clone());
         }
     }
-    static_expression(expression).map(|(sql, concrete)| {
+    static_expression(expression, original).map(|(sql, concrete)| {
         let mut value = DynamicSql::anchored(sql, line);
         value.executed = concrete;
         value
@@ -84,14 +86,17 @@ fn execution_tokens<'a>(tokens: &'a [&TokenWithSpan]) -> &'a [&'a TokenWithSpan]
     &tokens[..end]
 }
 
-fn static_expression(tokens: &[&TokenWithSpan]) -> Option<(String, bool)> {
+fn static_expression(
+    tokens: &[&TokenWithSpan],
+    original: &[TokenWithSpan],
+) -> Option<(String, bool)> {
     if tokens
         .iter()
         .any(|token| matches!(token.token, Token::StringConcat | Token::Plus))
     {
         return None;
     }
-    if let Some(decoded) = string_expression(tokens, None) {
+    if let Some(decoded) = string_expression(tokens, None, original) {
         return Some((decoded.sql, true));
     }
     if let Some(argument_start) = format_argument_start(tokens) {
@@ -99,7 +104,7 @@ fn static_expression(tokens: &[&TokenWithSpan]) -> Option<(String, bool)> {
             .iter()
             .position(|token| matches!(token.token, Token::Comma))
             .unwrap_or(tokens.len().saturating_sub(1));
-        return string_expression(&tokens[argument_start..comma], None).map(|decoded| {
+        return string_expression(&tokens[argument_start..comma], None, original).map(|decoded| {
             let normalized = normalize_format(&decoded.sql);
             (normalized.sql, normalized.concrete)
         });

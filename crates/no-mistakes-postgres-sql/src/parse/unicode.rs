@@ -161,7 +161,11 @@ pub(super) fn location_offset(sql: &str, line: u64, column: u64) -> Option<usize
 }
 
 pub(crate) fn decode_unicode_string(value: &str, escape: char) -> Option<String> {
-    super::unicode_decode::decode(value, escape)
+    super::unicode_decode::decode(value, escape, true)
+}
+
+pub(crate) fn decode_unicode_escapes(value: &str, escape: char) -> Option<String> {
+    super::unicode_decode::decode(value, escape, false)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

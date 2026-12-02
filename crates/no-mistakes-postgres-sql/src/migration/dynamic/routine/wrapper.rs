@@ -118,14 +118,12 @@ pub(super) fn returns_trigger(function: &CreateFunction) -> bool {
     }
 }
 
-pub(super) fn complete_body_suffix(code: &[&TokenWithSpan], start: usize, sql: &str) -> bool {
-    let end = if code.len() >= start + 3
-        && word(code[code.len() - 2], "LANGUAGE")
-        && crate::parse::is_plpgsql_language(&code[code.len() - 1].token)
-    {
-        code.len() - 2
-    } else {
-        code.len()
-    };
-    super::super::literal::string_expression(&code[start..end], Some(sql)).is_some()
+pub(super) fn complete_body_suffix(tail: &[&TokenWithSpan]) -> bool {
+    match tail {
+        [] => true,
+        [language, name] => {
+            header_keyword(language, "LANGUAGE") && crate::parse::is_plpgsql_language(&name.token)
+        }
+        _ => false,
+    }
 }

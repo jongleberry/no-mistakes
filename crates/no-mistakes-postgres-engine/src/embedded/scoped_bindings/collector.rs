@@ -78,7 +78,7 @@ impl ScopeCollector {
 
     pub(super) fn finish_callback_transactions(&mut self) {
         for (binding, initializer) in self.resource_isolation.drain(..) {
-            if !callback_transactions::is_shadowed(
+            if !is_shadowed(
                 &initializer.factory,
                 initializer.call_start,
                 &self.factory_shadows,
@@ -102,6 +102,12 @@ impl ScopeCollector {
             &mut self.factory_shadows,
         );
     }
+}
+
+fn is_shadowed(factory: &str, at: u32, shadows: &HashMap<String, Vec<Span>>) -> bool {
+    shadows
+        .get(factory)
+        .is_some_and(|spans| spans.iter().any(|span| span.start <= at && at < span.end))
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

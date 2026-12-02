@@ -51,7 +51,7 @@ pub(super) fn bodies(sql: &str) -> Vec<RoutineBody> {
                         && raw_string_token(&pair[1].token).is_some()
                 })? + 1
             };
-            let (offset, decoded) = leading_string_expression(&code[start..], Some(sql))?;
+            let (offset, decoded) = leading_string_expression(&code[start..], Some(sql), statement)?;
             let start = start + offset;
             let parsed = routine
                 .then(|| wrapper::routine(&code, start, &decoded))
@@ -76,13 +76,10 @@ pub(super) fn bodies(sql: &str) -> Vec<RoutineBody> {
                 source_order: vec![ordinal],
                 executed: do_block,
                 trigger_function: parsed.as_ref().is_some_and(wrapper::returns_trigger),
-                clear_outer_wrapper: if routine {
-                    parsed.is_some()
-                } else {
-                    do_block
+                clear_outer_wrapper: parsed.is_some()
+                    || do_block
                         && !decoded.dollar_quoted
-                        && wrapper::complete_body_suffix(&code, start, sql)
-                },
+                        && wrapper::complete_body_suffix(&code[start + decoded.token_count..]),
             })
         })
         .collect()

@@ -236,7 +236,44 @@ includes subject parse errors when only location checks run. Rows for deleted
 files can still be reported as unused.
 Policy follows
 [`reportUnusedAllowEntries`](../configuration/suppressions.md#allow-entry-hygiene):
-advisory by default, failing with `report`, omitted with `ignore`.
+advisory by default, failing with `report`, omitted with `ignore`. When several
+`test-correspondence` applications share one `baselineFile`, unused rows in that
+file follow the strictest `reportUnusedAllowEntries` policy among the
+applications referencing it (`report` > `advise` > `ignore`). Unused rows are
+omitted only when every application referencing that file sets `ignore`. Use
+separate `baselineFile` paths when different applications need independent
+policies:
+
+```yaml
+version: 2
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ["packages/ui/**"]
+    reportUnusedAllowEntries: advise
+    options:
+      language: typescript
+      baselineFile: .test-correspondence-shared.json
+  - rule: test-correspondence
+    scope: repository
+    include: ["crates/widget/**"]
+    reportUnusedAllowEntries: report
+    options:
+      language: rust
+      baselineFile: .test-correspondence-shared.json
+  - rule: test-correspondence
+    scope: repository
+    include: ["packages/legacy/**"]
+    reportUnusedAllowEntries: ignore
+    options:
+      language: typescript
+      baselineFile: .test-correspondence-legacy.json
+```
+
+In this example, unused rows in `.test-correspondence-shared.json` follow
+`report` and fail `check`, even though the `packages/ui/**` application sets
+`advise`. Unused rows in `.test-correspondence-legacy.json` keep that
+application's `ignore` policy and are omitted.
 
 This repository enables both checks for Rust and TS/JS tests in the configured
 scopes. The `test-to-source` direction checks existing and new tests. AST

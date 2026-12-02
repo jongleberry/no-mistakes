@@ -1489,6 +1489,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "SELECT to_jsonb(v.*) FROM (VALUES (99)) p(id) NATURAL RIGHT JOIN view_without_id v",
           "target": "view_without_id"
+        },
+        {
+          "file": "followups/nested-output-layout.sql",
+          "line": 12,
+          "message": "followups/nested-output-layout.sql:12: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/nested-output-layout.sql",
+          "line": 23,
+          "message": "followups/nested-output-layout.sql:23: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/nested-output-layout.sql",
+          "line": 35,
+          "message": "followups/nested-output-layout.sql:35: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/nested-output-layout.sql",
+          "line": 40,
+          "message": "followups/nested-output-layout.sql:40: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (",
+          "target": "view_people"
         }
       ],
       "warnings": []

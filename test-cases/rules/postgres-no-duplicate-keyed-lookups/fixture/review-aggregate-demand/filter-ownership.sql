@@ -36,5 +36,23 @@ SELECT count(i.*) FILTER (WHERE i.x > 0),
        count(i.*) FILTER (WHERE EXISTS (SELECT x AS x GROUP BY x)),
        count(i.*) FILTER (WHERE EXISTS (
          SELECT 1 AS x FROM (VALUES (2)) AS p(x) GROUP BY x
+       )),
+       count(i.*) FILTER (WHERE EXISTS (
+         SELECT 1 FROM (VALUES (2)) p(y)
+         WHERE EXISTS (VALUES (p.*, 1) ORDER BY column2)
+       )),
+       count(i.*) FILTER (WHERE EXISTS (
+         SELECT 1 FROM (VALUES (2)) p(y)
+         WHERE EXISTS (VALUES (p.*) ORDER BY column2)
+       )),
+       count(i.*) FILTER (WHERE EXISTS (
+         SELECT 1 FROM pg_catalog.pg_class c
+         WHERE EXISTS (VALUES (c.*) ORDER BY column2)
+       )),
+       count(i.*) FILTER (WHERE EXISTS (
+         SELECT 1 FROM pg_catalog.pg_class c WHERE relname <> ''
+       )),
+       count(i.*) FILTER (WHERE EXISTS (
+         SELECT 1 FROM pg_catalog.pg_class c WHERE i.relname <> ''
        ))
-FROM (VALUES (1, 1)) AS i(x, column1);
+FROM (VALUES (1, 1, 1, 'x')) AS i(x, column1, column2, relname);

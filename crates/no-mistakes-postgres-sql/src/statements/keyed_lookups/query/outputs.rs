@@ -97,15 +97,16 @@ fn possible_outer_aggregate(expr: &Expr, wildcard_owners: &WildcardOwners) -> Co
 }
 
 pub(in crate::statements::keyed_lookups) fn known_scalar(function: &Function) -> bool {
-    pure_name(function).is_some()
+    if pure_name(function).is_some()
         || super::super::function_clauses::coalesce_arguments(function).is_some()
-        || object_name_identity(&function.name)
-            .strip_prefix("pg_catalog.")
-            .is_some_and(|name| {
-                matches!(name, "row_to_json" | "random")
-                    || crate::statements::SCALAR_BUILTINS.contains(&name)
-                    || crate::statements::SET_RETURNING_BUILTINS.contains(&name)
-            })
+    {
+        return true;
+    }
+    let identity = object_name_identity(&function.name);
+    let name = identity.strip_prefix("pg_catalog.").unwrap_or(&identity);
+    matches!(name, "row_to_json" | "random")
+        || crate::statements::SCALAR_BUILTINS.contains(&name)
+        || crate::statements::SET_RETURNING_BUILTINS.contains(&name)
 }
 
 pub(in crate::statements::keyed_lookups) fn per_row_output(expr: &Expr) -> bool {

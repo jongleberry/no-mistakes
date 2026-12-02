@@ -31,3 +31,37 @@ fn sources_of_a_merged_column_share_one_operand_layout() {
     assert_eq!(left.read("id").scopes[0].peers, ["no_alias_columns"]);
     assert_eq!(peer.read("id").scopes[0].peers, ["view_people"]);
 }
+
+#[test]
+fn predicates_constrain_the_retained_using_source() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/merged-ids.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let proof: Vec<_> = statements
+        .iter()
+        .map(|statement| {
+            let Statement::Query(query) = statement else {
+                panic!("expected a saved SELECT");
+            };
+            let mut candidates = Vec::new();
+            super::super::collect_bindings(
+                query.body.as_select().unwrap(),
+                false,
+                |_| false,
+                &[],
+                &mut candidates,
+                &mut FxHashSet::default(),
+            );
+            let [view] = candidates.as_slice() else {
+                panic!("expected one physical view input");
+            };
+            view.key_proof == super::super::key::KeyProof::Qualified
+        })
+        .collect();
+    assert_eq!(
+        proof,
+        [true, true, true, false, false, true, true, true, false, true]
+    );
+}

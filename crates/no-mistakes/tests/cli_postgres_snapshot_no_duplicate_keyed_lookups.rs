@@ -247,6 +247,11 @@ fn postgres_no_duplicate_keyed_lookups_followups_check_json_snapshot() {
                 rules_path(rule, "fixture", "view-uses"),
                 rules_path(rule, "configs", "views-explicit-schema.yml"),
             ),
+            (
+                "catalog_precedence",
+                rules_path(rule, "fixture", "view-uses"),
+                rules_path(rule, "configs", "views-catalog-precedence.yml"),
+            ),
         ],
     );
 }

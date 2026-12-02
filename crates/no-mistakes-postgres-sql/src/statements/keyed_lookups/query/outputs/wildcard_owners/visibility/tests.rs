@@ -54,7 +54,7 @@ impl Visitor for Probe {
                 self.owners
                     .local
                     .iter()
-                    .rposition(|scope| scope.inputs.qualifiers.contains("ancestor")),
+                    .rposition(|scope| scope.inputs.qualifiers.contains_key("ancestor")),
             );
         }
         ControlFlow::Continue(())

@@ -6,6 +6,7 @@ use sqlparser::ast::{
 mod bindings;
 mod catalog;
 mod filter;
+mod shape;
 mod visibility;
 use visibility::{LocalScope, SavedInputs};
 
@@ -70,7 +71,7 @@ impl WildcardOwners {
         self.local
             .iter()
             .rev()
-            .any(|scope| scope.inputs.qualifiers.contains(qualifier))
+            .any(|scope| scope.inputs.qualifiers.contains_key(qualifier))
     }
 
     pub(in crate::statements::keyed_lookups) fn contains_column(&self, column: &str) -> bool {

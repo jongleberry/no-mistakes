@@ -58,3 +58,13 @@ debug = 0
 lto = true
 codegen-units = 1
 strip = "symbols"
+
+# Consumer check CLI: optimized enough to finish a large consumer inside the
+# step timeout, without release's fat LTO build time. See
+# docs/development/release.md.
+[profile.consumer-check]
+inherits = "release"
+lto = "thin"
+codegen-units = 16
+strip = "symbols"
+debug = 0

@@ -33,14 +33,13 @@ strings, so no repository is named in the source. An empty or malformed
 variable, or a repository that is not public, fails the workflow instead of
 passing with fewer consumers.
 
-It builds the CLI once with the unoptimized `dev` profile, because the check
-judges rule output rather than runtime speed and the release profile's fat LTO
-did not finish in the job's bound on a cold cache. The check therefore does not
-cover differences that only appear in optimized code. The build is the one the
-`Test CI` Linux CLI job makes, with the same `RUSTFLAGS` and toolchain, and it
-restores the caches that job saves on `main` pushes without saving its own, so
-it rebuilds only the changed crates. A `source_ref` whose commit predates a
-dependency or toolchain change falls back to a colder build. The build is not
+It builds the CLI once with the `consumer-check` Cargo profile (`Cargo.toml`):
+release settings with thin LTO and 16 code generation units. The unoptimized `dev`
+profile made the largest consumer's check exceed its step timeout, and the
+release profile's fat LTO did not finish in the build job's bound on a cold
+cache. The dependency cache (`consumer-check-v1`) is saved only by `main`
+pushes. A `source_ref` that predates the profile cannot be built by this
+workflow. The build is not
 reused from `Test CI` because that workflow skips superseded `main` runs, and
 the check runs for every `main` commit. It checks every consumer in
 parallel, and reports one summary status. Each run logs the consumer commit it checked. Every push to
@@ -57,7 +56,7 @@ the next release; fix `main` and confirm a green run before dispatching
 the new tip's run. A `resume_version` dispatch publishes an older tag, so
 confirm a green run for that tag first: dispatch `Consumer check` from `main`
 with `source_ref` set to the tag. It builds and checks that source with the
-current workflow, so it works for tags that predate the workflow. Reproduce a failure with the consumer SHA printed in the leg's log.
+current workflow, so it works for tags that predate the workflow but contain the `consumer-check` profile. Reproduce a failure with the consumer SHA printed in the leg's log.
 
 ## Recover validation after preparation
 

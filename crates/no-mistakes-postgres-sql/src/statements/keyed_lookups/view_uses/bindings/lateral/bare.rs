@@ -1,0 +1,123 @@
+use super::{References, RowDependencies, RowDependency, Scope};
+use crate::idents::relation_part_key;
+use crate::statement_facts::SqlViewKeyCondition;
+
+impl References<'_> {
+    pub(super) fn bare(&mut self, column: &str) {
+        let scopes = std::iter::once(self.prefix).chain(self.ancestors.iter().rev());
+        let mut visible = scopes.clone().chain(self.outer.iter().rev());
+        let mut misses = Vec::new();
+        for scope in visible.clone() {
+            let mut dependencies = RowDependencies::default();
+            if preceding_column(scope, column, &mut dependencies) {
+                self.candidates
+                    .extend(dependencies.into_iter().map(|dep| dep.guarded(&misses)));
+                return;
+            }
+            possible_columns(scope, column, &mut self.candidates, &mut misses);
+        }
+        let qualifier = relation_part_key(column);
+        if self.nested.contains(&qualifier) {
+            return;
+        }
+        if visible.any(|scope| scope.bindings.contains_key(&qualifier)) {
+            let previous = std::mem::take(&mut self.candidates);
+            self.qualified(&qualifier, None);
+            let row = std::mem::replace(&mut self.candidates, previous);
+            self.candidates
+                .extend(row.into_iter().map(|dep| dep.guarded(&misses)));
+            return;
+        }
+        for scope in scopes {
+            let candidates = scope.candidates.iter().chain(
+                scope
+                    .join_outputs
+                    .values()
+                    .flat_map(|output| &output.candidates),
+            );
+            self.candidates.extend(
+                candidates
+                    .copied()
+                    .map(|index| RowDependency::from(index).guarded(&misses)),
+            );
+            self.candidates.extend(
+                scope
+                    .lateral_outputs
+                    .values()
+                    .flat_map(|output| &output.all)
+                    .cloned()
+                    .map(|dep| dep.guarded(&misses)),
+            );
+        }
+    }
+}
+
+pub(in super::super) fn possible_columns(
+    scope: &Scope,
+    column: &str,
+    references: &mut RowDependencies,
+    misses: &mut Vec<SqlViewKeyCondition>,
+) {
+    let inputs = scope.physical_inputs.iter().chain(
+        scope
+            .join_outputs
+            .values()
+            .filter(|output| !output.renamed)
+            .flat_map(|output| &output.physical_inputs),
+    );
+    let mut next_misses = Vec::new();
+    for input in inputs {
+        next_misses.push(input.column_condition(column, false));
+        if let Some(index) = input.candidate {
+            let presence = input.column_condition(column, true);
+            references.insert(
+                RowDependency::from(index)
+                    .guarded(misses)
+                    .guarded(&[presence]),
+            );
+        }
+    }
+    misses.extend(next_misses);
+}
+
+pub(in super::super) fn preceding_column(
+    scope: &super::Scope,
+    column: &str,
+    references: &mut RowDependencies,
+) -> bool {
+    let merged = scope
+        .merged_using
+        .get(column)
+        .filter(|sources| !super::super::catalog_only(sources));
+    if let Some(sources) = merged {
+        references.extend(sources.iter().map(|source| source.index.into()));
+    }
+    if let Some(dependencies) = scope.merged_value_dependencies.get(column) {
+        references.extend(dependencies.iter().cloned());
+        return true;
+    }
+    let mut resolved = merged.is_some();
+    for (qualifier, columns) in &scope.derived_columns {
+        if columns.iter().any(|name| name == column) {
+            resolved = true;
+            if let Some(dependencies) = scope.lateral_outputs.get(qualifier) {
+                references.extend(dependencies.for_column(Some(column)).cloned());
+            }
+        }
+    }
+    for (qualifier, output) in &scope.join_outputs {
+        if output.known_columns.contains(column) {
+            resolved = true;
+            if let Some(dependencies) = scope.lateral_outputs.get(qualifier) {
+                references.extend(dependencies.for_column(Some(column)).cloned());
+            }
+        }
+    }
+    for input in &scope.physical_inputs {
+        if input.column_aliases.iter().any(|name| name == column) {
+            resolved = true;
+            references.extend(input.candidate.map(super::RowDependency::from));
+        }
+    }
+    resolved
+}

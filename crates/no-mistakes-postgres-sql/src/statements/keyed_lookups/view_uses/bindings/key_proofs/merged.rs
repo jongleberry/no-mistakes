@@ -37,9 +37,9 @@ pub(super) fn record(
                 qualifiers: qualifier.as_slice(),
                 unaliased: candidate.unaliased.as_deref(),
                 allow_bare: qualifier.is_none(),
-                depends_on_view: &|qualifier, column, schema| {
+                depends_on_view: &|qualifier, column, conditions| {
                     scope.bindings.get(qualifier) == Some(&Some(index))
-                        || depends_on(scope, index, qualifier, column, schema)
+                        || depends_on(scope, index, qualifier, column, conditions)
                 },
                 has_qualified_peer: &|qualifier| {
                     scope.bindings.contains_key(qualifier)

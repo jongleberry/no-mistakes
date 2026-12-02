@@ -37,10 +37,18 @@ impl<'a> Bindings<'a> {
                 JoinOperator::CrossJoin(JoinConstraint::None)
             );
             let constraint = join_constraint(&join.join_operator);
+            self.scope.merged_column_layout |= matches!(
+                constraint,
+                Some(
+                    JoinConstraint::Natural
+                        | JoinConstraint::Using(_)
+                        | JoinConstraint::UsingAlias(_, _)
+                )
+            );
             let right = left.as_ref().map(|_| self.join_columns(&join.relation));
             let columns = match (&left, &right, constraint) {
                 (Some(left), Some(right), Some(JoinConstraint::Natural)) => {
-                    lateral_columns::shared_names(left, right)
+                    lateral_columns::shared_names(left, right, &join.join_operator)
                 }
                 _ => key::using_columns(constraint).collect(),
             };

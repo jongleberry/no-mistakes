@@ -140,6 +140,8 @@ fn install_global_pool(requested: usize) -> usize {
 pub fn resolve_root(root: &Path, cwd: &Path) -> PathBuf {
     if root.is_absolute() {
         root.to_path_buf()
+    } else if root == Path::new(".") {
+        cwd.to_path_buf()
     } else {
         cwd.join(root)
     }

@@ -60,6 +60,10 @@ fn resolve_root_joins_relative_paths() {
         resolve_root(Path::new("app"), Path::new("/repo")),
         Path::new("/repo/app")
     );
+    assert_eq!(
+        resolve_root(Path::new("."), Path::new("/repo")).as_os_str(),
+        Path::new("/repo").as_os_str()
+    );
 }
 
 #[test]

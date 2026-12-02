@@ -16,6 +16,14 @@
         "token": { "dataType": "uuid", "nullable": false, "ordinalPosition": 2 },
         "relallfrozen": { "dataType": "integer", "ordinalPosition": 3 }
       }
+    },
+    "partition_items": {
+      "relationKind": "partitioned table",
+      "physicalPartition": { "key": "RANGE (relallfrozen, tenant_id)" },
+      "columns": {
+        "relallfrozen": { "dataType": "integer", "ordinalPosition": 1 },
+        "tenant_id": { "dataType": "integer", "ordinalPosition": 2 }
+      }
     }
   },
   "views": {
@@ -26,6 +34,13 @@
       }
     },
     "legacy_records": { "definition": "SELECT * FROM items" },
+    "case_records": {
+      "definition": "SELECT 1 AS key, 2 AS \"Key\"",
+      "columns": {
+        "key": { "dataType": "integer", "ordinalPosition": 1 },
+        "Key": { "dataType": "integer", "ordinalPosition": 2 }
+      }
+    },
     "partially_typed_records": {
       "definition": "SELECT token FROM items",
       "columns": { "token": { "dataType": "", "ordinalPosition": 1 } }

@@ -1,4 +1,4 @@
-use super::super::{CompiledOptions, RelationOption};
+use super::super::{CompiledOptions, CompiledRelation};
 use super::catalog;
 use crate::codebase::postgres::statements::SqlFactSite;
 use crate::codebase::postgres::{SchemaCatalog, SqlRelationPredicateFact, SqlStatementFileFacts};
@@ -92,18 +92,15 @@ fn missing_columns(
     file: &str,
     relation: &SqlRelationPredicateFact,
     word: &str,
-    configured: &RelationOption,
+    configured: &CompiledRelation,
     columns: &BTreeSet<String>,
 ) -> Vec<RuleFinding> {
     configured
         .require_columns
         .iter()
-        .filter(|required| {
-            !columns
-                .iter()
-                .any(|column| column.eq_ignore_ascii_case(required))
-        })
+        .filter(|required| !columns.contains(&required.name))
         .map(|required| {
+            let required = &required.configured;
             sql_finding(
                 file,
                 relation.line.max(1),

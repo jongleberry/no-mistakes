@@ -30,8 +30,8 @@ pub(super) fn record(
         }
         for required in &relation.require_columns {
             obligations.push((
-                format!("relation:{}:column:{required}", relation.table),
-                Obligation::Column(&relation.table, required.as_str()),
+                format!("relation:{}:column:{}", relation.table, required.configured),
+                Obligation::Column(&relation.table, &required.name),
             ));
         }
     }
@@ -107,11 +107,8 @@ fn judge(
                         return SqlBranchJudgment::abstain("unknown-relation");
                     }
                     let effective = columns::effective_columns(relations, index, Some(catalog));
-                    if !effective.present
-                        .iter()
-                        .any(|column| column.eq_ignore_ascii_case(required))
-                    {
-                        if effective.uncertain.iter().any(|column| column.eq_ignore_ascii_case(required))
+                    if !effective.present.contains(*required) {
+                        if effective.uncertain.contains(*required)
                             || columns::unknown_peer(relations, index, catalog) {
                             return SqlBranchJudgment::abstain("unknown-relation-owner");
                         }
@@ -154,14 +151,13 @@ fn judge(
                         return SqlBranchJudgment::abstain("expression-partition-key");
                     }
                     let effective = columns::effective_columns(relations, index, Some(catalog));
-                    if key.elements.iter().any(|element| match element {
-                        PartitionKeyElement::Column(column) => !effective.present.contains(column),
-                        PartitionKeyElement::Expression(_) => false,
-                    }) {
-                        if key.elements.iter().any(|element| match element {
-                            PartitionKeyElement::Column(column) => effective.uncertain.contains(column),
-                            PartitionKeyElement::Expression(_) => false,
-                        }) || columns::unknown_peer(relations, index, catalog) {
+                    let mut missing = key.elements.iter()
+                        .filter_map(super::catalog::column_element)
+                        .filter(|column| !effective.present.contains(*column))
+                        .peekable();
+                    if missing.peek().is_some() {
+                        if missing.all(|column| effective.uncertain.contains(column))
+                            || columns::unknown_peer(relations, index, catalog) {
                             return SqlBranchJudgment::abstain("unknown-relation-owner");
                         }
                         return SqlBranchJudgment::violation(false);

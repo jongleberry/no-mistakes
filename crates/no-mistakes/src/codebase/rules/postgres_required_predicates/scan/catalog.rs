@@ -110,7 +110,7 @@ pub(super) fn partition_columns(
         .collect()
 }
 
-fn column_element(element: &PartitionKeyElement) -> Option<&str> {
+pub(super) fn column_element(element: &PartitionKeyElement) -> Option<&str> {
     match element {
         PartitionKeyElement::Column(column) => Some(column.as_str()),
         PartitionKeyElement::Expression(_) => None,

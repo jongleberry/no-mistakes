@@ -244,6 +244,8 @@ fn postgres_catalog_view_and_write_columns_snapshot() {
             ("migration-additive.sql", 3),
             ("migration-additive.sql", 3),
             ("migration-additive.sql", 4),
+            ("migration-temp.sql", 4),
+            ("migration-temp.sql", 7),
             ("migration.sql", 3),
             ("queries.mts", 4),
             ("queries.mts", 5),
@@ -276,12 +278,27 @@ fn postgres_catalog_view_and_system_column_ownership_snapshot() {
     );
     let summary = &report["catalog"]["report"];
     let advisories = summary["advisories"].as_array().unwrap();
-    assert_eq!(advisories.len(), 4, "{summary}");
-    assert_eq!(advisories.iter().filter(|row| row["rule"] == "postgres-bounded-statements").count(), 3);
-    assert!(advisories.iter().any(|row| {
-        row["file"] == "version.mts" && row["line"] == 3
-            && row["message"].as_str().unwrap().contains("unknown-relation-owner")
-    }), "{summary}");
+    assert_eq!(advisories.len(), 5, "{summary}");
+    assert_eq!(
+        advisories
+            .iter()
+            .filter(|row| row["rule"] == "postgres-bounded-statements")
+            .count(),
+        3
+    );
+    for line in [3, 5] {
+        assert!(
+            advisories.iter().any(|row| {
+                row["file"] == "version.mts"
+                    && row["line"] == line
+                    && row["message"]
+                        .as_str()
+                        .unwrap()
+                        .contains("unknown-relation-owner")
+            }),
+            "{summary}"
+        );
+    }
     let findings = summary["rules"].as_array().unwrap();
     let targets: Vec<_> = findings
         .iter()
@@ -289,7 +306,6 @@ fn postgres_catalog_view_and_system_column_ownership_snapshot() {
         .collect();
     assert_eq!(targets, ["typed_records.Key", "items.token"], "{summary}");
 }
-
 
 #[test]
 fn postgres_catalog_system_width_uncertainty_snapshot() {
@@ -304,8 +320,16 @@ fn postgres_catalog_system_width_uncertainty_snapshot() {
     );
     let summary = &report["width"]["report"];
     assert!(summary["rules"].as_array().unwrap().is_empty(), "{summary}");
-    let widths: Vec<_> = summary["advisories"].as_array().unwrap().iter()
-        .filter(|advisory| advisory["message"].as_str().unwrap().contains("unknown-relation-width"))
+    let widths: Vec<_> = summary["advisories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|advisory| {
+            advisory["message"]
+                .as_str()
+                .unwrap()
+                .contains("unknown-relation-width")
+        })
         .map(|advisory| advisory["line"].as_u64().unwrap())
         .collect();
     assert!(widths.contains(&3) && widths.contains(&7), "{summary}");

@@ -39,4 +39,6 @@ rules:
       relations:
         - table: items
           requireColumns: [relallfrozen]
+        - table: legacy_records
+          requireColumns: [relallfrozen]
       unanalyzableSql: advise

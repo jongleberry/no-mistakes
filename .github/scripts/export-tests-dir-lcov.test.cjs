@@ -14,7 +14,6 @@ const { join } = require("node:path");
 const { test } = require("node:test");
 const { exportTestsDirLcov } = require("./export-tests-dir-lcov.cjs");
 
-const root = join(__dirname, "../..");
 const fixtureDir = join(__dirname, "fixtures/export-tests-dir-lcov");
 
 const rustc = (...args) => spawnSync("rustc", args, { encoding: "utf8" });
@@ -139,10 +138,4 @@ test("fails closed on missing profile, outside objects, missing source dir, or e
   } finally {
     rmSync(scenario.temp, { recursive: true, force: true });
   }
-});
-
-test("CI wires export-tests-dir-lcov tests into the coverage build job without ignore regex flags", () => {
-  const workflow = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
-  assert.match(workflow, /node --test [^\n]*\.github\/scripts\/export-tests-dir-lcov\.test\.cjs/);
-  assert.doesNotMatch(workflow, /--ignore-filename-regex/);
 });

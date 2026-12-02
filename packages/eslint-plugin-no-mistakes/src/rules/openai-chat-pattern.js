@@ -31,7 +31,7 @@ function isDefinedValue(node, context, seen = new Set()) {
   if (!node || seen.has(node)) return false;
   if (DEFINED_TYPES.has(node.type)) return true;
   if (node.type === "UnaryExpression") return node.operator !== "void";
-  if (node.type !== "Identifier" || node.name === "undefined") return false;
+  if (node.type !== "Identifier") return false;
   const variable = resolveVariable(node, context);
   if (!variable || variable.defs.length !== 1 || isReassigned(node, context)) return false;
   const def = variable.defs[0];
@@ -48,12 +48,32 @@ function arrayElementNode(source, index, context) {
   return array.elements[index] || null;
 }
 
+function arrayRestSource(source, index, context) {
+  const array = arrayExpression(source, context, new Set());
+  if (!array) return null;
+  for (let i = 0; i < index && i < array.elements.length; i += 1) {
+    if (array.elements[i]?.type === "SpreadElement") return null;
+  }
+  return { type: "ArrayExpression", elements: array.elements.slice(index) };
+}
+
 function markDefinedDefaults(pattern, source, context, skippedDefaults) {
   if (!pattern || !source) return;
   if (pattern.type === "ArrayPattern") {
     for (let index = 0; index < pattern.elements.length; index += 1) {
       const element = pattern.elements[index];
-      if (!element || element.type === "RestElement") continue;
+      if (!element) continue;
+      if (element.type === "RestElement") {
+        if (element.argument.type === "ArrayPattern") {
+          markDefinedDefaults(
+            element.argument,
+            arrayRestSource(source, index, context),
+            context,
+            skippedDefaults,
+          );
+        }
+        continue;
+      }
       const value = arrayElementNode(source, index, context);
       if (!value || !isDefinedValue(value, context)) continue;
       if (element.type === "AssignmentPattern") skippedDefaults.add(element);
@@ -74,35 +94,36 @@ function markDefinedDefaults(pattern, source, context, skippedDefaults) {
 
 function hasPotentialSdk(node, tools, seen = new Set()) {
   const value = unwrapSequence(unwrapExpression(node));
-  if (seen.has(value)) return true;
-  const next = new Set(seen).add(value);
   const found = objectExpression(value, tools.context, new Set());
   if (found) {
-    if (seen.has(found.object) || propertyBlocked(found.variable, found.base, tools.context)) {
+    if (
+      seen.has(found.object) ||
+      found.variables.some((variable) => propertyBlocked(variable, found.base, tools.context))
+    ) {
       return true;
     }
-    const innerSeen = new Set(next).add(found.object);
+    const next = new Set(seen).add(found.object);
     for (const prop of found.object.properties) {
       if (prop.type === "SpreadElement") {
         if (
           !spreadIsPrimitive(prop.argument, tools.context, new Set()) &&
-          hasPotentialSdk(prop.argument, tools, innerSeen)
+          hasPotentialSdk(prop.argument, tools, next)
         ) {
           return true;
         }
         continue;
       }
       if (prop.kind === "get") return true;
-      if (prop.kind !== "set" && hasPotentialSdk(prop.value, tools, innerSeen)) return true;
+      if (prop.kind !== "set" && hasPotentialSdk(prop.value, tools, next)) return true;
     }
     return false;
   }
   if (value.type === "ArrayExpression") {
     return value.elements.some(
-      (el) => !el || el.type === "SpreadElement" || hasPotentialSdk(el, tools, next),
+      (el) => !el || el.type === "SpreadElement" || hasPotentialSdk(el, tools, seen),
     );
   }
-  return tools.classify(value, tools.context, tools.modules, next).status !== OTHER;
+  return tools.classify(value, tools.context, tools.modules, seen).status !== OTHER;
 }
 
 function tracedProperty(source, name, segments, status, tools) {

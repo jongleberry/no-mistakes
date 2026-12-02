@@ -11,10 +11,10 @@ function unwrap(node) {
   return unwrapSequence(unwrapExpression(node));
 }
 
-function objectExpression(node, context, seen, variable = null, base = []) {
+function objectExpression(node, context, seen, variables = [], base = []) {
   node = unwrap(node);
   if (!node) return null;
-  if (node.type === "ObjectExpression") return { object: node, variable, base };
+  if (node.type === "ObjectExpression") return { object: node, variables, base };
   if (seen.has(node) || node.type !== "Identifier") return null;
   const resolved = resolveVariable(node, context);
   if (!resolved || resolved.defs.length !== 1 || isReassigned(node, context)) return null;
@@ -22,7 +22,7 @@ function objectExpression(node, context, seen, variable = null, base = []) {
   if (def.type !== "Variable" || def.node?.id?.type !== "Identifier") return null;
   const next = new Set(seen);
   next.add(node);
-  return objectExpression(def.node.init, context, next, resolved, []);
+  return objectExpression(def.node.init, context, next, variables.concat(resolved), []);
 }
 
 function staticKey(prop) {
@@ -66,7 +66,9 @@ function spreadIsPrimitive(node, context, seen) {
 function lookup(found, name, context, seen) {
   const objectNode = found.object;
   const path = found.base.concat(name);
-  if (propertyBlocked(found.variable, path, context)) return undefined;
+  if (found.variables.some((variable) => propertyBlocked(variable, path, context))) {
+    return undefined;
+  }
   let value = null;
   let blocked = false;
   const next = new Set(seen);
@@ -125,7 +127,7 @@ function read(node, segments, index, tools, seen, binding) {
   }
   const found =
     node.type === "ObjectExpression"
-      ? { object: node, variable: binding?.variable ?? null, base: binding?.base ?? [] }
+      ? { object: node, variables: binding?.variables ?? [], base: binding?.base ?? [] }
       : objectExpression(node, context, seen);
   if (!found) {
     const origin = classify(node, context, modules, seen);
@@ -143,7 +145,7 @@ function read(node, segments, index, tools, seen, binding) {
   if (value === undefined) return unresolved(segments);
   if (value === null) return other();
   return read(unwrap(value), segments, index + 1, tools, next, {
-    variable: found.variable,
+    variables: found.variables,
     base: found.base.concat(segment),
   });
 }

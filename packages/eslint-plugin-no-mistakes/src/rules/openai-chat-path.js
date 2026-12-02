@@ -25,6 +25,7 @@ function isLocalSpecifier(source) {
     source.startsWith(".") ||
     source.startsWith("/") ||
     source.startsWith("\\") ||
+    source.startsWith("#") ||
     source.startsWith("file:")
   );
 }

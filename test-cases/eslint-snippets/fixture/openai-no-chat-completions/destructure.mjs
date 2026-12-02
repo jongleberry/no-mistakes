@@ -239,3 +239,91 @@ function pickDynamicSdk(key, extra) {
   void dynCyclic;
 }
 void pickDynamicSdk;
+
+function localUndefinedDefault() {
+  const undefined = { chat: { completions: { create() {} } } };
+  const {
+    client: {
+      chat: { completions },
+    } = new OpenAI(),
+  } = { client: undefined };
+  return completions;
+}
+void localUndefinedDefault;
+
+const [
+  ...[{
+    chat: { completions: restDefinedDefault },
+  } = new OpenAI()]
+] = [{ chat: { completions: { create() {} } } }];
+void restDefinedDefault;
+
+const [
+  ...[{
+    chat: { completions: restMissingDefault },
+  } = new OpenAI()]
+] = [];
+void restMissingDefault;
+
+const [
+  restPrefixHead,
+  ...[{
+    chat: { completions: restAfterSpreadDefault },
+  } = new OpenAI()]
+] = [...[1], { chat: { completions: { create() {} } } }];
+void restPrefixHead;
+void restAfterSpreadDefault;
+
+const [...restPlain] = [{ chat: { completions: { create() {} } } }];
+void restPlain;
+
+function moreDefaultEdges(paramClient, unknownArray) {
+  const {
+    client: {
+      chat: { completions: fromParamDefault },
+    } = new OpenAI(),
+  } = { client: paramClient };
+  void fromParamDefault;
+
+  const {
+    client: {
+      chat: { completions: fromCallDefault },
+    } = new OpenAI(),
+  } = { client: localUndefinedDefault() };
+  void fromCallDefault;
+
+  const [
+    {
+      chat: { completions: sparseIndexDefault },
+    } = new OpenAI(),
+  ] = [,];
+  void sparseIndexDefault;
+
+  const [
+    ...[{
+      chat: { completions: nonLiteralRestDefault },
+    } = new OpenAI()]
+  ] = unknownArray;
+  void nonLiteralRestDefault;
+
+  const [
+    {
+      1n: bigIntPat,
+      client: {
+        chat: { completions: arrayObjDefault },
+      } = new OpenAI(),
+    },
+  ] = [{ client: { chat: { completions: { create() {} } } } }];
+  void bigIntPat;
+  void arrayObjDefault;
+
+  const {
+    arr: {
+      [paramClient]: {
+        chat: { completions: nonObjDyn },
+      },
+    },
+  } = { arr: [1] };
+  void nonObjDyn;
+}
+void moreDefaultEdges;

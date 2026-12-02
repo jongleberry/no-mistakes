@@ -230,3 +230,17 @@ function spreadArgs() {
   const fromArgs = { client: {}, ...arguments };
   fromArgs.client.chat.completions.create({});
 }
+
+const aliasedHolder = { client: {} };
+const holderAlias = aliasedHolder;
+holderAlias.client = new OpenAI();
+holderAlias.client.chat.completions.create({});
+
+const origWritten = { client: {} };
+const origAlias = origWritten;
+origWritten.client = new OpenAI();
+origAlias.client.chat.completions.create({});
+
+const cleanBase = { client: { chat: { completions: { create() {} } } } };
+const cleanAlias = cleanBase;
+cleanAlias.client.chat.completions.create({});

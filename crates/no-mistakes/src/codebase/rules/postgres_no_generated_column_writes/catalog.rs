@@ -133,12 +133,13 @@ mod tests;
 fn empty_catalog_for_tables(tables: &LiveTables<'_>) -> GeneratedTableColumns {
     let mut catalog = GeneratedTableColumns::default();
     for (key, table) in tables {
-        catalog.register_relation(key, table.name);
+        let base = crate::codebase::postgres::idents::relation_suffix_name(key);
+        catalog.register_relation(key, &base);
         if !table.can_qualify && crate::codebase::postgres::idents::relation_suffix_key(key) == key {
             catalog.restrict_to_bare_name(key);
         }
         if table.temporary {
-            catalog.prefer_relation(key, table.name);
+            catalog.prefer_relation(key, &base);
         }
     }
     catalog

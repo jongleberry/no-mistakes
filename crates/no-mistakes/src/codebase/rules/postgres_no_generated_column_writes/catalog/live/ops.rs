@@ -40,6 +40,7 @@ pub(super) fn create<'a>(
                 .collect(),
             complete,
             ordered: complete,
+            catalog_order: None,
             temporary,
             can_qualify,
         },
@@ -66,6 +67,7 @@ pub(super) fn add<'a>(
         columns: Vec::new(),
         complete: false,
         ordered: false,
+        catalog_order: None,
         temporary: key.starts_with("pg_temp."),
         can_qualify: true,
     });
@@ -80,6 +82,13 @@ pub(super) fn add<'a>(
         } else if let Some(generated) = existing.generated_after_guard.take() {
             existing.generated = generated;
         }
+    } else if let Some((order, &slot)) = entry.catalog_order.as_ref()
+        .and_then(|order| order.get(name).map(|slot| (order, slot)))
+    {
+        let at = entry.columns.partition_point(|prior| {
+            order.get(prior.name).is_some_and(|&prior| prior < slot)
+        });
+        entry.columns.insert(at, column);
     } else {
         entry.columns.push(column);
     }

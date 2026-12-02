@@ -1,6 +1,7 @@
 use crate::codebase::postgres::{SqlSchemaFileFacts, SqlTableSchemaEvent};
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::sync::Arc;
 
 mod ops;
 use ops::{add, create, existing_key};
@@ -18,6 +19,7 @@ pub(crate) struct LiveTable<'a> {
     pub(super) columns: Vec<LiveColumn<'a>>,
     pub(super) complete: bool,
     pub(super) ordered: bool,
+    pub(super) catalog_order: Option<Arc<BTreeMap<&'a str, usize>>>,
     pub(super) temporary: bool,
     pub(super) can_qualify: bool,
 }

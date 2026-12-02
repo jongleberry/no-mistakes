@@ -221,7 +221,10 @@ rules:
 When omitted on a rule application, `reportUnusedAllowEntries` inherits the
 repository setting (default `advise`). Multiple applications of the same rule
 route their `unused-allow-entry` diagnostics independently according to each
-application's effective policy. Changing the policy retains the same diagnostic
+application's effective policy, except when `test-correspondence` applications
+share one `baselineFile` (which uses the strictest policy among the
+applications referencing it; see
+[`test-correspondence`](../rules/test-correspondence.md#baseline)). Changing the policy retains the same diagnostic
 message, file, line, rule, import, and target. `reportUnusedDisableDirectives`
 configures comments only. Disable comments and a rule application's advisory
 severity cannot demote or suppress these hygiene diagnostics. CLI `check`, async

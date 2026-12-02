@@ -297,6 +297,8 @@ fn indexes_optional_and_repeating_route_parameters_for_playwright() {
             "plan",
             "playwright",
             "--changed-file",
+            "backend/optional-prefix.ts",
+            "--changed-file",
             "backend/optional.ts",
             "--changed-file",
             "backend/plus.ts",
@@ -313,6 +315,11 @@ fn indexes_optional_and_repeating_route_parameters_for_playwright() {
         .collect();
     assert_eq!(
         changed_files,
-        vec!["backend/optional.ts", "backend/plus.ts", "backend/star.ts"]
+        vec![
+            "backend/optional-prefix.ts",
+            "backend/optional.ts",
+            "backend/plus.ts",
+            "backend/star.ts"
+        ]
     );
 }

@@ -124,7 +124,8 @@ fn scalar_wildcard_labels_follow_visible_select_inputs() {
             Some("score".into()),
             Some("score".into()),
             Some("score".into()),
-            Some("score".into())
+            Some("score".into()),
+            None
         ]
     );
 }

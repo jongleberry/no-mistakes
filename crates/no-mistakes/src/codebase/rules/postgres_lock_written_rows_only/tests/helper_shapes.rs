@@ -9,7 +9,8 @@ fn unsupported_helpers_never_certify_that_the_caller_writes_no_rows() {
     let lines: Vec<_> = source
         .lines()
         .enumerate()
-        .filter_map(|(index, line)| line.contains("FOR UPDATE").then_some(index + 1))
+        .filter(|(_, line)| line.contains("FOR UPDATE"))
+        .map(|(index, line)| (index + 1, !line.contains("EXPECT_CLEAR")))
         .collect();
     assert_eq!(lines.len(), 14);
     let missing = source
@@ -24,12 +25,13 @@ fn unsupported_helpers_never_certify_that_the_caller_writes_no_rows() {
                 && finding.target.as_deref() == Some("unanalyzable")),
         "{findings:?}"
     );
-    for line in lines {
-        assert!(
+    for (line, expect_unknown) in lines {
+        assert_eq!(
             findings
                 .iter()
                 .any(|finding| finding.line == line
                     && finding.target.as_deref() == Some("unanalyzable")),
+            expect_unknown,
             "line {line}: {findings:?}"
         );
         assert!(!findings.iter().any(|finding| finding.line == line

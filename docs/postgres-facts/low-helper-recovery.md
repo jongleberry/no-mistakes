@@ -10,10 +10,11 @@ The annotation rule and maximum-effort analysis keep their existing behavior.
 
 ## Supported shapes
 
-Exact local function declarations and resolved named imports/exports can forward
-SQL or a configured executor through parameters. Supported helper bodies use local
-bindings, literal strings, object fields and destructured/default parameters,
-finite conditionals, and fresh `sql-template-strings` builders. For example:
+Exact local function declarations, immutable local arrow functions, and resolved
+named imports/exports can forward SQL or a configured executor through parameters.
+Supported helper bodies use local bindings, literal strings, object fields,
+destructured/default parameters, finite conditionals, and fresh
+`sql-template-strings` builders. For example:
 
 ```ts
 import sql from 'sql-template-strings';

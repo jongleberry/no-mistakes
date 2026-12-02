@@ -1,0 +1,54 @@
+use super::{natural, relation_owns_column, SchemaCatalog};
+use no_mistakes_postgres_sql::statement_facts::{SqlBareViewRowRead, SqlUsingViewRowRead};
+
+pub(super) enum RowOwner {
+    ViewColumn,
+    ViewRow,
+    PeerColumn,
+}
+
+pub(super) fn reads_using_row(
+    read: &SqlUsingViewRowRead,
+    owns_column: &impl Fn(&str) -> Option<bool>,
+    catalog: Option<&SchemaCatalog>,
+) -> Option<bool> {
+    match bare_owner(&read.binding, owns_column(&read.binding.name), catalog)? {
+        RowOwner::ViewColumn => Some(true),
+        RowOwner::PeerColumn => Some(false),
+        RowOwner::ViewRow => match &read.column {
+            None => Some(true),
+            Some(column) => bare_owner(column, owns_column(&column.name), catalog)
+                .map(|owner| matches!(owner, RowOwner::ViewColumn)),
+        },
+    }
+}
+
+pub(super) fn bare_owner(
+    read: &SqlBareViewRowRead,
+    own_column: Option<bool>,
+    catalog: Option<&SchemaCatalog>,
+) -> Option<RowOwner> {
+    let mut unknown = false;
+    for scope in &read.scopes {
+        if scope.view_input && own_column == Some(true) {
+            return (!unknown).then_some(RowOwner::ViewColumn);
+        }
+        let unknown_view = scope.view_input && own_column.is_none();
+        let mut peer_owns_column = scope.known_peer_column;
+        let mut opaque_peer = scope.opaque_peer;
+        let peers = scope.peers.iter().map(|peer| catalog.and_then(|catalog| relation_owns_column(catalog, peer, &read.name)));
+        let aliased_peers = scope.aliased_peers.iter().map(|peer| natural::aliased_peer_owns_column(peer, catalog, &read.name));
+        for owned in peers.chain(aliased_peers) {
+            match owned {
+                Some(true) => peer_owns_column = true,
+                Some(false) => {}
+                None => opaque_peer = true,
+            }
+        }
+        if peer_owns_column {
+            return (!unknown).then_some(RowOwner::PeerColumn);
+        }
+        unknown |= unknown_view || opaque_peer;
+    }
+    (!unknown).then_some(RowOwner::ViewRow)
+}

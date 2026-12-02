@@ -1,5 +1,5 @@
 use super::*;
-use sqlparser::ast::Statement;
+use sqlparser::ast::{SelectItem, Statement};
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;
 
@@ -77,6 +77,7 @@ fn scalar_and_conditional_output_labels_preserve_only_known_postgresql_names() {
             Some("tsquery".into()),
             Some("point".into()),
             Some("lseg".into()),
+            Some("x".into()),
         ]
     );
 }

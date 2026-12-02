@@ -93,6 +93,19 @@ impl WildcardOwners {
         self.local.iter().any(|scope| scope.inputs.unknown_columns)
     }
 
+    pub(in crate::statements::keyed_lookups) fn current_column_exists(
+        &self,
+        name: &str,
+    ) -> Option<bool> {
+        self.local.last().map_or(Some(false), |scope| {
+            if scope.inputs.columns.contains(name) {
+                Some(true)
+            } else {
+                (!scope.inputs.unknown_columns).then_some(false)
+            }
+        })
+    }
+
     pub(in crate::statements::keyed_lookups) fn uses_outside_wildcard(
         &self,
         function: &Function,

@@ -39,6 +39,7 @@ pub(crate) struct PreparedPostgresFacts {
     pub(crate) non_ts_embedded:
         BTreeMap<(PathBuf, EmbeddedSqlOptions), Arc<super::EmbeddedSqlFileFacts>>,
     pub(crate) ratchet_non_ts: BTreeSet<(PathBuf, EmbeddedSqlOptions)>,
+    pub(crate) ratchet_python_literals: BTreeMap<PathBuf, python_sql::LiteralTokens>,
     pub fragments: BTreeMap<(PathBuf, EmbeddedSqlOptions), Entry<Vec<PreparedSqlFragment>>>,
 }
 

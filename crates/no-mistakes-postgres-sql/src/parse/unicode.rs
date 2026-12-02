@@ -146,7 +146,7 @@ fn unicode_escape_after(tokens: &[TokenWithSpan], start: usize) -> Option<char> 
 }
 
 fn word(token: &TokenWithSpan, expected: &str) -> bool {
-    matches!(&token.token, Token::Word(word) if word.value.eq_ignore_ascii_case(expected))
+    matches!(&token.token, Token::Word(word) if word.quote_style.is_none() && word.value.eq_ignore_ascii_case(expected))
 }
 
 pub(super) fn location_offset(sql: &str, line: u64, column: u64) -> Option<usize> {

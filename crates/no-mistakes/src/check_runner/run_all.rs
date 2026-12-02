@@ -1,9 +1,12 @@
 use super::{empty_results, fact_collection, finite_set_plan, prepared, results, CheckResults};
+use crate::check_discovery::{discover_check_file_views_from_snapshot, select_graph_files};
 use crate::check_parallel::{run_domain_checks, DomainCheckInputs};
 use anyhow::Result;
 use no_mistakes::check_ratchet::BaselineCoverage;
-use std::path::PathBuf;
-use std::sync::Arc;
+use no_mistakes::codebase::rules::disable_directive_audit::PreparedDisableDirectives;
+use no_mistakes::diagnostics::{measure_if_enabled, TimingKind};
+use no_mistakes::invocation::{check_timeout, set_timeout_phase};
+use std::{path::PathBuf, sync::Arc};
 mod entry;
 mod playwright;
 mod setup;
@@ -24,8 +27,8 @@ fn run(
 ) -> Result<CheckResults> {
     let session = session.scoped_checks();
     session.enable_partial_checks();
-    no_mistakes::invocation::set_timeout_phase("check.prepare");
-    no_mistakes::invocation::check_timeout()?;
+    set_timeout_phase("check.prepare");
+    check_timeout()?;
     let root = root.canonicalize().unwrap_or(root);
     let prepared = prepared::prepare_with_session(
         &session,
@@ -37,47 +40,34 @@ fn run(
     )?;
     let config_path = prepared.config_path.clone();
     let config = &prepared.config;
-    let setup::CheckPlan {
-        queues_enabled,
-        unique_exports_enabled,
-        filesystem_rules_enabled,
-        dynamic_import_rules,
-        graph_requires_full_file_universe,
-        playwright_fact_plan,
-        integration_enabled,
-        react_enabled,
-        mut plan,
-        prepared_graph,
-        mut fact_demand,
-    } = setup::build(&session, &root, &prepared, include_runner_config_deadlines)?;
+    let mut check_plan = setup::build(&session, &root, &prepared, include_runner_config_deadlines)?;
     let runner_deadline_plan = include_runner_config_deadlines
-        .then(|| plan.integration_runner_configs.clone())
+        .then(|| check_plan.plan.integration_runner_configs.clone())
         .flatten();
-    no_mistakes::invocation::set_timeout_phase("check.discovery");
+    set_timeout_phase("check.discovery");
     check_discovery_deadline()?;
-    let (views, discover_duration) = no_mistakes::diagnostics::measure_if_enabled(
-        "discovery",
-        no_mistakes::diagnostics::TimingKind::Serial,
-        || {
-            crate::check_discovery::discover_check_file_views_from_snapshot(
-                &root,
-                config,
-                &config.filesystem.skip_directories,
-                unique_exports_enabled,
-                prepared.visible_paths.as_ref(),
-            )
-        },
-    );
+    let (views, discover_duration) = measure_if_enabled("discovery", TimingKind::Serial, || {
+        discover_check_file_views_from_snapshot(
+            &root,
+            config,
+            &config.filesystem.skip_directories,
+            check_plan.unique_exports_enabled,
+            prepared.visible_paths.as_ref(),
+        )
+    });
     let sources = prepared.visible_paths.source_store_for(&root);
     let baseline = setup::load_baseline(&root, &prepared, &sources, write_baseline)?;
-    let disable_directives =
-        no_mistakes::codebase::rules::disable_directive_audit::PreparedDisableDirectives::prepare_with_session(
-            &root, config, &views.filesystem, &sources, Some(&session),
-        )?;
-    let needs_shared_facts = fact_demand.needs_shared_facts();
+    let disable_directives = PreparedDisableDirectives::prepare_with_session(
+        &root,
+        config,
+        &views.filesystem,
+        &sources,
+        Some(&session),
+    )?;
+    let needs_shared_facts = check_plan.fact_demand.needs_shared_facts();
     if finite_set_plan::no_analysis_requested(
         needs_shared_facts,
-        filesystem_rules_enabled,
+        check_plan.filesystem_rules_enabled,
         no_mistakes::playwright::rules::configured(config),
     ) && !config.audits_disable_directives()
         && disable_directives.is_empty()
@@ -99,25 +89,27 @@ fn run(
         results.finish_baseline(baseline, BaselineCoverage::Incomplete)?;
         return Ok(results);
     }
-    fact_demand.include_discovered_files(
+    check_plan.fact_demand.include_discovered_files(
         &root,
         config,
         &views.filesystem,
         &sources,
         Some(&session),
-        &mut plan,
+        &mut check_plan.plan,
     )?;
-    let needs_shared_facts = fact_demand.needs_shared_facts();
-    let (discovered, graph_files) = crate::check_discovery::select_graph_files(
+    let needs_shared_facts = check_plan.fact_demand.needs_shared_facts();
+    let (discovered, graph_files) = select_graph_files(
         views,
         needs_shared_facts,
-        graph_requires_full_file_universe,
-        playwright_fact_plan.is_some(),
-        dynamic_import_rules,
+        check_plan.graph_requires_full_file_universe,
+        check_plan.playwright_fact_plan.is_some(),
+        check_plan.dynamic_import_rules,
     );
-    no_mistakes::invocation::set_timeout_phase("check.parse");
-    no_mistakes::invocation::check_timeout()?;
-    let coverage = BaselineCoverage::planned(&plan);
+    set_timeout_phase("check.parse");
+    check_timeout()?;
+    let coverage = baseline.as_ref().map_or(BaselineCoverage::Incomplete, |_| {
+        BaselineCoverage::planned(&root, &check_plan.plan)
+    });
     let ((fs_files, mut facts), facts_duration) =
         fact_collection::collect(fact_collection::CollectInput {
             session: &session,
@@ -125,12 +117,12 @@ fn run(
             discovered,
             graph_files,
             needs_shared_facts,
-            filesystem_rules_enabled: filesystem_rules_enabled
+            filesystem_rules_enabled: check_plan.filesystem_rules_enabled
                 || config.audits_disable_directives(),
-            fact_demand: &fact_demand,
-            plan,
-            playwright_fact_plan,
-            sources: std::sync::Arc::clone(&sources),
+            fact_demand: &check_plan.fact_demand,
+            plan: check_plan.plan,
+            playwright_fact_plan: check_plan.playwright_fact_plan,
+            sources: Arc::clone(&sources),
         });
     if baseline.is_some() {
         facts.enable_baseline_sql_gaps();
@@ -138,29 +130,29 @@ fn run(
     if options.include_sql_verdicts || no_mistakes::codebase::postgres::has_sql_advice(config) {
         facts.enable_sql_verdicts();
     }
-    no_mistakes::invocation::set_timeout_phase("check.analysis");
-    no_mistakes::invocation::check_timeout()?;
+    set_timeout_phase("check.analysis");
+    check_timeout()?;
     let domain_checks = no_mistakes::perf_trace::trace("check.analysis", || {
         run_domain_checks(DomainCheckInputs {
             session: session.clone(),
             root: &root,
             config_path: &config_path,
             tsconfig_path: &tsconfig_path,
-            react_enabled,
-            queues_enabled,
-            integration_enabled,
-            unique_exports_enabled,
-            filesystem_rules_enabled,
+            react_enabled: check_plan.react_enabled,
+            queues_enabled: check_plan.queues_enabled,
+            integration_enabled: check_plan.integration_enabled,
+            unique_exports_enabled: check_plan.unique_exports_enabled,
+            filesystem_rules_enabled: check_plan.filesystem_rules_enabled,
             discovered_files: &fs_files,
             facts: &facts,
             prepared_playwright: prepared.playwright.as_ref(),
             prepared_react: &prepared.react,
-            prepared_graph: prepared_graph.as_ref(),
+            prepared_graph: check_plan.prepared_graph.as_ref(),
             dependency_graph: None,
             prepared_tsconfig: &prepared.tsconfig,
             prepared_tsconfig_catalog: &prepared.tsconfig_catalog,
             visible_paths: prepared.visible_paths.as_ref(),
-            sources: std::sync::Arc::clone(&sources),
+            sources: Arc::clone(&sources),
             inferred_roots: &prepared.inferred_roots,
             config,
             codebase_config: &prepared.codebase_config,
@@ -173,7 +165,7 @@ fn run(
                 || baseline.is_some(),
         })
     });
-    no_mistakes::invocation::check_timeout()?;
+    check_timeout()?;
     let mut results = results::finalize_domain_checks(results::FinalizeInput {
         root: &root,
         facts: &facts,
@@ -184,7 +176,7 @@ fn run(
         filesystem_files: &fs_files,
         disable_directives: &disable_directives,
         sources: &sources,
-        filesystem_rules_enabled,
+        filesystem_rules_enabled: check_plan.filesystem_rules_enabled,
         react_warning: None,
         discover_duration,
         facts_duration,

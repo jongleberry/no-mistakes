@@ -74,7 +74,7 @@ pub(super) fn scan_with_sources(
             if let Some(proof) = literal_helpers::proof(prepared, path, opts, *span) {
                 use crate::codebase::postgres::query_annotation::heads::HeadProof;
                 if proof == HeadProof::Unproven {
-                    prepared.record_baseline_sql_gap(path, *span, call.line, call.sql_text.as_deref());
+                    prepared.record_baseline_sql_gap(path, *span, call.line, (&opts.embedded, false), call.sql_text.as_deref());
                 }
                 if proof == HeadProof::Missing
                     || (proof == HeadProof::Unproven

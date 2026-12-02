@@ -1,0 +1,62 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "legacy": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/query.ts",
+          "line": 3,
+          "message": "src/query.ts:3: keep FOR UPDATE SQL parseable so lock ordering can be checked, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "execute(\"SELECT id FROM orders WHERE id IN ( FOR UPDATE\");",
+          "target": "unparseable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ratchet": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "baselineRatchet": {
+        "baselineFile": ".no-mistakes-baseline.json",
+        "baselineUpdated": false,
+        "baselined": [],
+        "counts": {
+          "unanalyzable": {
+            "baselined": 0,
+            "exempted": 0,
+            "new": 1,
+            "stale": 0
+          }
+        },
+        "exempted": [],
+        "new": [
+          {
+            "file": "src/query.ts",
+            "fingerprint": "0dacca758eb51fe33c9bb5d8b36c1d2f",
+            "kind": "unanalyzable",
+            "line": 3,
+            "sourceLine": "execute(\"SELECT id FROM orders WHERE id IN ( FOR UPDATE\");"
+          }
+        ],
+        "stale": []
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

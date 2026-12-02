@@ -96,10 +96,10 @@ impl<'a> Literals<'a, '_> {
 impl<'a> Visit<'a> for Literals<'a, '_> {
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         if self.calls.contains(&(call.span.start, call.span.end)) {
-            if let Some(text) = member_query_text(call) {
+            let text = member_query_text(call)
+                .or_else(|| call.arguments.first().and_then(|arg| arg.as_expression()));
+            if let Some(text) = text {
                 query_text_alternatives(text, |alternative| self.sql_input(alternative));
-            } else if let Some(input) = call.arguments.first().and_then(|arg| arg.as_expression()) {
-                self.sql_input(input);
             }
         }
         walk::walk_call_expression(self, call);

@@ -64,10 +64,27 @@ pub struct RatchetSqlSite {
     pub fingerprint: String,
     pub unproven: bool,
     pub exemption: Option<String>,
+    pub analysis_profiles: std::collections::BTreeSet<String>,
 }
 
-pub(crate) type SqlGapSites =
-    std::collections::BTreeMap<(u32, u32), (usize, std::collections::BTreeSet<String>)>;
+pub(crate) type SqlGapSites = std::collections::BTreeMap<(u32, u32), SqlGapSite>;
+
+#[derive(Clone)]
+pub(crate) struct SqlGapSite {
+    pub line: usize,
+    pub prefixes: std::collections::BTreeSet<String>,
+    pub analysis_profiles: std::collections::BTreeSet<String>,
+}
+
+impl SqlGapSite {
+    pub fn new(line: u32) -> Self {
+        Self {
+            line: line.max(1) as usize,
+            prefixes: Default::default(),
+            analysis_profiles: Default::default(),
+        }
+    }
+}
 pub(crate) type SqlAdvisoryKey = (
     crate::codebase::postgres_analysis::options::EmbeddedSqlOptions,
     String,

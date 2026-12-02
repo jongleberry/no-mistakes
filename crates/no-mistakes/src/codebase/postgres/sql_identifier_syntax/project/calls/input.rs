@@ -1,7 +1,11 @@
-fn normalize_input(mut value: Input, syntax: &Syntax, owners: &Owners<'_>) -> Input {
+fn normalize_input(mut value: Input, syntax: &Syntax, owners: &Owners<'_>, ratchet: bool) -> Input {
     if let Input::Reference(reference) = value {
         value = local_binding_span(owners, reference)
-            .and_then(|binding| syntax.constants.get(&binding))
+            .and_then(|binding| {
+                syntax.constants.get(&binding).or_else(|| {
+                    ratchet.then(|| syntax.ratchet_tagged_constants.get(&binding)).flatten()
+                })
+            })
             .cloned()
             .unwrap_or(Input::Unknown);
     }
@@ -81,7 +85,7 @@ pub(super) fn ratchet_members(
         .flatten()
         .filter(|(span, _)| !syntax.recovery.sinks.values().any(|sinks| sinks.contains(span)))
         .filter_map(|(span, input)| {
-            let input = normalize_input(input, syntax, owners);
+            let input = normalize_input(input, syntax, owners, true);
             let Input::Sql { text, .. } = input else {
                 return None;
             };

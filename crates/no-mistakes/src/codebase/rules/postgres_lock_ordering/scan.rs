@@ -59,11 +59,8 @@ pub(super) fn scan_with_sources(
             verdicts::record(&rel, &source, file, opts, catalog, Some(statements), facts);
         }
         findings.extend(versions::findings_for_file(
-            &rel, &source, file, opts, catalog, statements, &mut dedup,
+            (&rel, &source), file, opts, catalog, statements, &mut dedup, prepared,
         )?);
-    }
-    if prepared.baseline_sql_gaps.is_some() {
-        findings.0.retain(|item| item.finding.target.as_deref() != Some(UNPARSEABLE_TARGET));
     }
     findings.sort();
     Ok(findings)

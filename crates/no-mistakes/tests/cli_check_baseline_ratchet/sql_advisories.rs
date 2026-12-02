@@ -32,7 +32,7 @@ fn baseline_ratchet_tracks_complete_sql_for_advisory_findings() {
     );
     assert_eq!(
         baseline["counts"]["unanalyzable"],
-        json!({"new": 4, "baselined": 3, "exempted": 0, "stale": 4}),
+        json!({"new": 5, "baselined": 4, "exempted": 0, "stale": 5}),
         "{report}",
     );
     let lines = |status: &str, file: &str| {
@@ -51,6 +51,8 @@ fn baseline_ratchet_tracks_complete_sql_for_advisory_findings() {
     assert_eq!(lines("new", "src/offset-origin.ts"), [4, 7]);
     assert_eq!(lines("exempted", "src/offset-origin.ts"), [8, 10]);
     assert_eq!(lines("new", "src/cross.ts"), [3]);
+    assert_eq!(lines("baselined", "src/opaque.py"), [4, 10]);
+    assert_eq!(lines("new", "src/opaque.py"), [8, 9, 11]);
 }
 
 #[test]

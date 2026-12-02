@@ -3,13 +3,15 @@ use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::rules::{RuleFinding, SuppressedFinding};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
+use no_mistakes_rule_kernel::suppression::SuppressionDirectiveKind;
 use std::{
     collections::{BTreeMap, VecDeque},
     path::Path,
-    sync::Arc,
 };
 
 mod offsets;
+mod source;
+use source::{line_at, without_line_directive};
 
 #[derive(Default)]
 pub struct SqlFingerprints(BTreeMap<(String, String, usize, String), VecDeque<Option<String>>>);
@@ -108,7 +110,13 @@ pub fn sites(
             .and_then(|index| {
                 index.directive_reason(&finding.rule, &finding.directive, track_quotes)
             });
-        let (source, span) = line_at(&mut files, sources, root, &file, line);
+        let (mut source, span) = line_at(&mut files, sources, root, &file, line);
+        if finding.directive.kind == SuppressionDirectiveKind::Line
+            && finding.directive.line == line
+            && finding.source_file == finding.file
+        {
+            source = without_line_directive(source);
+        }
         sites.push(site(
             &finding.rule,
             file,
@@ -138,12 +146,15 @@ fn site(
     sql: Option<String>,
 ) -> BaselineSite {
     let detail = detail(&file, line, message);
-    let source = source
-        .split_once("no-mistakes-disable-line")
-        .map_or(source, |(source, _)| source);
+    let source = if rule == crate::codebase::rules::no_empty_or_comments_only_files::RULE_ID {
+        ""
+    } else {
+        source
+    };
     let text = source.split_whitespace().collect::<Vec<_>>().join(" ");
     BaselineSite {
         kind: format!("advisory:{rule}"),
+        analysis_profiles: Default::default(),
         file,
         line,
         fingerprint: sql.unwrap_or_else(|| fingerprint([text.as_str(), detail])),
@@ -155,36 +166,4 @@ fn site(
 fn detail<'a>(file: &str, line: usize, message: &'a str) -> &'a str {
     let location = format!("{file}:{line}: ");
     message.strip_prefix(&location).unwrap_or(message)
-}
-
-#[derive(Default)]
-struct Lines {
-    source: Arc<str>,
-    starts: Vec<usize>,
-}
-
-fn line_at<'a>(
-    files: &'a mut BTreeMap<String, Lines>,
-    sources: &SourceStore,
-    root: &Path,
-    file: &str,
-    line: usize,
-) -> (&'a str, Option<(u32, u32)>) {
-    let file = files.entry(file.to_owned()).or_insert_with(|| {
-        let Ok(source) = sources.read_source_path(&root.join(file)) else {
-            return Lines::default();
-        };
-        let starts = std::iter::once(0)
-            .chain(memchr::memchr_iter(b'\n', source.as_bytes()).map(|offset| offset + 1))
-            .collect();
-        Lines { source, starts }
-    });
-    let Some(start) = line.checked_sub(1).and_then(|index| file.starts.get(index)) else {
-        return ("", None);
-    };
-    let end = file.starts.get(line).copied().unwrap_or(file.source.len());
-    (
-        file.source[*start..end].trim(),
-        Some((*start as u32, end as u32)),
-    )
 }

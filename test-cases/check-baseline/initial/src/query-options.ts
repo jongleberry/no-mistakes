@@ -10,3 +10,4 @@ declare const value: string;
 declare const flag: boolean;
 client.query(`SELECT '${value}$0'`);
 client.query({ text: flag ? 'SELECT id FROM invoices' : 'SELECT id FROM refunds' });
+client.query(flag ? 'SELECT id FROM invoices' : 'SELECT id FROM refunds');

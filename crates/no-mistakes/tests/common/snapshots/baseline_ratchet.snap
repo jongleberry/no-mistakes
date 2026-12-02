@@ -18,7 +18,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "file contains only comments — add real content or remove it",
           "rule": "no-empty-or-comments-only-files",
-          "sourceLine": "// Reserved for the next billing adapter."
+          "sourceLine": ""
         }
       ],
       "codebase": [],
@@ -142,6 +142,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/query-options.ts",
+          "line": 16,
+          "receiver": "client",
+          "sourceLine": "client.query(flag ? 'select id FROM invoices' : 'SELECT id FROM refunds');"
+        },
+        {
+          "file": "src/query-options.ts",
           "line": 3,
           "receiver": "client",
           "sourceLine": "client.query(\"SELECT 'order'\", {"
@@ -168,10 +174,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/query-options.ts",
           "line": 9,
           "receiver": "client",
-          "sourceLine": "client.query('SELECT (1)');"
+          "sourceLine": "client.query(`SELECT (1)`);"
         }
       ],
-      "unprovenMemberQuerySql": 13,
+      "unprovenMemberQuerySql": 14,
       "warnings": []
     }
   },
@@ -187,7 +193,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "unproven-query": {
             "baselined": 0,
             "exempted": 0,
-            "new": 6,
+            "new": 8,
             "stale": 0
           }
         },
@@ -195,10 +201,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "new": [
           {
             "file": "src/client.ts",
-            "fingerprint": "55085eb1ee4b73e7c891ee44d7313e8d",
+            "fingerprint": "15e2583058c9b85bde1c83c0d9da8de9",
             "kind": "unproven-query",
-            "line": 5,
-            "sourceLine": "client.query('SELECT id FROM shipments');"
+            "line": 28,
+            "sourceLine": "client.query(tagged);"
+          },
+          {
+            "file": "src/client.ts",
+            "fingerprint": "335c18146b2eaecd64d064a5d7f29844",
+            "kind": "unproven-query",
+            "line": 21,
+            "sourceLine": "client.query({ text: flag ? 'SELECT id FROM invoices' : 'SELECT id FROM refunds' });"
           },
           {
             "file": "src/client.ts",
@@ -223,17 +236,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/client.ts",
-            "fingerprint": "88dcf02fb7a14e9eaec10588da2cf17b",
+            "fingerprint": "85a5dd2fee3ffe75de10b09aca598d80",
             "kind": "unproven-query",
             "line": 7,
             "sourceLine": "client.query({ text: 'SELECT id FROM returns' });"
           },
           {
             "file": "src/client.ts",
-            "fingerprint": "e1a209a50500b0b151996c83f8981b97",
+            "fingerprint": "d541a9037c2bf10efce7647ea381f3cf",
             "kind": "unproven-query",
-            "line": 21,
-            "sourceLine": "client.query({ text: flag ? 'SELECT id FROM invoices' : 'SELECT id FROM refunds' });"
+            "line": 5,
+            "sourceLine": "client.query('SELECT id FROM shipments');"
+          },
+          {
+            "file": "src/client.ts",
+            "fingerprint": "f956c514ad1871fccfeac95691498b24",
+            "kind": "unproven-query",
+            "line": 23,
+            "sourceLine": "client.query(flag ? 'SELECT id FROM invoices' : 'DELETE FROM refunds');"
           }
         ],
         "stale": []
@@ -262,7 +282,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "file contains only comments — add real content or remove it",
           "rule": "no-empty-or-comments-only-files",
-          "sourceLine": "// Reserved for the next billing adapter."
+          "sourceLine": ""
         }
       ],
       "baselineRatchet": {
@@ -299,7 +319,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/member-constant.ts",
-            "fingerprint": "7b0554c1ee45a8643a6577586d67d34e",
+            "fingerprint": "5ce0b2f70f913866c73e64a0ca2ad786",
             "kind": "unproven-query",
             "line": 8,
             "sourceLine": "client.query({ text: 'SELECT   id FROM items' });"
@@ -313,53 +333,60 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/orders.ts",
-            "fingerprint": "3be5f3787b73f88e7e9ba57e4151428c",
-            "kind": "unproven-query",
-            "line": 13,
-            "sourceLine": "client"
-          },
-          {
-            "file": "src/orders.ts",
             "fingerprint": "56757b9cd87cbb0f198607db82f2ef26",
             "kind": "unanalyzable",
             "line": 7,
             "sourceLine": "execute("
           },
           {
-            "file": "src/query-options.ts",
-            "fingerprint": "3f1983a6609b2aa0f7b46daa05ce2c57",
+            "file": "src/orders.ts",
+            "fingerprint": "bd1734db1ac2e346c7c3cc009261ff41",
             "kind": "unproven-query",
-            "line": 3,
-            "sourceLine": "client.query(\"SELECT 'order'\", {"
+            "line": 13,
+            "sourceLine": "client"
           },
           {
             "file": "src/query-options.ts",
-            "fingerprint": "7996540f66d7a35c5d18a7d812113a6d",
-            "kind": "unproven-query",
-            "line": 7,
-            "sourceLine": "client.query(`SELECT \\u0069d FROM refunds`);"
-          },
-          {
-            "file": "src/query-options.ts",
-            "fingerprint": "cd05ca319963bfd2e347a3015e30fc33",
+            "fingerprint": "21a2cec7f7b4dedbc4bcdbd3de6454d8",
             "kind": "unproven-query",
             "line": 8,
             "sourceLine": "client.query(\"SELECT  id FROM 'unclosed\");"
           },
           {
             "file": "src/query-options.ts",
-            "fingerprint": "f242a767ccc27c4db84b4e897f6cd6fc",
+            "fingerprint": "3442c794c0c999fcb4a338968b9ea0c0",
+            "kind": "unproven-query",
+            "line": 7,
+            "sourceLine": "client.query(`SELECT \\u0069d FROM refunds`);"
+          },
+          {
+            "file": "src/query-options.ts",
+            "fingerprint": "4018054c4d0b3ad68baeb6bfe8fdf049",
+            "kind": "unproven-query",
+            "line": 16,
+            "sourceLine": "client.query(flag ? 'select id FROM invoices' : 'SELECT id FROM refunds');"
+          },
+          {
+            "file": "src/query-options.ts",
+            "fingerprint": "e099bf442e1edbdd14074b4365ad0b67",
             "kind": "unproven-query",
             "line": 9,
-            "sourceLine": "client.query('SELECT (1)');"
+            "sourceLine": "client.query(`SELECT (1)`);"
+          },
+          {
+            "file": "src/query-options.ts",
+            "fingerprint": "f16e5a1c3aa68cd34209775647147637",
+            "kind": "unproven-query",
+            "line": 3,
+            "sourceLine": "client.query(\"SELECT 'order'\", {"
           },
           {
             "file": "src/reserved.ts",
-            "fingerprint": "c4e0d276361fa0f2fcf044f92f795dcf",
+            "fingerprint": "af47caa8e3c08349bde4e8c08fda5ec9",
             "kind": "advisory:no-empty-or-comments-only-files",
             "line": 1,
             "message": "file contains only comments — add real content or remove it",
-            "sourceLine": "// Reserved for the next billing adapter."
+            "sourceLine": ""
           }
         ],
         "counts": {
@@ -372,11 +399,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "unanalyzable": {
             "baselined": 5,
             "exempted": 3,
-            "new": 8,
-            "stale": 9
+            "new": 9,
+            "stale": 10
           },
           "unproven-query": {
-            "baselined": 7,
+            "baselined": 8,
             "exempted": 2,
             "new": 9,
             "stale": 6
@@ -394,7 +421,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           {
             "exemption": "Filled by the generated adapter.",
             "file": "src/exempt-advisory.ts",
-            "fingerprint": "b0df57e548510eba55e64d80f4055a24",
+            "fingerprint": "af47caa8e3c08349bde4e8c08fda5ec9",
             "kind": "advisory:no-empty-or-comments-only-files",
             "line": 1,
             "message": "file contains only comments — add real content or remove it",
@@ -419,7 +446,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           {
             "exemption": "This is a search client.",
             "file": "src/orders.ts",
-            "fingerprint": "55085eb1ee4b73e7c891ee44d7313e8d",
+            "fingerprint": "d541a9037c2bf10efce7647ea381f3cf",
             "kind": "unproven-query",
             "line": 19,
             "sourceLine": "client.query('SELECT id FROM shipments'); // no-mistakes-unanalyzable: This is a search client."
@@ -427,7 +454,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           {
             "exemption": "This query is sent to a separate database.",
             "file": "src/suppressed-member.ts",
-            "fingerprint": "55085eb1ee4b73e7c891ee44d7313e8d",
+            "fingerprint": "d541a9037c2bf10efce7647ea381f3cf",
             "kind": "unproven-query",
             "line": 6,
             "sourceLine": "client.query('SELECT id FROM shipments');"
@@ -456,6 +483,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "sourceLine": "SELECT id FROM 'unclosed"
           },
           {
+            "file": "db/quoted-unicode.sql",
+            "fingerprint": "22c3ac6abfe270a668236c7f0c2cb44e",
+            "kind": "unanalyzable",
+            "line": 1,
+            "sourceLine": "SELECT \"U\"&'y', U&'a' FROM ;"
+          },
+          {
             "file": "db/row-lock.sql",
             "fingerprint": "df519a23965cdc5af6751e3ebb2fb50e",
             "kind": "unanalyzable",
@@ -471,14 +505,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/member-constant.ts",
-            "fingerprint": "d9c8fb142a0bce4b7e617127023928d7",
+            "fingerprint": "f861a4351804a5aa6256a7224e87075b",
             "kind": "unproven-query",
             "line": 9,
             "sourceLine": "client.query({ text: 'SELECT id FROM shipments' });"
           },
           {
             "file": "src/new-advisory.ts",
-            "fingerprint": "0b5cac75c0f2d2650696178580866455",
+            "fingerprint": "af47caa8e3c08349bde4e8c08fda5ec9",
             "kind": "advisory:no-empty-or-comments-only-files",
             "line": 1,
             "message": "file contains only comments — add real content or remove it",
@@ -493,7 +527,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/orders.ts",
-            "fingerprint": "3be5f3787b73f88e7e9ba57e4151428c",
+            "fingerprint": "bd1734db1ac2e346c7c3cc009261ff41",
             "kind": "unproven-query",
             "line": 15,
             "sourceLine": "client.query('SELECT id FROM orders');"
@@ -507,7 +541,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/orders.ts",
-            "fingerprint": "dfedf759299d311502b0decb0efbe70d",
+            "fingerprint": "fa92f4c9d4d6c438962ecf49cc121eb7",
             "kind": "unproven-query",
             "line": 16,
             "sourceLine": "client.query('SELECT id FROM returns');"
@@ -521,13 +555,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/query-options.ts",
-            "fingerprint": "25b373260ac1bd2a5fb3cb7d4434f5fb",
-            "kind": "unproven-query",
-            "line": 6,
-            "sourceLine": "client.query('SELECT $1', { values: [1, ,] });"
-          },
-          {
-            "file": "src/query-options.ts",
             "fingerprint": "3dd6d82dfa7fe5fa51523e5451f5e1f2",
             "kind": "unproven-query",
             "line": 14,
@@ -535,14 +562,21 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/query-options.ts",
-            "fingerprint": "d2c70a2c6c41bd267220b02e1c6ee481",
+            "fingerprint": "668405f91574b44804283121dd0106a0",
             "kind": "unproven-query",
             "line": 15,
             "sourceLine": "client.query({ text: flag ? 'SELECT id FROM invoices' : 'SELECT id FROM returns' });"
           },
           {
+            "file": "src/query-options.ts",
+            "fingerprint": "806b7517107015e7a9abd01f6ded6c4d",
+            "kind": "unproven-query",
+            "line": 6,
+            "sourceLine": "client.query('SELECT $1', { values: [1, ,] });"
+          },
+          {
             "file": "src/raw-template.ts",
-            "fingerprint": "3e45d6bfbb4ebaac7d4ac606524aca3d",
+            "fingerprint": "a5ea8fbb098ca09f081228f7259076da",
             "kind": "unanalyzable",
             "line": 6,
             "sourceLine": "execute(\"/* unfinished-query */ SELECT id FROM 'unfinished \");"
@@ -556,7 +590,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/reasonless-advisory.ts",
-            "fingerprint": "b59e0a787d5bc9ad451b4d0b959cb392",
+            "fingerprint": "af47caa8e3c08349bde4e8c08fda5ec9",
             "kind": "advisory:no-empty-or-comments-only-files",
             "line": 1,
             "message": "file contains only comments — add real content or remove it",
@@ -564,13 +598,112 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/suppressed-member.ts",
-            "fingerprint": "3be5f3787b73f88e7e9ba57e4151428c",
+            "fingerprint": "bd1734db1ac2e346c7c3cc009261ff41",
             "kind": "unproven-query",
             "line": 7,
             "sourceLine": "client.query('SELECT id FROM orders');"
           }
         ],
         "stale": [
+          {
+            "analysisProfiles": [
+              "40563d9ddaf247a4fc14172727971c74"
+            ],
+            "count": 1,
+            "file": "src/member-constant.ts",
+            "fingerprint": "ca43bafa58ead6e5f5bda4ac000c8dd1",
+            "kind": "unproven-query"
+          },
+          {
+            "analysisProfiles": [
+              "40563d9ddaf247a4fc14172727971c74"
+            ],
+            "count": 1,
+            "file": "src/orders.ts",
+            "fingerprint": "1e250867ffb032d6ea114cd7bdfb78f5",
+            "kind": "unanalyzable"
+          },
+          {
+            "analysisProfiles": [
+              "40563d9ddaf247a4fc14172727971c74"
+            ],
+            "count": 1,
+            "file": "src/orders.ts",
+            "fingerprint": "3442c794c0c999fcb4a338968b9ea0c0",
+            "kind": "unproven-query"
+          },
+          {
+            "analysisProfiles": [
+              "40563d9ddaf247a4fc14172727971c74"
+            ],
+            "count": 1,
+            "file": "src/orders.ts",
+            "fingerprint": "4a6bb6778e434c849a91203176193e14",
+            "kind": "unanalyzable"
+          },
+          {
+            "analysisProfiles": [
+              "40563d9ddaf247a4fc14172727971c74"
+            ],
+            "count": 1,
+            "file": "src/orders.ts",
+            "fingerprint": "ce85f2bf244752d13cc5faf1bedb3912",
+            "kind": "unanalyzable"
+          },
+          {
+            "analysisProfiles": [
+              "40563d9ddaf247a4fc14172727971c74"
+            ],
+            "count": 1,
+            "file": "src/query-options.ts",
+            "fingerprint": "335c18146b2eaecd64d064a5d7f29844",
+            "kind": "unproven-query"
+          },
+          {
+            "analysisProfiles": [
+              "40563d9ddaf247a4fc14172727971c74"
+            ],
+            "count": 1,
+            "file": "src/query-options.ts",
+            "fingerprint": "47bfce773d12861ffafdbdf86b353900",
+            "kind": "unproven-query"
+          },
+          {
+            "analysisProfiles": [
+              "40563d9ddaf247a4fc14172727971c74"
+            ],
+            "count": 1,
+            "file": "src/query-options.ts",
+            "fingerprint": "e9b5361ee15e85bc0aee46ee81a97463",
+            "kind": "unproven-query"
+          },
+          {
+            "analysisProfiles": [
+              "40563d9ddaf247a4fc14172727971c74"
+            ],
+            "count": 1,
+            "file": "src/query-options.ts",
+            "fingerprint": "fe8652b5734d6822465795539623032a",
+            "kind": "unproven-query"
+          },
+          {
+            "analysisProfiles": [
+              "40563d9ddaf247a4fc14172727971c74"
+            ],
+            "count": 1,
+            "file": "src/raw-template.ts",
+            "fingerprint": "1e17baccf5199186b99d8eaed6035bef",
+            "kind": "unanalyzable"
+          },
+          {
+            "analysisProfiles": [
+              "40563d9ddaf247a4fc14172727971c74"
+            ],
+            "count": 1,
+            "file": "src/raw-template.ts",
+            "fingerprint": "2bfa387d8042be31df52a83b78a0b63e",
+            "kind": "unanalyzable"
+          },
           {
             "count": 1,
             "file": "db/action-list.sql",
@@ -591,80 +724,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "count": 1,
+            "file": "db/quoted-unicode.sql",
+            "fingerprint": "3a6713f418c83f184a0c248a32ea6231",
+            "kind": "unanalyzable"
+          },
+          {
+            "count": 1,
             "file": "db/row-lock.sql",
             "fingerprint": "90c91f7c4a15ad54b2dcd22313b2ae17",
             "kind": "unanalyzable"
           },
           {
             "count": 1,
-            "file": "src/member-constant.ts",
-            "fingerprint": "ca43bafa58ead6e5f5bda4ac000c8dd1",
-            "kind": "unproven-query"
-          },
-          {
-            "count": 1,
-            "file": "src/orders.ts",
-            "fingerprint": "1e250867ffb032d6ea114cd7bdfb78f5",
-            "kind": "unanalyzable"
-          },
-          {
-            "count": 1,
-            "file": "src/orders.ts",
-            "fingerprint": "4a6bb6778e434c849a91203176193e14",
-            "kind": "unanalyzable"
-          },
-          {
-            "count": 1,
-            "file": "src/orders.ts",
-            "fingerprint": "ce85f2bf244752d13cc5faf1bedb3912",
-            "kind": "unanalyzable"
-          },
-          {
-            "count": 1,
-            "file": "src/orders.ts",
-            "fingerprint": "f10cef6faa3bfd50240b57830f83a325",
-            "kind": "unproven-query"
-          },
-          {
-            "count": 1,
-            "file": "src/query-options.ts",
-            "fingerprint": "47bfce773d12861ffafdbdf86b353900",
-            "kind": "unproven-query"
-          },
-          {
-            "count": 1,
-            "file": "src/query-options.ts",
-            "fingerprint": "e1a209a50500b0b151996c83f8981b97",
-            "kind": "unproven-query"
-          },
-          {
-            "count": 1,
-            "file": "src/query-options.ts",
-            "fingerprint": "ef289db4b3c988f1e49bac6cec4ff854",
-            "kind": "unproven-query"
-          },
-          {
-            "count": 1,
-            "file": "src/query-options.ts",
-            "fingerprint": "fe8652b5734d6822465795539623032a",
-            "kind": "unproven-query"
-          },
-          {
-            "count": 1,
-            "file": "src/raw-template.ts",
-            "fingerprint": "2bfa387d8042be31df52a83b78a0b63e",
-            "kind": "unanalyzable"
-          },
-          {
-            "count": 1,
-            "file": "src/raw-template.ts",
-            "fingerprint": "bd6b23842d0d90b5e3dbb16fda8ab361",
-            "kind": "unanalyzable"
-          },
-          {
-            "count": 1,
             "file": "src/removed-advisory.ts",
-            "fingerprint": "208d3008ce34ef9275ddfbf3d151e37a",
+            "fingerprint": "af47caa8e3c08349bde4e8c08fda5ec9",
             "kind": "advisory:no-empty-or-comments-only-files"
           }
         ]
@@ -725,6 +798,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/query-options.ts",
+          "line": 16,
+          "receiver": "client",
+          "sourceLine": "client.query(flag ? 'select id FROM invoices' : 'SELECT id FROM refunds');"
+        },
+        {
+          "file": "src/query-options.ts",
           "line": 3,
           "receiver": "client",
           "sourceLine": "client.query(\"SELECT 'order'\", {"
@@ -751,10 +830,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/query-options.ts",
           "line": 9,
           "receiver": "client",
-          "sourceLine": "client.query('SELECT (1)');"
+          "sourceLine": "client.query(`SELECT (1)`);"
         }
       ],
-      "unprovenMemberQuerySql": 13,
+      "unprovenMemberQuerySql": 14,
       "warnings": []
     }
   }

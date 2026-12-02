@@ -15,16 +15,20 @@ impl<'a> Visit<'a> for Constants<'_, '_> {
                             &self.syntax.template_binds,
                         )
                     });
-                    if matches!(value, Input::Sql { .. })
-                        && (!matches!(
-                            value,
-                            Input::Sql {
-                                parameterized: Some(_),
-                                ..
+                    let binding = span(binding.span);
+                    match &value {
+                        Input::Sql {
+                            parameterized: Some(_),
+                            ..
+                        } if !self.syntax.safe_parameterized.contains(&binding) => {
+                            if self.syntax.ratchet_members.is_some() {
+                                self.syntax.ratchet_tagged_constants.insert(binding, value);
                             }
-                        ) || self.syntax.safe_parameterized.contains(&span(binding.span)))
-                    {
-                        self.syntax.constants.insert(span(binding.span), value);
+                        }
+                        Input::Sql { .. } => {
+                            self.syntax.constants.insert(binding, value);
+                        }
+                        _ => {}
                     }
                 }
             }

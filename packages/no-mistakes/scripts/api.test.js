@@ -1050,6 +1050,7 @@ test("check baseline has named public report types and an asynchronous writer", 
   assert.match(baseline, /baselined: CheckBaselineSite\[\];/);
   assert.match(baseline, /exempted: CheckBaselineSite\[\];/);
   assert.match(baseline, /stale: CheckBaselineEntry\[\];/);
+  assert.match(baseline, /analysisProfiles\?: string\[\];/);
   assert.match(
     index,
     /export function writeCheckBaseline\(\s+options\?: WithInvocationOptions<CheckOptions>,\s+\): Promise<WithInvocationResult<CheckReport>>;/,

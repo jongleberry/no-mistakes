@@ -91,7 +91,7 @@ pub(crate) fn check(
                     ));
                 }
                 if unknown && config.baseline_ratchet.is_some() {
-                    facts.record_low_sql_gap(path, call);
+                    facts.record_low_sql_gap(path, call, &options.embedded);
                 }
                 if unknown && policy.unanalyzable == Unanalyzable::Report {
                     findings.push(finding(

@@ -47,3 +47,15 @@ export async function castBoundKey(id: number) {
   await tx.query("SELECT id FROM items WHERE id = CAST($1 AS bigint) FOR UPDATE", [id]);
   await tx.query("UPDATE items SET value = 2 WHERE id = $1", [id]);
 }
+
+export async function literalLockBoundWrite(id: number) {
+  const tx = await beginTransaction();
+  await tx.query("SELECT id FROM items WHERE id = 1 FOR UPDATE");
+  await tx.query("UPDATE items SET value = 2 WHERE id = $1", [id]);
+}
+
+export async function boundLockLiteralWrite(id: number) {
+  const tx = await beginTransaction();
+  await tx.query("SELECT id FROM items WHERE id = $1 FOR UPDATE", [id]);
+  await tx.query("UPDATE items SET value = 2 WHERE id = 1");
+}

@@ -160,6 +160,11 @@ fn check(
             transaction_key(lock, site.call),
         ) {
             (Some(write), Some(lock)) if write == lock => return,
+            (Some(write), Some(lock))
+                if write.starts_with("literal:") != lock.starts_with("literal:") =>
+            {
+                unknown = true;
+            }
             (None, _) | (_, None) => unknown = true,
             _ => {}
         }

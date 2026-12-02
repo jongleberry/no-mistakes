@@ -14,10 +14,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 27,
-          "message": "src/query.ts:27: row-lock-unwritten-relation: locked row in claims is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock; helper callerMismatch locks at line 3",
+          "message": "src/query.ts:27: unanalyzable: row key identity is unresolved; use the same immutable binding and equality column for the lock and write; helper callerMismatch locks at line 3",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await callerMismatch(tx.query, key);",
-          "target": "row-lock-unwritten-relation"
+          "target": "unanalyzable"
         },
         {
           "file": "src/query.ts",

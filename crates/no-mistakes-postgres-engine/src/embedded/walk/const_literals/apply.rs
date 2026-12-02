@@ -1,8 +1,11 @@
 use super::LiteralObjects;
+use crate::embedded::helpers::unpublish::unpublish;
+use crate::embedded::placeholders::{internal_placeholder, publish_placeholders_with_positions};
 use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlVariant};
 
 struct Outcome {
     sql: String,
+    placeholders: Vec<(u32, u32)>,
     poisoned: bool,
 }
 
@@ -45,13 +48,17 @@ fn sync_closed_singleton(call: &mut EmbeddedSqlCall) {
 }
 
 pub(super) fn apply_variant(objects: &LiteralObjects, variant: &mut EmbeddedSqlVariant) -> bool {
-    let outcome = rewrite(objects, &variant.sql_text);
-    if outcome.sql != variant.sql_text {
-        variant.sql_text = outcome.sql;
-        variant.sql_source_offsets.clear();
-        variant.sql_source_positions.clear();
-        variant.recovered_placeholder_positions.clear();
-    }
+    let Some(outcome) = rewrite(
+        objects,
+        &variant.sql_text,
+        &variant.recovered_placeholder_positions,
+    ) else {
+        return false;
+    };
+    variant.sql_text = outcome.sql;
+    variant.sql_source_offsets.clear();
+    variant.sql_source_positions.clear();
+    variant.recovered_placeholder_positions = outcome.placeholders;
     variant.variants_truncated |= outcome.poisoned;
     outcome.poisoned
 }
@@ -62,35 +69,31 @@ pub(super) fn apply_optional(
     source_positions: &mut Vec<crate::embedded::EmbeddedSqlSourcePosition>,
     placeholders: &mut Vec<(u32, u32)>,
 ) -> bool {
-    let Some(text) = sql.clone() else {
+    let Some(outcome) = sql
+        .as_deref()
+        .and_then(|text| rewrite(objects, text, placeholders))
+    else {
         return false;
     };
-    let outcome = rewrite(objects, &text);
-    if outcome.sql != text {
-        let length_changed = outcome.sql.len() != text.len();
-        *sql = Some(outcome.sql);
-        // A literal splice only changes length. A poisoned member replaces the
-        // sentinel with a placeholder, so the old source map no longer lines up.
-        if outcome.poisoned {
-            source_positions.clear();
-        }
-        if outcome.poisoned || length_changed {
-            placeholders.clear();
-        }
+    *sql = Some(outcome.sql);
+    *placeholders = outcome.placeholders;
+    if outcome.poisoned {
+        source_positions.clear();
     }
     outcome.poisoned
 }
 
-fn rewrite(objects: &LiteralObjects, text: &str) -> Outcome {
+fn rewrite(objects: &LiteralObjects, text: &str, placeholders: &[(u32, u32)]) -> Option<Outcome> {
     let literals = objects.literals.borrow();
     if literals.is_empty() || !text.contains('\0') {
-        return Outcome {
-            sql: text.to_string(),
-            poisoned: false,
-        };
+        return None;
     }
+    let unpublished = (!placeholders.is_empty())
+        .then(|| unpublish(text, placeholders))
+        .flatten();
     let mut out = String::new();
-    let mut rest = text;
+    let mut rest = unpublished.as_deref().unwrap_or(text);
+    let mut replaced = false;
     let mut poisoned = false;
     while let Some(start) = rest.find('\0') {
         out.push_str(&rest[..start]);
@@ -102,8 +105,9 @@ fn rewrite(objects: &LiteralObjects, text: &str) -> Outcome {
             .and_then(|(end, id)| id.parse::<usize>().ok().map(|index| (end, index)))
             .and_then(|(end, index)| literals.get(index).map(|splice| (end, splice)));
         if let Some((end, splice)) = closed {
+            replaced = true;
             if objects.poisoned.contains(&splice.name) {
-                out.push_str(&splice.fallback);
+                out.push_str(&internal_placeholder(splice.placeholder as usize));
                 poisoned = true;
             } else {
                 out.push_str(&splice.literal);
@@ -115,8 +119,15 @@ fn rewrite(objects: &LiteralObjects, text: &str) -> Outcome {
         out.push('\0');
         rest = after;
     }
-    out.push_str(rest);
-    Outcome { sql: out, poisoned }
+    replaced.then(|| {
+        out.push_str(rest);
+        let (sql, placeholders) = publish_placeholders_with_positions(out);
+        Outcome {
+            sql,
+            placeholders,
+            poisoned,
+        }
+    })
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

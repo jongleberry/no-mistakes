@@ -16,7 +16,7 @@ pub mod splice;
 pub mod split;
 pub mod summary;
 pub mod template;
-mod unpublish;
+pub(super) mod unpublish;
 
 pub use constant::ExportedConstant;
 pub use sites::Sites;

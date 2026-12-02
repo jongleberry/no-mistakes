@@ -13,7 +13,7 @@ type Members = HashMap<String, String>;
 pub(super) struct Splice {
     name: String,
     literal: String,
-    fallback: String,
+    placeholder: u32,
 }
 #[derive(Default)]
 pub(super) struct LiteralObjects {
@@ -146,14 +146,14 @@ impl ScopeVisitor<'_> {
         }?;
         let mut literals = self.literal_objects.literals.borrow_mut();
         let id = literals.len();
-        literals.push(Splice { name, literal, fallback: format!("sql_placeholder_{placeholder}") });
+        literals.push(Splice { name, literal, placeholder });
         Some(format!("\u{0}{id}\u{0}"))
     }
     pub(super) fn poison_closed_roots(&mut self, roots:Vec<String>) { self.literal_objects.poisoned.extend(roots); }
     pub(super) fn closed_splice(&self, name:String, literal:String) -> Option<String> {
         let mut literals=self.literal_objects.literals.borrow_mut();
         let id=literals.len();
-        literals.push(Splice {name,literal,fallback:"sql_placeholder_1".into()});
+        literals.push(Splice {name,literal,placeholder:1});
         Some(format!("\u{0}{id}\u{0}"))
     }
     pub(super) fn classified_const_template(&self, expr: &Expression<'_>, is_const: bool) -> (Option<String>, EmbeddedSqlKind) {

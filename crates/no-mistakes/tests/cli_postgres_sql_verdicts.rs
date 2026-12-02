@@ -1,6 +1,20 @@
 use std::path::PathBuf;
 use std::process::Command;
 
+#[test]
+fn opaque_placeholder_check_json_snapshot() {
+    use super::check_json_snapshot::{assert_saved_fixture_with_env_and_args, rules_path};
+
+    let root = rules_path("postgres-sql-verdicts", "fixture", "opaque-placeholder");
+    let config = root.join(".no-mistakes.yml");
+    assert_saved_fixture_with_env_and_args(
+        "postgres_opaque_placeholder",
+        &[("advise", root, config)],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+}
+
 fn fixture() -> PathBuf {
     no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(

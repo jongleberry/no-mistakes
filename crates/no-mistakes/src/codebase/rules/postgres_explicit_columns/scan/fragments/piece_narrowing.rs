@@ -9,18 +9,24 @@ use sqlparser::tokenizer::{Token, Tokenizer};
 
 /// Stars each piece of a helper narrows when read alone, for a helper whose
 /// pieces cannot be assembled or its alternatives exceed the limit. The stars
-/// only count when no later piece is unrecoverable and no compatible append
-/// reads a row whole (`c.*`).
+/// only count when no compatible piece obscures the SQL or reads a row whole
+/// (`c.*`).
 pub(super) fn narrowed_alone(
     fragments: &[CallSqlFragment],
     starts: &[usize],
 ) -> FxHashMap<StarKey, usize> {
     let mut merged: FxHashMap<StarKey, usize> = FxHashMap::default();
-    let blocked_from = fragments
+    let opaque: Vec<_> = fragments
         .iter()
-        .rposition(|f| f.assembly == CallSqlFragmentAssembly::Opaque || has_raw_hole(&f.sql))
-        .map_or(0, |at| at + 1);
-    for (index, fragment) in fragments.iter().enumerate().skip(blocked_from) {
+        .enumerate()
+        .filter(|(_, f)| f.assembly == CallSqlFragmentAssembly::Opaque || has_raw_hole(&f.sql))
+        .collect();
+    for (index, fragment) in fragments.iter().enumerate() {
+        if opaque.iter().rev().take_while(|(at, _)| *at >= index).any(|(_, tail)| {
+            compatible_arms(branches(fragment), tail)
+        }) {
+            continue;
+        }
         let sql = &fragment.sql;
         let statement = format!("{}{sql}", super::joined::helper_head(sql));
         let Some(stars) = fragment_parse::narrowed_stars(&statement).filter(|stars| !stars.is_empty())
@@ -44,11 +50,15 @@ fn reads_whole_row_elsewhere(fragments: &[CallSqlFragment], index: usize, statem
     let branches_at_star = branches(&fragments[index]);
     fragments.iter().enumerate().any(|(at, fragment)| {
         at != index
-            && !branches_at_star
-                .iter()
-                .any(|&(branch, arm)| branches(fragment).contains(&(branch, !arm)))
+            && compatible_arms(branches_at_star, fragment)
             && reads_row_whole(&fragment.sql, &aliases)
     })
+}
+
+fn compatible_arms(branches_at_star: &[(u32, bool)], fragment: &CallSqlFragment) -> bool {
+    !branches_at_star
+        .iter()
+        .any(|&(branch, arm)| branches(fragment).contains(&(branch, !arm)))
 }
 
 /// `x.*`, a `NATURAL` join, or a bare derived alias outside a relation slot

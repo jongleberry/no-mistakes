@@ -7,37 +7,34 @@
 use super::super::sentinel;
 use super::super::split::coordinate;
 use super::super::summary::ImportedSite;
+use crate::embedded::placeholders::{internal_placeholder, publish_placeholders_with_positions};
 use crate::embedded::walk::{
     resolve::has_known_leading_statement, scope::has_diagnostic_leading_statement,
 };
 use std::ops::Range;
 
 /// Replace identifier holes, stopping at an unresolved fragment splice.
-pub(super) fn publish(text: &str, sites: &[ImportedSite]) -> String {
+pub(super) fn publish(text: &str, sites: &[ImportedSite]) -> (String, Vec<(u32, u32)>) {
     let holes = sentinel::find_all(text);
     if holes.is_empty() {
-        return text.to_string();
+        return (text.to_string(), Vec::new());
     }
     let mut out = String::with_capacity(text.len());
     let mut cursor = 0;
-    let mut index = 1usize;
-    for (range, site) in &holes {
+    for (index, (range, site)) in holes.iter().enumerate() {
         out.push_str(&text[cursor..range.start]);
         if fragment_gap(text, range, sites.get(*site)) {
             return if has_diagnostic_leading_statement(&out) {
-                out
+                publish_placeholders_with_positions(out)
             } else {
-                String::new()
+                (String::new(), Vec::new())
             };
-        } else {
-            out.push_str("sql_placeholder_");
-            out.push_str(&index.to_string());
-            index += 1;
         }
+        out.push_str(&internal_placeholder(index + 1));
         cursor = range.end;
     }
     out.push_str(&text[cursor..]);
-    out
+    publish_placeholders_with_positions(out)
 }
 
 fn fragment_gap(text: &str, range: &Range<usize>, site: Option<&ImportedSite>) -> bool {

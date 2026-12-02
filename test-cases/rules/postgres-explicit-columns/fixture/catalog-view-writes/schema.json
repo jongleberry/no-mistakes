@@ -16,7 +16,8 @@
         "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 },
         "quantity": { "dataType": "integer", "nullable": false, "ordinalPosition": 2 },
         "doubled": { "dataType": "integer", "nullable": true, "ordinalPosition": 3, "generated": "stored" },
-        "note": { "dataType": "integer", "nullable": true, "ordinalPosition": 4, "generated": "stored" }
+        "note": { "dataType": "integer", "nullable": true, "ordinalPosition": 4, "generated": "stored" },
+        "after_temp": { "dataType": "integer", "nullable": true, "ordinalPosition": 5, "generated": "stored" }
       }
     },
     "archive": {

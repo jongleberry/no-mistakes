@@ -21,7 +21,12 @@ function buildLocalAddon() {
     "no-mistakes-napi",
     "--message-format=json-render-diagnostics",
   ];
-  const options = { cwd: repository, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] };
+  const options = {
+    cwd: repository,
+    encoding: "utf8",
+    maxBuffer: 16 * 1024 * 1024,
+    stdio: ["ignore", "pipe", "inherit"],
+  };
   const output =
     process.platform === "win32"
       ? execFileSync("cargo", cargoArgs, options)

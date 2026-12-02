@@ -107,4 +107,29 @@ function markDefinedDefaults(pattern, source, tools, skippedDefaults) {
   }
 }
 
-module.exports = { isDefinedValue, markDefinedDefaults, propertyValue };
+function markForOfDefaults(binding, right, tools, skippedDefaults) {
+  let sources = [right];
+  for (let step = 0; step <= (binding.peel ?? 0); step += 1) {
+    const next = [];
+    for (const source of sources) {
+      const array = arrayExpression(source, tools.context, new Set());
+      if (!array || array.elements.length === 0) return;
+      for (const element of array.elements) {
+        if (!element || element.type === "SpreadElement") return;
+        next.push(element);
+      }
+    }
+    sources = next;
+  }
+  let common = null;
+  for (const element of sources) {
+    const elementSkipped = new Set();
+    markDefinedDefaults(binding.pattern, element, tools, elementSkipped);
+    if (common == null) common = elementSkipped;
+    else for (const node of common) if (!elementSkipped.has(node)) common.delete(node);
+    if (common.size === 0) return;
+  }
+  for (const node of common) skippedDefaults.add(node);
+}
+
+module.exports = { isDefinedValue, markDefinedDefaults, markForOfDefaults, propertyValue };

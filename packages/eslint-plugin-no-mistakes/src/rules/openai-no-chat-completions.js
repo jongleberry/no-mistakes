@@ -8,7 +8,7 @@ const {
   forOfBinding,
   nestedObjectPatterns,
 } = require("./openai-chat-iterable");
-const { markDefinedDefaults } = require("./openai-chat-defaults");
+const { markDefinedDefaults, markForOfDefaults } = require("./openai-chat-defaults");
 const { walkPattern } = require("./openai-chat-pattern");
 const { objectPath } = require("./openai-chat-object");
 const { OTHER, SDK, UNKNOWN, classify, pathOf } = require("./openai-chat-origin");
@@ -177,7 +177,10 @@ module.exports = {
       },
       ForOfStatement(node) {
         const binding = forOfBinding(node, context, modules, classify);
-        if (binding) walk(binding.pattern, binding.segments, binding.status);
+        if (!binding) return;
+        markForOfDefaults(binding, node.right, tools, skippedDefaults);
+        if (binding.status === OTHER) return;
+        walk(binding.pattern, binding.segments, binding.status);
       },
       AssignmentExpression(node) {
         if (node.operator !== "=") return;

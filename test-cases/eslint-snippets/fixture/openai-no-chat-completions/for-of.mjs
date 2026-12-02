@@ -149,3 +149,32 @@ function hiddenRows() {
 for (const [[{ chat: { completions: hiddenDeep } }]] of hiddenRows()) {
   hiddenDeep.create({});
 }
+
+const safeClient = { chat: { completions: { create() {} } } };
+for (const {
+  client: { chat: { completions: definedDefault } } = new OpenAI(),
+} of [{ client: safeClient }]) {
+  definedDefault.create();
+}
+
+for (const [[{ chat: { completions: deepDefinedDefault } } = new OpenAI()]] of [[[safeClient]]]) {
+  deepDefinedDefault.create();
+}
+
+for (const {
+  client: { chat: { completions: partialDefault } } = new OpenAI(),
+} of [{ client: safeClient }, {}]) {
+  partialDefault.create();
+}
+
+for (const {
+  client: { chat: { completions: spreadDefault } } = new OpenAI(),
+} of [{ client: safeClient }, ...unknownRows]) {
+  spreadDefault.create();
+}
+
+for (const {
+  client: { chat: { completions: emptyDefault } } = new OpenAI(),
+} of []) {
+  emptyDefault.create();
+}

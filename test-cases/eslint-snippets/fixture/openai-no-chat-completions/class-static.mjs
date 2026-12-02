@@ -185,3 +185,22 @@ class MethodFnInitializer {
   };
 }
 MethodFnInitializer.client.chat.completions.create({});
+
+class OuterSdk {
+  static Inner = class {
+    static client = new OpenAI();
+  };
+}
+OuterSdk.Inner.client.chat.completions.create({});
+
+class OuterLocal {
+  static Inner = class {
+    static local = { chat: { completions: { create() {} } } };
+  };
+}
+OuterLocal.Inner.local.chat.completions.create({});
+
+class StaticCycle {
+  static loop = StaticCycle;
+}
+StaticCycle.loop.loop.client.chat.completions.create({});

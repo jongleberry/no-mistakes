@@ -267,3 +267,14 @@ cyclicProto.client.chat.completions.create({});
 
 const computedProto = { ["__proto__"]: new OpenAI() };
 computedProto["__proto__"].chat.completions.create({});
+
+const aliasHolder = { client: {} };
+const holderAliasWrite = aliasHolder;
+holderAliasWrite.client = new OpenAI();
+aliasHolder.client.chat.completions.create({});
+
+let assignedAlias;
+const assignHolder = { client: {} };
+assignedAlias = assignHolder;
+assignedAlias.client = new OpenAI();
+assignHolder.client.chat.completions.create({});

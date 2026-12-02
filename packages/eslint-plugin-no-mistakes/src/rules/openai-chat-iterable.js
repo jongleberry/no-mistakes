@@ -5,7 +5,7 @@ const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const { literalString } = require("./ast-property-name");
 const { constString } = require("./openai-chat-origin");
 const { objectPath } = require("./openai-chat-object");
-const { OTHER, UNKNOWN, merge, other, pathOf, unknown } = require("./openai-chat-path");
+const { OTHER, SDK, UNKNOWN, merge, other, pathOf, unknown } = require("./openai-chat-path");
 const { returnedElements, yieldedOrigin } = require("./openai-chat-yield");
 
 function unwrap(node) {
@@ -186,18 +186,16 @@ function forOfBinding(statement, context, modules, classify) {
     const depth = arrayDepth(pattern);
     const nested = nestedArrayOrigin(statement.right, depth, context, modules, classify);
     if (nested) {
-      if (nested.status === OTHER) return null;
       const walked = depth === 1 ? pattern : patternAtDepth(pattern, depth);
-      return { pattern: walked, status: nested.status, segments: nested.segments };
+      return { pattern: walked, status: nested.status, segments: nested.segments, peel: depth - 1 };
     }
     if (depth > 1 && !arrayExpression(statement.right, context, new Set())) {
       return { pattern, status: UNKNOWN, segments: [] };
     }
   }
   const origin = elementOrigin(statement.right, context, modules, new Set(), classify);
-  if (origin.status === OTHER) return null;
   // An array pattern on a known client does not read that client.
-  if (pattern.type === "ArrayPattern" && origin.status !== UNKNOWN) return null;
+  if (pattern.type === "ArrayPattern" && origin.status === SDK) return null;
   return { pattern, status: origin.status, segments: origin.segments };
 }
 

@@ -146,6 +146,9 @@ function read(node, segments, index, tools, seen, binding) {
       ? { object: node, variables: binding?.variables ?? [], base: binding?.base ?? [] }
       : objectExpression(node, context, seen);
   if (!found) {
+    if (seen.has(node)) return unresolved(segments);
+    const nested = classStaticPath(node, segments.slice(index), tools, seen);
+    if (nested) return nested.status === UNKNOWN ? unresolved(segments) : nested;
     const origin = classify(node, context, modules, seen);
     const rest = segments.slice(index);
     if (origin.status === SDK) return sdk(origin.segments.concat(rest));
@@ -178,7 +181,7 @@ function classStaticPath(root, segments, tools, seen) {
   if (!found) return null;
   if (found.state === "unknown") return unresolved(segments);
   if (found.state !== "value") return other();
-  return read(unwrap(found.node), segments, 1, tools, seen, null);
+  return read(unwrap(found.node), segments, 1, tools, new Set(seen).add(root), null);
 }
 
 function objectPath(root, segments, context, modules, seen, classify, leaf = classify) {

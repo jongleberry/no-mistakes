@@ -71,11 +71,35 @@ function blocksProperty(write, path) {
   return true;
 }
 
-function propertyBlocked(variable, path, context) {
-  if (!variable) return false;
+function aliasTarget(reference, context) {
+  const id = unwrapTransparentParent(reference.identifier);
+  const parent = id?.parent;
+  if (
+    parent?.type === "VariableDeclarator" &&
+    parent.id?.type === "Identifier" &&
+    unwrap(parent.init) === id
+  ) {
+    return resolveVariable(parent.id, context);
+  }
+  if (
+    parent?.type === "AssignmentExpression" &&
+    parent.operator === "=" &&
+    parent.left?.type === "Identifier" &&
+    unwrap(parent.right) === id
+  ) {
+    return resolveVariable(parent.left, context);
+  }
+  return null;
+}
+
+function propertyBlocked(variable, path, context, seen = new Set()) {
+  if (!variable || seen.has(variable)) return false;
+  seen.add(variable);
   return variable.references.some((reference) => {
     const written = writtenPath(reference.identifier, context);
-    return written != null && blocksProperty(written, path);
+    if (written != null && blocksProperty(written, path)) return true;
+    const alias = aliasTarget(reference, context);
+    return alias ? propertyBlocked(alias, path, context, seen) : false;
   });
 }
 

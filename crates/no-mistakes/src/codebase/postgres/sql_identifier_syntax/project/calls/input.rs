@@ -1,13 +1,7 @@
 fn normalize_input(mut value: Input, syntax: &Syntax, owners: &Owners<'_>) -> Input {
     if let Input::Reference(reference) = value {
-        value = owners
-            .get(&reference)
-            .filter(|binding| !binding.imported && binding.runtime)
-            .and_then(|binding| {
-                syntax
-                    .constants
-                    .get(&(binding.span.start, binding.span.end))
-            })
+        value = local_binding_span(owners, reference)
+            .and_then(|binding| syntax.constants.get(&binding))
             .cloned()
             .unwrap_or(Input::Unknown);
     }
@@ -24,6 +18,56 @@ fn normalize_input(mut value: Input, syntax: &Syntax, owners: &Owners<'_>) -> In
         }
     }
     value
+}
+
+fn local_binding_span(owners: &Owners<'_>, reference: Span) -> Option<Span> {
+    owners
+        .get(&reference)
+        .filter(|binding| !binding.imported && binding.runtime)
+        .map(|binding| (binding.span.start, binding.span.end))
+}
+
+pub(super) fn expand_ratchet_constant_aliases(syntax: &mut Syntax, owners: &Owners<'_>) {
+    let Some(members) = &mut syntax.ratchet_members else {
+        return;
+    };
+    let aliases = &syntax.ratchet_constant_aliases;
+    let mut resolved = FxHashMap::default();
+    for (_, input) in members {
+        if let Input::Reference(reference) = input {
+            *input = follow_aliases(*reference, owners, aliases, &mut resolved)
+                .map_or(Input::Unknown, Input::Reference);
+        }
+    }
+}
+
+fn follow_aliases(
+    mut reference: Span,
+    owners: &Owners<'_>,
+    aliases: &FxHashMap<Span, Span>,
+    resolved: &mut FxHashMap<Span, Option<Span>>,
+) -> Option<Span> {
+    use std::collections::hash_map::Entry;
+
+    let mut path = Vec::new();
+    let terminal = loop {
+        let Some(binding) = local_binding_span(owners, reference) else {
+            break None;
+        };
+        let Some(&next) = aliases.get(&binding) else {
+            break Some(reference);
+        };
+        match resolved.entry(binding) {
+            Entry::Occupied(entry) => break *entry.get(),
+            Entry::Vacant(entry) => entry.insert(None),
+        };
+        path.push(binding);
+        reference = next;
+    };
+    for binding in path {
+        resolved.insert(binding, terminal);
+    }
+    terminal
 }
 
 pub(super) fn ratchet_members(

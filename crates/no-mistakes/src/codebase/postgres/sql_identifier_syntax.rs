@@ -77,6 +77,7 @@ struct Syntax<'source> {
     loose_query: bool,
     scoped_member_advisory: bool,
     ratchet_members: Option<Vec<(Span, Input)>>,
+    ratchet_constant_aliases: FxHashMap<Span, Span>,
     recover_helpers: bool,
     detached_calls: FxHashSet<Span>,
     calls: Vec<Call>,

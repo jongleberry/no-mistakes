@@ -59,8 +59,8 @@ It is opt-in. This rule has no options.
 The rule follows Playwright test callbacks, awaited `test.step()` callbacks,
 and statically resolved function calls. It tracks the built-in page fixture,
 pages opened through the built-in browser and context fixtures, and locators
-derived from those pages. Static aliases and explicit helper arguments
-preserve the page association.
+derived from those pages. Static aliases, explicit helper arguments, and
+resolvable parameter defaults preserve the page association.
 
 The rule follows named value imports and explicit named re-exports when
 TypeScript can resolve the helper implementation. If a helper cannot be
@@ -74,9 +74,9 @@ A branch join keeps up to 32 action combinations distinct and summarizes any
 additional paths, retaining their pending checks and possible actions.
 
 In an awaited `Promise.all()` with an inline array, the rule follows each
-member and recognizes an action paired with a URL check. An assertion in a
-sibling promise runs concurrently, so put the destination assertion after the
-group resolves.
+member and recognizes an action paired with a URL check, including a check
+inside a resolved helper. The destination assertion can follow the URL check
+within that helper or run after the group resolves.
 
 The rule skips hooks and the bodies of loops, exception handlers, and
 unresolved calls. A navigation found before such a statement still needs an

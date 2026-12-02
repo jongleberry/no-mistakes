@@ -33,3 +33,18 @@ test("passes a page through a defaulted helper parameter", async ({ page }) => {
   }
   await openOrders(page);
 });
+
+test("uses a default that refers to the page fixture", async ({ page }) => {
+  async function openOrders(destination = page) {
+    await destination.goto("/orders");
+  }
+  await openOrders();
+});
+
+test("uses a default that refers to an earlier argument", async ({ page }) => {
+  async function openOrders(origin: Page, destination = origin) {
+    await destination.goto("/orders");
+  }
+  await openOrders(page);
+  await expect(page.getByRole("heading")).toHaveText("Orders");
+});

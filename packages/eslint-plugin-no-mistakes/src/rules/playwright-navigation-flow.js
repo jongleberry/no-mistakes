@@ -14,7 +14,7 @@ function copyFlow({ pending, actions, possibleActions }) {
   };
 }
 
-function applyEvent(flow, event, site, report) {
+function applyEvent(flow, event, site, report, member) {
   const { kind, page } = event;
   const confirmsAction = kind === "urlWait" || event.confirmsAction;
   if (kind === "action") {
@@ -25,7 +25,7 @@ function applyEvent(flow, event, site, report) {
 
   const direct = kind === "navigation";
   if (direct || (confirmsAction && flow.actions.has(page))) {
-    for (const pending of flow.pending) report(pending.site);
+    for (const pending of flow.pending) report(pending);
     flow.pending.clear();
     flow.pending.add({ site, page, allowsUrlAssertion: direct });
     flow.actions.delete(page);
@@ -39,9 +39,13 @@ function applyEvent(flow, event, site, report) {
       }
     }
   }
-  if (confirmsAction && flow.possibleActions.delete(page)) {
-    // The action occurred on some path. The preceding navigation might belong to another one.
-    flow.pending.add({ site, page, allowsUrlAssertion: false });
+  if (confirmsAction) {
+    const possible = flow.possibleActions.delete(page);
+    if (possible || member) {
+      const concurrent = possible ? undefined : member;
+      concurrent?.confirmations.add(page);
+      flow.pending.add({ site, page, allowsUrlAssertion: false, concurrent });
+    }
   }
 }
 

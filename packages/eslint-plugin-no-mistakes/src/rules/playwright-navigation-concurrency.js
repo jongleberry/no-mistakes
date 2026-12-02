@@ -21,43 +21,58 @@ function mergeActions(before, after, complete) {
   }
 }
 
-function completeMembers(members, before, evaluate, newNavigations) {
-  const complete = copyFlow(before);
+function completeMembers(members, before, evaluate, report, parent) {
+  const rows = [];
+  const actionCounts = new Map();
   for (const member of members) {
-    const paths = evaluate(member, [copyFlow(before)], true);
+    const trace = { expired: new Set(), confirmations: new Set() };
+    const paths = evaluate(member, [copyFlow(before)], true, trace);
     if (paths.length === 0) return null;
     const after = summarizeFlows(paths);
+    const actions = new Set([...after.actions, ...after.possibleActions]);
+    for (const page of actions) actionCounts.set(page, (actionCounts.get(page) ?? 0) + 1);
+    rows.push({ trace, after, actions });
+  }
+
+  const complete = copyFlow(before);
+  for (const { after } of rows) mergeActions(before, after, complete);
+
+  for (const { trace, after, actions } of rows) {
+    const hasSiblingAction = (page) => (actionCounts.get(page) ?? 0) > Number(actions.has(page));
+    function confirmed(pending) {
+      if (pending.concurrent !== trace) return pending;
+      if (hasSiblingAction(pending.page)) return { ...pending, concurrent: undefined };
+      return parent ? { ...pending, concurrent: parent } : null;
+    }
     for (const pending of before.pending) {
       if (!after.pending.has(pending)) complete.pending.delete(pending);
     }
+    // Every member starts with the same state, so sibling assertions cannot clear a new check.
     for (const pending of after.pending) {
-      if (!before.pending.has(pending)) newNavigations.add(pending);
+      if (before.pending.has(pending)) continue;
+      const obligation = confirmed(pending);
+      if (obligation) complete.pending.add(obligation);
     }
-    mergeActions(before, after, complete);
+    for (const pending of trace.expired) {
+      const obligation = confirmed(pending);
+      if (obligation) report(obligation);
+    }
+    for (const page of trace.confirmations) {
+      if (hasSiblingAction(page)) {
+        complete.actions.delete(page);
+        complete.possibleActions.delete(page);
+      } else {
+        parent?.confirmations.add(page);
+      }
+    }
   }
   return complete;
 }
 
-function completePromiseAll(members, flows, evaluate, getEvent) {
-  const concurrent = [];
-  const confirmations = [];
-  for (const member of members) {
-    const event = getEvent(member);
-    if (event?.kind === "urlWait" || event?.confirmsAction) confirmations.push(member);
-    else concurrent.push(member);
-  }
-
-  const completed = [];
-  for (const flow of flows) {
-    const newNavigations = new Set();
-    const settled = completeMembers(concurrent, flow, evaluate, newNavigations);
-    if (!settled) continue;
-    const confirmed = completeMembers(confirmations, settled, evaluate, newNavigations);
-    // An assertion in one member cannot clear navigation started in a sibling member.
-    for (const pending of newNavigations) confirmed.pending.add(pending);
-    completed.push(confirmed);
-  }
-  return completed;
+function completePromiseAll(members, flows, evaluate, report, parent) {
+  return flows
+    .map((flow) => completeMembers(members, flow, evaluate, report, parent))
+    .filter(Boolean);
 }
 
 module.exports = { completePromiseAll, promiseAllMembers };

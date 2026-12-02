@@ -7,6 +7,7 @@ const { importedFunction } = require("./async-consumer-imported-proof");
 const { localFunction } = require("./async-consumer-local-proof");
 const { createBrowserBindings } = require("./playwright-browser-bindings");
 const { bindArgument, fixtureBindings, valueOf } = require("./playwright-navigation-bindings");
+const { argumentAt } = require("./logical-call");
 const { completePromiseAll, promiseAllMembers } = require("./playwright-navigation-concurrency");
 const { navigationEvent } = require("./playwright-navigation-events");
 const { applyEvent, copyFlow, emptyFlow, joinFlows } = require("./playwright-navigation-flow");
@@ -40,34 +41,32 @@ module.exports = rule(
     const active = new Set();
     const registrars = new Map([[context, extractStepTarget]]);
 
-    function inspect(fn, scope, bindings, flows, importSite, settled) {
+    function inspect(fn, scope, bindings, flows, importSite, settled, concurrent) {
       if (active.has(fn) || fn.generator || active.size >= 32) return flows;
       active.add(fn);
       let returned = [];
 
-      function eventFor(node) {
-        return node?.type === "CallExpression" && !node.optional
-          ? navigationEvent(node, scope, bindings)
-          : null;
-      }
-
-      function expression(node, current, waits = false) {
+      function expression(node, current, waits = false, member = concurrent) {
         node = unwrapExpression(node);
-        if (node?.type === "AwaitExpression") return expression(node.argument, current, true);
+        if (node?.type === "AwaitExpression")
+          return expression(node.argument, current, true, member);
         if (node?.type !== "CallExpression" || node.optional) return current;
-        const event = waits && eventFor(node);
+        const event = waits && navigationEvent(node, scope, bindings);
+        const emit = member
+          ? (pending) => member.expired.add(pending)
+          : (pending) => report(pending.site);
         if (event) {
-          for (const flow of current) applyEvent(flow, event, importSite ?? node, report);
+          for (const flow of current) applyEvent(flow, event, importSite ?? node, emit, member);
           return current;
         }
         if (waits) {
           const members = promiseAllMembers(node, scope);
-          if (members) return completePromiseAll(members, current, expression, eventFor);
+          if (members) return completePromiseAll(members, current, expression, emit, member);
           if (!registrars.has(scope)) {
             registrars.set(scope, createBrowserBindings(scope, modules).extractStepTarget);
           }
           const step = registrars.get(scope)(node);
-          if (step) return inspect(step, scope, bindings, current, importSite, true);
+          if (step) return inspect(step, scope, bindings, current, importSite, true, member);
         }
         const callee = unwrapExpression(node.callee);
         const local = isFunction(callee) ? callee : localFunction(callee, scope);
@@ -77,12 +76,12 @@ module.exports = rule(
         if (!target || (target.fn.async && !waits)) return current;
         const args = new Map(bindings);
         for (const [index, param] of target.fn.params.entries()) {
-          bindArgument(
-            param,
-            valueOf(node.arguments[index], scope, bindings),
-            args,
-            target.context,
-          );
+          const argument = argumentAt(node.arguments, index);
+          const value =
+            argument === undefined && param.type === "AssignmentPattern"
+              ? valueOf(param.right, target.context, args)
+              : valueOf(argument, scope, bindings);
+          bindArgument(param, value, args, target.context);
         }
         // A failing helper can end a path before the caller's next statement.
         return inspect(
@@ -92,6 +91,7 @@ module.exports = rule(
           current,
           importSite ?? (target.context !== context ? node : null),
           waits,
+          member,
         );
       }
 

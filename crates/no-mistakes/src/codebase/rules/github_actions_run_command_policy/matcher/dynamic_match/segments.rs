@@ -43,6 +43,19 @@ fn delimited_end(bytes: &[u8], mut index: usize, close: u8) -> usize {
             index += 2;
             continue;
         }
+        if frame_close == b')'
+            && byte == b'#'
+            && index > 0
+            && matches!(
+                bytes[index - 1],
+                b' ' | b'\t' | b'\n' | b'(' | b';' | b'&' | b'|'
+            )
+        {
+            while index < bytes.len() && bytes[index] != b'\n' {
+                index += 1;
+            }
+            continue;
+        }
         if byte == b'\'' || byte == b'"' {
             let last = frames.len() - 1;
             frames[last].1 = byte;

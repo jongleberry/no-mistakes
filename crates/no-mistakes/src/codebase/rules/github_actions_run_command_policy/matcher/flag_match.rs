@@ -1,7 +1,7 @@
 use super::args::{takes_value, ArgMatch};
 use super::dynamic_match::{
     dynamic_str_could_match_literal, dynamic_word_could_match_literal,
-    dynamic_word_could_start_with, first_value_field_may_be_empty,
+    dynamic_word_could_start_with, first_value_field_may_be_empty, literal_equals,
 };
 use crate::codebase::rules::github_actions_download_integrity::words::Word;
 use crate::codebase::rules::github_actions_run_command_policy::options::ArgMatcher;
@@ -30,7 +30,7 @@ pub(super) fn match_single_flag(
     command_dynamic: bool,
 ) -> ArgMatch {
     let needs_val = require_value && takes_value(target, value_flags);
-    if word.text == target {
+    if literal_equals(&word.text, word, target) {
         if !needs_val {
             return ArgMatch::Matched;
         }
@@ -46,7 +46,7 @@ pub(super) fn match_single_flag(
             Some(_) => ArgMatch::Matched,
         };
     }
-    if target.starts_with("--") && target.len() > 2 {
+    if target.starts_with("--") && target.len() > 2 && literal_equals(target, word, target) {
         if let Some(val) = word
             .text
             .strip_prefix(target)
@@ -55,7 +55,7 @@ pub(super) fn match_single_flag(
             return judge_inline_value(val, word, needs_val, command_dynamic);
         }
     }
-    if is_short_flag(target) {
+    if is_short_flag(target) && literal_equals(target, word, target) {
         if let Some(rest) = word.text.strip_prefix(target) {
             if let Some(val) = rest.strip_prefix('=') {
                 return judge_inline_value(val, word, needs_val, command_dynamic);
@@ -105,9 +105,9 @@ pub(super) fn match_flag_pair(
     value_flags: &[String],
     command_dynamic: bool,
 ) -> ArgMatch {
-    if word.text == flag {
+    if literal_equals(&word.text, word, flag) {
         if let Some(val) = next {
-            if val.text == value {
+            if literal_equals(&val.text, val, value) {
                 return ArgMatch::Matched;
             }
             if dynamic_word_could_match_literal(val, command_dynamic, value) {
@@ -119,22 +119,18 @@ pub(super) fn match_flag_pair(
         }
         return ArgMatch::NotMatched;
     }
-    if let Some(rest) = word.text.strip_prefix(flag) {
-        if let Some(inline) = rest.strip_prefix('=') {
-            if inline == value {
+    if let Some(rest) = literal_equals(flag, word, flag)
+        .then(|| word.text.strip_prefix(flag))
+        .flatten()
+    {
+        let inline = rest
+            .strip_prefix('=')
+            .or_else(|| (is_short_flag(flag) && takes_value(flag, value_flags) && !rest.is_empty()).then_some(rest));
+        if let Some(val) = inline {
+            if literal_equals(val, word, value) {
                 return ArgMatch::Matched;
             }
-            if dynamic_str_could_match_literal(inline, word, command_dynamic, value) {
-                return ArgMatch::DynamicValue {
-                    token: word.text.clone(),
-                    line: word.line,
-                };
-            }
-        } else if is_short_flag(flag) && takes_value(flag, value_flags) && !rest.is_empty() {
-            if rest == value {
-                return ArgMatch::Matched;
-            }
-            if dynamic_str_could_match_literal(rest, word, command_dynamic, value) {
+            if dynamic_str_could_match_literal(val, word, command_dynamic, value) {
                 return ArgMatch::DynamicValue {
                     token: word.text.clone(),
                     line: word.line,

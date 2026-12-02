@@ -67,3 +67,16 @@ jobs:
       - run: example-tool first-field --option ""
       - run: example-tool gate-only "$MODE" --marker --danger
       - run: example-tool gate-only --marker --danger
+      - run: |
+          example-tool gate "$(
+            # comment )
+            echo ok
+          )"
+      - run: example-tool literal-dollar --mode "$MODE"
+      - run: example-tool literal-dollar --mode '$MODE'
+      - run: example-tool literal-dollar --mode="$MODE"
+      - run: example-tool literal-dollar --mode='$MODE'
+      - run: example-tool literal-short -m"$MODE"
+      - run: example-tool literal-short -m'$MODE'
+      - run: example-tool literal-single "$FLAG"
+      - run: example-tool literal-single '$FLAG'

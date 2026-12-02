@@ -1,4 +1,5 @@
 use super::super::expansion::{take_expansion, ANSI_C};
+use super::super::shell_syntax::{is_ansi_c_start, is_escaped};
 use super::super::{flush_word, push_char};
 use super::Scan;
 
@@ -39,7 +40,7 @@ impl Scan<'_> {
         if self.word.is_empty() && !self.word_quoted {
             self.word_line = self.line;
         }
-        let ansi_c = ch == '\'' && self.index > 0 && self.chars[self.index - 1] == '$';
+        let ansi_c = ch == '\'' && is_ansi_c_start(self.chars, self.index);
         self.quoting = Some(if ansi_c { ANSI_C } else { ch });
         self.word_quoted = true;
         self.index += 1;
@@ -115,13 +116,7 @@ impl Scan<'_> {
     }
 
     pub(super) fn escaped_at(&self, index: usize) -> bool {
-        self.chars[..index]
-            .iter()
-            .rev()
-            .take_while(|character| **character == '\\')
-            .count()
-            % 2
-            != 0
+        is_escaped(self.chars, index)
     }
 
     pub(super) fn flush_word(&mut self) {

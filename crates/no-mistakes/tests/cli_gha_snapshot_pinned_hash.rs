@@ -4,13 +4,21 @@ const RULE: &str = "github-actions-pinned-hash";
 
 #[test]
 fn github_actions_pinned_hash_malformed_workflow_matches_snapshot() {
-    let cases = ["report", "advise", "ignore"].map(|policy| {
-        (
-            policy,
-            rules_path(RULE, "fixture", "malformed"),
-            rules_path(RULE, "configs", &format!("malformed-{policy}.yml")),
-        )
-    });
+    let mut cases: Vec<_> = ["report", "advise", "ignore"]
+        .into_iter()
+        .map(|policy| {
+            (
+                policy,
+                rules_path(RULE, "fixture", "malformed"),
+                rules_path(RULE, "configs", &format!("malformed-{policy}.yml")),
+            )
+        })
+        .collect();
+    cases.push((
+        "anchored-uses",
+        rules_path(RULE, "fixture", "malformed-anchored-uses"),
+        rules_path(RULE, "configs", "malformed-report.yml"),
+    ));
     assert_saved_fixture("github_actions_pinned_hash_malformed_workflow", &cases);
 }
 

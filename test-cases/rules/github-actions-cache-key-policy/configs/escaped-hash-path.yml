@@ -1,0 +1,16 @@
+rules:
+  - rule: github-actions-cache-key-policy
+    scope: repository
+    options:
+      rejectRestoreKeys: true
+      allowHashFiles: true
+      caches:
+        - path: .cache/quoted
+          lockfile: "'quoted.lock'"
+          keyParts: [runner.os, runner.arch]
+        - path: .cache/plain
+          lockfile: "quoted.lock"
+          keyParts: [runner.os, runner.arch]
+        - path: .cache/hash
+          lockfile: "widgets #1.lock"
+          keyParts: [runner.os, runner.arch]

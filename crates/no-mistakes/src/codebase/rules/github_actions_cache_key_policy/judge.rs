@@ -2,7 +2,7 @@ use super::hit;
 use super::options::{CacheSpec, Options};
 use super::output::proven_output_names;
 use super::scan::{Field, Job, Step};
-use super::text::{has_fragment, hash_args, norm_literal_path, norm_path, path_entries};
+use super::text::{has_fragment, hash_args, norm_literal_path, path_entries};
 use crate::config::v2::Unanalyzable;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -107,7 +107,12 @@ fn judge_step(
                 findings.push(hit(
                     rel,
                     key.line,
-                    digest_message(path, &norm_path(&cache.lockfile), &key.value, view.options),
+                    digest_message(
+                        path,
+                        &norm_literal_path(&cache.lockfile),
+                        &key.value,
+                        view.options,
+                    ),
                 ));
             }
         }
@@ -126,7 +131,7 @@ fn digest_proven(key: &str, lockfile: &str, earlier: &[Step], view: &View<'_>) -
     if view.options.allow_hash_files
         && hash_args(key)
             .iter()
-            .any(|arg| norm_path(arg) == norm_path(lockfile))
+            .any(|arg| norm_literal_path(arg) == norm_literal_path(lockfile))
     {
         return true;
     }
@@ -169,7 +174,9 @@ fn platform_message(path: &str, missing: &[String]) -> String {
 }
 
 fn digest_message(path: &str, lockfile: &str, key: &str, options: &Options) -> String {
-    let hashed = hash_args(key).iter().any(|arg| norm_path(arg) == lockfile);
+    let hashed = hash_args(key)
+        .iter()
+        .any(|arg| norm_literal_path(arg) == lockfile);
     if hashed && !options.allow_hash_files {
         return format!(
             "Cache key for `{path}` calls hashFiles for `{lockfile}`, but allowHashFiles is false. Set allowHashFiles to true or add a preceding run step that writes a hash of `{lockfile}` to the GITHUB_OUTPUT name referenced by the key."

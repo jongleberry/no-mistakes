@@ -20,23 +20,51 @@ pub(super) fn append_malformed_uses(
             continue;
         };
         let raw = caps.get(1).map_or("", |m| m.as_str());
-        if is_yaml_syntax_token(raw) {
+        let rest = caps.get(2).map_or("", |m| m.as_str());
+        let Some((token, trailing)) = extract_uses_value(raw, rest) else {
             continue;
-        }
-        let uses_value = raw
+        };
+        let uses_value = token
             .strip_prefix('"')
             .and_then(|s| s.strip_suffix('"'))
-            .or_else(|| raw.strip_prefix('\'').and_then(|s| s.strip_suffix('\'')))
-            .unwrap_or(raw);
+            .or_else(|| token.strip_prefix('\'').and_then(|s| s.strip_suffix('\'')))
+            .unwrap_or(token);
         if yaml_uses::exempt(uses_value) {
             continue;
         }
-        let trailing = caps.get(2).map_or("", |m| m.as_str()).trim();
         if let Some(finding) =
             yaml_uses::unpinned_finding(file, i + 1, uses_value, sha_re, version_re, trailing)
         {
             findings.push(finding);
         }
+    }
+}
+
+fn extract_uses_value<'a>(first: &'a str, rest: &'a str) -> Option<(&'a str, &'a str)> {
+    let mut token = first;
+    let mut tail = rest;
+    loop {
+        if token.starts_with('&') || token.starts_with('!') {
+            let trimmed = tail.trim_start();
+            let (next, after) = split_first_token(trimmed)?;
+            token = next;
+            tail = after;
+            continue;
+        }
+        if is_yaml_syntax_token(token) {
+            return None;
+        }
+        return Some((token, tail.trim()));
+    }
+}
+
+fn split_first_token(text: &str) -> Option<(&str, &str)> {
+    if text.is_empty() {
+        return None;
+    }
+    match text.find(char::is_whitespace) {
+        Some(end) => Some((&text[..end], &text[end..])),
+        None => Some((text, "")),
     }
 }
 

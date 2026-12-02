@@ -17,10 +17,6 @@ pub(super) fn norm_literal_path(path: &str) -> String {
     text.trim_end_matches('/').to_string()
 }
 
-pub(super) fn norm_path(path: &str) -> String {
-    norm_literal_path(&yaml_plain(path))
-}
-
 pub(super) fn path_entries(value: &str) -> Vec<String> {
     value
         .lines()
@@ -33,7 +29,7 @@ pub(super) fn has_fragment(value: &str, fragment: &str) -> bool {
     let fragment = fragment.trim();
     expressions(value)
         .iter()
-        .any(|body| contains_token(&strip_expr_strings(body), fragment, false))
+        .any(|body| contains_token(&strip_expr_strings(body), fragment))
 }
 
 pub(super) fn command_hashes_lockfile(cmd: &str, lockfile: &str) -> bool {
@@ -55,8 +51,8 @@ fn part_hashes(part: &str, lockfile: &str) -> bool {
         "md5sum",
         "cksum",
     ];
-    let tool = TOOLS.iter().any(|tool| contains_token(part, tool, false))
-        || (contains_token(part, "openssl", false) && contains_token(part, "dgst", false));
+    let tool = TOOLS.iter().any(|tool| contains_token(part, tool))
+        || (contains_token(part, "openssl") && contains_token(part, "dgst"));
     tool && mentions_path(&super::shell_cmd::mask_output_redirects(part), lockfile)
 }
 
@@ -69,8 +65,8 @@ pub(super) fn hash_args(value: &str) -> Vec<String> {
 }
 
 pub(super) fn mentions_path(run: &str, lockfile: &str) -> bool {
-    let code: String = run.lines().map(shell_line).collect::<Vec<_>>().join("\n");
-    contains_token(&code, &norm_path(lockfile), true)
+    let target = norm_literal_path(lockfile);
+    !target.is_empty() && super::shell_bash::mentions_path(run, &target)
 }
 
 fn expressions(value: &str) -> Vec<String> {
@@ -85,16 +81,16 @@ fn expressions(value: &str) -> Vec<String> {
     bodies
 }
 
-fn contains_token(hay: &str, token: &str, path: bool) -> bool {
+fn contains_token(hay: &str, token: &str) -> bool {
     if token.is_empty() {
         return false;
     }
     let mut start = 0;
     while let Some(rel) = hay[start..].find(token) {
         let at = start + rel;
-        let before_ok = at == 0 || !continues(prev_char(&hay[..at]), path);
+        let before_ok = at == 0 || !continues(prev_char(&hay[..at]));
         let after = at + token.len();
-        let after_ok = after >= hay.len() || !continues(next_char(&hay[after..]), path);
+        let after_ok = after >= hay.len() || !continues(next_char(&hay[after..]));
         if before_ok && after_ok {
             return true;
         }
@@ -103,8 +99,8 @@ fn contains_token(hay: &str, token: &str, path: bool) -> bool {
     false
 }
 
-fn continues(c: char, path: bool) -> bool {
-    c.is_ascii_alphanumeric() || c == '_' || c == '.' || (path && c == '-')
+fn continues(c: char) -> bool {
+    c.is_ascii_alphanumeric() || c == '_' || c == '.'
 }
 
 fn prev_char(text: &str) -> char {
@@ -113,14 +109,6 @@ fn prev_char(text: &str) -> char {
 
 fn next_char(text: &str) -> char {
     text.chars().next().unwrap_or(' ')
-}
-
-pub(super) fn shell_line(line: &str) -> &str {
-    let trimmed = line.trim();
-    if trimmed.starts_with('#') {
-        return "";
-    }
-    line.split(" #").next().unwrap_or(line)
 }
 
 fn strip_expr_strings(body: &str) -> String {
@@ -153,7 +141,7 @@ fn strip_expr_strings(body: &str) -> String {
 fn push_hash_args(body: &str, args: &mut Vec<String>) {
     let mut rest = body;
     while let Some(rel) = rest.find("hashFiles") {
-        let before_ok = rel == 0 || !continues(prev_char(&rest[..rel]), false);
+        let before_ok = rel == 0 || !continues(prev_char(&rest[..rel]));
         rest = &rest[rel + "hashFiles".len()..];
         if !before_ok {
             continue;

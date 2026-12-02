@@ -2,6 +2,33 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "escaped-hash-path": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 14,
+          "message": "Cache key for `.cache/plain` does not prove a digest of `quoted.lock`. Use hashFiles('quoted.lock') when allowHashFiles is true, or a preceding run step that writes a hash of `quoted.lock` to the GITHUB_OUTPUT name referenced by the key.",
+          "rule": "github-actions-cache-key-policy",
+          "sourceLine": "key: ${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('''quoted.lock''') }}"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 22,
+          "message": "Cache key for `.cache/hash` does not prove a digest of `widgets #1.lock`. Use hashFiles('widgets #1.lock') when allowHashFiles is true, or a preceding run step that writes a hash of `widgets #1.lock` to the GITHUB_OUTPUT name referenced by the key.",
+          "rule": "github-actions-cache-key-policy",
+          "sourceLine": "key: ${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('widgets') }}"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "hash-off": {
     "exitCode": 1,
     "report": {

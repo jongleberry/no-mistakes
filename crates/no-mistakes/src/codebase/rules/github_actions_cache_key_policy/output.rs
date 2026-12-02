@@ -1,7 +1,7 @@
 use super::output_syntax::{
     brace_open, command_assign, inline_assign, shell_assignment, strip_subst, unquote, var_ref,
 };
-use super::text::{command_hashes_lockfile, shell_line};
+use super::text::command_hashes_lockfile;
 use crate::codebase::command_lex::heredoc::{line_opener, trimmed_body_lines};
 use crate::fx::{fx_set, FxHashSet};
 
@@ -82,7 +82,7 @@ fn expression_hashes(value: &str, vars: &FxHashSet<String>, lockfile: &str) -> b
 }
 
 pub(super) fn events(run: &str) -> Vec<Event> {
-    let lines: Vec<&str> = run.lines().map(shell_line).collect();
+    let lines = super::shell_bash::strip_comments(run);
     let mut events = Vec::new();
     let mut outputs = fx_set();
     let mut index = 0;

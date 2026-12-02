@@ -1,4 +1,4 @@
-use super::text::{norm_literal_path, norm_path};
+use super::text::norm_literal_path;
 use super::RULE_ID;
 use crate::codebase::rules::validate_options::{finish, format_invalid_option};
 use anyhow::Result;
@@ -70,7 +70,7 @@ pub(super) fn collect_errors(options: &Options, errors: &mut BTreeSet<String>) {
         } else if !seen.insert(path) {
             errors.insert(invalid("caches[].path", &cache.path, "a unique cache path"));
         }
-        if norm_path(&cache.lockfile).is_empty() {
+        if norm_literal_path(&cache.lockfile).is_empty() {
             errors.insert(invalid(
                 "caches[].lockfile",
                 &cache.lockfile,

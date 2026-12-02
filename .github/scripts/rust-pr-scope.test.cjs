@@ -86,7 +86,17 @@ test("empty, mixed, deleted and renamed inputs stay conservative", () => {
     encoding: "utf8",
   });
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, "rust=true\n");
+  assert.equal(
+    result.stdout,
+    [
+      "rust=true",
+      "rust-lockfile=true",
+      "rust-invocation=true",
+      "rust-complexity=true",
+      "rust-coverage=true",
+      "",
+    ].join("\n"),
+  );
 });
 function gate(name, results, required, event = "pull_request") {
   const args =

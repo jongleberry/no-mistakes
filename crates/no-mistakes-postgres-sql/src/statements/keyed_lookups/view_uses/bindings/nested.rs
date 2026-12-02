@@ -78,7 +78,11 @@ impl<'a> Bindings<'a> {
                 .copied()
                 .collect();
             let known_columns = if renames_columns {
-                Default::default()
+                ordered_columns
+                    .and_then(|columns| columns::rename_columns(columns, Some(alias)))
+                    .into_iter()
+                    .flatten()
+                    .collect()
             } else {
                 inner
                     .known_columns

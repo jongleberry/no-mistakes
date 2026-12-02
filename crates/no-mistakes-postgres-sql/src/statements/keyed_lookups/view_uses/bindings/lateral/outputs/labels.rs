@@ -38,14 +38,21 @@ impl OutputUses {
         if let Some((items, select)) = items.zip(selection) {
             let selects_rows = limits_rows || matches!(select.distinct, Some(Distinct::On(_)));
             if self.factor_queries.contains(&std::ptr::from_ref(query)) && !selects_rows {
-                self.sort_only
-                    .extend(items.iter().map(|item| std::ptr::from_ref(&item.expr)));
+                let may_create_group = select.having.is_none()
+                    && matches!(&select.group_by, GroupByExpr::Expressions(keys, modifiers)
+                        if keys.is_empty() && modifiers.is_empty());
+                self.sort_only.extend(
+                    items
+                        .iter()
+                        .map(|item| (std::ptr::from_ref(&item.expr), may_create_group)),
+                );
             }
             self.add_labels(
                 select,
                 items.iter().map(|item| &item.expr),
                 selects_rows,
                 None,
+                crate::output_label::query_projection_labels(query),
             );
         }
     }
@@ -60,13 +67,14 @@ impl OutputUses {
                 grouping_keys(items).into_iter(),
                 selects_rows,
                 Some(owners),
+                None,
             );
         }
     }
 
     pub(in super::super) fn add_distinct_labels(&mut self, select: &Select) {
         if let Some(Distinct::On(items)) = &select.distinct {
-            self.add_labels(select, items.iter(), true, None);
+            self.add_labels(select, items.iter(), true, None, None);
         }
     }
 
@@ -76,12 +84,19 @@ impl OutputUses {
         expressions: impl Iterator<Item = &'a Expr>,
         selects_rows: bool,
         grouping_inputs: Option<&WildcardOwners>,
+        query_labels: Option<Vec<Option<String>>>,
     ) {
-        let labels: FxHashMap<_, _> = select
-            .projection
-            .iter()
+        let labels = query_labels.unwrap_or_else(|| {
+            select
+                .projection
+                .iter()
+                .map(|item| output_label(item, &select.from))
+                .collect()
+        });
+        let labels: FxHashMap<_, _> = labels
+            .into_iter()
             .enumerate()
-            .filter_map(|(index, item)| output_label(item, &select.from).map(|name| (name, index)))
+            .filter_map(|(index, label)| label.map(|name| (name, index)))
             .collect();
         for expression in expressions.map(unwrap_expr) {
             let mut guards = Vec::new();

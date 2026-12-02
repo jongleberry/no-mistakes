@@ -3,7 +3,7 @@ use crate::idents::ident_key;
 use crate::statements::keyed_lookups::{
     join::join_constraint, table::derived_columns, view_uses::key::using_columns,
 };
-use sqlparser::ast::{JoinConstraint, TableFactor, TableWithJoins};
+use sqlparser::ast::{JoinConstraint, TableAlias, TableFactor, TableWithJoins};
 
 impl JoinOutput {
     pub(in super::super) fn column_dependencies<'a>(
@@ -67,7 +67,13 @@ fn factor_columns(factor: &TableFactor) -> Option<Vec<String>> {
     else {
         return derived_columns(factor);
     };
-    let mut columns = joined_columns(table_with_joins)?;
+    rename_columns(joined_columns(table_with_joins)?, alias.as_ref())
+}
+
+pub(super) fn rename_columns(
+    mut columns: Vec<String>,
+    alias: Option<&TableAlias>,
+) -> Option<Vec<String>> {
     if let Some(alias) = alias {
         if alias.columns.len() > columns.len() {
             return None;

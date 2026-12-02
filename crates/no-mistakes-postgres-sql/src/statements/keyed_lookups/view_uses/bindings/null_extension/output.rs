@@ -60,7 +60,10 @@ fn preserved_columns(scope: &Scope, width: &SqlViewValuesWidth) -> FxHashSet<Str
             .all(|output| !output.values_width.unknown);
     if width.unknown && !known_merged_inputs
         || !width.relations.is_empty()
-        || scope.join_outputs.values().any(|output| output.renamed)
+        || scope
+            .join_outputs
+            .values()
+            .any(|output| output.renamed && output.known_columns.is_empty())
     {
         return FxHashSet::default();
     }

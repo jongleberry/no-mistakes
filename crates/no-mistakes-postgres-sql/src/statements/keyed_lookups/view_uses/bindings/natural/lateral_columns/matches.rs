@@ -25,7 +25,7 @@ pub(in super::super) fn match_dependencies<'a>(
                     .into_iter()
                     .flatten(),
             );
-        if let Some(layout) = right_layout.filter(|_| !natural) {
+        if let Some(layout) = right_layout {
             let physical = candidates
                 .clone()
                 .filter(|(_, candidate)| contains_site(layout, candidate))

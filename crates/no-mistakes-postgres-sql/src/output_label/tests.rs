@@ -132,7 +132,8 @@ fn scalar_wildcard_labels_follow_visible_select_inputs() {
             Some("Score".into()),
             Some("local_score".into()),
             Some("outer_score".into()),
-            Some("outer_score".into())
+            Some("outer_score".into()),
+            Some("unnest".into())
         ]
     );
 }

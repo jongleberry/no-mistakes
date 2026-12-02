@@ -48,7 +48,13 @@ impl Isolation {
         call: &EmbeddedSqlCall,
         effect: Option<Effects<'_>>,
     ) -> Option<SqlIsolation> {
-        let id = transaction_id(call)?;
+        let id = call.transaction_id?;
+        let proven = call.executor_transaction_known;
+        let effect = match (proven, effect) {
+            (true, effect) => effect,
+            (false, Some(_)) => Some(Effects::Unknown),
+            (false, None) => return None,
+        };
         let unknown = self
             .effects
             .get(&id)
@@ -72,7 +78,7 @@ impl Isolation {
             effect,
             call.execution_unconditional && call.execution_awaited,
         );
-        Some(
+        proven.then_some(
             if unknown
                 || call.execution_loop.is_some_and(|start| {
                     self.loop_effects
@@ -85,9 +91,4 @@ impl Isolation {
             },
         )
     }
-}
-
-fn transaction_id(call: &EmbeddedSqlCall) -> Option<u32> {
-    call.transaction_id
-        .filter(|_| call.executor_transaction_known)
 }

@@ -1,4 +1,51 @@
-use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
+use super::check_json_snapshot::{
+    assert_saved_fixture_checked, assert_saved_fixture_report, rules_path,
+};
+
+#[test]
+fn postgres_lock_reason_isolation_gaps_check_json_snapshot() {
+    let root = rules_path("postgres-lock-reason", "fixture", "isolation-gaps");
+    let cases = [(
+        "isolation-gaps",
+        root.clone(),
+        root.join(".no-mistakes.yml"),
+    )];
+    assert_saved_fixture_checked(
+        "postgres_lock_reason_isolation_gaps",
+        &cases,
+        &[],
+        false,
+        &[],
+        &mut |reports| {
+            let report = &reports["isolation-gaps"]["report"];
+            let locations = |category: &str| {
+                report[category]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|finding| {
+                        (
+                            finding["file"].as_str().unwrap(),
+                            finding["line"].as_u64().unwrap(),
+                        )
+                    })
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(
+                (locations("rules"), locations("advisories")),
+                (
+                    vec![("materialized.sql", 16)],
+                    vec![
+                        ("materialized.sql", 31),
+                        ("routine.sql", 3),
+                        ("routine.sql", 5),
+                        ("unproven.ts", 7),
+                    ],
+                )
+            );
+        },
+    );
+}
 
 #[test]
 fn postgres_lock_reason_check_json_snapshot() {

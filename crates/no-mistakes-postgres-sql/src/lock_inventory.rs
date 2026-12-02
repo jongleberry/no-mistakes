@@ -60,11 +60,12 @@ impl<'sql> Collector<'sql> {
         locations: Option<&[Location]>,
         batch: bool,
     ) -> Self {
+        let tokens = prepared.tokens();
         Self {
-            primary: Segments::new(prepared.tokens()),
+            primary: Segments::new(tokens),
             recovery: FxHashMap::default(),
             inventory: Vec::new(),
-            isolation: SqlIsolationChanges::collect(statements, locations, batch),
+            isolation: SqlIsolationChanges::collect(statements, locations, tokens, batch),
         }
     }
 

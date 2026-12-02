@@ -7,7 +7,7 @@ mod state;
 pub use effect::SqlIsolationEffect;
 use settings::{mode, resets_default, setting, Setting};
 use sqlparser::ast::{DiscardObject, Statement};
-use sqlparser::tokenizer::Location;
+use sqlparser::tokenizer::{Location, TokenWithSpan};
 use state::State;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -30,12 +30,15 @@ impl SqlIsolationChanges {
     pub(crate) fn collect(
         statements: &[Statement],
         locations: Option<&[Location]>,
+        tokens: &[TokenWithSpan],
         batch: bool,
     ) -> Self {
         let Some(locations) = locations.filter(|locations| locations.len() == statements.len())
         else {
             return Self {
-                unlocated: statements.iter().any(prepared::changes_isolation),
+                unlocated: statements
+                    .iter()
+                    .any(|statement| prepared::changes_isolation(statement, tokens)),
                 ..Self::default()
             };
         };
@@ -47,7 +50,7 @@ impl SqlIsolationChanges {
         let mut savepoints = Vec::new();
         let mut prepared = prepared::PreparedStatements::default();
         for (statement, &location) in statements.iter().zip(locations) {
-            if prepared.record(statement) {
+            if prepared.record(statement, tokens) {
                 continue;
             }
             match statement {
@@ -150,7 +153,8 @@ impl SqlIsolationChanges {
                     }
                 }
                 _ => {
-                    let Some(level) = set_config::statement_default_isolation(statement, &prepared)
+                    let Some(level) =
+                        set_config::statement_default_isolation(statement, &prepared, tokens)
                     else {
                         continue;
                     };

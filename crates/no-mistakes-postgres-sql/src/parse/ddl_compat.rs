@@ -9,14 +9,26 @@ use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 mod analyze;
 mod comment;
+mod materialized_view;
 mod metadata;
 mod table_star;
 pub(crate) use table_star::rewrite as normalize_inherited_alter_table;
 mod trigger;
+pub(crate) use materialized_view::without_data as materialized_view_without_data;
 
 pub(super) fn normalize(tokens: &mut Vec<TokenWithSpan>) {
     let mut output = Vec::with_capacity(tokens.len());
     for chunk in tokens.split_inclusive(|token| token.token == Token::SemiColon) {
+        if let Some(start) = materialized_view::suffix_start(chunk) {
+            output.extend_from_slice(&chunk[..start]);
+            output.extend(
+                chunk
+                    .last()
+                    .filter(|token| token.token == Token::SemiColon)
+                    .cloned(),
+            );
+            continue;
+        }
         let mut head = chunk
             .iter()
             .filter(|token| !matches!(token.token, Token::Whitespace(_)));

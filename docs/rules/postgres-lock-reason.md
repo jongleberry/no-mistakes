@@ -116,8 +116,9 @@ such as repeated HTTP 409 responses. The rule reports these locks under
 The isolation check recognizes `BEGIN ISOLATION LEVEL` and `SET TRANSACTION
 ISOLATION LEVEL` within one SQL file or recovered executor call. It also tracks
 session defaults, including literal calls to `pg_catalog.set_config` inside
-executing `EXPLAIN ANALYZE` and `CREATE TABLE AS` queries. `WITH NO DATA` leaves
-the default in place, and `IF NOT EXISTS` can make the outcome uncertain.
+executing `EXPLAIN ANALYZE`, `CREATE TABLE AS`, and `CREATE MATERIALIZED VIEW`
+queries. `WITH NO DATA` leaves the default in place, and `IF NOT EXISTS` can
+make the outcome uncertain.
 A volatile default on `ALTER TABLE ... ADD COLUMN` is evaluated for existing
 rows and can also make the session default uncertain.
 An unqualified `set_config` call, a database-qualified `pg_catalog.set_config`
@@ -131,9 +132,11 @@ context when a relative re-export resolves to the configured factory. A literal
 `isolationLevel` after a spread determines the setting. A subsequent spread
 can make it uncertain.
 A proven, awaited `SET TRANSACTION` call on the same transaction handle can
-establish isolation for later calls in that function. If the same handle can
-change isolation in multiple functions, calls with uncertain ordering follow
-`unanalyzable`. A newly started transaction uses the session default unless
+establish isolation for later calls in that function. An isolation-changing
+call on an unproven handle makes the tracked isolation uncertain for later
+calls in the same scope. If the same handle can change isolation in multiple
+functions, calls with uncertain ordering follow `unanalyzable`. A newly started
+transaction uses the session default unless
 it sets its own isolation level. A session-default change inside a batch takes
 effect for future transactions. A bare `BEGIN` inside that batch can promote
 its implicit transaction and retain the current isolation.
@@ -144,6 +147,8 @@ change might have failed. A loop that can change the handle's isolation makes
 inherited isolation uncertain even
 for locks before the change, since those locks can run again. When the lock's
 isolation cannot be determined locally, `unanalyzable` governs the diagnostic.
+Recovered locks in stored routine bodies use that policy because isolation
+depends on the caller's transaction.
 
 ## Valid example
 

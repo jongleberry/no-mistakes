@@ -9,10 +9,12 @@ use sqlparser::ast::{
     AlterColumnOperation, AlterTableOperation, ColumnOption, CopySource, Distinct, Expr, Function,
     FunctionArg, GroupByExpr, Query, SelectItem, Statement, Value,
 };
+use sqlparser::tokenizer::TokenWithSpan;
 
 pub(super) fn statement_default_isolation(
     statement: &Statement,
     prepared: &PreparedStatements,
+    tokens: &[TokenWithSpan],
 ) -> Option<SqlIsolation> {
     match statement {
         Statement::Explain {
@@ -32,7 +34,7 @@ pub(super) fn statement_default_isolation(
                 options.as_deref(),
             ) == PostgresSqlExecution::ExecutesForAnalysis
             {
-                statement_default_isolation(statement, prepared)
+                statement_default_isolation(statement, prepared, tokens)
             } else if let Statement::Execute { parameters, .. } = statement.as_ref() {
                 possible_default_isolation(parameters)
             } else {
@@ -45,12 +47,12 @@ pub(super) fn statement_default_isolation(
             ..
         } => default_isolation(query),
         Statement::CreateTable(table) if table.with_data.is_none_or(|clause| clause.data) => {
-            let query = table.query.as_deref()?;
-            if table.if_not_exists {
-                possible_default_isolation(query)
-            } else {
-                default_isolation(query)
-            }
+            creation_default_isolation(table.query.as_deref()?, table.if_not_exists)
+        }
+        Statement::CreateView(view)
+            if view.materialized && !crate::parse::materialized_view_without_data(view, tokens) =>
+        {
+            creation_default_isolation(&view.query, view.if_not_exists)
         }
         Statement::Update(update) if super::settings_table::may_change_default(update) => {
             Some(SqlIsolation::Unknown)
@@ -68,6 +70,14 @@ pub(super) fn statement_default_isolation(
         | Statement::Delete(_)
         | Statement::Merge(_) => possible_default_isolation(statement),
         _ => None,
+    }
+}
+
+fn creation_default_isolation(query: &Query, if_not_exists: bool) -> Option<SqlIsolation> {
+    if if_not_exists {
+        possible_default_isolation(query)
+    } else {
+        default_isolation(query)
     }
 }
 

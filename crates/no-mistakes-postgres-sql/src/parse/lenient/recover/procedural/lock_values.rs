@@ -6,7 +6,10 @@ use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::ops::Range;
 
 mod commands;
-use commands::{append_parts, cursor_arguments, execute_using, raise_values, RangeList};
+use commands::{
+    append_parts, cursor_arguments, execute_start, execute_values, open_values, raise_values,
+    RangeList,
+};
 
 pub(in super::super) fn lock_values(tokens: &[TokenWithSpan]) -> Vec<Expr> {
     let located: Vec<_> = tokens
@@ -78,17 +81,10 @@ fn value_ranges(code: &[&Token], origin: usize, ranges: &mut RangeList) {
         append_parts(tail, offset + 1, ranges, Some);
         None
     } else if word(first, "OPEN") {
-        cursor_arguments(tail, offset + 1, ranges);
-        if boundary(body, "FOR")
-            .is_some_and(|at| body.get(at + 1).is_some_and(|token| word(token, "EXECUTE")))
-        {
-            execute_using(body, offset, ranges);
-        }
+        open_values(body, offset, ranges);
         None
-    } else if ["EXECUTE", "RETURN"].iter().any(|name| word(first, name))
-        && body.iter().take(3).any(|token| word(token, "EXECUTE"))
-    {
-        execute_using(body, offset, ranges);
+    } else if let Some(start) = execute_start(body) {
+        execute_values(&body[start..], offset + start, ranges);
         None
     } else if word(first, "FETCH") || word(first, "MOVE") {
         let end = boundary(body, "INTO").unwrap_or(body.len());
@@ -130,7 +126,7 @@ fn control_ranges(body: &[&Token], offset: usize, boundary_word: &str, ranges: &
             if let Some(start) = boundary(&body[..at], "IN").map(|at| at + 1) {
                 let source = &body[start..at];
                 if source.first().is_some_and(|token| word(token, "EXECUTE")) {
-                    execute_using(source, offset + start, ranges);
+                    execute_values(source, offset + start, ranges);
                 } else {
                     cursor_arguments(source, offset + start, ranges);
                 }

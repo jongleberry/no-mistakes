@@ -103,6 +103,7 @@ fn issue_4768_placement_checks_snapshot() {
         ("statement-locks", "statement-locks", ".no-mistakes.yml"),
         ("guard-only", "statement-locks", "guard-only.yml"),
         ("trigger-only", "trigger-only", ".no-mistakes.yml"),
+        ("embedded-only", "trigger-only", "embedded-only.yml"),
         (
             "trigger-only-stale-allow",
             "trigger-only",
@@ -123,12 +124,24 @@ fn issue_4768_placement_checks_snapshot() {
         .as_array()
         .unwrap()
         .iter()
-        .any(|finding| finding["target"] == "row-lock-in-trigger-function"));
+        .any(
+            |finding| finding["target"] == "row-lock-in-trigger-function"
+                && finding["file"] == "db/schema.sql"
+        ));
+    assert_eq!(
+        report["embedded-only"]["report"]["rules"][0]["target"],
+        "unanalyzable"
+    );
 }
 
 #[test]
 fn issue_4768_lock_placement_edges_5154_snapshot() {
-    let cases = ["statement-lock-edges", "trigger-value-edges"].map(|name| {
+    let cases = [
+        "statement-lock-edges",
+        "trigger-value-edges",
+        "legacy-row-security",
+    ]
+    .map(|name| {
         let root = rules_path(RULE, "fixture", name);
         (name, root.clone(), root.join(".no-mistakes.yml"))
     });
@@ -155,10 +168,13 @@ fn issue_4768_lock_placement_edges_5154_snapshot() {
     );
     assert_eq!(
         lines("statement-lock-edges", "prelock-to-read-prior-value"),
-        [34, 36, 38, 41, 42, 44, 46, 49, 51, 52, 54]
+        [34, 36, 38, 41, 42, 44, 46, 49, 51, 52, 54, 56]
     );
     assert_eq!(
         lines("trigger-value-edges", "row-lock-in-trigger-function"),
-        [10, 11, 12, 13, 14, 16, 19, 22, 23, 24, 26, 29]
+        [10, 11, 12, 13, 14, 16, 19, 22, 23, 24, 26, 29, 30]
     );
+    assert_eq!(lines("legacy-row-security", "guard-exists-lock"), [3]);
+    assert!(lines("legacy-row-security", "redundant-subquery-lock").is_empty());
+    assert!(lines("legacy-row-security", "prelock-to-read-prior-value").is_empty());
 }

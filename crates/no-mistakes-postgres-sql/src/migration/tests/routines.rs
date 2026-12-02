@@ -1,6 +1,30 @@
 use super::super::extract_migration_facts;
 
 #[test]
+fn routine_header_options_require_unquoted_keywords() {
+    let sql = include_str!(
+        "../../../../../fixtures/postgres-facts/source/ddl-compat/body-recovery/quoted-routine-options.sql"
+    );
+    let facts = extract_migration_facts(sql);
+    assert_eq!(facts.trigger_row_lock_lines, [10]);
+    assert!(facts
+        .unanalyzable_statements
+        .iter()
+        .any(|failure| failure.line == 1));
+}
+
+#[test]
+fn cursor_counts_keep_lock_reads_and_malformed_commands_distinct() {
+    let sql = include_str!(
+        "../../../../../fixtures/postgres-facts/source/ddl-compat/body-recovery/cursor-count-locks.sql"
+    );
+    let facts = extract_migration_facts(sql);
+    assert_eq!(facts.trigger_row_lock_lines, [6]);
+    assert_eq!(facts.unanalyzable_statements.len(), 1, "{facts:?}");
+    assert_eq!(facts.unanalyzable_statements[0].line, 7);
+}
+
+#[test]
 fn dynamic_plpgsql_sql_contributes_add_column_and_statement_facts() {
     let facts = extract_migration_facts(include_str!(
         "../../../../../fixtures/rules/postgres-dynamic-sql/fixture.sql"

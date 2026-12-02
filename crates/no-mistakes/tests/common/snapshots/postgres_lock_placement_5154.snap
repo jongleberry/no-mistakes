@@ -2,6 +2,27 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "legacy-row-security": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/query.ts",
+          "line": 3,
+          "message": "src/query.ts:3: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"DELETE FROM scores WHERE id IN (SELECT id FROM scores WHERE id = 1 FOR UPDATE)\");",
+          "target": "guard-exists-lock"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "statement-lock-edges": {
     "exitCode": 1,
     "report": {
@@ -194,6 +215,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR UPDATE) UPDATE scores AS s SET balance = (SELECT g.balance FROM (VALUES (1)) p(balance), (LATERAL (SELECT p.balance) q CROSS JOIN (VALUES (1)) v(n)) g) FROM prior p WHERE s.id = p.id RETURNING p.balance\");",
           "target": "prelock-to-read-prior-value"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 56,
+          "message": "src/query.ts:56: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH prior AS (SELECT id, balance AS previous FROM scores WHERE id = 1 FOR UPDATE) UPDATE scores AS s SET balance = (SELECT x.n FROM (VALUES (1)) x(n) JOIN (VALUES (1)) y(previous) ON previous > 0) FROM prior p WHERE s.id = p.id RETURNING p.previous\");",
+          "target": "prelock-to-read-prior-value"
         }
       ],
       "warnings": []
@@ -302,6 +331,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "schema.sql:29: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "EXECUTE 'SELECT $1' INTO STRICT a USING (SELECT id FROM jobs FOR UPDATE);",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 30,
+          "message": "schema.sql:30: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "EXECUTE 'SELECT ' || (SELECT id FROM jobs WHERE id = 1 FOR UPDATE)::text;",
           "target": "row-lock-in-trigger-function"
         }
       ],

@@ -4,12 +4,14 @@
   "schema": "public",
   "tables": {
     "links": {
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
       "columns": {
         "id": { "dataType": "integer", "nullable": false },
         "external_id": { "dataType": "integer", "nullable": true }
       }
     },
     "scores": {
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
       "columns": {
         "id": { "dataType": "integer", "nullable": true },
         "ID": { "dataType": "integer", "nullable": false },

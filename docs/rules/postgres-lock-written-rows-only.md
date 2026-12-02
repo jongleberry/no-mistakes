@@ -63,11 +63,11 @@ mode. A key-only CTE using `FOR NO KEY UPDATE` can qualify for removal from
 an `UPDATE`. Under `READ COMMITTED`, a filtered key subquery with
 `FOR UPDATE` re-evaluates its filter on concurrently updated rows; fold the
 filter into the outer `UPDATE` or `DELETE` when mutable columns can change
-between snapshot and lock acquisition. The redundancy and prior-value checks
-abstain when the [complete catalog](../cli/postgres-catalog.md#complete-coverage)
-records enabled row-level security on the target. Regenerate older catalogs
-to capture that evidence. Where row-security metadata is unavailable, check
-the active policies before removing a lock.
+between snapshot and lock acquisition. Both checks require a
+[complete catalog](../cli/postgres-catalog.md#complete-coverage) that records
+disabled row-level security on the target. Regenerate older catalogs to
+capture that evidence. Guard findings remain visible when the row-security
+state is enabled or unknown.
 
 Verify that any `RETURNING old.column` rewrite retains the required lock
 strength. A prior-row read in `SET` can still affect the write. Keep the

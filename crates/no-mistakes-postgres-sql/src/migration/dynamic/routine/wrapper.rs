@@ -56,14 +56,16 @@ fn parse_with_header_options(mut tokens: Vec<TokenWithSpan>) -> Option<CreateFun
         if next.token == Token::EOF {
             return Some(function);
         }
-        if word(&next, "COST") || word(&next, "ROWS") {
+        if header_keyword(&next, "COST") || header_keyword(&next, "ROWS") {
             parser.parse_number().ok()?;
-        } else if word(&next, "SUPPORT") {
+        } else if header_keyword(&next, "SUPPORT") {
             parser.parse_object_name(false).ok()?;
-        } else if word(&next, "NOT") && word(&parser.peek_token(), "LEAKPROOF") {
+        } else if header_keyword(&next, "NOT") && header_keyword(&parser.peek_token(), "LEAKPROOF")
+        {
             parser.next_token();
-        } else if !(word(&next, "LEAKPROOF")
-            || word(&next, "EXTERNAL") && word(&parser.peek_token(), "SECURITY"))
+        } else if !(header_keyword(&next, "LEAKPROOF")
+            || header_keyword(&next, "EXTERNAL")
+                && header_keyword(&parser.peek_token(), "SECURITY"))
         {
             return None;
         }
@@ -76,6 +78,10 @@ fn parse_with_header_options(mut tokens: Vec<TokenWithSpan>) -> Option<CreateFun
             at < start || end.is_some_and(|end| at >= end)
         });
     }
+}
+
+fn header_keyword(token: &TokenWithSpan, expected: &str) -> bool {
+    matches!(&token.token, Token::Word(word) if word.quote_style.is_none()) && word(token, expected)
 }
 
 pub(super) fn returns_trigger(function: &CreateFunction) -> bool {

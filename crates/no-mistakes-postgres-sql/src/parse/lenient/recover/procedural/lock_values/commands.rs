@@ -27,9 +27,34 @@ pub(super) fn cursor_arguments(body: &[&Token], offset: usize, ranges: &mut Rang
     }
 }
 
-pub(super) fn execute_using(body: &[&Token], offset: usize, ranges: &mut RangeList) {
-    if let Some(at) = boundary(body, "USING") {
-        let end = boundary(&body[at..], "INTO").map_or(body.len(), |end| at + end);
+pub(super) fn open_values(body: &[&Token], offset: usize, ranges: &mut RangeList) {
+    cursor_arguments(&body[1..], offset + 1, ranges);
+    if let Some(at) = boundary(body, "FOR").map(|at| at + 1) {
+        if body.get(at).is_some_and(|token| word(token, "EXECUTE")) {
+            execute_values(&body[at..], offset + at, ranges);
+        }
+    }
+}
+
+pub(super) fn execute_start(body: &[&Token]) -> Option<usize> {
+    match body {
+        [execute, ..] if word(execute, "EXECUTE") => Some(0),
+        [ret, query, execute, ..]
+            if word(ret, "RETURN") && word(query, "QUERY") && word(execute, "EXECUTE") =>
+        {
+            Some(2)
+        }
+        _ => None,
+    }
+}
+
+pub(super) fn execute_values(body: &[&Token], offset: usize, ranges: &mut RangeList) {
+    let using = boundary(body, "USING");
+    let into = boundary(body, "INTO");
+    let command_end = using.into_iter().chain(into).min().unwrap_or(body.len());
+    ranges.push(offset + 1..offset + command_end);
+    if let Some(at) = using {
+        let end = into.filter(|&end| end > at).unwrap_or(body.len());
         append_parts(&body[at + 1..end], offset + at + 1, ranges, Some);
     }
 }

@@ -126,7 +126,7 @@ pub(in super::super) fn cursor_count<'a>(
     {
         return (!count.is_empty()).then_some((1, count));
     }
-    (!["NEXT", "PRIOR", "FIRST", "LAST", "ALL"]
+    (!["NEXT", "PRIOR", "FIRST", "LAST", "ALL", "TO"]
         .iter()
         .any(|name| word(first, name)))
     .then_some((0, direction))

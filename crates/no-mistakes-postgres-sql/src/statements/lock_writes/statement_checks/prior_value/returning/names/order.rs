@@ -1,4 +1,5 @@
-use super::{item_label, leftmost, values_labels, FromScope};
+use super::outputs::{item_label, leftmost, values_labels};
+use super::FromScope;
 use crate::fx::FxHashSet;
 use crate::idents::{ident_key, unwrap_expr};
 use sqlparser::ast::{Expr, OrderBy, OrderByKind, Query, SetExpr};

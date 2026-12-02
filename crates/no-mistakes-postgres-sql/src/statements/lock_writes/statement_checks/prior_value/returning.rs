@@ -4,7 +4,9 @@ use sqlparser::ast::{Expr, OrderBy, Query, Select, TableFactor, Update, Visitor}
 use std::ops::ControlFlow;
 
 mod names;
+mod visibility;
 use names::{wildcard, FromScope, QueryOrder};
+use visibility::ScopeRestriction;
 
 pub(super) fn prior_reads(
     update: &Update,
@@ -21,6 +23,7 @@ pub(super) fn prior_reads(
         scopes: Vec::new(),
         order: Vec::new(),
         source_scopes: Vec::new(),
+        join_conditions: Vec::new(),
     };
     if update.assignments.visit_erased(&mut reads).is_break() {
         return None;
@@ -44,12 +47,12 @@ struct Referenced<'a> {
     scopes: Vec<FromScope>,
     order: Vec<QueryOrder>,
     source_scopes: Vec<SourceScope>,
+    join_conditions: Vec<(*const Expr, ScopeRestriction)>,
 }
 
 struct SourceScope {
     factor: *const TableFactor,
-    start: usize,
-    visibility: Vec<usize>,
+    restriction: ScopeRestriction,
     join_group: bool,
 }
 
@@ -115,24 +118,12 @@ impl Visitor for Referenced<'_> {
         else {
             return ControlFlow::Continue(());
         };
-        let start = if matches!(factor, TableFactor::Derived { lateral: false, .. }) {
-            self.scopes
-                .iter()
-                .rposition(|scope| !scope.join_group)
-                .expect("select scope")
-        } else {
-            self.scopes.len() - 1
-        };
-        let visibility = self.scopes[start..]
-            .iter_mut()
-            .map(|scope| std::mem::take(&mut scope.visible))
-            .collect();
-        self.scopes.last_mut().expect("source scope").visible = limit;
+        let non_lateral = matches!(factor, TableFactor::Derived { lateral: false, .. });
+        let restriction = ScopeRestriction::enter(&mut self.scopes, non_lateral, 0..limit);
         let group = FromScope::named_group(factor);
         self.source_scopes.push(SourceScope {
             factor,
-            start,
-            visibility,
+            restriction,
             join_group: group.is_some(),
         });
         if let Some(group) = group {
@@ -149,12 +140,7 @@ impl Visitor for Referenced<'_> {
             if source.join_group {
                 self.scopes.pop();
             }
-            for (scope, visible) in self.scopes[source.start..]
-                .iter_mut()
-                .zip(source.visibility)
-            {
-                scope.visible = visible;
-            }
+            source.restriction.restore(&mut self.scopes);
         }
         ControlFlow::Continue(())
     }
@@ -174,6 +160,10 @@ impl Visitor for Referenced<'_> {
     }
 
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+        if let Some(limit) = self.scopes.last().and_then(|scope| scope.join_limit(expr)) {
+            let restriction = ScopeRestriction::enter(&mut self.scopes, true, limit);
+            self.join_conditions.push((expr, restriction));
+        }
         if self.order.iter().any(|order| order.is_output_ref(expr)) {
             return ControlFlow::Continue(());
         }
@@ -186,6 +176,16 @@ impl Visitor for Referenced<'_> {
                 || wildcard::expression(expr, self.alias))
         {
             return ControlFlow::Break(());
+        }
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+        if let Some((_, scope)) = self
+            .join_conditions
+            .pop_if(|(condition, _)| std::ptr::eq(*condition, expr))
+        {
+            scope.restore(&mut self.scopes);
         }
         ControlFlow::Continue(())
     }

@@ -59,9 +59,7 @@ pub(super) fn scan(
                 }
             } else if path.extension().is_some_and(|ext| ext == "sql")
                 && options.mode(super::TRIGGER_LOCK) != Mode::Ignore
-                && path
-                    .strip_prefix(root)
-                    .is_ok_and(|relative| options.trigger_sql.is_match(relative))
+                && crate::codebase::postgres::matches_sql_include(root, path, &options.trigger_sql)
             {
                 Some(triggers::trigger_file(
                     root, options, path, sources, facts,

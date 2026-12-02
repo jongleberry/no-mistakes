@@ -160,12 +160,16 @@ pub(in crate::codebase::rules) fn compile(options: &Options) -> Result<CompiledO
     Ok(CompiledOptions {
         schema_catalog_path: (!options.schema_catalog_path.is_empty())
             .then(|| options.schema_catalog_path.clone()),
-        trigger_sql: crate::codebase::postgres::compile_sql_include(
-            &crate::codebase::postgres::effective_sql_include(
-                &options.sql_include,
-                options.sql_include_locked,
-            ),
-        )?,
+        trigger_sql: if options.checks.get(TRIGGER_LOCK).is_some_and(|mode| *mode != Mode::Ignore) {
+            crate::codebase::postgres::compile_sql_include(
+                &crate::codebase::postgres::effective_sql_include(
+                    &options.sql_include,
+                    options.sql_include_locked,
+                ),
+            )?
+        } else {
+            globset::GlobSet::empty()
+        },
         paths: super::RuleGlobFilter::new(RULE_ID, &options.include, &options.exclude)?,
         embedded,
         incomplete_files: dashmap::DashSet::new(),

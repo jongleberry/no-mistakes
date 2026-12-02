@@ -1,11 +1,12 @@
 use crate::fx::FxHashMap;
 use crate::idents::{ident_key, object_name_ident};
-use crate::output_label::implicit_output_label;
-use sqlparser::ast::{
-    JoinConstraint, JoinOperator, Select, SelectItem, SetExpr, TableFactor, TableWithJoins, Values,
-};
+use sqlparser::ast::{Expr, JoinConstraint, JoinOperator, Select, TableFactor, TableWithJoins};
+
+use std::ops::Range;
 
 mod order;
+mod outputs;
+use outputs::derived_columns;
 pub(super) mod wildcard;
 pub(super) use order::QueryOrder;
 
@@ -13,7 +14,8 @@ pub(super) use order::QueryOrder;
 pub(super) struct FromScope {
     bindings: Vec<Binding>,
     source_limits: FxHashMap<*const TableFactor, usize>,
-    pub(super) visible: usize,
+    join_limits: FxHashMap<*const Expr, Range<usize>>,
+    pub(super) visible: Range<usize>,
     pub(super) join_group: bool,
 }
 
@@ -49,18 +51,18 @@ impl FromScope {
         for from in joins {
             scope.add_join(from);
         }
-        scope.visible = scope.bindings.len();
+        scope.visible = 0..scope.bindings.len();
         scope
     }
 
     pub(super) fn has_alias(&self, alias: &str) -> bool {
-        self.bindings[..self.visible]
+        self.bindings[self.visible.clone()]
             .iter()
             .any(|binding| binding.alias.as_deref() == Some(alias))
     }
 
     pub(super) fn has_column(&self, column: &str) -> bool {
-        self.bindings[..self.visible].iter().any(|binding| {
+        self.bindings[self.visible.clone()].iter().any(|binding| {
             binding
                 .columns
                 .as_ref()
@@ -69,7 +71,7 @@ impl FromScope {
     }
 
     pub(super) fn unknown_columns(&self) -> bool {
-        self.bindings[..self.visible]
+        self.bindings[self.visible.clone()]
             .iter()
             .any(|binding| binding.columns.is_none())
     }
@@ -78,7 +80,14 @@ impl FromScope {
         self.source_limits.get(&std::ptr::from_ref(factor)).copied()
     }
 
+    pub(super) fn join_limit(&self, condition: &Expr) -> Option<Range<usize>> {
+        self.join_limits
+            .get(&std::ptr::from_ref(condition))
+            .cloned()
+    }
+
     fn add_join(&mut self, from: &TableWithJoins) {
+        let input_start = self.bindings.len();
         self.add_factor(&from.relation);
         for join in &from.joins {
             self.add_factor(&join.relation);
@@ -92,6 +101,10 @@ impl FromScope {
                 | JoinOperator::FullOuter(c) => c,
                 _ => continue,
             };
+            if let JoinConstraint::On(condition) = constraint {
+                self.join_limits
+                    .insert(condition, input_start..self.bindings.len());
+            }
             if let JoinConstraint::UsingAlias(columns, alias) = constraint {
                 self.bindings.push(Binding {
                     alias: Some(ident_key(alias)),
@@ -143,53 +156,5 @@ impl FromScope {
             alias,
             columns: derived_columns(factor),
         });
-    }
-}
-
-fn derived_columns(factor: &TableFactor) -> Option<Vec<String>> {
-    let TableFactor::Derived {
-        subquery, alias, ..
-    } = factor
-    else {
-        return None;
-    };
-    let mut labels = match leftmost(&subquery.body) {
-        SetExpr::Select(select) => select
-            .projection
-            .iter()
-            .map(item_label)
-            .collect::<Option<Vec<_>>>()?,
-        SetExpr::Values(values) => values_labels(values),
-        _ => return None,
-    };
-    if let Some(alias) = alias {
-        for (label, column) in labels.iter_mut().zip(&alias.columns) {
-            *label = ident_key(&column.name);
-        }
-    }
-    Some(labels)
-}
-
-fn values_labels(values: &Values) -> Vec<String> {
-    (1..=values.rows.first().map_or(0, |row| row.len()))
-        .map(|number| format!("column{number}"))
-        .collect()
-}
-
-fn leftmost(mut body: &SetExpr) -> &SetExpr {
-    loop {
-        match body {
-            SetExpr::Query(query) => body = &query.body,
-            SetExpr::SetOperation { left, .. } => body = left,
-            _ => return body,
-        }
-    }
-}
-
-fn item_label(item: &SelectItem) -> Option<String> {
-    match item {
-        SelectItem::ExprWithAlias { alias, .. } => Some(ident_key(alias)),
-        SelectItem::UnnamedExpr(expr) => implicit_output_label(expr),
-        _ => None,
     }
 }

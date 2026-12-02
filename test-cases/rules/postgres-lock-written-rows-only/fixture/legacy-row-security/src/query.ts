@@ -1,0 +1,4 @@
+import { query } from "@example/db";
+
+await query("DELETE FROM scores WHERE id IN (SELECT id FROM scores WHERE id = 1 FOR UPDATE)");
+await query("WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING p.balance");

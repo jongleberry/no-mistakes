@@ -1,0 +1,11 @@
+CREATE FUNCTION cursor_counts() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  c CURSOR FOR SELECT id FROM jobs;
+BEGIN
+  OPEN c;
+  MOVE (SELECT id FROM jobs FOR UPDATE) FROM c;
+  MOVE TO FROM c;
+  CLOSE c;
+  RETURN NEW;
+END;
+$$;

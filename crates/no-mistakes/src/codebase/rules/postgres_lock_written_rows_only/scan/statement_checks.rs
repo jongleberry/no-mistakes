@@ -27,14 +27,13 @@ pub(super) fn emit(
             } => {
                 let current =
                     CatalogInvalidations::for_lock(catalog, site.call, Some(relation), unresolved);
-                let proven = (catalog.is_none() || current.is_some())
-                    && !current.is_some_and(|catalog| row_security_enabled(catalog, relation))
-                    && non_null_column.as_ref().is_none_or(|column| {
-                        current.is_some_and(|catalog| {
-                            catalog.coverage() == CatalogCoverage::Complete
-                                && catalog.column_is_not_null(relation, column)
+                let proven = current.is_some_and(|catalog| {
+                    catalog.coverage() == CatalogCoverage::Complete
+                        && row_security_disabled(catalog, relation)
+                        && non_null_column.as_ref().is_none_or(|column| {
+                            catalog.column_is_not_null(relation, column)
                         })
-                    });
+                });
                 let red_mode = out.mode(REDUNDANT_SUBQUERY);
                 let guard_wins = *from_guard
                     && out.mode(GUARD_EXISTS) == super::super::policy::Mode::Fail
@@ -65,7 +64,7 @@ pub(super) fn emit(
                 };
                 let quoted = format!("\"{}\"", column.replace('"', "\"\""));
                 if catalog.coverage() != CatalogCoverage::Complete
-                    || row_security_enabled(catalog, relation)
+                    || !row_security_disabled(catalog, relation)
                     || !rows::upsert_lock_scope(*only, Some(catalog), relation)
                     || !catalog.columns_pin_one_row(relation, std::slice::from_ref(&quoted))
                     || !proves_returning(catalog, relation, unqualified_outputs)
@@ -81,9 +80,9 @@ pub(super) fn emit(
     }
 }
 
-fn row_security_enabled(catalog: &SchemaCatalog, relation: &str) -> bool {
+fn row_security_disabled(catalog: &SchemaCatalog, relation: &str) -> bool {
     catalog.relation(relation).is_some_and(|table| {
-        table.row_security.as_ref().is_some_and(|security| security.enabled)
+        table.row_security.as_ref().is_some_and(|security| !security.enabled)
     })
 }
 

@@ -4,7 +4,7 @@ const { resolveVariable, unwrapTs } = require("./postgres-query-text");
 const { objectMutation } = require("./postgres-no-executor-adapter-object-mutation");
 const { targetFactsFor } = require("./postgres-no-executor-adapter-facts");
 const { dateRead } = require("./postgres-no-executor-adapter-guard");
-const { trustedSqlTemplate } = require("./postgres-no-executor-adapter-sql");
+const { hasTrustedSqlTag } = require("./postgres-no-executor-adapter-sql");
 const { primitiveType } = require("./postgres-no-executor-adapter-sql-primitive");
 
 function dateType(type, program) {
@@ -44,7 +44,7 @@ function unmutatedDate(variable, reference, context) {
       return (
         dateRead(value, context) ||
         (template?.type === "TemplateLiteral" &&
-          trustedSqlTemplate(template.parent, context, targetFactsFor(context).executorOptions))
+          hasTrustedSqlTag(template.parent, context, targetFactsFor(context).executorOptions))
       );
     },
   });

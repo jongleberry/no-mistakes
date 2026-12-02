@@ -786,7 +786,9 @@ run(0 ?? read, account);
   Truthiness conditions such as `if (at)` or `at ? … : …`, comparisons to
   `null` or built-in `undefined`, strict identity comparisons, and the unary
   operators `!`, `typeof`, and `void` count as reads. Each `Date` bind
-  interpolation in a trusted SQL tag also counts as a read.
+  interpolation in a trusted SQL tag counts as a read, including in a fragment
+  containing only a placeholder. Forwarding proof still requires a nonempty
+  literal SQL head for the executor's tagged-template argument.
   These stay reported, in both positions: a `Date` or other non-primitive row
   field (`row.at`, `new Date(row.at)`), the row, the rows, or an alias of either,
   an object derived from the row (`{ ...row }`, `Object.assign({}, row)`, a local

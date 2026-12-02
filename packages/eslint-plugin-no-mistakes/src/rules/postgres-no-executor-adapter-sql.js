@@ -28,9 +28,8 @@ function fragment(node, context, options) {
   });
 }
 
-function trustedSqlTemplate(node, context, options) {
+function hasTrustedSqlTag(node, context, options) {
   if (node?.type !== "TaggedTemplateExpression" || node.tag.type !== "Identifier") return false;
-  if (!node.quasi.quasis[0]?.value.cooked?.trim()) return false;
   const variable = resolveVariable(node.tag, context);
   if (variable?.references.some((reference) => reference.isWrite())) return false;
   return Boolean(
@@ -56,7 +55,12 @@ function literalSql(node, context, options, safeHole) {
     );
   if (node?.type === "Literal" && typeof node.value === "string") return true;
   if (node?.type === "TemplateLiteral") return node.expressions.length === 0;
-  return trustedSqlTemplate(node, context, options) && node.quasi.expressions.every(safeHole);
+  return (
+    node?.type === "TaggedTemplateExpression" &&
+    Boolean(node.quasi.quasis[0]?.value.cooked?.trim()) &&
+    hasTrustedSqlTag(node, context, options) &&
+    node.quasi.expressions.every(safeHole)
+  );
 }
 
 function tsLiteralSql(node, checker, ts, options, safeHole, program) {
@@ -105,4 +109,4 @@ function tsLiteralSql(node, checker, ts, options, safeHole, program) {
   );
 }
 
-module.exports = { literalSql, trustedSqlTemplate, tsLiteralSql };
+module.exports = { literalSql, hasTrustedSqlTag, tsLiteralSql };

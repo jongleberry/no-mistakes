@@ -84,3 +84,22 @@ export async function shadowedUndefined(query: SessionExecutor, at: Date, undefi
   if (!row) return;
   return writeDate(row.id, at, query);
 }
+
+export async function trustedDateFragment(query: SessionExecutor, at: Date) {
+  const fragment = sql`${at}`;
+  const { rows } = await query<Widget>(sql`SELECT id FROM widgets WHERE opened_at <= ${fragment}`);
+  const row = rows[0];
+  if (!row) return;
+  return writeDate(row.id, at, query);
+}
+
+async function writeHeadlessQuery(id: string, at: Date, query: SessionExecutor) {
+  await query(sql`${at} WHERE id = ${id}`);
+}
+
+export async function headlessQuery(query: SessionExecutor, at: Date) {
+  const { rows } = await query<Widget>(sql`SELECT id FROM widgets`);
+  const row = rows[0];
+  if (!row) return;
+  return writeHeadlessQuery(row.id, at, query);
+}

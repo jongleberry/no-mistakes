@@ -783,9 +783,10 @@ run(0 ?? read, account);
   potentially mutating escapes. A method call on the `Date`, including
   `at.getTime()` or `at.toISOString()`, counts as a possible write because a
   subclass can override the method.
-  Truthiness guards such as `if (at)` or `at ? … : …`, null guards in either
-  operand order, strict identity comparisons (`===` and `!==`), and `Date` bind
-  interpolations in trusted SQL tags count as reads.
+  Truthiness conditions such as `if (at)` or `at ? … : …`, comparisons to
+  `null` or built-in `undefined`, strict identity comparisons, and the unary
+  operators `!`, `typeof`, and `void` count as reads. Each `Date` bind
+  interpolation in a trusted SQL tag also counts as a read.
   These stay reported, in both positions: a `Date` or other non-primitive row
   field (`row.at`, `new Date(row.at)`), the row, the rows, or an alias of either,
   an object derived from the row (`{ ...row }`, `Object.assign({}, row)`, a local

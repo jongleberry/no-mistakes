@@ -3,6 +3,7 @@
 const { resolveVariable } = require("./postgres-query-text");
 
 const EQUALITY = new Set(["==", "===", "!=", "!=="]);
+const NONCOERCING_UNARY = new Set(["!", "typeof", "void"]);
 
 function nullish(node, context) {
   return (
@@ -13,12 +14,11 @@ function nullish(node, context) {
   );
 }
 
-function guardTest(value, context) {
+function nullishComparison(value, context) {
   const parent = value.parent;
-  if (parent.type === "UnaryExpression") return parent.operator === "!" ? parent : null;
-  if (parent.type !== "BinaryExpression" || !EQUALITY.has(parent.operator)) return null;
+  if (parent.type !== "BinaryExpression" || !EQUALITY.has(parent.operator)) return false;
   const other = parent.left === value ? parent.right : parent.left;
-  return nullish(other, context) ? parent : null;
+  return nullish(other, context);
 }
 
 function outerLogicalTest(test) {
@@ -32,19 +32,26 @@ function outerLogicalTest(test) {
 // reads the binding. Whether the consequent exits is left to the checker: the
 // projection type stays nullable unless every path that reaches it narrowed it.
 function nullishGuardRead(identifier, context) {
-  const guard = guardTest(identifier, context);
-  return guard !== null && outerLogicalTest(guard).parent.type === "IfStatement";
+  const parent = identifier.parent;
+  const negated = parent.type === "UnaryExpression" && parent.operator === "!";
+  return (
+    (negated || nullishComparison(identifier, context)) &&
+    outerLogicalTest(parent).parent.type === "IfStatement"
+  );
 }
 
-function booleanRead(value, context) {
+function dateRead(value, context) {
   const parent = value.parent;
-  if (
-    parent.type === "BinaryExpression" &&
-    (parent.operator === "===" || parent.operator === "!==")
-  )
-    return true;
-  const test = outerLogicalTest(guardTest(value, context) ?? value);
-  return test.parent.test === test;
+  if (parent.type === "BinaryExpression")
+    return (
+      parent.operator === "===" || parent.operator === "!==" || nullishComparison(value, context)
+    );
+  const test = outerLogicalTest(value);
+  const consumer = test.parent;
+  return (
+    consumer.test === test ||
+    (consumer.type === "UnaryExpression" && NONCOERCING_UNARY.has(consumer.operator))
+  );
 }
 
-module.exports = { nullishGuardRead, booleanRead };
+module.exports = { nullishGuardRead, dateRead };

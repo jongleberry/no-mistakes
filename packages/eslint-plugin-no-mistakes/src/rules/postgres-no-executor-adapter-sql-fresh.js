@@ -3,7 +3,7 @@
 const { resolveVariable, unwrapTs } = require("./postgres-query-text");
 const { objectMutation } = require("./postgres-no-executor-adapter-object-mutation");
 const { targetFactsFor } = require("./postgres-no-executor-adapter-facts");
-const { booleanRead } = require("./postgres-no-executor-adapter-guard");
+const { dateRead } = require("./postgres-no-executor-adapter-guard");
 const { trustedSqlTemplate } = require("./postgres-no-executor-adapter-sql");
 const { primitiveType } = require("./postgres-no-executor-adapter-sql-primitive");
 
@@ -42,7 +42,7 @@ function unmutatedDate(variable, reference, context) {
     isRead(value) {
       const template = value.parent;
       return (
-        booleanRead(value, context) ||
+        dateRead(value, context) ||
         (template?.type === "TemplateLiteral" &&
           trustedSqlTemplate(template.parent, context, targetFactsFor(context).executorOptions))
       );

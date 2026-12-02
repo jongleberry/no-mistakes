@@ -54,6 +54,7 @@ it("proves omitted optional fields and safe Date binds in forwarding-only mode",
       testCase("required-cast.mts"),
       testCase("date-bind-arguments.mts"),
       testCase("date-bind-reads.mts"),
+      testCase("date-bind-scalar-reads.mts"),
     ],
   });
   expect(rows.map((row) => row.findings.map(({ line }) => line))).toEqual([
@@ -66,6 +67,7 @@ it("proves omitted optional fields and safe Date binds in forwarding-only mode",
     [13],
     [30, 39, 47],
     [28, 77, 85],
+    [32],
   ]);
   await expect(snapshotDocument(rows)).toMatchFileSnapshot(
     "snapshots/postgres-no-executor-adapter-inline-date.snap",

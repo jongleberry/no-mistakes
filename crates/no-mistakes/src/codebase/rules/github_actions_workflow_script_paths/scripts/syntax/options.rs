@@ -95,10 +95,12 @@ fn monitor_may_be_enabled<'a>(options: impl Iterator<Item = (&'a str, bool, bool
                 'm' => enabled = is_minus,
                 'o' => {
                     if let Some(&(name, dynamic, may_split)) = options.peek() {
-                        if dynamic || may_split {
+                        if may_split || (is_minus && dynamic) {
                             return true;
                         }
-                        if !name.starts_with(['-', '+']) {
+                        if dynamic {
+                            options.next();
+                        } else if !name.starts_with(['-', '+']) {
                             options.next();
                             if name == "monitor" {
                                 enabled = is_minus;

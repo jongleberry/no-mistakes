@@ -107,7 +107,6 @@ impl<'a> TableChanges<'a> {
             if !conditional {
                 return false;
             }
-            table.ordered = false;
             if column.generated_after_guard.is_none() {
                 column.generated_after_guard = Some(std::mem::take(&mut column.generated));
             }

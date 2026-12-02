@@ -2,6 +2,21 @@
   "formatVersion": 2,
   "coverage": "complete",
   "tables": {
+    "ordered_items": {
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "derived": { "dataType": "integer", "ordinalPosition": 2, "generated": "stored" },
+        "note": { "dataType": "text", "ordinalPosition": 3 },
+        "extra": { "dataType": "integer", "ordinalPosition": 4 }
+      }
+    },
+    "unordered_items": {
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "derived": { "dataType": "integer", "ordinalPosition": 3, "generated": "stored" },
+        "note": { "dataType": "text", "ordinalPosition": 4 }
+      }
+    },
     "entries": {
       "columns": {
         "id": { "dataType": "integer", "ordinalPosition": 1 },

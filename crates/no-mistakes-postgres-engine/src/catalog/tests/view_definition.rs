@@ -135,3 +135,16 @@ fn catalog_column_names_cover_wildcards_and_keep_output_order() {
     );
     assert!(catalog.builtin_relation("other.pg_class").is_none());
 }
+
+#[test]
+fn duplicate_view_ordinals_leave_the_layout_unproven() {
+    let catalog = catalog();
+    let names = catalog.view_column_names("duplicate_ordinal_view").unwrap();
+    assert_eq!(
+        names.as_ref(),
+        &BTreeSet::from(["id".to_string(), "label".to_string()])
+    );
+    assert!(catalog
+        .view_column_layout("duplicate_ordinal_view")
+        .is_none());
+}

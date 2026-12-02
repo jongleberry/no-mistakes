@@ -79,20 +79,11 @@ impl<'sql> Collector<'sql> {
         if self.primary.has_candidates_at(start)
             || fallback.is_some_and(|source| source.has_candidates_at(start))
         {
-            let inventory_start = self.inventory.len();
             let _ = statement.visit(&mut Scan {
                 primary: &self.primary,
                 fallback,
                 inventory: &mut self.inventory,
             });
-            if matches!(
-                statement,
-                Statement::CreateFunction(_) | Statement::CreateProcedure { .. }
-            ) {
-                for lock in &mut self.inventory[inventory_start..] {
-                    lock.in_stored_routine = true;
-                }
-            }
         }
     }
 

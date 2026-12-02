@@ -74,6 +74,12 @@
       "count": 1
     },
     {
+      "kind": "unanalyzable",
+      "file": "src/raw-template.ts",
+      "fingerprint": "bd6b23842d0d90b5e3dbb16fda8ab361",
+      "count": 1
+    },
+    {
       "kind": "unproven-query",
       "file": "src/member-constant.ts",
       "fingerprint": "7b0554c1ee45a8643a6577586d67d34e",

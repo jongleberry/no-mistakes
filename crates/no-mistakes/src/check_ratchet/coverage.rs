@@ -21,11 +21,13 @@ impl BaselineCoverage {
     }
 
     pub(super) fn checked(self, entry: &BaselineEntry) -> bool {
-        match (self, entry.kind.as_str()) {
-            (Self::Complete { native_sql, .. }, "unanalyzable")
-                if Path::new(&entry.file)
-                    .extension()
-                    .is_some_and(|ext| ext == "sql") =>
+        let kind = entry.kind.as_str();
+        match (self, kind) {
+            (Self::Complete { native_sql, .. }, _)
+                if (kind == "unanalyzable" || kind.starts_with("advisory:postgres-"))
+                    && Path::new(&entry.file)
+                        .extension()
+                        .is_some_and(|ext| ext == "sql") =>
             {
                 native_sql
             }

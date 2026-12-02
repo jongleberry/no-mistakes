@@ -30,8 +30,8 @@ occurrence count. Kinds are `unanalyzable`, `unproven-query`, and
 `advisory:<rule>`. An extra identical occurrence uses an additional slot.
 SQL fingerprints omit physical source locations. Editing the SQL or moving it
 to another file requires fixing or explicitly exempting the new site.
-Interior whitespace in an unterminated quoted value remains significant because
-it can be part of the value.
+Whitespace inside an unterminated quoted value remains significant, including
+trailing spaces. The final line ending is ignored.
 
 ## SQL examples
 

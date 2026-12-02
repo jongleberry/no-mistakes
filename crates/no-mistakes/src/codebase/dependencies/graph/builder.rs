@@ -30,6 +30,7 @@ pub struct DepGraph {
     resource_edge_details: ResourceEdgeDetails,
     selector_import_sites: SelectorImportSites,
     resource_diagnostics: Vec<ResourceGraphDiagnostic>,
+    skipped_http_helpers: Vec<(PathBuf, Vec<SkippedHttpHelperCall>)>,
     pub(crate) import_targets: ImportTargetMap,
 }
 

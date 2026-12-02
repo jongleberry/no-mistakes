@@ -235,3 +235,34 @@ fn single_segment_params_do_not_match_multi_segment_calls_and_native_fetch_is_ex
         .collect();
     assert_eq!(http_targets, vec!["backend/files.ts", "backend/user.ts"]);
 }
+
+#[test]
+fn warns_about_skipped_helpers_and_unreachable_changes_with_a_rootless_server() {
+    let plan_with_jobs = |jobs| {
+        report_in(
+            "playwright-http-wrappers-skipped",
+            &[
+                "tests",
+                "plan",
+                "playwright",
+                "--changed-file",
+                "backend/users.ts",
+                "--changed-file",
+                "backend/unlinked.ts",
+                "--jobs",
+                jobs,
+            ],
+        )
+    };
+    let plan = plan_with_jobs("1");
+    let parallel = plan_with_jobs("2");
+
+    assert_eq!(plan["fallback_triggered"], false);
+    assert_eq!(plan["groups"][0]["selected"], json!(["e2e/static.spec.ts"]));
+    assert_eq!(plan["groups"][0]["remaining"], 1);
+    assert_eq!(plan["warnings"], parallel["warnings"]);
+    insta::assert_snapshot!(
+        "playwright_http_helper_skipped",
+        serde_json::to_string_pretty(&plan["warnings"]).unwrap()
+    );
+}

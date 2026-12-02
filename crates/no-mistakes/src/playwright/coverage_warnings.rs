@@ -2,6 +2,7 @@ use crate::codebase::dependencies::graph::{DepGraph, NodeId};
 use crate::codebase::test_discovery::DiscoveredTests;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::config::v2::schema::{NoMistakesConfig, ProjectType};
+use crate::fetch::types::SkippedHttpHelperReason;
 use crate::tests::plan::relative_path;
 use crate::tests::Warning;
 use std::collections::HashSet;
@@ -25,10 +26,11 @@ pub(crate) fn for_plan(
         .iter()
         .filter(|path| server_roots.iter().any(|scope| path.starts_with(scope)))
         .collect();
-    if !backend_changes.is_empty() {
+    let skipped_helpers = graph.skipped_http_helpers();
+    if !backend_changes.is_empty() || !skipped_helpers.is_empty() {
         let specs: Vec<_> = discovered.tests.iter().map(NodeId::file).collect();
         let deps = graph.deps_of(&specs, None, None);
-        let reachable: HashSet<_> = specs
+        let mut reachable: HashSet<_> = specs
             .iter()
             .chain(deps.iter().map(|entry| &entry.node))
             .filter_map(NodeId::as_file)
@@ -44,6 +46,19 @@ pub(crate) fn for_plan(
                 });
             }
         }
+        if !skipped_helpers.is_empty() {
+            reachable.extend(changed_files.iter().map(PathBuf::as_path));
+            for (path, calls) in skipped_helpers {
+                if reachable.contains(path.as_path()) {
+                    let file = relative_path(root, path);
+                    warnings.extend(
+                        calls
+                            .iter()
+                            .map(|call| skipped_helper_warning(&file, call.line, call.reason)),
+                    );
+                }
+            }
+        }
     }
     if has_unbound_apps(config, discovered) {
         warnings.push(Warning {
@@ -54,6 +69,23 @@ pub(crate) fn for_plan(
         });
     }
     warnings
+}
+
+fn skipped_helper_warning(file: &str, line: usize, reason: SkippedHttpHelperReason) -> Warning {
+    let reason = match reason {
+        SkippedHttpHelperReason::DynamicUrl => "the URL is dynamic",
+        SkippedHttpHelperReason::UnsupportedUrl => "the URL argument is missing or unsupported",
+        SkippedHttpHelperReason::SpreadBeforeUrl => "a spread precedes the configured URL argument",
+        SkippedHttpHelperReason::NonRootRelativeUrl => "the URL is not root-relative",
+    };
+    Warning {
+        r#type: "playwright-http-helper-skipped".into(),
+        message: format!(
+            "Cannot link the configured HTTP helper call to a backend route because {reason}. Pass a static, root-relative URL at the configured argument position."
+        ),
+        file: file.to_owned(),
+        line: Some(u32::try_from(line).unwrap_or(u32::MAX)),
+    }
 }
 
 fn has_unbound_apps(config: &NoMistakesConfig, discovered: &DiscoveredTests) -> bool {

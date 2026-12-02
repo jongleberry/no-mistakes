@@ -1,0 +1,70 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_playwright_http_wrappers.rs
+expression: "serde_json::to_string_pretty(&plan[\"warnings\"]).unwrap()"
+---
+[
+  {
+    "type": "playwright-backend-unreachable",
+    "message": "Backend change `backend/unlinked.ts` has no path to a discovered Playwright spec. Check the server routes, HTTP client helpers, and page navigation configuration.",
+    "file": "backend/unlinked.ts"
+  },
+  {
+    "type": "playwright-http-helper-skipped",
+    "message": "Cannot link the configured HTTP helper call to a backend route because the URL is dynamic. Pass a static, root-relative URL at the configured argument position.",
+    "file": "web/http/dynamic.ts",
+    "line": 4
+  },
+  {
+    "type": "playwright-http-helper-skipped",
+    "message": "Cannot link the configured HTTP helper call to a backend route because the URL is dynamic. Pass a static, root-relative URL at the configured argument position.",
+    "file": "web/http/dynamic.ts",
+    "line": 5
+  },
+  {
+    "type": "playwright-http-helper-skipped",
+    "message": "Cannot link the configured HTTP helper call to a backend route because a spread precedes the configured URL argument. Pass a static, root-relative URL at the configured argument position.",
+    "file": "web/http/dynamic.ts",
+    "line": 6
+  },
+  {
+    "type": "playwright-http-helper-skipped",
+    "message": "Cannot link the configured HTTP helper call to a backend route because the URL argument is missing or unsupported. Pass a static, root-relative URL at the configured argument position.",
+    "file": "web/http/dynamic.ts",
+    "line": 7
+  },
+  {
+    "type": "playwright-http-helper-skipped",
+    "message": "Cannot link the configured HTTP helper call to a backend route because the URL is not root-relative. Pass a static, root-relative URL at the configured argument position.",
+    "file": "web/http/dynamic.ts",
+    "line": 8
+  },
+  {
+    "type": "playwright-http-helper-skipped",
+    "message": "Cannot link the configured HTTP helper call to a backend route because the URL is not root-relative. Pass a static, root-relative URL at the configured argument position.",
+    "file": "web/http/dynamic.ts",
+    "line": 9
+  },
+  {
+    "type": "playwright-http-helper-skipped",
+    "message": "Cannot link the configured HTTP helper call to a backend route because the URL is not root-relative. Pass a static, root-relative URL at the configured argument position.",
+    "file": "web/http/dynamic.ts",
+    "line": 10
+  },
+  {
+    "type": "playwright-http-helper-skipped",
+    "message": "Cannot link the configured HTTP helper call to a backend route because the URL argument is missing or unsupported. Pass a static, root-relative URL at the configured argument position.",
+    "file": "web/http/dynamic.ts",
+    "line": 11
+  },
+  {
+    "type": "playwright-http-helper-skipped",
+    "message": "Cannot link the configured HTTP helper call to a backend route because the URL argument is missing or unsupported. Pass a static, root-relative URL at the configured argument position.",
+    "file": "web/http/dynamic.ts",
+    "line": 12
+  },
+  {
+    "type": "http-call",
+    "message": "HTTP call in `web/http/static.ts` to backend `backend/users.ts`.",
+    "file": "web/http/static.ts"
+  }
+]

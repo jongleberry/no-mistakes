@@ -129,7 +129,7 @@
         let workspace = supplied_workspace
             .or(owned_workspace.as_ref())
             .unwrap_or(&empty_workspace);
-        let parse_errors = graph_parse_errors(fact_plan, files, facts);
+        let fact_diagnostics = graph_fact_diagnostics(fact_plan, files, facts);
         let owned_playwright_snapshot = (plan.playwright_routes || plan.playwright_selectors)
             .then(|| {
                 edge_inputs.visible_paths.is_none().then(|| {

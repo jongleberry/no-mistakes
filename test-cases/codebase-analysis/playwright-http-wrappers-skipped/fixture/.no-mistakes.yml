@@ -1,0 +1,22 @@
+version: 2
+projects:
+  web:
+    type: nextjs
+    root: web
+  backend:
+    type: server
+    routes: ["backend/users.ts"]
+tests:
+  playwright:
+    configs: playwright.config.ts
+    httpClientHelpers:
+      - module: "./client"
+        export: api
+        method: get
+        urlArgument: 1
+test_plan:
+  playwright:
+    environments:
+      prePush:
+        groups:
+          - type: coverage

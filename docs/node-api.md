@@ -1411,6 +1411,11 @@ and `"error"` rejects with the diagnostic. Ordinary changes without that fallbac
 return a report under either policy. Pass `genericOnly: true` to bypass
 test-framework planning and report only matching `checks.commands` entries.
 
+`testsPlan({ root, framework: "playwright", changedFiles })` can report
+`playwright-http-helper-skipped` in `warnings`. Each warning gives the file,
+line, and reason a configured HTTP helper call could not be linked to a
+backend route. See [backend changes in Playwright plans](cli/tests-plan.md#backend-changes-in-playwright-plans).
+
 
 ## Categorized local changes
 

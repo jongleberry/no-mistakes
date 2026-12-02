@@ -534,8 +534,16 @@ tests:
 ```
 
 Use the exact import specifier for `module` and `export: default` for a default
-import. `method` is the JavaScript member name. Its uppercase form matches
-the HTTP verb. `urlArgument` is a zero-based argument index and defaults to 0.
+import. `method` is the JavaScript member name. Both `serverApi.get(...)` and
+`serverApi["get"](...)` use the same configuration. The uppercase form of
+`method` matches the HTTP verb. `urlArgument` is a zero-based argument index
+and defaults to 0.
+
 These declarations apply across Next.js apps. The dependency graph matches
 static, root-relative URLs against the method and path of routes from
-[configured server projects](projects.md).
+[configured server projects](projects.md). A helper call is skipped when the URL
+is a variable or interpolated template, the argument is missing or has another
+unsupported form, a spread precedes the configured argument position, or the
+URL is absolute, protocol-relative, or otherwise lacks a root-relative path.
+Playwright plans report these calls by file, line, and reason when a discovered
+spec reaches the call's file or that file changed.

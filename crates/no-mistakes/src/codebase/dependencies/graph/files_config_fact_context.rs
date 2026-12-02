@@ -66,7 +66,7 @@ fn http_facts_configured(options: &GraphConfigOptions) -> bool {
 }
 
 fn project_http_calls_configured(plan: GraphBuildPlan, options: &GraphConfigOptions) -> bool {
-    plan.http && options.project_route_globset.is_some() && !options.http_client_helpers.is_empty()
+    plan.http && !options.http_client_helpers.is_empty()
 }
 
 fn queue_facts_configured(options: &GraphConfigOptions) -> bool {

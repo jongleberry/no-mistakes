@@ -33,6 +33,20 @@ pub struct UrlExtraction {
     pub is_unsupported: bool,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct SkippedHttpHelperCall {
+    pub line: usize,
+    pub reason: SkippedHttpHelperReason,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum SkippedHttpHelperReason {
+    DynamicUrl,
+    UnsupportedUrl,
+    SpreadBeforeUrl,
+    NonRootRelativeUrl,
+}
+
 #[derive(Serialize, Clone, Debug, Eq, PartialEq, Ord, PartialOrd)]
 #[serde(rename_all = "kebab-case")]
 pub enum SourceType {

@@ -3,14 +3,35 @@ use super::scan::finding;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::collections::{BTreeMap, BTreeSet};
 
+pub(super) struct UnresolvedContext<'a> {
+    pub(super) workflows: &'a BTreeSet<String>,
+    pub(super) jobs: &'a BTreeSet<WorkflowJob>,
+}
+
+impl UnresolvedContext<'_> {
+    fn covers_workflow_job(&self, wj: &WorkflowJob) -> bool {
+        self.workflows.contains(&wj.workflow) || self.jobs.contains(wj)
+    }
+
+    fn covers_required(&self, key: &RequiredJobKey) -> bool {
+        match key {
+            RequiredJobKey::WorkflowJob(wj) => self.covers_workflow_job(wj),
+            RequiredJobKey::AnyWorkflow(job) => {
+                !self.workflows.is_empty() || self.jobs.iter().any(|item| item.job == *job)
+            }
+        }
+    }
+}
+
 pub(super) fn check_missing_required(
     opts: &CompiledOptions,
     matched: &BTreeSet<RequiredJobKey>,
     jobs_lines: &BTreeMap<String, usize>,
+    unresolved: &UnresolvedContext<'_>,
     app: &mut AnalysisDiagnostics,
 ) {
     for (key, label) in &opts.required_jobs {
-        if matched.contains(key) {
+        if matched.contains(key) || unresolved.covers_required(key) {
             continue;
         }
         let (rel, line, target) = match key {
@@ -38,6 +59,7 @@ pub(super) fn check_exact_label_jobs(
     actual_by_label: &BTreeMap<String, BTreeMap<WorkflowJob, usize>>,
     job_lines: &BTreeMap<WorkflowJob, usize>,
     jobs_lines: &BTreeMap<String, usize>,
+    unresolved: &UnresolvedContext<'_>,
     app: &mut AnalysisDiagnostics,
 ) {
     for (label, expected) in &opts.exact_label_jobs {
@@ -67,7 +89,9 @@ pub(super) fn check_exact_label_jobs(
             }
         }
         for wj in expected {
-            if actual.is_some_and(|map| map.contains_key(wj)) {
+            if actual.is_some_and(|map| map.contains_key(wj))
+                || unresolved.covers_workflow_job(wj)
+            {
                 continue;
             }
             let line = job_lines

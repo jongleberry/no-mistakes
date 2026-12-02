@@ -19,7 +19,7 @@ mod summary;
 pub(in crate::codebase::rules) use options::validate_rule;
 use options::{Options, RequiredJobKey, WorkflowJob};
 use scan::{scan_workflow, WorkflowScan};
-use summary::{check_exact_label_jobs, check_missing_required};
+use summary::{check_exact_label_jobs, check_missing_required, UnresolvedContext};
 
 pub const RULE_ID: &str = "github-actions-runner-policy";
 
@@ -56,7 +56,13 @@ pub fn diagnostics_with_files_and_sources(
         let mut job_lines: BTreeMap<WorkflowJob, usize> = BTreeMap::new();
         let mut actual_by_label: BTreeMap<String, BTreeMap<WorkflowJob, usize>> = BTreeMap::new();
         let mut matched_required: BTreeSet<RequiredJobKey> = BTreeSet::new();
+        let mut unresolved_workflows: BTreeSet<String> = BTreeSet::new();
+        let mut unresolved_jobs: BTreeSet<WorkflowJob> = BTreeSet::new();
         for scan in scans {
+            if scan.unresolved_workflow {
+                unresolved_workflows.insert(scan.workflow.clone());
+            }
+            unresolved_jobs.extend(scan.unresolved_jobs);
             jobs_lines.insert(scan.workflow.clone(), scan.jobs_line);
             for (job, line) in scan.job_lines {
                 job_lines.insert(
@@ -73,8 +79,19 @@ pub fn diagnostics_with_files_and_sources(
             matched_required.extend(scan.matched_required);
             app.append(scan.diagnostics);
         }
-        check_missing_required(&opts, &matched_required, &jobs_lines, &mut app);
-        check_exact_label_jobs(&opts, &actual_by_label, &job_lines, &jobs_lines, &mut app);
+        let unresolved = UnresolvedContext {
+            workflows: &unresolved_workflows,
+            jobs: &unresolved_jobs,
+        };
+        check_missing_required(&opts, &matched_required, &jobs_lines, &unresolved, &mut app);
+        check_exact_label_jobs(
+            &opts,
+            &actual_by_label,
+            &job_lines,
+            &jobs_lines,
+            &unresolved,
+            &mut app,
+        );
         if let Some(message) = &rule.message {
             for item in app.findings.iter_mut().chain(&mut app.advisories) {
                 item.message.clone_from(message);

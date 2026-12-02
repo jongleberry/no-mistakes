@@ -93,6 +93,8 @@ fn apply_includes(
     let Some(items) = include.as_sequence() else {
         return Err("`strategy.matrix.include` is not a static sequence".into());
     };
+    let originals = rows.clone();
+    let mut appended = Vec::new();
     for item in items {
         let Some(entry) = item.as_mapping() else {
             return Err("`strategy.matrix.include` contains a non-mapping entry".into());
@@ -105,11 +107,11 @@ fn apply_includes(
             pairs.push((key, v));
         }
         let mut matched = false;
-        for row in rows.iter_mut() {
+        for (orig, row) in originals.iter().zip(rows.iter_mut()) {
             let fits = pairs
                 .iter()
-                .all(|(k, v)| row.get(*k).is_none_or(|existing| existing == *v));
-            if fits && pairs.iter().any(|(k, _)| row.contains_key(*k)) {
+                .all(|(k, v)| orig.get(*k).is_none_or(|existing| existing == *v));
+            if fits {
                 matched = true;
                 for (k, v) in &pairs {
                     row.insert((*k).to_string(), (*v).clone());
@@ -117,15 +119,16 @@ fn apply_includes(
             }
         }
         if !matched {
-            if rows.len() >= MAX_MATRIX_ROWS {
+            if rows.len() + appended.len() >= MAX_MATRIX_ROWS {
                 return Err("`strategy.matrix` exceeds static expansion limit".into());
             }
             let added = pairs
                 .into_iter()
                 .map(|(k, v)| (k.to_string(), v.clone()))
                 .collect();
-            rows.push(added);
+            appended.push(added);
         }
     }
+    rows.extend(appended);
     Ok(())
 }

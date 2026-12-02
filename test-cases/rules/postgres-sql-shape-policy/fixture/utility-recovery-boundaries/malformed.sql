@@ -10,3 +10,6 @@ VACUUM (VERBOSE) ONLY events *;
 VACUUM (VERBOSE) events * garbage;
 VACUUM ("VERBOSE") events;
 VACUUM ("analyse") events;
+DO $$BEGIN$$;
+DO $$BEGIN BEGIN NULL; END;$$;
+DO $$NULL;$$;

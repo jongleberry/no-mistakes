@@ -336,7 +336,7 @@ fn emits_each_aggregate_stage_lookup_site_once() {
 
 #[test]
 fn eager_scan_visits_a_window_and_leaves_its_nested_aggregate_to_window_evaluation() {
-    use sqlparser::ast::Statement;
+    use sqlparser::ast::{Expr, Statement};
     use sqlparser::dialect::PostgreSqlDialect;
     use sqlparser::parser::Parser;
 
@@ -351,7 +351,10 @@ fn eager_scan_visits_a_window_and_leaves_its_nested_aggregate_to_window_evaluati
     let select = query.body.as_select().unwrap();
     let expr = super::super::select_item_expr(&select.projection[0]).unwrap();
     let mut visited = 0;
-    super::super::function_clauses::visit_eager_functions(expr, &mut |_| visited += 1);
+    super::super::function_clauses::visit_eager_functions(expr, &mut |input| {
+        assert!(matches!(input, Expr::Function(function) if function.over.is_some()));
+        visited += 1;
+    });
     assert_eq!(visited, 1);
 }
 

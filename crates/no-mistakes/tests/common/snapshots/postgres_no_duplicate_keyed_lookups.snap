@@ -833,6 +833,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "queries/parenthesized-wildcard-labels.sql",
+          "line": 104,
+          "message": "queries/parenthesized-wildcard-labels.sql:104: duplicate keyed lookup of `accounts` on `id = p.account_id` (already looked up at line 103). Verify that consolidation preserves row multiplicity and unmatched rows.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "+ (SELECT b.n FROM accounts b WHERE b.id = p.account_id)",
+          "target": "accounts"
+        },
+        {
+          "file": "queries/parenthesized-wildcard-labels.sql",
           "line": 18,
           "message": "queries/parenthesized-wildcard-labels.sql:18: duplicate keyed lookup of `accounts` on `id = p.account_id` (already looked up at line 17). Verify that consolidation preserves row multiplicity and unmatched rows.",
           "rule": "postgres-no-duplicate-keyed-lookups",
@@ -859,6 +867,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "queries/parenthesized-wildcard-labels.sql",
           "line": 70,
           "message": "queries/parenthesized-wildcard-labels.sql:70: duplicate keyed lookup of `accounts` on `id = p.account_id` (already looked up at line 69). Verify that consolidation preserves row multiplicity and unmatched rows.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "+ (SELECT b.n FROM accounts b WHERE b.id = p.account_id)",
+          "target": "accounts"
+        },
+        {
+          "file": "queries/parenthesized-wildcard-labels.sql",
+          "line": 87,
+          "message": "queries/parenthesized-wildcard-labels.sql:87: duplicate keyed lookup of `accounts` on `id = p.account_id` (already looked up at line 86). Verify that consolidation preserves row multiplicity and unmatched rows.",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "+ (SELECT b.n FROM accounts b WHERE b.id = p.account_id)",
           "target": "accounts"

@@ -22,6 +22,7 @@ pub(super) struct KeyTarget<'a> {
     pub(super) allow_bare: bool,
     pub(super) depends_on_view: &'a dyn Fn(&str, &str, &mut SqlViewKeyDependencies) -> bool,
     pub(super) has_qualified_peer: &'a dyn Fn(&str) -> bool,
+    pub(super) has_local_qualified_peer: &'a dyn Fn(&str) -> bool,
     pub(super) may_be_null_extended: &'a dyn Fn(&str, &str, &mut SqlViewKeyDependencies) -> bool,
 }
 

@@ -17,6 +17,7 @@ mod insert;
 mod insert_source;
 mod json_writes;
 mod keyed_lookups;
+pub(crate) use keyed_lookups::join::join_constraint;
 mod limit;
 mod lines;
 #[doc(hidden)]

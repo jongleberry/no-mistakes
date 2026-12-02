@@ -125,6 +125,8 @@ impl Visitor for OuterReference<'_> {
             }
             Expr::QualifiedWildcard(name, _) => local_relation_key(name),
             Expr::Function(function) => {
+                self.fields
+                    .extend(crate::idents::named_argument_labels(function).map(std::ptr::from_ref));
                 return if function_wildcards(function)
                     .any(|name| self.matches(&local_relation_key(name)))
                 {

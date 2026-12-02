@@ -197,3 +197,64 @@ JOIN (
     ((VALUES (1)) p(id) LEFT JOIN (VALUES (2)) q(n) ON false) x(k, m)
     CROSS JOIN (VALUES (0)) r(t)
 ) j ON v.id = COALESCE(j.m, 1);
+
+SELECT (
+    SELECT to_jsonb(view_people.*)
+    FROM view_people
+    WHERE public.view_people.id = 1
+)
+FROM public.view_people;
+
+SELECT pg_catalog.to_jsonb(v.*)
+FROM view_people v
+CROSS JOIN LATERAL (
+    SELECT 1 AS lookup_id, pg_catalog.to_jsonb(v.*) AS payload, 0 AS payload
+) d
+WHERE v.id = d.lookup_id;
+
+SELECT pg_catalog.to_jsonb(v.*)
+FROM view_people v
+CROSS JOIN LATERAL (
+    SELECT (pg_catalog.to_jsonb(v.*)->>'id')::bigint AS lookup_id, 1 AS payload, 0 AS payload
+) d
+WHERE v.id = d.lookup_id;
+
+SELECT to_jsonb(v.*)
+FROM view_people v,
+     notes p
+     NATURAL LEFT JOIN LATERAL (
+         SELECT 1 AS k, (to_jsonb(v.*)->>'id')::bigint AS owner_id
+     ) q
+     CROSS JOIN LATERAL (
+         SELECT CASE WHEN k IS NULL THEN 2 ELSE k END AS lookup
+     ) d
+WHERE v.id = d.lookup;
+
+SELECT to_jsonb(v.*)
+FROM view_people v
+WHERE v.id = 1
+WINDOW w AS (PARTITION BY to_jsonb(v.*))
+ORDER BY pg_catalog.row_number() OVER w;
+
+SELECT to_jsonb(view_people.*), to_jsonb(public.view_people.*)
+FROM view_people
+CROSS JOIN (VALUES (1)) p(n)
+WHERE view_people.id = 1;
+
+SELECT to_jsonb(public.view_people.*)
+FROM view_people
+CROSS JOIN (VALUES (1)) p(n)
+WHERE view_people.id = 1;
+
+SELECT to_jsonb(ctid)
+FROM view_people AS ctid, view_summary AS n(x)
+WHERE ctid.id = 1;
+
+SELECT (
+    SELECT to_jsonb(public.view_people.*)
+    FROM view_people
+    WHERE view_people.id = 1
+)
+FROM public.view_people
+CROSS JOIN (VALUES (1)) p(n)
+WHERE public.view_people.id = 1;

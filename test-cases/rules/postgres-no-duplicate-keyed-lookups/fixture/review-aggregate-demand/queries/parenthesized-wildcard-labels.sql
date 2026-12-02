@@ -79,3 +79,37 @@ SELECT (
   FROM (VALUES (2)) AS o(n) WHERE FALSE
 )
 FROM orders p;
+
+SELECT (
+  SELECT (SELECT count(o.*) FILTER (WHERE pg_catalog.make_interval(years => 0) IS NOT NULL)
+          FROM (VALUES (2)) z(years))
+  + (SELECT a.n FROM accounts a WHERE a.id = p.account_id)
+  + (SELECT b.n FROM accounts b WHERE b.id = p.account_id)
+  FROM (VALUES (1)) o(x) WHERE FALSE
+)
+FROM orders p;
+
+SELECT (
+  SELECT (SELECT count(o.*) FILTER (WHERE pg_catalog.make_interval(years => z.years) IS NOT NULL)
+          FROM (VALUES (2)) z(years))
+  + (SELECT a.n FROM accounts a WHERE a.id = p.account_id)
+  + (SELECT b.n FROM accounts b WHERE b.id = p.account_id)
+  FROM (VALUES (1)) o(x) WHERE FALSE
+)
+FROM orders p;
+
+SELECT (
+  SELECT (SELECT count(o.*) FILTER (WHERE z > 0) FROM (VALUES (2)) z(x))
+  + (SELECT a.n FROM accounts a WHERE a.id = p.account_id)
+  + (SELECT b.n FROM accounts b WHERE b.id = p.account_id)
+  FROM (VALUES (1)) o(z) WHERE FALSE
+)
+FROM orders p;
+
+SELECT (
+  SELECT (SELECT count(o.*) FILTER (WHERE z > 0) FROM (VALUES (2)) z(z))
+  + (SELECT a.n FROM accounts a WHERE a.id = p.account_id)
+  + (SELECT b.n FROM accounts b WHERE b.id = p.account_id)
+  FROM (VALUES (1)) o(z) WHERE FALSE
+)
+FROM orders p;

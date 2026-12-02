@@ -45,6 +45,7 @@ pub(super) fn record_predicate(
             depends_on_view: &|qualifier, column, conditions| {
                 depends_on(scope, index, qualifier, column, conditions)
             },
+            has_local_qualified_peer: &|qualifier| scope.bindings.contains_key(qualifier),
             has_qualified_peer: &|qualifier| {
                 scope.bindings.contains_key(qualifier)
                     || outer
@@ -94,6 +95,7 @@ pub(super) fn record_predicate(
                 depends_on_view: &|qualifier, column, conditions| {
                     depends_on(scope, index, qualifier, column, conditions)
                 },
+                has_local_qualified_peer: &|_| false,
                 has_qualified_peer: &|_| false,
                 may_be_null_extended: &|qualifier, column, conditions| {
                     may_be_null_extended(scope, outer, qualifier, column, conditions)

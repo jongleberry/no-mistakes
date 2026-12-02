@@ -29,8 +29,8 @@ impl BaselineRun {
             );
             return Ok(None);
         };
-        let path = relative_baseline_path("baselineRatchet", "file", file)?;
-        let path = root.join(path);
+        let relative = relative_baseline_path("baselineRatchet", "file", file)?;
+        let path = root.join(&relative);
         let context = || format!("read check baseline `{file}`");
         let baseline = match crate::baseline_file_io::check_path(root, &path)? {
             true => {
@@ -48,7 +48,10 @@ impl BaselineRun {
                 ensure!(
                     !visible.git_index_paths_for(root).contains(&path)
                         && !(visible.git_index_available_for(root)
-                            && crate::baseline_file_io::staged_deletion(root, file)?),
+                            && crate::baseline_file_io::staged_deletion(
+                                root,
+                                &relative.to_string_lossy().replace('\\', "/"),
+                            )?),
                     "restore the tracked check baseline before rewriting it"
                 );
                 None

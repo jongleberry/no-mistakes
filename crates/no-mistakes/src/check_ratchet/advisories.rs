@@ -2,7 +2,38 @@ use super::{fingerprint, BaselineSite};
 use crate::codebase::rules::{RuleFinding, SuppressedFinding};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
-use std::{collections::BTreeMap, path::Path, sync::Arc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
+    sync::Arc,
+};
+
+#[derive(Default)]
+pub struct SqlFingerprints(BTreeMap<(String, String, usize, String), BTreeSet<String>>);
+
+impl SqlFingerprints {
+    pub fn remember(
+        &mut self,
+        finding: &RuleFinding,
+        parts: impl IntoIterator<Item = impl AsRef<str>>,
+    ) {
+        self.0
+            .entry((
+                finding.rule.clone(),
+                finding.file.clone(),
+                finding.line,
+                finding.message.clone(),
+            ))
+            .or_default()
+            .insert(fingerprint(parts));
+    }
+
+    fn get(&self, rule: &str, file: &str, line: usize, message: &str) -> Option<String> {
+        self.0
+            .get(&(rule.into(), file.into(), line, message.into()))
+            .map(fingerprint)
+    }
+}
 
 pub fn sites(
     root: &Path,
@@ -10,6 +41,7 @@ pub fn sites(
     config: &NoMistakesConfig,
     advisories: &[RuleFinding],
     suppressed: &[SuppressedFinding],
+    sql: &SqlFingerprints,
 ) -> Vec<BaselineSite> {
     let mut files = BTreeMap::new();
     let mut sites: Vec<_> = advisories
@@ -24,6 +56,7 @@ pub fn sites(
                 source,
                 &finding.message,
                 None,
+                sql.get(&finding.rule, &finding.file, finding.line, &finding.message),
             )
         })
         .collect();
@@ -53,6 +86,7 @@ pub fn sites(
             source,
             &finding.reason,
             reason,
+            sql.get(&finding.rule, &finding.file, line, &finding.reason),
         ));
     }
     sites
@@ -65,6 +99,7 @@ fn site(
     source: &str,
     message: &str,
     exemption: Option<String>,
+    sql: Option<String>,
 ) -> BaselineSite {
     let location = format!("{file}:{line}: ");
     let detail = message.strip_prefix(&location).unwrap_or(message);
@@ -76,7 +111,7 @@ fn site(
         kind: format!("advisory:{rule}"),
         file,
         line,
-        fingerprint: fingerprint([text.as_str(), detail]),
+        fingerprint: sql.unwrap_or_else(|| fingerprint([text.as_str(), detail])),
         exemption,
         message: Some(message.to_owned()),
     }

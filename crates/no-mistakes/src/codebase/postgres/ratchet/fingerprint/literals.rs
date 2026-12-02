@@ -1,9 +1,17 @@
 use super::Span;
-use oxc_ast::ast::{Program, StringLiteral, TemplateElement};
-use oxc_ast_visit::Visit;
+use oxc_ast::ast::{
+    Argument, CallExpression, Program, StringLiteral, TemplateElement, TemplateLiteral,
+};
+use oxc_ast_visit::{walk, Visit};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(super) fn collect<'a>(program: &Program<'a>, calls: &BTreeSet<Span>) -> BTreeMap<u32, &'a str> {
+#[derive(Default)]
+pub(super) struct LiteralValues<'a> {
+    pub(super) text: BTreeMap<u32, &'a str>,
+    pub(super) sql_parts: BTreeMap<u32, String>,
+}
+
+pub(super) fn collect<'a>(program: &Program<'a>, calls: &BTreeSet<Span>) -> LiteralValues<'a> {
     let mut end = 0;
     let mut ranges = Vec::new();
     for &(start, stop) in calls {
@@ -13,19 +21,21 @@ pub(super) fn collect<'a>(program: &Program<'a>, calls: &BTreeSet<Span>) -> BTre
         }
     }
     let mut literals = Literals {
+        calls,
         ranges,
-        values: BTreeMap::new(),
+        values: LiteralValues::default(),
     };
     literals.visit_program(program);
     literals.values
 }
 
-struct Literals<'a> {
+struct Literals<'a, 'calls> {
+    calls: &'calls BTreeSet<Span>,
     ranges: Vec<Span>,
-    values: BTreeMap<u32, &'a str>,
+    values: LiteralValues<'a>,
 }
 
-impl<'a> Literals<'a> {
+impl<'a> Literals<'a, '_> {
     fn insert(&mut self, start: u32, value: Option<&'a str>) {
         let index = self.ranges.partition_point(|(_, end)| *end <= start);
         if let Some(text) = value.filter(|_| {
@@ -33,12 +43,49 @@ impl<'a> Literals<'a> {
                 .get(index)
                 .is_some_and(|(left, _)| *left <= start)
         }) {
-            self.values.insert(start, text);
+            self.values.text.insert(start, text);
+        }
+    }
+
+    fn sql_template(&mut self, template: &TemplateLiteral<'a>) {
+        let Some(parts) = template
+            .quasis
+            .iter()
+            .map(|part| part.value.cooked.and_then(|cooked| cooked.as_str()))
+            .collect::<Option<Vec<_>>>()
+        else {
+            return;
+        };
+        let mut fingerprint = super::sql_fingerprint(&parts.join("$0"));
+        for part in &template.quasis {
+            self.values
+                .sql_parts
+                .insert(part.span.start - 1, std::mem::take(&mut fingerprint));
         }
     }
 }
 
-impl<'a> Visit<'a> for Literals<'a> {
+impl<'a> Visit<'a> for Literals<'a, '_> {
+    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        if self.calls.contains(&(call.span.start, call.span.end)) {
+            match call.arguments.first() {
+                Some(Argument::StringLiteral(literal)) => {
+                    if let Some(text) = literal.value.as_str() {
+                        self.values
+                            .sql_parts
+                            .insert(literal.span.start, super::sql_fingerprint(text));
+                    }
+                }
+                Some(Argument::TemplateLiteral(template)) => self.sql_template(template),
+                Some(Argument::TaggedTemplateExpression(tagged)) => {
+                    self.sql_template(&tagged.quasi)
+                }
+                _ => {}
+            }
+        }
+        walk::walk_call_expression(self, call);
+    }
+
     fn visit_string_literal(&mut self, literal: &StringLiteral<'a>) {
         self.insert(literal.span.start, literal.value.as_str());
     }

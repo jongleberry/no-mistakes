@@ -3,7 +3,7 @@ use super::{EmbeddedSqlOptions, SqlSchemaFileFacts, SqlStatementFileFacts};
 use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
 use crate::codebase::ts_source::SourceStore;
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
     sync::Arc,
 };
@@ -38,6 +38,7 @@ pub(crate) struct PreparedPostgresFacts {
     pub(crate) embedded_parse_failures: Vec<EmbeddedSqlParseFailure>,
     pub(crate) non_ts_embedded:
         BTreeMap<(PathBuf, EmbeddedSqlOptions), Arc<super::EmbeddedSqlFileFacts>>,
+    pub(crate) ratchet_non_ts: BTreeSet<(PathBuf, EmbeddedSqlOptions)>,
     pub fragments: BTreeMap<(PathBuf, EmbeddedSqlOptions), Entry<Vec<PreparedSqlFragment>>>,
 }
 

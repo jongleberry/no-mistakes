@@ -88,6 +88,18 @@ pub(super) fn collect(
                             calls,
                             ..Default::default()
                         };
+                        if plan
+                            .embedded_sql_rule_ids
+                            .get(profile)
+                            .is_some_and(|scans| {
+                                scans.iter().any(|scan| {
+                                    scan.non_ts_application.is_some()
+                                        && scan.includes_ratchet_site(path, &rel)
+                                })
+                            })
+                        {
+                            out.ratchet_non_ts.insert((path.clone(), profile.clone()));
+                        }
                         let stored = out
                             .non_ts_embedded
                             .entry((path.clone(), profile.clone()))

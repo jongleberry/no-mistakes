@@ -47,7 +47,7 @@ fn copy_tree(source: &Path, destination: &Path) {
     }
 }
 
-fn git(root: &Path, args: &[&str]) {
+pub(super) fn git(root: &Path, args: &[&str]) {
     let output = Command::new("git")
         .args(["-C", root.to_str().unwrap()])
         .args(args)

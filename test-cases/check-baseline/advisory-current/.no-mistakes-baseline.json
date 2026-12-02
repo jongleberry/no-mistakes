@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:postgres-sql-shape-policy",
+      "file": "src/queries.ts",
+      "fingerprint": "c22d85b6b6ed1d6bc91759e9d95539bd",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-sql-shape-policy",
+      "file": "src/queries.ts",
+      "fingerprint": "d6e7aa4222ce931696cb74ae2deb4d4b",
+      "count": 1
+    }
+  ]
+}

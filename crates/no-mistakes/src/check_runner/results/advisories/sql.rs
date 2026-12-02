@@ -1,3 +1,4 @@
+use no_mistakes::check_ratchet::advisories::SqlFingerprints;
 use no_mistakes::codebase::check_facts::CheckFactMap;
 use no_mistakes::codebase::postgres::{SqlObligationVerdict, SqlVerdictStatus};
 use no_mistakes::codebase::rules::RuleFinding;
@@ -11,6 +12,7 @@ pub(crate) fn merge_sql(
     sources: &SourceStore,
     facts: &CheckFactMap,
     verdicts: &[SqlObligationVerdict],
+    mut baselines: Option<&mut SqlFingerprints>,
 ) {
     let mut groups = BTreeMap::new();
     for verdict in verdicts.iter().filter(|verdict| {
@@ -38,7 +40,24 @@ pub(crate) fn merge_sql(
     }
     let added = !groups.is_empty();
     for rows in groups.into_values() {
-        advisories.push(finding(root, sources, facts, &rows));
+        let finding = finding(root, sources, facts, &rows);
+        if let Some(baselines) = baselines.as_deref_mut() {
+            let digest = no_mistakes::codebase::postgres_analysis::hooks().ratchet_sql_digest;
+            let statements: BTreeSet<_> = rows
+                .iter()
+                .filter_map(|row| digest(root, facts, row))
+                .collect();
+            if !statements.is_empty() {
+                let reasons: BTreeSet<_> =
+                    rows.iter().flat_map(|row| &row.residual_reasons).collect();
+                let checks: BTreeSet<_> = rows
+                    .iter()
+                    .map(|row| format!("{}:{:?}", row.subcheck, row.status))
+                    .collect();
+                baselines.remember(&finding, statements.iter().chain(reasons).chain(&checks));
+            }
+        }
+        advisories.push(finding);
     }
     if added {
         advisories.sort_by(|left, right| {

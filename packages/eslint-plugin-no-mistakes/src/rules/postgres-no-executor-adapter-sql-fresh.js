@@ -2,6 +2,8 @@
 
 const { resolveVariable, unwrapTs } = require("./postgres-query-text");
 const { objectMutation } = require("./postgres-no-executor-adapter-object-mutation");
+const { targetFactsFor } = require("./postgres-no-executor-adapter-facts");
+const { trustedSqlTemplate } = require("./postgres-no-executor-adapter-sql");
 const { primitiveType } = require("./postgres-no-executor-adapter-sql-primitive");
 
 function dateType(type, program) {
@@ -34,13 +36,23 @@ function freshDate(node, context, scalar) {
   return !variable?.defs.length && node.arguments.every((arg) => scalar(arg));
 }
 
+function unmutatedDate(variable, reference, context) {
+  return !objectMutation(variable, null, null, reference, context, null, {
+    isRead(value) {
+      const template = value.parent;
+      return (
+        template?.type === "TemplateLiteral" &&
+        trustedSqlTemplate(template.parent, context, targetFactsFor(context).executorOptions)
+      );
+    },
+  });
+}
+
 // A `const` bound to a fresh Date, unless a later use could write row data into it.
 function freshLocal(variable, declarator, reference, context, scalar) {
   const value = declarator.init && unwrapTs(declarator.init);
   if (value?.type !== "NewExpression") return null;
-  return (
-    freshDate(value, context, scalar) && !objectMutation(variable, null, null, reference, context)
-  );
+  return freshDate(value, context, scalar) && unmutatedDate(variable, reference, context);
 }
 
-module.exports = { bindValueType, freshDate, freshLocal };
+module.exports = { bindValueType, freshDate, freshLocal, unmutatedDate };

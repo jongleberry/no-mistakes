@@ -50,7 +50,10 @@ function scalarArgument(call, value, context) {
 function readOnlyElement(declarator, context) {
   if (declarator.parent?.kind !== "const" || declarator.id.type !== "Identifier") return false;
   const bound = resolveVariable(declarator.id, context);
-  return Boolean(bound && !objectMutation(bound, null, null, declarator.id, context, null, true));
+  return Boolean(
+    bound &&
+    !objectMutation(bound, null, null, declarator.id, context, null, { scalarsAreReads: true }),
+  );
 }
 
 function objectMutation(
@@ -60,7 +63,7 @@ function objectMutation(
   ignoredReference,
   context,
   before = null,
-  scalarsAreReads = false,
+  { scalarsAreReads = false, isRead } = {},
 ) {
   return variable.references.some((reference) => {
     if (reference.init || reference.identifier === ignoredReference) return false;
@@ -105,9 +108,10 @@ function objectMutation(
       return true;
     if (depth > 0) return false;
     return !(
-      parent?.type === "VariableDeclarator" &&
-      parent.init === value &&
-      parent.id.type === "ObjectPattern"
+      isRead?.(value) ||
+      (parent?.type === "VariableDeclarator" &&
+        parent.init === value &&
+        parent.id.type === "ObjectPattern")
     );
   });
 }

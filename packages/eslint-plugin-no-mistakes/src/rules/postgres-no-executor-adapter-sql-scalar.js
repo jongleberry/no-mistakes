@@ -5,6 +5,7 @@ const {
   bindValueType,
   freshDate,
   freshLocal,
+  unmutatedDate,
 } = require("./postgres-no-executor-adapter-sql-fresh");
 const { derivedLocal, derivedValue } = require("./postgres-no-executor-adapter-sql-mapped");
 const { loopBinding } = require("./postgres-no-executor-adapter-sql-loop");
@@ -175,7 +176,7 @@ function scalarArgument(node, context, allowUndefined = true, seen = new Set()) 
     ts,
     services.program,
     allowUndefined,
-    () => !objectMutation(parameter, null, null, node, context),
+    () => unmutatedDate(parameter, node, context),
   );
 }
 

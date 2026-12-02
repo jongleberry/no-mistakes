@@ -240,6 +240,10 @@ fn postgres_catalog_view_and_write_columns_snapshot() {
     assert_eq!(
         lines("rules"),
         [
+            ("migration-additive.sql", 1),
+            ("migration-additive.sql", 3),
+            ("migration-additive.sql", 3),
+            ("migration-additive.sql", 4),
             ("migration.sql", 3),
             ("queries.mts", 4),
             ("queries.mts", 5),
@@ -272,10 +276,11 @@ fn postgres_catalog_view_and_system_column_ownership_snapshot() {
     );
     let summary = &report["catalog"]["report"];
     let advisories = summary["advisories"].as_array().unwrap();
-    assert_eq!(advisories.len(), 3, "{summary}");
-    assert!(advisories.iter().all(|advisory| {
-        advisory["message"].as_str().unwrap().contains("unknown-relation")
-            && advisory["rule"] == "postgres-bounded-statements"
+    assert_eq!(advisories.len(), 4, "{summary}");
+    assert_eq!(advisories.iter().filter(|row| row["rule"] == "postgres-bounded-statements").count(), 3);
+    assert!(advisories.iter().any(|row| {
+        row["file"] == "version.mts" && row["line"] == 3
+            && row["message"].as_str().unwrap().contains("unknown-relation-owner")
     }), "{summary}");
     let findings = summary["rules"].as_array().unwrap();
     let targets: Vec<_> = findings

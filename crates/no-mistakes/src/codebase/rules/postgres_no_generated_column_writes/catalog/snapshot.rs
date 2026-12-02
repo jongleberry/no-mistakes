@@ -2,8 +2,10 @@ use super::live::{LiveColumn, LiveTable, LiveTables};
 use crate::codebase::postgres::idents::{
     parse_relation_identity, relation_part_key, relation_suffix_key,
 };
-use crate::codebase::postgres::{SchemaCatalog, SqlSchemaFileFacts, SqlTableSchemaEvent};
-use std::collections::BTreeSet;
+use crate::codebase::postgres::{SchemaCatalog, SqlSchemaFileFacts};
+
+mod changes;
+use changes::MigrationChanges;
 
 pub(crate) struct SnapshotTables<'a> {
     tables: LiveTables<'a>,
@@ -54,26 +56,9 @@ impl<'a> SnapshotTables<'a> {
         tables.extend(self.tables.clone());
     }
 
-    pub(crate) fn untouched(mut self, schema: &[&SqlSchemaFileFacts]) -> LiveTables<'a> {
-        let touched: BTreeSet<_> = schema
-            .iter()
-            .flat_map(|file| &file.table_events)
-            .filter_map(|event| match event {
-                SqlTableSchemaEvent::Create { temporary: true, .. } => None,
-                SqlTableSchemaEvent::Create { relation_key, .. }
-                | SqlTableSchemaEvent::AddColumn { relation_key, .. }
-                | SqlTableSchemaEvent::Drop { relation_key, .. } => Some(relation_key.as_str()),
-            })
-            .collect();
-        let suffixes: BTreeSet<_> = touched.iter().map(|key| relation_suffix_key(key)).collect();
-        self.tables.retain(|key, _| {
-            let bare = relation_suffix_key(key);
-            if bare == key {
-                !suffixes.contains(bare)
-            } else {
-                !touched.contains(key.as_str()) && !touched.contains(bare)
-            }
-        });
+    pub(crate) fn before_migrations(mut self, schema: &[&SqlSchemaFileFacts]) -> LiveTables<'a> {
+        let changes = MigrationChanges::collect(schema);
+        self.tables.retain(|key, table| changes.restore_baseline(key, table));
         self.tables
     }
 }

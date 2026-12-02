@@ -89,7 +89,7 @@ pub(super) fn relation_width(catalog: &SchemaCatalog, relation: &str) -> Option<
         return Some((table.columns.len(), table.columns.len()));
     }
     let builtin = catalog.builtin_relation(relation)?;
-    Some((builtin.min_width, builtin.columns.len()))
+    Some((builtin.min_width(), builtin.columns.len()))
 }
 
 pub(super) fn width_straddles_limit(min: usize, max: usize, limit: u32) -> bool {

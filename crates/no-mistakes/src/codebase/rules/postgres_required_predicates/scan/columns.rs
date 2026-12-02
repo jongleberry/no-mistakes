@@ -3,25 +3,46 @@ use crate::codebase::postgres::{SchemaCatalog, SqlRelationPredicateFact, SqlSele
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 
+pub(super) struct EffectiveColumns {
+    pub(super) present: BTreeSet<String>,
+    pub(super) uncertain: BTreeSet<String>,
+}
+
 pub(super) fn effective_columns(
     relations: &[SqlRelationPredicateFact],
     index: usize,
     catalog: Option<&SchemaCatalog>,
-) -> BTreeSet<String> {
+) -> EffectiveColumns {
     let relation = &relations[index];
-    let mut columns: BTreeSet<String> = relation.constrained_columns.iter().cloned().collect();
+    let mut columns = EffectiveColumns {
+        present: relation.constrained_columns.iter().cloned().collect(),
+        uncertain: BTreeSet::new(),
+    };
     let Some(catalog) = catalog else {
         return columns;
     };
     for column in &relation.unqualified_columns {
+        let mut version_dependent = false;
         let blocked = relations.iter().enumerate().any(|(other, peer)| {
             if other == index {
                 return false;
             }
-            relation_has_column(catalog, &peer.table, column).unwrap_or(true)
+            match relation_has_column(catalog, &peer.table, column) {
+                Some(present) => present,
+                None if catalog.builtin_relation(&peer.table).is_some() => {
+                    version_dependent = true;
+                    false
+                }
+                None => true,
+            }
         });
-        if !blocked {
-            columns.insert(column.clone());
+        if blocked {
+            continue;
+        }
+        if !version_dependent {
+            columns.present.insert(column.clone());
+        } else if relation_has_column(catalog, &relation.table, column) == Some(true) {
+            columns.uncertain.insert(column.clone());
         }
     }
     columns
@@ -43,10 +64,10 @@ pub(super) fn relation_has_column(
         return Some(names.contains(column));
     }
     let builtin = catalog.builtin_relation(relation)?;
-    Some(builtin.columns.contains(&column))
+    builtin.column_presence(column)
 }
 
-pub(super) fn known_columns(catalog: &SchemaCatalog, relation: &str) -> bool {
+fn known_columns(catalog: &SchemaCatalog, relation: &str) -> bool {
     catalog.relation(relation).is_some()
         || catalog.view_column_names(relation).is_some()
         || catalog.builtin_relation(relation).is_some()
@@ -163,4 +184,15 @@ pub(super) fn sql_finding(
         import,
         target: target.map(ToOwned::to_owned),
     }
+}
+
+pub(super) fn unknown_peer(
+    relations: &[SqlRelationPredicateFact],
+    index: usize,
+    catalog: &SchemaCatalog,
+) -> bool {
+    relations
+        .iter()
+        .enumerate()
+        .any(|(other, peer)| other != index && !known_columns(catalog, &peer.table))
 }

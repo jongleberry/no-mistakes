@@ -165,6 +165,7 @@ test("required names and every full test family remain in the aggregate", () => 
     "standalone-pr",
     "lockfile-tests",
     "complexity-tests",
+    "coverage-tests",
     "timeout-policy-browser-tests",
   ])
     assert.ok(needs.includes(name), name);

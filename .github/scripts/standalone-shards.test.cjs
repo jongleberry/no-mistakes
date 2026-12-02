@@ -25,6 +25,8 @@ const SHARD_SCOPES = [
     "no-mistakes-postgres-sql",
     "--exclude",
     "no-mistakes-lockfile",
+    "--exclude",
+    "no-mistakes-coverage",
   ],
   ["-p", "no-mistakes", "-p", "no-mistakes-napi"],
   ["-p", "no-mistakes", "-p", "no-mistakes-ts-facts", "-p", "no-mistakes-postgres-sql"],

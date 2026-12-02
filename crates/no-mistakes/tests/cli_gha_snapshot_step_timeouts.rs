@@ -63,6 +63,16 @@ fn github_actions_step_timeouts_json_matches_snapshot() {
     assert_saved_fixture("github_actions_step_timeouts", &cases);
 }
 
+#[test]
+fn github_actions_step_timeouts_remote_slash_before_ref_matches_snapshot() {
+    let fixture = rules_path(RULE, "fixture", "remote-slash-before-ref");
+    let config = fixture.join(".no-mistakes.yml");
+    assert_saved_fixture(
+        "github_actions_step_timeouts_remote_slash_before_ref",
+        &[("remote_slash_before_ref", fixture, config)],
+    );
+}
+
 // `trailing-space-flow-job` keeps spaces after `build: {`; do not trim that fixture.
 const EMPTY: &[&str] = &[
     "alias-name-parallel",

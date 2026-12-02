@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "remote_slash_before_ref": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 10,
+          "message": ".github/workflows/ci.yml: job \"build\" step \"subpath-trailing-slash\" timeout-minutes is 8, over the 5-minute cap for `owner/repo/SubPath`",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- id: subpath-trailing-slash",
+          "target": ".github/workflows/ci.yml#build#subpath-trailing-slash"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 7,
+          "message": ".github/workflows/ci.yml: job \"build\" step \"checkout-double-slash\" timeout-minutes is 5, over the 2-minute cap for `actions/checkout`",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- id: checkout-double-slash",
+          "target": ".github/workflows/ci.yml#build#checkout-double-slash"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

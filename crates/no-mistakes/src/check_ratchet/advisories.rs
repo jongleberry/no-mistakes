@@ -35,6 +35,7 @@ impl SqlFingerprints {
         facts: &CheckFactMap,
         (rule, file, line, message): (&str, &str, usize, &str),
         span: Option<(u32, u32)>,
+        offset: Option<usize>,
     ) -> Option<String> {
         if !rule.starts_with("postgres-") {
             return None;
@@ -46,7 +47,7 @@ impl SqlFingerprints {
             return Some(fingerprint(parts));
         }
         let locate = crate::codebase::postgres_analysis::hooks().ratchet_sql_line_digest;
-        let statement = locate(&root.join(file), facts, line, span)?;
+        let statement = locate(&root.join(file), facts, line, span, offset)?;
         Some(fingerprint([
             statement.as_str(),
             detail(file, line, message),
@@ -81,6 +82,7 @@ pub fn sites(
                     facts,
                     (&finding.rule, &finding.file, finding.line, &finding.message),
                     span,
+                    offset_index(finding),
                 ),
             )
         })
@@ -116,10 +118,24 @@ pub fn sites(
                 facts,
                 (&finding.rule, &finding.file, line, &finding.reason),
                 span,
+                None,
             ),
         ));
     }
     sites
+}
+
+fn offset_index(finding: &RuleFinding) -> Option<usize> {
+    if finding.rule != "postgres-no-offset" {
+        return None;
+    }
+    match finding.target.as_deref()? {
+        "offset" => Some(0),
+        target => target
+            .strip_prefix("offset#")
+            .and_then(|ordinal| ordinal.parse::<usize>().ok())?
+            .checked_sub(1),
+    }
 }
 
 fn site(

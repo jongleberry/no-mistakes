@@ -1,6 +1,6 @@
 use sqlparser::{
     dialect::PostgreSqlDialect,
-    tokenizer::{Token, TokenWithSpan, Tokenizer},
+    tokenizer::{Span, Token, TokenWithSpan, Tokenizer},
 };
 
 pub(crate) fn canonical(
@@ -30,9 +30,7 @@ pub fn lex_with_prefix(sql: &str) -> (Vec<TokenWithSpan>, bool) {
     (parsed, failed)
 }
 
-pub fn statements(
-    tokens: &[TokenWithSpan],
-) -> impl Iterator<Item = ((usize, usize), Vec<String>)> + '_ {
+pub fn statements(tokens: &[TokenWithSpan]) -> impl Iterator<Item = (Span, Vec<String>)> + '_ {
     super::lenient::located_chunks(tokens).filter_map(|chunk| {
         let mut code = chunk
             .iter()
@@ -40,7 +38,7 @@ pub fn statements(
         let first = code.next()?;
         let last = code.next_back().unwrap_or(first);
         Some((
-            (first.span.start.line as usize, last.span.end.line as usize),
+            Span::new(first.span.start, last.span.end),
             canonical(chunk, false).collect(),
         ))
     })

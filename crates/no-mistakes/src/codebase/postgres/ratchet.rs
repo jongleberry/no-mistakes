@@ -9,6 +9,7 @@ pub(crate) use advisory::{advisory_digest, line_digest};
 mod fingerprint;
 mod gaps;
 pub(crate) mod native;
+pub(crate) use native::input_failures;
 mod non_ts;
 pub(crate) use fingerprint::{fingerprints, CallFingerprints};
 

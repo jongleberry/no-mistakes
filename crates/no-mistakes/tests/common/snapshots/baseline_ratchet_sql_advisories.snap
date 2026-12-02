@@ -1,0 +1,225 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "advisories": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "db/queries.sql",
+          "line": 3,
+          "message": "db/queries.sql:3: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 1;",
+          "target": "offset"
+        },
+        {
+          "file": "db/queries.sql",
+          "line": 6,
+          "message": "db/queries.sql:6: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 2;",
+          "target": "offset#2"
+        },
+        {
+          "file": "db/siblings.sql",
+          "line": 1,
+          "message": "db/siblings.sql:1: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT id FROM orders OFFSET 1;",
+          "target": "offset"
+        },
+        {
+          "file": "db/siblings.sql",
+          "line": 2,
+          "message": "db/siblings.sql:2: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT id FROM shipments OFFSET 1;",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/offsets.py",
+          "line": 4,
+          "message": "src/offsets.py:4: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "connection.execute(\"SELECT id FROM orders OFFSET 3\")",
+          "target": "offset"
+        },
+        {
+          "file": "src/offsets.rs",
+          "line": 2,
+          "message": "src/offsets.rs:2: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "sqlx::query(\"SELECT id FROM orders OFFSET 3\");",
+          "target": "offset"
+        },
+        {
+          "file": "src/offsets.ts",
+          "line": 3,
+          "message": "src/offsets.ts:3: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "execute('SELECT id FROM orders OFFSET 3');",
+          "target": "offset"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 5,
+          "message": "src/queries.ts:5: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "WHERE ordered_at IS NULL OR ordered_at = $1",
+          "target": "vacuous-not-null-or"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 9,
+          "message": "src/queries.ts:9: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "execute(`SELECT ordered_at FROM orders WHERE ordered_at IS NULL OR ordered_at = $1",
+          "target": "vacuous-not-null-or"
+        }
+      ],
+      "baselineRatchet": {
+        "baselineFile": ".no-mistakes-baseline.json",
+        "baselineUpdated": false,
+        "baselined": [
+          {
+            "file": "db/queries.sql",
+            "fingerprint": "eca04d297e973c6d722d784d3392cc92",
+            "kind": "advisory:postgres-no-offset",
+            "line": 3,
+            "message": "db/queries.sql:3: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+            "sourceLine": "OFFSET 1;"
+          },
+          {
+            "file": "db/siblings.sql",
+            "fingerprint": "0bb771e3d7c7a77060bbfc96b79952c0",
+            "kind": "advisory:postgres-no-offset",
+            "line": 2,
+            "message": "db/siblings.sql:2: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+            "sourceLine": "SELECT id FROM shipments OFFSET 1;"
+          },
+          {
+            "file": "db/siblings.sql",
+            "fingerprint": "eca04d297e973c6d722d784d3392cc92",
+            "kind": "advisory:postgres-no-offset",
+            "line": 1,
+            "message": "db/siblings.sql:1: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+            "sourceLine": "SELECT id FROM orders OFFSET 1;"
+          },
+          {
+            "file": "src/opaque.rs",
+            "fingerprint": "4021f5f3d2ef51438d4f18a474b516e8",
+            "kind": "unanalyzable",
+            "line": 4,
+            "sourceLine": "query(sql,);"
+          },
+          {
+            "file": "src/queries.ts",
+            "fingerprint": "c22d85b6b6ed1d6bc91759e9d95539bd",
+            "kind": "advisory:postgres-sql-shape-policy",
+            "line": 5,
+            "message": "src/queries.ts:5: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
+            "sourceLine": "WHERE ordered_at IS NULL OR ordered_at = $1"
+          }
+        ],
+        "counts": {
+          "advisory:postgres-no-offset": {
+            "baselined": 3,
+            "exempted": 0,
+            "new": 4,
+            "stale": 1
+          },
+          "advisory:postgres-sql-shape-policy": {
+            "baselined": 1,
+            "exempted": 0,
+            "new": 1,
+            "stale": 1
+          },
+          "unanalyzable": {
+            "baselined": 1,
+            "exempted": 0,
+            "new": 1,
+            "stale": 1
+          }
+        },
+        "exempted": [],
+        "new": [
+          {
+            "file": "db/queries.sql",
+            "fingerprint": "84a032452a5a6a939b188abed68c7ac9",
+            "kind": "advisory:postgres-no-offset",
+            "line": 6,
+            "message": "db/queries.sql:6: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+            "sourceLine": "OFFSET 2;"
+          },
+          {
+            "file": "src/offsets.py",
+            "fingerprint": "0bc72a6f49911968eb8439e0e34570cf",
+            "kind": "advisory:postgres-no-offset",
+            "line": 4,
+            "message": "src/offsets.py:4: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+            "sourceLine": "connection.execute(\"SELECT id FROM orders OFFSET 3\")"
+          },
+          {
+            "file": "src/offsets.rs",
+            "fingerprint": "0bc72a6f49911968eb8439e0e34570cf",
+            "kind": "advisory:postgres-no-offset",
+            "line": 2,
+            "message": "src/offsets.rs:2: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+            "sourceLine": "sqlx::query(\"SELECT id FROM orders OFFSET 3\");"
+          },
+          {
+            "file": "src/offsets.ts",
+            "fingerprint": "dd2176aa7707f4b88814dc86c89f25c4",
+            "kind": "advisory:postgres-no-offset",
+            "line": 3,
+            "message": "src/offsets.ts:3: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+            "sourceLine": "execute('SELECT id FROM orders OFFSET 3');"
+          },
+          {
+            "file": "src/opaque.rs",
+            "fingerprint": "a410296e51e44624be014a8700d5d5e4",
+            "kind": "unanalyzable",
+            "line": 5,
+            "sourceLine": "query(render((sql)));"
+          },
+          {
+            "file": "src/queries.ts",
+            "fingerprint": "f173a82acc88bb4093c41d9099c08e03",
+            "kind": "advisory:postgres-sql-shape-policy",
+            "line": 9,
+            "message": "src/queries.ts:9: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
+            "sourceLine": "execute(`SELECT ordered_at FROM orders WHERE ordered_at IS NULL OR ordered_at = $1"
+          }
+        ],
+        "stale": [
+          {
+            "count": 1,
+            "file": "db/queries.sql",
+            "fingerprint": "c675df1385afff22c375aab7a976ba1a",
+            "kind": "advisory:postgres-no-offset"
+          },
+          {
+            "count": 1,
+            "file": "src/opaque.rs",
+            "fingerprint": "fc755fec723f965a3dd72432cbb3d371",
+            "kind": "unanalyzable"
+          },
+          {
+            "count": 1,
+            "file": "src/queries.ts",
+            "fingerprint": "d6e7aa4222ce931696cb74ae2deb4d4b",
+            "kind": "advisory:postgres-sql-shape-policy"
+          }
+        ]
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

@@ -191,7 +191,7 @@ impl SharedCheckContext {
                 include_sql_verdicts,
             },
         )?;
-        results.incomplete = session.check_failures();
+        results.incomplete.extend(session.check_failures());
         results.finish_baseline(baseline, BaselineCoverage::planned(&self.plan))?;
         Ok(results)
     }

@@ -280,6 +280,9 @@ items=()
 [[ $((x++)) -eq 0 ]] && items=(ok)
 x=1
 [[ $((x++)) -eq 0 ]] && printf '%s\n' "${items[@]}"
+y=()
+[[ "${x:=1}" == 1 ]] && y=(ok)
+[[ "${x:=1}" == 1 ]] && printf '%s\n' "${y[@]}"
 "#,
     );
     assert!(cond.findings.is_empty());

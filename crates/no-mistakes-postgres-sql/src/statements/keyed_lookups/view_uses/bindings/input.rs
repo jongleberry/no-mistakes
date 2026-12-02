@@ -98,17 +98,18 @@ impl<'a> Bindings<'a> {
                     .as_ident()
                     .is_some_and(|ident| (self.is_cte)(&ident_key(ident))))
         });
+        let column_aliases: Vec<_> = alias
+            .into_iter()
+            .flat_map(|alias| &alias.columns)
+            .map(|column| ident_key(&column.name))
+            .collect();
         let index = physical.filter(|_| candidate).map(|name| {
             let relation = local_relation_key(name);
             let at = name.span().start;
             let index = self.candidates.len();
             let mut candidate = Candidate::unembedded(relation, at);
             candidate.unaliased = (alias.is_none() && name.0.len() == 1).then(|| qualifier.clone());
-            candidate.column_aliases = alias
-                .into_iter()
-                .flat_map(|alias| &alias.columns)
-                .map(|column| ident_key(&column.name))
-                .collect();
+            candidate.column_aliases = column_aliases.clone();
             self.candidates.push(candidate);
             self.scope.candidates.push(index);
             index
@@ -118,7 +119,7 @@ impl<'a> Bindings<'a> {
                 qualifier: qualifier.clone(),
                 candidate: index,
                 relation: local_relation_key(name),
-                renamed: alias.is_some_and(|alias| !alias.columns.is_empty()),
+                column_aliases,
                 unqualified: alias.is_none() && name.0.len() == 1,
             });
         }

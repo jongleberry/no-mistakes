@@ -5,5 +5,12 @@ SELECT count(i.*) FILTER (WHERE i.x > 0),
            SELECT 1 FROM (VALUES (2)) AS i(x) WHERE i.x > 0
          )
        ),
-       count(i.*) FILTER (WHERE true)
+       count(i.*) FILTER (WHERE true),
+       count(i.*) FILTER (WHERE EXISTS (SELECT 1 FROM to_jsonb(i.*))),
+       count(i.*) FILTER (WHERE EXISTS (
+         SELECT 1 FROM (VALUES (2)) AS i(x) CROSS JOIN to_jsonb(i.*)
+       )),
+       count(i.*) FILTER (WHERE EXISTS (
+         SELECT 1 FROM to_jsonb(i.*) CROSS JOIN (VALUES (2)) AS i(x)
+       ))
 FROM (VALUES (1)) AS i(x);

@@ -45,6 +45,19 @@ pub(in super::super) struct LateralDependencies {
 }
 
 impl LateralDependencies {
+    pub(in super::super) fn with_columns(
+        shared: FxHashSet<usize>,
+        columns: FxHashMap<String, FxHashSet<usize>>,
+    ) -> Self {
+        let mut all = shared.clone();
+        all.extend(columns.values().flatten());
+        Self {
+            all,
+            shared,
+            columns,
+        }
+    }
+
     pub(in super::super) fn whole(all: FxHashSet<usize>) -> Self {
         Self {
             shared: all.clone(),
@@ -163,12 +176,6 @@ impl OutputUses {
     }
 
     pub(super) fn finish(self, shared: FxHashSet<usize>) -> LateralDependencies {
-        let mut all = shared.clone();
-        all.extend(self.columns.values().flatten());
-        LateralDependencies {
-            all,
-            shared,
-            columns: self.columns,
-        }
+        LateralDependencies::with_columns(shared, self.columns)
     }
 }

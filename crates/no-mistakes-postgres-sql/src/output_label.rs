@@ -136,6 +136,7 @@ fn output_label(expr: &Expr) -> Option<(String, bool)> {
             .filter(|(_, strong)| *strong)
             .or_else(|| type_label(data_type).map(|name| (name, false))),
         Expr::TypedString(typed) => type_label(&typed.data_type).map(|name| (name, false)),
+        Expr::Interval(_) => Some(("interval".into(), false)),
         Expr::Function(function) => function_label(function).map(|name| (name, true)),
         Expr::Identifier(ident) => Some((ident_key(ident), true)),
         Expr::CompoundIdentifier(parts) => parts.last().map(|ident| (ident_key(ident), true)),

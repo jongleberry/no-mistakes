@@ -1,3 +1,4 @@
+use super::super::super::{key::KeyProof, Candidate};
 use super::UsingSource;
 use crate::fx::FxHashSet;
 use sqlparser::ast::Statement;
@@ -40,7 +41,7 @@ fn predicates_constrain_the_retained_using_source() {
         "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/merged-ids.sql"
     ));
     assert_eq!(
-        fixture_key_proofs(sql),
+        fixture_key_proofs(sql, |view| view.key_proof == KeyProof::Qualified),
         [true, true, true, false, false, true, true, true, false, true, true]
     );
 }
@@ -52,12 +53,16 @@ fn lateral_key_proofs_follow_merged_names_and_row_selection() {
         "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/lateral-row-selection.sql"
     ));
     assert_eq!(
-        fixture_key_proofs(sql),
-        [false, false, false, true, false, true, true, false, false, false, true]
+        fixture_key_proofs(sql, |view| view.key_proof == KeyProof::Qualified
+            || !view.column_keys.is_empty()),
+        [
+            false, false, false, true, false, true, true, false, false, false, true, true, true,
+            false, true, true, false
+        ]
     );
 }
 
-fn fixture_key_proofs(sql: &str) -> Vec<bool> {
+fn fixture_key_proofs(sql: &str, has_key: impl Fn(&Candidate) -> bool) -> Vec<bool> {
     Parser::parse_sql(&PostgreSqlDialect {}, sql)
         .unwrap()
         .iter()
@@ -77,7 +82,7 @@ fn fixture_key_proofs(sql: &str) -> Vec<bool> {
             let [view] = candidates.as_slice() else {
                 panic!("expected one physical view input");
             };
-            view.key_proof == super::super::key::KeyProof::Qualified
+            has_key(view)
         })
         .collect()
 }

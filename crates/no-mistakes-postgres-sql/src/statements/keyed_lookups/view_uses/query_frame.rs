@@ -127,26 +127,18 @@ impl Scope {
             );
             relations.opaque_peer |= output.opaque_input;
             for input in &output.physical_inputs {
-                wildcard_relation(input, relations);
+                input.record_peer(relations);
             }
         } else if let Some(input) = self.physical_inputs.iter().find(|input| {
             input.qualifier == key
                 || input.relation == key && input.qualifier == relation_suffix_key(key)
         }) {
-            wildcard_relation(input, relations);
+            input.record_peer(relations);
         } else if let Some(alias) = self.using_aliases.get(key) {
             aliases.extend(alias.keys().cloned());
         } else {
             relations.opaque_peer = true;
         }
-    }
-}
-
-fn wildcard_relation(input: &super::bindings::PhysicalInput, relations: &mut SqlBareViewRowScope) {
-    if input.renamed {
-        relations.opaque_peer = true;
-    } else {
-        relations.peers.push(input.relation.clone());
     }
 }
 

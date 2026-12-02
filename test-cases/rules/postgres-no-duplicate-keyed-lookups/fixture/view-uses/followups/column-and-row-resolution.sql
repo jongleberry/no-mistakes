@@ -56,3 +56,15 @@ SELECT n.*, to_jsonb(v.*) FROM view_people v
 JOIN notes n USING (id) AS merged WHERE v.id = 1 ORDER BY merged;
 SELECT n.*, to_jsonb(v.*) FROM view_people v
 JOIN notes n USING (id) AS display_name WHERE v.id = 1 ORDER BY display_name;
+
+SELECT to_jsonb(v) FROM view_people v
+CROSS JOIN (SELECT INTERVAL '1 day') d WHERE v.id = 1;
+
+SELECT j.payload FROM (view_people v
+  CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS payload) r
+  CROSS JOIN notes p(x)) j WHERE j.id = 1;
+
+SELECT to_jsonb(b.*)
+FROM (view_people a(other_id, other_name, other_enabled)
+  CROSS JOIN view_people b(id, display_name, enabled))
+JOIN (VALUES (1)) fixed(id) USING (id);

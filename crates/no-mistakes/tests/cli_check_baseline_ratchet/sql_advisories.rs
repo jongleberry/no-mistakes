@@ -32,7 +32,7 @@ fn baseline_ratchet_tracks_complete_sql_for_advisory_findings() {
     );
     assert_eq!(
         baseline["counts"]["unanalyzable"],
-        json!({"new": 1, "baselined": 1, "exempted": 0, "stale": 1}),
+        json!({"new": 2, "baselined": 2, "exempted": 0, "stale": 2}),
         "{report}",
     );
 }

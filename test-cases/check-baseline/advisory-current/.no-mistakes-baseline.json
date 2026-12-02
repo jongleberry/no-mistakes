@@ -51,6 +51,18 @@
     },
     {
       "kind": "unanalyzable",
+      "file": "src/opaque.py",
+      "fingerprint": "958e97da95a7b6497fb11263bd89fcbd",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/opaque.py",
+      "fingerprint": "ff4cd8ad068e358daf85ad56faee5164",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
       "file": "src/opaque.rs",
       "fingerprint": "4021f5f3d2ef51438d4f18a474b516e8",
       "count": 1

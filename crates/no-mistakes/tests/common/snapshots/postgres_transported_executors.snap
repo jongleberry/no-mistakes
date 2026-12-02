@@ -32,6 +32,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "locks.mts",
+          "line": 115,
+          "message": "locks.mts:115: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await q('SELECT id FROM items WHERE id = $1 FOR UPDATE', [(await finishTransaction(q), id)]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "locks.mts",
+          "line": 118,
+          "message": "locks.mts:118: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await q('SELECT id FROM items WHERE id = $1 FOR UPDATE', [(await finishAfterArgument(q, id), id)]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "locks.mts",
+          "line": 124,
+          "message": "locks.mts:124: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction SQL is unresolved; make every write statically visible before comparing the lock with its write set; helper lockAcrossCommit locks at line 34, transaction membership is unresolved; acquire the lock through a configured transaction factory; helper lockAcrossCommit locks at line 36",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await lockAcrossCommit(q, q);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "locks.mts",
           "line": 33,
           "message": "locks.mts:33: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked",
           "rule": "postgres-lock-written-rows-only",

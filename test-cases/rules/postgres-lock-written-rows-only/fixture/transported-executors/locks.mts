@@ -1,5 +1,5 @@
 import { query, runWithTransaction, sql, write } from '@example/db';
-import { finishTransaction, ignoreExecutor, observe, opaqueExecutor, prepareTransaction, runWithTransaction as relativeTransaction, writeAcrossCommit } from './db/helpers.mjs';
+import { finishTransaction, ignoreExecutor, lockAcrossCommit, observe, opaqueExecutor, prepareTransaction, runWithTransaction as relativeTransaction, writeAcrossCommit } from './db/helpers.mjs';
 
 const update = async (id, options) =>
   write(sql`UPDATE items SET active = true WHERE id = ${id}`, options);
@@ -107,5 +107,20 @@ export async function commitAfterLockArgument() {
     await q('UPDATE items SET active = true WHERE id = 10');
     await finishAfterArgument(q, await q('SELECT id FROM items WHERE id = 10 FOR UPDATE'));
     await q('SELECT id FROM items WHERE id = 11 FOR UPDATE'); // after commit
+  });
+}
+
+export async function commitInsideLockArgument(id: number) {
+  await relativeTransaction(async (q) => {
+    await q('SELECT id FROM items WHERE id = $1 FOR UPDATE', [(await finishTransaction(q), id)]);
+  });
+  await runWithTransaction(async (q) => {
+    await q('SELECT id FROM items WHERE id = $1 FOR UPDATE', [(await finishAfterArgument(q, id), id)]);
+  });
+}
+
+export async function sameExecutorInMultipleParameters() {
+  await relativeTransaction(async (q) => {
+    await lockAcrossCommit(q, q);
   });
 }

@@ -15,16 +15,15 @@ pub(in crate::statements::keyed_lookups) use scope::belongs_to_root_select;
 use scope::ReferenceScope;
 
 fn has_reference(input: &impl Visit) -> bool {
-    has_reference_matching(input, None)
+    has_scoped_reference(input, ReferenceScope::Outside)
 }
 
-fn has_current_reference(input: &impl Visit, current: &WildcardOwners) -> bool {
-    has_reference_matching(input, Some(current))
-}
-
-fn has_reference_matching(input: &impl Visit, current: Option<&WildcardOwners>) -> bool {
-    let scope = current.map_or(ReferenceScope::Outside, ReferenceScope::Visible);
-    has_scoped_reference(input, scope)
+fn has_current_reference(
+    input: &impl Visit,
+    current: &WildcardOwners,
+    enclosing: Option<&WildcardOwners>,
+) -> bool {
+    has_scoped_reference(input, ReferenceScope::Visible(current, enclosing))
 }
 
 fn has_scoped_reference(input: &impl Visit, scope: ReferenceScope<'_>) -> bool {
@@ -155,7 +154,7 @@ pub(in crate::statements::keyed_lookups) fn belongs_to_current_select(
 ) -> bool {
     function.over.is_some()
         || !qualified_outer_argument(function)
-        || current_argument(function, current)
+        || current_argument(function, current, None)
 }
 
 pub(super) fn qualified_outer_argument(function: &Function) -> bool {
@@ -167,24 +166,28 @@ pub(super) fn qualified_outer_argument(function: &Function) -> bool {
             || function.filter.as_deref().is_some_and(has_reference);
     }
     matches!(&function.args, FunctionArguments::List(list) if has_reference(list))
-        || WildcardOwners::default().uses_outside_wildcard(function) == Some(true)
+        || WildcardOwners::default().uses_outside_wildcard(function, None) == Some(true)
         || function.filter.as_deref().is_some_and(has_reference)
 }
 
-pub(super) fn current_argument(function: &Function, current: &WildcardOwners) -> bool {
+pub(super) fn current_argument(
+    function: &Function,
+    current: &WildcardOwners,
+    enclosing: Option<&WildcardOwners>,
+) -> bool {
     let local_filter = function
         .filter
         .as_deref()
-        .is_some_and(|expr| current.uses_local_row(expr));
+        .is_some_and(|expr| current.uses_local_row(expr, enclosing));
     if !function.within_group.is_empty() {
         return local_filter
             || function
                 .within_group
                 .iter()
-                .any(|item| has_current_reference(&item.expr, current));
+                .any(|item| has_current_reference(&item.expr, current, enclosing));
     }
-    matches!(&function.args, FunctionArguments::List(list) if has_current_reference(list, current))
-        || current.uses_outside_wildcard(function) == Some(false)
+    matches!(&function.args, FunctionArguments::List(list) if has_current_reference(list, current, enclosing))
+        || current.uses_outside_wildcard(function, enclosing) == Some(false)
         || local_filter
 }
 

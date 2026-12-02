@@ -34,8 +34,11 @@ impl OutputUses {
         let mut has_order = query.order_by.is_some();
         let mut limits = selects_rows(query);
         let mut inherited_limits = FxHashSet::default();
+        let mut factor_queries = FxHashSet::default();
+        factor_queries.insert(std::ptr::from_ref(query));
         while let SetExpr::Query(inner) = query.body.as_ref() {
             query = inner;
+            factor_queries.insert(std::ptr::from_ref(query));
             projection_depth += 1;
             has_order |= query.order_by.is_some();
             if limits {
@@ -44,11 +47,15 @@ impl OutputUses {
             limits |= selects_rows(query);
         }
         let Some(select) = query.body.as_select() else {
-            return Self::default();
+            return Self {
+                factor_queries,
+                ..Self::default()
+            };
         };
         let fallback = || Self {
             projection_depth,
             inherited_limits: inherited_limits.clone(),
+            factor_queries: factor_queries.clone(),
             ..Self::default()
         };
         let (names, wildcard_columns) = match derived_columns(factor) {
@@ -87,6 +94,7 @@ impl OutputUses {
             root_select: Some(std::ptr::from_ref(select)),
             projection_depth,
             inherited_limits,
+            factor_queries,
             ..Self::default()
         }
     }

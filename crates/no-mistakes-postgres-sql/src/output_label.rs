@@ -9,6 +9,8 @@ mod scalar;
 pub(crate) use scalar::{leftmost_output, query_projection_labels};
 use scalar::{scalar_subquery, Ctes};
 
+type EnclosingColumnName<'a> = &'a dyn Fn(&str) -> Option<String>;
+
 pub(super) fn function_label(function: &Function) -> Option<String> {
     let name = super::idents::object_name_ident(&function.name)?;
     // sqlparser represents a parenthesized single-row VALUES expression as a call.
@@ -76,7 +78,15 @@ pub(crate) fn implicit_output_label(expr: &Expr) -> Option<String> {
 }
 
 pub(crate) fn implicit_label_in_from(expr: &Expr, from: &[TableWithJoins]) -> Option<String> {
-    output_label(expr, Some(&Ctes::for_from(from))).map(|(name, _)| name)
+    implicit_label_in_visible_from(expr, from, None)
+}
+
+pub(crate) fn implicit_label_in_visible_from(
+    expr: &Expr,
+    from: &[TableWithJoins],
+    external: Option<EnclosingColumnName<'_>>,
+) -> Option<String> {
+    output_label(expr, Some(&Ctes::for_from(from, external))).map(|(name, _)| name)
 }
 
 fn output_label(expr: &Expr, ctes: Option<&Ctes<'_>>) -> Option<(String, bool)> {

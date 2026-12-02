@@ -5,7 +5,7 @@ use sqlparser::ast::{Expr, Function, FunctionArguments};
 #[derive(Clone, Copy)]
 pub(super) enum ReferenceScope<'a> {
     Outside,
-    Visible(&'a WildcardOwners),
+    Visible(&'a WildcardOwners, Option<&'a WildcardOwners>),
     AtRoot(&'a WildcardOwners, bool),
 }
 
@@ -13,7 +13,7 @@ impl ReferenceScope<'_> {
     pub(super) fn includes_qualifier(self, qualifier: &str) -> bool {
         match self {
             Self::Outside => true,
-            Self::Visible(current) => current.contains(qualifier),
+            Self::Visible(current, _) => current.contains(qualifier),
             Self::AtRoot(current, root) => current.qualifier_is_at_root(qualifier) == Some(root),
         }
     }
@@ -27,11 +27,12 @@ impl ReferenceScope<'_> {
             && !inner.contains(&qualifier);
         match self {
             Self::Outside => may_refer_outside,
-            Self::Visible(current) => {
+            Self::Visible(current, enclosing) => {
                 may_refer_outside
                     && (current.contains_column(column)
                         || current.has_unknown_columns()
-                        || current.contains(&qualifier))
+                        || current.contains(&qualifier)
+                            && enclosing.is_none_or(|scope| !scope.contains_column(column)))
             }
             Self::AtRoot(current, root) => {
                 !inner.contains_column(column)

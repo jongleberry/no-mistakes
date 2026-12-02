@@ -1,6 +1,7 @@
 use super::{single_output, Ctes, SingleOutput};
 use crate::idents::ident_key;
 use sqlparser::ast::{ObjectName, Select, TableFactor, TableWithJoins};
+use std::ops::ControlFlow;
 
 pub(super) fn single_relation_label(
     select: &Select,
@@ -12,8 +13,12 @@ pub(super) fn single_relation_label(
             return None;
         };
         let name = ident_key(part.as_ident()?);
-        std::iter::successors(Some(ctes), |scope| scope.parent)
-            .find_map(|scope| find_relation(scope.relations, &name).map(|factor| (factor, scope)))?
+        let binding = std::iter::successors(Some(ctes), |scope| scope.parent)
+            .find_map(|scope| find_relation(scope, &name).map(|factor| (factor, scope)));
+        let Some(binding) = binding else {
+            return (ctes.external?)(&name).map(SingleOutput::Named);
+        };
+        binding
     } else {
         let [TableWithJoins { relation, joins }] = select.from.as_slice() else {
             return None;
@@ -27,8 +32,10 @@ pub(super) fn single_relation_label(
         let [name] = columns.try_into().ok()?;
         return Some(SingleOutput::Named(name));
     }
+    let lateral = matches!(relation, TableFactor::Derived { lateral: true, .. });
     let visible = Ctes {
-        relations: &[],
+        relations: if lateral { owner.relations } else { &[] },
+        before: lateral.then_some(relation),
         active: ctes.active,
         ..*owner
     };
@@ -63,47 +70,67 @@ pub(super) fn renamed(
         })
 }
 
-fn find_relation<'a>(chains: &'a [TableWithJoins], qualifier: &str) -> Option<&'a TableFactor> {
-    chains
-        .iter()
-        .flat_map(|chain| {
-            std::iter::once(&chain.relation).chain(chain.joins.iter().map(|join| &join.relation))
-        })
-        .find_map(|factor| match factor {
-            TableFactor::Derived {
-                alias: Some(alias), ..
-            }
-            | TableFactor::Function {
-                alias: Some(alias), ..
-            }
-            | TableFactor::TableFunction {
-                alias: Some(alias), ..
-            }
-            | TableFactor::UNNEST {
-                alias: Some(alias), ..
-            }
-            | TableFactor::XmlTable {
-                alias: Some(alias), ..
-            }
-            | TableFactor::JsonTable {
-                alias: Some(alias), ..
-            }
-            | TableFactor::NestedJoin {
-                alias: Some(alias), ..
-            } if ident_key(&alias.name) == qualifier => Some(factor),
-            TableFactor::Table { name, alias, .. } => {
-                let named = alias
-                    .as_ref()
-                    .map(|alias| &alias.name)
-                    .or_else(|| name.0.last().and_then(|part| part.as_ident()));
-                named
-                    .is_some_and(|name| ident_key(name) == qualifier)
-                    .then_some(factor)
-            }
-            TableFactor::NestedJoin {
-                table_with_joins,
-                alias: None,
-            } => find_relation(std::slice::from_ref(table_with_joins), qualifier),
-            _ => None,
-        })
+fn find_relation<'a>(scope: &Ctes<'a>, qualifier: &str) -> Option<&'a TableFactor> {
+    match find_before(scope.relations, qualifier, scope.before) {
+        ControlFlow::Break(found) => found,
+        ControlFlow::Continue(()) => None,
+    }
+}
+
+fn find_before<'a>(
+    chains: &'a [TableWithJoins],
+    qualifier: &str,
+    before: Option<&TableFactor>,
+) -> ControlFlow<Option<&'a TableFactor>> {
+    for factor in chains.iter().flat_map(|chain| {
+        std::iter::once(&chain.relation).chain(chain.joins.iter().map(|join| &join.relation))
+    }) {
+        if before.is_some_and(|before| std::ptr::eq(before, factor)) {
+            return ControlFlow::Break(None);
+        }
+        if let TableFactor::NestedJoin {
+            table_with_joins,
+            alias: None,
+        } = factor
+        {
+            find_before(std::slice::from_ref(table_with_joins), qualifier, before)?;
+        } else if binds_qualifier(factor, qualifier) {
+            return ControlFlow::Break(Some(factor));
+        }
+    }
+    ControlFlow::Continue(())
+}
+
+fn binds_qualifier(factor: &TableFactor, qualifier: &str) -> bool {
+    match factor {
+        TableFactor::Derived {
+            alias: Some(alias), ..
+        }
+        | TableFactor::Function {
+            alias: Some(alias), ..
+        }
+        | TableFactor::TableFunction {
+            alias: Some(alias), ..
+        }
+        | TableFactor::UNNEST {
+            alias: Some(alias), ..
+        }
+        | TableFactor::XmlTable {
+            alias: Some(alias), ..
+        }
+        | TableFactor::JsonTable {
+            alias: Some(alias), ..
+        }
+        | TableFactor::NestedJoin {
+            alias: Some(alias), ..
+        } => ident_key(&alias.name) == qualifier,
+        TableFactor::Table { name, alias, .. } => {
+            let named = alias
+                .as_ref()
+                .map(|alias| &alias.name)
+                .or_else(|| name.0.last().and_then(|part| part.as_ident()));
+            named.is_some_and(|name| ident_key(name) == qualifier)
+        }
+        _ => false,
+    }
 }

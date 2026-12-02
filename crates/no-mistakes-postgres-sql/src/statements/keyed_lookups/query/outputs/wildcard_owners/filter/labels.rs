@@ -10,10 +10,27 @@ impl FilterReferences<'_> {
         select: &Select,
         expressions: impl Iterator<Item = &'a Expr>,
     ) {
+        let from_enclosing = |name: &str| {
+            let layout = self.wildcard_layout(&crate::idents::relation_part_key(name))?;
+            if layout.complete && layout.columns.len() == 1 {
+                layout.columns.first().cloned()
+            } else {
+                None
+            }
+        };
         let mut labels: FxHashSet<_> = select
             .projection
             .iter()
-            .filter_map(|item| output_label(item, &select.from))
+            .filter_map(|item| match item {
+                SelectItem::UnnamedExpr(expr) => {
+                    crate::output_label::implicit_label_in_visible_from(
+                        expr,
+                        &select.from,
+                        Some(&from_enclosing),
+                    )
+                }
+                _ => output_label(item, &select.from),
+            })
             .collect();
         let unknown = self.wildcard_output_labels(select, &mut labels);
         self.output_labels.extend(

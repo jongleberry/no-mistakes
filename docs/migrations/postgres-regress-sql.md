@@ -13,6 +13,12 @@ complete command, including required names, clauses, and argument lists. These
 utility statements do not invent schema facts. Malformed near misses remain
 findings under the default policy.
 
+Statement analysis accepts PostgreSQL 18 generated expressions with explicit
+`VIRTUAL` or `STORED` storage and with the default storage omitted. Complete
+`VACUUM` commands and session settings such as `SET CONSTRAINTS` and
+`SET XML OPTION` can pass without an AST when the parser lacks their grammar.
+Recognized `DO` blocks retain the SQL facts recovered from their bodies.
+
 Schema SQL and standalone DML SQL that are not valid UTF-8 are decoded lossily
 and analyzed, so a stray byte does not replace the file with a line-1 encoding
 diagnostic, and other selected files still contribute schema facts, statement

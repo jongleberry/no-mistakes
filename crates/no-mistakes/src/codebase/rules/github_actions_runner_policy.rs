@@ -74,7 +74,10 @@ pub fn diagnostics_with_files_and_sources(
                 );
             }
             for (label, wj, line) in scan.label_jobs {
-                actual_by_label.entry(label).or_default().insert(wj, line);
+                actual_by_label
+                    .entry(label.to_ascii_lowercase())
+                    .or_default()
+                    .insert(wj, line);
             }
             matched_required.extend(scan.matched_required);
             app.append(scan.diagnostics);

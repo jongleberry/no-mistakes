@@ -73,10 +73,11 @@ pub(super) fn check_restricted_labels(
     diagnostics: &mut AnalysisDiagnostics,
 ) {
     for label in labels {
-        let Some(policy) = opts.restricted_labels.get(label) else {
-            continue;
-        };
-        check_restricted_label(rel, job_id, label, job, locations, policy, diagnostics);
+        for (restricted_label, policy) in &opts.restricted_labels {
+            if restricted_label.eq_ignore_ascii_case(label) {
+                check_restricted_label(rel, job_id, label, job, locations, policy, diagnostics);
+            }
+        }
     }
 }
 

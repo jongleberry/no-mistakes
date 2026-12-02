@@ -68,7 +68,7 @@ function objectMutation(
   return variable.references.some((reference) => {
     if (reference.init || reference.identifier === ignoredReference) return false;
     if (!mayPrecede(variable, reference, before)) return false;
-    if (before && nullishGuardRead(reference.identifier)) return false;
+    if (before && nullishGuardRead(reference.identifier, context)) return false;
     let value = reference.identifier;
     let depth = 0;
     while (true) {

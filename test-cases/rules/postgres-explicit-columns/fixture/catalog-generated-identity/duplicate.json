@@ -1,0 +1,17 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "ledger": {
+      "columns": {
+        "derived": { "dataType": "integer", "ordinalPosition": 1, "generated": "stored" }
+      }
+    },
+    "public.ledger": {
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 }
+      }
+    }
+  }
+}

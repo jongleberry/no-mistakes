@@ -269,6 +269,29 @@ fn postgres_catalog_view_and_write_columns_snapshot() {
 }
 
 #[test]
+fn postgres_generated_column_catalog_identity_snapshot() {
+    let root = rules_path("postgres-explicit-columns", "fixture", "catalog-generated-identity");
+    assert_saved_fixture(
+        "postgres_generated_column_catalog_identity",
+        &[("catalog", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
+fn postgres_generated_column_catalog_rejects_duplicate_identity() {
+    let root = rules_path("postgres-explicit-columns", "fixture", "catalog-generated-identity");
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(&root)
+        .args(["--config", "duplicate.yml", "--jobs", "2", "--format", "json"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let error = String::from_utf8_lossy(&output.stderr);
+    assert!(error.contains("duplicate.json") && error.contains("duplicate table identity public.ledger"), "{error}");
+}
+
+#[test]
 fn postgres_catalog_view_and_system_column_ownership_snapshot() {
     use super::check_json_snapshot::assert_saved_fixture_report;
 

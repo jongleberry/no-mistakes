@@ -1,0 +1,31 @@
+rules:
+  - name: report-app
+    rule: test-correspondence
+    scope: repository
+    include: [existing.test.ts]
+    reportUnusedAllowEntries: report
+    options:
+      language: typescript
+      direction: test-to-source
+      checks: [location]
+      baselineFile: compact.json
+  - name: advise-app
+    rule: test-correspondence
+    scope: repository
+    include: [existing.test.ts]
+    reportUnusedAllowEntries: advise
+    options:
+      language: typescript
+      direction: test-to-source
+      checks: [location]
+      baselineFile: stale.json
+  - name: ignore-app
+    rule: test-correspondence
+    scope: repository
+    include: [new.spec.ts]
+    reportUnusedAllowEntries: ignore
+    options:
+      language: typescript
+      direction: test-to-source
+      checks: [location]
+      baselineFile: disjoint.json

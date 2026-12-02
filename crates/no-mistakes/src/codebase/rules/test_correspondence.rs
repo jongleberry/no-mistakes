@@ -91,7 +91,8 @@ pub(super) fn check(
             .map(|path| (path, baseline_audit::classify(&analysis, &raw)));
         let mut application = super::file_diagnostics::route_application(config, rule, raw, |_| true)?;
         if let Some((path, audit)) = audit {
-            baselines.apply(root, sources, path, audit, all_files, &mut application)?;
+            let policy = config.effective_unused_allow_policy(rule);
+            baselines.apply(root, sources, (path, policy), audit, all_files, &mut application)?;
         }
         diagnostics.append(application);
     }

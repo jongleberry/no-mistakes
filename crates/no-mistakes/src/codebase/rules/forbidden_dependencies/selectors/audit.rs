@@ -66,15 +66,14 @@ impl Selectors<'_> {
                 {
                     continue;
                 }
-                let finding = stale_finding(
+                findings.push(stale_finding(
                     anchor,
+                    (&config.unused_allow_policies, policy),
                     super::super::RULE_ID,
                     &format!("exceptions[{index}].allowedFiles"),
                     pattern.clone(),
                     anchor.nested_option_item_line("exceptions", index, "allowedFiles", item),
-                );
-                config.unused_allow_policies.record(&finding, policy);
-                findings.push(finding);
+                ));
             }
         }
         findings

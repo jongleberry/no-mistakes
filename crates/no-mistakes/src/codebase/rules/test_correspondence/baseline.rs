@@ -1,6 +1,7 @@
 use super::{baseline_audit::AuditPaths, AnalysisDiagnostics, RuleFinding};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
+use crate::config::v2::{schema::unused_allow_policies::UnusedAllowPolicies, DisableDirectivePolicy};
 use crate::fx::{fx_map, FxHashMap, FxHashSet};
 use anyhow::{Context, Result};
 use no_mistakes_rule_kernel::rule_ids::UNUSED_ALLOW_ENTRY;
@@ -17,6 +18,7 @@ struct Row {
 struct Loaded {
     root: PathBuf,
     display: String,
+    policy: DisableDirectivePolicy,
     rows: FxHashMap<String, Vec<Row>>,
     universe: FxHashSet<String>,
     uncertain: FxHashSet<String>,
@@ -34,7 +36,7 @@ impl Baselines {
         &mut self,
         root: &Path,
         sources: Option<&SourceStore>,
-        path: &str,
+        (path, policy): (&str, DisableDirectivePolicy),
         audit: AuditPaths,
         universe: &[PathBuf],
         application: &mut AnalysisDiagnostics,
@@ -50,6 +52,7 @@ impl Baselines {
                 entry.insert(Loaded {
                     root: root.to_path_buf(),
                     display,
+                    policy: DisableDirectivePolicy::Ignore,
                     rows,
                     universe: FxHashSet::default(),
                     uncertain: FxHashSet::default(),
@@ -57,6 +60,7 @@ impl Baselines {
                 })
             }
         };
+        loaded.policy = loaded.policy.stricter(policy);
         loaded
             .universe
             .extend(universe.iter().map(|file| relative_slash_path(root, file)));
@@ -85,12 +89,15 @@ impl Baselines {
         self.failed = true;
     }
 
-    pub(crate) fn unused(&mut self) -> Vec<RuleFinding> {
+    pub(crate) fn unused(&mut self, policies: &UnusedAllowPolicies) -> Vec<RuleFinding> {
         let mut findings = Vec::new();
         if self.failed {
             return findings;
         }
         for loaded in self.files.values_mut() {
+            if loaded.policy == DisableDirectivePolicy::Ignore {
+                continue;
+            }
             let universe = std::mem::take(&mut loaded.universe);
             for (file, rows) in std::mem::take(&mut loaded.rows) {
                 let deleted = !universe.contains(&file)
@@ -99,17 +106,21 @@ impl Baselines {
                 let coverage = loaded.coverage.get(&file).copied().unwrap_or_default();
                 findings.extend(rows.into_iter().filter(|row| {
                     deleted || coverage & row_coverage(&file, row) != 0
-                }).map(|row| RuleFinding {
-                    rule: UNUSED_ALLOW_ENTRY.to_owned(),
-                    message: format!(
-                        "{}: unused test-correspondence baselineFile row `{}` matches no current finding; remove it so it cannot suppress a new finding",
-                        loaded.display, row.message
-                    ),
-                    file: loaded.display.clone(),
-                    line: row.line,
-                    import: Some(super::RULE_ID.to_owned()),
-                    target: Some(file.clone()),
-                    causes: Vec::new(),
+                }).map(|row| {
+                    let finding = RuleFinding {
+                        rule: UNUSED_ALLOW_ENTRY.to_owned(),
+                        message: format!(
+                            "{}: unused test-correspondence baselineFile row `{}` matches no current finding; remove it so it cannot suppress a new finding",
+                            loaded.display, row.message
+                        ),
+                        file: loaded.display.clone(),
+                        line: row.line,
+                        import: Some(super::RULE_ID.to_owned()),
+                        target: Some(file.clone()),
+                        causes: Vec::new(),
+                    };
+                    policies.record(&finding, loaded.policy);
+                    finding
                 }));
             }
         }

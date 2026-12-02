@@ -8,7 +8,12 @@ pub(crate) fn write_check_baseline_json_impl(options: serde_json::Value) -> napi
 }
 
 type RunCheck = fn(
-    PathBuf, Option<PathBuf>, Option<PathBuf>, bool, bool, no_mistakes::check_runner::AnalysisOptions,
+    PathBuf,
+    Option<PathBuf>,
+    Option<PathBuf>,
+    bool,
+    bool,
+    no_mistakes::check_runner::AnalysisOptions,
 ) -> anyhow::Result<no_mistakes::check_runner::CheckResults>;
 
 fn run_check(options: serde_json::Value, run: RunCheck) -> napi::Result<String> {
@@ -54,3 +59,7 @@ fn run_check(options: serde_json::Value, run: RunCheck) -> napi::Result<String> 
     }
     to_pretty_json(&report)
 }
+
+#[cfg(test)]
+#[path = "cli_parity_check_tests.rs"]
+mod tests;

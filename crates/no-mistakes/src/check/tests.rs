@@ -78,3 +78,14 @@ fn incomplete_fact_extraction_fails_without_ordinary_findings() {
         ));
     assert!(has_failures(&results));
 }
+
+#[test]
+fn check_baseline_write_requires_the_flag() {
+    use crate::{Cli, Command};
+    use clap::Parser;
+
+    let default = Cli::try_parse_from(["no-mistakes", "check"]).unwrap();
+    let write = Cli::try_parse_from(["no-mistakes", "check", "--write-baseline"]).unwrap();
+    assert!(matches!(default.command, Command::Check(args) if !args.write_baseline));
+    assert!(matches!(write.command, Command::Check(args) if args.write_baseline));
+}

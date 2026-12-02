@@ -481,6 +481,3 @@ mod check_vitest_project_policy;
 
 #[path = "check_grouping_not_aggregation.rs"]
 mod check_grouping_not_aggregation;
-
-#[path = "check_baseline.rs"]
-mod check_baseline;

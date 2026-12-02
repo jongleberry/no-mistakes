@@ -213,11 +213,3 @@ fn changes_diff_requires_both_local_roots_and_accepts_diagnostics() {
     .unwrap();
     assert!(matches!(cli.command, Command::Changes(_)));
 }
-
-#[test]
-fn check_baseline_write_requires_the_flag() {
-    let default = Cli::try_parse_from(["no-mistakes", "check"]).unwrap();
-    let write = Cli::try_parse_from(["no-mistakes", "check", "--write-baseline"]).unwrap();
-    assert!(matches!(default.command, Command::Check(args) if !args.write_baseline));
-    assert!(matches!(write.command, Command::Check(args) if args.write_baseline));
-}

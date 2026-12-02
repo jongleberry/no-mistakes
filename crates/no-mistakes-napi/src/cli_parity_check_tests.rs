@@ -1,4 +1,5 @@
-use crate::{check_json_impl, cli_parity::write_check_baseline_json_impl, options::test_json_arg};
+use super::{check_json_impl, write_check_baseline_json_impl};
+use crate::options::test_json_arg;
 use serde_json::{json, Value};
 use std::path::PathBuf;
 

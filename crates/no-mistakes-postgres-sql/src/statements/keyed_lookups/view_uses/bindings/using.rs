@@ -9,6 +9,7 @@ use std::{collections::BTreeMap, ops::Range, sync::Arc};
 pub(in super::super) type UsingSources = BTreeMap<String, Vec<UsingSource>>;
 
 mod source;
+pub(super) use source::keep_unmerged_left;
 pub(in super::super) use source::UsingSource;
 
 impl Bindings<'_> {

@@ -1,4 +1,4 @@
-use super::nested::JoinOutput;
+use super::{lateral::RowDependencies, nested::JoinOutput};
 use crate::fx::{FxHashMap, FxHashSet};
 use crate::statement_facts::{SqlAliasedViewPeer, SqlBareViewRowScope, SqlViewKeyCondition};
 use sqlparser::ast::{Expr, TableFactor};
@@ -30,6 +30,8 @@ pub(in super::super) struct Scope {
     pub(super) row_selecting_join: bool,
     pub(super) merged_column_layout: bool,
     pub(super) null_extended: FxHashSet<String>,
+    pub(super) null_matches: FxHashMap<String, RowDependencies>,
+    pub(super) unbound_lateral: RowDependencies,
 }
 
 impl Scope {
@@ -121,6 +123,8 @@ impl Scope {
             row_selecting_join: self.row_selecting_join,
             merged_column_layout: self.merged_column_layout,
             null_extended: self.null_extended.clone(),
+            null_matches: self.null_matches.clone(),
+            unbound_lateral: self.unbound_lateral.clone(),
             ..Self::default()
         }
     }
@@ -145,5 +149,7 @@ impl Scope {
         self.row_selecting_join |= other.row_selecting_join;
         self.merged_column_layout |= other.merged_column_layout;
         self.null_extended.extend(other.null_extended);
+        self.null_matches.extend(other.null_matches);
+        self.unbound_lateral.extend(other.unbound_lateral);
     }
 }

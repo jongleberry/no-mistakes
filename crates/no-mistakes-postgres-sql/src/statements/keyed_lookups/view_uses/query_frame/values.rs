@@ -6,6 +6,7 @@ use super::super::{
 use crate::idents::relation_part_key;
 use crate::statement_facts::{SqlViewValuesSortRead, SqlViewValuesWidth};
 use crate::statements::keyed_lookups::query::outputs::wildcard_owners::local_relation_key;
+use crate::statements::keyed_lookups::query::values_column_ordinal;
 use sqlparser::ast::{Expr, Values};
 use std::sync::Arc;
 
@@ -78,7 +79,7 @@ impl Audit {
         let Some(width) = &query.values_width else {
             return false;
         };
-        let Some(ordinal) = column_number(name) else {
+        let Some(ordinal) = values_column_ordinal(name) else {
             return false;
         };
         if ordinal <= width.known {
@@ -109,12 +110,4 @@ impl Audit {
         }
         true
     }
-}
-
-fn column_number(name: &str) -> Option<usize> {
-    let digits = name.strip_prefix("column")?;
-    if digits.starts_with('0') || !digits.bytes().all(|byte| byte.is_ascii_digit()) {
-        return None;
-    }
-    digits.parse().ok()
 }

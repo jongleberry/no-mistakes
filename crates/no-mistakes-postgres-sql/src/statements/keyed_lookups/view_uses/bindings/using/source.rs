@@ -1,6 +1,8 @@
-use super::Bindings;
+use super::{Bindings, UsingSources};
 use crate::fx::FxHashMap;
-use crate::statement_facts::{SqlAliasedViewPeer, SqlBareViewRowRead, SqlBareViewRowScope};
+use crate::statement_facts::{
+    SqlAliasedViewPeer, SqlBareViewRowRead, SqlBareViewRowScope, SqlNaturalJoinPeers,
+};
 use std::{ops::Range, sync::Arc};
 
 #[derive(Clone)]
@@ -8,6 +10,7 @@ pub(in crate::statements::keyed_lookups::view_uses) struct UsingSource {
     pub(in crate::statements::keyed_lookups::view_uses) index: usize,
     pub(super) operand: Arc<UsingOperand>,
     own_relation: Option<usize>,
+    replaces: Vec<Arc<SqlNaturalJoinPeers>>,
 }
 
 pub(super) struct UsingOperand {
@@ -19,14 +22,18 @@ pub(super) struct UsingOperand {
 
 impl UsingSource {
     pub(in crate::statements::keyed_lookups::view_uses) fn is_sole(&self) -> bool {
-        !self.operand.requires_catalog
+        !self.requires_catalog()
             && !self.operand.opaque
             && self.operand.relations.len() + self.operand.aliased.len()
                 == usize::from(self.own_relation.is_some())
     }
 
     pub(super) fn requires_catalog(&self) -> bool {
-        self.operand.requires_catalog
+        self.operand.requires_catalog || !self.replaces.is_empty()
+    }
+
+    pub(super) fn replaced_by(&mut self, peers: &Arc<SqlNaturalJoinPeers>) {
+        self.replaces.push(Arc::clone(peers));
     }
 
     pub(in crate::statements::keyed_lookups::view_uses) fn read(
@@ -40,6 +47,11 @@ impl UsingSource {
             .enumerate()
             .filter(|(index, _)| self.own_relation != Some(*index))
             .map(|(_, relation)| relation.clone())
+            .chain(
+                self.replaces
+                    .iter()
+                    .flat_map(|peer| peer.relations.iter().cloned()),
+            )
             .collect();
         SqlBareViewRowRead {
             name: column.to_owned(),
@@ -56,8 +68,13 @@ impl UsingSource {
                         self.own_relation != Some(self.operand.relations.len() + index)
                     })
                     .map(|(_, peer)| peer.clone())
+                    .chain(
+                        self.replaces
+                            .iter()
+                            .flat_map(|peer| peer.aliased_relations.iter().cloned()),
+                    )
                     .collect(),
-                opaque_peer: self.operand.opaque,
+                opaque_peer: self.operand.opaque || self.replaces.iter().any(|peer| peer.opaque),
             }],
         }
     }
@@ -95,8 +112,39 @@ impl Bindings<'_> {
                     index,
                     operand: Arc::clone(&shared),
                     own_relation,
+                    replaces: Vec::new(),
                 })
             })
             .collect()
     }
+}
+
+pub(in super::super) fn keep_unmerged_left(
+    left: &mut UsingSources,
+    output: &mut UsingSources,
+    right: &SqlNaturalJoinPeers,
+) {
+    let replacement =
+        (!right.relations.is_empty() || !right.aliased_relations.is_empty() || right.opaque)
+            .then(|| Arc::new(right.clone()));
+    left.retain(|column, sources| {
+        if right.known_columns.contains(column)
+            || right
+                .aliased_relations
+                .iter()
+                .any(|peer| peer.column_aliases.contains(column))
+        {
+            return false;
+        }
+        if let Some(replacement) = &replacement {
+            for source in sources.iter_mut() {
+                source.replaced_by(replacement);
+            }
+        }
+        if let Some(right) = output.get_mut(column) {
+            right.append(sources);
+            return false;
+        }
+        true
+    });
 }

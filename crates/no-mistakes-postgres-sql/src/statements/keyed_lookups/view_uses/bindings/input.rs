@@ -97,6 +97,11 @@ impl<'a> Bindings<'a> {
         };
         let alias = factor_alias(factor);
         let Some(qualifier) = qualifier else {
+            if let Some(dependencies) = &operand.dependencies {
+                self.scope
+                    .unbound_lateral
+                    .extend(dependencies.all.iter().cloned());
+            }
             return operand;
         };
         if let Some(dependencies) = &operand.dependencies {

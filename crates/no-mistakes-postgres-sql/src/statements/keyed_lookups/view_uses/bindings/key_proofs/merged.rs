@@ -47,8 +47,8 @@ pub(super) fn record(
                             .iter()
                             .any(|scope| scope.bindings.contains_key(qualifier))
                 },
-                may_be_null_extended: &|qualifier| {
-                    super::may_be_null_extended(scope, outer, qualifier)
+                may_be_null_extended: &|qualifier, column, conditions| {
+                    super::may_be_null_extended(scope, outer, qualifier, column, conditions)
                 },
             };
             let proof = key::proof(predicate, &target, id_refs);

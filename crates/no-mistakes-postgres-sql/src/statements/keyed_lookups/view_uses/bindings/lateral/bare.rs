@@ -68,14 +68,13 @@ pub(in super::super) fn possible_columns(
     let mut next_misses = Vec::new();
     for input in inputs {
         next_misses.push(input.column_condition(column, false));
-        if let Some(index) = input.candidate {
-            let presence = input.column_condition(column, true);
-            references.insert(
-                RowDependency::from(index)
-                    .guarded(misses)
-                    .guarded(&[presence]),
-            );
-        }
+        let presence = input.column_condition(column, true);
+        let row = input.candidate.into_iter().map(RowDependency::from);
+        let match_dependencies = scope.null_match_dependencies(&input.qualifier, Some(column));
+        references.extend(
+            row.chain(match_dependencies.cloned())
+                .map(|dep| dep.guarded(misses).guarded(std::slice::from_ref(&presence))),
+        );
     }
     misses.extend(next_misses);
 }
@@ -103,6 +102,11 @@ pub(in super::super) fn preceding_column(
             if let Some(dependencies) = scope.lateral_outputs.get(qualifier) {
                 references.extend(dependencies.for_column(Some(column)).cloned());
             }
+            references.extend(
+                scope
+                    .null_match_dependencies(qualifier, Some(column))
+                    .cloned(),
+            );
         }
     }
     for (qualifier, output) in &scope.join_outputs {
@@ -111,12 +115,22 @@ pub(in super::super) fn preceding_column(
             if let Some(dependencies) = scope.lateral_outputs.get(qualifier) {
                 references.extend(dependencies.for_column(Some(column)).cloned());
             }
+            references.extend(
+                scope
+                    .null_match_dependencies(qualifier, Some(column))
+                    .cloned(),
+            );
         }
     }
     for input in &scope.physical_inputs {
         if input.column_aliases.iter().any(|name| name == column) {
             resolved = true;
             references.extend(input.candidate.map(super::RowDependency::from));
+            references.extend(
+                scope
+                    .null_match_dependencies(&input.qualifier, Some(column))
+                    .cloned(),
+            );
         }
     }
     resolved

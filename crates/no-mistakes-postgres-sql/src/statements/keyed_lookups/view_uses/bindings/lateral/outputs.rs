@@ -1,5 +1,6 @@
 use super::{LateralDependencies, RowDependencies};
 use crate::fx::{FxHashMap, FxHashSet};
+use crate::statement_facts::SqlViewKeyDependencies;
 use crate::statements::keyed_lookups::table::derived_columns;
 use sqlparser::ast::{Expr, TableFactor};
 
@@ -15,6 +16,8 @@ pub(super) struct OutputUses {
     aggregate_outputs: FxHashSet<*const Expr>,
     aggregate_names: Vec<String>,
     grouping_outputs: FxHashSet<*const Expr>,
+    conditional_shared_outputs: FxHashMap<*const Expr, SqlViewKeyDependencies>,
+    conditional_grouping_outputs: FxHashMap<*const Expr, SqlViewKeyDependencies>,
     group_dependencies: RowDependencies,
     row_selecting_groups: FxHashSet<*const sqlparser::ast::Select>,
     sort_only: FxHashSet<*const Expr>,
@@ -107,6 +110,17 @@ impl OutputUses {
             }
             if self.grouping_outputs.contains(&pointer) {
                 self.group_dependencies.extend(dependencies.iter().cloned());
+            }
+            if let Some(guards) = self.conditional_shared_outputs.remove(&pointer) {
+                shared.extend(guards.iter().flat_map(|guards| {
+                    dependencies.iter().cloned().map(|dep| dep.guarded(guards))
+                }));
+            }
+            if let Some(guards) = self.conditional_grouping_outputs.remove(&pointer) {
+                self.group_dependencies
+                    .extend(guards.iter().flat_map(|guards| {
+                        dependencies.iter().cloned().map(|dep| dep.guarded(guards))
+                    }));
             }
             if self.aggregate_outputs.contains(&pointer) {
                 self.aggregate_names.push(name.clone());

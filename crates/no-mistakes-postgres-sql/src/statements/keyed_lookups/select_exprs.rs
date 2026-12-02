@@ -95,9 +95,12 @@ pub(super) fn walk_select(
     }
     let rejects_rows = select.selection.as_ref().is_some_and(cannot_match);
     if discard_projection {
-        if !rejects_rows {
-            inspect_exprs(select.selection.iter(), scopes, &mut seen, out);
-        }
+        inspect_exprs(
+            select.selection.iter().filter(|_| !rejects_rows),
+            scopes,
+            &mut seen,
+            out,
+        );
         scopes.pop_frame();
         return seen;
     }

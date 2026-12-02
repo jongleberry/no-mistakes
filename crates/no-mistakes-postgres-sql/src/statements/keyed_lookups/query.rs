@@ -146,3 +146,11 @@ fn inspect_limits(
     walk_nested_queries(&query.limit_clause, scopes, out);
     walk_nested_queries(&query.fetch, scopes, out);
 }
+
+pub(super) fn values_column_ordinal(name: &str) -> Option<usize> {
+    let digits = name.strip_prefix("column")?;
+    if digits.starts_with('0') || !digits.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    digits.parse().ok()
+}

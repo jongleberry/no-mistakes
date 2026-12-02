@@ -40,3 +40,19 @@ MERGE INTO merge_payloads p USING view_people v ON v.id = 1 AND p.payload IS NOT
 WHEN MATCHED THEN UPDATE SET payload = to_jsonb(v.*)
 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET payload = NULL
 RETURNING to_jsonb(v.*);
+
+SELECT to_jsonb(v) FROM view_people v
+CROSS JOIN (SELECT CAST('1' AS BIT VARYING)) d WHERE v.id = 1;
+
+SELECT (SELECT to_jsonb(view_people.*) FROM view_people
+  CROSS JOIN LATERAL (SELECT app.view_people.k AS lookup_id) d
+  WHERE view_people.id = d.lookup_id)
+FROM app.view_people;
+SELECT to_jsonb(view_people.*) FROM view_people
+CROSS JOIN LATERAL (SELECT (to_jsonb(public.view_people.*)->>'id')::bigint AS lookup_id) d
+WHERE view_people.id = d.lookup_id;
+
+SELECT n.*, to_jsonb(v.*) FROM view_people v
+JOIN notes n USING (id) AS merged WHERE v.id = 1 ORDER BY merged;
+SELECT n.*, to_jsonb(v.*) FROM view_people v
+JOIN notes n USING (id) AS display_name WHERE v.id = 1 ORDER BY display_name;

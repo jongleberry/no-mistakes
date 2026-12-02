@@ -1,7 +1,7 @@
 use super::Scope;
 use crate::erased_visit::VisitErased;
 use crate::fx::FxHashSet;
-use crate::idents::{ident_key, relation_part_key, relation_suffix_key};
+use crate::idents::{ident_key, relation_part_key};
 use crate::statements::keyed_lookups::query::outputs::wildcard_owners::{
     factor_wildcards, function_wildcards, local_relation_key, WildcardOwners,
 };
@@ -11,6 +11,7 @@ use sqlparser::ast::{
 };
 use std::ops::ControlFlow;
 mod outputs;
+mod qualified;
 pub(super) use outputs::preceding_column;
 pub(super) use outputs::LateralDependencies;
 use outputs::OutputUses;
@@ -19,10 +20,12 @@ pub(super) fn dependencies(
     factor: &TableFactor,
     prefix: &Scope,
     ancestors: &[Scope],
+    outer: &[Scope],
 ) -> LateralDependencies {
     let mut references = References {
         prefix,
         ancestors,
+        outer,
         nested: WildcardOwners::default(),
         candidates: FxHashSet::default(),
         outputs: OutputUses::for_factor(factor),
@@ -35,6 +38,7 @@ pub(super) fn dependencies(
 struct References<'a> {
     prefix: &'a Scope,
     ancestors: &'a [Scope],
+    outer: &'a [Scope],
     nested: WildcardOwners,
     candidates: FxHashSet<usize>,
     outputs: OutputUses,
@@ -46,41 +50,10 @@ impl References<'_> {
         if self.nested.contains(qualifier) {
             return;
         }
-        let scopes = std::iter::once(self.prefix).chain(self.ancestors.iter().rev());
-        let Some(prefix) = scopes
-            .clone()
-            .find(|scope| scope.bindings.contains_key(qualifier))
-        else {
-            let short = relation_suffix_key(qualifier);
-            if let Some(prefix) = scopes
-                .clone()
-                .find(|scope| scope.bindings.contains_key(short))
-            {
-                self.candidates.extend(
-                    prefix
-                        .physical_inputs
-                        .iter()
-                        .filter(|input| input.qualifier == short && input.relation == short)
-                        .filter_map(|input| input.candidate),
-                );
-            }
-            return;
-        };
-        if let Some(index) = prefix.bindings.get(qualifier).copied().flatten() {
-            self.candidates.insert(index);
-        } else if let Some(output) = prefix.join_outputs.get(qualifier) {
-            self.candidates.extend(output.candidates.iter().copied());
-        } else if let Some(columns) = prefix.using_aliases.get(qualifier) {
-            for (name, sources) in columns.iter() {
-                if column.is_none_or(|column| column == name) {
-                    self.candidates
-                        .extend(sources.iter().map(|source| source.index));
-                }
-            }
-        }
-        if let Some(dependencies) = prefix.lateral_outputs.get(qualifier) {
-            self.candidates.extend(dependencies.for_column(column));
-        }
+        let scopes = std::iter::once(self.prefix)
+            .chain(self.ancestors.iter().rev())
+            .chain(self.outer.iter().rev());
+        qualified::collect(scopes, qualifier, column, &mut self.candidates);
     }
 
     fn bare(&mut self, column: &str) {

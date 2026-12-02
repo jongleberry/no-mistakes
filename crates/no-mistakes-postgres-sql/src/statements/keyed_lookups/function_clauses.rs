@@ -151,21 +151,26 @@ pub(super) fn is_eager(function: &sqlparser::ast::Function) -> bool {
 }
 
 fn is_known_aggregate(function: &Function) -> bool {
-    match function.name.0.as_slice() {
-        [name] => name.as_ident().is_some_and(known_aggregate_name),
+    let FunctionArguments::List(list) = &function.args else {
+        return false;
+    };
+    let names = match list.args.as_slice() {
+        [FunctionArg::Unnamed(_)] => super::builtins::ONE_ARGUMENT_AGGREGATES,
+        [FunctionArg::Unnamed(_), FunctionArg::Unnamed(_)] => {
+            super::builtins::TWO_ARGUMENT_AGGREGATES
+        }
+        _ => return false,
+    };
+    let name = match function.name.0.as_slice() {
+        [name] => name.as_ident(),
         [schema, name]
             if schema
                 .as_ident()
                 .is_some_and(|schema| ident_key(schema) == "pg_catalog") =>
         {
-            name.as_ident().is_some_and(known_aggregate_name)
+            name.as_ident()
         }
-        _ => false,
-    }
-}
-
-fn known_aggregate_name(name: &sqlparser::ast::Ident) -> bool {
-    super::builtins::AGGREGATE_NAMES
-        .binary_search(&ident_key(name).as_str())
-        .is_ok()
+        _ => None,
+    };
+    name.is_some_and(|name| names.binary_search(&ident_key(name).as_str()).is_ok())
 }

@@ -252,3 +252,30 @@ WHERE v.id = 1 AND EXISTS (
 );
 SELECT to_jsonb(v.*) FROM view_people v(id, column0, enabled) CROSS JOIN no_alias_columns p
 WHERE v.id = 1 AND EXISTS (VALUES (p.*) ORDER BY column0);
+
+-- A VALUES-led UNION exposes its explicit aliases after expanding p.*.
+SELECT to_jsonb(v.*) FROM view_people v
+CROSS JOIN (VALUES (1, 2)) p(a, b)
+CROSS JOIN LATERAL (VALUES (p.*) UNION ALL VALUES (3, 4)) d(x, y)
+WHERE v.id = 1 ORDER BY y;
+SELECT to_jsonb(v.*) FROM view_people v(id, y, enabled)
+CROSS JOIN (VALUES (1, 2)) p(a, b)
+CROSS JOIN LATERAL (VALUES (p.*) UNION ALL VALUES (3, 4)) d(x)
+WHERE v.id = 1 ORDER BY y;
+
+-- COALESCE can turn a null-extended peer into a row-dependent key.
+SELECT to_jsonb(v.*) FROM view_people v
+LEFT JOIN (VALUES (1)) d(k) ON v.id = COALESCE(1, 2)
+WHERE v.id = COALESCE(d.k, 0);
+SELECT to_jsonb(v.*) FROM view_people v
+LEFT JOIN (VALUES (1)) d(k) ON v.id = COALESCE(1, 2)
+WHERE v.id = d.k;
+SELECT to_jsonb(v.*) FROM (VALUES (1)) d(k)
+RIGHT JOIN view_people v ON v.id = COALESCE(1, 2)
+WHERE v.id = COALESCE(d.k, 0);
+SELECT to_jsonb(v.*) FROM view_people v
+FULL JOIN (VALUES (1)) d(k) ON v.id = COALESCE(1, 2)
+WHERE v.id = COALESCE(d.k, 0);
+SELECT to_jsonb(v.*) FROM view_people v,
+  (VALUES (1)) p(k) LEFT JOIN (VALUES (0)) q(k) USING (k) AS merged
+WHERE v.id = COALESCE(merged.k, 0);

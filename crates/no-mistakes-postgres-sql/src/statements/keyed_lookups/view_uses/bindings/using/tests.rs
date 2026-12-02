@@ -60,7 +60,7 @@ fn lateral_key_proofs_follow_merged_names_and_row_selection() {
             false, false, false, true, false, true, true, false, false, false, true, true, true,
             false, true, true, false, false, true, false, true, false, false, false, true, true,
             false, false, false, true, false, true, false, true, true, true, false, false, true,
-            false, true, true, false, true
+            false, true, true, false, true, false, true
         ]
     );
 }

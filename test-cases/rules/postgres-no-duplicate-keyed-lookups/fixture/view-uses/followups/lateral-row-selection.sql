@@ -211,3 +211,11 @@ SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
   SELECT 1 AS id, p.n + ((SELECT to_jsonb(v.*))->>'id')::int AS sort_key
   FROM (VALUES (1), (2)) p(n) ORDER BY sort_key LIMIT NULL OFFSET NULL
 ) d USING (id);
+
+-- An array argument uses the order of its subquery to select its first value.
+SELECT to_jsonb(v.*) FROM view_people v
+JOIN LATERAL unnest((ARRAY(SELECT n FROM (VALUES (1), (2)) p(n)
+  ORDER BY n = ((SELECT to_jsonb(v.*))->>'id')::int DESC))[1:1]) AS d(id) USING (id);
+SELECT to_jsonb(v.*) FROM view_people v
+JOIN LATERAL unnest((ARRAY(SELECT n FROM (VALUES (1), (2)) p(n)
+  ORDER BY n DESC))[1:1]) AS d(id) USING (id);

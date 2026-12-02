@@ -35,6 +35,10 @@ pub(super) fn dependencies(
         candidates: RowDependencies::default(),
         outputs: OutputUses::for_factor(factor),
         field_names: FxHashSet::default(),
+        root_query: match factor {
+            TableFactor::Derived { subquery, .. } => Some(std::ptr::from_ref(subquery.as_ref())),
+            _ => None,
+        },
         query_depth: 0,
     };
     let _ = factor.visit_erased(&mut references);
@@ -49,6 +53,7 @@ struct References<'a> {
     candidates: RowDependencies,
     outputs: OutputUses,
     field_names: FxHashSet<*const Expr>,
+    root_query: Option<*const Query>,
     query_depth: usize,
 }
 
@@ -70,7 +75,8 @@ impl Visitor for References<'_> {
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
         self.query_depth += 1;
         self.nested.enter_query(query);
-        self.outputs.add_order_labels(query, self.query_depth == 1);
+        self.outputs
+            .add_order_labels(query, self.root_query == Some(std::ptr::from_ref(query)));
         ControlFlow::Continue(())
     }
 

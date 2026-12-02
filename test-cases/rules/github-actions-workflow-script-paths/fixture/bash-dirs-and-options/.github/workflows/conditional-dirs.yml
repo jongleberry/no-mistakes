@@ -16,3 +16,8 @@ jobs:
       - run: |
           if test -n "$CI"; then cd other; dirs -c; fi
           ./scripts/after-cd-and-dirs.sh
+      - run: |
+          if test -n "$CI"; then cd a; fi
+          cd /tmp
+          if true; then :; fi
+          ./scripts/after-unconditional-cd.sh

@@ -119,7 +119,7 @@ pub(super) fn scan_nested(
                 || (plain_pipeline_stage && parent.is_none())
                 || (name == "pushd" && bash_scope.guards_pushd(command.anchor, next_anchor));
             if name != "dirs" {
-                conditional_cd |= is_conditional;
+                conditional_cd = is_conditional;
             }
             dir = history.change(&name, &dir, command, at, is_conditional);
             if let Some(next) = parsed.commands.get(index + 1) {

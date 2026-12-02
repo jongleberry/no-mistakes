@@ -1,0 +1,28 @@
+name: CI
+on: push
+jobs:
+  ok:
+    runs-on: ubuntu-latest
+    container: ghcr.io/acme/ci:1.0@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    services:
+      db:
+        image: ghcr.io/acme/postgres:16@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    steps:
+      - uses: docker://gcr.io/distroless/static@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+  expr-ok:
+    runs-on: ubuntu-latest
+    container: ${{ matrix.approved_image }}
+    steps:
+      - run: echo ok
+  bad:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/acme/ci:latest
+    services:
+      cache:
+        image: redis:7
+    steps:
+      - uses: docker://ghcr.io/other/tool@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      - uses: docker://${{ inputs.tool_image }}
+      # no-mistakes-disable-next-line container-image-policy: approved exception
+      - uses: docker://alpine:3.20

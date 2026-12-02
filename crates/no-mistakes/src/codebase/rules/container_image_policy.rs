@@ -1,0 +1,93 @@
+use super::github_actions_workflow_files::gha_kind;
+use super::{selected_rule_files, sort_findings, suppress_rule_findings_with_sources};
+use crate::codebase::ts_source::{relative_slash_path, SourceStore};
+use crate::config::v2::NoMistakesConfig;
+use anyhow::Result;
+use no_mistakes_rule_kernel::{file_diagnostics::AnalysisDiagnostics, finding::RuleFinding};
+use rayon::prelude::*;
+use std::path::{Path, PathBuf};
+
+mod dockerfile;
+mod dockerfile_expand;
+mod dockerfile_walk;
+mod options;
+mod policy;
+mod workflow;
+
+pub(in crate::codebase::rules) use options::validate_rule;
+use options::Options;
+
+pub const RULE_ID: &str = "container-image-policy";
+
+pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
+    let root = crate::codebase::ts_resolver::normalize_path(root);
+    super::check_sourced_standalone(&root, config, check_with_files)
+}
+
+super::diagnostic_source_rule_entrypoints!();
+
+pub fn diagnostics_with_files_and_sources(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    sources: &SourceStore,
+    defer_suppression: bool,
+) -> Result<AnalysisDiagnostics> {
+    let mut output = AnalysisDiagnostics::default();
+    for rule in config.rule_applications(RULE_ID) {
+        let raw: Options = rule.strict_rule_options()?;
+        let opts = options::compile(raw)?;
+        let selected = selected_rule_files(root, config, rule, files)?;
+        let unanalyzable = config.effective_rule_analysis(rule)?.unanalyzable;
+        let scans: Vec<AnalysisDiagnostics> = selected
+            .par_iter()
+            .filter_map(|path| {
+                let rel = relative_slash_path(root, path);
+                if opts.exclude_paths.is_match(rel.as_str()) {
+                    return None;
+                }
+                if gha_kind(&rel).is_some() {
+                    Some(workflow::scan_workflow_file(
+                        root,
+                        path,
+                        &rel,
+                        sources,
+                        &opts,
+                        unanalyzable,
+                    ))
+                } else if opts.dockerfile_globs.is_match(rel.as_str()) {
+                    Some(dockerfile::scan_dockerfile(
+                        root,
+                        path,
+                        &rel,
+                        sources,
+                        &opts,
+                        unanalyzable,
+                    ))
+                } else {
+                    None
+                }
+            })
+            .collect();
+        let mut app = AnalysisDiagnostics::default();
+        for scan in scans {
+            app.append(scan);
+        }
+        if let Some(message) = &rule.message {
+            for item in app.findings.iter_mut().chain(&mut app.advisories) {
+                item.message.clone_from(message);
+            }
+        }
+        output.append(app);
+    }
+    if !defer_suppression {
+        suppress_rule_findings_with_sources(root, &mut output.findings, sources);
+        suppress_rule_findings_with_sources(root, &mut output.advisories, sources);
+    }
+    sort_findings(&mut output.findings);
+    sort_findings(&mut output.advisories);
+    Ok(output)
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

@@ -1,0 +1,222 @@
+use super::dockerfile::scan_dockerfile_source;
+use super::dockerfile_expand::{eval_var_expr, expand_param_value, ArgScope};
+use super::options::{compile, validate_rule, Options};
+use super::policy::{evaluate_image, registry_allowed};
+use super::*;
+use crate::codebase::ts_source::FileInventory;
+use crate::config::v2::{schema::RuleDef, Unanalyzable};
+use std::sync::Arc;
+
+const DIGEST: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+fn rule_def(options: serde_json::Value) -> RuleDef {
+    serde_json::from_value(serde_json::json!({
+        "rule": RULE_ID,
+        "scope": "repository",
+        "options": options
+    }))
+    .unwrap()
+}
+
+fn compiled(registries: &[&str], require_digest: bool) -> options::CompiledOptions {
+    compile(Options {
+        allowed_registries: registries.iter().map(|s| (*s).to_owned()).collect(),
+        require_digest,
+        allowed_expressions: vec!["${{ matrix.approved }}".to_owned()],
+        dockerfile_globs: vec!["**/Dockerfile".to_owned(), "**/Dockerfile.*".to_owned()],
+        exclude_paths: Vec::new(),
+    })
+    .unwrap()
+}
+
+#[test]
+fn options_validation_accepts_valid_and_rejects_invalid_inputs() {
+    assert!(validate_rule(&rule_def(serde_json::json!({
+        "allowedRegistries": ["ghcr.io/acme/"],
+        "requireDigest": true,
+        "allowedExpressions": ["${{ matrix.image }}"],
+        "dockerfileGlobs": ["**/Dockerfile", "docker/*.Dockerfile"],
+        "excludePaths": ["docker/legacy/**"]
+    })))
+    .is_ok());
+    assert!(validate_rule(&rule_def(serde_json::json!({
+        "allowedRegistries": ["ghcr.io"],
+        "dockerfileGlobs": []
+    })))
+    .is_ok());
+
+    for invalid in [
+        serde_json::json!({}),
+        serde_json::json!({ "allowedRegistries": [] }),
+        serde_json::json!({ "allowedRegistries": ["  "] }),
+        serde_json::json!({ "allowedRegistries": ["ghcr.io/"], "allowedExpressions": [" "] }),
+        serde_json::json!({ "allowedRegistries": ["ghcr.io/"], "dockerfileGlobs": [" "] }),
+        serde_json::json!({ "allowedRegistries": ["ghcr.io/"], "dockerfileGlobs": ["[bad"] }),
+        serde_json::json!({ "allowedRegistries": ["ghcr.io/"], "excludePaths": ["[bad"] }),
+        serde_json::json!({ "allowedRegistries": ["ghcr.io/"], "unknownField": true }),
+    ] {
+        assert!(validate_rule(&rule_def(invalid.clone())).is_err(), "{invalid}");
+    }
+}
+
+#[test]
+fn policy_registry_prefix_boundaries_and_digest_pinning() {
+    assert!(registry_allowed("ghcr.io/org/app:1", &["ghcr.io".into()]));
+    assert!(registry_allowed("GHCR.IO/org/app:1", &["ghcr.io".into()]));
+    assert!(!registry_allowed("ghcr.io.evil.com/org/app:1", &["ghcr.io".into()]));
+    assert!(!registry_allowed("ghcr.io:latest", &["ghcr.io".into()]));
+
+    let path_allow = vec!["ghcr.io/acme".to_owned()];
+    assert!(registry_allowed("ghcr.io/acme/api:1", &path_allow));
+    assert!(registry_allowed("ghcr.io/acme:1", &path_allow));
+    assert!(registry_allowed(&format!("ghcr.io/acme@sha256:{DIGEST}"), &path_allow));
+    assert!(!registry_allowed("ghcr.io/acme-evil/api:1", &path_allow));
+
+    let slash_allow = vec!["ghcr.io/acme/".to_owned()];
+    assert!(registry_allowed("ghcr.io/acme/api:1", &slash_allow));
+    assert!(!registry_allowed("ghcr.io/acme-evil/api:1", &slash_allow));
+
+    let opts = compiled(&["ghcr.io/acme/"], true);
+    let mut diag = AnalysisDiagnostics::default();
+    evaluate_image("f", 1, "`FROM`", "   ", &opts, Unanalyzable::Advise, &mut diag);
+    assert_eq!(diag.advisories.len(), 1);
+    evaluate_image(
+        "f",
+        2,
+        "`container`",
+        "${{ matrix.approved }}",
+        &opts,
+        Unanalyzable::Report,
+        &mut diag,
+    );
+    assert!(diag.findings.is_empty());
+
+    let no_digest_opts = compiled(&["ghcr.io/acme/"], false);
+    evaluate_image(
+        "f",
+        3,
+        "`FROM`",
+        "ghcr.io/acme/api:1",
+        &no_digest_opts,
+        Unanalyzable::Report,
+        &mut diag,
+    );
+    assert!(diag.findings.is_empty());
+}
+
+#[test]
+fn dockerfile_parsing_handles_args_expansions_multistage_copy_onbuild_and_errors() {
+    let mut primary = ArgScope::default();
+    primary.insert("EMPTY".into(), Some(String::new()));
+    primary.insert("SET".into(), Some("v1".into()));
+    let mut fallback = ArgScope::default();
+    fallback.insert("GLOBAL".into(), Some("g1".into()));
+    assert_eq!(eval_var_expr("EMPTY:-def", &primary, None).unwrap(), "def");
+    assert_eq!(eval_var_expr("SET:-def", &primary, None).unwrap(), "v1");
+    assert_eq!(eval_var_expr("EMPTY-def", &primary, None).unwrap(), "");
+    assert_eq!(eval_var_expr("MISSING-def", &primary, None).unwrap(), "def");
+    assert_eq!(eval_var_expr("SET:+alt", &primary, None).unwrap(), "alt");
+    assert_eq!(eval_var_expr("EMPTY:+alt", &primary, None).unwrap(), "");
+    assert_eq!(eval_var_expr("EMPTY+alt", &primary, None).unwrap(), "alt");
+    assert_eq!(eval_var_expr("MISSING+alt", &primary, None).unwrap(), "");
+    assert_eq!(eval_var_expr("GLOBAL", &primary, Some(&fallback)).unwrap(), "g1");
+    assert!(eval_var_expr("MISSING", &primary, None).is_err());
+    assert_eq!(expand_param_value("plain", &primary, None).unwrap(), "plain");
+    assert_eq!(expand_param_value("$SET/x", &primary, None).unwrap(), "v1/x");
+    assert_eq!(expand_param_value("${SET}/x", &primary, None).unwrap(), "v1/x");
+    assert_eq!(expand_param_value("$-lit", &primary, None).unwrap(), "$-lit");
+    assert!(expand_param_value("${UNCLOSED", &primary, None).is_err());
+
+    let opts = compiled(&["ghcr.io/acme/"], true);
+    let mut diag = AnalysisDiagnostics::default();
+    let source = format!(
+        concat!(
+            "ARG REG=\"ghcr.io/acme\"\n",
+            "ARG TAG='22'\n",
+            "ARG EMPTY_ARG\n",
+            "ARG TOOL=${{REG}}/tool:${{TAG}}@sha256:{digest}\n",
+            "FROM ${{REG}}/node:${{EMPTY_ARG:-22}}@sha256:{digest} AS Builder\n",
+            "ARG TOOL\n",
+            "ARG STAGE_UNSET\n",
+            "COPY --from=$TOOL /bin/tool /bin/tool\n",
+            "COPY --from=$STAGE_UNSET /bin/x /bin/x\n",
+            "ONBUILD COPY --from=ubuntu:24.04 /bin/y /bin/y\n",
+            "FROM SCRATCH\n",
+            "COPY --from=builder /app /app\n",
+            "COPY --from=0 /out /out"
+        ),
+        digest = DIGEST
+    );
+    scan_dockerfile_source("Dockerfile", &source, &opts, Unanalyzable::Advise, &mut diag);
+    assert_eq!(
+        diag.advisories.len(),
+        1,
+        "expected unresolved STAGE_UNSET advisory; findings={:?}, advisories={:?}",
+        diag.findings,
+        diag.advisories
+    );
+    assert_eq!(
+        diag.findings.len(),
+        2,
+        "expected ONBUILD ubuntu:24.04 registry + digest findings: {:?}",
+        diag.findings
+    );
+    assert!(diag.findings.iter().all(|f| f.line == 10));
+
+    let mut syntax_diag = AnalysisDiagnostics::default();
+    scan_dockerfile_source(
+        "Dockerfile.broken",
+        "FROM\nRUN echo ok\n",
+        &opts,
+        Unanalyzable::Advise,
+        &mut syntax_diag,
+    );
+    assert_eq!(syntax_diag.advisories.len(), 1);
+    assert_eq!(syntax_diag.advisories[0].line, 1);
+}
+
+#[test]
+fn fixture_and_workflow_checks_cover_advise_custom_message_and_channels() {
+    let root = crate::test_support::rule_fixture_root(RULE_ID).join("main");
+    let config_dir = crate::test_support::rule_fixture_root(RULE_ID)
+        .parent()
+        .unwrap()
+        .join("configs");
+    let mut default_cfg: NoMistakesConfig =
+        serde_yaml::from_str(&std::fs::read_to_string(config_dir.join("default.yml")).unwrap())
+            .unwrap();
+    let findings = check(&root, &default_cfg).unwrap();
+    assert!(!findings.is_empty());
+    assert!(
+        findings.iter().all(|f| !f.file.contains("excluded") && !f.file.contains("file-disabled")),
+        "excluded and file-disabled files must not report: {:?}",
+        findings
+    );
+
+    default_cfg.rules[0].message = Some("custom image policy error".into());
+    let custom = check(&root, &default_cfg).unwrap();
+    assert!(custom.iter().all(|f| f.message == "custom image policy error"));
+
+    let advise_cfg: NoMistakesConfig =
+        serde_yaml::from_str(&std::fs::read_to_string(config_dir.join("advise.yml")).unwrap())
+            .unwrap();
+    let files = vec![
+        root.join(".github/workflows/ci.yml"),
+        root.join(".github/actions/release/action.yml"),
+        root.join("Dockerfile"),
+    ];
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
+    let diag =
+        diagnostics_with_files_and_sources(&root, &advise_cfg, &files, &sources, false).unwrap();
+    assert_eq!(
+        diag.advisories.len(),
+        2,
+        "expected ci.yml expression + Dockerfile UNSET_TAG advisories: {:?}",
+        diag.advisories
+    );
+    assert!(
+        diag.findings.iter().all(|f| f.target.as_deref() != Some("unanalyzable")),
+        "advise mode should route unanalyzable items to advisories: {:?}",
+        diag.findings
+    );
+}

@@ -15,6 +15,7 @@ pub(super) mod run_scripts;
 pub(super) mod script_line;
 pub(super) mod shell_words;
 pub(super) use crate::codebase::workflow_step_lines as step_lines;
+pub(in crate::codebase::rules) mod yaml_images;
 
 /// `Some(true)` is an action file. `Some(false)` is a workflow. `None` is ignored.
 pub(super) fn gha_kind(rel: &str) -> Option<bool> {

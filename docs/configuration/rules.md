@@ -655,6 +655,13 @@ read. A required value written as `${{ }}` cannot be judged statically and
 follows `options.unanalyzable` (default `advise`). See the
 [env policy options](../rules/github-actions-env-policy.md#options-and-defaults).
 
+Use [`container-image-policy`](../rules/container-image-policy.md) to enforce
+`options.allowedRegistries` and optional `options.requireDigest` across GitHub
+Actions workflows, composite actions, and `options.dockerfileGlobs` Dockerfiles.
+Configure `options.allowedExpressions` for approved `${{ ... }}` workflow
+expressions and `options.excludePaths` for excluded files; unresolved arguments
+or unlisted expressions follow `options.unanalyzable`.
+
 Use [`github-actions-reusable-workflow-permissions`](../rules/github-actions-reusable-workflow-permissions.md)
 to check the grants of jobs that call local reusable workflows. It follows the
 shared `options.unanalyzable` policy when it cannot compare grants.

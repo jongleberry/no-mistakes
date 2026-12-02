@@ -38,6 +38,7 @@ macro_rules! filesystem_rules {
             COVERAGE_PATCH => coverage_patch::check_with_files => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/rules/filesystem-dispatch/all-rules/coverage-patch-options.yml")),
             CRAP => crap::check_with_files => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/rules/filesystem-dispatch/all-rules/crap-options.yml")),
             CONFIG_PATH_REFERENCES => config_path_references::check_with_files => "",
+            CONTAINER_IMAGE_POLICY => container_image_policy::check_with_files => "      allowedRegistries: [ghcr.io/]\n",
             CSHARP_MAX_LINES_PER_FILE => csharp_max_lines_per_file::check_with_files => "",
             CSHARP_NO_ASYNC_VOID_DELEGATE => csharp_no_async_void_delegate::check_with_files => "",
             CSP_ALLOWED_ORIGINS => csp_allowed_origins::check_with_files => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/rules/filesystem-dispatch/all-rules/csp-allowed-origins-options.yml")),

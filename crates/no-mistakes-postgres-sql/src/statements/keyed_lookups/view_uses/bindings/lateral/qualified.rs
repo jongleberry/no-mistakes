@@ -1,8 +1,28 @@
 use super::super::PhysicalInput;
-use super::{RowDependencies, RowDependency, Scope};
+use super::{References, RowDependencies, RowDependency, Scope};
 use crate::idents::relation_suffix_key;
 
-pub(super) fn collect<'a>(
+impl References<'_> {
+    pub(super) fn qualified(&mut self, qualifier: &str, column: Option<&str>) {
+        if self.nested.contains(qualifier) {
+            return;
+        }
+        let scopes = std::iter::once(self.prefix)
+            .chain(self.ancestors.iter().rev())
+            .chain(self.outer.iter().rev());
+        let guards = self.nested.missing_qualifier(qualifier);
+        if guards.is_empty() {
+            collect(scopes, qualifier, column, &mut self.candidates);
+        } else {
+            let mut dependencies = RowDependencies::default();
+            collect(scopes, qualifier, column, &mut dependencies);
+            self.candidates
+                .extend(dependencies.into_iter().map(|dep| dep.guarded(&guards)));
+        }
+    }
+}
+
+fn collect<'a>(
     scopes: impl Iterator<Item = &'a Scope>,
     qualifier: &str,
     column: Option<&str>,

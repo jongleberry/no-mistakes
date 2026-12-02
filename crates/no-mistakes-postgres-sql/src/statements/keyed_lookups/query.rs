@@ -1,3 +1,4 @@
+pub(super) mod cte_scope;
 mod ctes;
 mod limits;
 pub(super) mod outputs;

@@ -279,3 +279,44 @@ WHERE v.id = COALESCE(d.k, 0);
 SELECT to_jsonb(v.*) FROM view_people v,
   (VALUES (1)) p(k) LEFT JOIN (VALUES (0)) q(k) USING (k) AS merged
 WHERE v.id = COALESCE(merged.k, 0);
+
+-- A local physical input claims a schema-qualified name only in its own schema.
+SELECT to_jsonb(view_people.*) FROM public.view_people
+JOIN LATERAL (
+  SELECT (SELECT public.view_people.id FROM view_people LIMIT 1) AS id
+) d USING (id);
+SELECT to_jsonb(qualified_people.*) FROM app.qualified_people
+JOIN LATERAL (
+  SELECT (SELECT app.qualified_people.id FROM qualified_people LIMIT 1) AS id
+) d USING (id);
+SELECT to_jsonb(view_people.*) FROM public.view_people
+JOIN LATERAL (
+  WITH view_people AS (SELECT 1 AS id)
+  SELECT (SELECT public.view_people.id FROM view_people LIMIT 1) AS id
+) d USING (id);
+
+-- The physical column takes precedence over an outer column with the same name.
+SELECT to_jsonb(v.*) FROM view_people v
+JOIN LATERAL (SELECT display_name::bigint AS id FROM notes LIMIT 1) d USING (id);
+SELECT to_jsonb(v.*) FROM view_people v
+JOIN LATERAL (SELECT display_name::bigint AS id FROM no_alias_columns LIMIT 1) d USING (id);
+
+-- NATURAL RIGHT JOIN retains a common catalog column from the right operand.
+SELECT to_jsonb(v.*) FROM view_people v,
+  LATERAL (SELECT (to_jsonb(v.*)->>'id')::bigint AS k) q
+  NATURAL RIGHT JOIN app.view_people p
+  CROSS JOIN LATERAL (SELECT k AS id) d
+WHERE v.id = d.id;
+SELECT to_jsonb(v.*) FROM view_people v,
+  LATERAL (SELECT (to_jsonb(v.*)->>'id')::bigint AS k) q
+  NATURAL RIGHT JOIN no_alias_columns p
+  CROSS JOIN LATERAL (SELECT k AS id) d
+WHERE v.id = d.id;
+
+-- Only the visible relation alias supplies the wildcard width.
+SELECT to_jsonb(v.*) FROM view_people v(id, column2, enabled)
+CROSS JOIN no_alias_columns hidden CROSS JOIN notes no_alias_columns
+WHERE v.id = 1 AND EXISTS (VALUES (no_alias_columns.*) ORDER BY column2);
+SELECT to_jsonb(v.*) FROM view_people v(id, column2, enabled)
+CROSS JOIN notes hidden CROSS JOIN no_alias_columns notes
+WHERE v.id = 1 AND EXISTS (VALUES (notes.*) ORDER BY column2);

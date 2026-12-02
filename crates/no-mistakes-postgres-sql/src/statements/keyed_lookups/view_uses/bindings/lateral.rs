@@ -5,7 +5,7 @@ use crate::idents::ident_key;
 use crate::statements::keyed_lookups::query::outputs::wildcard_owners::{
     factor_wildcards, function_wildcards, local_relation_key, WildcardOwners,
 };
-use crate::statements::keyed_lookups::table::column_reference;
+use crate::statements::keyed_lookups::{query::cte_scope::CteScope, table::column_reference};
 use sqlparser::ast::{
     AccessExpr, Expr, Query, Select, SelectItem, SelectItemQualifiedWildcardKind, TableFactor,
     Visitor,
@@ -17,8 +17,7 @@ mod outputs;
 mod qualified;
 pub(super) use bare::{possible_columns, preceding_column};
 pub(super) use dependencies::LateralDependencies;
-pub(in super::super) use dependencies::RowDependencies;
-use dependencies::RowDependency;
+pub(in super::super) use dependencies::{RowDependencies, RowDependency};
 use outputs::OutputUses;
 
 pub(super) fn dependencies(
@@ -26,11 +25,14 @@ pub(super) fn dependencies(
     prefix: &Scope,
     ancestors: &[Scope],
     outer: &[Scope],
+    outer_cte: &dyn Fn(&str) -> bool,
 ) -> LateralDependencies {
     let mut references = References {
         prefix,
         ancestors,
         outer,
+        outer_cte,
+        ctes: Vec::new(),
         nested: WildcardOwners::default(),
         candidates: RowDependencies::default(),
         outputs: OutputUses::for_factor(factor),
@@ -49,6 +51,8 @@ struct References<'a> {
     prefix: &'a Scope,
     ancestors: &'a [Scope],
     outer: &'a [Scope],
+    outer_cte: &'a dyn Fn(&str) -> bool,
+    ctes: Vec<CteScope>,
     nested: WildcardOwners,
     candidates: RowDependencies,
     outputs: OutputUses,
@@ -57,37 +61,33 @@ struct References<'a> {
     query_depth: usize,
 }
 
-impl References<'_> {
-    fn qualified(&mut self, qualifier: &str, column: Option<&str>) {
-        if self.nested.contains(qualifier) {
-            return;
-        }
-        let scopes = std::iter::once(self.prefix)
-            .chain(self.ancestors.iter().rev())
-            .chain(self.outer.iter().rev());
-        qualified::collect(scopes, qualifier, column, &mut self.candidates);
-    }
-}
-
 impl Visitor for References<'_> {
     type Break = ();
 
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
         self.query_depth += 1;
         self.nested.enter_query(query);
+        self.ctes.push(CteScope::new(query));
         self.outputs
             .add_order_labels(query, self.root_query == Some(std::ptr::from_ref(query)));
         ControlFlow::Continue(())
     }
 
-    fn post_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
+    fn post_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
         self.query_depth -= 1;
         self.nested.leave_query();
+        self.ctes.pop();
+        if let Some(parent) = self.ctes.last_mut() {
+            parent.finish_child(std::ptr::from_ref(query));
+        }
         ControlFlow::Continue(())
     }
 
     fn pre_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
-        self.nested.enter_select(select);
+        let ctes = &self.ctes;
+        let outer_cte = self.outer_cte;
+        let is_cte = |name: &str| ctes.iter().any(|cte| cte.contains(name)) || outer_cte(name);
+        self.nested.enter_catalog_select(select, Some(&is_cte));
         self.outputs.add_distinct_labels(select);
         self.outputs.add_group_labels(select, &self.nested);
         for item in &select.projection {
@@ -108,7 +108,10 @@ impl Visitor for References<'_> {
     }
 
     fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
-        self.nested.enter_factor(factor);
+        let ctes = &self.ctes;
+        let outer_cte = self.outer_cte;
+        let is_cte = |name: &str| ctes.iter().any(|cte| cte.contains(name)) || outer_cte(name);
+        self.nested.enter_catalog_factor(factor, Some(&is_cte));
         for name in factor_wildcards(factor) {
             self.qualified(&local_relation_key(name), None);
         }

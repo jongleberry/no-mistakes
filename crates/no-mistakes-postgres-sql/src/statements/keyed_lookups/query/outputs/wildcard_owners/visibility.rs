@@ -43,7 +43,15 @@ impl WildcardOwners {
     }
 
     pub(in crate::statements::keyed_lookups) fn enter_factor(&mut self, factor: &TableFactor) {
-        enter_factor(self, factor);
+        self.enter_catalog_factor(factor, None);
+    }
+
+    pub(in crate::statements::keyed_lookups) fn enter_catalog_factor(
+        &mut self,
+        factor: &TableFactor,
+        is_cte: Option<&dyn Fn(&str) -> bool>,
+    ) {
+        enter_factor(self, factor, is_cte);
     }
 
     pub(in crate::statements::keyed_lookups) fn leave_factor(&mut self, factor: &TableFactor) {
@@ -57,7 +65,11 @@ impl WildcardOwners {
     }
 }
 
-fn enter_factor(owners: &mut WildcardOwners, factor: &TableFactor) {
+fn enter_factor(
+    owners: &mut WildcardOwners,
+    factor: &TableFactor,
+    is_cte: Option<&dyn Fn(&str) -> bool>,
+) {
     let pointer = std::ptr::from_ref(factor);
     if matches!(factor, TableFactor::Derived { lateral: false, .. }) {
         let depth = owners.select_depth();
@@ -92,7 +104,7 @@ fn enter_factor(owners: &mut WildcardOwners, factor: &TableFactor) {
         alias: Some(_),
     } = factor
     {
-        owners.enter_chains(std::slice::from_ref(table_with_joins));
+        owners.enter_chains(std::slice::from_ref(table_with_joins), is_cte);
     }
 }
 

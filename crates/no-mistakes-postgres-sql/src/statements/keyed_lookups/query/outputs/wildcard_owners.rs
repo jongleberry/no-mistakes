@@ -1,9 +1,10 @@
 use crate::idents::object_name_identity;
 use sqlparser::ast::{
     Expr, Function, FunctionArg, FunctionArgExpr, FunctionArgumentClause, FunctionArguments,
-    ObjectName, Query, Select, TableFactor, TableWithJoins,
+    ObjectName, Query, Select, TableFactor,
 };
 mod bindings;
+mod catalog;
 mod filter;
 mod visibility;
 use visibility::{LocalScope, SavedInputs};
@@ -42,7 +43,7 @@ impl WildcardOwners {
     }
 
     pub(in crate::statements::keyed_lookups) fn enter_select(&mut self, select: &Select) {
-        self.enter_chains(&select.from);
+        self.enter_catalog_select(select, None);
     }
 
     pub(in crate::statements::keyed_lookups) fn leave_select(&mut self, select: &Select) {
@@ -55,17 +56,6 @@ impl WildcardOwners {
         } else {
             self.leave_scope();
         }
-    }
-
-    fn enter_chains(&mut self, chains: &[TableWithJoins]) {
-        let mut scope = LocalScope {
-            has_inputs: !chains.is_empty(),
-            ..LocalScope::default()
-        };
-        for chain in chains {
-            scope.register_chain(chain);
-        }
-        self.local.push(scope);
     }
 
     fn leave_scope(&mut self) {

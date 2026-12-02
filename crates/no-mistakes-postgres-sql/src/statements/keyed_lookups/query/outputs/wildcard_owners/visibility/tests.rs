@@ -35,7 +35,7 @@ impl Visitor for Probe {
     }
 
     fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
-        super::enter_factor(&mut self.owners, factor);
+        self.owners.enter_factor(factor);
         ControlFlow::Continue(())
     }
 

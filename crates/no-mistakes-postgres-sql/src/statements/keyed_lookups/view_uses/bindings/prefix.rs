@@ -75,6 +75,11 @@ pub(in super::super) struct PhysicalInput {
 }
 
 impl PhysicalInput {
+    pub(in super::super) fn matches_qualifier(&self, key: &str) -> bool {
+        self.qualifier == key
+            || self.relation == key && self.qualifier == crate::idents::relation_suffix_key(key)
+    }
+
     pub(super) fn column_condition(&self, column: &str, present: bool) -> SqlViewKeyCondition {
         SqlViewKeyCondition::Column {
             peer: SqlAliasedViewPeer {

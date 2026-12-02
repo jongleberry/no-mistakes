@@ -80,8 +80,13 @@ impl<'a> Bindings<'a> {
         }
         let dependencies = if lateral {
             let prefix = &self.scope.preceding[&std::ptr::from_ref(factor)];
-            let dependencies =
-                lateral::dependencies(factor, prefix, &self.lateral_ancestors, self.outer);
+            let dependencies = lateral::dependencies(
+                factor,
+                prefix,
+                &self.lateral_ancestors,
+                self.outer,
+                self.is_cte,
+            );
             (!dependencies.all.is_empty()).then(|| Arc::new(dependencies))
         } else {
             None

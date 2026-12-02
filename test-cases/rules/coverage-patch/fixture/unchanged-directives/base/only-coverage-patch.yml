@@ -1,0 +1,10 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include:
+      - "src/**/*.ts"
+      - "src/**/*.rs"
+    options:
+      base: HEAD
+      lcovFiles: [coverage.lcov]
+      min: 100

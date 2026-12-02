@@ -219,3 +219,55 @@ fn coverage_patch_keeps_rename_and_suppression_semantics_without_reading_unchang
         Some(3)
     );
 }
+
+#[test]
+fn coverage_patch_skips_unchanged_directives_in_glob_without_reading_unselected_files() {
+    let dir = crate::test_support::rule_fixture_root("coverage-patch").join("unchanged-directives");
+    let fixture = crate::test_support::materialize_saved_fixture(&dir.join("base"));
+    let root = fixture.path().canonicalize().unwrap();
+    commit_all(&root, "base");
+
+    let patch = dir.join("patch");
+    for file in ["src/changed.ts", "src/deletion-only.ts"] {
+        std::fs::copy(patch.join(file), root.join(file)).unwrap();
+    }
+
+    // With only coverage-patch configured, unchanged and deletion-only files are never read.
+    let (only_cp, only_cp_reads, _) = run_observed(&root, "only-coverage-patch.yml");
+    assert!(only_cp.rules.is_empty(), "{:?}", only_cp.rules);
+    assert_eq!(
+        only_cp_reads,
+        BTreeSet::from([
+            "coverage.lcov".to_string(),
+            "only-coverage-patch.yml".to_string(),
+            "src/changed.ts".to_string(),
+        ]),
+        "only coverage-patch must not read unchanged or deletion-only files"
+    );
+    assert_eq!(only_cp.advisories.len(), 1, "{:?}", only_cp.advisories);
+    assert_eq!(only_cp.advisories[0].file, "src/changed.ts");
+    assert_eq!(only_cp.advisories[0].line, 2);
+    assert_eq!(only_cp.advisories[0].rule, "unused-disable-directive");
+
+    // With a second rule scanning selected files, unchanged-only-cp.ts is still never read,
+    // while unchanged/deletion-only files inside coverage-patch's glob do not emit false invalids.
+    let (combined, combined_reads, _) = run_observed(&root, "enabled.yml");
+    assert!(combined.rules.is_empty(), "{:?}", combined.rules);
+    assert!(
+        !combined_reads.contains("src/unchanged-only-cp.ts"),
+        "coverage-patch must not add unchanged files to read scopes: {combined_reads:?}"
+    );
+    let advisories: Vec<_> = combined
+        .advisories
+        .iter()
+        .map(|item| (item.file.as_str(), item.line, item.rule.as_str()))
+        .collect();
+    assert_eq!(
+        advisories,
+        vec![
+            ("outside/unchanged.ts", 2, "invalid-disable-directive"),
+            ("src/unchanged-doc.rs", 1, "invalid-disable-directive"),
+            ("src/changed.ts", 2, "unused-disable-directive"),
+        ]
+    );
+}

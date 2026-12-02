@@ -1,0 +1,175 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "disabled": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "outside/unchanged.ts",
+          "line": 2,
+          "message": "directive names disabled or out-of-scope rule `coverage-patch`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line coverage-patch",
+          "target": "coverage-patch"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 2,
+          "message": "directive names disabled or out-of-scope rule `coverage-patch`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line coverage-patch",
+          "target": "coverage-patch"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 4,
+          "message": "directive names disabled or out-of-scope rule `coverage-patch`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line coverage-patch",
+          "target": "coverage-patch"
+        },
+        {
+          "file": "src/deletion-only.ts",
+          "line": 2,
+          "message": "directive names disabled or out-of-scope rule `coverage-patch`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line coverage-patch",
+          "target": "coverage-patch"
+        },
+        {
+          "file": "src/unchanged-doc.rs",
+          "line": 1,
+          "message": "directive for `coverage-patch` in a Rust documentation comment cannot suppress findings; use a plain `//` comment instead; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "/// no-mistakes-disable-next-line coverage-patch",
+          "target": "coverage-patch"
+        },
+        {
+          "file": "src/unchanged.ts",
+          "line": 2,
+          "message": "directive names disabled or out-of-scope rule `coverage-patch`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line coverage-patch",
+          "target": "coverage-patch"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "enabled": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "outside/unchanged.ts",
+          "line": 2,
+          "message": "directive names disabled or out-of-scope rule `coverage-patch`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line coverage-patch",
+          "target": "coverage-patch"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 2,
+          "message": "directive for `coverage-patch` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line coverage-patch",
+          "target": "coverage-patch"
+        },
+        {
+          "file": "src/unchanged-doc.rs",
+          "line": 1,
+          "message": "directive for `coverage-patch` in a Rust documentation comment cannot suppress findings; use a plain `//` comment instead; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "/// no-mistakes-disable-next-line coverage-patch",
+          "target": "coverage-patch"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "invalid-base": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "outside/unchanged.ts",
+          "line": 2,
+          "message": "directive names disabled or out-of-scope rule `coverage-patch`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line coverage-patch",
+          "target": "coverage-patch"
+        },
+        {
+          "file": "src/unchanged-doc.rs",
+          "line": 1,
+          "message": "directive for `coverage-patch` in a Rust documentation comment cannot suppress findings; use a plain `//` comment instead; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "/// no-mistakes-disable-next-line coverage-patch",
+          "target": "coverage-patch"
+        }
+      ],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-patch",
+          "message": "resolve coverage-patch diff base: revspec 'does-not-exist' not found; class=Reference (4); code=NotFound (-3)"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "other-first": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "outside/unchanged.ts",
+          "line": 2,
+          "message": "directive names disabled or out-of-scope rule `coverage-patch`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line coverage-patch",
+          "target": "coverage-patch"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 2,
+          "message": "directive for `coverage-patch` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line coverage-patch",
+          "target": "coverage-patch"
+        },
+        {
+          "file": "src/unchanged-doc.rs",
+          "line": 1,
+          "message": "directive for `coverage-patch` in a Rust documentation comment cannot suppress findings; use a plain `//` comment instead; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "/// no-mistakes-disable-next-line coverage-patch",
+          "target": "coverage-patch"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

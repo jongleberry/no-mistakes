@@ -1,4 +1,5 @@
 use super::known_rules::known_rule;
+use super::scopes::FileCommentScope;
 use crate::codebase::rules::source_access::read_failure;
 use crate::codebase::rules::suppression::{SuppressionDirective, SuppressionDirectiveKind};
 use crate::codebase::rules::RuleFinding;
@@ -6,7 +7,7 @@ use crate::codebase::ts_source::{
     audit_directives_for_path, relative_slash_path, DisableDirective, SourceStore,
 };
 use rayon::prelude::*;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 pub(super) const UNUSED_DISABLE_DIRECTIVE: &str = "unused-disable-directive";
@@ -28,13 +29,13 @@ pub(super) enum DirectiveStatus {
 
 pub(super) fn scan_scopes(
     root: &Path,
-    scopes: &BTreeMap<PathBuf, BTreeSet<&str>>,
+    scopes: &BTreeMap<PathBuf, FileCommentScope<'_>>,
     sources: &SourceStore,
     audit_hygiene: bool,
 ) -> (Vec<PreparedComment>, Vec<RuleFinding>) {
     let per_file: Vec<_> = scopes
         .par_iter()
-        .map(|(path, enabled)| {
+        .map(|(path, scope)| {
             let source = match sources.read_source_path(path) {
                 Ok(source) => source,
                 Err(error) => {
@@ -55,8 +56,10 @@ pub(super) fn scan_scopes(
                         DirectiveStatus::Unknown
                     } else if !audit_hygiene {
                         return None;
-                    } else if enabled.contains(named.rule.as_str()) {
+                    } else if scope.enabled.contains(named.rule.as_str()) {
                         DirectiveStatus::Enabled
+                    } else if scope.skipped.contains(named.rule.as_str()) {
+                        return None;
                     } else {
                         DirectiveStatus::Disabled
                     };

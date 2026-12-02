@@ -347,4 +347,14 @@ async function issue5145FollowUps(deadline: number, skip: boolean) {
       if (importedExpired) continue;
     }
   }
+  for (;;) {
+    const { rowCount } = await execute(jobBatch);
+    if (!rowCount) break;
+    try {
+      if (!hoistedActive) break;
+    } finally {
+      var hoistedActive = true;
+      if (!hoistedActive) continue;
+    }
+  }
 }

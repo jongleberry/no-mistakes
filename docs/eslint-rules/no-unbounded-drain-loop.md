@@ -25,11 +25,11 @@ Any exit other than an empty-result `break` or `return` leaves the loop outside
 this check: a `break`, `return`, or uncaught `throw`, or a labeled `continue`
 that targets an enclosing loop. An exit does not count when an enclosing
 `finally` cancels it with an unconditional `continue` (or branches that all
-`continue`) or with a `continue` guarded by the same immutable local condition
-as the exit, such as `if (expired) break` paired with
+`continue`) or with a `continue` guarded by the same `const` condition as the
+exit, such as `if (expired) break` paired with
 `finally { if (expired) continue; }`. A `continue` guarded by a negated,
-reassigned, imported, or unrelated condition does not cancel it. Several empty-result
-exits together still need a bound.
+non-`const` (`let`, `var`, or imported), or unrelated condition does not cancel
+it. Several empty-result exits together still need a bound.
 
 ## Disallowed
 

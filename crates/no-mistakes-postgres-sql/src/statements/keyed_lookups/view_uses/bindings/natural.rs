@@ -126,10 +126,11 @@ impl<'a> Bindings<'a> {
                 let renamed_right = renamed_join_output(&join.relation);
                 match constraint {
                     Some(JoinConstraint::Natural) => {
+                        let full = matches!(join.join_operator, JoinOperator::FullOuter(_));
                         output = self.natural_sources(
                             (left, first_candidate..right_start, &left_using),
                             (&right, right_start..right_end, &right_operand.merged_using),
-                            (limits_left, limits_right),
+                            (limits_left || full, limits_right || full),
                         );
                         if limits_left && !limits_right {
                             using::keep_unmerged_left(&mut left_using, &mut output, &right.peers);

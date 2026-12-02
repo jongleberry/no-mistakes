@@ -44,8 +44,15 @@ fn preserved_columns(
     renamed: bool,
     width: &SqlViewValuesWidth,
 ) -> FxHashSet<String> {
+    let known_merged_inputs = scope.merged_column_layout
+        && scope.inputs == scope.known_inputs + scope.join_outputs.len()
+        && scope.known_inputs == scope.derived_columns.len()
+        && scope
+            .join_outputs
+            .values()
+            .all(|output| !output.values_width.unknown);
     if renamed
-        || width.unknown
+        || width.unknown && !known_merged_inputs
         || !width.relations.is_empty()
         || scope.join_outputs.values().any(|output| output.renamed)
     {

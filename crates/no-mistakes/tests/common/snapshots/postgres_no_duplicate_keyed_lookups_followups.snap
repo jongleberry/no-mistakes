@@ -1779,6 +1779,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "view_people"
         },
         {
+          "file": "followups/review-merged-columns.sql",
+          "line": 23,
+          "message": "followups/review-merged-columns.sql:23: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_ids v JOIN (",
+          "target": "view_ids"
+        },
+        {
+          "file": "followups/review-merged-columns.sql",
+          "line": 29,
+          "message": "followups/review-merged-columns.sql:29: plain view `view_payload` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM (view_payload v CROSS JOIN (VALUES (0)) p(padding)) j",
+          "target": "view_payload"
+        },
+        {
+          "file": "followups/review-merged-columns.sql",
+          "line": 5,
+          "message": "followups/review-merged-columns.sql:5: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_ids v NATURAL FULL JOIN (VALUES (1)) p(id);",
+          "target": "view_ids"
+        },
+        {
           "file": "followups/table-function-key-ownership.sql",
           "line": 2,
           "message": "followups/table-function-key-ownership.sql:2: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",

@@ -9,6 +9,7 @@ use sqlparser::ast::{
 };
 use std::ops::ControlFlow;
 
+mod labels;
 mod scope;
 pub(in crate::statements::keyed_lookups) use scope::belongs_to_root_select;
 use scope::ReferenceScope;
@@ -32,6 +33,7 @@ fn has_scoped_reference(input: &impl Visit, scope: ReferenceScope<'_>) -> bool {
             owners: WildcardOwners::default(),
             scope,
             fields: FxHashSet::default(),
+            output_names: FxHashSet::default(),
         })
         .is_break()
 }
@@ -40,6 +42,7 @@ struct OuterReference<'a> {
     owners: WildcardOwners,
     scope: ReferenceScope<'a>,
     fields: FxHashSet<*const Expr>,
+    output_names: FxHashSet<*const Expr>,
 }
 
 impl OuterReference<'_> {
@@ -53,6 +56,7 @@ impl Visitor for OuterReference<'_> {
 
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
         self.owners.enter_query(query);
+        self.output_names.extend(labels::query_target_names(query));
         ControlFlow::Continue(())
     }
 
@@ -63,6 +67,8 @@ impl Visitor for OuterReference<'_> {
 
     fn pre_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
         self.owners.enter_select(select);
+        self.output_names
+            .extend(labels::select_target_names(select));
         ControlFlow::Continue(())
     }
 
@@ -90,6 +96,7 @@ impl Visitor for OuterReference<'_> {
         let qualifier = match expr {
             Expr::Identifier(name) => {
                 let matches = !self.fields.remove(&std::ptr::from_ref(expr))
+                    && !self.output_names.remove(&std::ptr::from_ref(expr))
                     && self.scope.includes_column(&ident_key(name), &self.owners);
                 return if matches {
                     ControlFlow::Break(())

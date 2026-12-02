@@ -1,5 +1,5 @@
-use crate::idents::ident_key;
-use sqlparser::ast::{SelectItem, TableFactor};
+use crate::idents::{ident_key, unwrap_expr};
+use sqlparser::ast::{Expr, SelectItem, TableFactor};
 
 pub(in crate::statements::keyed_lookups) fn derived_columns(
     factor: &TableFactor,
@@ -33,9 +33,13 @@ pub(in crate::statements::keyed_lookups) fn derived_columns(
         .iter()
         .enumerate()
         .map(|(index, item)| {
-            if !matches!(
-                item,
-                SelectItem::ExprWithAlias { .. } | SelectItem::UnnamedExpr(_)
+            let expr = match item {
+                SelectItem::ExprWithAlias { expr, .. } | SelectItem::UnnamedExpr(expr) => expr,
+                _ => return None,
+            };
+            if matches!(
+                unwrap_expr(expr),
+                Expr::Wildcard(_) | Expr::QualifiedWildcard(_, _)
             ) {
                 return None;
             }

@@ -25,17 +25,23 @@ impl Bindings<'_> {
         let mut operand_sources = None;
         let mut sources = UsingSources::new();
         for column in columns {
-            let inputs = merged.get(column).cloned().unwrap_or_else(|| {
-                if operand.peers.known_columns.contains(column) {
-                    Vec::new()
-                } else {
+            let merged = merged.get(column);
+            let mut inputs = merged.cloned().unwrap_or_default();
+            if merged.is_none_or(|sources| catalog_only(sources))
+                && !operand.peers.known_columns.contains(column)
+            {
+                let merged_indices: crate::fx::FxHashSet<_> =
+                    inputs.iter().map(|source| source.index).collect();
+                inputs.extend(
                     operand_sources
                         .get_or_insert_with(|| {
                             self.using_operand_sources(indices.clone(), operand, false)
                         })
-                        .clone()
-                }
-            });
+                        .iter()
+                        .filter(|source| !merged_indices.contains(&source.index))
+                        .cloned(),
+                );
+            }
             for source in &inputs {
                 let candidate = &mut self.candidates[source.index];
                 if column == "id" {

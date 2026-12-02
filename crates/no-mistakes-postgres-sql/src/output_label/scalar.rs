@@ -24,6 +24,12 @@ pub(super) struct Ctes<'a> {
     relations: &'a [TableWithJoins],
     recursive: bool,
     parent: Option<&'a Ctes<'a>>,
+    active: Option<&'a ActiveCte<'a>>,
+}
+
+struct ActiveCte<'a> {
+    definition: &'a Cte,
+    previous: Option<&'a ActiveCte<'a>>,
 }
 
 impl<'a> Ctes<'a> {
@@ -33,25 +39,38 @@ impl<'a> Ctes<'a> {
             relations,
             recursive: false,
             parent: None,
+            active: None,
         }
     }
 
     fn output(&self, name: &str) -> Option<SingleOutput> {
-        let Some(index) = self
-            .local
-            .iter()
-            .position(|cte| ident_key(&cte.alias.name) == name)
-        else {
-            return self.parent?.output(name);
-        };
-        if self.recursive {
+        let (owner, (index, cte)) = std::iter::successors(Some(self), |scope| scope.parent)
+            .find_map(|scope| {
+                scope
+                    .local
+                    .iter()
+                    .enumerate()
+                    .find(|(_, cte)| ident_key(&cte.alias.name) == name)
+                    .map(|entry| (scope, entry))
+            })?;
+        if std::iter::successors(self.active, |active| active.previous)
+            .any(|active| std::ptr::eq(active.definition, cte))
+        {
             return None;
         }
-        let cte = &self.local[index];
-        let visible = Self {
-            local: &self.local[..index],
+        let active = ActiveCte {
+            definition: cte,
+            previous: self.active,
+        };
+        let visible = Ctes {
+            local: if owner.recursive {
+                owner.local
+            } else {
+                &owner.local[..index]
+            },
             relations: &[],
-            ..*self
+            active: Some(&active),
+            ..*owner
         };
         single_output(&cte.query, Some(&visible)).map(|output| renamed(output, Some(&cte.alias)))
     }
@@ -64,6 +83,7 @@ fn single_output(query: &Query, parent: Option<&Ctes<'_>>) -> Option<SingleOutpu
         relations: &[],
         recursive: with.is_some_and(|with| with.recursive),
         parent,
+        active: parent.and_then(|scope| scope.active),
     };
     single_body_output(&query.body, &ctes)
 }

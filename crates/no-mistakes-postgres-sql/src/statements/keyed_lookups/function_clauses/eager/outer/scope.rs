@@ -21,13 +21,17 @@ impl ReferenceScope<'_> {
 
 impl ReferenceScope<'_> {
     pub(super) fn includes_column(self, column: &str, inner: &WildcardOwners) -> bool {
+        let qualifier = relation_part_key(column);
+        let may_refer_outside = !inner.contains_column(column)
+            && !inner.has_unknown_columns()
+            && !inner.contains(&qualifier);
         match self {
-            Self::Outside => !inner.in_query(),
+            Self::Outside => may_refer_outside,
             Self::Visible(current) => {
-                !inner.in_query()
+                may_refer_outside
                     && (current.contains_column(column)
                         || current.has_unknown_columns()
-                        || current.contains(&relation_part_key(column)))
+                        || current.contains(&qualifier))
             }
             Self::AtRoot(current, root) => {
                 !inner.contains_column(column)

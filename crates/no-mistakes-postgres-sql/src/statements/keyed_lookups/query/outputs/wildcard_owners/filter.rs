@@ -1,7 +1,7 @@
 use super::{factor_wildcards, function_wildcards, local_relation_key, WildcardOwners};
 use crate::erased_visit::VisitErased;
 use crate::fx::FxHashSet;
-use crate::idents::{ident_key, relation_part_key, unwrap_expr};
+use crate::idents::{dot_field_names, ident_key, relation_part_key, unwrap_expr};
 use crate::statements::keyed_lookups::{
     grouping::grouping_keys, query::values_column_ordinal, table::output_label,
 };
@@ -17,6 +17,7 @@ pub(super) fn uses_local_row(filter: &Expr, owners: &WildcardOwners) -> bool {
             owners,
             nested: WildcardOwners::default(),
             output_labels: FxHashSet::default(),
+            field_names: FxHashSet::default(),
         })
         .is_break()
 }
@@ -25,6 +26,7 @@ struct FilterReferences<'a> {
     owners: &'a WildcardOwners,
     nested: WildcardOwners,
     output_labels: FxHashSet<*const Expr>,
+    field_names: FxHashSet<*const Expr>,
 }
 
 impl FilterReferences<'_> {
@@ -139,11 +141,17 @@ impl Visitor for FilterReferences<'_> {
             Expr::Identifier(name) => {
                 let column = ident_key(name);
                 !self.output_labels.contains(&std::ptr::from_ref(expr))
+                    && !self.field_names.remove(&std::ptr::from_ref(expr))
                     && !self.nested.contains_column(&column)
                     && !self.nested.has_unknown_columns()
                     && (self.owners.contains_column(&column)
                         || self.reads_local(&relation_part_key(&column))
                         || self.owners.has_unknown_columns())
+            }
+            Expr::CompoundFieldAccess { access_chain, .. } => {
+                self.field_names
+                    .extend(dot_field_names(access_chain).map(std::ptr::from_ref));
+                false
             }
             Expr::QualifiedWildcard(name, _) => self.reads_local(&local_relation_key(name)),
             Expr::CompoundIdentifier(parts) if parts.len() >= 2 => self.reads_local(

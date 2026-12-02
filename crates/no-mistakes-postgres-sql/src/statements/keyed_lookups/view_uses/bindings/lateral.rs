@@ -1,14 +1,13 @@
 use super::Scope;
 use crate::erased_visit::VisitErased;
 use crate::fx::FxHashSet;
-use crate::idents::ident_key;
+use crate::idents::{dot_field_names, ident_key};
 use crate::statements::keyed_lookups::query::outputs::wildcard_owners::{
     factor_wildcards, function_wildcards, local_relation_key, WildcardOwners,
 };
 use crate::statements::keyed_lookups::{query::cte_scope::CteScope, table::column_reference};
 use sqlparser::ast::{
-    AccessExpr, Expr, Query, Select, SelectItem, SelectItemQualifiedWildcardKind, TableFactor,
-    Visitor,
+    Expr, Query, Select, SelectItem, SelectItemQualifiedWildcardKind, TableFactor, Visitor,
 };
 use std::ops::ControlFlow;
 mod bare;
@@ -167,12 +166,7 @@ impl Visitor for References<'_> {
             }
             Expr::CompoundFieldAccess { access_chain, .. } => {
                 self.field_names
-                    .extend(access_chain.iter().filter_map(|access| match access {
-                        AccessExpr::Dot(field @ Expr::Identifier(_)) => {
-                            Some(std::ptr::from_ref(field))
-                        }
-                        _ => None,
-                    }));
+                    .extend(dot_field_names(access_chain).map(std::ptr::from_ref));
             }
             Expr::QualifiedWildcard(name, _) => self.qualified(&local_relation_key(name), None),
             Expr::Function(function) => {

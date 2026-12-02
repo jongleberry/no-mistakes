@@ -1,4 +1,5 @@
 use super::{QueryFrame, Scope};
+mod values;
 use crate::fx::{FxHashMap, FxHashSet};
 use crate::idents::{ident_key, relation_suffix_key, unwrap_expr};
 use crate::statement_facts::SqlBareViewRowScope;
@@ -38,14 +39,13 @@ impl QueryFrame {
                 body = inner.body.as_ref();
             }
         }
-        let wrapped_outputs = if let SetExpr::Values(values) = body {
-            let width: usize = values.rows.first().map_or(0, |row| {
-                row.iter()
-                    .map(|expr| values_output_width(expr, scopes))
-                    .sum()
-            });
-            (1..=width).map(|index| format!("column{index}")).collect()
-        } else if matches!(query.body.as_ref(), SetExpr::Query(_)) {
+        let values_width = match body {
+            SetExpr::Values(values) if !sort_names.is_empty() => {
+                Some(std::sync::Arc::new(values::width(values, scopes)))
+            }
+            _ => None,
+        };
+        let wrapped_outputs = if matches!(query.body.as_ref(), SetExpr::Query(_)) {
             body.as_select()
                 .into_iter()
                 .flat_map(|select| &select.projection)
@@ -60,6 +60,7 @@ impl QueryFrame {
             sort_names,
             set_output_only: matches!(body, SetExpr::SetOperation { .. }),
             wrapped_outputs,
+            values_width,
             direct_select: query.body.as_select().map(std::ptr::from_ref),
             wrapped_body: match query.body.as_ref() {
                 SetExpr::Query(child) => Some(std::ptr::from_ref(child.as_ref())),
@@ -69,31 +70,6 @@ impl QueryFrame {
             scope_depth: scopes.len(),
             retained_scope: false,
         }
-    }
-}
-
-fn values_output_width(expr: &Expr, scopes: &[Scope]) -> usize {
-    match expr {
-        Expr::QualifiedWildcard(name, _) => {
-            let key = local_relation_key(name);
-            scopes
-                .iter()
-                .rev()
-                .find(|scope| scope.bindings.contains_key(&key))
-                .map_or(0, |scope| {
-                    scope.derived_columns.get(&key).map_or_else(
-                        || {
-                            scope
-                                .using_aliases
-                                .get(&key)
-                                .map_or(0, |columns| columns.len())
-                        },
-                        Vec::len,
-                    )
-                })
-        }
-        Expr::Wildcard(_) => 0,
-        _ => 1,
     }
 }
 

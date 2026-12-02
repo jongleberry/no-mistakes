@@ -186,3 +186,28 @@ SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
   ORDER BY pg_catalog.generate_series(1, CASE WHEN p.n = ((SELECT to_jsonb(v.*))->>'id')::int
                                              THEN 1 ELSE 0 END)
 ) d USING (id);
+
+-- A field selector is part of a composite expression.
+SELECT to_jsonb(v.*) FROM view_people v
+CROSS JOIN LATERAL (SELECT ((1, 2)).f1 AS id) d WHERE v.id = d.id;
+SELECT to_jsonb(v.*) FROM view_people v
+CROSS JOIN LATERAL (SELECT ((((SELECT to_jsonb(v.*))->>'id')::int, 2)).f1 AS id) d
+WHERE v.id = d.id;
+
+-- Window sort expressions and no-op row selectors preserve independent keys.
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT 1 AS id FROM (VALUES (1), (2)) p(n)
+  ORDER BY row_number() OVER (ORDER BY p.n * ((SELECT to_jsonb(v.*))->>'id')::int)
+) d USING (id);
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT 1 AS id, p.n + ((SELECT to_jsonb(v.*))->>'id')::int AS sort_key
+  FROM (VALUES (1), (2)) p(n) ORDER BY sort_key LIMIT ALL OFFSET 0
+) d USING (id);
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT p.n AS id FROM (VALUES (1), (2)) p(n)
+  ORDER BY p.n = ((SELECT to_jsonb(v.*))->>'id')::int OFFSET 1
+) d USING (id);
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT 1 AS id, p.n + ((SELECT to_jsonb(v.*))->>'id')::int AS sort_key
+  FROM (VALUES (1), (2)) p(n) ORDER BY sort_key LIMIT NULL OFFSET NULL
+) d USING (id);

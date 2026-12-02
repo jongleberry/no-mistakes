@@ -15,7 +15,7 @@ pub(super) fn record_correlated_columns(
     }
 }
 
-pub(super) fn visible_candidates(scope: &Scope) -> impl Iterator<Item = usize> + '_ {
+pub(in super::super) fn visible_candidates(scope: &Scope) -> impl Iterator<Item = usize> + '_ {
     scope
         .candidates
         .iter()

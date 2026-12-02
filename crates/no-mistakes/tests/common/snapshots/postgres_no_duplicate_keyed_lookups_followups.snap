@@ -301,6 +301,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": "followups/column-and-row-resolution.sql",
+          "line": 162,
+          "message": "followups/column-and-row-resolution.sql:162: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v(id, column2, enabled) CROSS JOIN uncataloged_notes p",
+          "target": "whole-row-view-use"
+        },
+        {
           "file": "followups/followups.sql",
           "line": 112,
           "message": "followups/followups.sql:112: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
@@ -376,6 +384,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "followups/column-and-row-resolution.sql:13: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "SELECT 1 AS id, to_jsonb(v.*) AS payload FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/column-and-row-resolution.sql",
+          "line": 131,
+          "message": "followups/column-and-row-resolution.sql:131: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT (SELECT to_jsonb(view_people.*) FROM view_people",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/column-and-row-resolution.sql",
+          "line": 141,
+          "message": "followups/column-and-row-resolution.sql:141: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v NATURAL LEFT JOIN (VALUES ('1')) p(display_name)",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/column-and-row-resolution.sql",
+          "line": 148,
+          "message": "followups/column-and-row-resolution.sql:148: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v,",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/column-and-row-resolution.sql",
+          "line": 160,
+          "message": "followups/column-and-row-resolution.sql:160: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v(id, column2, enabled) CROSS JOIN no_alias_columns p",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/column-and-row-resolution.sql",
+          "line": 171,
+          "message": "followups/column-and-row-resolution.sql:171: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT (SELECT to_jsonb(view_people.*) FROM view_people",
           "target": "view_people"
         },
         {
@@ -852,10 +900,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "followups/lateral-row-selection.sql",
+          "line": 193,
+          "message": "followups/lateral-row-selection.sql:193: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/lateral-row-selection.sql",
           "line": 2,
           "message": "followups/lateral-row-selection.sql:2: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v LEFT JOIN (VALUES (0)) p(id) USING (id)",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/lateral-row-selection.sql",
+          "line": 206,
+          "message": "followups/lateral-row-selection.sql:206: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (",
           "target": "view_people"
         },
         {

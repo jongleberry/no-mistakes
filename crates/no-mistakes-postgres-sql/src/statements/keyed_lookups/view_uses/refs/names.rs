@@ -1,6 +1,6 @@
 use super::{
     bare::{self, add_column_read, bare_read, record_bare_row_read, visible_candidates},
-    qualified, Audit, Scope,
+    qualified, row_candidates, Audit, Scope,
 };
 use crate::idents::relation_part_key;
 use crate::statement_facts::{SqlBareViewRowRead, SqlUsingViewRowRead};
@@ -8,6 +8,9 @@ use sqlparser::ast::Expr;
 
 impl Audit {
     pub(in super::super) fn inspect_bare_identifier(&mut self, name: &str, expr: *const Expr) {
+        if self.inspect_values_sort(name, expr) {
+            return;
+        }
         let is_output_alias = self.queries.last().is_some_and(|query| {
             query.sort_names.contains(&expr)
                 && (query.set_output_only
@@ -65,7 +68,15 @@ impl Audit {
                     qualified::record_output_column(output, name, &mut self.candidates);
                 }
                 if let Some(index) = scope.sole_candidate() {
-                    self.candidates[index].other_use = true;
+                    if self.selects[..position]
+                        .iter()
+                        .any(|outer| outer.inputs > 0)
+                    {
+                        let read = bare_read(&self.selects, index, name.to_owned());
+                        add_column_read(&mut self.candidates[index], read);
+                    } else {
+                        self.candidates[index].other_use = true;
+                    }
                 } else if !scope.candidates.is_empty() {
                     self.selects[position]
                         .unqualified_columns
@@ -151,24 +162,6 @@ fn record_row_read(
             }
         }
     }
-}
-
-fn row_candidates<'a>(scope: &'a Scope, qualifier: &str) -> impl Iterator<Item = usize> + 'a {
-    let direct = scope.bindings.get(qualifier).copied().flatten();
-    let joined = scope.join_outputs.get(qualifier);
-    let using = scope.using_aliases.get(qualifier);
-    direct
-        .into_iter()
-        .chain(
-            joined
-                .into_iter()
-                .flat_map(|output| output.candidates.iter().copied()),
-        )
-        .chain(
-            using
-                .into_iter()
-                .flat_map(|columns| columns.values().flatten().map(|source| source.index)),
-        )
 }
 
 pub(super) fn record_peer_reads(

@@ -126,3 +126,50 @@ SELECT to_jsonb(v.*) FROM view_people v,
   NATURAL LEFT JOIN LATERAL (SELECT (to_jsonb(v.*)->>'id')::int AS k) q
   CROSS JOIN LATERAL (SELECT k AS id) d
 WHERE v.id = d.id;
+
+-- A physical input in a nearer scope owns its cataloged column.
+SELECT (SELECT to_jsonb(view_people.*) FROM view_people
+  JOIN LATERAL (SELECT id AS lookup_id) d ON view_people.id = d.lookup_id LIMIT 1)
+FROM (VALUES (99)) p(id);
+SELECT (SELECT to_jsonb(view_people.*) FROM view_people
+  JOIN LATERAL (SELECT k AS id) d USING (id) LIMIT 1)
+FROM (VALUES (1)) p(k);
+
+-- Catalog column names decide whether a NATURAL join retains its left value.
+SELECT to_jsonb(v.*) FROM view_people v NATURAL LEFT JOIN (VALUES (1)) p(k)
+CROSS JOIN LATERAL (SELECT k AS id) d WHERE v.id = d.id;
+SELECT to_jsonb(v.*) FROM view_people v NATURAL LEFT JOIN (VALUES ('1')) p(display_name)
+CROSS JOIN LATERAL (SELECT display_name::int AS id) d WHERE v.id = d.id;
+SELECT to_jsonb(v.*) FROM view_people v,
+  no_alias_columns p
+  NATURAL LEFT JOIN LATERAL (SELECT (to_jsonb(v.*)->>'id')::int AS owner_id) q
+  CROSS JOIN LATERAL (SELECT owner_id AS id) d
+WHERE v.id = d.id;
+SELECT to_jsonb(v.*) FROM view_people v,
+  no_alias_columns p
+  NATURAL LEFT JOIN LATERAL (SELECT (to_jsonb(v.*)->>'id')::int AS k) q
+  CROSS JOIN LATERAL (SELECT k AS id) d
+WHERE v.id = d.id;
+
+-- VALUES can expand a joined row or use catalog column widths.
+SELECT to_jsonb(v.*) FROM view_people v(id, column2, enabled)
+CROSS JOIN ((VALUES (1)) lhs(a) CROSS JOIN (VALUES (2)) rhs(b)) p
+WHERE v.id = 1 AND EXISTS (VALUES (p.*) ORDER BY column2);
+SELECT to_jsonb(v.*) FROM view_people v(id, column2, enabled) CROSS JOIN notes p
+WHERE v.id = 1 AND EXISTS (VALUES (p.*) ORDER BY column2);
+SELECT to_jsonb(v.*) FROM view_people v(id, column2, enabled) CROSS JOIN no_alias_columns p
+WHERE v.id = 1 AND EXISTS (VALUES (p.*) ORDER BY column2);
+SELECT to_jsonb(v.*) FROM view_people v(id, column2, enabled) CROSS JOIN uncataloged_notes p
+WHERE v.id = 1 AND EXISTS (VALUES (p.*) ORDER BY column2);
+
+-- A merged ID still carries the lateral key's catalog guard into the WHERE proof.
+SELECT (SELECT to_jsonb(view_people.*) FROM view_people
+  LEFT JOIN (VALUES (1)) p(id) USING (id) AS merged
+  CROSS JOIN LATERAL (SELECT app.view_people.k AS lookup_id) d
+  WHERE merged.id = d.lookup_id)
+FROM app.view_people;
+SELECT (SELECT to_jsonb(view_people.*) FROM view_people
+  LEFT JOIN (VALUES (1)) p(id) USING (id) AS merged
+  CROSS JOIN LATERAL (SELECT (to_jsonb(public.view_people.*)->>'id')::int AS lookup_id) d
+  WHERE merged.id = d.lookup_id LIMIT 1)
+FROM public.view_people;

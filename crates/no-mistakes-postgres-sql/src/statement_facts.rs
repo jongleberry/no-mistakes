@@ -28,7 +28,10 @@ pub use keyed_lookups::{
     SqlAliasedViewPeer, SqlBareViewRowScope, SqlNaturalJoinPeers, SqlQualifiedViewKey,
     SqlSchemaQualifiedViewRead, SqlUsingViewRowRead,
 };
-pub use keyed_lookups::{SqlBareViewRowRead, SqlDuplicateKeyedLookupFact, SqlViewUseFact};
+pub use keyed_lookups::{
+    SqlBareViewRowRead, SqlDuplicateKeyedLookupFact, SqlViewKeyCondition, SqlViewKeyDependencies,
+    SqlViewUseFact, SqlViewValuesSortRead, SqlViewValuesWidth,
+};
 #[doc(hidden)]
 pub use locations::SqlLocationDemand;
 pub use locations::{SqlFactPosition, SqlFactSite, SqlVariantLocations};

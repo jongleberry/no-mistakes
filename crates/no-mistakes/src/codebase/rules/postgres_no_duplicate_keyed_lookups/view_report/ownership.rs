@@ -4,8 +4,10 @@ use no_mistakes_postgres_sql::idents::relation_suffix_key;
 use no_mistakes_postgres_sql::statement_facts::SqlSchemaQualifiedViewRead;
 use std::borrow::Cow;
 mod binding;
+mod dependencies;
 mod key;
 mod natural;
+mod values_sort;
 use binding::{bare_owner, RowOwner};
 use key::{id_alias_is_preserved, key_proof};
 
@@ -143,6 +145,13 @@ fn extra_reads(
     }
     for read in &usage.using_row_reads {
         match binding::reads_using_row(read, &owns_column, catalog) {
+            Some(true) => return Verdict::Invalid,
+            None => uncertain = true,
+            Some(false) => {}
+        }
+    }
+    for read in &usage.values_sort_reads {
+        match values_sort::reads_view(read, &owns_column, catalog) {
             Some(true) => return Verdict::Invalid,
             None => uncertain = true,
             Some(false) => {}

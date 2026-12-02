@@ -1,7 +1,7 @@
 use super::{key, lateral::RowDependencies, Bindings};
 use crate::fx::FxHashMap;
 use crate::idents::{ident_key, relation_part_key};
-use crate::statement_facts::{SqlQualifiedViewKey, SqlSchemaQualifiedViewRead};
+use crate::statement_facts::{SqlQualifiedViewKey, SqlViewKeyDependencies};
 use crate::statements::keyed_lookups::view_uses::refs::qualified::record_candidate_column;
 use sqlparser::ast::{JoinConstraint, JoinOperator};
 use std::{collections::BTreeMap, ops::Range, sync::Arc};
@@ -17,7 +17,7 @@ impl Bindings<'_> {
         indices: Range<usize>,
         operand: &super::natural::JoinColumns,
         columns: &[String],
-        id_dependencies: impl Fn(usize) -> Option<Vec<SqlSchemaQualifiedViewRead>>,
+        id_dependencies: impl Fn(usize) -> Option<SqlViewKeyDependencies>,
         merged: &UsingSources,
     ) -> UsingSources {
         let mut operand_sources = None;
@@ -124,15 +124,15 @@ impl Bindings<'_> {
 fn record_id_key(
     candidate: &mut super::Candidate,
     source: &UsingSource,
-    schema_dependencies: Vec<SqlSchemaQualifiedViewRead>,
+    dependencies: SqlViewKeyDependencies,
 ) {
     if candidate.key_proof == key::KeyProof::Qualified {
         return;
     }
-    if !schema_dependencies.is_empty() {
+    if !dependencies.is_empty() {
         candidate.qualified_peer_keys.push(SqlQualifiedViewKey {
             peer_relations: Vec::new(),
-            schema_dependencies,
+            dependencies,
             bare_id: (!source.is_sole()).then(|| source.read("id")),
         });
     } else if source.is_sole() {

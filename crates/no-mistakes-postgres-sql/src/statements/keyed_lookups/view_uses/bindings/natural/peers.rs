@@ -1,6 +1,6 @@
 use super::Bindings;
 use crate::idents::ident_key;
-use crate::statement_facts::{SqlAliasedViewPeer, SqlNaturalJoinPeers, SqlSchemaQualifiedViewRead};
+use crate::statement_facts::{SqlAliasedViewPeer, SqlNaturalJoinPeers, SqlViewKeyDependencies};
 use crate::statements::keyed_lookups::query::outputs::wildcard_owners::local_relation_key;
 use crate::statements::keyed_lookups::table::{derived_columns, factor_alias};
 use sqlparser::ast::{Spanned, TableFactor};
@@ -103,7 +103,7 @@ pub(super) fn renamed_join_output(factor: &TableFactor) -> bool {
 pub(super) fn evidence(
     renamed: bool,
     peer: &SqlNaturalJoinPeers,
-    independence: Option<Vec<SqlSchemaQualifiedViewRead>>,
+    independence: Option<SqlViewKeyDependencies>,
 ) -> SqlNaturalJoinPeers {
     if renamed {
         SqlNaturalJoinPeers {
@@ -113,7 +113,7 @@ pub(super) fn evidence(
     } else {
         SqlNaturalJoinPeers {
             constrains_id: independence.is_some(),
-            schema_dependencies: independence.unwrap_or_default(),
+            dependencies: independence.unwrap_or_default(),
             ..peer.clone()
         }
     }

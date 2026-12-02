@@ -48,6 +48,8 @@ pub struct SqlViewUseFact {
     pub using_row_reads: Vec<SqlUsingViewRowRead>,
     /// Column references that can bind to this view in an enclosing query.
     pub correlated_columns: Vec<SqlBareViewRowRead>,
+    /// A VALUES sort identifier may refer to a widened wildcard output.
+    pub values_sort_reads: Vec<SqlViewValuesSortRead>,
     /// Output columns on the other side of an implicit NATURAL join.
     pub natural_join_peers: Vec<SqlNaturalJoinPeers>,
     /// One-based source line.
@@ -72,7 +74,7 @@ pub struct SqlSchemaQualifiedViewRead {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlQualifiedViewKey {
     pub peer_relations: Vec<String>,
-    pub schema_dependencies: Vec<SqlSchemaQualifiedViewRead>,
+    pub dependencies: SqlViewKeyDependencies,
     pub bare_id: Option<SqlBareViewRowRead>,
 }
 
@@ -83,13 +85,26 @@ pub struct SqlNaturalJoinPeers {
     pub aliased_relations: Vec<SqlAliasedViewPeer>,
     pub opaque: bool,
     pub constrains_id: bool,
-    pub schema_dependencies: Vec<SqlSchemaQualifiedViewRead>,
+    pub dependencies: SqlViewKeyDependencies,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct SqlAliasedViewPeer {
     pub relation: String,
     pub column_aliases: Vec<String>,
+}
+
+/// A key depends on the view if every condition in any one alternative holds.
+pub type SqlViewKeyDependencies = Vec<Vec<SqlViewKeyCondition>>;
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum SqlViewKeyCondition {
+    Schema(SqlSchemaQualifiedViewRead),
+    Column {
+        peer: SqlAliasedViewPeer,
+        column: String,
+        present: bool,
+    },
 }
 
 /// A bare reference sharing a name with a view's whole-row alias.
@@ -99,6 +114,21 @@ pub struct SqlBareViewRowRead {
     pub name: String,
     /// Name-resolution scopes, from the innermost query outward.
     pub scopes: Vec<SqlBareViewRowScope>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct SqlViewValuesWidth {
+    pub known: usize,
+    pub relations: Vec<String>,
+    pub unknown: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SqlViewValuesSortRead {
+    pub binding: SqlBareViewRowRead,
+    pub ordinal: usize,
+    pub width: std::sync::Arc<SqlViewValuesWidth>,
+    pub whole_row: bool,
 }
 
 /// Inputs whose columns can bind a bare name at a single lexical scope.

@@ -81,15 +81,17 @@ function collectSelectorProperties(
         const nextExcluded = excludedKeys
           ? new Set([...excludedKeys, ...ownProps.excludedKeys])
           : ownProps.excludedKeys;
-        collectSelectorProperties(
-          ownProps.defaultExpression,
-          attrs,
-          canonical,
-          shape,
-          context,
-          nextVisited,
-          nextExcluded,
-        );
+        if (!attrs.every((attr) => nextExcluded.has(attr))) {
+          collectSelectorProperties(
+            ownProps.defaultExpression,
+            attrs,
+            canonical,
+            shape,
+            context,
+            nextVisited,
+            nextExcluded,
+          );
+        }
       }
       return;
     }

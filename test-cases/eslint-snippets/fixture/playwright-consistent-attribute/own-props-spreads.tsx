@@ -77,6 +77,16 @@ export function NestedExcludedDefaultRest(
   return <Inner />;
 }
 
+export function AllSelectorsExcludedDefault({
+  "data-testid": _testId,
+  "data-pw": _pw,
+  ...rest
+}: Record<string, unknown> = extraProps) {
+  void _testId;
+  void _pw;
+  return <input data-pw="all-excluded" {...rest} />;
+}
+
 export function ForOfReadProps(props: ComponentProps<"input"> & { entries: string[] }) {
   for (const entry of props.entries) {
     void entry;
@@ -135,6 +145,14 @@ export function UnexcludedDefaultRest({
   ...rest
 }: Record<string, unknown> = { "data-testid": "bad", className: "field" }) {
   return <input className={String(className)} {...rest} />;
+}
+
+export function PartialSelectorsExcludedDefault({
+  "data-pw": _pw,
+  ...rest
+}: Record<string, unknown> = extraProps) {
+  void _pw;
+  return <input {...rest} />;
 }
 
 export function SelfDefaultInput(props: Record<string, unknown> = props) {

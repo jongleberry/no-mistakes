@@ -10,7 +10,6 @@ use std::borrow::Cow;
 pub(super) fn has_effective_getter<'a>(
     visitor: &QueueVisitor<'a>,
     object: &ObjectExpression<'a>,
-    prior_effect: bool,
     active: &mut FxHashSet<u32>,
     budget: &mut u16,
 ) -> bool {
@@ -22,7 +21,6 @@ pub(super) fn has_effective_getter<'a>(
         return false;
     }
     let mut getters = FxHashSet::default();
-    let mut tainted = prior_effect;
     for property in &object.properties {
         match property {
             ObjectPropertyKind::ObjectProperty(property) => {
@@ -37,21 +35,17 @@ pub(super) fn has_effective_getter<'a>(
             }
             ObjectPropertyKind::SpreadProperty(spread) => {
                 let mut replaced = FxHashSet::default();
-                let ok = collect_spread_keys(
+                if collect_spread_keys(
                     visitor,
                     &spread.argument,
                     spread.argument.span().start,
-                    !tainted,
                     &mut replaced,
                     active,
                     budget,
-                );
-                if ok {
+                ) {
                     for key in replaced {
                         getters.remove(&key);
                     }
-                } else {
-                    tainted = true;
                 }
             }
         }
@@ -59,11 +53,12 @@ pub(super) fn has_effective_getter<'a>(
     !getters.is_empty()
 }
 
+// Only fresh inline object spreads guarantee own-property replacement; binding
+// spreads can have keys deleted or mutated before the spread runs.
 fn collect_spread_keys<'a>(
     visitor: &QueueVisitor<'a>,
     expr: &Expression<'a>,
     at: u32,
-    allow_bindings: bool,
     out: &mut FxHashSet<String>,
     active: &mut FxHashSet<u32>,
     budget: &mut u16,
@@ -72,11 +67,11 @@ fn collect_spread_keys<'a>(
         visitor,
         expr,
         at,
-        allow_bindings,
+        false,
         active,
         budget,
         &mut |object, active, budget| {
-            if has_effective_getter(visitor, object, !allow_bindings, active, budget) {
+            if has_effective_getter(visitor, object, active, budget) {
                 return false;
             }
             for property in &object.properties {
@@ -91,7 +86,6 @@ fn collect_spread_keys<'a>(
                             visitor,
                             &spread.argument,
                             spread.argument.span().start,
-                            allow_bindings,
                             out,
                             active,
                             budget,

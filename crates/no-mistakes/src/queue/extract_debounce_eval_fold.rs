@@ -78,13 +78,7 @@ fn fold_spread<'a>(
         budget,
         &mut |object, active, budget| {
             let mut getter_budget = *budget;
-            if getters::has_effective_getter(
-                visitor,
-                object,
-                state.getter_effect,
-                active,
-                &mut getter_budget,
-            ) {
+            if getters::has_effective_getter(visitor, object, active, &mut getter_budget) {
                 return false;
             }
             fold_dedup_object(visitor, object, state, active, budget);

@@ -312,7 +312,8 @@ export async function cases(): Promise<void> {
     deduplication: { id: "prototype-init", ...{ get ["__proto__"]() { return 0; }, __proto__: null, mode: "debounce", ttl: 1000 } },
   });
   const laterMutated = { mode: "debounce", ttl: 1000 };
-  const overrideTtl = { ttl: 1000 };
+  const deletedReplacement: { touch?: number } = { touch: 0 };
+  delete deletedReplacement.touch;
   const overrideOther: { other?: number } = { other: 1 };
   await queue.add("spread-getter-mutates-later", {}, {
     deduplication: { id: "gm1", ...{ get touch() { laterMutated.mode = "throttle"; return 0; } }, ...laterMutated },
@@ -323,8 +324,8 @@ export async function cases(): Promise<void> {
   await queue.add("spread-replaced-getter-inline", {}, {
     deduplication: { id: "gr1", ...{ mode: "debounce", get ttl() { return 500; }, ...{ ttl: 1000 } } },
   });
-  await queue.add("spread-replaced-getter-binding", {}, {
-    deduplication: { id: "gr2", ...{ mode: "debounce", get ttl() { return 500; }, ...overrideTtl } },
+  await queue.add("spread-getter-deleted-binding-keeps-getter", {}, {
+    deduplication: { id: "gr2", ...{ get touch() { this.mode = "throttle"; return 0; }, ...deletedReplacement, mode: "debounce", ttl: 1000 } },
   });
   await queue.add("spread-replaced-getter-nested", {}, {
     deduplication: { id: "gr3", ...{ mode: "debounce", get ttl() { return 500; }, ...{ ...{ ttl: 1000 } } } },

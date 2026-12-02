@@ -12,6 +12,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "tests/set-indices.test.ts",
+          "line": 12,
+          "message": "tests/set-indices.test.ts:12: executed test SQL uses DROP TABLE; keep tests isolated: run migrations before the suite or inject a throwing executor for failure tests",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "return write(sql`DROP TABLE `.append(NAMES[0]));",
+          "target": "DROP TABLE"
+        },
+        {
+          "file": "tests/set-indices.test.ts",
+          "line": 16,
+          "message": "tests/set-indices.test.ts:16: executed test SQL uses DROP TABLE; keep tests isolated: run migrations before the suite or inject a throwing executor for failure tests",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "return write(sql`DROP TABLE `.append(allowedIdentifier(table, new Set(new Set(['runs_a'])))));",
+          "target": "DROP TABLE"
+        },
+        {
+          "file": "tests/set-indices.test.ts",
+          "line": 20,
+          "message": "tests/set-indices.test.ts:20: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "return write(sql`DROP TABLE `.append(allowedIdentifier(table, new Set('runs_a'))));",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "tests/set-indices.test.ts",
+          "line": 8,
+          "message": "tests/set-indices.test.ts:8: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "return write(sql`DROP TABLE `.append(TABLES[new Set(['runs_a'])[0]]));",
+          "target": "unanalyzable-sql"
+        },
+        {
           "file": "tests/spliced.test.ts",
           "line": 42,
           "message": "tests/spliced.test.ts:42: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",

@@ -69,11 +69,12 @@ function readRun(table: RunTable, id: string) {
 }
 ```
 
-A configured identifier assertion with a literal allowlist can also supply
-the name in `.append(safeTable)`. An arbitrary string or a helper with an
-unresolved return stays unanalyzable, even after `FROM`. Rewrite it to select
-from a local literal lookup with a finite key, or use a supported assertion
-with a literal allowlist.
+A configured identifier assertion with a literal array or Set allowlist can
+also supply the name in `.append(safeTable)`. Indexing a Set, such as
+`new Set(['runs_a'])[0]`, remains unanalyzable. An arbitrary string or a helper
+with an unresolved return stays unanalyzable, even after `FROM`. Rewrite it to
+select from a local literal lookup with a finite key, or use a supported
+assertion with a literal allowlist.
 
 Complete literal-return switches and a module-private frozen literal record
 returned through an `Object.hasOwn` guard are supported, including a nested

@@ -37,7 +37,9 @@ impl ScopeVisitor<'_> {
             .iter()
             .filter(|arm| match &arm.node {
                 Node::Text(_) | Node::Index(_) => false,
-                Node::Array(items) => items.iter().any(|item| !matches!(item, Node::Text(_))),
+                Node::Array(items) | Node::Set(items) => {
+                    items.iter().any(|item| !matches!(item, Node::Text(_)))
+                }
                 Node::Object(_) => true,
             })
             .filter_map(|arm| arm.root.clone())

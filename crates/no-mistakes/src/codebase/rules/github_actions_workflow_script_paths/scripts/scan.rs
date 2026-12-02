@@ -115,10 +115,13 @@ pub(super) fn scan_nested(
                 depth = (depth - closes as i32).max(0);
                 continue;
             }
-            conditional_cd = depth > 0
+            let is_conditional = depth > 0
                 || (plain_pipeline_stage && parent.is_none())
                 || (name == "pushd" && bash_scope.guards_pushd(command.anchor, next_anchor));
-            dir = history.change(&name, &dir, command, at, conditional_cd);
+            if name != "dirs" {
+                conditional_cd = is_conditional;
+            }
+            dir = history.change(&name, &dir, command, at, is_conditional);
             if let Some(next) = parsed.commands.get(index + 1) {
                 timeline.push((next.anchor, dir.clone(), pipeline));
             }

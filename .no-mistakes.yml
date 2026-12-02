@@ -279,6 +279,7 @@ checks:
         - crates/no-mistakes/src/ts_analysis_hooks.rs
         - crates/no-mistakes/src/codebase/analysis_session/resolver.rs
         - crates/no-mistakes/src/codebase/ts_resolver.rs
+        - crates/no-mistakes/src/codebase/ts_source/source_store/read.rs
         - crates/no-mistakes/src/routes.rs
         - "fixtures/tsconfig/workspace-resolution/**"
         - "fixtures/gitignore/non-git-discovery/**"

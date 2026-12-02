@@ -236,10 +236,11 @@ jobs:
             pnpm) corepack pnpm install --frozen-lockfile --ignore-scripts ;;
             npm) npm ci --ignore-scripts ;;
             yarn)
-              if [[ -f .yarnrc.yml ]]; then
-                corepack yarn install --immutable
-              else
+              yarn_major=$(corepack yarn --version | cut -d. -f1)
+              if [[ "$yarn_major" == 1 ]]; then
                 corepack yarn install --frozen-lockfile --ignore-scripts
+              else
+                corepack yarn install --immutable --mode=skip-build
               fi ;;
           esac
       - name: Lint with the consumer's released plugin
@@ -287,10 +288,11 @@ jobs:
               corepack pnpm add "${args[@]}" "$tarball" ;;
             npm) npm install --no-save --ignore-scripts "$tarball" ;;
             yarn)
-              if [[ -f .yarnrc.yml ]]; then
-                corepack yarn add -D "eslint-plugin-no-mistakes@file:$tarball"
-              else
+              yarn_major=$(corepack yarn --version | cut -d. -f1)
+              if [[ "$yarn_major" == 1 ]]; then
                 corepack yarn add -D -W --ignore-scripts "file:$tarball"
+              else
+                corepack yarn add --prefer-dev --mode=skip-build "eslint-plugin-no-mistakes@file:$tarball"
               fi ;;
           esac
       - name: Lint with the plugin from this commit

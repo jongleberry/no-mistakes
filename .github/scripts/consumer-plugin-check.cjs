@@ -69,6 +69,7 @@ function normalize(linter, raw, root) {
   } else if (linter === "eslint") {
     for (const result of raw) {
       for (const item of result.messages ?? []) {
+        if (item.fatal) throw new Error(`ESLint could not lint ${result.filePath}: ${item.message}`);
         const rule = ruleOf(item.ruleId);
         if (!rule) continue;
         found.push({ rule, file: relativeFile(result.filePath, root), line: item.line ?? 0, message: item.message });

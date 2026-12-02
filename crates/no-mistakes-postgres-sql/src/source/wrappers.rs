@@ -9,6 +9,7 @@ use sqlparser::{
 };
 mod atomic;
 pub(crate) use atomic::atomic_body_end;
+pub(super) use atomic::catalog_atomic_end;
 mod atomic_child;
 pub(super) mod child;
 pub(super) use child::keyword;

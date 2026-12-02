@@ -4,29 +4,13 @@ pub(super) fn body_after_as(definition: &str, cursor: usize) -> Option<(String, 
 }
 
 pub(super) fn return_expression(definition: &str) -> Option<(String, String, (usize, usize))> {
-    let bytes = definition.as_bytes();
     let after_args = super::function_outputs::after_parameter_list(definition);
-    let mut index = definition.len() - after_args.len();
-    let mut depth = 0i32;
-    while index < definition.len() {
-        if let Some(next) = super::function_body::skip_noise(definition, index) {
-            index = next;
-            continue;
-        }
-        match bytes.get(index) {
-            Some(b'(') => depth += 1,
-            Some(b')') => depth -= 1,
-            _ => {}
-        }
-        if depth == 0 && super::function_body::is_word_at(definition, index, "return") {
-            let start = index + "return".len();
-            let header = definition[..index].to_string();
-            let body = definition[start..].to_string();
-            return Some((header, body, (start, definition.len())));
-        }
-        index += definition[index..].chars().next()?.len_utf8();
-    }
-    None
+    let keyword = no_mistakes_postgres_sql::source::inline_return_keyword(after_args)?;
+    let base = definition.len() - after_args.len();
+    let header = definition[..base + keyword.start].to_string();
+    let body_start = base + keyword.end;
+    let body = definition[body_start..].to_string();
+    Some((header, body, (body_start, definition.len())))
 }
 
 fn one_literal(definition: &str, cursor: usize) -> Option<(String, usize, usize, usize)> {

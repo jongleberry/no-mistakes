@@ -58,7 +58,8 @@ fn atomic_body(definition: &str) -> Option<(String, String, (usize, usize))> {
             let cursor = skip_as_gap(definition, index + "begin".len());
             if is_word_at(definition, cursor, "atomic") {
                 let body_start = cursor + "atomic".len();
-                let end = matching_end(definition, body_start)?;
+                let end = index
+                    + no_mistakes_postgres_sql::source::catalog_atomic_close(&definition[index..])?;
                 return Some((
                     definition[..index].to_string(),
                     definition[body_start..end].to_string(),
@@ -93,42 +94,6 @@ pub(super) fn skip_as_gap(definition: &str, mut cursor: usize) -> usize {
         }
         return cursor;
     }
-}
-
-fn exists_predicate(definition: &str, index: usize) -> bool {
-    let after_if = skip_as_gap(definition, index + 2);
-    if is_word_at(definition, after_if, "exists") {
-        return true;
-    }
-    if !is_word_at(definition, after_if, "not") {
-        return false;
-    }
-    let after_not = skip_as_gap(definition, after_if + 3);
-    is_word_at(definition, after_not, "exists")
-}
-
-fn matching_end(definition: &str, mut index: usize) -> Option<usize> {
-    let mut depth = 1i32;
-    while index < definition.len() {
-        if let Some(next) = skip_noise(definition, index) {
-            index = next;
-            continue;
-        }
-        if is_word_at(definition, index, "begin")
-            || is_word_at(definition, index, "case")
-            || (is_word_at(definition, index, "if") && !exists_predicate(definition, index))
-            || is_word_at(definition, index, "loop")
-        {
-            depth += 1;
-        } else if is_word_at(definition, index, "end") {
-            depth -= 1;
-            if depth == 0 {
-                return Some(index);
-            }
-        }
-        index += definition[index..].chars().next()?.len_utf8();
-    }
-    None
 }
 
 pub(super) fn skip_noise(definition: &str, index: usize) -> Option<usize> {

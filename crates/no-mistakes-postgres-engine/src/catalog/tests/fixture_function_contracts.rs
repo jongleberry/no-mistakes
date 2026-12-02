@@ -56,6 +56,23 @@ fn routine_named_return_keeps_its_real_body_and_language() {
 }
 
 #[test]
+fn inline_sql_body_delimiters_ignore_keywords_used_as_identifiers() {
+    for (name, expected) in [
+        ("keyword_result_type", " 1;\n"),
+        ("qualified_keyword_result_type", " 2;\n"),
+        ("keyword_routine_setting", " 3;\n"),
+        (
+            "atomic_keyword_columns",
+            "\n  SELECT begin + if + loop + CASE WHEN true THEN 1 ELSE 0 END FROM jobs;\n",
+        ),
+    ] {
+        let function = function_from_definition("f()", &source(name));
+        assert_eq!(function.language.as_deref(), Some("sql"), "{name}");
+        assert_eq!(function.body.as_deref(), Some(expected), "{name}");
+    }
+}
+
+#[test]
 fn quoted_function_keys_and_planner_settings_preserve_distinct_contracts() {
     let function = function_from_definition(
         "\"odd\"\"(name\"(integer,text)",

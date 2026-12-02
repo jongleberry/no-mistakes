@@ -18,7 +18,7 @@ review this before it ships. one worker process, one `pg` Pool.
 import { Pool } from "pg";
 import { Worker } from "bullmq";
 
-export const pool = new Pool({ max: 8 });
+export const pool = new Pool({ max: 8, connectionTimeoutMillis: 5_000 });
 
 // takes a connection for the whole job: reads and writes in many
 // statements on one client, then releases it

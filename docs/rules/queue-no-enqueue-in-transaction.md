@@ -131,10 +131,13 @@ because its body runs on iteration.
 Bind the result of a direct call to a configured begin API to one local
 `const`, `let`, or `await using` variable. Await the begin call if it returns
 a promise. The rule reports direct configured publisher calls while the handle
-is live. A standalone `await tx.commit()` or `await tx.rollback()` on the
-same binding, in the same statement list as the declaration, ends the
-transaction after the close completes. An `await using` handle also ends at
-the end of its declaration scope.
+is live. An awaited `tx.commit()` or `tx.rollback()` on the same binding, in
+the same statement list as the declaration, ends the transaction after the
+close completes when written as a standalone expression statement, as the
+right-hand side of a plain `=` assignment expression statement, or as an
+operand of a comma sequence inside either form; conditional and logical forms
+remain unproven. An `await using` handle also ends at the end of its
+declaration scope.
 
 The rule checks synchronous built-in callbacks called inside the live scope,
 including callbacks on recognized handle result chains. Direct handle method

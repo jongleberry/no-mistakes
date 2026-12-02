@@ -13,7 +13,7 @@ pub(super) fn sites(
     config: &NoMistakesConfig,
     findings: &[super::RuleFinding],
     suppressed: &[SuppressedFinding],
-    advisory_sql: &advisories::SqlFingerprints,
+    advisory_sql: &mut advisories::SqlFingerprints,
 ) -> Vec<BaselineSite> {
     let mut sites = advisories::sites(
         root,

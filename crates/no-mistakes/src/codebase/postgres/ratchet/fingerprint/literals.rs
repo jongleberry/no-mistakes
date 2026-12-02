@@ -1,7 +1,8 @@
 use super::Span;
-use crate::codebase::postgres::embedded::is_string_raw_tag_spelling;
+use crate::codebase::postgres::embedded::{is_string_raw_tag_spelling, member_query_text};
+use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    Argument, CallExpression, Program, StringLiteral, TaggedTemplateExpression, TemplateElement,
+    CallExpression, Expression, Program, StringLiteral, TaggedTemplateExpression, TemplateElement,
     TemplateLiteral,
 };
 use oxc_ast_visit::{walk, Visit};
@@ -49,7 +50,7 @@ impl<'a> Literals<'a, '_> {
         }
     }
 
-    fn sql_template(&mut self, template: &TemplateLiteral<'a>, raw: bool) {
+    fn sql_template(&mut self, template: &TemplateLiteral<'_>, raw: bool) {
         let Some(parts) = template
             .quasis
             .iter()
@@ -76,16 +77,17 @@ impl<'a> Literals<'a, '_> {
 impl<'a> Visit<'a> for Literals<'a, '_> {
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         if self.calls.contains(&(call.span.start, call.span.end)) {
-            match call.arguments.first() {
-                Some(Argument::StringLiteral(literal)) => {
+            let input = member_query_text(call).or_else(|| call.arguments.first()?.as_expression());
+            match input.map(unwrap_ts_wrappers) {
+                Some(Expression::StringLiteral(literal)) => {
                     if let Some(text) = literal.value.as_str() {
                         self.values
                             .sql_parts
                             .insert(literal.span.start, super::sql_fingerprint(text));
                     }
                 }
-                Some(Argument::TemplateLiteral(template)) => self.sql_template(template, false),
-                Some(Argument::TaggedTemplateExpression(tagged)) => {
+                Some(Expression::TemplateLiteral(template)) => self.sql_template(template, false),
+                Some(Expression::TaggedTemplateExpression(tagged)) => {
                     self.sql_template(&tagged.quasi, is_string_raw_tag_spelling(&tagged.tag))
                 }
                 _ => {}

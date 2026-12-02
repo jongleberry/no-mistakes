@@ -77,6 +77,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "execute(`SELECT ordered_at FROM orders WHERE ordered_at IS NULL OR ordered_at = $1",
           "target": "vacuous-not-null-or"
+        },
+        {
+          "file": "src/same-line.ts",
+          "line": 3,
+          "message": "src/same-line.ts:3: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "execute('SELECT ordered_at FROM orders WHERE ordered_at IS NULL OR ordered_at = $1 LIMIT 5');",
+          "target": "vacuous-not-null-or"
+        },
+        {
+          "file": "src/same-line.ts",
+          "line": 4,
+          "message": "src/same-line.ts:4: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "execute('SELECT ordered_at FROM orders WHERE ordered_at IS NULL OR ordered_at = $1 LIMIT 20');",
+          "target": "vacuous-not-null-or"
         }
       ],
       "baselineRatchet": {
@@ -121,6 +137,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "line": 5,
             "message": "src/queries.ts:5: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
             "sourceLine": "WHERE ordered_at IS NULL OR ordered_at = $1"
+          },
+          {
+            "file": "src/same-line.ts",
+            "fingerprint": "fd65a97a315bae9c10c0e5aaf98712a3",
+            "kind": "advisory:postgres-sql-shape-policy",
+            "line": 3,
+            "message": "src/same-line.ts:3: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
+            "sourceLine": "execute('SELECT ordered_at FROM orders WHERE ordered_at IS NULL OR ordered_at = $1 LIMIT 5');"
           }
         ],
         "counts": {
@@ -131,10 +155,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "stale": 1
           },
           "advisory:postgres-sql-shape-policy": {
-            "baselined": 1,
+            "baselined": 2,
             "exempted": 0,
-            "new": 1,
-            "stale": 1
+            "new": 2,
+            "stale": 2
           },
           "unanalyzable": {
             "baselined": 1,
@@ -191,6 +215,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "line": 9,
             "message": "src/queries.ts:9: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
             "sourceLine": "execute(`SELECT ordered_at FROM orders WHERE ordered_at IS NULL OR ordered_at = $1"
+          },
+          {
+            "file": "src/same-line.ts",
+            "fingerprint": "7cfdf5725265a20a28e394e9190d230f",
+            "kind": "advisory:postgres-sql-shape-policy",
+            "line": 4,
+            "message": "src/same-line.ts:4: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether orders has descendants in the schema catalog.",
+            "sourceLine": "execute('SELECT ordered_at FROM orders WHERE ordered_at IS NULL OR ordered_at = $1 LIMIT 20');"
           }
         ],
         "stale": [
@@ -210,6 +242,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "count": 1,
             "file": "src/queries.ts",
             "fingerprint": "d6e7aa4222ce931696cb74ae2deb4d4b",
+            "kind": "advisory:postgres-sql-shape-policy"
+          },
+          {
+            "count": 1,
+            "file": "src/same-line.ts",
+            "fingerprint": "a9c771b9b547afc8d7b999580b7e2050",
             "kind": "advisory:postgres-sql-shape-policy"
           }
         ]

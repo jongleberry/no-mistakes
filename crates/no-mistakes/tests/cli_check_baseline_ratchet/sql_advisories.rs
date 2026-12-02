@@ -22,7 +22,7 @@ fn baseline_ratchet_tracks_complete_sql_for_advisory_findings() {
     let baseline = &report["baselineRatchet"];
     assert_eq!(
         baseline["counts"]["advisory:postgres-sql-shape-policy"],
-        json!({"new": 1, "baselined": 1, "exempted": 0, "stale": 1}),
+        json!({"new": 2, "baselined": 2, "exempted": 0, "stale": 2}),
         "{report}",
     );
     assert_eq!(

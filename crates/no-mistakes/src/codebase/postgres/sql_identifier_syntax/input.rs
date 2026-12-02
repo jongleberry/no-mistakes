@@ -8,11 +8,9 @@ impl Syntax<'_> {
         if super::super::embedded::member_query_receiver(call).is_none() {
             return;
         }
-        if let Some(argument) = call
-            .arguments
-            .first()
-            .and_then(|argument| argument.as_expression())
-        {
+        let argument = super::super::embedded::member_query_text(call)
+            .or_else(|| call.arguments.first()?.as_expression());
+        if let Some(argument) = argument {
             outputs.push((
                 span(call.span),
                 input(argument, &mut self.env_references, &self.template_binds),

@@ -151,7 +151,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
                     config,
                     &advisories,
                     &accounting.suppressed,
-                    &advisory_sql,
+                    &mut advisory_sql,
                 );
                 let failures = (no_mistakes::codebase::postgres_analysis::hooks()
                     .ratchet_input_failures)(facts);

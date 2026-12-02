@@ -49,7 +49,7 @@ fn baseline_ratchet_check_json_snapshot() {
     );
     assert_eq!(
         report["baselineRatchet"]["counts"]["unproven-query"],
-        json!({"new": 6, "baselined": 6, "exempted": 2, "stale": 4}),
+        json!({"new": 7, "baselined": 7, "exempted": 2, "stale": 4}),
         "{report}"
     );
     assert_eq!(
@@ -118,7 +118,7 @@ fn baseline_ratchet_reports_sql_looking_member_calls_in_low_only_scope() {
         lines.push(site["line"].as_u64().unwrap());
     }
     lines.sort_unstable();
-    assert_eq!(lines, [4, 5], "{report}");
+    assert_eq!(lines, [4, 5, 7], "{report}");
 }
 
 #[test]

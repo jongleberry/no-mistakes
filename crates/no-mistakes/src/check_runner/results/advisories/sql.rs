@@ -39,6 +39,7 @@ pub(crate) fn merge_sql(
             .push(verdict);
     }
     let added = !groups.is_empty();
+    // Equal display messages retain the group order used by the baseline digest queue.
     for rows in groups.into_values() {
         let finding = finding(root, sources, facts, &rows);
         if let Some(baselines) = baselines.as_deref_mut() {

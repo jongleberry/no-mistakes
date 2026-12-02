@@ -6,6 +6,8 @@ pub(super) struct CatalogSite<'a> {
     pub finding_line: usize,
     advisory_line: usize,
     pub advisory_path: Option<&'a Path>,
+    pub(super) advisory_offset: Option<usize>,
+    pub(super) call_index: Option<usize>,
     owner_line: Option<u32>,
 }
 
@@ -33,6 +35,8 @@ impl<'a> CatalogSite<'a> {
                 finding_line,
                 advisory_line,
                 advisory_path: None,
+                advisory_offset: offset.copied(),
+                call_index: None,
                 owner_line: Some(fragment.original_line),
             };
         }
@@ -41,6 +45,8 @@ impl<'a> CatalogSite<'a> {
                 finding_line: sql_line,
                 advisory_line: sql_line,
                 advisory_path: None,
+                advisory_offset: None,
+                call_index: None,
                 owner_line: (statements.origin_line > 0).then_some(statements.origin_line as u32),
             };
         };
@@ -55,6 +61,8 @@ impl<'a> CatalogSite<'a> {
             finding_line: sql_line,
             advisory_line,
             advisory_path,
+            advisory_offset: position.and_then(|position| position.source_offset),
+            call_index: Some(locations.call_index),
             owner_line: Some(locations.original_call_line),
         }
     }

@@ -1,5 +1,6 @@
 use super::super::super::bindings::{callee_name, member_query_receiver, MEMBER_QUERY_OPT_IN};
 use super::super::super::relative::PendingRelativeCall;
+use super::super::super::{EmbeddedSqlCall, UnprovenMemberQuery};
 use super::super::ScopeVisitor;
 use super::executor_call;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -49,15 +50,8 @@ pub(in crate::embedded::walk) fn record_executor_call(
             let owners = visitor.relative_executor_owners(receiver);
             if owners.is_empty() {
                 let recovered = executor_call(visitor, call, "query".to_string());
-                visitor.unproven_member_queries.extend(
-                    crate::embedded::UnprovenMemberQuery::from_call(
-                        call.span,
-                        receiver.span(),
-                        visitor.source,
-                        &recovered,
-                        visitor.ratchet_member_sql,
-                    ),
-                );
+                let site = unproven_site(visitor, call, receiver, &recovered);
+                visitor.unproven_member_queries.extend(site);
             }
             let sequence = visitor.next_seq;
             push_pending(visitor, call, "query", owners, Some(receiver));
@@ -87,6 +81,26 @@ pub(in crate::embedded::walk) fn record_executor_call(
     push_pending(visitor, call, ident.name.as_str(), owners, None);
 }
 
+fn unproven_site(
+    visitor: &ScopeVisitor<'_>,
+    call: &CallExpression<'_>,
+    receiver: &Expression<'_>,
+    recovered: &EmbeddedSqlCall,
+) -> Option<UnprovenMemberQuery> {
+    UnprovenMemberQuery::from_call(
+        call.span,
+        receiver.span(),
+        visitor.source,
+        recovered,
+        visitor.ratchet_member_sql,
+        || {
+            let text = crate::embedded::member_query_text(call)?;
+            let (sql, _) = super::classify_init(text, true, visitor);
+            sql.map(crate::embedded::placeholders::publish_placeholders)
+        },
+    )
+}
+
 fn push_pending(
     visitor: &mut ScopeVisitor<'_>,
     call: &CallExpression<'_>,
@@ -111,15 +125,9 @@ fn push_pending(
             .call_fragments
             .insert((call.span.start, call.span.end), fragments);
     }
-    if let Some(site) = receiver.and_then(|receiver| {
-        crate::embedded::UnprovenMemberQuery::from_call(
-            call.span,
-            receiver.span(),
-            visitor.source,
-            &recovered,
-            visitor.ratchet_member_sql,
-        )
-    }) {
+    if let Some(site) =
+        receiver.and_then(|receiver| unproven_site(visitor, call, receiver, &recovered))
+    {
         visitor.diagnostic_member_queries.insert(seq, site);
     }
     visitor.pending_calls.push(PendingRelativeCall {

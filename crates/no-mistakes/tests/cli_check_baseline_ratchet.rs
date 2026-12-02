@@ -45,7 +45,7 @@ fn baseline_ratchet_check_json_snapshot() {
     assert_eq!(report["rules"], json!([]), "{report}");
     assert_eq!(
         report["baselineRatchet"]["counts"]["unanalyzable"],
-        json!({"new": 7, "baselined": 3, "exempted": 3, "stale": 8}),
+        json!({"new": 8, "baselined": 4, "exempted": 3, "stale": 9}),
         "{report}"
     );
     assert_eq!(

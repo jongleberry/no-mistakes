@@ -264,11 +264,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "sourceLine": "SELECT    id"
           },
           {
+            "file": "db/escaped-unicode.sql",
+            "fingerprint": "9a9192b1bba3960ea7784f5172d4e004",
+            "kind": "unanalyzable",
+            "line": 2,
+            "sourceLine": "select U&'\\0062'  UESCAPE '!'"
+          },
+          {
             "file": "db/lexical-format.sql",
-            "fingerprint": "ec20224ca15a7e9e74bfb61c385d5b0c",
+            "fingerprint": "8000b47c178b0e9e92668da7dc1256a7",
             "kind": "unanalyzable",
             "line": 1,
-            "sourceLine": "SELECT  id"
+            "sourceLine": "SELECT  U&'\\0063' UESCAPE '!'"
           },
           {
             "file": "src/member-constant.ts",
@@ -343,10 +350,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "stale": 1
           },
           "unanalyzable": {
-            "baselined": 3,
+            "baselined": 4,
             "exempted": 3,
-            "new": 7,
-            "stale": 8
+            "new": 8,
+            "stale": 9
           },
           "unproven-query": {
             "baselined": 7,
@@ -413,6 +420,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "kind": "unanalyzable",
             "line": 1,
             "sourceLine": "CREATE RULE r AS ON invalid TO orders DO (SELECT 1 SELECT 2);"
+          },
+          {
+            "file": "db/escaped-unicode.sql",
+            "fingerprint": "723ec78edc006845bbfe6f090367fa67",
+            "kind": "unanalyzable",
+            "line": 1,
+            "sourceLine": "SELECT  U&'a' UESCAPE '!' FROM ;"
           },
           {
             "file": "db/lexical-edit.sql",
@@ -527,6 +541,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "count": 1,
             "file": "db/action-list.sql",
             "fingerprint": "96158cd25dc4c8ff62531776899dcf87",
+            "kind": "unanalyzable"
+          },
+          {
+            "count": 1,
+            "file": "db/escaped-unicode.sql",
+            "fingerprint": "ad172542ee0e62162fc498404454d11d",
             "kind": "unanalyzable"
           },
           {

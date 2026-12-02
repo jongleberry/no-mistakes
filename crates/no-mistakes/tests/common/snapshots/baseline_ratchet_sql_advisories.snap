@@ -39,6 +39,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset#2"
         },
         {
+          "file": "db/unicode.sql",
+          "line": 1,
+          "message": "db/unicode.sql:1: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT U&'\\0062' FROM orders OFFSET 1;",
+          "target": "offset"
+        },
+        {
           "file": "src/offsets.py",
           "line": 4,
           "message": "src/offsets.py:4: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -158,8 +166,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "advisory:postgres-no-offset": {
             "baselined": 3,
             "exempted": 0,
-            "new": 4,
-            "stale": 1
+            "new": 5,
+            "stale": 2
           },
           "advisory:postgres-sql-shape-policy": {
             "baselined": 2,
@@ -183,6 +191,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "line": 6,
             "message": "db/queries.sql:6: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
             "sourceLine": "OFFSET 2;"
+          },
+          {
+            "file": "db/unicode.sql",
+            "fingerprint": "70a381275811df1a5150fb54cce15481",
+            "kind": "advisory:postgres-no-offset",
+            "line": 1,
+            "message": "db/unicode.sql:1: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+            "sourceLine": "SELECT U&'\\0062' FROM orders OFFSET 1;"
           },
           {
             "file": "src/offsets.py",
@@ -244,6 +260,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "count": 1,
             "file": "db/queries.sql",
             "fingerprint": "c675df1385afff22c375aab7a976ba1a",
+            "kind": "advisory:postgres-no-offset"
+          },
+          {
+            "count": 1,
+            "file": "db/unicode.sql",
+            "fingerprint": "c10a449f522044b648efa6f4a6e97488",
             "kind": "advisory:postgres-no-offset"
           },
           {

@@ -22,12 +22,29 @@ pub(crate) fn canonical(
     })
 }
 
-pub fn lex_with_prefix(sql: &str) -> (Vec<TokenWithSpan>, bool) {
+fn lex_with_prefix(sql: &str) -> (Vec<TokenWithSpan>, bool) {
+    let unicode = sql.contains("U&'") || sql.contains("u&'");
+    if unicode {
+        let raw = super::unicode::tokenize_raw_unicode(sql);
+        if !raw.is_empty() {
+            return (raw, false);
+        }
+    }
     let mut parsed = Vec::new();
     let failed = Tokenizer::new(&PostgreSqlDialect {}, sql)
         .tokenize_with_location_into_buf(&mut parsed)
         .is_err();
+    if unicode && failed {
+        let raw = super::unicode::tokenize_raw_unicode(&sql[..prefix_end(sql, &parsed)]);
+        if !raw.is_empty() {
+            return (raw, true);
+        }
+    }
     (parsed, failed)
+}
+
+pub fn lex_native_with_prefix(sql: &str) -> Vec<TokenWithSpan> {
+    lex_with_prefix(&super::normalize_copy_data_for_tokens(sql)).0
 }
 
 pub fn statements(tokens: &[TokenWithSpan]) -> impl Iterator<Item = (Span, Vec<String>)> + '_ {
@@ -47,13 +64,7 @@ pub fn statements(tokens: &[TokenWithSpan]) -> impl Iterator<Item = (Span, Vec<S
 pub fn from_source(sql: &str, trim_terminators: bool) -> Vec<String> {
     let (parsed, failed) = lex_with_prefix(sql);
     let tail = failed.then(|| {
-        let offset = parsed
-            .last()
-            .and_then(|token| {
-                let end = token.span.end;
-                super::unicode::location_offset(sql, end.line, end.column)
-            })
-            .unwrap_or(0);
+        let offset = prefix_end(sql, &parsed);
         let tail = sql[offset..].trim_start();
         tail.strip_suffix("\r\n")
             .or_else(|| tail.strip_suffix('\n'))
@@ -63,4 +74,14 @@ pub fn from_source(sql: &str, trim_terminators: bool) -> Vec<String> {
     canonical(&parsed, trim_terminators && !failed)
         .chain(tail)
         .collect()
+}
+
+fn prefix_end(sql: &str, parsed: &[TokenWithSpan]) -> usize {
+    parsed
+        .last()
+        .and_then(|token| {
+            let end = token.span.end;
+            super::unicode::location_offset(sql, end.line, end.column)
+        })
+        .unwrap_or(0)
 }

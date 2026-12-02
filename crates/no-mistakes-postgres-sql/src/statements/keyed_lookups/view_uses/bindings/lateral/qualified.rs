@@ -1,4 +1,4 @@
-use super::super::PhysicalInput;
+use super::super::{null_extension::schema_guard, PhysicalInput};
 use super::{References, RowDependencies, RowDependency, Scope};
 use crate::idents::relation_suffix_key;
 
@@ -29,35 +29,40 @@ fn collect<'a>(
     candidates: &mut RowDependencies,
 ) {
     let short = relation_suffix_key(qualifier);
-    let mut nearer: Option<&PhysicalInput> = None;
+    let mut nearer: Option<(&Scope, &PhysicalInput)> = None;
     for scope in scopes {
         if let Some(binding) = scope.bindings.get(qualifier) {
-            if let Some(nearer) = nearer {
-                candidates.extend(
-                    nearer
-                        .candidate
-                        .map(|index| RowDependency::under_schema(index, qualifier, true)),
+            if let Some((near_scope, input)) = nearer {
+                let mut near = RowDependencies::default();
+                collect_binding(
+                    near_scope,
+                    &input.qualifier,
+                    input.candidate,
+                    column,
+                    &mut near,
                 );
-                if let Some(index) = binding {
-                    candidates.insert(RowDependency::under_schema(*index, qualifier, false));
-                    return;
-                }
+                let mut exact = RowDependencies::default();
+                collect_binding(scope, qualifier, *binding, column, &mut exact);
+                let near_guard = [schema_guard(qualifier, true)];
+                let exact_guard = [schema_guard(qualifier, false)];
+                candidates.extend(near.into_iter().map(|dep| dep.guarded(&near_guard)));
+                candidates.extend(exact.into_iter().map(|dep| dep.guarded(&exact_guard)));
+            } else {
+                collect_binding(scope, qualifier, *binding, column, candidates);
             }
-            collect_binding(scope, qualifier, *binding, column, candidates);
             return;
         }
         if nearer.is_none() && short != qualifier {
             nearer = scope
                 .physical_inputs
                 .iter()
-                .find(|input| input.unqualified && input.relation == short);
+                .find(|input| input.unqualified && input.relation == short)
+                .map(|input| (scope, input));
         }
     }
-    candidates.extend(
-        nearer
-            .and_then(|input| input.candidate)
-            .map(RowDependency::from),
-    );
+    if let Some((scope, input)) = nearer {
+        collect_binding(scope, &input.qualifier, input.candidate, column, candidates);
+    }
 }
 
 fn collect_binding(
@@ -85,4 +90,5 @@ fn collect_binding(
     if let Some(dependencies) = scope.lateral_outputs.get(qualifier) {
         candidates.extend(dependencies.for_column(column).cloned());
     }
+    candidates.extend(scope.null_match_dependencies(qualifier, column).cloned());
 }

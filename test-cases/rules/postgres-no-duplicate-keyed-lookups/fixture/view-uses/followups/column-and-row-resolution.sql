@@ -320,3 +320,94 @@ WHERE v.id = 1 AND EXISTS (VALUES (no_alias_columns.*) ORDER BY column2);
 SELECT to_jsonb(v.*) FROM view_people v(id, column2, enabled)
 CROSS JOIN notes hidden CROSS JOIN no_alias_columns notes
 WHERE v.id = 1 AND EXISTS (VALUES (notes.*) ORDER BY column2);
+
+-- Explicit and catalog-backed names both preserve the right-hand value.
+SELECT to_jsonb(v.*) FROM view_people v,
+  LATERAL (SELECT (to_jsonb(v.*)->>'id')::bigint AS k) q
+  NATURAL RIGHT JOIN (VALUES (1::bigint)) p(k)
+  CROSS JOIN LATERAL (SELECT k AS id) d
+WHERE v.id = d.id;
+SELECT to_jsonb(v.*) FROM view_people v,
+  LATERAL (SELECT (to_jsonb(v.*)->>'id')::bigint AS k) q
+  NATURAL RIGHT JOIN notes p(k, owner_id, display_name)
+  CROSS JOIN LATERAL (SELECT k AS id) d
+WHERE v.id = d.id;
+SELECT to_jsonb(v.*) FROM view_people v,
+  notes p NATURAL LEFT JOIN (VALUES (1::bigint)) q(owner_id)
+  CROSS JOIN LATERAL (SELECT owner_id AS id) d
+WHERE v.id = d.id;
+
+-- A qualified USING name in a lateral key reads the retained view value.
+SELECT to_jsonb(v.*) FROM view_people v(id, owner_id, enabled)
+LEFT JOIN (VALUES (1, '1')) p(id, owner_id) USING (id, owner_id) AS merged
+CROSS JOIN LATERAL (SELECT merged.id AS k) d
+WHERE v.id = d.k;
+
+-- A VALUES sort label past a known row width resolves as an outer column.
+SELECT to_jsonb(v.*) FROM view_people v(id, column2, enabled)
+CROSS JOIN (VALUES (1)) p(k)
+WHERE v.id = 1 AND EXISTS (VALUES (p.*) ORDER BY column2);
+
+-- A nested named join sees the outer CTE and the physical peer's alias.
+WITH local_ids AS (SELECT 1 AS n)
+SELECT to_jsonb(v.*) FROM view_people v
+JOIN LATERAL (
+  SELECT 1 AS id FROM (local_ids c CROSS JOIN notes p(k)) j WHERE j.k = 1 LIMIT 1
+) d USING (id);
+
+-- GROUP BY chooses a local catalog column before a projection label.
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT 1 AS id, (to_jsonb(v.*)->>'id')::bigint AS k FROM app.view_people p
+  GROUP BY k HAVING count(*) >= 1
+) d USING (id);
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT 1 AS id, (to_jsonb(v.*)->>'id')::bigint AS k FROM no_alias_columns p
+  GROUP BY k HAVING count(*) >= 1
+) d USING (id);
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT count(*) AS id, (to_jsonb(v.*)->>'id')::bigint AS k FROM app.view_people p
+  GROUP BY k
+) d USING (id);
+
+-- The ON predicate determines whether a later lateral argument is null.
+SELECT to_jsonb(v.*) FROM view_people v
+LEFT JOIN (VALUES (1)) p(k) ON p.k = v.id
+JOIN LATERAL (SELECT CASE WHEN p.k IS NULL THEN 2 ELSE p.k END AS id) d USING (id);
+SELECT to_jsonb(v.*) FROM view_people v
+LEFT JOIN (VALUES (1)) p(k) ON TRUE
+JOIN LATERAL (SELECT CASE WHEN p.k IS NULL THEN 2 ELSE p.k END AS id) d USING (id);
+
+-- A previous merged ID survives a NATURAL join when the right input lacks ID.
+SELECT to_jsonb(v.*) FROM view_people v
+LEFT JOIN (VALUES (0)) p(id) USING (id)
+NATURAL RIGHT JOIN no_alias_columns t
+JOIN (VALUES (1)) q(id) USING (id);
+SELECT to_jsonb(v.*) FROM view_people v
+LEFT JOIN (VALUES (0)) p(id) USING (id)
+NATURAL RIGHT JOIN public.v t
+JOIN (VALUES (1)) q(id) USING (id);
+SELECT to_jsonb(v.*) FROM view_people v
+LEFT JOIN (VALUES (0)) p(id) USING (id)
+NATURAL RIGHT JOIN (VALUES (1)) t(id)
+JOIN (VALUES (1)) q(id) USING (id);
+
+-- A joined output keeps the null extension status of its individual columns.
+SELECT to_jsonb(v.*) FROM view_people v JOIN (
+  (VALUES (1)) p(id) LEFT JOIN (VALUES (2)) q(n) ON false
+) j ON v.id = COALESCE(j.id, 0);
+SELECT to_jsonb(v.*) FROM view_people v JOIN (
+  (VALUES (1)) p(id) LEFT JOIN (VALUES (2)) q(n) ON false
+) j ON v.id = COALESCE(j.n, 0);
+
+-- An unaliased physical input can be named with its schema after a join.
+SELECT to_jsonb(v.*) FROM view_people v
+LEFT JOIN notes ON notes.id = v.id WHERE v.id = COALESCE(public.notes.id, 1);
+SELECT to_jsonb(v.*) FROM view_people v
+CROSS JOIN notes WHERE v.id = COALESCE(public.notes.id, 1);
+
+-- A nearer nullable input can claim only its own schema-qualified name.
+SELECT (
+  SELECT to_jsonb(v.*) FROM view_people v
+  LEFT JOIN notes ON notes.id = v.id
+  WHERE v.id = COALESCE(app.notes.id, 1) LIMIT 1
+) FROM app.notes;

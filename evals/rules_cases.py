@@ -1121,10 +1121,11 @@ RULES_FLOWS = [
                             that checkouts time out at the 5s checkout timeout when
                             waits exceed it; it need not claim that waits grow. It asks to cap the connection-holding
                             jobs (or both workers) so the sum leaves enough headroom for the
-                            digest load (a cap of seven is accepted only when the
-                            review ties the one remaining slot to the digest query
-                            duration and arrival rate, not when it assumes one slot
-                            is enough), or to
+                            digest load (a cap of seven is accepted when the review also
+                            caps `send-digest` so the worker totals stay within the
+                            pool, or ties the one remaining slot to the digest
+                            query duration and arrival rate; it is not accepted
+                            when it merely assumes one slot is enough), or to
                             size the pool for both workers or give `send-digest` its
                             own bounded pool, checking that the database allows that
                             many connections for any remedy that adds capacity. It does not count `send-digest` toward the

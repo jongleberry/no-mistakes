@@ -1,0 +1,88 @@
+name: CI
+on: push
+jobs:
+  lint:
+    runs-on: fleet-small
+    steps:
+      - uses: actions/checkout@v4
+  build:
+    runs-on: fleet-large
+    steps:
+      - uses: actions/checkout@v4
+  train:
+    runs-on: fleet-gpu
+    steps:
+      - run: echo train
+  hosted:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hosted
+  array-runner:
+    runs-on: [self-hosted, linux]
+    steps:
+      - run: echo array
+  matrix-ok:
+    strategy:
+      matrix:
+        os: [fleet-small, ubuntu-latest]
+        exclude:
+          - os: ubuntu-latest
+        include:
+          - os: fleet-small
+            extra: ok
+    runs-on: ${{ matrix.os }}
+    steps:
+      - run: echo ok
+  matrix-bad:
+    strategy:
+      matrix:
+        target:
+          - name: a
+            runner: fleet-small
+          - name: b
+            runner: ubuntu-latest
+    runs-on: ${{ matrix.target.runner }}
+    steps:
+      - run: echo bad
+  matrix-array:
+    strategy:
+      matrix:
+        os:
+          - [self-hosted, arm64]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - run: echo array
+  matrix-template:
+    strategy:
+      matrix:
+        size: [small, large]
+    runs-on: fleet-${{ matrix.size }}
+    steps:
+      - run: echo template
+  dynamic-runner:
+    runs-on: ${{ inputs.runner }}
+    steps:
+      - run: echo dynamic
+  restricted-bad:
+    runs-on: fleet-small
+    services:
+      db:
+        image: postgres:16
+    steps:
+      - uses: third-party/tool@v1
+      - uses: docker://alpine:3.20
+  deploy:
+    runs-on: fleet-small
+    steps:
+      - run: echo deploy
+  extra-gpu:
+    runs-on: fleet-gpu
+    steps:
+      - run: echo extra
+  suppressed-hosted:
+    # no-mistakes-disable-next-line github-actions-runner-policy: approved exception
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo suppressed
+  reusable-call:
+    uses: ./.github/workflows/excluded.yml

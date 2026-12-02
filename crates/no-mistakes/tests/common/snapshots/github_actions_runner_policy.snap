@@ -1,0 +1,224 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 63,
+          "message": ".github/workflows/ci.yml:63: cannot verify runner label for job `dynamic-runner` (`runs-on` expression `${{ inputs.runner }}` cannot be resolved statically).",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ inputs.runner }}",
+          "target": "dynamic-runner"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 17,
+          "message": ".github/workflows/ci.yml:17: job `hosted` runs on disallowed runner label `ubuntu-latest`. Use one of the allowed labels: fleet-gpu, fleet-large, fleet-small.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ubuntu-latest",
+          "target": "hosted"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 21,
+          "message": ".github/workflows/ci.yml:21: job `array-runner` uses a `runs-on` array; use a single runner label string so runner policy can verify it.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: [self-hosted, linux]",
+          "target": "array-runner"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 3,
+          "message": ".github/workflows/ci.yml:3: required job `ci.yml:missing-required` (expected on `fleet-small`) was not found with a static `runs-on` label.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "jobs:",
+          "target": "missing-required"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 44,
+          "message": ".github/workflows/ci.yml:44: job `matrix-bad` runs on disallowed runner label `ubuntu-latest`. Use one of the allowed labels: fleet-gpu, fleet-large, fleet-small.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.target.runner }}",
+          "target": "matrix-bad"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 52,
+          "message": ".github/workflows/ci.yml:52: job `matrix-array` uses a `runs-on` array; use a single runner label string so runner policy can verify it.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.os }}",
+          "target": "matrix-array"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 68,
+          "message": ".github/workflows/ci.yml:68: job `restricted-bad` runs on restricted runner label `fleet-small` and must not declare `services`. Move the job to an unrestricted runner or remove `services`.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "services:",
+          "target": "restricted-bad"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 72,
+          "message": ".github/workflows/ci.yml:72: job `restricted-bad` runs on restricted runner label `fleet-small` and uses disallowed action `third-party/tool@v1` (matches prefix `third-party/`). Move the job to an unrestricted runner or replace the action.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "- uses: third-party/tool@v1",
+          "target": "restricted-bad"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 73,
+          "message": ".github/workflows/ci.yml:73: job `restricted-bad` runs on restricted runner label `fleet-small` and uses disallowed action `docker://alpine:3.20` (matches prefix `docker://`). Move the job to an unrestricted runner or replace the action.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "- uses: docker://alpine:3.20",
+          "target": "restricted-bad"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 75,
+          "message": ".github/workflows/ci.yml:75: job `deploy` must run on `fleet-large` (found `fleet-small`). Set `runs-on: fleet-large` or update requiredJobs.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-small",
+          "target": "deploy"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 79,
+          "message": ".github/workflows/ci.yml:79: job `ci.yml:extra-gpu` runs on `fleet-gpu`, which is restricted by exactLabelJobs to ci.yml:train, nightly.yml:eval. Move the job to another allowed runner label or update exactLabelJobs.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-gpu",
+          "target": "extra-gpu"
+        },
+        {
+          "file": ".github/workflows/nightly.yml",
+          "line": 5,
+          "message": ".github/workflows/nightly.yml:5: exactLabelJobs expects `nightly.yml:eval` to run on `fleet-gpu`, but it does not. Assign `runs-on: fleet-gpu` or update exactLabelJobs.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-small",
+          "target": "eval"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 17,
+          "message": ".github/workflows/ci.yml:17: job `hosted` runs on disallowed runner label `ubuntu-latest`. Use one of the allowed labels: fleet-gpu, fleet-large, fleet-small.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ubuntu-latest",
+          "target": "hosted"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 21,
+          "message": ".github/workflows/ci.yml:21: job `array-runner` uses a `runs-on` array; use a single runner label string so runner policy can verify it.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: [self-hosted, linux]",
+          "target": "array-runner"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 3,
+          "message": ".github/workflows/ci.yml:3: required job `ci.yml:missing-required` (expected on `fleet-small`) was not found with a static `runs-on` label.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "jobs:",
+          "target": "missing-required"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 44,
+          "message": ".github/workflows/ci.yml:44: job `matrix-bad` runs on disallowed runner label `ubuntu-latest`. Use one of the allowed labels: fleet-gpu, fleet-large, fleet-small.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.target.runner }}",
+          "target": "matrix-bad"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 52,
+          "message": ".github/workflows/ci.yml:52: job `matrix-array` uses a `runs-on` array; use a single runner label string so runner policy can verify it.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.os }}",
+          "target": "matrix-array"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 63,
+          "message": ".github/workflows/ci.yml:63: cannot verify runner label for job `dynamic-runner` (`runs-on` expression `${{ inputs.runner }}` cannot be resolved statically).",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ inputs.runner }}",
+          "target": "dynamic-runner"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 68,
+          "message": ".github/workflows/ci.yml:68: job `restricted-bad` runs on restricted runner label `fleet-small` and must not declare `services`. Move the job to an unrestricted runner or remove `services`.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "services:",
+          "target": "restricted-bad"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 72,
+          "message": ".github/workflows/ci.yml:72: job `restricted-bad` runs on restricted runner label `fleet-small` and uses disallowed action `third-party/tool@v1` (matches prefix `third-party/`). Move the job to an unrestricted runner or replace the action.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "- uses: third-party/tool@v1",
+          "target": "restricted-bad"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 73,
+          "message": ".github/workflows/ci.yml:73: job `restricted-bad` runs on restricted runner label `fleet-small` and uses disallowed action `docker://alpine:3.20` (matches prefix `docker://`). Move the job to an unrestricted runner or replace the action.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "- uses: docker://alpine:3.20",
+          "target": "restricted-bad"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 75,
+          "message": ".github/workflows/ci.yml:75: job `deploy` must run on `fleet-large` (found `fleet-small`). Set `runs-on: fleet-large` or update requiredJobs.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-small",
+          "target": "deploy"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 79,
+          "message": ".github/workflows/ci.yml:79: job `ci.yml:extra-gpu` runs on `fleet-gpu`, which is restricted by exactLabelJobs to ci.yml:train, nightly.yml:eval. Move the job to another allowed runner label or update exactLabelJobs.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-gpu",
+          "target": "extra-gpu"
+        },
+        {
+          "file": ".github/workflows/nightly.yml",
+          "line": 5,
+          "message": ".github/workflows/nightly.yml:5: exactLabelJobs expects `nightly.yml:eval` to run on `fleet-gpu`, but it does not. Assign `runs-on: fleet-gpu` or update exactLabelJobs.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-small",
+          "target": "eval"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

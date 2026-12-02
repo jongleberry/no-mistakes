@@ -1,0 +1,24 @@
+rules:
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      allowedLabels:
+        - fleet-small
+        - fleet-large
+        - fleet-gpu
+      requiredJobs:
+        "ci.yml:build": fleet-large
+        deploy: fleet-large
+        "ci.yml:missing-required": fleet-small
+      exactLabelJobs:
+        fleet-gpu:
+          - ci.yml:train
+          - nightly.yml:eval
+      restrictedLabels:
+        fleet-small:
+          disallowServices: true
+          disallowedActionPrefixes:
+            - "docker://"
+            - "third-party/"
+      excludePaths:
+        - ".github/workflows/excluded.yml"

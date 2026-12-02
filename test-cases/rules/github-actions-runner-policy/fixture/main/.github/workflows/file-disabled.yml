@@ -1,0 +1,8 @@
+# no-mistakes-disable-file github-actions-runner-policy: legacy workflow
+name: File disabled
+on: workflow_dispatch
+jobs:
+  legacy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo legacy

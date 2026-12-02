@@ -660,6 +660,13 @@ Use [`github-actions-reusable-workflow-permissions`](../rules/github-actions-reu
 to check the grants of jobs that call local reusable workflows. It follows the
 shared `options.unanalyzable` policy when it cannot compare grants.
 
+Use [`github-actions-runner-policy`](../rules/github-actions-runner-policy.md)
+to enforce `allowedLabels`, `requiredJobs`, per-workflow `exactLabelJobs`
+(`ci.yml:test`), and `restrictedLabels` (`disallowServices`,
+`disallowedActionPrefixes`) across `.github/workflows/` files. It resolves
+static `strategy.matrix` `runs-on` candidates, rejects `runs-on` arrays, and
+routes unresolved dynamic `runs-on` expressions through `unanalyzable`.
+
 For [`github-actions-checkout-credentials`](../rules/github-actions-checkout-credentials.md),
 `options.assumeWriteWhenUnspecified` defaults to `false`. Leave it off unless
 the repository or organization default `GITHUB_TOKEN` can write. When it is

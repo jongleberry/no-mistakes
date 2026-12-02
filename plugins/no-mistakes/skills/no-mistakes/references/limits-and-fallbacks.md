@@ -229,6 +229,11 @@ Use [`github-actions-reusable-workflow-permissions`](https://github.com/jonglebe
 to compare local reusable workflow requests against the grant on each calling
 job. Declare caller grants explicitly when repository defaults are unresolved.
 
+Use [`github-actions-runner-policy`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/github-actions-runner-policy.md)
+to enforce exact runner label allowlists, per-workflow `exactLabelJobs`,
+`requiredJobs`, and `restrictedLabels`. Static `strategy.matrix` `runs-on`
+candidates are resolved; dynamic `runs-on` expressions follow `unanalyzable`.
+
 For `github-actions-local-action-checkout`, move a covering unconditional root
 checkout of the current repository before each unprepared local `uses: ./path`.
 Readiness is per action path and per job; an unconditional foreign root checkout

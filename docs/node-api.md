@@ -141,6 +141,8 @@ can have separate credential and ref rows. See the
 
 Configured [`github-actions-reusable-workflow-permissions`](rules/github-actions-reusable-workflow-permissions.md) findings also appear in the `check()` report.
 
+Configured [`github-actions-runner-policy`](rules/github-actions-runner-policy.md) findings and `unanalyzable` advisories also appear in the `check()` and `analyzeProject()` check reports without changing the Node/N-API signature.
+
 The configured [`github-actions-job-permissions`](rules/github-actions-job-permissions.md)
 rule also runs through the existing asynchronous `check()` and
 `analyzeProject()` check-report APIs, with the same findings, advisories, and

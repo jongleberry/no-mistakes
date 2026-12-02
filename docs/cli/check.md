@@ -447,6 +447,8 @@ can produce separate rows on one checkout.
 
 `github-actions-reusable-workflow-permissions` reports scopes requested by a local reusable workflow that its calling job does not grant. See [reusable workflow permissions](../rules/github-actions-reusable-workflow-permissions.md).
 
+`github-actions-runner-policy` enforces allowed runner labels, `requiredJobs`, per-workflow `exactLabelJobs`, and `restrictedLabels` across workflows, resolving static `strategy.matrix` `runs-on` candidates and rejecting `runs-on` arrays. See [runner policy](../rules/github-actions-runner-policy.md).
+
 `github-actions-job-permissions` reports jobs that inherit an explicit workflow
 write grant, including `id-token: write` and reusable-workflow callers. Explicit
 job permissions replace the workflow grant. Unknown declarations follow

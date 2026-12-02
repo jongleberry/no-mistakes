@@ -42,40 +42,41 @@ fn collect<'a>(
     id_refs: &mut FxHashSet<*const Expr>,
 ) -> Option<(Scope, &'a [SelectItem])> {
     let mut bindings = Bindings::new(is_cte, candidates, id_refs);
-    let returning = match statement {
+    let (returning, selection) = match statement {
         Statement::Update(update) => {
-            bindings.join_chain(&update.table, false, false, None);
+            bindings.join_chain(&update.table, false);
             if let Some(
                 UpdateTableFromKind::BeforeSet(from) | UpdateTableFromKind::AfterSet(from),
             ) = &update.from
             {
                 for chain in from {
-                    bindings.join_chain(chain, true, false, update.selection.as_ref());
+                    bindings.join_chain(chain, true);
                 }
             }
-            update.returning.as_deref()
+            (update.returning.as_deref(), update.selection.as_ref())
         }
         Statement::Delete(delete) => {
             let (FromTable::WithFromKeyword(from) | FromTable::WithoutKeyword(from)) = &delete.from;
             for chain in from {
-                bindings.join_chain(chain, false, false, None);
+                bindings.join_chain(chain, false);
             }
             for chain in delete.using.iter().flatten() {
-                bindings.join_chain(chain, true, false, delete.selection.as_ref());
+                bindings.join_chain(chain, true);
             }
-            delete.returning.as_deref()
+            (delete.returning.as_deref(), delete.selection.as_ref())
         }
         Statement::Merge(merge) => {
-            bindings.register(&merge.table, false, None, None);
-            bindings.register(&merge.source, true, None, Some((&merge.on, false)));
-            match &merge.output {
+            bindings.register(&merge.table, false);
+            bindings.register(&merge.source, true);
+            let returning = match &merge.output {
                 Some(OutputClause::Returning { select_items, .. }) => Some(select_items.as_slice()),
                 _ => None,
-            }
+            };
+            (returning, Some(merge.on.as_ref()))
         }
         _ => return None,
     };
-    Some((bindings.finish(), returning.unwrap_or_default()))
+    Some((bindings.finish(selection), returning.unwrap_or_default()))
 }
 
 fn visit_action_values(statement: &Statement, mut visit: impl FnMut(&Expr)) {

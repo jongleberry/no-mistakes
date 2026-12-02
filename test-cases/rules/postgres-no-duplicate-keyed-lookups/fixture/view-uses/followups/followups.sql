@@ -1,0 +1,102 @@
+-- #5172: DISTINCT ON resolves a bare output alias before an input.
+SELECT DISTINCT ON (v) to_jsonb(v.*) AS v
+FROM (VALUES (1)) n(owner_id) JOIN view_people v ON v.id = n.owner_id;
+SELECT DISTINCT ON (v.display_name) to_jsonb(v.*) AS v
+FROM (VALUES (1)) n(owner_id) JOIN view_people v ON v.id = n.owner_id;
+
+-- Both USING columns read the view. The quoted column retains its case.
+SELECT to_jsonb(v.*) FROM (VALUES (1, 'A')) n(id, display_name)
+JOIN view_people v USING (id, display_name);
+SELECT to_jsonb(v.*) FROM (VALUES (1, 'A')) n(id, "DisplayName")
+JOIN view_quoted v USING (id, "DisplayName");
+SELECT to_jsonb(v.*) FROM (VALUES (1)) x(owner_id)
+JOIN view_quoted v ON v.id = x.owner_id
+JOIN (VALUES ('A')) n("DisplayName") USING ("DisplayName");
+
+-- USING aliases expose just the merged columns and attribute them to the source operand.
+SELECT to_jsonb(v.*), j.id FROM view_people v
+LEFT JOIN (VALUES (1)) n(id) USING (id) AS j WHERE v.id = 1;
+SELECT to_jsonb(v.*), to_jsonb(j) FROM view_people v
+JOIN (VALUES (1, 'A')) n(id, display_name) USING (id, display_name) AS j;
+
+SELECT to_jsonb(v)
+FROM view_people v JOIN LATERAL (VALUES (1) UNION ALL SELECT 2) n(dummy) ON v.id = 1;
+SELECT to_jsonb(v.*) FROM view_people v LEFT JOIN (VALUES (1)) n(id) ON v.id = n.id;
+SELECT to_jsonb(v.*) FROM (VALUES (1)) n(id) LEFT JOIN view_people v ON v.id = n.id;
+SELECT to_jsonb(v.*) FROM view_people v FULL JOIN (VALUES (1)) n(id) ON v.id = n.id;
+SELECT to_jsonb(v.*) FROM view_people v NATURAL LEFT JOIN (VALUES (1)) n(id);
+
+SELECT n.*, to_jsonb(v.*)
+FROM notes n JOIN view_people v ON v.id = n.owner_id ORDER BY display_name;
+SELECT n.*, to_jsonb(v.*)
+FROM notes n JOIN view_people v ON v.id = n.owner_id ORDER BY v.display_name;
+
+-- #5153: ID proof follows the side constrained by the join or filter.
+SELECT to_jsonb(v.*) FROM view_people v NATURAL JOIN (VALUES (1)) n(id);
+SELECT to_jsonb(v.*) FROM view_people v NATURAL JOIN (VALUES ('A')) n(display_name);
+SELECT to_jsonb(v.*) FROM view_people v CROSS JOIN (VALUES (1)) n(dummy)
+JOIN (VALUES (2)) p(id) ON v.id = p.id;
+SELECT to_jsonb(v.*) FROM view_people v CROSS JOIN (VALUES (1)) n(dummy)
+JOIN (VALUES (2)) p(id) USING (id);
+SELECT p.embedded FROM
+  (view_people v CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS embedded) p) j
+  CROSS JOIN LATERAL (SELECT j.embedded) p
+WHERE j.id = 1;
+SELECT to_jsonb(view_people.*) FROM view_people
+JOIN (VALUES (1)) n(dummy) ON view_people.id = public.view_people.id;
+SELECT to_jsonb(v.*) FROM view_people v JOIN notes n ON v.id = COALESCE(n.id, 1);
+SELECT to_jsonb(v.*) FROM view_people v JOIN no_alias_columns n ON id = n.owner_id;
+SELECT to_jsonb(v.*) FROM view_people v JOIN (VALUES (1)) n(owner_id) ON id = n.owner_id;
+
+-- Resolve input columns before bare row aliases, including across query levels.
+SELECT to_jsonb(v), to_jsonb(w.*)
+FROM view_people v JOIN view_alias_columns w ON v.id = w.id WHERE w.id = 1;
+SELECT to_jsonb(v.*), (SELECT display_name FROM no_alias_columns display_name LIMIT 1)
+FROM (VALUES (1)) n(owner_id) JOIN view_people v ON v.id = n.owner_id;
+SELECT to_jsonb(v.*), (SELECT v FROM unknown_notes n LIMIT 1)
+FROM (VALUES (1)) n(owner_id) JOIN view_people v ON v.id = n.owner_id;
+SELECT to_jsonb(v.*) FROM view_people v
+JOIN LATERAL (VALUES (1) ORDER BY display_name) n(dummy) ON v.id = 1;
+SELECT to_jsonb(v.*) FROM view_people v
+JOIN LATERAL (VALUES (1) ORDER BY column1) n(dummy) ON v.id = 1;
+SELECT to_jsonb(v.*), (SELECT j FROM (view_people w
+  CROSS JOIN LATERAL (SELECT to_jsonb(w.*) AS embedded) p) j WHERE j.id = 1)
+FROM (VALUES (1, 'A')) n(owner_id, j) JOIN view_people v ON v.id = n.owner_id;
+
+-- Nested right-side USING must account for the merged non-ID column.
+SELECT p.embedded FROM (VALUES (1, 'A')) n(id, display_name)
+JOIN (view_people v CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS embedded) p)
+USING (id, display_name) WHERE v.id = 1;
+SELECT p.embedded FROM (VALUES (1)) n(id)
+LEFT JOIN (view_people v CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS embedded) p)
+USING (id);
+
+-- PostgreSQL flattens a parenthesized GROUP BY list.
+SELECT to_jsonb(v.*) AS whole, 1 AS tag FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id GROUP BY (whole, tag);
+
+-- Each implicit label belongs to the projected expression.
+SELECT to_jsonb(v.*), CASE WHEN true THEN CAST('1' AS bit) ELSE CAST('0' AS bit) END
+FROM (VALUES (1)) n(owner_id) JOIN view_labels v ON v.id = n.owner_id ORDER BY "case";
+SELECT to_jsonb(v.*), (ROW(1, 2)).f1
+FROM (VALUES (1)) n(owner_id) JOIN view_labels v ON v.id = n.owner_id ORDER BY f1;
+SELECT to_jsonb(v.*), (SELECT * FROM (SELECT 1 AS score) i)
+FROM (VALUES (1)) n(owner_id) JOIN view_labels v ON v.id = n.owner_id ORDER BY score;
+SELECT to_jsonb(v.*), 'x'::text COLLATE "C"
+FROM (VALUES (1)) n(owner_id) JOIN view_labels v ON v.id = n.owner_id ORDER BY text;
+SELECT to_jsonb(v) FROM view_people v JOIN (SELECT ('x' COLLATE "C")) n ON v.id = 1;
+-- A label whose spelling is unknown to the analyzer can shadow a row alias.
+SELECT to_jsonb("extract") FROM view_people "extract"
+JOIN (SELECT EXTRACT(YEAR FROM DATE '2001-01-01')) n ON "extract".id = 1;
+SELECT to_jsonb(v.*), j.id FROM (VALUES (1)) n(id)
+LEFT JOIN view_people v USING (id) AS j;
+SELECT to_jsonb(v.*), j.id FROM view_people v
+RIGHT JOIN (VALUES (1)) n(id) USING (id) AS j;
+SELECT to_jsonb(v.*), j.id FROM (VALUES (1)) n(id)
+RIGHT JOIN view_people v USING (id) AS j WHERE v.id = 1;
+SELECT to_jsonb(v.*), to_jsonb(j) FROM view_people v
+LEFT JOIN (VALUES (1)) n(id) USING (id) AS j WHERE v.id = 1;
+SELECT to_jsonb(v.*), to_jsonb(j.*) FROM view_people v
+LEFT JOIN (VALUES (1)) n(id) USING (id) AS j WHERE v.id = 1;
+SELECT to_jsonb(v.*) FROM view_people v
+LEFT JOIN (VALUES (1)) n(id) ON v.id = n.id WHERE v.id = 1;

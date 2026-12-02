@@ -29,14 +29,14 @@ fn scalar_and_conditional_output_labels_preserve_only_known_postgresql_names() {
         [
             Some("inner_name".into()),
             Some("v".into()),
-            None,
+            Some("bit".into()),
+            Some("case".into()),
             Some("case".into()),
             None,
-            None,
-            None,
+            Some("v".into()),
             Some("column1".into()),
             Some("union_label".into()),
-            None
+            Some("bit".into())
         ]
     );
 }

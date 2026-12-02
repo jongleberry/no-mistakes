@@ -1,6 +1,7 @@
 use super::super::{bindings::JoinOutput, Candidate};
 use super::Audit;
 use crate::idents::{ident_key, relation_part_key};
+use crate::statement_facts::SqlBareViewRowRead;
 use sqlparser::ast::Ident;
 
 impl Audit {
@@ -28,10 +29,38 @@ impl Audit {
             self.candidates[index].other_use = true;
             return;
         }
-        let Some(output) = scope.join_outputs.get(&qualifier) else {
-            return;
-        };
-        record_output_column(output, &ident_key(column), &mut self.candidates);
+        let column = ident_key(column);
+        if let Some(output) = scope.join_outputs.get(&qualifier) {
+            record_output_column(output, &column, &mut self.candidates);
+        }
+        if let Some(sources) = scope
+            .using_aliases
+            .get(&qualifier)
+            .and_then(|alias| alias.get(&column))
+        {
+            record_using_read(&column, sources, &mut self.candidates);
+        }
+    }
+}
+
+pub(super) fn record_using_read(
+    column: &str,
+    sources: &[(usize, crate::statement_facts::SqlBareViewRowScope)],
+    candidates: &mut [Candidate],
+) {
+    for (index, source) in sources {
+        let candidate = &mut candidates[*index];
+        if source.peers.is_empty() && !source.opaque_peer {
+            candidate.other_use = true;
+        } else {
+            super::bare::add_column_read(
+                candidate,
+                SqlBareViewRowRead {
+                    name: column.to_owned(),
+                    scopes: vec![source.clone()],
+                },
+            );
+        }
     }
 }
 

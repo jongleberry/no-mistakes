@@ -24,6 +24,10 @@ pub struct SqlViewUseFact {
     pub whole_row_on_id: bool,
     /// The only key is a bare ID with a possible outer column of that name.
     pub correlated_bare_id: bool,
+    /// A syntactically confirmed ID equality, assuming the relation exposes its ID.
+    pub proven_id: bool,
+    /// Candidate ID predicates whose source column requires catalog resolution.
+    pub column_keys: Vec<SqlBareViewRowRead>,
     /// Positional aliases applied to the relation columns at this reference.
     pub column_aliases: Vec<String>,
     /// Unqualified columns whose binding needs catalog evidence.
@@ -51,6 +55,7 @@ pub struct SqlNaturalJoinPeers {
     pub known_columns: Vec<String>,
     pub relations: Vec<String>,
     pub opaque: bool,
+    pub constrains_id: bool,
 }
 
 /// A bare reference sharing a name with a view's whole-row alias.
@@ -63,7 +68,7 @@ pub struct SqlBareViewRowRead {
 }
 
 /// Inputs whose columns can bind a bare name at a single lexical scope.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct SqlBareViewRowScope {
     /// This scope contains the view whose row alias was referenced.
     pub view_input: bool,

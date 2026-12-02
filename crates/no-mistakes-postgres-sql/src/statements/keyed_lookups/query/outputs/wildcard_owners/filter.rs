@@ -1,51 +1,78 @@
-use super::{local_relation_key, WildcardOwners};
+use super::{function_wildcards, local_relation_key, WildcardOwners};
 use crate::erased_visit::VisitErased;
-use sqlparser::ast::{Expr, ObjectName, Query, Visitor};
+use sqlparser::ast::{Expr, ObjectName, Query, Select, TableFactor, Visitor};
 use std::ops::ControlFlow;
 
 pub(super) fn uses_local_row(filter: &Expr, owners: &WildcardOwners) -> bool {
     filter
         .visit_erased(&mut FilterReferences {
             owners,
-            query_depth: 0,
+            nested: WildcardOwners::default(),
         })
         .is_break()
 }
 
 struct FilterReferences<'a> {
     owners: &'a WildcardOwners,
-    query_depth: usize,
+    nested: WildcardOwners,
 }
 
 impl Visitor for FilterReferences<'_> {
     type Break = ();
 
-    fn pre_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
-        self.query_depth += 1;
+    fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
+        self.nested.enter_query(query);
         ControlFlow::Continue(())
     }
 
     fn post_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
-        self.query_depth -= 1;
+        self.nested.leave_query();
+        ControlFlow::Continue(())
+    }
+
+    fn pre_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
+        self.nested.enter_select(select);
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
+        self.nested.leave_select(select);
+        ControlFlow::Continue(())
+    }
+
+    fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
+        self.nested.enter_factor(factor);
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
+        self.nested.leave_factor(factor);
         ControlFlow::Continue(())
     }
 
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
-        if self.query_depth > 0 {
-            return ControlFlow::Continue(());
-        }
-        let key = match expr {
-            Expr::QualifiedWildcard(name, _) => local_relation_key(name),
-            Expr::CompoundIdentifier(parts) if parts.len() >= 2 => {
-                local_relation_key(&ObjectName::from(parts[..parts.len() - 1].to_vec()))
+        self.nested.enter_expression(expr);
+        let local = |key: &str| !self.nested.contains(key) && self.owners.contains(key);
+        let reads_local = match expr {
+            Expr::QualifiedWildcard(name, _) => local(&local_relation_key(name)),
+            Expr::CompoundIdentifier(parts) if parts.len() >= 2 => local(&local_relation_key(
+                &ObjectName::from(parts[..parts.len() - 1].to_vec()),
+            )),
+            Expr::Function(function) => {
+                function_wildcards(function).any(|name| local(&local_relation_key(name)))
             }
-            _ => return ControlFlow::Continue(()),
+            _ => false,
         };
-        if self.owners.contains(&key) {
+        if reads_local {
             ControlFlow::Break(())
         } else {
             ControlFlow::Continue(())
         }
+    }
+
+    fn post_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+        self.nested.leave_expression(expr);
+        ControlFlow::Continue(())
     }
 }
 

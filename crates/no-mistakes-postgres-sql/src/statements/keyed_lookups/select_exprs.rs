@@ -144,9 +144,7 @@ pub(super) fn walk_select(
         ..SelectTargets::default()
     };
     for (expr, inspection) in expressions(select, order_by, &targets, &group_by.all, &windows) {
-        if empty_input
-            && (inspection.before_grouping() || inspection.has_row_filter() && !global_output)
-        {
+        if empty_input && inspection.needs_input_rows(global_output) {
             continue;
         }
         let outer = after_grouping

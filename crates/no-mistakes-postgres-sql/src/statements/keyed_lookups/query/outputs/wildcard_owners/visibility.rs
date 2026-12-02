@@ -1,11 +1,12 @@
 use super::WildcardOwners;
 use crate::fx::{FxHashMap, FxHashSet};
-use sqlparser::ast::TableFactor;
+use sqlparser::ast::{Expr, TableFactor};
 
 #[derive(Default)]
 pub(super) struct LocalScope {
     pub(super) has_inputs: bool,
     pub(super) names: FxHashSet<String>,
+    pub(super) predicates: FxHashMap<*const Expr, FxHashSet<String>>,
     pub(super) prefixes: FxHashMap<*const TableFactor, FxHashSet<String>>,
 }
 
@@ -16,6 +17,28 @@ pub(super) struct SavedInputs {
 }
 
 impl WildcardOwners {
+    pub(in crate::statements::keyed_lookups) fn enter_expression(&mut self, expr: &Expr) {
+        let Some(scope) = self.local.last_mut() else {
+            return;
+        };
+        let Some(names) = scope.predicates.remove(&std::ptr::from_ref(expr)) else {
+            return;
+        };
+        let current = LocalScope {
+            has_inputs: !names.is_empty(),
+            names,
+            ..LocalScope::default()
+        };
+        self.predicates
+            .push((std::ptr::from_ref(expr), std::mem::replace(scope, current)));
+    }
+
+    pub(in crate::statements::keyed_lookups) fn leave_expression(&mut self, expr: &Expr) {
+        if let Some((_, scope)) = self.predicates.pop_if(|(ptr, _)| std::ptr::eq(*ptr, expr)) {
+            *self.local.last_mut().unwrap() = scope;
+        }
+    }
+
     pub(in crate::statements::keyed_lookups) fn enter_factor(&mut self, factor: &TableFactor) {
         enter_factor(self, factor);
     }

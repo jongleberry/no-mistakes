@@ -96,6 +96,10 @@ pub(in super::super) fn preceding_column(
         return true;
     }
     let mut resolved = merged.is_some();
+    if let Some(dependencies) = scope.unbound_columns.get(column) {
+        resolved = true;
+        references.extend(dependencies.iter().cloned());
+    }
     for (qualifier, columns) in &scope.derived_columns {
         if columns.iter().any(|name| name == column) {
             resolved = true;

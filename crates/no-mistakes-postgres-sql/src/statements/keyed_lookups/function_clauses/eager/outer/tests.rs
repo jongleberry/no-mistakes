@@ -16,7 +16,10 @@ fn wildcard_arguments_of_table_functions_follow_the_visible_owner() {
             let Statement::Query(query) = statement else {
                 panic!("expected a saved SELECT");
             };
-            let select = query.body.as_select().unwrap();
+            let mut select = query.body.as_select().unwrap();
+            if let [SelectItem::UnnamedExpr(Expr::Subquery(inner))] = select.projection.as_slice() {
+                select = inner.body.as_select().unwrap();
+            }
             let [SelectItem::UnnamedExpr(Expr::Function(function))] = select.projection.as_slice()
             else {
                 panic!("expected a function projection");
@@ -29,5 +32,15 @@ fn wildcard_arguments_of_table_functions_follow_the_visible_owner() {
             )
         })
         .collect();
-    assert_eq!(owners, [(true, true), (false, false)]);
+    assert_eq!(
+        owners,
+        [
+            (true, true),
+            (false, false),
+            (true, true),
+            (true, true),
+            (true, true),
+            (true, true)
+        ]
+    );
 }

@@ -30,5 +30,11 @@ SELECT count(i.*) FILTER (WHERE i.x > 0),
        count(i.*) FILTER (WHERE EXISTS (VALUES (1) ORDER BY column1)),
        count(i.*) FILTER (WHERE EXISTS (VALUES (column1) ORDER BY column1)),
        count(i.*) FILTER (WHERE EXISTS (SELECT DISTINCT ON (x) 1 AS x)),
-       count(i.*) FILTER (WHERE EXISTS (SELECT DISTINCT ON (x + 0) 1 AS x))
+       count(i.*) FILTER (WHERE EXISTS (SELECT DISTINCT ON (x + 0) 1 AS x)),
+       count(i.*) FILTER (WHERE EXISTS (SELECT 1 AS x GROUP BY x)),
+       count(i.*) FILTER (WHERE EXISTS (SELECT 1 AS x GROUP BY x + 0)),
+       count(i.*) FILTER (WHERE EXISTS (SELECT x AS x GROUP BY x)),
+       count(i.*) FILTER (WHERE EXISTS (
+         SELECT 1 AS x FROM (VALUES (2)) AS p(x) GROUP BY x
+       ))
 FROM (VALUES (1, 1)) AS i(x, column1);

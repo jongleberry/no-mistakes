@@ -2,9 +2,12 @@ use super::{factor_wildcards, function_wildcards, local_relation_key, WildcardOw
 use crate::erased_visit::VisitErased;
 use crate::fx::FxHashSet;
 use crate::idents::{ident_key, relation_part_key, unwrap_expr};
-use crate::statements::keyed_lookups::{query::values_column_ordinal, table::output_label};
+use crate::statements::keyed_lookups::{
+    grouping::grouping_keys, query::values_column_ordinal, table::output_label,
+};
 use sqlparser::ast::{
-    Distinct, Expr, ObjectName, OrderByKind, Query, Select, SetExpr, TableFactor, Visitor,
+    Distinct, Expr, GroupByExpr, ObjectName, OrderByKind, Query, Select, SetExpr, TableFactor,
+    Visitor,
 };
 use std::ops::ControlFlow;
 
@@ -79,6 +82,9 @@ impl Visitor for FilterReferences<'_> {
         self.nested.enter_select(select);
         if let Some(Distinct::On(expressions)) = &select.distinct {
             self.mark_labels(select, expressions.iter());
+        }
+        if let GroupByExpr::Expressions(expressions, _) = &select.group_by {
+            self.mark_labels(select, grouping_keys(expressions).into_iter());
         }
         ControlFlow::Continue(())
     }

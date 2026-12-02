@@ -70,18 +70,7 @@ pub(super) fn derived_output_values_shape(
     factor: &TableFactor,
 ) -> Option<(usize, Option<&TableAlias>)> {
     let (query, alias) = derived_query(factor)?;
-    let output = crate::output_label::leftmost_output(&query.body);
-    let SetExpr::Values(values) = output else {
-        return None;
-    };
-    let row = values.rows.first()?;
-    if row
-        .iter()
-        .any(|expr| matches!(expr, Expr::Wildcard(_) | Expr::QualifiedWildcard(_, _)))
-    {
-        return None;
-    }
-    Some((row.len(), alias))
+    values_shape(crate::output_label::leftmost_output(&query.body), alias)
 }
 
 fn derived_query(factor: &TableFactor) -> Option<(&sqlparser::ast::Query, Option<&TableAlias>)> {
@@ -101,7 +90,14 @@ fn values_shape<'a>(
     let SetExpr::Values(values) = body else {
         return None;
     };
-    Some((values.rows.first()?.len(), alias))
+    let row = values.rows.first()?;
+    if row
+        .iter()
+        .any(|expr| matches!(expr, Expr::Wildcard(_) | Expr::QualifiedWildcard(_, _)))
+    {
+        return None;
+    }
+    Some((row.len(), alias))
 }
 
 pub(super) fn factor_qualifier(factor: &TableFactor) -> Option<String> {
@@ -118,3 +114,6 @@ pub(super) fn factor_qualifier(factor: &TableFactor) -> Option<String> {
         _ => None,
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod tests;

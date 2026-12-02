@@ -127,8 +127,14 @@ function sameTestFile(eventFile, rowFile) {
   return a === b || a.endsWith(`/${b}`) || b.endsWith(`/${a}`);
 }
 
+function normalizeTestName(name) {
+  return typeof name === "string" ? name.replaceAll(" > ", " ").trim() : "";
+}
+
 function testMatches(event, row) {
-  if (!event.test || event.test !== row.name) return false;
+  const eventName = normalizeTestName(event.test);
+  const rowName = normalizeTestName(row.name);
+  if (!eventName || eventName !== rowName) return false;
   return sameTestFile(event.file, row.file);
 }
 

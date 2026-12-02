@@ -5,6 +5,7 @@ const os = require("node:os");
 const path = require("node:path");
 const test = globalThis.test || require("node:test").test;
 const { summarize, csv, markdown } = require("../../.github/scripts/report-native-api-tests.cjs");
+const { installNativeApiLockTrace } = require("./native-api-lock-trace.js");
 
 const fixtureDir = path.join(__dirname, "../../fixtures/ci/native-api-tests");
 const helper = path.join(__dirname, "../../.github/scripts/report-native-api-tests.cjs");
@@ -148,5 +149,27 @@ test("an over-budget test blocked behind a long lock holder names that holder an
     );
   } finally {
     fs.rmSync(outputDir, { recursive: true, force: true });
+  }
+});
+
+test("lock trace excludes lock-free pure and primitive N-API methods", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "native-api-lock-trace-"));
+  const addonPath = path.join(fixtureDir, "runner/lock-free-addon.cjs");
+  const logPath = path.join(dir, "events.jsonl");
+  delete require.cache[require.resolve(addonPath)];
+  try {
+    assert.equal(installNativeApiLockTrace({ addonPath, logPath }), true);
+    const fakeAddon = require(addonPath);
+    fakeAddon.parsePostgresSqlJson(Buffer.from("{}"));
+    fakeAddon.extractExecutedPostgresSqlJson(Buffer.from("{}"));
+    fakeAddon.lockStatusJson(Buffer.from("{}"));
+    assert.equal(fs.existsSync(logPath), false);
+    fakeAddon.checkJson(Buffer.from("{}"));
+    const lines = fs.readFileSync(logPath, "utf8").trim().split("\n");
+    assert.equal(lines.length, 1);
+    assert.equal(JSON.parse(lines[0]).request, "checkJson");
+  } finally {
+    delete require.cache[require.resolve(addonPath)];
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });

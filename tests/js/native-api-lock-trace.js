@@ -8,6 +8,10 @@ const LOCK_FREE_METHODS = new Set([
   "lockStatusJson",
   "diagnosticsSnapshotJson",
   "renameNoReplace",
+  "acquirePlanningArtifactLock",
+  "releasePlanningArtifactLock",
+  "parsePostgresSqlJson",
+  "extractExecutedPostgresSqlJson",
 ]);
 
 function relativeDisplay(value, cwd) {

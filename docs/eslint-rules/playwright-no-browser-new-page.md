@@ -66,14 +66,12 @@ test("loads orders", async ({ browser }) => {
 ```
 
 ```ts
-// e2e/helpers/raw-page.ts
-export async function openRawPage(browser: Browser) {
+// e2e/orders-helper.spec.ts
+import { test, type Browser } from "@playwright/test";
+
+async function openRawPage(browser: Browser) {
   return browser.newPage();
 }
-
-// e2e/orders-helper.spec.ts
-import { test } from "@playwright/test";
-import { openRawPage } from "./helpers/raw-page";
 
 test("opens page through helper", async ({ browser }) => {
   await openRawPage(browser); // reports, naming `openRawPage`
@@ -92,10 +90,12 @@ test("loads orders", async ({ appPage }) => {
 ```
 
 ```ts
-// e2e/helpers/monitored-page.ts
-export async function withMonitoredPage(
+// e2e/orders-monitored.spec.ts
+import { test, type Browser, type Page, type TestInfo } from "@playwright/test";
+
+async function withMonitoredPage(
   browser: Browser,
-  testInfo: TestInfo,
+  _testInfo: TestInfo,
   fn: (page: Page) => Promise<void>,
 ) {
   const context = await browser.newContext();
@@ -106,10 +106,6 @@ export async function withMonitoredPage(
     await context.close();
   }
 }
-
-// e2e/orders-monitored.spec.ts
-import { test } from "@playwright/test";
-import { withMonitoredPage } from "./helpers/monitored-page";
 
 test("shares monitored context helper", async ({ browser }, testInfo) => {
   await withMonitoredPage(browser, testInfo, async (page) => {

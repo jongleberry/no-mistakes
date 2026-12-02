@@ -265,7 +265,7 @@ jobs:
           if [[ "$LINTER" == oxlint ]]; then
             "${runner[@]}" oxlint -c "$CONFIG" --format json . > "$raw" || true
           else
-            "${runner[@]}" eslint --format json . > "$raw" || true
+            "${runner[@]}" eslint --config "$CONFIG" --format json . > "$raw" || true
           fi
           node "$CHECK_SCRIPT" normalize "$LINTER" "$raw" "$RUNNER_TEMP/$RUN_LABEL.json" "$PWD"
       - name: Swap in the plugin from this commit
@@ -314,7 +314,7 @@ jobs:
           if [[ "$LINTER" == oxlint ]]; then
             "${runner[@]}" oxlint -c "$CONFIG" --format json . > "$raw" || true
           else
-            "${runner[@]}" eslint --format json . > "$raw" || true
+            "${runner[@]}" eslint --config "$CONFIG" --format json . > "$raw" || true
           fi
           node "$CHECK_SCRIPT" normalize "$LINTER" "$raw" "$RUNNER_TEMP/$RUN_LABEL.json" "$PWD"
       - name: Fail on new plugin diagnostics

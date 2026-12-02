@@ -89,7 +89,7 @@ fn build_report_and_relationships(
         }
     }
     routes.sort();
-    routes.dedup();
+    routes.dedup_by(|route, retained| retained.merge_matching_paths(route));
     if let Some(inputs) = client_inputs {
         relationships.extend(client_call_relationships(inputs, &routes));
     }
@@ -142,15 +142,16 @@ fn expand_site(
     prefixes_for(site, facts, mounts)
         .into_iter()
         .map(|prefix| {
-            let raw_path = join_paths(&prefix, &site.raw_path);
+            let paths = prefix.append(&site.raw_path);
             ServerRoute {
                 file: relative_string(root, &site.file),
                 line: site.line,
                 method: site.method.clone(),
-                route: normalize_route(&raw_path),
-                raw_path,
+                route: normalize_route(&paths.reported),
+                raw_path: paths.reported,
                 query_params: site.query_params.clone(),
                 framework: site.framework,
+                matching_paths: paths.matching.into_iter().collect(),
             }
         })
         .collect()

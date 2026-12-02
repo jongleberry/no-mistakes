@@ -7,6 +7,7 @@ mod mounts;
 pub use no_mistakes_ts_analysis::server_routes_extract::normalize;
 mod related;
 mod remix;
+mod route_paths;
 mod source;
 mod types;
 

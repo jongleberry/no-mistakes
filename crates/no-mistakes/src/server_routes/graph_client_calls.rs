@@ -7,7 +7,9 @@ fn client_call_relationships(
 ) -> Vec<RelationshipEdge> {
     let patterns: Vec<_> = routes
         .iter()
-        .map(|route| (&route.route, route.optional_matching_pattern()))
+        .flat_map(|route| {
+            route.client_matching_patterns().map(move |pattern| (&route.route, pattern))
+        })
         .collect();
     let mut relationships = Vec::new();
     for path in inputs.source_paths {
@@ -34,11 +36,8 @@ fn client_call_relationships(
             relationships.extend(
                 patterns
                     .iter()
-                    .filter(|(route, optional_pattern)| {
-                        crate::codebase::ts_routes::matcher::matches(
-                            &reference,
-                            optional_pattern.as_deref().unwrap_or(route),
-                        )
+                    .filter(|(_, pattern)| {
+                        crate::codebase::ts_routes::matcher::matches(&reference, pattern)
                     })
                     .map(|(route, _)| RelationshipEdge {
                         from: RelationshipNode::File(path.clone()),
@@ -67,13 +66,14 @@ fn stored_client_call_relationships(
     }
     let patterns: Vec<_> = routes
         .iter()
-        .map(|route| {
-            (
-                &route.route,
-                route
-                    .optional_matching_pattern()
-                    .unwrap_or_else(|| normalize_route_pattern(&route.route)),
-            )
+        .flat_map(|route| {
+            route.client_matching_patterns().map(move |pattern| {
+                let pattern = match pattern {
+                    std::borrow::Cow::Borrowed(path) => normalize_route_pattern(path),
+                    std::borrow::Cow::Owned(path) => path,
+                };
+                (&route.route, pattern)
+            })
         })
         .collect();
     let mut relationships = Vec::new();

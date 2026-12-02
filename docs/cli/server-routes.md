@@ -13,5 +13,7 @@ no-mistakes server routes /api/users --format human
 ```
 
 Use this to confirm static route ownership without starting the server.
+The reported `route` and `rawPath` values keep their existing normalization
+for optional parameters. Client matching uses the complete route pattern.
 
 Node APIs: `serverRoutes(options)` and `serverRouteList(options)`.

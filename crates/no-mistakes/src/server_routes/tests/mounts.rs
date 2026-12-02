@@ -125,7 +125,7 @@ fn mount_resolver_covers_import_binding_fallbacks_and_cycles() {
         framework: Framework::Express,
     };
     let prefixes = super::mounts::prefixes_for(&site, &facts, &mounts);
-    assert!(prefixes.iter().any(|prefix| prefix.contains("localExport")));
+    assert!(prefixes.iter().any(|prefix| prefix.reported.contains("localExport")));
 
     let missing_parent = [super::mounts::ResolvedMount {
         parent_file: PathBuf::from("/repo/missing.ts"),
@@ -135,7 +135,8 @@ fn mount_resolver_covers_import_binding_fallbacks_and_cycles() {
         prefix: "/orphan".to_string(),
     }];
     let prefixes = super::mounts::prefixes_for(&site, &facts, &missing_parent);
-    assert_eq!(prefixes, vec!["/orphan"]);
+    assert_eq!(prefixes[0].reported, "/orphan");
+    assert_eq!(prefixes.len(), 1);
 }
 
 #[test]
@@ -249,6 +250,93 @@ fn mount_resolver_covers_single_export_none_and_cycle_guards() {
         framework: Framework::Express,
     };
     let prefixes = super::mounts::prefixes_for(&site, &facts, &cycle);
-    assert!(prefixes.contains(&"/".to_string()));
-    assert!(prefixes.contains(&"/root".to_string()));
+    assert!(prefixes.iter().any(|prefix| prefix.reported == "/"));
+    assert!(prefixes.iter().any(|prefix| prefix.reported == "/root"));
+}
+
+#[test]
+fn mount_resolver_covers_local_imported_fallback_and_recursive_prefixes() {
+    let parent = PathBuf::from("/repo/parent.ts");
+    let child = PathBuf::from("/repo/child.ts");
+    let grand = PathBuf::from("/repo/grand/index.ts");
+
+    let mut parent_facts = FileFacts::default();
+    parent_facts.bindings.insert(
+        "api".to_string(),
+        Binding {
+            framework: Framework::Express,
+            prefixes: vec!["/root".to_string()],
+        },
+    );
+    parent_facts.imports.push(ImportBinding {
+        local: "childRouter".to_string(),
+        imported: "named".to_string(),
+        source: "./child".to_string(),
+    });
+    parent_facts.mounts.push(MountSite {
+        parent: "api".to_string(),
+        child: "childRouter".to_string(),
+        prefix: "/api".to_string(),
+    });
+
+    let mut child_facts = FileFacts::default();
+    child_facts.bindings.insert(
+        "localRouter".to_string(),
+        Binding {
+            framework: Framework::Express,
+            prefixes: vec!["/v1".to_string()],
+        },
+    );
+    child_facts
+        .exports
+        .insert("named".to_string(), "localRouter".to_string());
+    child_facts.imports.push(ImportBinding {
+        local: "grandRouter".to_string(),
+        imported: "missing".to_string(),
+        source: "./grand".to_string(),
+    });
+    child_facts.mounts.push(MountSite {
+        parent: "localRouter".to_string(),
+        child: "grandRouter".to_string(),
+        prefix: "/nested".to_string(),
+    });
+
+    let mut grand_facts = FileFacts::default();
+    grand_facts.bindings.insert(
+        "onlyRouter".to_string(),
+        Binding {
+            framework: Framework::Express,
+            prefixes: vec![],
+        },
+    );
+    grand_facts
+        .exports
+        .insert("only".to_string(), "onlyRouter".to_string());
+    grand_facts.routes.push(RouteSite {
+        file: grand.clone(),
+        line: 1,
+        binding: "onlyRouter".to_string(),
+        method: "get".to_string(),
+        raw_path: "/leaf".to_string(),
+        path: "/leaf".to_string(),
+        query_params: Vec::new(),
+        framework: Framework::Express,
+    });
+
+    let facts = HashMap::from([
+        (parent, parent_facts),
+        (child.clone(), child_facts),
+        (grand.clone(), grand_facts),
+    ]);
+    let mounts = super::mounts::test_support::resolve_mounts(&facts);
+    assert!(mounts
+        .iter()
+        .any(|mount| mount.child_file == child && mount.child == "localRouter"));
+    assert!(mounts
+        .iter()
+        .any(|mount| mount.child_file == grand && mount.child == "onlyRouter"));
+
+    let prefixes = super::mounts::prefixes_for(&facts[&grand].routes[0], &facts, &mounts);
+    assert!(prefixes.iter().any(|prefix| prefix.reported == "/api/nested"));
+    assert!(prefixes.iter().any(|prefix| prefix.reported == "/root/api/nested"));
 }

@@ -103,6 +103,7 @@ fn contracts_ignore_automatic_ignored_tsconfig_and_sources_but_honor_explicit_co
             raw_path: "/visible".to_string(),
             query_params: vec!["visible".to_string()],
             framework: crate::server_routes::types::Framework::Express,
+            matching_paths: Vec::new(),
         }],
         edges: Vec::new(),
         diagnostics: Vec::new(),
@@ -127,8 +128,9 @@ fn contract_helpers_match_routes_and_extract_query_parts() {
         raw_path: "/api/v1/users/:id".to_string(),
         query_params: vec!["include".to_string(), "page".to_string()],
         framework: crate::server_routes::types::Framework::Express,
+        matching_paths: Vec::new(),
     };
-    let patterns = [(&route, route.optional_matching_pattern())];
+    let patterns = [(&route, Cow::Borrowed(route.route.as_str()))];
 
     let matched = matching_route(&patterns, "/api/v1/users/123", None).unwrap();
     assert_eq!(matched.route, "/api/v1/users/:id");
@@ -174,6 +176,7 @@ fn analyze_contracts_reports_client_query_params_missing_from_server_route() {
             raw_path: "/api/users".to_string(),
             query_params: vec!["include".to_string()],
             framework: crate::server_routes::types::Framework::Express,
+            matching_paths: Vec::new(),
         }],
         edges: Vec::new(),
         diagnostics: Vec::new(),

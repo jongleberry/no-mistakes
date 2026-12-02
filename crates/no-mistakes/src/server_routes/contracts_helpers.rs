@@ -1,6 +1,6 @@
 struct ClientContractCollector<'a> {
     root: &'a Path,
-    patterns: &'a [(&'a ServerRoute, Option<String>)],
+    patterns: &'a [(&'a ServerRoute, Cow<'a, str>)],
     client_refs: &'a mut Vec<ClientContractRef>,
     mismatches: &'a mut Vec<QueryParamMismatch>,
 }
@@ -35,12 +35,11 @@ impl ClientContractCollector<'_> {
 }
 
 fn matching_route<'a>(
-    patterns: &[(&'a ServerRoute, Option<String>)],
+    patterns: &[(&'a ServerRoute, Cow<'_, str>)],
     route_path: &str,
     method: Option<&str>,
 ) -> Option<&'a ServerRoute> {
-    patterns.iter().find_map(|(route, optional_pattern)| {
-        let pattern = optional_pattern.as_deref().unwrap_or(&route.route);
+    patterns.iter().find_map(|(route, pattern)| {
         (method.is_none_or(|method| route.method.eq_ignore_ascii_case(method))
             && matcher::matches(route_path, pattern))
         .then_some(*route)

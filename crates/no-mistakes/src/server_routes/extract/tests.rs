@@ -242,7 +242,7 @@ fn extract_file_recognizes_nestjs_controller_and_verb_decorators() {
         .expect("member");
     let expanded: Vec<_> = crate::server_routes::mounts::prefixes_for(member, &map, &[])
         .into_iter()
-        .map(|prefix| crate::server_routes::normalize::join_paths(&prefix, &member.raw_path))
+        .map(|prefix| prefix.append(&member.raw_path).reported)
         .collect();
     assert_eq!(expanded, vec!["/users/:id".to_string()]);
 }

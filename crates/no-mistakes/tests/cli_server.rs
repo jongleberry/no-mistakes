@@ -127,6 +127,7 @@ fn server_edges_and_contracts_match_omitted_optional_parameters() {
         serde_json::from_str::<serde_json::Value>(&stdout(&output)).unwrap()
     };
     let result = serde_json::json!({
+        "routes": report("routes"),
         "edges": report("edges"),
         "contracts": report("contracts"),
     });

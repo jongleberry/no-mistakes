@@ -51,7 +51,10 @@ fn lateral_key_proofs_follow_merged_names_and_row_selection() {
         env!("CARGO_MANIFEST_DIR"),
         "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/lateral-row-selection.sql"
     ));
-    assert_eq!(fixture_key_proofs(sql), [false, false, false, true, false]);
+    assert_eq!(
+        fixture_key_proofs(sql),
+        [false, false, false, true, false, true, true, false, false, false, true]
+    );
 }
 
 fn fixture_key_proofs(sql: &str) -> Vec<bool> {

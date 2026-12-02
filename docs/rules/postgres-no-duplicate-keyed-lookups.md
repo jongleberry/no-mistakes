@@ -147,10 +147,9 @@ The rule stays silent when the lookups are not proven to read the same row:
   sets with no key can still produce a row on empty input. A recognized
   aggregate or aggregate-only syntax can also establish a global group. For
   unqualified calls, the rule uses the stock PostgreSQL 18 catalog to identify
-  names whose overloads are all ordinary functions. Other names can be
-  user-defined aggregates.
-  A proven false
-  or null `HAVING` suppresses post-grouping projections while preserving
+  names whose overloads are all ordinary functions. This assumes the standard
+  built-in function bindings. Other names can be user-defined aggregates.
+  A proven false or null `HAVING` suppresses post-grouping projections while preserving
   inspection of ordinary aggregate inputs. An unsorted `VALUES` query with
   an explicit row limit contributes only the demanded rows.
 - Unreferenced read-only CTEs when their lack of references can be proven,

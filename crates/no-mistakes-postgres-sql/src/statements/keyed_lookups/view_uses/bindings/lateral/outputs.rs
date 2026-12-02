@@ -4,7 +4,7 @@ use sqlparser::ast::{Expr, TableFactor};
 
 mod labels;
 
-pub(super) fn preceding_column(
+pub(in super::super) fn preceding_column(
     scope: &super::Scope,
     column: &str,
     references: &mut FxHashSet<usize>,
@@ -12,6 +12,10 @@ pub(super) fn preceding_column(
     let merged = scope.merged_using.get(column);
     if let Some(sources) = merged {
         references.extend(sources.iter().map(|source| source.index));
+    }
+    if let Some(dependencies) = scope.merged_value_dependencies.get(column) {
+        references.extend(dependencies);
+        return true;
     }
     let mut resolved = merged.is_some();
     for (qualifier, columns) in &scope.derived_columns {
@@ -120,6 +124,20 @@ impl OutputUses {
         let pointer = std::ptr::from_ref(expression);
         if let Some(name) = self.projection.remove(&pointer) {
             self.active = Some((pointer, name, std::mem::take(dependencies)));
+        }
+    }
+
+    pub(super) fn include_row_function(&mut self, function: &sqlparser::ast::Function) {
+        use crate::statements::keyed_lookups::{builtins, function_clauses, query::outputs};
+        let Some((pointer, _, _)) = self.active else {
+            return;
+        };
+        let identity = crate::idents::object_name_identity(&function.name);
+        let name = identity.strip_prefix("pg_catalog.").unwrap_or(&identity);
+        if builtins::catalog_set_returning_name(name)
+            || (!outputs::known_scalar(function) && !function_clauses::is_eager(function))
+        {
+            self.shared_outputs.insert(pointer);
         }
     }
 

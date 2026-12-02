@@ -9,6 +9,7 @@ use std::ops::ControlFlow;
 struct Probe {
     owners: WildcardOwners,
     seen: Vec<[bool; 3]>,
+    ancestor_scopes: Vec<Option<usize>>,
 }
 
 impl Visitor for Probe {
@@ -50,6 +51,12 @@ impl Visitor for Probe {
         {
             self.seen
                 .push(["earlier", "later", "ancestor"].map(|name| self.owners.contains(name)));
+            self.ancestor_scopes.push(
+                self.owners
+                    .local
+                    .iter()
+                    .rposition(|scope| scope.inputs.qualifiers.contains("ancestor")),
+            );
         }
         ControlFlow::Continue(())
     }
@@ -98,5 +105,9 @@ fn join_predicates_and_xml_arguments_exclude_later_inputs() {
             [true, false, true],
             [true, true, true]
         ]
+    );
+    assert_eq!(
+        visited.ancestor_scopes,
+        [Some(0), Some(0), Some(0), Some(1)]
     );
 }

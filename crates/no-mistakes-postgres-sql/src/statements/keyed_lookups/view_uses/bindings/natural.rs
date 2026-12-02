@@ -1,20 +1,10 @@
-use super::{derived, ident_key, object_name_identity, Bindings};
+use super::{derived, ident_key, key_proofs, object_name_identity, Bindings};
 use crate::statement_facts::SqlNaturalJoinPeers;
 use crate::statements::keyed_lookups::join::join_constraint;
-use sqlparser::ast::{Expr, JoinConstraint, TableFactor, TableWithJoins};
+use sqlparser::ast::{JoinConstraint, JoinOperator, TableFactor, TableWithJoins};
 
 impl<'a> Bindings<'a> {
-    pub(in super::super) fn join_chain(
-        &mut self,
-        table: &'a TableWithJoins,
-        scalar: bool,
-        sole_input: bool,
-        selection: Option<&Expr>,
-    ) {
-        let first = table
-            .joins
-            .first()
-            .and_then(|join| join_constraint(&join.join_operator));
+    pub(in super::super) fn join_chain(&mut self, table: &'a TableWithJoins, candidate: bool) {
         let first_candidate = self.candidates.len();
         let mut left = table
             .joins
@@ -22,30 +12,38 @@ impl<'a> Bindings<'a> {
             .any(|join| {
                 matches!(
                     join_constraint(&join.join_operator),
-                    Some(JoinConstraint::Natural)
+                    Some(
+                        JoinConstraint::Natural
+                            | JoinConstraint::Using(_)
+                            | JoinConstraint::UsingAlias(_, _)
+                    )
                 )
             })
             .then(|| self.join_columns(&table.relation));
         let mut renamed_left = left.is_some() && renamed_join_output(&table.relation);
-        self.register(
-            &table.relation,
-            scalar || !table.joins.is_empty(),
-            first,
-            selection.map(|expr| (expr, sole_input)),
-        );
+        self.register(&table.relation, candidate || !table.joins.is_empty());
         for join in &table.joins {
             let constraint = join_constraint(&join.join_operator);
             let right_start = self.candidates.len();
-            self.record_left_using(first_candidate..right_start, constraint);
-            self.register(
-                &join.relation,
-                true,
-                constraint,
-                selection.map(|expr| (expr, false)),
-            );
-            self.register_using_alias(constraint);
+            self.register(&join.relation, true);
+            let right_end = self.candidates.len();
+            let (limits_left, limits_right) = limited_sides(&join.join_operator);
             if let Some(JoinConstraint::On(predicate)) = constraint {
                 let prefix = self.scope.snapshot();
+                let start = if limits_left {
+                    first_candidate
+                } else {
+                    right_start
+                };
+                let end = if limits_right { right_end } else { right_start };
+                key_proofs::record_predicate(
+                    &prefix,
+                    predicate,
+                    first_candidate..right_end,
+                    start..end,
+                    self.candidates,
+                    self.id_refs,
+                );
                 self.scope
                     .predicates
                     .insert(std::ptr::from_ref(predicate), prefix);
@@ -53,18 +51,45 @@ impl<'a> Bindings<'a> {
             if let Some(left) = left.as_mut() {
                 let right = self.join_columns(&join.relation);
                 let renamed_right = renamed_join_output(&join.relation);
-                if matches!(constraint, Some(JoinConstraint::Natural)) {
-                    let (earlier, later) = self.candidates.split_at_mut(right_start);
-                    for candidate in &mut earlier[first_candidate..] {
-                        candidate
-                            .natural_join_peers
-                            .push(evidence(renamed_left, &right));
+                match constraint {
+                    Some(JoinConstraint::Natural) => {
+                        let (earlier, later) = self.candidates.split_at_mut(right_start);
+                        for candidate in &mut earlier[first_candidate..] {
+                            candidate.natural_join_peers.push(evidence(
+                                renamed_left,
+                                &right,
+                                limits_left,
+                            ));
+                        }
+                        for candidate in later {
+                            candidate.natural_join_peers.push(evidence(
+                                renamed_right,
+                                left,
+                                limits_right,
+                            ));
+                        }
                     }
-                    for candidate in later {
-                        candidate
-                            .natural_join_peers
-                            .push(evidence(renamed_right, left));
+                    Some(JoinConstraint::Using(_) | JoinConstraint::UsingAlias(_, _)) => {
+                        let left_sources = self.record_using(
+                            first_candidate..right_start,
+                            left,
+                            constraint,
+                            limits_left,
+                        );
+                        let right_sources = self.record_using(
+                            right_start..right_end,
+                            &right,
+                            constraint,
+                            limits_right,
+                        );
+                        self.register_using_alias(
+                            constraint,
+                            &join.join_operator,
+                            left_sources,
+                            right_sources,
+                        );
                     }
+                    _ => {}
                 }
                 append(left, right);
                 renamed_left |= renamed_right;
@@ -134,13 +159,25 @@ fn renamed_join_output(factor: &TableFactor) -> bool {
             .any(|join| renamed_join_output(&join.relation))
 }
 
-fn evidence(renamed: bool, peer: &SqlNaturalJoinPeers) -> SqlNaturalJoinPeers {
+fn limited_sides(join: &JoinOperator) -> (bool, bool) {
+    match join {
+        JoinOperator::Join(_) | JoinOperator::Inner(_) => (true, true),
+        JoinOperator::Left(_) | JoinOperator::LeftOuter(_) => (false, true),
+        JoinOperator::Right(_) | JoinOperator::RightOuter(_) => (true, false),
+        _ => (false, false),
+    }
+}
+
+fn evidence(renamed: bool, peer: &SqlNaturalJoinPeers, limits: bool) -> SqlNaturalJoinPeers {
     if renamed {
         SqlNaturalJoinPeers {
             opaque: true,
             ..SqlNaturalJoinPeers::default()
         }
     } else {
-        peer.clone()
+        SqlNaturalJoinPeers {
+            constrains_id: limits,
+            ..peer.clone()
+        }
     }
 }

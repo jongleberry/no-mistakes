@@ -220,3 +220,48 @@ fn postgres_no_duplicate_keyed_lookups_embedded_view_verdicts_check_json_snapsho
         1
     );
 }
+
+#[test]
+fn postgres_no_duplicate_keyed_lookups_followups_check_json_snapshot() {
+    let rule = "postgres-no-duplicate-keyed-lookups";
+    assert_saved_fixture(
+        "postgres_no_duplicate_keyed_lookups_followups",
+        &[
+            (
+                "aggregates",
+                rules_path(rule, "fixture", "review-aggregate-followups"),
+                rules_path(rule, "configs", "enabled-sql.yml"),
+            ),
+            (
+                "view_bindings",
+                rules_path(rule, "fixture", "view-uses"),
+                rules_path(rule, "configs", "views-followups.yml"),
+            ),
+            (
+                "explicit_names",
+                rules_path(rule, "fixture", "view-uses"),
+                rules_path(rule, "configs", "views-explicit-qualification.yml"),
+            ),
+            (
+                "explicit_catalog_schema",
+                rules_path(rule, "fixture", "view-uses"),
+                rules_path(rule, "configs", "views-explicit-schema.yml"),
+            ),
+        ],
+    );
+}
+
+#[test]
+fn postgres_no_duplicate_keyed_lookups_helper_view_advice_check_json_snapshot() {
+    let rule = "postgres-no-duplicate-keyed-lookups";
+    super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_no_duplicate_keyed_lookups_helper_view_advice",
+        &[(
+            "helper_and_inline",
+            rules_path(rule, "fixture", "view-advice"),
+            rules_path(rule, "configs", "views-helper-advice.yml"),
+        )],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+}

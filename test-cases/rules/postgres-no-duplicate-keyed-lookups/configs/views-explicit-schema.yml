@@ -1,0 +1,10 @@
+rules:
+  - rule: postgres-no-duplicate-keyed-lookups
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["followups/explicit-qualification.sql"]
+      schemaCatalogPath: app-schema.json
+      views:
+        plain: [listed_plain, app.qualified_plain, private.private_only, '"Quoted.View"']
+        materialized: [qualified_materialized]

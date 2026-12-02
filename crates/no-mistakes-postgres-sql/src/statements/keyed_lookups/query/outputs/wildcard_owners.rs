@@ -1,9 +1,9 @@
-use crate::fx::{FxHashMap, FxHashSet};
-use crate::idents::{ident_key, object_name_identity, relation_part_key};
+use crate::idents::object_name_identity;
 use sqlparser::ast::{
     Expr, Function, FunctionArg, FunctionArgExpr, FunctionArgumentClause, FunctionArguments,
-    JoinConstraint, ObjectName, Query, Select, TableFactor, TableWithJoins,
+    ObjectName, Query, Select, TableWithJoins,
 };
+mod bindings;
 mod filter;
 mod visibility;
 use visibility::{LocalScope, SavedInputs};
@@ -12,6 +12,7 @@ use visibility::{LocalScope, SavedInputs};
 pub(in crate::statements::keyed_lookups) struct WildcardOwners {
     local: Vec<LocalScope>,
     saved: Vec<SavedInputs>,
+    predicates: Vec<(*const Expr, LocalScope)>,
     queries: Vec<QueryScope>,
 }
 
@@ -62,7 +63,12 @@ impl WildcardOwners {
             ..LocalScope::default()
         };
         for chain in chains {
-            register_chain(chain, &mut scope.names, &mut scope.prefixes);
+            bindings::register_chain(
+                chain,
+                &mut scope.names,
+                &mut scope.prefixes,
+                &mut scope.predicates,
+            );
         }
         self.local.push(scope);
     }
@@ -90,15 +96,16 @@ impl WildcardOwners {
             return None;
         };
         let mut outside = None;
+        let mut local_argument = false;
         for arg in &list.args {
-            let arg = match arg {
-                FunctionArg::Unnamed(arg)
-                | FunctionArg::Named { arg, .. }
-                | FunctionArg::ExprNamed { arg, .. } => arg,
-            };
+            let arg = argument_expr(arg);
             let name = match arg {
                 FunctionArgExpr::QualifiedWildcard(name)
                 | FunctionArgExpr::Expr(Expr::QualifiedWildcard(name, _)) => name,
+                FunctionArgExpr::Expr(expr) => {
+                    local_argument |= filter::uses_local_row(expr, self);
+                    continue;
+                }
                 _ => continue,
             };
             let qualifier = local_relation_key(name);
@@ -108,10 +115,11 @@ impl WildcardOwners {
             outside = Some(true);
         }
         if outside.is_some()
-            && (function
-                .filter
-                .as_deref()
-                .is_some_and(|condition| filter::uses_local_row(condition, self))
+            && (local_argument
+                || function
+                    .filter
+                    .as_deref()
+                    .is_some_and(|condition| filter::uses_local_row(condition, self))
                 || list.clauses.iter().any(|clause| match clause {
                     FunctionArgumentClause::OrderBy(ordering) => ordering
                         .iter()
@@ -125,64 +133,25 @@ impl WildcardOwners {
     }
 }
 
-fn register_chain(
-    chain: &TableWithJoins,
-    local: &mut FxHashSet<String>,
-    prefixes: &mut FxHashMap<*const TableFactor, FxHashSet<String>>,
-) {
-    register_factor(&chain.relation, local, prefixes);
-    for join in &chain.joins {
-        register_factor(&join.relation, local, prefixes);
-        if let Some(JoinConstraint::UsingAlias(_, alias)) =
-            super::super::super::join::join_constraint(&join.join_operator)
-        {
-            local.insert(relation_part_key(&ident_key(alias)));
-        }
+fn argument_expr(arg: &FunctionArg) -> &FunctionArgExpr {
+    match arg {
+        FunctionArg::Unnamed(arg)
+        | FunctionArg::Named { arg, .. }
+        | FunctionArg::ExprNamed { arg, .. } => arg,
     }
 }
 
-fn register_factor(
-    factor: &TableFactor,
-    local: &mut FxHashSet<String>,
-    prefixes: &mut FxHashMap<*const TableFactor, FxHashSet<String>>,
-) {
-    if matches!(
-        factor,
-        TableFactor::Derived { lateral: true, .. }
-            | TableFactor::NestedJoin { alias: Some(_), .. }
-            | TableFactor::Table { args: Some(_), .. }
-            | TableFactor::TableFunction { .. }
-            | TableFactor::Function { .. }
-            | TableFactor::UNNEST { .. }
-    ) {
-        prefixes.insert(std::ptr::from_ref(factor), local.clone());
-    }
-    match factor {
-        TableFactor::NestedJoin {
-            table_with_joins,
-            alias: None,
-            ..
-        } => {
-            register_chain(table_with_joins, local, prefixes);
-            return;
-        }
-        TableFactor::Table {
-            name, alias: None, ..
-        }
-        | TableFactor::Function {
-            name, alias: None, ..
-        } => {
-            local.insert(local_relation_key(name));
-            if let Some(ident) = name.0.last().and_then(|part| part.as_ident()) {
-                local.insert(relation_part_key(&ident_key(ident)));
-            }
-            return;
-        }
-        _ => {}
-    }
-    if let Some(qualifier) = super::super::super::table::factor_qualifier(factor) {
-        local.insert(relation_part_key(&qualifier));
-    }
+pub(in crate::statements::keyed_lookups) fn function_wildcards(
+    function: &Function,
+) -> impl Iterator<Item = &ObjectName> {
+    let args = match &function.args {
+        FunctionArguments::List(list) => list.args.as_slice(),
+        _ => &[],
+    };
+    args.iter().filter_map(|arg| match argument_expr(arg) {
+        FunctionArgExpr::QualifiedWildcard(name) => Some(name),
+        _ => None,
+    })
 }
 
 // PostgreSQL only accepts database qualification for the current database.

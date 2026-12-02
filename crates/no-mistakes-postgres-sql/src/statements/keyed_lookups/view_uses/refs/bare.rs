@@ -8,22 +8,37 @@ pub(super) fn record_correlated_columns(
     candidates: &mut [super::super::Candidate],
 ) {
     for scope in &scopes[..inner] {
-        for &index in scope.candidates.iter().chain(
-            scope
-                .join_outputs
-                .values()
-                .flat_map(|output| &output.candidates),
-        ) {
+        for index in visible_candidates(scope) {
             let read = bare_read(scopes, index, name.to_owned());
-            let columns = &mut candidates[index].correlated_columns;
-            if !columns.contains(&read) {
-                columns.push(read);
-            }
+            add_column_read(&mut candidates[index], read);
         }
     }
 }
 
-pub(super) fn bare_read(scopes: &[Scope], index: usize, name: String) -> SqlBareViewRowRead {
+pub(super) fn visible_candidates(scope: &Scope) -> impl Iterator<Item = usize> + '_ {
+    scope
+        .candidates
+        .iter()
+        .chain(
+            scope
+                .join_outputs
+                .values()
+                .flat_map(|output| &output.candidates),
+        )
+        .copied()
+}
+
+pub(super) fn add_column_read(candidate: &mut super::super::Candidate, read: SqlBareViewRowRead) {
+    if !candidate.correlated_columns.contains(&read) {
+        candidate.correlated_columns.push(read);
+    }
+}
+
+pub(in super::super) fn bare_read(
+    scopes: &[Scope],
+    index: usize,
+    name: String,
+) -> SqlBareViewRowRead {
     let scopes = scopes
         .iter()
         .rev()

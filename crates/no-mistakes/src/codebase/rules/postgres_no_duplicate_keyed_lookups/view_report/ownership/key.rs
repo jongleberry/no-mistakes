@@ -1,0 +1,54 @@
+use super::{natural, relation_owns_column, SchemaCatalog, SqlViewUseFact};
+use no_mistakes_postgres_sql::statement_facts::SqlBareViewRowRead;
+
+pub(super) fn key_proof(
+    usage: &SqlViewUseFact,
+    catalog: Option<&SchemaCatalog>,
+    owns_id: Option<bool>,
+) -> Option<bool> {
+    if usage.proven_id {
+        return if usage.correlated_bare_id { owns_id } else { Some(true) };
+    }
+    let mut uncertain = false;
+    for read in &usage.column_keys {
+        match owns_key_column(read, catalog, owns_id) {
+            Some(true) => return Some(true),
+            None => uncertain = true,
+            Some(false) => {}
+        }
+    }
+    match natural::uses_id(usage, catalog, owns_id) {
+        Some(false) if uncertain => None,
+        proof => proof,
+    }
+}
+
+fn owns_key_column(
+    read: &SqlBareViewRowRead,
+    catalog: Option<&SchemaCatalog>,
+    owns_id: Option<bool>,
+) -> Option<bool> {
+    let [scope] = read.scopes.as_slice() else {
+        return None;
+    };
+    if owns_id == Some(false) || scope.known_peer_column {
+        return Some(false);
+    }
+    let mut unknown = scope.opaque_peer;
+    for relation in &scope.peers {
+        match catalog.and_then(|catalog| relation_owns_column(catalog, relation, &read.name)) {
+            Some(true) => return Some(false),
+            Some(false) => {}
+            None => unknown = true,
+        }
+    }
+    if unknown { None } else { owns_id }
+}
+
+pub(super) fn id_alias_is_preserved(usage: &SqlViewUseFact, catalog: Option<&SchemaCatalog>) -> Option<bool> {
+    catalog?.view_column_layout(&usage.relation).map(|layout| {
+        layout.iter().enumerate().any(|(index, column)| {
+            column == "id" && usage.column_aliases.get(index).unwrap_or(column) == "id"
+        })
+    })
+}

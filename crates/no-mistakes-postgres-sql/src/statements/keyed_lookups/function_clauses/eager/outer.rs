@@ -1,14 +1,18 @@
-use super::super::super::query::outputs::wildcard_owners::{local_relation_key, WildcardOwners};
+use super::super::super::query::outputs::wildcard_owners::{
+    function_wildcards, local_relation_key, WildcardOwners,
+};
 use crate::erased_visit::VisitErased;
 use crate::idents::{ident_key, relation_part_key};
-use sqlparser::ast::{Expr, Query, Select, TableFactor, Visit, Visitor};
+use sqlparser::ast::{
+    Expr, Function, FunctionArguments, Query, Select, TableFactor, Visit, Visitor,
+};
 use std::ops::ControlFlow;
 
-pub(super) fn has_reference(input: &impl Visit) -> bool {
+fn has_reference(input: &impl Visit) -> bool {
     has_reference_matching(input, None)
 }
 
-pub(super) fn has_current_reference(input: &impl Visit, current: &WildcardOwners) -> bool {
+fn has_current_reference(input: &impl Visit, current: &WildcardOwners) -> bool {
     has_reference_matching(input, Some(current))
 }
 
@@ -60,6 +64,13 @@ impl Visitor for OuterReference<'_> {
     }
 
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+        self.owners.enter_expression(expr);
+        let matches = |qualifier: &str| {
+            !self.owners.contains(qualifier)
+                && self
+                    .current
+                    .is_none_or(|current| current.contains(qualifier))
+        };
         let qualifier = match expr {
             Expr::Identifier(_)
                 if !self.owners.in_query()
@@ -83,16 +94,50 @@ impl Visitor for OuterReference<'_> {
                     .join(".")
             }
             Expr::QualifiedWildcard(name, _) => local_relation_key(name),
+            Expr::Function(function) => {
+                return if function_wildcards(function)
+                    .any(|name| matches(&local_relation_key(name)))
+                {
+                    ControlFlow::Break(())
+                } else {
+                    ControlFlow::Continue(())
+                };
+            }
             _ => return ControlFlow::Continue(()),
         };
-        if self.owners.contains(&qualifier)
-            || self
-                .current
-                .is_some_and(|current| !current.contains(&qualifier))
-        {
-            ControlFlow::Continue(())
-        } else {
+        if matches(&qualifier) {
             ControlFlow::Break(())
+        } else {
+            ControlFlow::Continue(())
         }
     }
+
+    fn post_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+        self.owners.leave_expression(expr);
+        ControlFlow::Continue(())
+    }
+}
+
+pub(super) fn qualified_outer_argument(function: &Function) -> bool {
+    if !function.within_group.is_empty() {
+        return function
+            .within_group
+            .iter()
+            .any(|item| has_reference(&item.expr))
+            || function.filter.as_deref().is_some_and(has_reference);
+    }
+    matches!(&function.args, FunctionArguments::List(list) if has_reference(list))
+        || WildcardOwners::default().uses_outside_wildcard(function) == Some(true)
+        || function.filter.as_deref().is_some_and(has_reference)
+}
+
+pub(super) fn current_argument(function: &Function, current: &WildcardOwners) -> bool {
+    let owned = |expr: &Expr| has_current_reference(expr, current);
+    if !function.within_group.is_empty() {
+        return function.within_group.iter().any(|item| owned(&item.expr))
+            || function.filter.as_deref().is_some_and(owned);
+    }
+    matches!(&function.args, FunctionArguments::List(list) if has_current_reference(list, current))
+        || current.uses_outside_wildcard(function) == Some(false)
+        || function.filter.as_deref().is_some_and(owned)
 }

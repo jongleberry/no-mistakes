@@ -44,7 +44,13 @@ impl KeyedLookupFacts {
 
 fn collect(statement: &Statement, out: &mut Vec<SqlDuplicateKeyedLookupFact>) {
     let mut scopes = ScopeStack::default();
-    walk_statement(statement, &mut scopes, out);
+    let mut hits = Vec::new();
+    walk_statement(statement, &mut scopes, &mut hits);
+    let mut seen = crate::fx::FxHashSet::default();
+    out.extend(
+        hits.into_iter()
+            .filter(|hit| seen.insert((hit.first_line, hit.first_column, hit.line, hit.column))),
+    );
 }
 
 fn walk_statement(

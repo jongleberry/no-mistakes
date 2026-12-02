@@ -1,5 +1,7 @@
 use super::{SchemaCatalog, SqlViewUseFact};
+mod key;
 mod natural;
+use key::{id_alias_is_preserved, key_proof};
 
 pub(super) enum Verdict {
     Clear,
@@ -50,13 +52,17 @@ pub(super) fn plain_view(usage: &SqlViewUseFact, catalog: Option<&SchemaCatalog>
             })
         }
     };
-    let key = if !usage.column_aliases.is_empty() {
-        id_alias_is_preserved(usage, catalog)
-    } else if usage.correlated_bare_id {
-        owns_column("id")
-    } else {
+    let identity = if usage.column_aliases.is_empty() {
         Some(true)
+    } else {
+        id_alias_is_preserved(usage, catalog)
     };
+    let key = identity.and_then(|preserved| {
+        if !preserved {
+            return Some(false);
+        }
+        key_proof(usage, catalog, owns_column("id"))
+    });
     match key {
         Some(false) => return Verdict::Invalid,
         None => uncertain = true,
@@ -88,14 +94,6 @@ pub(super) fn plain_view(usage: &SqlViewUseFact, catalog: Option<&SchemaCatalog>
     } else {
         Verdict::Clear
     }
-}
-
-fn id_alias_is_preserved(usage: &SqlViewUseFact, catalog: Option<&SchemaCatalog>) -> Option<bool> {
-    catalog?.view_column_layout(&usage.relation).map(|layout| {
-        layout.iter().enumerate().any(|(index, column)| {
-            column == "id" && usage.column_aliases.get(index).unwrap_or(column) == "id"
-        })
-    })
 }
 
 fn extra_reads(

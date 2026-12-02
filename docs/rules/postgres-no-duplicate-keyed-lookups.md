@@ -19,7 +19,10 @@ for additional columns from an already-fetched relation.
 
 Configure a complete `schemaCatalogPath` or explicit `views.plain` and
 `views.materialized` lists to check plain view joins and scalar subqueries.
-The catalog takes precedence over the lists. Tables and materialized views
+The catalog takes precedence over the lists. An unqualified entry or SQL
+reference matches the same view in the catalog's declared schema, or in
+`public` when there is no declared schema. Qualified names retain their schema
+and quoted identifiers retain their case. Tables and materialized views
 can project, filter, and sort columns as usual.
 
 For a plain view, pass the view alias as the whole row to `to_jsonb(v)`,

@@ -151,13 +151,17 @@ pub(super) fn is_eager(function: &sqlparser::ast::Function) -> bool {
 }
 
 fn is_known_aggregate(function: &Function) -> bool {
-    let [schema, name] = function.name.0.as_slice() else {
-        return false;
-    };
-    schema
-        .as_ident()
-        .is_some_and(|schema| ident_key(schema) == "pg_catalog")
-        && name.as_ident().is_some_and(known_aggregate_name)
+    match function.name.0.as_slice() {
+        [name] => name.as_ident().is_some_and(known_aggregate_name),
+        [schema, name]
+            if schema
+                .as_ident()
+                .is_some_and(|schema| ident_key(schema) == "pg_catalog") =>
+        {
+            name.as_ident().is_some_and(known_aggregate_name)
+        }
+        _ => false,
+    }
 }
 
 fn known_aggregate_name(name: &sqlparser::ast::Ident) -> bool {

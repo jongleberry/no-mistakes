@@ -31,20 +31,42 @@ pub(super) fn factor_alias(factor: &TableFactor) -> Option<&TableAlias> {
 }
 
 pub(super) fn derived_values_shape(factor: &TableFactor) -> Option<(usize, Option<&TableAlias>)> {
+    let (subquery, alias) = derived_query(factor)?;
+    let mut body = subquery.body.as_ref();
+    while let SetExpr::Query(query) = body {
+        body = query.body.as_ref();
+    }
+    values_shape(body, alias)
+}
+
+pub(super) fn derived_output_values_shape(
+    factor: &TableFactor,
+) -> Option<(usize, Option<&TableAlias>)> {
+    if let Some(shape) = derived_values_shape(factor) {
+        return Some(shape);
+    }
+    let (query, alias) = derived_query(factor)?;
+    values_shape(crate::output_label::leftmost_output(&query.body), alias)
+}
+
+fn derived_query(factor: &TableFactor) -> Option<(&sqlparser::ast::Query, Option<&TableAlias>)> {
     let TableFactor::Derived {
         subquery, alias, ..
     } = factor
     else {
         return None;
     };
-    let mut body = subquery.body.as_ref();
-    while let SetExpr::Query(query) = body {
-        body = query.body.as_ref();
-    }
+    Some((subquery, alias.as_ref()))
+}
+
+fn values_shape<'a>(
+    body: &SetExpr,
+    alias: Option<&'a TableAlias>,
+) -> Option<(usize, Option<&'a TableAlias>)> {
     let SetExpr::Values(values) = body else {
         return None;
     };
-    Some((values.rows.first()?.len(), alias.as_ref()))
+    Some((values.rows.first()?.len(), alias))
 }
 
 pub(super) fn factor_qualifier(factor: &TableFactor) -> Option<String> {

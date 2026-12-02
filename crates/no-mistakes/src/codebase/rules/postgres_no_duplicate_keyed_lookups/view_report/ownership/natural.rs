@@ -36,3 +36,31 @@ pub(super) fn uses_other_columns(
     }
     (!uncertain).then_some(false)
 }
+
+
+pub(super) fn uses_id(
+    usage: &SqlViewUseFact,
+    catalog: Option<&SchemaCatalog>,
+    owns_id: Option<bool>,
+) -> Option<bool> {
+    if owns_id == Some(false) {
+        return Some(false);
+    }
+    let mut uncertain = false;
+    for group in usage.natural_join_peers.iter().filter(|group| group.constrains_id) {
+        let mut shared = group.known_columns.iter().any(|column| column == "id");
+        let mut unknown = group.opaque;
+        for relation in &group.relations {
+            match catalog.and_then(|catalog| relation_owns_column(catalog, relation, "id")) {
+                Some(true) => shared = true,
+                Some(false) => {}
+                None => unknown = true,
+            }
+        }
+        if shared && owns_id == Some(true) {
+            return Some(true);
+        }
+        uncertain |= shared || unknown;
+    }
+    (!uncertain).then_some(false)
+}

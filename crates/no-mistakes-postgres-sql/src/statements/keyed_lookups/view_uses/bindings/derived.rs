@@ -1,8 +1,8 @@
 use crate::idents::ident_key;
-use sqlparser::ast::{SelectItem, SetExpr, TableFactor};
+use sqlparser::ast::{SelectItem, TableFactor};
 
 pub(super) fn columns(factor: &TableFactor) -> Option<Vec<String>> {
-    if let Some((width, alias)) = super::super::super::table::derived_values_shape(factor) {
+    if let Some((width, alias)) = super::super::super::table::derived_output_values_shape(factor) {
         return Some(
             (0..width)
                 .map(|index| {
@@ -22,15 +22,7 @@ pub(super) fn columns(factor: &TableFactor) -> Option<Vec<String>> {
     else {
         return None;
     };
-    let mut body = subquery.body.as_ref();
-    loop {
-        match body {
-            SetExpr::Query(query) => body = query.body.as_ref(),
-            SetExpr::SetOperation { left, .. } => body = left,
-            _ => break,
-        }
-    }
-    let select = body.as_select()?;
+    let select = crate::output_label::leftmost_output(&subquery.body).as_select()?;
     select
         .projection
         .iter()
@@ -47,7 +39,6 @@ pub(super) fn columns(factor: &TableFactor) -> Option<Vec<String>> {
                 .and_then(|alias| alias.columns.get(index))
                 .map(|column| ident_key(&column.name))
                 .or_else(|| super::super::query_frame::output_label(item))
-                .or_else(|| Some("?column?".to_owned()))
         })
         .collect()
 }

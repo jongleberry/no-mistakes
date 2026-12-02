@@ -1,5 +1,6 @@
 use super::nested::JoinOutput;
 use crate::fx::{FxHashMap, FxHashSet};
+use crate::statement_facts::SqlBareViewRowScope;
 use sqlparser::ast::{Expr, TableFactor};
 
 #[derive(Default)]
@@ -10,9 +11,13 @@ pub(in super::super) struct Scope {
     pub(in super::super) nested_joins: FxHashMap<*const TableFactor, Scope>,
     pub(in super::super) predicates: FxHashMap<*const Expr, Scope>,
     pub(in super::super) preceding: FxHashMap<*const TableFactor, Scope>,
+    pub(in super::super) using_aliases: FxHashMap<String, super::using::UsingSources>,
+    pub(in super::super) derived_columns: FxHashMap<String, Vec<String>>,
     pub(in super::super) physical_inputs: Vec<PhysicalInput>,
     pub(in super::super) bindings: FxHashMap<String, Option<usize>>,
+    pub(in super::super) distinct_names: FxHashSet<*const Expr>,
     pub(in super::super) group_names: FxHashSet<*const Expr>,
+    pub(in super::super) wildcard_relations: SqlBareViewRowScope,
     pub(in super::super) output_aliases: FxHashSet<String>,
     pub(in super::super) inputs: usize,
     pub(in super::super) known_inputs: usize,
@@ -21,6 +26,7 @@ pub(in super::super) struct Scope {
 
 #[derive(Clone)]
 pub(in super::super) struct PhysicalInput {
+    pub(in super::super) qualifier: String,
     pub(in super::super) candidate: Option<usize>,
     pub(in super::super) relation: String,
     pub(in super::super) renamed: bool,
@@ -31,6 +37,7 @@ impl Scope {
         Self {
             candidates: self.candidates.clone(),
             join_outputs: self.join_outputs.clone(),
+            using_aliases: self.using_aliases.clone(),
             physical_inputs: self.physical_inputs.clone(),
             bindings: self.bindings.clone(),
             inputs: self.inputs,
@@ -46,6 +53,8 @@ impl Scope {
         self.nested_joins.extend(other.nested_joins);
         self.preceding.extend(other.preceding);
         self.predicates.extend(other.predicates);
+        self.using_aliases.extend(other.using_aliases);
+        self.derived_columns.extend(other.derived_columns);
         self.physical_inputs.extend(other.physical_inputs);
         self.bindings.extend(other.bindings);
         self.inputs += other.inputs;

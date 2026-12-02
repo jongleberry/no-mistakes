@@ -1,6 +1,6 @@
-use super::QueryFrame;
+use super::{QueryFrame, Scope};
 use crate::fx::{FxHashMap, FxHashSet};
-use crate::idents::{ident_key, implicit_output_label, unwrap_expr};
+use crate::idents::{ident_key, implicit_output_label, object_name_identity, unwrap_expr};
 use sqlparser::ast::{Expr, OrderByKind, Query, SelectItem, SetExpr};
 
 impl QueryFrame {
@@ -35,7 +35,11 @@ impl QueryFrame {
                 body = inner.body.as_ref();
             }
         }
-        let wrapped_outputs = if matches!(query.body.as_ref(), SetExpr::Query(_)) {
+        let wrapped_outputs = if let SetExpr::Values(values) = body {
+            (1..=values.rows.first().map_or(0, |row| row.len()))
+                .map(|index| format!("column{index}"))
+                .collect()
+        } else if matches!(query.body.as_ref(), SetExpr::Query(_)) {
             body.as_select()
                 .into_iter()
                 .flat_map(|select| &select.projection)
@@ -48,7 +52,7 @@ impl QueryFrame {
             cte_names,
             pending_ctes,
             sort_names,
-            set_output_only: matches!(body, SetExpr::SetOperation { .. } | SetExpr::Values(_)),
+            set_output_only: matches!(body, SetExpr::SetOperation { .. }),
             wrapped_outputs,
             direct_select: query.body.as_select().map(std::ptr::from_ref),
             wrapped_body: match query.body.as_ref() {
@@ -58,6 +62,49 @@ impl QueryFrame {
             scalar,
             scope_depth,
             retained_scope: false,
+        }
+    }
+}
+
+impl Scope {
+    pub(super) fn collect_output_labels(&mut self, projection: &[SelectItem]) {
+        use sqlparser::ast::SelectItemQualifiedWildcardKind::ObjectName;
+        for item in projection {
+            if let Some(label) = output_label(item) {
+                self.output_aliases.insert(label);
+            } else if let SelectItem::QualifiedWildcard(ObjectName(name), options) = item {
+                if *options != Default::default() {
+                    continue;
+                }
+                let key = object_name_identity(name);
+                if let Some(columns) = self.derived_columns.get(&key) {
+                    self.output_aliases.extend(columns.iter().cloned());
+                } else if let Some(output) = self.join_outputs.get(&key) {
+                    self.output_aliases
+                        .extend(output.known_columns.iter().cloned());
+                    self.wildcard_relations.opaque_peer |= output.opaque_input;
+                    for input in &output.physical_inputs {
+                        if input.renamed {
+                            self.wildcard_relations.opaque_peer = true;
+                        } else {
+                            self.wildcard_relations.peers.push(input.relation.clone());
+                        }
+                    }
+                } else if let Some(input) = self.physical_inputs.iter().find(|input| {
+                    input.qualifier == key
+                        || input.relation == key && self.bindings.contains_key(&key)
+                }) {
+                    if input.renamed {
+                        self.wildcard_relations.opaque_peer = true;
+                    } else {
+                        self.wildcard_relations.peers.push(input.relation.clone());
+                    }
+                } else if let Some(alias) = self.using_aliases.get(&key) {
+                    self.output_aliases.extend(alias.keys().cloned());
+                } else {
+                    self.wildcard_relations.opaque_peer = true;
+                }
+            }
         }
     }
 }

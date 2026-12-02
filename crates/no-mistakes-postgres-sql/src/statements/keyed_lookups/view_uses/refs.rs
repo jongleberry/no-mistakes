@@ -1,10 +1,11 @@
-mod bare;
+pub(super) mod bare;
 mod grouping;
+mod names;
 pub(super) mod qualified;
 
 use super::{embedding, Audit, Scope};
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
-use bare::{bare_read, record_bare_row_read};
+use bare::bare_read;
 use sqlparser::ast::{Expr, Function, FunctionArg, FunctionArguments, SelectItem};
 
 impl Audit {
@@ -37,6 +38,11 @@ impl Audit {
                 candidates[index].other_use = true;
             }
         }
+        if let Some(alias) = scope.using_aliases.get(qualifier) {
+            for (column, sources) in alias {
+                qualified::record_using_read(column, sources, candidates);
+            }
+        }
     }
 
     pub(super) fn inspect_function(&mut self, expr: *const Expr, function: &Function) {
@@ -58,8 +64,14 @@ impl Audit {
                 Some(RowArgument::Bare(row, alias)) => {
                     let name = ident_key(alias);
                     if let Some(index) = self.candidate(&relation_part_key(&name)) {
-                        let read = bare_read(&self.selects, index, name);
+                        let read = bare_read(&self.selects, index, name.clone());
                         self.candidates[index].row_arguments.push(read);
+                        names::record_peer_reads(
+                            &self.selects,
+                            name.as_str(),
+                            Some(index),
+                            &mut self.candidates,
+                        );
                         self.row_refs.insert(std::ptr::from_ref(row));
                     }
                 }
@@ -78,64 +90,6 @@ impl Audit {
         for name in embedding::qualified_wildcard_args(function) {
             if embedded_wildcard != Some(std::ptr::from_ref(name)) {
                 self.disallow_wildcard(&object_name_identity(name));
-            }
-        }
-    }
-
-    pub(super) fn inspect_bare_identifier(&mut self, name: &str, expr: *const Expr) {
-        let is_output_alias = self.queries.last().is_some_and(|query| {
-            query.sort_names.contains(&expr)
-                && (query.set_output_only
-                    || query.wrapped_outputs.contains(name)
-                    || query.retained_scope
-                        && self
-                            .selects
-                            .last()
-                            .is_some_and(|scope| scope.output_aliases.contains(name)))
-        });
-        if is_output_alias || self.inspect_group_alias(name, expr) {
-            return;
-        }
-        let qualifier = relation_part_key(name);
-        for position in (0..self.selects.len()).rev() {
-            let scope = &self.selects[position];
-            if scope.known_columns.contains(name) {
-                return;
-            }
-            if let Some(index) = scope.bindings.get(&qualifier).copied() {
-                if let Some(index) = index {
-                    record_bare_row_read(
-                        &mut self.candidates[index],
-                        bare_read(&self.selects, index, name.to_owned()),
-                    );
-                } else if let Some(output) = scope.join_outputs.get(&qualifier) {
-                    for &index in &output.candidates {
-                        record_bare_row_read(
-                            &mut self.candidates[index],
-                            bare_read(&self.selects[position..], index, name.to_owned()),
-                        );
-                    }
-                }
-                return;
-            }
-            if scope.inputs > scope.known_inputs {
-                for output in scope.join_outputs.values() {
-                    qualified::record_output_column(output, name, &mut self.candidates);
-                }
-                if let Some(index) = scope.sole_candidate() {
-                    self.candidates[index].other_use = true;
-                } else if !scope.candidates.is_empty() {
-                    self.selects[position]
-                        .unqualified_columns
-                        .insert(name.to_owned());
-                }
-                bare::record_correlated_columns(
-                    &self.selects,
-                    position,
-                    name,
-                    &mut self.candidates,
-                );
-                return;
             }
         }
     }

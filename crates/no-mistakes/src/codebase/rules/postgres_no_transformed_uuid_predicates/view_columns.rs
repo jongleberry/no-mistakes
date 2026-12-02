@@ -15,15 +15,34 @@ pub(super) fn mapped(
     view: &CatalogView,
     tables: &BTreeMap<&str, BTreeMap<String, bool>>,
 ) -> Option<BTreeMap<String, bool>> {
-    if let Some(columns) = &view.columns {
-        return Some(
-            columns
-                .iter()
-                .filter(|(_, column)| !column.data_type.is_empty())
-                .map(|(name, column)| (name.clone(), super::is_uuid(&column.data_type)))
-                .collect(),
-        );
-    }
+    let Some(columns) = &view.columns else {
+        return from_definition(catalog, view, tables);
+    };
+    let inferred = columns
+        .values()
+        .any(|column| column.data_type.is_empty())
+        .then(|| from_definition(catalog, view, tables))
+        .flatten();
+    Some(
+        columns
+            .iter()
+            .filter_map(|(name, column)| {
+                let uuid = if column.data_type.is_empty() {
+                    *inferred.as_ref()?.get(name)?
+                } else {
+                    super::is_uuid(&column.data_type)
+                };
+                Some((name.clone(), uuid))
+            })
+            .collect(),
+    )
+}
+
+fn from_definition(
+    catalog: &SchemaCatalog,
+    view: &CatalogView,
+    tables: &BTreeMap<&str, BTreeMap<String, bool>>,
+) -> Option<BTreeMap<String, bool>> {
     let query = catalog.view_query(&view.name)?;
     if query.with.is_some() || !query.pipe_operators.is_empty() {
         return None;

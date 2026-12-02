@@ -7,7 +7,14 @@
       "relationKind": "table",
       "columns": {
         "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 },
-        "note": { "dataType": "integer", "nullable": true, "ordinalPosition": 2 }
+        "note": { "dataType": "integer", "nullable": true, "ordinalPosition": 2 },
+        "stored_note": { "dataType": "integer", "nullable": true, "ordinalPosition": 3, "generated": "stored" }
+      }
+    },
+    "future_items": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 }
       }
     },
     "items": {

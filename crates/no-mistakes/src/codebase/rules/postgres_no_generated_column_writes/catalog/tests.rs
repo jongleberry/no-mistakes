@@ -44,7 +44,7 @@ fn collects_generated_columns_and_extra_tables() {
         table: "votes".to_string(),
         column: "created_at".to_string(),
     }];
-    let catalog = catalog_from_tables(&live_tables(&schema.iter().collect::<Vec<_>>()), &extra);
+    let catalog = catalog_from_tables(&live_tables(&[&schema[0]], &LiveTables::new()), &extra);
     assert!(catalog.get("items").is_some_and(|table| {
         table.generated.contains("created_at") && table.column_order.is_some()
     }));
@@ -74,7 +74,7 @@ fn ignores_tables_without_generated_columns_and_blank_extras() {
         },
     ];
     assert!(
-        catalog_from_tables(&live_tables(&schema.iter().collect::<Vec<_>>()), &extra).is_empty()
+        catalog_from_tables(&live_tables(&[&schema[0]], &LiveTables::new()), &extra).is_empty()
     );
 }
 
@@ -93,7 +93,7 @@ fn stale_extras_that_duplicate_schema_generated_columns() {
         column: "created_at".to_string(),
     }];
     let findings = stale_extra_findings_from_tables(
-        &live_tables(&schema.iter().collect::<Vec<_>>()),
+        &live_tables(&[&schema[0]], &LiveTables::new()),
         &extra,
         &crate::codebase::rules::config_diagnostic::ConfigAnchor::fallback(),
     );
@@ -111,7 +111,10 @@ fn legacy_supplied_facts_keep_alter_column_support() {
     // Programmatic Rust callers may still populate the original aggregate fields.
     facts.table_events.clear();
     facts.table_events_collected = false;
-    let catalog = trigger_catalog_from_tables(&live_tables(&[&facts]), &["updated_at".into()]);
+    let catalog = trigger_catalog_from_tables(
+        &live_tables(&[&facts], &LiveTables::new()),
+        &["updated_at".into()],
+    );
     assert!(catalog
         .get("orders")
         .is_some_and(|table| table.generated.contains("updated_at")));

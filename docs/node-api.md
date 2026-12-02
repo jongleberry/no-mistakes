@@ -1084,7 +1084,7 @@ Set `options.threshold` to cap literal `Array.from` lengths and single-argument 
 and `new Array` lengths in `scopes.tests` and `scopes.helpers`. `eachCalls` defaults
 to `[]`. Use `eachTableMode: "all-elements"` to report a flat numeric array or
 an array of all-numeric row tuples once when it contains at least one numeric
-cell and every cell exceeds the threshold and is outside the exemptions.
+cell and every cell is a non-exempt integer greater than the threshold.
 Holes are skipped. The default is `"per-element"`. The package exports
 `TestFixtureSizeCapOptions` and `TestFixtureSizeCapEachTableMode` for typing
 rule configurations. See the [rule documentation](rules/test-fixture-size-cap.md).

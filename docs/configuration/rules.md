@@ -1203,8 +1203,8 @@ are cardinalities for scale or size tables. A cardinality equal to the threshold
 An exact exemption is allowed even when it is larger. `eachTableMode` defaults
 to `per-element`. Use `all-elements` to report once for a flat numeric array
 or an array of all-numeric row tuples when it contains at least one numeric
-cell and every cell is over the threshold and outside the exemptions. Holes
-are skipped.
+cell and every cell is a non-exempt integer greater than the threshold.
+Holes are skipped.
 
 ## PostgreSQL lock inventory baseline
 

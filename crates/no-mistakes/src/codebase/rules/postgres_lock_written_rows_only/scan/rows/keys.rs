@@ -52,6 +52,9 @@ pub(in super::super) fn proven_key<'a>(
 }
 
 pub(super) fn transaction_key(row: &RowAccess, call: &EmbeddedSqlCall) -> Option<String> {
+    if row.key_identity_unproven {
+        return None;
+    }
     row.recovered_key
         .as_ref()
         .and_then(|(_, at)| recovered_binding(call, *at))

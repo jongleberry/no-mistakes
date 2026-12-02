@@ -41,3 +41,9 @@ export async function lockAllCoveredByLaterWholeRelationWrite() {
   await tx.query("UPDATE items SET value = 2 WHERE id = 1");
   await tx.query("UPDATE items SET value = 3");
 }
+
+export async function castBoundKey(id: number) {
+  const tx = await beginTransaction();
+  await tx.query("SELECT id FROM items WHERE id = CAST($1 AS bigint) FOR UPDATE", [id]);
+  await tx.query("UPDATE items SET value = 2 WHERE id = $1", [id]);
+}

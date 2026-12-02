@@ -1,6 +1,6 @@
 # Release compile time
 
-The release profile (`lto = true`, `codegen-units = 1`) stays as it is because
+The release profile (fat LTO, a single code-generation unit) stays as it is because
 it decides the speed of shipped binaries. Compile time is a property of the
 code, so keep it low there.
 
@@ -8,7 +8,7 @@ code, so keep it low there.
 
 sqlparser's `Visit::visit<V: Visitor>` is generated for every AST node and every
 visitor type `V`. One `Statement::visit::<V>` instantiates thousands of
-functions, and `codegen-units = 1` optimizes them in a single thread. Each new
+functions, and a single code-generation unit optimizes them in one thread. Each new
 `impl Visitor` and each closure passed to `visit_expressions` therefore adds a
 full copy of the walk.
 

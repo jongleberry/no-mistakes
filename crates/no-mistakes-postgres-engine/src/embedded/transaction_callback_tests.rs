@@ -165,11 +165,13 @@ fn non_escaping_and_shadowed_constructor_arguments_preserve_transaction() {
     options.track_transaction_helpers = true;
 
     let calls = extract_embedded_sql_from_source(&path, &source, &options).calls;
-    assert_eq!(calls.len(), 3, "{calls:?}");
+    assert_eq!(calls.len(), 4, "{calls:?}");
     assert_eq!(calls[0].sql_text.as_deref(), Some("SELECT 1"));
     assert_eq!(calls[1].sql_text.as_deref(), Some("SELECT id FROM users"));
     assert_eq!(calls[2].line, 18);
+    assert_eq!(calls[3].line, 31);
     assert!(calls[0].executor_transaction_known, "{calls:?}");
     assert!(calls[1].executor_transaction_known, "{calls:?}");
     assert!(!calls[2].executor_transaction_known, "{calls:?}");
+    assert!(!calls[3].executor_transaction_known, "{calls:?}");
 }

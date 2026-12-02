@@ -18,3 +18,16 @@ export async function run(flag: boolean) {
     await tx.query('SELECT id FROM orders');
   });
 }
+
+export async function blockShadowEscape(other: unknown) {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => {
+      {
+        const tx = other;
+        void tx;
+      }
+      return tx;
+    });
+    await tx.query('SELECT id FROM invoices');
+  });
+}

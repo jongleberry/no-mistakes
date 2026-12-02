@@ -56,23 +56,14 @@ impl<'a> ScopeVisitor<'a> {
         };
         if self.suppress_nested_builder_fragments == 0 {
             if let Some(argument) = call.arguments.first() {
-                if let Some(sql_text) = resolve::appended_builder_fragment(call, self) {
+                let sql_text = resolve::appended_builder_fragment(call, self);
+                if sql_text.is_some() || resolve::is_builder_append(call, self) {
                     self.push_fragment(
                         no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line(
                             self.source,
                             argument.span().start as usize,
                         ),
-                        Some(sql_text),
-                        argument.as_expression(),
-                        Some(call.span.start),
-                    );
-                } else if resolve::is_builder_append(call, self) {
-                    self.push_fragment(
-                        no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line(
-                            self.source,
-                            argument.span().start as usize,
-                        ),
-                        None,
+                        sql_text,
                         argument.as_expression(),
                         Some(call.span.start),
                     );
@@ -106,7 +97,6 @@ impl<'a> ScopeVisitor<'a> {
         let before = (self.calls.len(), self.pending_calls.len());
         resolve::record_executor_call(self, call);
         let after = (self.calls.len(), self.pending_calls.len());
-        super::transaction::end_boundary(self, call, before.0);
         let arguments = self.begin_executor_arguments(call, before);
         self.record_argument_append_effects(&append_effect, call.span.start);
         let invocation = self.begin_argument_invocation(call);
@@ -115,6 +105,7 @@ impl<'a> ScopeVisitor<'a> {
             &helper_effect.0,
             statement_append.as_ref().map(|(name, _)| name.as_str()),
         );
+        let ended_before = self.transaction_options.helper_ended_transactions.len();
         walk::walk_call_expression(self, call);
         self.builder_reference_exemptions.truncate(exemptions);
         self.finish_argument_invocation(invocation);
@@ -125,10 +116,17 @@ impl<'a> ScopeVisitor<'a> {
             // reuse without erasing its own pending executor arguments.
             self.finish_executor_arguments(call, arguments);
         }
-        self.invalidate_argument_receivers(first_call..after.0, before.1..after.1, helpers.clone());
+        self.invalidate_argument_receivers(
+            first_call..after.0,
+            before.1..after.1,
+            helpers.clone(),
+            ended_before,
+        );
+        let direct_ended = super::transaction::end_boundary(self, call, before.0..after.0);
         let state = &mut self.transaction_options;
         state.mutated.extend(ended_transactions.iter().copied());
         state.helper_ended_transactions.extend(ended_transactions);
+        state.helper_ended_transactions.extend(direct_ended);
         self.apply_call_builder_effect(helper_effect);
         self.apply_append_alias_effect(append_effect);
         // An unknown helper can replace a module namespace's `.query` export.

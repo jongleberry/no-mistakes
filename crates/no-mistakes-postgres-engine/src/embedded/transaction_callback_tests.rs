@@ -101,3 +101,55 @@ fn object_escaped_callback_invalidates_callback_transaction() {
     assert!(!calls[0].executor_transaction_known, "{calls:?}");
     assert!(!calls[1].executor_transaction_known, "{calls:?}");
 }
+
+#[test]
+fn direct_transaction_end_in_helper_argument_invalidates_helper_only() {
+    let path =
+        crate::test_support::fixture_root("postgres-transaction-callbacks").join("direct-end.ts");
+    let source = std::fs::read_to_string(&path).expect("fixture");
+    let mut options = EmbeddedSqlOptions::configured("@example/db", &["query".into()])
+        .with_scoped_executors(&["beginTransaction".into()], &[])
+        .with_transaction_executor_types(&["TransactionQuery".into()]);
+    options.track_transaction_helpers = true;
+
+    let calls = extract_embedded_sql_from_source(&path, &source, &options).calls;
+    let helper_select = calls
+        .iter()
+        .find(|call| {
+            call.line == 10
+                && call
+                    .sql_text
+                    .as_deref()
+                    .is_some_and(|s| s.starts_with("SELECT"))
+        })
+        .expect("helper select");
+    let helper_update = calls
+        .iter()
+        .find(|call| {
+            call.line == 10
+                && call
+                    .sql_text
+                    .as_deref()
+                    .is_some_and(|s| s.starts_with("UPDATE"))
+        })
+        .expect("helper update");
+    let inner_select = calls
+        .iter()
+        .find(|call| {
+            call.line == 16
+                && call
+                    .sql_text
+                    .as_deref()
+                    .is_some_and(|s| s.starts_with("SELECT"))
+        })
+        .expect("inner select before COMMIT");
+    assert!(
+        !helper_select.executor_transaction_known,
+        "{helper_select:?}"
+    );
+    assert!(
+        !helper_update.executor_transaction_known,
+        "{helper_update:?}"
+    );
+    assert!(inner_select.executor_transaction_known, "{inner_select:?}");
+}

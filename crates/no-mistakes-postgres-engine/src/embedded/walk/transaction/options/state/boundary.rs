@@ -6,18 +6,13 @@ pub(in crate::embedded::walk::transaction) fn end_alias(
     visitor: &mut ScopeVisitor<'_>,
     id: &IdentifierReference<'_>,
     call: &CallExpression<'_>,
-) -> bool {
-    let Some(identity) = visitor
+) -> Option<Option<std::num::NonZeroU32>> {
+    let identity = visitor
         .lookup(id.name.as_str())
-        .and_then(|binding| binding.value_identity)
-    else {
-        return false;
-    };
-    let Some(captured) = visitor.transaction_options.aliases.get(&identity) else {
-        return false;
-    };
+        .and_then(|binding| binding.value_identity)?;
+    let captured = visitor.transaction_options.aliases.get(&identity)?;
     if captured.callable && !matches!(unwrap_ts_wrappers(&call.callee), Expression::Identifier(_)) {
-        return false;
+        return None;
     }
     let identity = visitor.scopes.iter_mut().rev().find_map(|scope| {
         let binding = scope.get_mut(&captured.name)?;
@@ -26,7 +21,7 @@ pub(in crate::embedded::walk::transaction) fn end_alias(
             .flatten()
     });
     super::super::super::super::transaction_flow::complete_boundary(visitor, call, identity);
-    true
+    Some(identity)
 }
 
 pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>) {

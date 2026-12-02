@@ -25,12 +25,12 @@ function zeroTest(node) {
   return null;
 }
 
-function guardedBreak(statement) {
+function guardedExit(statement) {
   if (statement.type !== "IfStatement") return null;
   const branch = statement.consequent;
   const exit =
     branch.type === "BlockStatement" && branch.body.length === 1 ? branch.body[0] : branch;
-  return exit.type === "BreakStatement" && !exit.label ? exit : null;
+  return exit.type === "BreakStatement" || exit.type === "ReturnStatement" ? exit : null;
 }
 
 function resultBinding(test, context) {
@@ -78,7 +78,7 @@ function drainStatus(loop, context, bindings) {
   const statements = loop.body.body;
   const drains = [];
   for (const [index, statement] of statements.entries()) {
-    const exit = guardedBreak(statement);
+    const exit = guardedExit(statement);
     if (!exit) continue;
     const definition = resultBinding(statement.test, context);
     if (!definition || !statements.slice(0, index).includes(definition.parent)) continue;
@@ -90,7 +90,7 @@ function drainStatus(loop, context, bindings) {
     if (status) drains.push({ exit, status });
   }
   const ignored = new Set(drains.map((drain) => drain.exit));
-  return drains.length === 0 || hasOtherExit(loop.body, ignored, loop)
+  return drains.length === 0 || hasOtherExit(loop.body, ignored, loop, context)
     ? null
     : (drains.find((drain) => drain.status === "call") ?? drains[0]).status;
 }

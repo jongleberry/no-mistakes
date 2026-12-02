@@ -1,6 +1,6 @@
 "use strict";
 
-const { childNodes } = require("./postgres-query-text");
+const { childNodes, resolveVariable, unwrapTs } = require("./postgres-query-text");
 
 const breakable = new Set([
   "ForStatement",
@@ -16,6 +16,7 @@ const functionTypes = new Set([
   "FunctionExpression",
   "ArrowFunctionExpression",
 ]);
+
 function labelsLoop(label, loop) {
   for (let scope = loop.parent; scope?.type === "LabeledStatement"; scope = scope.parent) {
     if (scope.label.name === label.name) return true;
@@ -42,21 +43,59 @@ function continueExitsLoop(node, loop) {
   return !labelsLoop(node.label, loop);
 }
 
-function finalizerContinues(finalizer) {
-  return finalizer.body.some((statement) => statement.type === "ContinueStatement");
+function conditionFact(expression, expected, context) {
+  let current = unwrapTs(expression);
+  let truthy = expected;
+  while (current.type === "UnaryExpression" && current.operator === "!") {
+    truthy = !truthy;
+    current = unwrapTs(current.argument);
+  }
+  if (current.type !== "Identifier") return null;
+  const variable = resolveVariable(current, context);
+  if (!variable || variable.defs.length !== 1) return null;
+  const [definition] = variable.defs;
+  if (definition.type !== "Variable" || definition.parent.kind !== "const") return null;
+  return { variable, truthy };
 }
 
-function finalizerCancels(node, loop) {
+function guardConditions(node, loop, context) {
+  const known = new Map();
+  for (let child = node; child !== loop; child = child.parent) {
+    const parent = child.parent;
+    if (parent.type === "IfStatement") {
+      const fact = conditionFact(parent.test, parent.consequent === child, context);
+      if (fact) known.set(fact.variable, fact.truthy);
+    }
+  }
+  return known;
+}
+
+function statementContinues(statement, known, loop, context) {
+  if (statement.type === "ContinueStatement") return !continueExitsLoop(statement, loop);
+  if (statement.type === "BlockStatement") {
+    return statement.body.some((item) => statementContinues(item, known, loop, context));
+  }
+  if (statement.type !== "IfStatement") return false;
+  const fact = conditionFact(statement.test, true, context);
+  if (fact && known.has(fact.variable)) {
+    const branch =
+      known.get(fact.variable) === fact.truthy ? statement.consequent : statement.alternate;
+    return Boolean(branch && statementContinues(branch, known, loop, context));
+  }
+  return Boolean(
+    statement.alternate &&
+    statementContinues(statement.consequent, known, loop, context) &&
+    statementContinues(statement.alternate, known, loop, context),
+  );
+}
+
+function finalizerCancels(node, loop, context) {
+  let known = null;
   for (let child = node; child !== loop; child = child.parent) {
     const scope = child.parent;
-    if (
-      scope.type === "TryStatement" &&
-      scope.finalizer &&
-      scope.finalizer !== child &&
-      finalizerContinues(scope.finalizer)
-    ) {
-      return true;
-    }
+    if (scope.type !== "TryStatement" || !scope.finalizer || scope.finalizer === child) continue;
+    known ??= guardConditions(node, loop, context);
+    if (statementContinues(scope.finalizer, known, loop, context)) return true;
   }
   return false;
 }
@@ -69,15 +108,15 @@ function throwExitsLoop(node, loop) {
   return true;
 }
 
-function hasOtherExit(node, ignored, loop) {
+function hasOtherExit(node, ignored, loop, context) {
   if (ignored.has(node) || functionTypes.has(node.type)) return false;
   const exits =
     (node.type === "BreakStatement" && breakExitsLoop(node, loop)) ||
     (node.type === "ContinueStatement" && continueExitsLoop(node, loop)) ||
     (node.type === "ThrowStatement" && throwExitsLoop(node, loop)) ||
     node.type === "ReturnStatement";
-  if (exits) return !finalizerCancels(node, loop);
-  return childNodes(node).some((child) => hasOtherExit(child, ignored, loop));
+  if (exits) return !finalizerCancels(node, loop, context);
+  return childNodes(node).some((child) => hasOtherExit(child, ignored, loop, context));
 }
 
 module.exports = { hasOtherExit };

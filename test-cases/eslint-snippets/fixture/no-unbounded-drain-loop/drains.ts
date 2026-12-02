@@ -1,5 +1,5 @@
 import { write as execute, read } from "@example/db";
-import { write as unrelated } from "@example/other";
+import { clearExpired, expired as importedExpired, write as unrelated } from "@example/other";
 
 async function drain() {
   for (;;) {
@@ -188,6 +188,173 @@ async function reviewFollowUps(deadline: number) {
     if (!rowCount) {
       cleanup();
       break;
+    }
+  }
+}
+
+async function issue5145FollowUps(deadline: number, skip: boolean) {
+  for (;;) {
+    const { rowCount } = await execute(jobBatch);
+    if (!rowCount) break;
+    const expired = Date.now() >= deadline;
+    try {
+      if (expired) break;
+    } finally {
+      if (expired) continue;
+    }
+  }
+  for (;;) {
+    const { rowCount } = await execute(jobBatch);
+    if (!rowCount) break;
+    const active = Date.now() < deadline;
+    try {
+      if (active) {
+        processBatch();
+      } else {
+        break;
+      }
+    } finally {
+      if (active) {
+        cleanup();
+      } else {
+        continue;
+      }
+    }
+  }
+  for (;;) {
+    const { rowCount } = await execute(jobBatch);
+    if (!rowCount) break;
+    try {
+      if (Date.now() >= deadline) break;
+    } finally {
+      if (skip) continue;
+      else continue;
+    }
+  }
+  for (;;) {
+    const { rowCount } = await execute(jobBatch);
+    if (!rowCount) break;
+    try {
+      if (Date.now() >= deadline) break;
+    } finally {
+      if (skip) continue;
+    }
+  }
+  for (;;) {
+    const { rowCount } = await execute(jobBatch);
+    if (!rowCount) break;
+    let expired = Date.now() >= deadline;
+    try {
+      if (expired) {
+        expired = false;
+        break;
+      }
+    } finally {
+      if (expired) continue;
+    }
+  }
+  for (;;) {
+    const { rowCount } = await execute(jobBatch);
+    if (!rowCount) break;
+    try {
+      if (globalExpired) break;
+    } finally {
+      if (globalExpired) continue;
+    }
+  }
+  outer: for (let batch = 0; batch < 10; batch += 1) {
+    for (;;) {
+      const { rowCount } = await execute(jobBatch);
+      if (!rowCount) break;
+      try {
+        if (Date.now() >= deadline) break;
+      } finally {
+        continue outer;
+      }
+    }
+  }
+  for (;;) {
+    const first = await execute(jobBatch);
+    const second = await read(jobBatch);
+    if (!first.rowCount) break;
+    if (!second.rowCount) return;
+  }
+  for (;;) {
+    const { rowCount } = await execute(jobBatch);
+    if (!rowCount) return;
+  }
+  for (let batch = 0; batch < 10; batch += 1) {
+    const first = await execute(jobBatch);
+    const second = await read(jobBatch);
+    if (!first.rowCount) break;
+    if (!second.rowCount) return;
+  }
+  for (;;) {
+    if (Date.now() >= deadline) break;
+    const first = await execute(jobBatch);
+    const second = await read(jobBatch);
+    if (!first.rowCount) break;
+    if (!second.rowCount) return;
+  }
+  drain: for (;;) {
+    const { rowCount } = await execute(jobBatch);
+    if (!rowCount) break drain;
+  }
+  outer: {
+    for (;;) {
+      const { rowCount } = await execute(jobBatch);
+      if (!rowCount) break outer;
+    }
+  }
+  for (;;) {
+    const { rowCount } = await execute(jobBatch);
+    inner: {
+      if (!rowCount) break inner;
+    }
+  }
+  for (;;) {
+    const { rowCount } = await execute(jobBatch);
+    if (!rowCount) {
+      inner: {
+        break inner;
+      }
+    }
+  }
+  drain: for (;;) {
+    if (Date.now() >= deadline) break drain;
+    const { rowCount } = await execute(jobBatch);
+    if (!rowCount) break drain;
+  }
+  for (;;) {
+    if (skip) {
+      const result = await execute(jobBatch);
+      if (!result.rowCount) break;
+    }
+  }
+  for (;;) {
+    let result = await execute(jobBatch);
+    if (!result.rowCount) break;
+  }
+  for (;;) {
+    const { rowCount } = await execute(jobBatch);
+    if (!rowCount) break;
+    try {
+      if (importedExpired) {
+        clearExpired();
+        break;
+      }
+    } finally {
+      if (importedExpired) continue;
+    }
+  }
+  for (;;) {
+    const { rowCount } = await execute(jobBatch);
+    if (!rowCount) break;
+    try {
+      if (!hoistedActive) break;
+    } finally {
+      var hoistedActive = true;
+      if (!hoistedActive) continue;
     }
   }
 }

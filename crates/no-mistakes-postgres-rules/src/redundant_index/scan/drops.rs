@@ -1,7 +1,7 @@
-use super::super::order::cmp_sql_rel;
 use super::super::redundancy::LiveIndex;
-use super::super::sql_rel;
-use crate::codebase::postgres::{SqlDropIndexMetadata, SqlSchemaFileFacts};
+use no_mistakes_postgres_sql::migration_order::cmp_sql_rel;
+use no_mistakes_postgres_sql::{SqlDropIndexMetadata, SqlSchemaFileFacts};
+use no_mistakes_rule_kernel::paths::relative_slash_path;
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -21,7 +21,7 @@ pub(super) fn live_indexes<'a>(
 ) -> BTreeMap<String, Vec<LiveIndex<'a>>> {
     let mut indexes = BTreeMap::<String, Vec<LiveIndex<'a>>>::new();
     for &file in schema {
-        let rel = sql_rel(root, &file.path);
+        let rel = relative_slash_path(root, &file.path);
         for index in &file.indexes {
             if dropped_later(
                 index_drops,
@@ -59,7 +59,7 @@ pub(super) fn named_drops(
     schema
         .iter()
         .flat_map(|file| {
-            let rel = sql_rel(root, &file.path);
+            let rel = relative_slash_path(root, &file.path);
             names(file).iter().map(move |drop| LiveDrop {
                 file: rel.clone(),
                 name: drop.name.clone(),

@@ -84,7 +84,8 @@ pub(super) fn apply<'a>(
         let same_table = owner.table == table;
         match effect {
             Effect::DropColumns { names, only } => {
-                (!same_table && (*only || parents.inherits(owner.table, table, false) == Some(false)))
+                (!same_table
+                    && (*only || parents.inherits(owner.table, table, false) == Some(false)))
                     || names
                         .iter()
                         .all(|name| !owner.columns.contains(name.as_str()))

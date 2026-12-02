@@ -52,27 +52,6 @@ macro_rules! borrowed_source_rule_entrypoints {
 }
 pub(crate) use borrowed_source_rule_entrypoints;
 
-/// File-scoped SQL rules with infallible option compilation share this fact projection.
-macro_rules! prepared_file_rule_facts {
-    () => {
-        pub(crate) fn check_with_files_sources_and_facts(
-            root: &std::path::Path,
-            config: &crate::config::v2::NoMistakesConfig,
-            all_files: &[std::path::PathBuf],
-            sources: &crate::codebase::ts_source::SourceStore,
-            facts: &crate::codebase::check_facts::CheckFactMap,
-        ) -> anyhow::Result<Vec<super::RuleFinding>> {
-            super::run_prepared_file_rule(
-                super::PreparedRuleContext::new(root, config, all_files, sources, facts),
-                RULE_ID,
-                |rule| Ok(compile_options(&rule.try_rule_options()?)),
-                scan::scan,
-            )
-        }
-    };
-}
-pub(crate) use prepared_file_rule_facts;
-
 /// Required source rules expose the same two diagnostic channels at every boundary.
 macro_rules! diagnostic_source_rule_entrypoints {
     () => {

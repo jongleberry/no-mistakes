@@ -1,9 +1,9 @@
-use super::CompiledOptions;
+use super::Options;
 use no_mistakes_postgres_sql::idents::{catalog_name_key, relation_suffix_name};
 use std::collections::BTreeSet;
 
-impl CompiledOptions {
-    pub(super) fn record_allowed_sql_index(
+impl Options {
+    pub fn record_allowed_sql_index(
         &self,
         table: &str,
         name: &str,

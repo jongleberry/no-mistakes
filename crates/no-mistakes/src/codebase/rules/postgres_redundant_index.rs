@@ -2,23 +2,15 @@ use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::PostgresSchemaOptions;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
-use no_mistakes_postgres_sql::idents::parse_relation_identity;
+use no_mistakes_postgres_rules::redundant_index::Options as EvalOptions;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-mod allow;
 mod catalog;
-#[path = "postgres_redundant_index/scan/findings.rs"]
-mod findings;
-mod migration_definitions;
-mod order;
-mod redundancy;
-mod scan;
 
-pub const RULE_ID: &str = "postgres-redundant-index";
-const DEFAULT_ALLOW_DIRECTIVE: &str = "redundant-index-allow";
+pub use no_mistakes_postgres_rules::redundant_index::RULE_ID;
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
@@ -37,11 +29,8 @@ pub(crate) struct Options {
 
 struct CompiledOptions {
     schema: PostgresSchemaOptions,
-    allow_directive: String,
-    allowed_indexes: BTreeSet<String>,
-    sql_allowed_index_names: BTreeMap<String, Vec<String>>,
+    eval: EvalOptions,
     narrower_partial_twin_reasons: BTreeMap<String, String>,
-    detect_repeated_definitions: bool,
 }
 
 super::prepared_rule_entrypoints!(super::check_prepared_sql_rule);
@@ -80,7 +69,7 @@ pub(crate) fn check_with_files_sources_and_facts(
         if !options.use_schema_catalog {
             let files =
                 super::selected_rule_files_with_sources(root, config, rule, all_files, sources)?;
-            return scan::scan(root, &compiled, &files, sources, facts);
+            return scan_sql(root, &compiled, &files, sources, facts);
         }
         let Some(schema) = super::selected_schema_catalog(root, config, rule, facts, path)? else {
             return Ok(Vec::new());
@@ -110,27 +99,39 @@ pub(crate) fn check_with_files_sources_and_facts(
     })
 }
 
+fn scan_sql(
+    root: &Path,
+    opts: &CompiledOptions,
+    files: &[PathBuf],
+    sources: &SourceStore,
+    facts: &CheckFactMap,
+) -> anyhow::Result<Vec<RuleFinding>> {
+    let (prepared, audit_stale) = super::collect_schema_facts_with_stale_audit(
+        root,
+        files,
+        &opts.schema,
+        sources,
+        facts,
+        RULE_ID,
+    )?;
+    Ok(no_mistakes_postgres_rules::redundant_index::evaluate(
+        root,
+        &prepared,
+        sources,
+        &opts.eval,
+        audit_stale,
+    ))
+}
+
 fn compile_options(opts: &Options) -> CompiledOptions {
-    let mut sql_allowed_index_names = BTreeMap::<String, Vec<String>>::new();
-    for name in &opts.allowed_indexes {
-        if let Some(identity) = parse_relation_identity(name) {
-            sql_allowed_index_names
-                .entry(identity)
-                .or_default()
-                .push(name.clone());
-        }
-    }
     CompiledOptions {
         schema: super::schema_options(&opts.sql_include, opts.sql_include_locked),
-        allow_directive: if opts.allow_directive.is_empty() {
-            DEFAULT_ALLOW_DIRECTIVE.to_string()
-        } else {
-            opts.allow_directive.clone()
-        },
-        allowed_indexes: opts.allowed_indexes.iter().cloned().collect(),
-        sql_allowed_index_names,
+        eval: EvalOptions::new(
+            &opts.allow_directive,
+            opts.allowed_indexes.iter().cloned(),
+            opts.detect_repeated_definitions,
+        ),
         narrower_partial_twin_reasons: opts.narrower_partial_twin_reasons.clone(),
-        detect_repeated_definitions: opts.detect_repeated_definitions,
     }
 }
 

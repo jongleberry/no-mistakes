@@ -68,7 +68,7 @@ pub use no_mistakes_rule_kernel::finding::{FindingCause, RuleFinding};
 
 pub(crate) use super::entrypoints::{
     borrowed_source_rule_entrypoints, diagnostic_source_rule_entrypoints,
-    masked_source_rule_entrypoints, prepared_file_rule_facts, prepared_rule_entrypoints,
+    masked_source_rule_entrypoints, prepared_rule_entrypoints,
 };
 pub(crate) use super::masked_source::{scan_masked_file, scan_masked_files, MaskedFileContext};
 pub(crate) use super::postgres_findings::{LocatedRuleFinding, PostgresFindings};
@@ -81,7 +81,9 @@ pub(crate) use super::target_roots::{
 };
 pub(crate) use super::variant_findings::{index_sql_variants, VariantFindingDedup};
 pub(crate) use super::{
-    catalog_rule::run_catalog_rule, prepared_postgres_scan::collect_prepared_sql_inputs,
-    simple_schema_rule::run_simple_schema_rule, sort_findings::sort_findings,
+    catalog_rule::run_catalog_rule,
+    prepared_postgres_scan::collect_prepared_sql_inputs,
+    simple_schema_rule::{collect_schema_facts_with_stale_audit, run_simple_schema_rule},
+    sort_findings::sort_findings,
     sql_glob_rules::run_sql_rule_with_glob_filters,
 };

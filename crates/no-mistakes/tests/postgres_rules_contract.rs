@@ -4,21 +4,48 @@ use std::path::Path;
 #[test]
 fn configured_rules_dispatch_saved_migrations_to_their_evaluators() {
     let rules = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/rules");
-    for (rule, fixture, target) in [
+    for (rule, fixture, file, target) in [
         (
             "postgres-constraint-validate",
             "fail-missing",
+            "migrations/001.sql",
             "comments.comments_body_check",
         ),
         (
             "postgres-require-named-constraints",
             "fail-fk",
+            "migrations/001.sql",
             "children.FOREIGN KEY",
         ),
         (
             "postgres-require-fk-on-delete",
             "fail",
+            "migrations/001.sql",
             "children.parent_id",
+        ),
+        (
+            "postgres-identifier-length",
+            "fail",
+            "migrations/long.sql",
+            "idx_invoice_line_items_account_id_created_at_status_currency_code",
+        ),
+        (
+            "postgres-no-add-column",
+            "fail",
+            "migrations/001.sql",
+            "posts.status",
+        ),
+        (
+            "postgres-fk-index",
+            "fail",
+            "migrations/001.sql",
+            "comments.post_id",
+        ),
+        (
+            "postgres-redundant-index",
+            "fail",
+            "migrations/001.sql",
+            "events.idx_events__topic_id",
         ),
     ] {
         let root = rules.join(rule).join("fixture").join(fixture);
@@ -26,8 +53,69 @@ fn configured_rules_dispatch_saved_migrations_to_their_evaluators() {
         assert!(
             findings.iter().any(|finding| finding.rule == rule
                 && finding.target.as_deref() == Some(target)
-                && finding.file == "migrations/001.sql"),
+                && finding.file == file),
             "{rule}: {findings:?}"
         );
     }
+}
+
+#[test]
+fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback() {
+    let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let cargo_checks = |file: &str| {
+        let args = no_mistakes::impacted_checks::ImpactedChecksArgs {
+            files: vec![file.into()],
+            root: repo_root.clone(),
+            config: None,
+            tsconfig: None,
+            base: None,
+            head: None,
+            changed_file: Vec::new(),
+            changed_files: None,
+            diff: None,
+            diff_stdin: false,
+            diff_command: None,
+            diff_content: None,
+            format: None,
+            json: false,
+            generic_only: true,
+            timings: false,
+            diagnose_empty: false,
+        };
+        let report = no_mistakes::impacted_checks::generate_impacted_checks(&args).unwrap();
+        assert!(!report.fallback_triggered, "{file}");
+        let mut names: Vec<String> = report
+            .checks
+            .into_iter()
+            .filter(|check| check.command.first().map(String::as_str) == Some("cargo"))
+            .map(|check| check.name)
+            .collect();
+        names.sort();
+        names
+    };
+    for file in [
+        "crates/no-mistakes-postgres-rules/src/redundant_index/scan.rs",
+        "test-cases/rules/postgres-fk-index/fixture/fail/migrations/001.sql",
+        "test-cases/rules/postgres-no-add-column/fixture/fail/migrations/001.sql",
+        "test-cases/rules/postgres-identifier-length/fixture/fail/migrations/long.sql",
+        "test-cases/rules/postgres-redundant-index/fixture/fail/migrations/001.sql",
+    ] {
+        assert_eq!(
+            cargo_checks(file),
+            vec![
+                "rust-postgres-rules-contract",
+                "rust-postgres-rules-validation",
+            ],
+            "{file}"
+        );
+    }
+    assert_eq!(
+        cargo_checks("test-cases/rules/postgres-fk-index/fixture/pass/migrations/001.sql"),
+        vec!["rust-postgres-rules-validation"]
+    );
+    assert!(
+        cargo_checks("fixtures/postgres/identifier-length/max-bytes.sql")
+            .iter()
+            .any(|name| name == "rust-postgres-rules-validation")
+    );
 }

@@ -1,13 +1,11 @@
 use crate::codebase::postgres::PostgresSchemaOptions;
-use crate::codebase::ts_source::relative_slash_path;
+use crate::codebase::ts_source::SourceStore;
+use no_mistakes_postgres_rules::fk_index::{Options as EvalOptions, DEFAULT_ALLOW_DIRECTIVE};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
-use std::collections::BTreeSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-mod scan;
-
-pub const RULE_ID: &str = "postgres-fk-index";
-const DEFAULT_ALLOW_DIRECTIVE: &str = "fk-index-allow";
+pub use no_mistakes_postgres_rules::fk_index::RULE_ID;
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
@@ -22,30 +20,63 @@ pub(crate) struct Options {
 
 struct CompiledOptions {
     schema: PostgresSchemaOptions,
-    allow_directive: String,
-    allowed_columns: BTreeSet<String>,
-    allowed_tables: BTreeSet<String>,
+    eval: EvalOptions,
 }
 
 super::prepared_rule_entrypoints!(super::check_prepared_sql_rule);
 
-super::prepared_file_rule_facts!();
+pub(crate) fn check_with_files_sources_and_facts(
+    root: &Path,
+    config: &crate::config::v2::NoMistakesConfig,
+    all_files: &[PathBuf],
+    sources: &SourceStore,
+    facts: &crate::codebase::check_facts::CheckFactMap,
+) -> anyhow::Result<Vec<RuleFinding>> {
+    super::run_prepared_file_rule(
+        super::PreparedRuleContext::new(root, config, all_files, sources, facts),
+        RULE_ID,
+        |rule| Ok(compile_options(&rule.try_rule_options()?)),
+        scan,
+    )
+}
+
+fn scan(
+    root: &Path,
+    opts: &CompiledOptions,
+    files: &[PathBuf],
+    sources: &SourceStore,
+    facts: &crate::codebase::check_facts::CheckFactMap,
+) -> anyhow::Result<Vec<RuleFinding>> {
+    let (prepared, audit_stale) = super::collect_schema_facts_with_stale_audit(
+        root,
+        files,
+        &opts.schema,
+        sources,
+        facts,
+        RULE_ID,
+    )?;
+    Ok(no_mistakes_postgres_rules::fk_index::evaluate(
+        root,
+        &prepared,
+        sources,
+        &opts.eval,
+        audit_stale,
+    ))
+}
 
 fn compile_options(opts: &Options) -> CompiledOptions {
     CompiledOptions {
         schema: super::schema_options(&opts.sql_include, opts.sql_include_locked),
-        allow_directive: if opts.allow_directive.is_empty() {
-            DEFAULT_ALLOW_DIRECTIVE.to_string()
-        } else {
-            opts.allow_directive.clone()
+        eval: EvalOptions {
+            allow_directive: if opts.allow_directive.is_empty() {
+                DEFAULT_ALLOW_DIRECTIVE.to_string()
+            } else {
+                opts.allow_directive.clone()
+            },
+            allowed_columns: opts.allowed_columns.iter().cloned().collect(),
+            allowed_tables: opts.allowed_tables.iter().cloned().collect(),
         },
-        allowed_columns: opts.allowed_columns.iter().cloned().collect(),
-        allowed_tables: opts.allowed_tables.iter().cloned().collect(),
     }
-}
-
-fn sql_rel(root: &Path, path: &Path) -> String {
-    relative_slash_path(root, path)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

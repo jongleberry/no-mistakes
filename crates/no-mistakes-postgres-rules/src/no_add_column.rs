@@ -1,24 +1,30 @@
-use super::{sql_rel, AllowedMigration, CompiledOptions, RULE_ID};
+use no_mistakes_postgres_sql::SqlSchemaFileFacts;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::postgres::collect_prepared_schema_facts;
-use crate::codebase::ts_source::SourceStore;
-use anyhow::Context;
+use no_mistakes_rule_kernel::paths::relative_slash_path;
 use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-pub(super) fn scan(
+pub const RULE_ID: &str = "postgres-no-add-column";
+
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub struct AllowedMigration {
+    pub path: String,
+    pub table: String,
+    pub column: String,
+    pub data_type: String,
+    pub nullable: bool,
+    pub default: Option<String>,
+}
+
+pub fn evaluate(
     root: &Path,
-    opts: &CompiledOptions,
-    files: &[PathBuf],
-    _sources: &SourceStore,
-    facts: &crate::codebase::check_facts::CheckFactMap,
-) -> anyhow::Result<Vec<RuleFinding>> {
-    let facts = collect_prepared_schema_facts(root, files, &opts.schema, facts)
-        .context(format!("{RULE_ID} failed to collect PostgreSQL facts"))?;
-    let facts: Vec<_> = facts.into_iter().map(|file| file.ddl_facts()).collect();
+    facts: &[&SqlSchemaFileFacts],
+    allowed_migrations: &[AllowedMigration],
+) -> Vec<RuleFinding> {
+    let facts: Vec<_> = facts.iter().map(|file| file.ddl_facts()).collect();
     let mut findings = Vec::new();
     let mut unique_allowed_migrations = BTreeSet::new();
-    for migration in &opts.allowed_migrations {
+    for migration in allowed_migrations {
         if unique_allowed_migrations.insert(migration.clone()) {
             continue;
         }
@@ -39,7 +45,7 @@ pub(super) fn scan(
     // only unique entries here prevents a duplicate from also being reported stale.
     let mut remaining_allowed_migrations = unique_allowed_migrations;
     for file in &facts {
-        let rel = sql_rel(root, &file.path);
+        let rel = relative_slash_path(root, &file.path);
         for column in &file.add_columns {
             let actual = AllowedMigration {
                 path: rel.clone(),
@@ -52,7 +58,7 @@ pub(super) fn scan(
             if remaining_allowed_migrations.remove(&actual) {
                 continue;
             }
-            let message = if opts.allowed_migrations.is_empty() {
+            let message = if allowed_migrations.is_empty() {
                 format!(
                     "{rel}:{}: migration files must not use ALTER TABLE ADD COLUMN; fold the column into the original CREATE TABLE definition",
                     column.line.max(1)
@@ -77,7 +83,7 @@ pub(super) fn scan(
     let checked = facts
         .iter()
         .filter(|file| file.unanalyzable_statements.is_empty())
-        .map(|file| sql_rel(root, &file.path))
+        .map(|file| relative_slash_path(root, &file.path))
         .collect::<BTreeSet<_>>();
     findings.extend(
         remaining_allowed_migrations
@@ -85,8 +91,7 @@ pub(super) fn scan(
             .filter(|migration| checked.contains(&migration.path))
             .map(stale_allowed_migration),
     );
-    findings.extend(opts.missing.iter().cloned());
-    Ok(findings)
+    findings
 }
 
 fn stale_allowed_migration(migration: &AllowedMigration) -> RuleFinding {

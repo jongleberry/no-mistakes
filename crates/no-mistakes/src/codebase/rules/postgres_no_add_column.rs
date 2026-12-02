@@ -1,12 +1,12 @@
+use crate::codebase::postgres::{collect_prepared_schema_facts, PostgresSchemaOptions};
+use crate::codebase::ts_source::SourceStore;
+use anyhow::Context;
+use no_mistakes_postgres_rules::no_add_column::AllowedMigration as RuleAllowedMigration;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::postgres::PostgresSchemaOptions;
-use crate::codebase::ts_source::relative_slash_path;
 use serde::Deserialize;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-mod scan;
-
-pub const RULE_ID: &str = "postgres-no-add-column";
+pub use no_mistakes_postgres_rules::no_add_column::RULE_ID;
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
@@ -31,7 +31,7 @@ pub(crate) struct AllowedMigration {
 
 struct CompiledOptions {
     schema: PostgresSchemaOptions,
-    allowed_migrations: Vec<AllowedMigration>,
+    allowed_migrations: Vec<RuleAllowedMigration>,
     missing: Vec<RuleFinding>,
 }
 
@@ -40,8 +40,8 @@ super::prepared_rule_entrypoints!(super::check_prepared_sql_rule);
 pub(crate) fn check_with_files_sources_and_facts(
     root: &Path,
     config: &crate::config::v2::NoMistakesConfig,
-    all_files: &[std::path::PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
+    all_files: &[PathBuf],
+    sources: &SourceStore,
     facts: &crate::codebase::check_facts::CheckFactMap,
 ) -> anyhow::Result<Vec<RuleFinding>> {
     super::run_prepared_file_rule(
@@ -80,20 +80,45 @@ pub(crate) fn check_with_files_sources_and_facts(
             );
             Ok(compiled)
         },
-        scan::scan,
+        scan,
     )
+}
+
+fn scan(
+    root: &Path,
+    opts: &CompiledOptions,
+    files: &[PathBuf],
+    _sources: &SourceStore,
+    facts: &crate::codebase::check_facts::CheckFactMap,
+) -> anyhow::Result<Vec<RuleFinding>> {
+    let prepared = collect_prepared_schema_facts(root, files, &opts.schema, facts)
+        .context(format!("{RULE_ID} failed to collect PostgreSQL facts"))?;
+    let mut findings = no_mistakes_postgres_rules::no_add_column::evaluate(
+        root,
+        &prepared,
+        &opts.allowed_migrations,
+    );
+    findings.extend(opts.missing.iter().cloned());
+    Ok(findings)
 }
 
 fn compile_options(opts: &Options) -> CompiledOptions {
     CompiledOptions {
         schema: super::schema_options(&opts.sql_include, opts.sql_include_locked),
-        allowed_migrations: opts.allowed_migrations.clone(),
+        allowed_migrations: opts
+            .allowed_migrations
+            .iter()
+            .map(|entry| RuleAllowedMigration {
+                path: entry.path.clone(),
+                table: entry.table.clone(),
+                column: entry.column.clone(),
+                data_type: entry.data_type.clone(),
+                nullable: entry.nullable,
+                default: entry.default.clone(),
+            })
+            .collect(),
         missing: Vec::new(),
     }
-}
-
-fn sql_rel(root: &Path, path: &Path) -> String {
-    relative_slash_path(root, path)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

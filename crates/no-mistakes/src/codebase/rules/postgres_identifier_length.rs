@@ -1,13 +1,11 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::postgres::PostgresSchemaOptions;
+use crate::codebase::postgres::{collect_prepared_schema_facts, PostgresSchemaOptions};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::{bail, Result};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
-mod scan;
-
-pub const RULE_ID: &str = "postgres-identifier-length";
+pub use no_mistakes_postgres_rules::identifier_length::RULE_ID;
 
 #[derive(Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -66,7 +64,7 @@ pub(crate) fn check_with_files_sources_and_facts(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
+    _sources: &crate::codebase::ts_source::SourceStore,
     facts: &crate::codebase::check_facts::CheckFactMap,
 ) -> Result<Vec<RuleFinding>> {
     let mut findings = Vec::new();
@@ -81,7 +79,13 @@ pub(crate) fn check_with_files_sources_and_facts(
             .cloned()
             .collect();
         let files = super::path_filter::filter_rule_files(root, config, rule, &files)?;
-        findings.extend(scan::scan(root, &compiled, &files, sources, facts)?);
+        let prepared = collect_prepared_schema_facts(root, &files, &compiled.schema, facts)
+            .map_err(|error| anyhow::anyhow!("{RULE_ID} option sqlInclude: {error}"))?;
+        findings.extend(no_mistakes_postgres_rules::identifier_length::evaluate(
+            root,
+            &prepared,
+            compiled.max_bytes,
+        ));
     }
     super::sort_findings(&mut findings);
     Ok(findings)

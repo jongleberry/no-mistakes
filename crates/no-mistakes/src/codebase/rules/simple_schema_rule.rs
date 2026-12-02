@@ -47,3 +47,25 @@ pub(crate) fn run_simple_schema_rule(
         },
     )
 }
+
+pub(crate) fn collect_schema_facts_with_stale_audit<'a>(
+    root: &Path,
+    files: &[PathBuf],
+    schema: &PostgresSchemaOptions,
+    sources: &SourceStore,
+    facts: &'a CheckFactMap,
+    rule_id: &str,
+) -> Result<(Vec<&'a SqlSchemaFileFacts>, bool)> {
+    let prepared = collect_prepared_schema_facts(root, files, schema, facts)
+        .with_context(|| format!("{rule_id} failed to collect PostgreSQL facts"))?;
+    let checked = prepared
+        .iter()
+        .map(|file| file.ddl_facts())
+        .filter(|file| file.unanalyzable_statements.is_empty())
+        .map(|file| file.path.clone())
+        .collect::<Vec<_>>();
+    let scope = super::allow_audit::CheckedScope::new(root, Some(sources), &checked);
+    let audit_stale = !schema.sql_include.is_empty()
+        && schema.sql_include.iter().all(|pattern| scope.glob(pattern));
+    Ok((prepared, audit_stale))
+}

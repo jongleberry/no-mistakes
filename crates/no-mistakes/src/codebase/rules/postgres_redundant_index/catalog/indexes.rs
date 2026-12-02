@@ -1,6 +1,6 @@
-use super::super::redundancy::covers as shared_covers;
 use super::Diagnostic;
 use crate::codebase::postgres::{CatalogIndexInfo, SqlCreateIndexMetadata, SqlIndexParam};
+use no_mistakes_postgres_rules::redundant_index::redundancy::covers as shared_covers;
 use no_mistakes_postgres_sql::{order_by_ascending, parse_postgres_sql};
 use sqlparser::ast::{Expr, Statement};
 

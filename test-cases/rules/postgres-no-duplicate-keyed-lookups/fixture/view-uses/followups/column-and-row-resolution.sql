@@ -173,3 +173,82 @@ SELECT (SELECT to_jsonb(view_people.*) FROM view_people
   CROSS JOIN LATERAL (SELECT (to_jsonb(public.view_people.*)->>'id')::int AS lookup_id) d
   WHERE merged.id = d.lookup_id LIMIT 1)
 FROM public.view_people;
+
+SELECT (SELECT to_jsonb(view_people.*) FROM view_people
+  LEFT JOIN (VALUES (1)) p(id) USING (id) AS merged
+  WHERE merged.id = app.view_people.k)
+FROM app.view_people;
+SELECT (SELECT to_jsonb(view_people.*)
+  FROM (view_people CROSS JOIN no_alias_columns n)
+  LEFT JOIN (VALUES (1)) p(id) USING (id) AS merged
+  CROSS JOIN LATERAL (SELECT app.view_people.k AS lookup_id) d
+  WHERE merged.id = d.lookup_id)
+FROM app.view_people;
+
+-- A scoped alias is still a whole-row read when VALUES lacks the output name.
+SELECT to_jsonb(column2.*) FROM view_people column2 CROSS JOIN no_alias_columns p
+WHERE column2.id = 1
+  AND EXISTS (VALUES (p.*) ORDER BY column2)
+  AND EXISTS (VALUES (p.*) ORDER BY column2);
+
+-- Merged aliases and materialized views expose their wildcard width.
+SELECT to_jsonb(v.*) FROM view_people v(id, column2, enabled),
+  (VALUES (1)) lhs(id) JOIN (VALUES (1)) rhs(id) USING (id) AS merged
+WHERE v.id = 1 AND EXISTS (VALUES (merged.*, 5) ORDER BY column2);
+SELECT to_jsonb(v.*) FROM view_people v(id, column2, enabled) CROSS JOIN view_summary p
+WHERE v.id = 1 AND EXISTS (VALUES (p.*) ORDER BY column2);
+SELECT to_jsonb(v.*) FROM view_people v CROSS JOIN no_alias_columns p
+CROSS JOIN (VALUES (1)) q(column2)
+WHERE v.id = 1 AND EXISTS (VALUES (p.*) ORDER BY column2);
+
+-- A positional alias leaves the other catalog columns in their original positions.
+SELECT to_jsonb(v.*) FROM view_people v,
+  notes p(x)
+  NATURAL LEFT JOIN LATERAL (SELECT (to_jsonb(v.*)->>'id')::int AS owner_id) q
+  CROSS JOIN LATERAL (SELECT owner_id AS id) d
+WHERE v.id = d.id;
+SELECT to_jsonb(v.*) FROM view_people v,
+  uncataloged_notes p
+  NATURAL LEFT JOIN LATERAL (SELECT (to_jsonb(v.*)->>'id')::int AS b) q
+  CROSS JOIN LATERAL (SELECT b AS id) d
+WHERE v.id = d.id;
+
+-- A scalar TABLE statement uses the qualified relation's exposed column.
+SELECT (TABLE public.view_ids);
+
+-- Conditional bindings retain a farther physical input and the nearer default-schema view.
+SELECT to_jsonb(public.view_people.*),
+  (SELECT to_jsonb(view_people.*) FROM view_people
+   JOIN LATERAL (SELECT (to_jsonb(public.view_people.*)->>'id')::int AS id) d USING (id)
+   LIMIT 1)
+FROM public.view_people CROSS JOIN (VALUES (0)) p(n)
+WHERE public.view_people.id = 2;
+SELECT (SELECT to_jsonb(view_people.*) FROM view_people
+  NATURAL JOIN LATERAL (SELECT id AS id) d LIMIT 1)
+FROM (VALUES (99)) p(id);
+
+-- Read a joined output column through its cataloged physical input.
+SELECT j.payload FROM (
+  view_people v CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS payload) r
+) j CROSS JOIN LATERAL (SELECT display_name::int AS lookup_id) d
+WHERE j.id = d.lookup_id;
+
+-- A scalar sort call preserves the independent ID of every row it orders.
+SELECT to_jsonb(v.*) FROM view_people v JOIN LATERAL (
+  SELECT 1 AS id FROM (VALUES (1), (2)) p(n)
+  ORDER BY pg_catalog.abs(p.n - ((SELECT to_jsonb(v.*))->>'id')::int)
+) d USING (id);
+
+-- NATURAL matching considers the remaining columns after positional aliases.
+SELECT to_jsonb(v.*) FROM view_people v NATURAL JOIN notes p(x) WHERE v.id = 1;
+SELECT to_jsonb(v.*) FROM view_people v NATURAL JOIN notes p(x, y, z) WHERE v.id = 1;
+SELECT to_jsonb(v.*) FROM view_people v NATURAL JOIN view_summary p(x) WHERE v.id = 1;
+SELECT to_jsonb(v.*) FROM view_people v NATURAL JOIN alias_columns p(x) WHERE v.id = 1;
+
+-- A short VALUES row can fall back to a nearer peer column.
+SELECT to_jsonb(v.*) FROM view_people v(id, column2, enabled) CROSS JOIN no_alias_columns p
+WHERE v.id = 1 AND EXISTS (
+  SELECT 1 FROM (VALUES (1)) q(column2) WHERE EXISTS (VALUES (p.*) ORDER BY column2)
+);
+SELECT to_jsonb(v.*) FROM view_people v(id, column0, enabled) CROSS JOIN no_alias_columns p
+WHERE v.id = 1 AND EXISTS (VALUES (p.*) ORDER BY column0);

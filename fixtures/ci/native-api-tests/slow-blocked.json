@@ -1,0 +1,15 @@
+{
+  "numTotalTests": 2,
+  "numPassedTests": 2,
+  "numFailedTests": 0,
+  "testResults": [
+    {
+      "name": "/work/packages/no-mistakes/scripts/sql-verdicts-api.test.js",
+      "status": "passed",
+      "assertionResults": [
+        { "fullName": "oversized holder test", "status": "passed", "duration": 4900 },
+        { "fullName": "blocked parity test", "status": "passed", "duration": 5050 }
+      ]
+    }
+  ]
+}

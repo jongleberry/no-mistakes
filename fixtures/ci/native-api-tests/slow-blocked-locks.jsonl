@@ -1,0 +1,2 @@
+{"request":"checkJson (test-cases/rules/large-fixture)","test":"oversized holder test","file":"/work/packages/no-mistakes/scripts/sql-verdicts-api.test.js","pid":101,"lockKey":"/tmp/runtime-1","startedAtMs":1000,"endedAtMs":5900,"durationMs":4900}
+{"request":"checkJson (test-cases/rules/tiny-fixture)","test":"blocked parity test","file":"/work/packages/no-mistakes/scripts/sql-verdicts-api.test.js","pid":101,"lockKey":"/tmp/runtime-1","startedAtMs":1050,"endedAtMs":6100,"durationMs":5050}

@@ -5,6 +5,7 @@ const os = require("node:os");
 const path = require("node:path");
 const test = globalThis.test || require("node:test").test;
 const { summarize, csv, markdown } = require("../../.github/scripts/report-native-api-tests.cjs");
+const { installNativeApiLockTrace } = require("./native-api-lock-trace.js");
 
 const fixtureDir = path.join(__dirname, "../../fixtures/ci/native-api-tests");
 const helper = path.join(__dirname, "../../.github/scripts/report-native-api-tests.cjs");
@@ -119,4 +120,56 @@ test("a failing test remains visible without triggering the passed-test timing g
   assert.equal(result.ranked[0].status, "failed");
   assert.equal(result.ranked[0].durationMs, 20009);
   assert.match(markdown(result), /\| 20009\.0 \| failed \| timed out SQL verdict \|/);
+});
+
+test("an over-budget test blocked behind a long lock holder names that holder and its runtime", () => {
+  const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "native-api-timing-"));
+  try {
+    const completed = spawnSync(
+      process.execPath,
+      [
+        helper,
+        path.join(fixtureDir, "slow-blocked.json"),
+        outputDir,
+        "--lock-events",
+        path.join(fixtureDir, "slow-blocked-locks.jsonl"),
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(completed.status, 1);
+    assert.match(
+      completed.stderr,
+      /blocked parity test blocked by checkJson \(test-cases\/rules\/large-fixture\) \(test: oversized holder test\) call duration 4900\.0 ms \(may include queue\/lock wait\)/,
+    );
+    const summaryMd = fs.readFileSync(path.join(outputDir, "native-api-tests-summary.md"), "utf8");
+    assert.match(summaryMd, /#### Lock attribution for over-budget tests/);
+    assert.match(
+      summaryMd,
+      /`blocked parity test` \(5050\.0 ms total, waited 4850\.0 ms\): blocked by checkJson \(test-cases\/rules\/large-fixture\) \(test: oversized holder test\) call duration 4900\.0 ms \(may include queue\/lock wait\)\./,
+    );
+  } finally {
+    fs.rmSync(outputDir, { recursive: true, force: true });
+  }
+});
+
+test("lock trace excludes lock-free pure and primitive N-API methods", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "native-api-lock-trace-"));
+  const addonPath = path.join(fixtureDir, "runner/lock-free-addon.cjs");
+  const logPath = path.join(dir, "events.jsonl");
+  delete require.cache[require.resolve(addonPath)];
+  try {
+    assert.equal(installNativeApiLockTrace({ addonPath, logPath }), true);
+    const fakeAddon = require(addonPath);
+    fakeAddon.parsePostgresSqlJson(Buffer.from("{}"));
+    fakeAddon.extractExecutedPostgresSqlJson(Buffer.from("{}"));
+    fakeAddon.lockStatusJson(Buffer.from("{}"));
+    assert.equal(fs.existsSync(logPath), false);
+    fakeAddon.checkJson(Buffer.from("{}"));
+    const lines = fs.readFileSync(logPath, "utf8").trim().split("\n");
+    assert.equal(lines.length, 1);
+    assert.equal(JSON.parse(lines[0]).request, "checkJson");
+  } finally {
+    delete require.cache[require.resolve(addonPath)];
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

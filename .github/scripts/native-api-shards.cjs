@@ -93,16 +93,21 @@ function run(
     "target/native-api-shard.json",
     `${JSON.stringify({ index, count, ...plan }, null, 2)}\n`,
   );
-  invoke([
-    "run",
-    ...runFiles,
-    "--config",
-    path.join(__dirname, "vitest-native-api.config.cjs"),
-    "--reporter=default",
-    "--reporter=json",
-    "--outputFile.json=target/native-api-tests.json",
-    "--coverage=false",
-  ]);
+  const lockLog = path.resolve("target/native-api-lock-events.jsonl");
+  fs.rmSync(lockLog, { force: true });
+  invoke(
+    [
+      "run",
+      ...runFiles,
+      "--config",
+      path.join(__dirname, "vitest-native-api.config.cjs"),
+      "--reporter=default",
+      "--reporter=json",
+      "--outputFile.json=target/native-api-tests.json",
+      "--coverage=false",
+    ],
+    { NO_MISTAKES_NATIVE_API_LOCK_LOG: lockLog },
+  );
 }
 
 if (require.main === module) {

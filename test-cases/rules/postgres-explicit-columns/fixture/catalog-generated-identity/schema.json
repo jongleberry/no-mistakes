@@ -2,6 +2,19 @@
   "formatVersion": 2,
   "coverage": "complete",
   "tables": {
+    "sales.qualified_items": {
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "derived": { "dataType": "integer", "ordinalPosition": 2, "generated": "stored" }
+      }
+    },
+    "mixed_items": {
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "derived": { "dataType": "integer", "ordinalPosition": 2, "generated": "stored" },
+        "note": { "dataType": "text", "ordinalPosition": 3 }
+      }
+    },
     "ordered_items": {
       "columns": {
         "id": { "dataType": "integer", "ordinalPosition": 1 },

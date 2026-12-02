@@ -1,7 +1,10 @@
 use super::super::super::chunks::StatementBoundary;
 use super::labels::{closing_name, split as split_label};
-use super::{boundary, word};
+use super::word;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
+
+mod control;
+use control::{after_branch, after_control};
 
 #[derive(PartialEq, Eq)]
 enum Block {
@@ -27,10 +30,7 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
         let [first, rest @ ..] = code else {
             break;
         };
-        if matches!(first, Token::SemiColon) {
-            return false;
-        }
-        if began && blocks.is_empty() {
+        if matches!(first, Token::SemiColon) || (began && blocks.is_empty()) {
             return false;
         }
         if word(first, "BEGIN") {
@@ -40,18 +40,16 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
             {
                 return false;
             }
-            let block_label = match (pending_label.take(), opening) {
-                (Some(_), Some(_)) => return false,
-                (declared, opened) => declared.or(opened),
+            let Some(block_label) = merge_label(pending_label.take(), opening) else {
+                return false;
             };
             began = true;
             pending_declare = false;
             blocks.push(Block::Begin(block_label, false));
             pending = rest;
         } else if word(first, "DECLARE") {
-            let label = match (pending_label.take(), opening) {
-                (Some(_), Some(_)) => return false,
-                (declared, opened) => declared.or(opened),
+            let Some(label) = merge_label(pending_label.take(), opening) else {
+                return false;
             };
             pending_declare = true;
             pending_label = label;
@@ -73,54 +71,29 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
                 return false;
             }
             pending = rest.get(end + 1..).unwrap_or_default();
-        } else if pending_declare || !began {
-            if !pending_declare {
-                return false;
-            }
+        } else if pending_declare {
             pending = after_sql_statement(code);
-        } else if word(first, "ELSE") {
-            let Some(Block::If(has_else) | Block::Case(has_else)) = blocks.last_mut() else {
+        } else if !began {
+            return false;
+        } else if let Some(next) = after_branch(first, rest, code, &mut blocks)
+            .or_else(|| after_control(code, opening, &mut blocks))
+        {
+            let Some(next) = next else {
                 return false;
             };
-            if *has_else {
-                return false;
-            }
-            *has_else = true;
-            pending = rest;
-        } else if word(first, "EXCEPTION") {
-            let Some(Block::Begin(_, in_exception)) = blocks.last_mut() else {
-                return false;
-            };
-            if *in_exception || !rest.first().is_some_and(|token| word(token, "WHEN")) {
-                return false;
-            }
-            *in_exception = true;
-            pending = rest;
-        } else if word(first, "ELSIF") || word(first, "WHEN") {
-            let valid_owner = if word(first, "ELSIF") {
-                matches!(blocks.last(), Some(Block::If(false)))
-            } else {
-                matches!(
-                    blocks.last(),
-                    Some(Block::Case(false) | Block::Begin(_, true))
-                )
-            };
-            let Some(at) = valid_owner
-                .then(|| boundary(&code[..next_semicolon(code)], "THEN").filter(|&at| at > 1))
-                .flatten()
-            else {
-                return false;
-            };
-            pending = &code[at + 1..];
+            pending = next;
         } else {
-            pending = match after_control(code, opening, &mut blocks) {
-                Some(Some(rest)) => rest,
-                Some(None) => return false,
-                None => after_sql_statement(code),
-            };
+            pending = after_sql_statement(code);
         }
     }
     began && !pending_declare && blocks.is_empty()
+}
+
+fn merge_label(pending: Option<String>, opening: Option<String>) -> Option<Option<String>> {
+    match (pending, opening) {
+        (Some(_), Some(_)) => None,
+        (declared, opened) => Some(declared.or(opened)),
+    }
 }
 
 fn next_semicolon(code: &[&Token]) -> usize {
@@ -156,45 +129,4 @@ fn matches_end(open: Block, end: Block) -> bool {
         }
         _ => false,
     }
-}
-
-fn after_control<'a>(
-    code: &'a [&'a Token],
-    opening: Option<String>,
-    blocks: &mut Vec<Block>,
-) -> Option<Option<&'a [&'a Token]>> {
-    let [first, rest @ ..] = code else {
-        return None;
-    };
-    let (marker, block) = if word(first, "IF") {
-        ("THEN", Some(Block::If(false)))
-    } else if word(first, "CASE") {
-        let header = &code[..next_semicolon(code)];
-        let next = boundary(header, "WHEN").and_then(|when| {
-            boundary(&header[when..], "THEN")
-                .filter(|&at| at > 1)
-                .map(|then| {
-                    blocks.push(Block::Case(false));
-                    &code[when + then + 1..]
-                })
-        });
-        return Some(next);
-    } else if ["FOR", "FOREACH", "WHILE"]
-        .iter()
-        .any(|kind| word(first, kind))
-    {
-        ("LOOP", Some(Block::Loop(opening)))
-    } else if word(first, "LOOP") {
-        blocks.push(Block::Loop(opening));
-        return Some(Some(rest));
-    } else {
-        return None;
-    };
-    let next = boundary(&code[..next_semicolon(code)], marker)
-        .filter(|&at| !word(first, "IF") || at > 1)
-        .map(|at| {
-            blocks.extend(block);
-            &code[at + 1..]
-        });
-    Some(next)
 }

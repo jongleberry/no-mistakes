@@ -12,4 +12,5 @@ rules:
     options:
       importSpecifier: "@example/db"
       schemaCatalogPath: schema.json
+      triggerMaintainedColumns: [note, stored_note]
       unanalyzableSql: advise

@@ -31,4 +31,7 @@ SELECT ((SELECT 1 AS inner_name)),
          SELECT (SELECT i.* FROM (VALUES (1)) i(v) CROSS JOIN (VALUES (2)) j(w))
        ) d(x)),
        CAST('1' AS SMALLINT), CAST('1' AS NUMERIC(10, 2)),
-       CAST('1' AS FLOAT(24)), CAST('1' AS FLOAT(25));
+       CAST('1' AS FLOAT(24)), CAST('1' AS FLOAT(25)),
+       (SELECT i.* FROM (VALUES (1)) i(score) CROSS JOIN (VALUES (2)) j(w)),
+       (SELECT i.* FROM ((VALUES (1)) i(nested_score) CROSS JOIN (VALUES (2)) j(w))
+        CROSS JOIN (VALUES (3)) k(u));

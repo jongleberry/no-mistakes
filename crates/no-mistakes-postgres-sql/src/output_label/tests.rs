@@ -32,7 +32,7 @@ fn scalar_and_conditional_output_labels_preserve_only_known_postgresql_names() {
             Some("bit".into()),
             Some("case".into()),
             Some("case".into()),
-            None,
+            Some("v".into()),
             Some("v".into()),
             Some("column1".into()),
             Some("union_label".into()),
@@ -82,6 +82,8 @@ fn scalar_and_conditional_output_labels_preserve_only_known_postgresql_names() {
             Some("numeric".into()),
             Some("float4".into()),
             Some("float8".into()),
+            Some("score".into()),
+            Some("nested_score".into()),
         ]
     );
 }

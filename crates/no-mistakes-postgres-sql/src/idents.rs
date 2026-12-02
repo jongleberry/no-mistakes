@@ -179,3 +179,10 @@ pub(crate) fn function_arg_expr(arg: &sqlparser::ast::FunctionArg) -> Option<&Ex
 mod tests;
 
 pub(crate) use super::output_label::implicit_output_label;
+
+pub(crate) fn dot_field_names(chain: &[sqlparser::ast::AccessExpr]) -> impl Iterator<Item = &Expr> {
+    chain.iter().filter_map(|access| match access {
+        sqlparser::ast::AccessExpr::Dot(field @ Expr::Identifier(_)) => Some(field),
+        _ => None,
+    })
+}

@@ -71,12 +71,20 @@ impl LateralDependencies {
             recorded.extend(dependencies.iter().cloned());
         }
         shared.extend(all.difference(&recorded).cloned());
-        for (qualifier, labels) in &scope.derived_columns {
-            for label in labels {
-                let dependencies = columns.entry(label.clone()).or_default();
-                if let Some(output) = scope.lateral_outputs.get(qualifier) {
-                    dependencies.extend(output.for_column(Some(label)).cloned());
-                }
+        let derived = scope
+            .derived_columns
+            .iter()
+            .flat_map(|(qualifier, labels)| labels.iter().map(move |label| (qualifier, label)));
+        let joined = scope.join_outputs.iter().flat_map(|(qualifier, output)| {
+            output
+                .known_columns
+                .iter()
+                .map(move |label| (qualifier, label))
+        });
+        for (qualifier, label) in derived.chain(joined) {
+            let dependencies = columns.entry(label.clone()).or_default();
+            if let Some(output) = scope.lateral_outputs.get(qualifier) {
+                dependencies.extend(output.for_column(Some(label)).cloned());
             }
         }
         Self {

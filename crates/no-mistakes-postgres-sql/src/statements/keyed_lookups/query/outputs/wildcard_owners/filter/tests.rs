@@ -66,3 +66,34 @@ fn bare_columns_keep_wildcard_aggregates_local() {
         }
     }
 }
+
+#[test]
+fn aggregate_filters_visit_composite_bases_and_subscripts() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-aggregate-demand/composite-filter-ownership.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let local: Vec<_> = statements
+        .iter()
+        .map(|statement| {
+            let Statement::Query(query) = statement else {
+                panic!("expected a saved SELECT");
+            };
+            let select = query.body.as_select().unwrap();
+            let [SelectItem::UnnamedExpr(Expr::Subquery(inner))] = select.projection.as_slice()
+            else {
+                panic!("expected a scalar subquery");
+            };
+            let inner = inner.body.as_select().unwrap();
+            let [SelectItem::UnnamedExpr(Expr::Function(function))] = inner.projection.as_slice()
+            else {
+                panic!("expected a filtered aggregate");
+            };
+            let mut owners = WildcardOwners::default();
+            owners.enter_select(inner);
+            uses_local_row(function.filter.as_deref().unwrap(), &owners)
+        })
+        .collect();
+    assert_eq!(local, [false, true, true]);
+}

@@ -185,7 +185,12 @@ fn joined_dependencies(
     dependencies: RowDependencies,
 ) -> Option<Arc<LateralDependencies>> {
     (!dependencies.is_empty()).then(|| {
-        let cross_join = !renamed && scope.join_outputs.is_empty() && !scope.row_selecting_join;
+        let cross_join = !renamed
+            && !scope.row_selecting_join
+            && scope
+                .join_outputs
+                .values()
+                .all(|output| !output.opaque_input);
         Arc::new(if cross_join {
             LateralDependencies::cross_join(scope, dependencies)
         } else {

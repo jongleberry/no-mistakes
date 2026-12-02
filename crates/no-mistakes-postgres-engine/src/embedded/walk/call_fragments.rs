@@ -32,6 +32,7 @@ pub(super) struct CallFragmentState {
     pub(super) runtime_for_of_scopes: Vec<(usize, usize)>,
     pub(super) runtime_loop_appends: Vec<CallSqlFragment>,
     pub(super) param_appends: Vec<CallSqlFragment>,
+    pub(super) param_append_branches: Vec<(Option<u32>, u32, bool)>,
     param_owners: FxHashMap<(Option<u32>, String), u32>,
 }
 

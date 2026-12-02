@@ -1,15 +1,16 @@
 use super::super::fragment_parse::{self, has_raw_hole, StarKey};
+use super::helper_paths::branches;
 use crate::codebase::postgres::embedded::{CallSqlFragment, CallSqlFragmentAssembly};
 use crate::fx::FxHashMap;
+use no_mistakes_postgres_sql::idents::relation_part_key;
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, Tokenizer};
 
 /// Stars each piece of a helper narrows when read alone, for a helper whose
-/// pieces do not join into one statement because they sit on different
-/// branches (`if`/`else`, an early `return`). The stars only count when
-/// no later piece is unrecoverable and no other piece reads a row whole
-/// (`c.*`). `starts` holds each piece's first line in the joined text.
+/// pieces cannot be assembled or its alternatives exceed the limit. The stars
+/// only count when no later piece is unrecoverable and no compatible append
+/// reads a row whole (`c.*`).
 pub(super) fn narrowed_alone(
     fragments: &[CallSqlFragment],
     starts: &[usize],
@@ -20,12 +21,15 @@ pub(super) fn narrowed_alone(
         .rposition(|f| f.assembly == CallSqlFragmentAssembly::Opaque || has_raw_hole(&f.sql))
         .map_or(0, |at| at + 1);
     for (index, fragment) in fragments.iter().enumerate().skip(blocked_from) {
-        if reads_whole_row_elsewhere(fragments, index) {
-            continue;
-        }
-        let Some(stars) = fragment_parse::narrowed_stars(&standalone(&fragment.sql)) else {
+        let sql = &fragment.sql;
+        let statement = format!("{}{sql}", super::joined::helper_head(sql));
+        let Some(stars) = fragment_parse::narrowed_stars(&statement).filter(|stars| !stars.is_empty())
+        else {
             continue;
         };
+        if reads_whole_row_elsewhere(fragments, index, &statement) {
+            continue;
+        }
         let offset = starts[index] - 1;
         for (mut key, kept) in stars {
             key.0 += offset;
@@ -35,50 +39,50 @@ pub(super) fn narrowed_alone(
     merged
 }
 
-fn standalone(sql: &str) -> String {
-    let head = sql.split_whitespace().next().unwrap_or("");
-    if head.eq_ignore_ascii_case("select") || head.eq_ignore_ascii_case("with") {
-        sql.to_string()
-    } else {
-        format!("SELECT 1 {sql}")
-    }
-}
-
-fn reads_whole_row_elsewhere(fragments: &[CallSqlFragment], index: usize) -> bool {
-    let aliases = fragment_parse::parse_context(&standalone(&fragments[index].sql)).derived_aliases;
-    fragments
-        .iter()
-        .enumerate()
-        .any(|(at, fragment)| at != index && reads_row_whole(&fragment.sql, &aliases))
+fn reads_whole_row_elsewhere(fragments: &[CallSqlFragment], index: usize, statement: &str) -> bool {
+    let aliases = fragment_parse::parse_context(statement).derived_aliases;
+    let branches_at_star = branches(&fragments[index]);
+    fragments.iter().enumerate().any(|(at, fragment)| {
+        at != index
+            && !branches_at_star
+                .iter()
+                .any(|&(branch, arm)| branches(fragment).contains(&(branch, !arm)))
+            && reads_row_whole(&fragment.sql, &aliases)
+    })
 }
 
 /// `x.*`, a `NATURAL` join, or a bare derived alias outside a relation slot
 /// (`c IS NOT NULL`, `ORDER BY c`, `to_jsonb(c)`).
 fn reads_row_whole(sql: &str, aliases: &[String]) -> bool {
-    let Ok(tokens) = Tokenizer::new(&PostgreSqlDialect {}, sql).tokenize() else {
+    let Ok(mut tokens) = Tokenizer::new(&PostgreSqlDialect {}, sql).tokenize_with_location() else {
         return true;
     };
-    let code: Vec<&Token> = tokens
-        .iter()
-        .filter(|token| !matches!(token, Token::Whitespace(_)))
-        .collect();
-    code.iter().enumerate().any(|(at, token)| {
-        let previous = at.checked_sub(1).map(|before| code[before]);
-        let distinct_from = matches!(previous, Some(Token::Word(w)) if w.keyword == Keyword::FROM)
-            && matches!(at.checked_sub(2).map(|i| code[i]), Some(Token::Word(w)) if w.keyword == Keyword::DISTINCT);
-        let next = code.get(at + 1);
-        match token {
-            Token::Mul => match previous {
-                Some(Token::Period | Token::Comma) => true,
-                Some(Token::Word(word)) => word.keyword == Keyword::SELECT,
-                _ => false,
-            },
+    tokens.retain(|token| !matches!(token.token, Token::Whitespace(_)));
+    tokens.iter().enumerate().any(|(at, token)| {
+        let previous = at.checked_sub(1);
+        match &token.token {
+            Token::Mul => previous.is_some_and(|idx| {
+                let before = &tokens[idx];
+                matches!(before.token, Token::Period)
+                    || ((matches!(before.token, Token::Comma)
+                        || fragment_parse::is_select_star_prev(&tokens, idx, before))
+                        && !fragment_parse::in_closed_query(&tokens, at))
+            }),
             Token::Word(word) if word.keyword == Keyword::NATURAL => true,
-            Token::Word(word) => {
-                aliases.iter().any(|alias| alias.eq_ignore_ascii_case(&word.value))
-                    && !matches!(next, Some(Token::Period))
-                    && !matches!(previous, Some(Token::Period))
-                    && (distinct_from || !in_relation_slot(previous))
+            Token::Word(_) => {
+                if !fragment_parse::word_value(token)
+                    .is_some_and(|name| aliases.contains(&relation_part_key(&name)))
+                {
+                    return false;
+                }
+                let before = previous.map(|idx| &tokens[idx].token);
+                let next = tokens.get(at + 1).map(|token| &token.token);
+                let distinct_from = matches!(before, Some(Token::Word(w)) if w.keyword == Keyword::FROM)
+                    && at.checked_sub(2)
+                        .is_some_and(|idx| fragment_parse::is_kw(&tokens[idx], Keyword::DISTINCT));
+                !matches!(next, Some(Token::Period))
+                    && !matches!(before, Some(Token::Period))
+                    && (distinct_from || !in_relation_slot(before))
             }
             _ => false,
         }

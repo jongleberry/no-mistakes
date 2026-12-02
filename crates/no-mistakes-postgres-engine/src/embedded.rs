@@ -109,6 +109,14 @@ mod fragment_debug;
 pub use fragment_debug::{CallSqlFragment, CallSqlFragmentAssembly, CallSqlPrefixEnd};
 pub use fragment_debug::{EmbeddedSqlFileFacts, EmbeddedSqlFragment};
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParamAppendOwner {
+    /// Identity of the helper and builder parameter this append extends.
+    pub id: u32,
+    /// Explicit `if`/`else` arms enclosing the append, outermost first.
+    pub branches: Vec<(u32, bool)>,
+}
+
 pub(super) fn first_call_argument<'a>(call: &'a CallExpression<'a>) -> Option<&'a Expression<'a>> {
     match call.arguments.first()? {
         Argument::SpreadElement(_) => None,

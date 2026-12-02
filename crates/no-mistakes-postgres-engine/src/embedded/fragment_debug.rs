@@ -1,4 +1,4 @@
-use super::{EmbeddedSqlCall, EmbeddedSqlVariant, PendingRelativeScope};
+use super::{EmbeddedSqlCall, EmbeddedSqlVariant, ParamAppendOwner, PendingRelativeScope};
 use std::path::PathBuf;
 
 /// A SQL fragment returned from a builder or appended to a
@@ -28,8 +28,7 @@ pub struct CallSqlFragment {
     pub assembly: CallSqlFragmentAssembly,
     pub source_origins: super::SqlByteOrigins,
     pub preceding_tokens: Option<CallSqlPrefixEnd>,
-    /// The helper and builder parameter this `append` extends. Appends that share it are one builder's pieces.
-    pub append_owner: Option<u32>,
+    pub append_owner: Option<ParamAppendOwner>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

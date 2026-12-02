@@ -15,6 +15,62 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "select-star"
         },
         {
+          "file": "src/exclusive-arms.ts",
+          "line": 13,
+          "message": "src/exclusive-arms.ts:13: postgres-explicit-columns application #0 has unresolved SQL for select-star: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT * FROM widgets WHERE id = counts.widget_id",
+          "target": "select-star"
+        },
+        {
+          "file": "src/exclusive-arms.ts",
+          "line": 20,
+          "message": "src/exclusive-arms.ts:20: postgres-explicit-columns application #0 has unresolved SQL for select-star: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT * FROM widgets",
+          "target": "select-star"
+        },
+        {
+          "file": "src/exclusive-arms.ts",
+          "line": 43,
+          "message": "src/exclusive-arms.ts:43: postgres-explicit-columns application #0 has unresolved SQL for select-star: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT * FROM widgets WHERE id = counts.widget_id",
+          "target": "select-star"
+        },
+        {
+          "file": "src/exclusive-arms.ts",
+          "line": 63,
+          "message": "src/exclusive-arms.ts:63: postgres-explicit-columns application #0 has unresolved SQL for select-star: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT * FROM widgets WHERE id = counts.widget_id",
+          "target": "select-star"
+        },
+        {
+          "file": "src/exclusive-arms.ts",
+          "line": 8,
+          "message": "src/exclusive-arms.ts:8: postgres-explicit-columns application #0 has unresolved SQL for select-star: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT * FROM widgets WHERE id = counts.widget_id",
+          "target": "select-star"
+        },
+        {
+          "file": "src/exclusive-arms.ts",
+          "line": 82,
+          "message": "src/exclusive-arms.ts:82: postgres-explicit-columns application #0 has unresolved SQL for select-star: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT * FROM widgets WHERE id = counts.widget_id",
+          "target": "select-star"
+        },
+        {
+          "file": "src/exclusive-arms.ts",
+          "line": 85,
+          "message": "src/exclusive-arms.ts:85: postgres-explicit-columns application #0 has unresolved SQL for select-star: SELECT * on `items` may be narrowed by SQL the analyzer cannot see in this builder",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query.append(sql` CROSS JOIN LATERAL (SELECT * FROM items) picked`);",
+          "target": "select-star"
+        },
+        {
           "file": "src/opaque-select-list.ts",
           "line": 18,
           "message": "src/opaque-select-list.ts:18: postgres-explicit-columns application #0 has unresolved SQL for select-star: SELECT * on `items` may be narrowed by SQL the analyzer cannot see in this builder",
@@ -24,10 +80,58 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/whole-row-forms.ts",
+          "line": 100,
+          "message": "src/whole-row-forms.ts:100: postgres-explicit-columns application #0 has unresolved SQL for select-star: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM widgets w WHERE w.id = counts.widget_id) w ON TRUE`);",
+          "target": "select-star"
+        },
+        {
+          "file": "src/whole-row-forms.ts",
+          "line": 107,
+          "message": "src/whole-row-forms.ts:107: postgres-explicit-columns application #0 has unresolved SQL for select-star: unresolved relation for SELECT * in SQL fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query.append(sql`(SELECT DISTINCT *`);",
+          "target": "select-star"
+        },
+        {
+          "file": "src/whole-row-forms.ts",
           "line": 31,
           "message": "src/whole-row-forms.ts:31: postgres-explicit-columns application #0 has unresolved SQL for select-star: unresolved relation for SELECT * in SQL fragment",
           "rule": "postgres-explicit-columns",
           "sourceLine": "query.append(sql`SELECT *`);",
+          "target": "select-star"
+        },
+        {
+          "file": "src/whole-row-forms.ts",
+          "line": 50,
+          "message": "src/whole-row-forms.ts:50: postgres-explicit-columns application #0 has unresolved SQL for select-star: unresolved relation for SELECT * in SQL fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query.append(sql`SELECT DISTINCT *`);",
+          "target": "select-star"
+        },
+        {
+          "file": "src/whole-row-forms.ts",
+          "line": 60,
+          "message": "src/whole-row-forms.ts:60: postgres-explicit-columns application #0 has unresolved SQL for select-star: unresolved relation for SELECT * in SQL fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query.append(sql`SELECT ALL *`);",
+          "target": "select-star"
+        },
+        {
+          "file": "src/whole-row-forms.ts",
+          "line": 70,
+          "message": "src/whole-row-forms.ts:70: postgres-explicit-columns application #0 has unresolved SQL for select-star: unresolved relation for SELECT * in SQL fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query.append(sql`SELECT DISTINCT ON (coalesce(j.id, counts.widget_id)) /* projection */ *`);",
+          "target": "select-star"
+        },
+        {
+          "file": "src/whole-row-forms.ts",
+          "line": 91,
+          "message": "src/whole-row-forms.ts:91: postgres-explicit-columns application #0 has unresolved SQL for select-star: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM widgets w WHERE w.id = counts.widget_id) c ON TRUE`);",
           "target": "select-star"
         }
       ],
@@ -36,6 +140,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "src/exclusive-arms.ts",
+          "line": 103,
+          "message": "src/exclusive-arms.ts:103: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT * FROM widgets WHERE id = counts.widget_id",
+          "target": "widgets"
+        },
+        {
+          "file": "src/exclusive-arms.ts",
+          "line": 31,
+          "message": "src/exclusive-arms.ts:31: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT * FROM widgets WHERE id = counts.widget_id",
+          "target": "widgets"
+        },
+        {
+          "file": "src/exclusive-arms.ts",
+          "line": 38,
+          "message": "src/exclusive-arms.ts:38: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT * FROM widgets WHERE id = counts.widget_id",
+          "target": "widgets"
+        },
+        {
+          "file": "src/exclusive-arms.ts",
+          "line": 50,
+          "message": "src/exclusive-arms.ts:50: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT * FROM widgets",
+          "target": "widgets"
+        },
         {
           "file": "src/real-star.ts",
           "line": 24,
@@ -78,6 +214,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/whole-row-forms.ts",
+          "line": 110,
+          "message": "src/whole-row-forms.ts:110: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM widgets w WHERE w.id = counts.widget_id) w ON TRUE`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/whole-row-forms.ts",
           "line": 18,
           "message": "src/whole-row-forms.ts:18: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
@@ -114,6 +258,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/whole-row-forms.ts:5: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
           "sourceLine": "JOIN LATERAL (SELECT * FROM widgets c WHERE c.id = counts.widget_id) c ON TRUE`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/whole-row-forms.ts",
+          "line": 53,
+          "message": "src/whole-row-forms.ts:53: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM widgets h WHERE h.id = counts.widget_id) h ON TRUE`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/whole-row-forms.ts",
+          "line": 63,
+          "message": "src/whole-row-forms.ts:63: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM widgets i WHERE i.id = counts.widget_id) i ON TRUE`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/whole-row-forms.ts",
+          "line": 73,
+          "message": "src/whole-row-forms.ts:73: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM widgets j WHERE j.id = counts.widget_id) j ON TRUE`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/whole-row-forms.ts",
+          "line": 82,
+          "message": "src/whole-row-forms.ts:82: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM widgets w WHERE w.id = counts.widget_id) \"C\" ON TRUE`);",
           "target": "widgets"
         }
       ],

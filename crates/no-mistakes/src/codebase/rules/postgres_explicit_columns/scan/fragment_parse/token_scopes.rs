@@ -113,6 +113,13 @@ pub(super) fn is_distinct_on_rparen(tokens: &[TokenWithSpan], rparen_index: usiz
     prev_code_index(tokens, on_idx).is_some_and(|idx| is_kw(&tokens[idx], Keyword::DISTINCT))
 }
 
+pub(in super::super) fn in_closed_query(tokens: &[TokenWithSpan], index: usize) -> bool {
+    enclosing_open_paren(tokens, index).is_some_and(|open| {
+        super::starts_with_query(&tokens[open + 1..index])
+            && matching_close_paren(tokens, open) < tokens.len()
+    })
+}
+
 fn enclosing_open_paren(tokens: &[TokenWithSpan], star_index: usize) -> Option<usize> {
     let mut depth = 0usize;
     for idx in (0..star_index).rev() {

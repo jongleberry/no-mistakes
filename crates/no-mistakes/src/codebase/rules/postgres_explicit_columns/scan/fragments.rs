@@ -9,6 +9,7 @@ use std::path::Path;
 
 mod advisory;
 mod finding;
+mod helper_paths;
 mod joined;
 mod opaque;
 mod piece_narrowing;
@@ -59,6 +60,7 @@ pub(super) fn scan_embedded_fragments(
             catalog,
             prepared,
             seen: FxHashSet::default(),
+            assumed_narrowing: Vec::new(),
             advise_only: false,
             findings,
         };
@@ -75,17 +77,8 @@ pub(super) fn scan_embedded_fragments(
                 .append_site
                 .is_none_or(|site| !executed_append_sites.contains(&site))
         });
-        for group in group_by_helper(unexecuted) {
-            let owned: Vec<CallSqlFragment> = group.into_iter().cloned().collect();
-            if owned[0].append_owner.is_none() {
-                scanner.scan_fragment(&owned[0], &JoinedPieces::standalone(), 0);
-                continue;
-            }
-            let pieces = JoinedPieces::helper(&owned);
-            for (index, fragment) in owned.iter().enumerate() {
-                scanner.scan_fragment(fragment, &pieces, index);
-            }
-        }
+        scanner.scan_helper_appends(unexecuted);
+        scanner.flush_assumed_narrowing();
     }
 }
 
@@ -96,6 +89,7 @@ struct FileScanner<'a> {
     catalog: &'a SchemaCatalog,
     prepared: &'a dyn SqlFactContext,
     seen: FxHashSet<(u32, usize, bool, String)>,
+    assumed_narrowing: Vec<(u32, usize, bool, String)>,
     advise_only: bool,
     findings: &'a mut crate::codebase::rules::PostgresFindings,
 }
@@ -158,26 +152,4 @@ impl FileScanner<'_> {
             self.advise_only = false;
         }
     }
-}
-
-/// Appends to a builder parameter, grouped by the helper that makes them, in
-/// source order. An append outside any function stands alone.
-fn group_by_helper<'a>(
-    fragments: impl Iterator<Item = &'a CallSqlFragment>,
-) -> Vec<Vec<&'a CallSqlFragment>> {
-    let mut groups: Vec<Vec<&CallSqlFragment>> = Vec::new();
-    let mut by_owner: crate::fx::FxHashMap<u32, usize> = crate::fx::FxHashMap::default();
-    for fragment in fragments {
-        match fragment.append_owner {
-            Some(owner) => {
-                let at = *by_owner.entry(owner).or_insert_with(|| {
-                    groups.push(Vec::new());
-                    groups.len() - 1
-                });
-                groups[at].push(fragment);
-            }
-            None => groups.push(vec![fragment]),
-        }
-    }
-    groups
 }

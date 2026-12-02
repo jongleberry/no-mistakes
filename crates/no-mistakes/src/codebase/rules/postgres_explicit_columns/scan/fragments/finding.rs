@@ -62,13 +62,7 @@ impl FileScanner<'_> {
             }
             if let Some(text) = relation_message(kind, verb, &relation, self.opts, self.catalog) {
                 if self.advise_only {
-                    self.emit_advisory(
-                        origin,
-                        line,
-                        &format!("assumed-narrowing:{relation}"),
-                        star.returning,
-                        format!("{kind} on `{relation}` may be narrowed by SQL the analyzer cannot see in this builder"),
-                    );
+                    self.assumed_narrowing.push((origin, line, star.returning, relation));
                 } else if self
                     .seen
                     .insert((origin, line, star.returning, relation.clone()))
@@ -87,6 +81,23 @@ impl FileScanner<'_> {
                     format!("unresolved relation `{relation}` for {kind} in SQL fragment"),
                 );
             }
+        }
+    }
+
+    pub(super) fn flush_assumed_narrowing(&mut self) {
+        for star in std::mem::take(&mut self.assumed_narrowing) {
+            if self.seen.contains(&star) {
+                continue;
+            }
+            let (origin, line, returning, relation) = star;
+            let kind = if returning { "RETURNING *" } else { "SELECT *" };
+            self.emit_advisory(
+                origin,
+                line,
+                &format!("assumed-narrowing:{relation}"),
+                returning,
+                format!("{kind} on `{relation}` may be narrowed by SQL the analyzer cannot see in this builder"),
+            );
         }
     }
 

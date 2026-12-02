@@ -148,20 +148,23 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
     be `, u.*`. A star the visible SQL leaves wide stays an error.
   - A helper that receives the builder as a parameter and appends to it
     (`function appendFrom(q: SQLStatement) { q.append(...) }`) contributes its
-    pieces read together, in order. The caller's projection is not visible
-    there, so it is assumed to list explicit columns: a star in a `LATERAL` or
-    derived table that the helper's own text does not read whole (`c.*`, in this
-    or another of its appends) is an advisory, not an error. A helper that
-    appends `, c.*` keeps the error.
-  - A helper whose appends sit on different branches (`if`/`else`, an early
-    `return`) does not join into one statement, so each append is also read
-    alone behind that assumed projection. A star in a `LATERAL` or derived table
-    that an append's own clause consumes explicitly is an advisory, not an
-    error. This applies only when narrowing was attempted and the joined text did not parse
-    (not when a raw-text hole or an unrecoverable append refused it), no later append
-    is unrecoverable, and no other append of the helper reads a row whole
-    (`c.*`, a bare alias such as `c IS NOT NULL`, `ORDER BY c` or
-    `to_jsonb(c)`, or a `NATURAL` join); otherwise the star stays an error.
+    pieces in order. Each explicit `if`/`else` alternative includes the appends
+    it shares with other arms. If the alternative limit is exceeded, the rule
+    uses the per-append fallback and reports stars it can narrow as advisories.
+    A visible whole-row read on a compatible arm keeps the finding. When the
+    caller's projection is unavailable, the rule assumes it lists explicit columns and
+    supplies a left relation for an opening `JOIN`. A narrowed star in a
+    `LATERAL` or derived table produces an advisory. A whole-row read such as
+    `, c.*` keeps the finding for that alternative and for the same star in the report.
+  - If an alternative fails to parse, the rule also tries each append alone
+    behind the assumed projection. The fallback can narrow a star when the
+    alternative has enough visible SQL and its other appends leave the row
+    narrowed. Whole-row reads include `SELECT DISTINCT *`, `SELECT ALL *`,
+    `SELECT DISTINCT ON (...) *`, `c.*`, a bare alias such as `"C" IS NOT NULL`,
+    `ORDER BY c` or `to_jsonb(c)`, and a `NATURAL` join. An unqualified star in
+    a subquery fully contained in another append reads that subquery's rows.
+    A raw-text hole or an opaque append outside a select list prevents the
+    fallback.
   - Raw SQL text interpolated into a piece (`` q.append(`, ${columns}`) ``,
     `q.append(", " + columns)`, `` `... ${filter}` `` inside one template) is
     unknown text and can change the projection, so any such hole anywhere in

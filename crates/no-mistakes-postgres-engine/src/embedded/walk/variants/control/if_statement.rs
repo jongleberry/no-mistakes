@@ -28,9 +28,14 @@ fn visit_if<'a, const TRACK: bool>(visitor: &mut ScopeVisitor<'a>, statement: &I
     let taken = paths::taken(&yes, &no).or(taken);
     let correlated = (correlated && taken.is_none()).then(|| (yes.clone(), no.clone()));
     let transaction_before = TRACK.then(|| TransactionSnapshot::capture(visitor));
+    let exclusive = statement.alternate.as_ref().map(|_| statement.span.start);
     visitor.restore_variants(&paths::restrict(&original, &yes));
     visitor.variant_paths = yes;
-    visit_arm::<TRACK>(visitor, &statement.consequent);
+    visit_arm::<TRACK>(
+        visitor,
+        &statement.consequent,
+        exclusive.map(|id| (id, true)),
+    );
     let left = visitor.variant_snapshot();
     let transaction_left = transaction_before.as_ref().map(|before| {
         let left = TransactionSnapshot::capture(visitor);
@@ -40,7 +45,7 @@ fn visit_if<'a, const TRACK: bool>(visitor: &mut ScopeVisitor<'a>, statement: &I
     visitor.restore_variants(&paths::restrict(&original, &no));
     visitor.variant_paths = no;
     if let Some(alternate) = &statement.alternate {
-        visit_arm::<TRACK>(visitor, alternate);
+        visit_arm::<TRACK>(visitor, alternate, exclusive.map(|id| (id, false)));
     }
     let right = visitor.variant_snapshot();
     let (left, right) = if let Some((yes, no)) = correlated {
@@ -86,11 +91,22 @@ fn visit_if<'a, const TRACK: bool>(visitor: &mut ScopeVisitor<'a>, statement: &I
 fn visit_arm<'a, const TRACK: bool>(
     visitor: &mut ScopeVisitor<'a>,
     statement: &oxc_ast::ast::Statement<'a>,
+    branch: Option<(u32, bool)>,
 ) {
     if TRACK {
         visitor.transaction_options.if_depth += 1;
     }
+    if let Some((id, arm)) = branch {
+        let function = visitor.member_query_proof.function_ids.last().copied();
+        visitor
+            .call_fragment_state
+            .param_append_branches
+            .push((function, id, arm));
+    }
     visitor.with_control_flow(|visitor| visitor.visit_statement(statement));
+    if branch.is_some() {
+        visitor.call_fragment_state.param_append_branches.pop();
+    }
     if TRACK {
         visitor.transaction_options.if_depth -= 1;
     }

@@ -2,6 +2,8 @@ use super::super::fragment_ast::FragmentStar;
 use super::super::fragment_parse::{self, FragmentContext, StarKey};
 use crate::codebase::postgres::embedded::{CallSqlFragment, CallSqlFragmentAssembly};
 use crate::fx::FxHashMap;
+use sqlparser::keywords::Keyword;
+use sqlparser::tokenizer::Token;
 use std::cell::RefCell;
 
 pub(super) enum Keep {
@@ -36,19 +38,16 @@ impl JoinedPieces {
     }
 
     fn build(fragments: &[CallSqlFragment], unseen_head: bool) -> Self {
-        let mut text = String::from(if unseen_head { "SELECT 1 " } else { "" });
-        let mut starts = Vec::with_capacity(fragments.len());
-        let mut line = 1;
+        let head = if unseen_head { helper_head(&fragments[0].sql) } else { "" };
+        let mut text = String::from(head);
+        let starts = piece_start_lines(fragments);
         for fragment in fragments {
-            starts.push(line);
-            line += fragment.sql.matches('\n').count() + 1;
             text.push_str(&fragment.sql);
             text.push('\n');
         }
-        let mut narrowing = super::opaque::narrowing(fragments, &text, unseen_head);
-        if unseen_head && narrowing.attempted && narrowing.unparsed {
+        let mut narrowing = super::opaque::narrowing(fragments, &text, head, unseen_head);
+        if unseen_head && narrowing.unparsed {
             narrowing.stars = super::piece_narrowing::narrowed_alone(fragments, &starts);
-            narrowing.assumed = true;
         }
         Self {
             starts,
@@ -78,6 +77,17 @@ impl JoinedPieces {
             first_opaque: fragments
                 .iter()
                 .position(|fragment| fragment.assembly == CallSqlFragmentAssembly::Opaque),
+        }
+    }
+
+    pub(super) fn capped_helper(fragments: &[CallSqlFragment]) -> Self {
+        let starts = piece_start_lines(fragments);
+        let stars = super::piece_narrowing::narrowed_alone(fragments, &starts);
+        Self {
+            starts,
+            survivors: RefCell::new(stars),
+            narrowing_assumed: true,
+            ..Self::standalone()
         }
     }
 
@@ -162,5 +172,29 @@ impl JoinedPieces {
             .iter()
             .chain(&self.context.derived_aliases)
             .any(|declared| declared == name)
+    }
+}
+
+fn piece_start_lines(fragments: &[CallSqlFragment]) -> Vec<usize> {
+    fragments
+        .iter()
+        .scan(1, |line, fragment| {
+            let start = *line;
+            *line += fragment.sql.matches('\n').count() + 1;
+            Some(start)
+        })
+        .collect()
+}
+
+pub(super) fn helper_head(sql: &str) -> &'static str {
+    let tokens = fragment_parse::tokenize(sql);
+    match fragment_parse::next_code(&tokens, 0).map(|(_, token)| &token.token) {
+        Some(Token::Word(word)) => match word.keyword {
+            Keyword::SELECT | Keyword::WITH | Keyword::VALUES => "",
+            Keyword::JOIN | Keyword::INNER | Keyword::LEFT | Keyword::RIGHT | Keyword::FULL
+            | Keyword::CROSS | Keyword::NATURAL => "SELECT 1 FROM (VALUES (1)) ",
+            _ => "SELECT 1 ",
+        },
+        _ => "SELECT 1 ",
     }
 }

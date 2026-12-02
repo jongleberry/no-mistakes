@@ -23,6 +23,8 @@ pub(super) use joined::{has_raw_hole, narrowed_stars, star_key, StarKey};
 use context::extract_context_from_tokens;
 pub(super) use cte_scope::visible_ctes_for_stars;
 use readers::{read_cte_name, read_optional_alias, read_table_and_alias, skip_paren_group};
+pub(super) use readers::is_select_star_prev;
+pub(super) use token_scopes::in_closed_query;
 
 #[derive(Debug, Default)]
 pub(super) struct OuterScope {
@@ -114,7 +116,7 @@ fn collect_wrapped(prefix: &str, sql: &str, in_exists: bool, out: &mut Vec<Fragm
     true
 }
 
-fn tokenize(sql: &str) -> Vec<TokenWithSpan> {
+pub(super) fn tokenize(sql: &str) -> Vec<TokenWithSpan> {
     let mut tokens = Vec::new();
     let _ = Tokenizer::new(&PostgreSqlDialect {}, sql).tokenize_with_location_into_buf(&mut tokens);
     tokens

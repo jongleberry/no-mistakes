@@ -88,3 +88,11 @@ SELECT (
   FROM orders i WHERE FALSE
 )
 FROM orders o;
+
+SELECT (
+  SELECT pg_typeof(i.id)::text
+      || (SELECT a.n FROM accounts a WHERE a.id = o.account_id)::text
+      || (SELECT b.n FROM accounts b WHERE b.id = o.account_id)::text
+  FROM orders i WHERE FALSE
+)
+FROM orders o;

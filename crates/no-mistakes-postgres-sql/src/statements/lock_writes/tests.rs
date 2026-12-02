@@ -242,3 +242,32 @@ fn guard_resolves_derived_table_sources_and_their_wait_policies() {
         ]
     );
 }
+
+#[test]
+fn drop_object_kinds_keep_catalog_invalidation_scoped() {
+    let statements = statements("lock-write-ddl-object-kinds.sql");
+    let evidence: Vec<_> = statements
+        .iter()
+        .map(|statement| {
+            let facts = collect::<true>(std::slice::from_ref(statement), None, false, None, &[]);
+            (
+                facts.ddl_events,
+                facts.index_dropped,
+                facts.relation_identity_changed,
+            )
+        })
+        .collect();
+    assert_eq!(
+        evidence,
+        [
+            (
+                vec![super::DdlEvent::Change("accounts".into())],
+                false,
+                false
+            ),
+            (vec![], true, false),
+            (vec![], false, true),
+            (vec![], false, false),
+        ]
+    );
+}

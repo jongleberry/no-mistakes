@@ -122,3 +122,21 @@ fn legacy_supplied_facts_keep_alter_column_support() {
         .get("external_orders")
         .is_some_and(|table| table.column_order.is_none()));
 }
+
+#[test]
+fn cascade_drop_column_clears_known_order_while_plain_drop_keeps_order() {
+    let sql = "\
+CREATE TABLE plain_drop (id int, a int, g int GENERATED ALWAYS AS (id + 1) STORED, note text);
+ALTER TABLE plain_drop DROP COLUMN a;
+CREATE TABLE cascade_drop (id int, a int, g int GENERATED ALWAYS AS (a + 1) STORED, note text);
+ALTER TABLE cascade_drop DROP COLUMN a CASCADE;";
+    let facts = crate::codebase::postgres::extract_migration_facts(sql);
+    let tables = live_tables(&[&facts], &LiveTables::new());
+    let catalog = catalog_from_tables(&tables, &[]);
+    assert_eq!(
+        catalog.get("plain_drop").unwrap().column_order.as_deref(),
+        Some(&["id".to_string(), "g".to_string(), "note".to_string()][..])
+    );
+    assert!(catalog.get("cascade_drop").unwrap().column_order.is_none());
+    assert!(!tables["cascade_drop"].is_complete());
+}

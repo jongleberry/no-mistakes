@@ -84,7 +84,9 @@ pub(super) fn add<'a>(
         } else if let Some(generated) = existing.generated_after_guard.take() {
             existing.generated = generated;
         }
-    } else if let Some((order, &slot)) = entry.catalog_order.as_ref()
+    } else if let Some((order, &slot)) = entry
+        .catalog_order
+        .as_ref()
         .and_then(|order| order.get(name).map(|slot| (order, slot)))
     {
         let at = entry
@@ -103,6 +105,7 @@ pub(super) fn drop_columns(
     key: &str,
     table: &str,
     columns: &[String],
+    cascade: bool,
 ) {
     let Some(key) = existing_key(tables, key, table) else {
         return;
@@ -113,6 +116,10 @@ pub(super) fn drop_columns(
     for name in columns {
         entry.columns.retain(|column| column.name != name);
         entry.unreplayed_drops.remove(name.as_str());
+    }
+    if cascade {
+        entry.complete = false;
+        entry.ordered = false;
     }
 }
 

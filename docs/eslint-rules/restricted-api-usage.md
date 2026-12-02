@@ -80,7 +80,7 @@ client.send(new ListEntriesCommand({ cursor }));
   - Discarded: the call is an expression statement, the operand of `void`, a
     non-final operand of a comma sequence, or an `init` or `update` clause of a
     `for` statement. Value-passing wrappers are followed while the whole
-    expression is discarded: `await`, `!`, `as T`, `satisfies T`, `<T>`
+    expression is discarded: `await`, `as T`, `satisfies T`, `<T>`
     assertions, `call()<T>` instantiations, optional calls (`call?.()`), a
     sequence's final operand, the right operand of `||`, `&&` and `??` (the left operand is a test, so
     `check(x) && other(x)` and `check(x) ?? fallback()` use `check`'s result,
@@ -103,12 +103,14 @@ client.send(new ListEntriesCommand({ cursor }));
   await page.goto("/guide"); // reports
   page.goto("/guide"); // reports
   void page.goto("/guide"); // reports
-  page.goto("/guide") ?? fallback; // reports
+  fallback ?? page.goto("/guide"); // reports
   cond && page.goto("/guide"); // reports
   cond ? page.goto("/a") : page.goto("/b"); // reports both
   for (page.goto("/a"); ok; page.goto("/b")) {} // reports both
 
   const response = await page.goto("/guide"); // passes
+  page.goto("/guide") ?? fallback; // passes
+  !page.goto("/guide"); // passes
   return page.goto("/guide"); // passes
   page.goto("/guide").catch(report); // passes
   ```

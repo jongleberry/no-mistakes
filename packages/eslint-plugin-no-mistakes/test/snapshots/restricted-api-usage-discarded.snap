@@ -294,6 +294,17 @@
           "messageId": "restrictedApi",
           "ruleId": "no-mistakes/restricted-api-usage",
           "severity": 2
+        },
+        {
+          "column": 2,
+          "endColumn": 21,
+          "endLine": 24,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/discarded.ts",
+          "line": 24,
+          "message": "Capture or return the result.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
         }
       ],
       "kind": "invalid",

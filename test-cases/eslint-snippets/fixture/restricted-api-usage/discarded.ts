@@ -21,3 +21,4 @@ export async function pages() {
 
 export const lazy = () => page.goto("/guide");
 page.goto("/guide");
+!page.goto("/guide");

@@ -50,8 +50,8 @@ describe(`${id} discardedResultOnly`, () => {
       on.map((message) => message.line),
       [6, 7, 8, 9, 9, 10, 11, 12, 23],
     );
-    assert.equal(check(opt(base)).length, 16);
-    assert.equal(check(opt({ ...base, discardedResultOnly: false })).length, 16);
+    assert.equal(check(opt(base)).length, 17);
+    assert.equal(check(opt({ ...base, discardedResultOnly: false })).length, 17);
   });
   it("treats generic instantiations as transparent and keeps import origins independent", () => {
     const lines = (options) => checkExtra(opt(options)).map((message) => message.line);

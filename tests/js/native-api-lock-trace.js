@@ -3,6 +3,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
+// Keep in sync with `pure`/`independent` `json_binding!` variants in `crates/no-mistakes-napi/src/binding_macro.rs` and `primitive_bindings.rs`.
 const LOCK_FREE_METHODS = new Set([
   "version",
   "lockStatusJson",
@@ -112,4 +113,4 @@ function installNativeApiLockTrace({
   return true;
 }
 
-module.exports = { describeRequest, installNativeApiLockTrace };
+module.exports = { LOCK_FREE_METHODS, describeRequest, installNativeApiLockTrace };

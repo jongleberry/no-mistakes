@@ -5,7 +5,8 @@ const os = require("node:os");
 const path = require("node:path");
 const test = globalThis.test || require("node:test").test;
 const { summarize, csv, markdown } = require("../../.github/scripts/report-native-api-tests.cjs");
-const { installNativeApiLockTrace } = require("./native-api-lock-trace.js");
+const { analyzeLockEvents } = require("../../.github/scripts/native-api-lock-events.cjs");
+const { LOCK_FREE_METHODS, installNativeApiLockTrace } = require("./native-api-lock-trace.js");
 
 const fixtureDir = path.join(__dirname, "../../fixtures/ci/native-api-tests");
 const helper = path.join(__dirname, "../../.github/scripts/report-native-api-tests.cjs");
@@ -139,17 +140,84 @@ test("an over-budget test blocked behind a long lock holder names that holder an
     assert.equal(completed.status, 1);
     assert.match(
       completed.stderr,
-      /blocked parity test blocked by checkJson \(test-cases\/rules\/large-fixture\) \(test: oversized holder test\) call duration 4900\.0 ms \(may include queue\/lock wait\)/,
+      /blocked parity test blocked by checkJson \(test-cases\/rules\/large-fixture\) \(test: oversized holder test\) estimated call duration 4900\.0 ms \(may include queue\/lock wait\)/,
     );
     const summaryMd = fs.readFileSync(path.join(outputDir, "native-api-tests-summary.md"), "utf8");
     assert.match(summaryMd, /#### Lock attribution for over-budget tests/);
     assert.match(
       summaryMd,
-      /`blocked parity test` \(5050\.0 ms total, waited 4850\.0 ms\): blocked by checkJson \(test-cases\/rules\/large-fixture\) \(test: oversized holder test\) call duration 4900\.0 ms \(may include queue\/lock wait\)\./,
+      /Hold and wait times are estimated from JS-side call spans on the same lock key\./,
+    );
+    assert.match(
+      summaryMd,
+      /`blocked parity test` \(5050\.0 ms total, estimated wait 4850\.0 ms\): blocked by checkJson \(test-cases\/rules\/large-fixture\) \(test: oversized holder test\) estimated call duration 4900\.0 ms \(may include queue\/lock wait\)\./,
     );
   } finally {
     fs.rmSync(outputDir, { recursive: true, force: true });
   }
+});
+
+test("analyzeLockEvents estimates hold and wait times purely from JS call spans", () => {
+  const analyzed = analyzeLockEvents([
+    {
+      request: "checkJson (a)",
+      lockKey: "k",
+      startedAtMs: 100,
+      endedAtMs: 500,
+      acquiredAtMs: 999,
+      heldMs: 1,
+      waitMs: 1,
+      blockedBy: [{ request: "fake" }],
+    },
+    {
+      request: "checkJson (b)",
+      lockKey: "k",
+      startedAtMs: 200,
+      endedAtMs: 600,
+    },
+  ]);
+  assert.equal(analyzed[0].acquiredAtMs, 100);
+  assert.equal(analyzed[0].waitMs, 0);
+  assert.equal(analyzed[0].heldMs, 400);
+  assert.deepEqual(analyzed[0].blockedBy, []);
+  assert.equal(analyzed[1].acquiredAtMs, 500);
+  assert.equal(analyzed[1].waitMs, 300);
+  assert.equal(analyzed[1].heldMs, 100);
+  assert.equal(analyzed[1].blockedBy.length, 1);
+  assert.equal(analyzed[1].blockedBy[0].request, "checkJson (a)");
+});
+
+function snakeToCamel(name) {
+  return name.replace(/_([a-z])/g, (_, ch) => ch.toUpperCase());
+}
+
+function collectRsFiles(dir) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...collectRsFiles(full));
+    else if (entry.name.endsWith(".rs")) out.push(full);
+  }
+  return out;
+}
+
+test("LOCK_FREE_METHODS matches pure, independent, and primitive N-API bindings", () => {
+  const napiSrc = path.join(__dirname, "../../crates/no-mistakes-napi/src");
+  const derived = new Set();
+  const macroRe =
+    /json_binding!\s*\(\s*\w+\s*,\s*"([^"]+)"\s*,[^)]*,\s*(pure|independent)\s*,?\s*\)/g;
+  for (const file of collectRsFiles(napiSrc)) {
+    if (file.endsWith("binding_macro.rs")) continue;
+    const text = fs.readFileSync(file, "utf8");
+    for (const match of text.matchAll(macroRe)) {
+      derived.add(match[1]);
+    }
+  }
+  const primitives = fs.readFileSync(path.join(napiSrc, "primitive_bindings.rs"), "utf8");
+  for (const match of primitives.matchAll(/#\[cfg_attr\(not\(test\),\s*napi\)\]\s*pub fn (\w+)/g)) {
+    derived.add(snakeToCamel(match[1]));
+  }
+  assert.deepEqual([...LOCK_FREE_METHODS].sort(), [...derived].sort());
 });
 
 test("lock trace excludes lock-free pure and primitive N-API methods", () => {

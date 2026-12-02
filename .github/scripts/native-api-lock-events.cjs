@@ -50,55 +50,26 @@ function analyzeLockEvents(events) {
     const completed = [];
     let prevEndedAtMs = -Infinity;
     for (const event of group) {
-      const durationMeasured = finiteNumber(event.acquiredAtMs) || finiteNumber(event.heldMs);
-      const acquiredAtMs = finiteNumber(event.acquiredAtMs)
-        ? event.acquiredAtMs
-        : Math.max(event.startedAtMs, prevEndedAtMs);
-      const waitMs = finiteNumber(event.waitMs)
-        ? Math.max(0, event.waitMs)
-        : Math.max(0, acquiredAtMs - event.startedAtMs);
-      const heldMs = finiteNumber(event.heldMs)
-        ? Math.max(0, event.heldMs)
-        : Math.max(0, event.endedAtMs - acquiredAtMs);
+      const acquiredAtMs = Math.max(event.startedAtMs, prevEndedAtMs);
+      const waitMs = Math.max(0, acquiredAtMs - event.startedAtMs);
+      const heldMs = Math.max(0, event.endedAtMs - acquiredAtMs);
 
-      let blockedBy;
-      if (Array.isArray(event.blockedBy)) {
-        blockedBy = event.blockedBy
-          .filter((holder) => holder && typeof holder.request === "string")
-          .map((holder) => ({
-            request: holder.request,
-            test: holder.test ?? null,
-            file: holder.file ?? null,
-            heldMs: finiteNumber(holder.heldMs) ? holder.heldMs : 0,
-            estimated:
-              typeof holder.estimated === "boolean"
-                ? holder.estimated
-                : !finiteNumber(holder.heldMs),
-            overlapMs: finiteNumber(holder.overlapMs)
-              ? holder.overlapMs
-              : finiteNumber(holder.heldMs)
-                ? holder.heldMs
-                : 0,
-          }));
-      } else {
-        blockedBy = [];
-        for (const holder of completed) {
-          if (holder.endedAtMs <= event.startedAtMs || holder.acquiredAtMs >= acquiredAtMs) {
-            continue;
-          }
-          const overlapMs =
-            Math.min(holder.endedAtMs, acquiredAtMs) -
-            Math.max(event.startedAtMs, holder.acquiredAtMs);
-          if (overlapMs <= 0) continue;
-          blockedBy.push({
-            request: holder.request,
-            test: holder.test ?? null,
-            file: holder.file ?? null,
-            heldMs: holder.heldMs,
-            estimated: holder.estimated,
-            overlapMs,
-          });
+      const blockedBy = [];
+      for (const holder of completed) {
+        if (holder.endedAtMs <= event.startedAtMs || holder.acquiredAtMs >= acquiredAtMs) {
+          continue;
         }
+        const overlapMs =
+          Math.min(holder.endedAtMs, acquiredAtMs) -
+          Math.max(event.startedAtMs, holder.acquiredAtMs);
+        if (overlapMs <= 0) continue;
+        blockedBy.push({
+          request: holder.request,
+          test: holder.test ?? null,
+          file: holder.file ?? null,
+          heldMs: holder.heldMs,
+          overlapMs,
+        });
       }
       blockedBy.sort(
         (a, b) =>
@@ -109,7 +80,6 @@ function analyzeLockEvents(events) {
         acquiredAtMs,
         waitMs,
         heldMs,
-        estimated: !durationMeasured,
         blockedBy,
       };
       completed.push(record);
@@ -169,7 +139,6 @@ function attributeSlowTests(slowPassed, analyzedEvents) {
         request: event.request,
         heldMs: event.heldMs,
         waitMs: event.waitMs,
-        estimated: event.estimated,
       }));
     attributions.push({
       file: row.file,
@@ -186,10 +155,7 @@ function attributeSlowTests(slowPassed, analyzedEvents) {
 
 function formatHolder(holder) {
   const location = holder.test ? ` (test: ${holder.test})` : "";
-  if (holder.estimated) {
-    return `${holder.request}${location} call duration ${holder.heldMs.toFixed(1)} ms (may include queue/lock wait)`;
-  }
-  return `${holder.request}${location} held lock for ${holder.heldMs.toFixed(1)} ms`;
+  return `${holder.request}${location} estimated call duration ${holder.heldMs.toFixed(1)} ms (may include queue/lock wait)`;
 }
 
 function defaultLockEventsPath(reportPath) {

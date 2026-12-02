@@ -104,19 +104,22 @@ function markdown(summary, { reportOnly = false } = {}) {
     );
   }
   if (summary.lockAttributions?.length > 0) {
-    lines.push("", "#### Lock attribution for over-budget tests", "");
+    lines.push(
+      "",
+      "#### Lock attribution for over-budget tests",
+      "",
+      "Hold and wait times are estimated from JS-side call spans on the same lock key.",
+      "",
+    );
     for (const item of summary.lockAttributions) {
       if (item.blockedBy.length > 0) {
         const holders = item.blockedBy.map(formatHolder).join("; ");
         lines.push(
-          `- \`${item.name}\` (${item.durationMs.toFixed(1)} ms total, waited ${item.totalWaitMs.toFixed(1)} ms): blocked by ${holders}.`,
+          `- \`${item.name}\` (${item.durationMs.toFixed(1)} ms total, estimated wait ${item.totalWaitMs.toFixed(1)} ms): blocked by ${holders}.`,
         );
       } else if (item.ownRequests.length > 0) {
         const own = item.ownRequests
-          .map(
-            (req) =>
-              `${req.request} (${req.heldMs.toFixed(1)} ms${req.estimated ? " call duration" : " held"})`,
-          )
+          .map((req) => `${req.request} (${req.heldMs.toFixed(1)} ms estimated call duration)`)
           .join("; ");
         lines.push(
           `- \`${item.name}\` (${item.durationMs.toFixed(1)} ms total): active native call(s) ${own}.`,

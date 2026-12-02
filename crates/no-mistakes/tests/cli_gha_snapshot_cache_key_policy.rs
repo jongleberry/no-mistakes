@@ -11,6 +11,7 @@ fn github_actions_cache_key_policy_json_matches_snapshot() {
         "unreadable",
         "literal-cache-paths",
         "single-quote-escape",
+        "escaped-hash-path",
     ]
     .into_iter()
     .map(|fixture| {

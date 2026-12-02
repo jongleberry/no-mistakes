@@ -31,6 +31,41 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "anchored-uses": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/anchored.yml",
+          "line": 1,
+          "message": "cannot verify github-actions-pinned-hash: cannot parse YAML: did not find expected node content at line 15 column 1, while parsing a flow node; repair source syntax so this check can verify the file",
+          "rule": "github-actions-pinned-hash",
+          "sourceLine": "name: Malformed workflow with anchored and tagged uses",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/anchored.yml",
+          "line": 7,
+          "message": ".github/workflows/anchored.yml:7: `uses: actions/checkout@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
+          "rule": "github-actions-pinned-hash",
+          "sourceLine": "- uses: &checkout actions/checkout@v4"
+        },
+        {
+          "file": ".github/workflows/anchored.yml",
+          "line": 8,
+          "message": ".github/workflows/anchored.yml:8: `uses: actions/setup-node@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
+          "rule": "github-actions-pinned-hash",
+          "sourceLine": "- uses: !!str actions/setup-node@v4"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "ignore": {
     "exitCode": 1,
     "report": {

@@ -72,8 +72,11 @@ fn plain_text_and_action_names_drop_quotes_comments_and_wrappers() {
         text::yaml_plain("widgets.lock\norders.lock"),
         "widgets.lock\norders.lock"
     );
-    assert_eq!(text::norm_path(" ./.cache/widgets/ "), ".cache/widgets");
-    assert_eq!(text::norm_path("./"), "");
+    assert_eq!(
+        text::norm_literal_path(" ./.cache/widgets/ "),
+        ".cache/widgets"
+    );
+    assert_eq!(text::norm_literal_path("./"), "");
     assert_eq!(
         text::path_entries("\n.cache/widgets\n\n.cache/orders\n"),
         vec![".cache/widgets".to_string(), ".cache/orders".to_string()]

@@ -1,0 +1,14 @@
+name: Malformed workflow with anchored and tagged uses
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: &checkout actions/checkout@v4
+      - uses: !!str actions/setup-node@v4
+      - uses: &pinned !!str actions/cache@0c45773b623bea8c8e75f6c82b208c3cf94ea4f9 # v4
+      - uses: *checkout
+      - uses: &empty
+      - uses: &block |
+          actions/checkout@v4
+    broken: [

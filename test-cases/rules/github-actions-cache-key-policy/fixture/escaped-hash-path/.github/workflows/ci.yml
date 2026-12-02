@@ -1,0 +1,22 @@
+name: Escaped hashFiles path
+on: [push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache@v4
+        with:
+          path: .cache/quoted
+          key: ${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('''quoted.lock''') }}
+      - uses: actions/cache@v4
+        with:
+          path: .cache/plain
+          key: ${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('''quoted.lock''') }}
+      - uses: actions/cache@v4
+        with:
+          path: .cache/hash
+          key: "${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('widgets #1.lock') }}"
+      - uses: actions/cache@v4
+        with:
+          path: .cache/hash
+          key: ${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('widgets') }}

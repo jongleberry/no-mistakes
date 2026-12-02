@@ -61,7 +61,10 @@ fn is_recursive_lockfile(pattern: &str, options: &Options) -> bool {
         && parts.all(|part| !part.contains(['*', '?', '[', ']', '{', '}']))
         && !basename.contains(['*', '?', '[', ']', '{', '}'])
         && options.caches.iter().any(|cache| {
-            super::text::norm_path(&cache.lockfile).rsplit('/').next() == Some(basename)
+            super::text::norm_literal_path(&cache.lockfile)
+                .rsplit('/')
+                .next()
+                == Some(basename)
         })
 }
 

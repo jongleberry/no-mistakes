@@ -17,10 +17,6 @@ pub(super) fn norm_literal_path(path: &str) -> String {
     text.trim_end_matches('/').to_string()
 }
 
-pub(super) fn norm_path(path: &str) -> String {
-    norm_literal_path(&yaml_plain(path))
-}
-
 pub(super) fn path_entries(value: &str) -> Vec<String> {
     value
         .lines()
@@ -70,7 +66,7 @@ pub(super) fn hash_args(value: &str) -> Vec<String> {
 
 pub(super) fn mentions_path(run: &str, lockfile: &str) -> bool {
     let code: String = run.lines().map(shell_line).collect::<Vec<_>>().join("\n");
-    contains_token(&code, &norm_path(lockfile), true)
+    contains_token(&code, &norm_literal_path(lockfile), true)
 }
 
 fn expressions(value: &str) -> Vec<String> {

@@ -27,3 +27,11 @@ export async function untrustedTagEscape(
   tag`seen at ${at}`;
   return writeDate(row.id, at, query);
 }
+
+export async function nullGuardedDate(query: SessionExecutor, at: Date | null) {
+  if (at === null) return;
+  const { rows } = await query<Widget>(sql`SELECT id FROM widgets`);
+  const row = rows[0];
+  if (!row) return;
+  return writeDate(row.id, at, query);
+}

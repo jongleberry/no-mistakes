@@ -781,7 +781,7 @@ run(0 ?? read, account);
   (`if (row ?? fallback)`) is not a null guard, so the row stays unproven.
   A `Date` parameter or `const` binding is accepted only when no use
   (a setter call, a write, an escape) could write row data into it.
-  Each `Date` bind interpolation in a trusted SQL tag counts as a read.
+  A null guard and each `Date` bind interpolation in a trusted SQL tag count as reads.
   These stay reported, in both positions: a `Date` or other non-primitive row
   field (`row.at`, `new Date(row.at)`), the row, the rows, or an alias of either,
   an object derived from the row (`{ ...row }`, `Object.assign({}, row)`, a local

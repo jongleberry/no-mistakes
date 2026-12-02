@@ -74,7 +74,7 @@ function navigationEvent(call, context, bindings) {
     return null;
   const subject = valueOf(assertion.arguments[0], context, bindings);
   if (subject?.kind === "page" && method === "toHaveURL") {
-    return { kind: negated ? "assertion" : "urlAssertion", page: subject.page };
+    return { kind: "urlAssertion", confirmsAction: !negated, page: subject.page };
   }
   if (
     (subject?.kind === "page" && (method === "toHaveTitle" || method === "toHaveScreenshot")) ||
@@ -86,23 +86,50 @@ function navigationEvent(call, context, bindings) {
 
 function applyEvent(flow, event, site, report) {
   const { kind, page } = event;
+  const confirmsAction = kind === "urlWait" || event.confirmsAction;
   if (kind === "action") {
     flow.actions.add(page);
     return;
   }
-  if (
-    kind === "navigation" ||
-    ((kind === "urlWait" || kind === "urlAssertion") && flow.actions.has(page))
-  ) {
+  if (kind === "navigation" || (confirmsAction && flow.actions.has(page))) {
     for (const pending of flow.pending) report(pending.site);
     flow.pending.clear();
-    flow.pending.add({ site, page });
+    flow.pending.add({ site, page, allowsUrlAssertion: kind === "navigation" });
     flow.actions.delete(page);
   } else if (kind !== "urlWait") {
     for (const pending of flow.pending) {
-      if (pending.page === page) flow.pending.delete(pending);
+      if (pending.page === page && (kind !== "urlAssertion" || pending.allowsUrlAssertion)) {
+        flow.pending.delete(pending);
+      }
     }
   }
 }
 
-module.exports = { applyEvent, navigationEvent };
+function copyFlows(flows) {
+  return flows.map(({ pending, actions }) => ({
+    pending: new Set(pending),
+    actions: new Set(actions),
+  }));
+}
+
+function joinFlows(left, right) {
+  if (left.length === 0 || right.length === 0) return left.length ? left : right;
+  const joined = [];
+  for (const flow of [...left, ...right]) {
+    // URL checks depend on which actions ran on the same path.
+    const actions = [...flow.actions];
+    const match = joined.find(
+      (candidate) =>
+        candidate.actions.size === actions.length &&
+        actions.every((page) => candidate.actions.has(page)),
+    );
+    if (match) {
+      for (const pending of flow.pending) match.pending.add(pending);
+    } else if (joined.length < 32) {
+      joined.push(flow);
+    }
+  }
+  return joined;
+}
+
+module.exports = { applyEvent, copyFlows, joinFlows, navigationEvent };

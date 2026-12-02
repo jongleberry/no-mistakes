@@ -78,3 +78,10 @@ pw.test("checks the path that can pass", async ({ page, browser }) => {
   }
   await pw.expect(page).toHaveTitle("Settings");
 });
+
+pw.test("logs links without making an assertion", async ({ page }) => {
+  await page.goto("/settings");
+  for (const link of await page.getByRole("link").all()) {
+    console.log(await link.textContent());
+  }
+});

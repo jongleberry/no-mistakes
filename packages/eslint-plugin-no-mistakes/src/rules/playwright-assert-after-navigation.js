@@ -7,21 +7,14 @@ const { importedFunction } = require("./async-consumer-imported-proof");
 const { localFunction } = require("./async-consumer-local-proof");
 const { createBrowserBindings } = require("./playwright-browser-bindings");
 const { bindArgument, fixtureBindings, valueOf } = require("./playwright-navigation-bindings");
-const { applyEvent, navigationEvent } = require("./playwright-navigation-events");
+const {
+  applyEvent,
+  copyFlows,
+  joinFlows,
+  navigationEvent,
+} = require("./playwright-navigation-events");
 
 const RULE_ID = "playwright-assert-after-navigation";
-
-function emptyFlow() {
-  return { pending: new Set(), actions: new Set() };
-}
-
-function join(left, right) {
-  if (!left || !right) return left || right;
-  return {
-    pending: new Set([...left.pending, ...right.pending]),
-    actions: new Set([...left.actions].filter((page) => right.actions.has(page))),
-  };
-}
 
 module.exports = rule(
   {
@@ -50,10 +43,10 @@ module.exports = rule(
     const active = new Set();
     const registrars = new Map([[context, extractStepTarget]]);
 
-    function inspect(fn, scope, bindings, flow, importSite, settled) {
-      if (active.has(fn) || fn.generator || active.size >= 32) return flow;
+    function inspect(fn, scope, bindings, flows, importSite, settled) {
+      if (active.has(fn) || fn.generator || active.size >= 32) return flows;
       active.add(fn);
-      let returned = null;
+      let returned = [];
 
       function expression(node, current, waits = false) {
         node = unwrapExpression(node);
@@ -61,7 +54,7 @@ module.exports = rule(
         if (node?.type !== "CallExpression" || node.optional) return current;
         const event = waits && navigationEvent(node, scope, bindings);
         if (event) {
-          applyEvent(current, event, importSite ?? node, report);
+          for (const flow of current) applyEvent(flow, event, importSite ?? node, report);
           return current;
         }
         if (waits) {
@@ -98,7 +91,7 @@ module.exports = rule(
       }
 
       function statement(node, current) {
-        if (!current) return null;
+        if (current.length === 0) return current;
         switch (node.type) {
           case "BlockStatement":
             for (const child of node.body) current = statement(child, current);
@@ -108,40 +101,33 @@ module.exports = rule(
           case "VariableDeclaration":
             for (const declaration of node.declarations) {
               current = expression(declaration.init, current);
-              if (!current) break;
+              if (current.length === 0) break;
             }
             return current;
           case "IfStatement": {
             const afterTest = expression(node.test, current);
-            if (!afterTest) return null;
-            const alternate = {
-              pending: new Set(afterTest.pending),
-              actions: new Set(afterTest.actions),
-            };
-            return join(
+            const alternate = copyFlows(afterTest);
+            return joinFlows(
               statement(node.consequent, afterTest),
               node.alternate ? statement(node.alternate, alternate) : alternate,
             );
           }
           case "ReturnStatement":
-            returned = join(returned, expression(node.argument, current, settled));
-            return null;
+            returned = joinFlows(returned, expression(node.argument, current, settled));
+            return [];
           case "ThrowStatement":
-            return null;
-          case "EmptyStatement":
-          case "FunctionDeclaration":
-            return current;
+            return [];
           default:
-            return emptyFlow();
+            return current;
         }
       }
 
       const end =
         fn.body.type === "BlockStatement"
-          ? statement(fn.body, flow)
-          : expression(fn.body, flow, settled);
+          ? statement(fn.body, flows)
+          : expression(fn.body, flows, settled);
       active.delete(fn);
-      return join(returned, end);
+      return joinFlows(returned, end);
     }
 
     return {
@@ -152,15 +138,17 @@ module.exports = rule(
         for (const call of calls) {
           const target = extractCallTarget(call, { includeHooks: false });
           if (target?.kind !== "fn") continue;
-          const flow = inspect(
+          const flows = inspect(
             target.fn,
             context,
             fixtureBindings(target.fn, context),
-            emptyFlow(),
+            [{ pending: new Set(), actions: new Set() }],
             null,
             true,
           );
-          for (const pending of flow?.pending ?? []) report(pending.site);
+          for (const flow of flows) {
+            for (const pending of flow.pending) report(pending.site);
+          }
         }
       },
     };

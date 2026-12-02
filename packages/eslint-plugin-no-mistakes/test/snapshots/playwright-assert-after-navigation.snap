@@ -87,6 +87,28 @@
           "messageId": "missingAssertion",
           "ruleId": "no-mistakes/playwright-assert-after-navigation",
           "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 42,
+          "endLine": 40,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/actions.spec.ts",
+          "line": 40,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 35,
+          "endLine": 55,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/actions.spec.ts",
+          "line": 55,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
         }
       ],
       "kind": "invalid",
@@ -152,6 +174,17 @@
           "endLine": 29,
           "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/flow.spec.ts",
           "line": 29,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 31,
+          "endLine": 83,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/flow.spec.ts",
+          "line": 83,
           "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
           "messageId": "missingAssertion",
           "ruleId": "no-mistakes/playwright-assert-after-navigation",

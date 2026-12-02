@@ -34,3 +34,24 @@ test("misses the assertion after a keyboard action", async ({ page }) => {
   await page.keyboard.press("Enter");
   await page.waitForURL("/settings");
 });
+
+test("confirms a conditional click", async ({ page }) => {
+  if (process.env.CLICK_LINK) await page.getByRole("link", { name: "Orders" }).click();
+  await assert(page).toHaveURL("/orders");
+});
+
+test("checks both ways to reach orders", async ({ page }) => {
+  if (process.env.CLICK_LINK) {
+    await page.getByRole("link", { name: "Orders" }).click();
+  } else {
+    await page.goto("/orders");
+  }
+  await assert(page).toHaveURL("/orders");
+  await assert(page.getByRole("heading")).toHaveText("Orders");
+});
+
+test("repeats a URL check instead of checking the destination", async ({ page }) => {
+  await page.getByRole("link", { name: "Orders" }).click();
+  await page.waitForURL("/orders");
+  await assert(page).toHaveURL("/orders");
+});

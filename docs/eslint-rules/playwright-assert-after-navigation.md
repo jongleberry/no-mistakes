@@ -45,8 +45,9 @@ navigating again or finishing the test.
 An awaited `page.goto()` starts a navigation. An awaited action such as
 `click()` or `press()` on a page, its locator, or its input device starts a
 navigation when followed by `page.waitForURL()` or a positive `expect(page).toHaveURL()`.
-The URL check serves as the boundary for that action. A URL assertion after
-a direct `goto()` can itself satisfy the rule.
+The URL check serves as the boundary for that action. Follow it with a
+destination assertion such as a heading, title, or screenshot check. A URL
+assertion can satisfy the rule after a direct `goto()`.
 
 ## Options
 
@@ -67,9 +68,15 @@ resolved, the rule skips navigation and assertion detection inside it.
 A diagnostic for a navigation in an imported helper points to the helper call in the
 linted file. For a same-file helper, it points to the navigation itself.
 
-The rule analyzes statement order and explicit `if` branches. Its scope
-excludes hooks, loops, exception handlers, dynamic calls, and concurrent flows
-such as actions and URL waits coordinated with `Promise.all()`.
+The rule analyzes statement order and explicit `if` branches. Each path
+where an action runs needs a destination assertion after its URL check.
+The analysis tracks up to 32 distinct combinations of pending actions at a
+branch join.
+
+The rule skips hooks and the bodies of loops, exception handlers, and
+unresolved or concurrent calls. A navigation found before such a statement
+still needs an assertion in supported flow. For example, put the assertion
+after a loop that only collects destination details.
 
 ## Suppression
 

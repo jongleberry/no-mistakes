@@ -535,87 +535,10 @@
       "findings": [
         {
           "column": 9,
-          "endColumn": 29,
-          "endLine": 77,
-          "file": "helpers-follow.spec.ts",
-          "line": 77,
-          "message": "Helper `openRawPage` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
-          "messageId": "helperBrowserNewPage",
-          "ruleId": "no-mistakes/playwright-no-browser-new-page",
-          "severity": 2
-        },
-        {
-          "column": 9,
-          "endColumn": 34,
-          "endLine": 78,
-          "file": "helpers-follow.spec.ts",
-          "line": 78,
-          "message": "Helper `openRawPageArrow` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
-          "messageId": "helperBrowserNewPage",
-          "ruleId": "no-mistakes/playwright-no-browser-new-page",
-          "severity": 2
-        },
-        {
-          "column": 9,
-          "endColumn": 33,
-          "endLine": 79,
-          "file": "helpers-follow.spec.ts",
-          "line": 79,
-          "message": "Helper `defaultOpenPage` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
-          "messageId": "helperBrowserNewPage",
-          "ruleId": "no-mistakes/playwright-no-browser-new-page",
-          "severity": 2
-        },
-        {
-          "column": 9,
-          "endColumn": 39,
-          "endLine": 80,
-          "file": "helpers-follow.spec.ts",
-          "line": 80,
-          "message": "Helper `monitored.openRawPage` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
-          "messageId": "helperBrowserNewPage",
-          "ruleId": "no-mistakes/playwright-no-browser-new-page",
-          "severity": 2
-        },
-        {
-          "column": 9,
-          "endColumn": 33,
-          "endLine": 81,
-          "file": "helpers-follow.spec.ts",
-          "line": 81,
-          "message": "Helper `reexportedDirty` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
-          "messageId": "helperBrowserNewPage",
-          "ruleId": "no-mistakes/playwright-no-browser-new-page",
-          "severity": 2
-        },
-        {
-          "column": 9,
-          "endColumn": 36,
-          "endLine": 82,
-          "file": "helpers-follow.spec.ts",
-          "line": 82,
-          "message": "Helper `barrel.openRawPage` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
-          "messageId": "helperBrowserNewPage",
-          "ruleId": "no-mistakes/playwright-no-browser-new-page",
-          "severity": 2
-        },
-        {
-          "column": 9,
           "endColumn": 28,
-          "endLine": 83,
+          "endLine": 183,
           "file": "helpers-follow.spec.ts",
-          "line": 83,
-          "message": "Helper `outerDirty -> openRawPage` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
-          "messageId": "helperBrowserNewPage",
-          "ruleId": "no-mistakes/playwright-no-browser-new-page",
-          "severity": 2
-        },
-        {
-          "column": 9,
-          "endColumn": 28,
-          "endLine": 84,
-          "file": "helpers-follow.spec.ts",
-          "line": 84,
+          "line": 183,
           "message": "Helper `localDirty` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
           "messageId": "helperBrowserNewPage",
           "ruleId": "no-mistakes/playwright-no-browser-new-page",
@@ -624,9 +547,20 @@
         {
           "column": 9,
           "endColumn": 33,
-          "endLine": 85,
+          "endLine": 184,
           "file": "helpers-follow.spec.ts",
-          "line": 85,
+          "line": 184,
+          "message": "Helper `localDirtyArrow` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
+          "messageId": "helperBrowserNewPage",
+          "ruleId": "no-mistakes/playwright-no-browser-new-page",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 33,
+          "endLine": 185,
+          "file": "helpers-follow.spec.ts",
+          "line": 185,
           "message": "Helper `localDirtyAlias` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
           "messageId": "helperBrowserNewPage",
           "ruleId": "no-mistakes/playwright-no-browser-new-page",
@@ -634,10 +568,21 @@
         },
         {
           "column": 9,
-          "endColumn": 45,
-          "endLine": 86,
+          "endColumn": 28,
+          "endLine": 186,
           "file": "helpers-follow.spec.ts",
-          "line": 86,
+          "line": 186,
+          "message": "Helper `outerDirty -> localDirty` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
+          "messageId": "helperBrowserNewPage",
+          "ruleId": "no-mistakes/playwright-no-browser-new-page",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 45,
+          "endLine": 187,
+          "file": "helpers-follow.spec.ts",
+          "line": 187,
           "message": "Helper `openWithDestructuredNewPage` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
           "messageId": "helperBrowserNewPage",
           "ruleId": "no-mistakes/playwright-no-browser-new-page",
@@ -646,9 +591,9 @@
         {
           "column": 9,
           "endColumn": 33,
-          "endLine": 87,
+          "endLine": 188,
           "file": "helpers-follow.spec.ts",
-          "line": 87,
+          "line": 188,
           "message": "Helper `recurseDirty` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
           "messageId": "helperBrowserNewPage",
           "ruleId": "no-mistakes/playwright-no-browser-new-page",
@@ -657,9 +602,9 @@
         {
           "column": 9,
           "endColumn": 28,
-          "endLine": 88,
+          "endLine": 189,
           "file": "helpers-follow.spec.ts",
-          "line": 88,
+          "line": 189,
           "message": "Helper `mutualA` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
           "messageId": "helperBrowserNewPage",
           "ruleId": "no-mistakes/playwright-no-browser-new-page",
@@ -668,9 +613,9 @@
         {
           "column": 9,
           "endColumn": 28,
-          "endLine": 89,
+          "endLine": 190,
           "file": "helpers-follow.spec.ts",
-          "line": 89,
+          "line": 190,
           "message": "Helper `mutualB -> mutualA` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
           "messageId": "helperBrowserNewPage",
           "ruleId": "no-mistakes/playwright-no-browser-new-page",
@@ -679,9 +624,9 @@
         {
           "column": 9,
           "endColumn": 31,
-          "endLine": 90,
+          "endLine": 191,
           "file": "helpers-follow.spec.ts",
-          "line": 90,
+          "line": 191,
           "message": "Helper `withThisParam` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
           "messageId": "helperBrowserNewPage",
           "ruleId": "no-mistakes/playwright-no-browser-new-page",
@@ -690,9 +635,9 @@
         {
           "column": 9,
           "endColumn": 35,
-          "endLine": 91,
+          "endLine": 192,
           "file": "helpers-follow.spec.ts",
-          "line": 91,
+          "line": 192,
           "message": "Helper `defaultParamDirty` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
           "messageId": "helperBrowserNewPage",
           "ruleId": "no-mistakes/playwright-no-browser-new-page",
@@ -701,42 +646,9 @@
         {
           "column": 26,
           "endColumn": 33,
-          "endLine": 95,
+          "endLine": 198,
           "file": "helpers-follow.spec.ts",
-          "line": 95,
-          "message": "Cannot prove escaping `browser` avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible.",
-          "messageId": "unanalyzable",
-          "ruleId": "no-mistakes/playwright-no-browser-new-page",
-          "severity": 2
-        },
-        {
-          "column": 23,
-          "endColumn": 30,
-          "endLine": 96,
-          "file": "helpers-follow.spec.ts",
-          "line": 96,
-          "message": "Cannot prove escaping `browser` avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible.",
-          "messageId": "unanalyzable",
-          "ruleId": "no-mistakes/playwright-no-browser-new-page",
-          "severity": 2
-        },
-        {
-          "column": 23,
-          "endColumn": 30,
-          "endLine": 97,
-          "file": "helpers-follow.spec.ts",
-          "line": 97,
-          "message": "Cannot prove escaping `browser` avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible.",
-          "messageId": "unanalyzable",
-          "ruleId": "no-mistakes/playwright-no-browser-new-page",
-          "severity": 2
-        },
-        {
-          "column": 23,
-          "endColumn": 30,
-          "endLine": 98,
-          "file": "helpers-follow.spec.ts",
-          "line": 98,
+          "line": 198,
           "message": "Cannot prove escaping `browser` avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible.",
           "messageId": "unanalyzable",
           "ruleId": "no-mistakes/playwright-no-browser-new-page",
@@ -745,9 +657,31 @@
         {
           "column": 34,
           "endColumn": 41,
-          "endLine": 99,
+          "endLine": 199,
           "file": "helpers-follow.spec.ts",
-          "line": 99,
+          "line": 199,
+          "message": "Cannot prove escaping `browser` avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/playwright-no-browser-new-page",
+          "severity": 2
+        },
+        {
+          "column": 37,
+          "endColumn": 44,
+          "endLine": 200,
+          "file": "helpers-follow.spec.ts",
+          "line": 200,
+          "message": "Cannot prove escaping `browser` avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/playwright-no-browser-new-page",
+          "severity": 2
+        },
+        {
+          "column": 26,
+          "endColumn": 33,
+          "endLine": 201,
+          "file": "helpers-follow.spec.ts",
+          "line": 201,
           "message": "Cannot prove escaping `browser` avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible.",
           "messageId": "unanalyzable",
           "ruleId": "no-mistakes/playwright-no-browser-new-page",
@@ -756,9 +690,9 @@
         {
           "column": 9,
           "endColumn": 51,
-          "endLine": 100,
+          "endLine": 202,
           "file": "helpers-follow.spec.ts",
-          "line": 100,
+          "line": 202,
           "message": "Cannot prove helper `openWithDynamicAccess` (dynamic member access on `browser`) avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible.",
           "messageId": "unanalyzable",
           "ruleId": "no-mistakes/playwright-no-browser-new-page",
@@ -767,9 +701,9 @@
         {
           "column": 9,
           "endColumn": 41,
-          "endLine": 101,
+          "endLine": 203,
           "file": "helpers-follow.spec.ts",
-          "line": 101,
+          "line": 203,
           "message": "Cannot prove helper `openWithUnresolvedInner` (escaping `browser`) avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible.",
           "messageId": "unanalyzable",
           "ruleId": "no-mistakes/playwright-no-browser-new-page",
@@ -778,9 +712,9 @@
         {
           "column": 9,
           "endColumn": 35,
-          "endLine": 102,
+          "endLine": 204,
           "file": "helpers-follow.spec.ts",
-          "line": 102,
+          "line": 204,
           "message": "Cannot prove helper `openWithRestParam` (rest parameter) avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible.",
           "messageId": "unanalyzable",
           "ruleId": "no-mistakes/playwright-no-browser-new-page",
@@ -789,9 +723,9 @@
         {
           "column": 9,
           "endColumn": 35,
-          "endLine": 103,
+          "endLine": 205,
           "file": "helpers-follow.spec.ts",
-          "line": 103,
+          "line": 205,
           "message": "Cannot prove helper `openWithArguments` (dynamic `arguments` or `eval`) avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible.",
           "messageId": "unanalyzable",
           "ruleId": "no-mistakes/playwright-no-browser-new-page",
@@ -800,16 +734,27 @@
         {
           "column": 9,
           "endColumn": 62,
-          "endLine": 104,
+          "endLine": 206,
           "file": "helpers-follow.spec.ts",
-          "line": 104,
+          "line": 206,
           "message": "Cannot prove helper `openWithArrayPattern` (destructuring `browser`) avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/playwright-no-browser-new-page",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 49,
+          "endLine": 207,
+          "file": "helpers-follow.spec.ts",
+          "line": 207,
+          "message": "Cannot prove helper `openViaCallbackParam` (escaping `browser`) avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible.",
           "messageId": "unanalyzable",
           "ruleId": "no-mistakes/playwright-no-browser-new-page",
           "severity": 2
         }
       ],
-      "name": "resolved helper following",
+      "name": "same-file and imported helper handling",
       "options": {
         "fixtureName": "appPage"
       },
@@ -820,87 +765,10 @@
       "findings": [
         {
           "column": 9,
-          "endColumn": 29,
-          "endLine": 77,
-          "file": "helpers-follow.spec.ts",
-          "line": 77,
-          "message": "Helper `openRawPage` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
-          "messageId": "helperBrowserNewPage",
-          "ruleId": "no-mistakes/playwright-no-browser-new-page",
-          "severity": 2
-        },
-        {
-          "column": 9,
-          "endColumn": 34,
-          "endLine": 78,
-          "file": "helpers-follow.spec.ts",
-          "line": 78,
-          "message": "Helper `openRawPageArrow` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
-          "messageId": "helperBrowserNewPage",
-          "ruleId": "no-mistakes/playwright-no-browser-new-page",
-          "severity": 2
-        },
-        {
-          "column": 9,
-          "endColumn": 33,
-          "endLine": 79,
-          "file": "helpers-follow.spec.ts",
-          "line": 79,
-          "message": "Helper `defaultOpenPage` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
-          "messageId": "helperBrowserNewPage",
-          "ruleId": "no-mistakes/playwright-no-browser-new-page",
-          "severity": 2
-        },
-        {
-          "column": 9,
-          "endColumn": 39,
-          "endLine": 80,
-          "file": "helpers-follow.spec.ts",
-          "line": 80,
-          "message": "Helper `monitored.openRawPage` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
-          "messageId": "helperBrowserNewPage",
-          "ruleId": "no-mistakes/playwright-no-browser-new-page",
-          "severity": 2
-        },
-        {
-          "column": 9,
-          "endColumn": 33,
-          "endLine": 81,
-          "file": "helpers-follow.spec.ts",
-          "line": 81,
-          "message": "Helper `reexportedDirty` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
-          "messageId": "helperBrowserNewPage",
-          "ruleId": "no-mistakes/playwright-no-browser-new-page",
-          "severity": 2
-        },
-        {
-          "column": 9,
-          "endColumn": 36,
-          "endLine": 82,
-          "file": "helpers-follow.spec.ts",
-          "line": 82,
-          "message": "Helper `barrel.openRawPage` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
-          "messageId": "helperBrowserNewPage",
-          "ruleId": "no-mistakes/playwright-no-browser-new-page",
-          "severity": 2
-        },
-        {
-          "column": 9,
           "endColumn": 28,
-          "endLine": 83,
+          "endLine": 183,
           "file": "helpers-follow.spec.ts",
-          "line": 83,
-          "message": "Helper `outerDirty -> openRawPage` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
-          "messageId": "helperBrowserNewPage",
-          "ruleId": "no-mistakes/playwright-no-browser-new-page",
-          "severity": 2
-        },
-        {
-          "column": 9,
-          "endColumn": 28,
-          "endLine": 84,
-          "file": "helpers-follow.spec.ts",
-          "line": 84,
+          "line": 183,
           "message": "Helper `localDirty` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
           "messageId": "helperBrowserNewPage",
           "ruleId": "no-mistakes/playwright-no-browser-new-page",
@@ -909,9 +777,20 @@
         {
           "column": 9,
           "endColumn": 33,
-          "endLine": 85,
+          "endLine": 184,
           "file": "helpers-follow.spec.ts",
-          "line": 85,
+          "line": 184,
+          "message": "Helper `localDirtyArrow` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
+          "messageId": "helperBrowserNewPage",
+          "ruleId": "no-mistakes/playwright-no-browser-new-page",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 33,
+          "endLine": 185,
+          "file": "helpers-follow.spec.ts",
+          "line": 185,
           "message": "Helper `localDirtyAlias` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
           "messageId": "helperBrowserNewPage",
           "ruleId": "no-mistakes/playwright-no-browser-new-page",
@@ -919,10 +798,21 @@
         },
         {
           "column": 9,
-          "endColumn": 45,
-          "endLine": 86,
+          "endColumn": 28,
+          "endLine": 186,
           "file": "helpers-follow.spec.ts",
-          "line": 86,
+          "line": 186,
+          "message": "Helper `outerDirty -> localDirty` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
+          "messageId": "helperBrowserNewPage",
+          "ruleId": "no-mistakes/playwright-no-browser-new-page",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 45,
+          "endLine": 187,
+          "file": "helpers-follow.spec.ts",
+          "line": 187,
           "message": "Helper `openWithDestructuredNewPage` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
           "messageId": "helperBrowserNewPage",
           "ruleId": "no-mistakes/playwright-no-browser-new-page",
@@ -931,9 +821,9 @@
         {
           "column": 9,
           "endColumn": 33,
-          "endLine": 87,
+          "endLine": 188,
           "file": "helpers-follow.spec.ts",
-          "line": 87,
+          "line": 188,
           "message": "Helper `recurseDirty` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
           "messageId": "helperBrowserNewPage",
           "ruleId": "no-mistakes/playwright-no-browser-new-page",
@@ -942,9 +832,9 @@
         {
           "column": 9,
           "endColumn": 28,
-          "endLine": 88,
+          "endLine": 189,
           "file": "helpers-follow.spec.ts",
-          "line": 88,
+          "line": 189,
           "message": "Helper `mutualA` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
           "messageId": "helperBrowserNewPage",
           "ruleId": "no-mistakes/playwright-no-browser-new-page",
@@ -953,9 +843,9 @@
         {
           "column": 9,
           "endColumn": 28,
-          "endLine": 89,
+          "endLine": 190,
           "file": "helpers-follow.spec.ts",
-          "line": 89,
+          "line": 190,
           "message": "Helper `mutualB -> mutualA` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
           "messageId": "helperBrowserNewPage",
           "ruleId": "no-mistakes/playwright-no-browser-new-page",
@@ -964,9 +854,9 @@
         {
           "column": 9,
           "endColumn": 31,
-          "endLine": 90,
+          "endLine": 191,
           "file": "helpers-follow.spec.ts",
-          "line": 90,
+          "line": 191,
           "message": "Helper `withThisParam` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
           "messageId": "helperBrowserNewPage",
           "ruleId": "no-mistakes/playwright-no-browser-new-page",
@@ -975,16 +865,16 @@
         {
           "column": 9,
           "endColumn": 35,
-          "endLine": 91,
+          "endLine": 192,
           "file": "helpers-follow.spec.ts",
-          "line": 91,
+          "line": 192,
           "message": "Helper `defaultParamDirty` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
           "messageId": "helperBrowserNewPage",
           "ruleId": "no-mistakes/playwright-no-browser-new-page",
           "severity": 2
         }
       ],
-      "name": "resolved helper following with unanalyzable ignored",
+      "name": "same-file helpers with unanalyzable ignored",
       "options": {
         "fixtureName": "appPage",
         "unanalyzable": "ignore"
@@ -1443,9 +1333,9 @@
         {
           "column": 1,
           "endColumn": 3,
-          "endLine": 14,
+          "endLine": 32,
           "file": "helpers-untraced.spec.ts",
-          "line": 12,
+          "line": 30,
           "message": "Cannot prove an untraceable test binding avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible.",
           "messageId": "unanalyzable",
           "ruleId": "no-mistakes/playwright-no-browser-new-page",
@@ -1454,16 +1344,16 @@
         {
           "column": 1,
           "endColumn": 3,
-          "endLine": 18,
+          "endLine": 36,
           "file": "helpers-untraced.spec.ts",
-          "line": 16,
+          "line": 34,
           "message": "Cannot prove an untraceable test binding avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible.",
           "messageId": "unanalyzable",
           "ruleId": "no-mistakes/playwright-no-browser-new-page",
           "severity": 2
         }
       ],
-      "name": "untraced test with resolved helper",
+      "name": "untraced test with imported and same-file helpers",
       "options": {
         "fixtureName": "appPage"
       },
@@ -1753,176 +1643,141 @@
           "code": "no-mistakes(playwright-no-browser-new-page)",
           "column": 9,
           "file": "helpers-follow.spec.ts",
-          "line": 77,
-          "message": "Helper `openRawPage` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup."
-        },
-        {
-          "code": "no-mistakes(playwright-no-browser-new-page)",
-          "column": 9,
-          "file": "helpers-follow.spec.ts",
-          "line": 78,
-          "message": "Helper `openRawPageArrow` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup."
-        },
-        {
-          "code": "no-mistakes(playwright-no-browser-new-page)",
-          "column": 9,
-          "file": "helpers-follow.spec.ts",
-          "line": 79,
-          "message": "Helper `defaultOpenPage` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup."
-        },
-        {
-          "code": "no-mistakes(playwright-no-browser-new-page)",
-          "column": 9,
-          "file": "helpers-follow.spec.ts",
-          "line": 80,
-          "message": "Helper `monitored.openRawPage` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup."
-        },
-        {
-          "code": "no-mistakes(playwright-no-browser-new-page)",
-          "column": 9,
-          "file": "helpers-follow.spec.ts",
-          "line": 81,
-          "message": "Helper `reexportedDirty` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup."
-        },
-        {
-          "code": "no-mistakes(playwright-no-browser-new-page)",
-          "column": 9,
-          "file": "helpers-follow.spec.ts",
-          "line": 82,
-          "message": "Helper `barrel.openRawPage` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup."
-        },
-        {
-          "code": "no-mistakes(playwright-no-browser-new-page)",
-          "column": 9,
-          "file": "helpers-follow.spec.ts",
-          "line": 83,
-          "message": "Helper `outerDirty -> openRawPage` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup."
-        },
-        {
-          "code": "no-mistakes(playwright-no-browser-new-page)",
-          "column": 9,
-          "file": "helpers-follow.spec.ts",
-          "line": 84,
+          "line": 183,
           "message": "Helper `localDirty` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup."
         },
         {
           "code": "no-mistakes(playwright-no-browser-new-page)",
           "column": 9,
           "file": "helpers-follow.spec.ts",
-          "line": 85,
+          "line": 184,
+          "message": "Helper `localDirtyArrow` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup."
+        },
+        {
+          "code": "no-mistakes(playwright-no-browser-new-page)",
+          "column": 9,
+          "file": "helpers-follow.spec.ts",
+          "line": 185,
           "message": "Helper `localDirtyAlias` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup."
         },
         {
           "code": "no-mistakes(playwright-no-browser-new-page)",
           "column": 9,
           "file": "helpers-follow.spec.ts",
-          "line": 86,
+          "line": 186,
+          "message": "Helper `outerDirty -> localDirty` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup."
+        },
+        {
+          "code": "no-mistakes(playwright-no-browser-new-page)",
+          "column": 9,
+          "file": "helpers-follow.spec.ts",
+          "line": 187,
           "message": "Helper `openWithDestructuredNewPage` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup."
         },
         {
           "code": "no-mistakes(playwright-no-browser-new-page)",
           "column": 9,
           "file": "helpers-follow.spec.ts",
-          "line": 87,
+          "line": 188,
           "message": "Helper `recurseDirty` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup."
         },
         {
           "code": "no-mistakes(playwright-no-browser-new-page)",
           "column": 9,
           "file": "helpers-follow.spec.ts",
-          "line": 88,
+          "line": 189,
           "message": "Helper `mutualA` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup."
         },
         {
           "code": "no-mistakes(playwright-no-browser-new-page)",
           "column": 9,
           "file": "helpers-follow.spec.ts",
-          "line": 89,
+          "line": 190,
           "message": "Helper `mutualB -> mutualA` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup."
         },
         {
           "code": "no-mistakes(playwright-no-browser-new-page)",
           "column": 9,
           "file": "helpers-follow.spec.ts",
-          "line": 90,
+          "line": 191,
           "message": "Helper `withThisParam` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup."
         },
         {
           "code": "no-mistakes(playwright-no-browser-new-page)",
           "column": 9,
           "file": "helpers-follow.spec.ts",
-          "line": 91,
+          "line": 192,
           "message": "Helper `defaultParamDirty` calls browser.newPage(). Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup."
         },
         {
           "code": "no-mistakes(playwright-no-browser-new-page)",
           "column": 26,
           "file": "helpers-follow.spec.ts",
-          "line": 95,
-          "message": "Cannot prove escaping `browser` avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible."
-        },
-        {
-          "code": "no-mistakes(playwright-no-browser-new-page)",
-          "column": 23,
-          "file": "helpers-follow.spec.ts",
-          "line": 96,
-          "message": "Cannot prove escaping `browser` avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible."
-        },
-        {
-          "code": "no-mistakes(playwright-no-browser-new-page)",
-          "column": 23,
-          "file": "helpers-follow.spec.ts",
-          "line": 97,
-          "message": "Cannot prove escaping `browser` avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible."
-        },
-        {
-          "code": "no-mistakes(playwright-no-browser-new-page)",
-          "column": 23,
-          "file": "helpers-follow.spec.ts",
-          "line": 98,
+          "line": 198,
           "message": "Cannot prove escaping `browser` avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible."
         },
         {
           "code": "no-mistakes(playwright-no-browser-new-page)",
           "column": 34,
           "file": "helpers-follow.spec.ts",
-          "line": 99,
+          "line": 199,
+          "message": "Cannot prove escaping `browser` avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible."
+        },
+        {
+          "code": "no-mistakes(playwright-no-browser-new-page)",
+          "column": 37,
+          "file": "helpers-follow.spec.ts",
+          "line": 200,
+          "message": "Cannot prove escaping `browser` avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible."
+        },
+        {
+          "code": "no-mistakes(playwright-no-browser-new-page)",
+          "column": 26,
+          "file": "helpers-follow.spec.ts",
+          "line": 201,
           "message": "Cannot prove escaping `browser` avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible."
         },
         {
           "code": "no-mistakes(playwright-no-browser-new-page)",
           "column": 9,
           "file": "helpers-follow.spec.ts",
-          "line": 100,
+          "line": 202,
           "message": "Cannot prove helper `openWithDynamicAccess` (dynamic member access on `browser`) avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible."
         },
         {
           "code": "no-mistakes(playwright-no-browser-new-page)",
           "column": 9,
           "file": "helpers-follow.spec.ts",
-          "line": 101,
+          "line": 203,
           "message": "Cannot prove helper `openWithUnresolvedInner` (escaping `browser`) avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible."
         },
         {
           "code": "no-mistakes(playwright-no-browser-new-page)",
           "column": 9,
           "file": "helpers-follow.spec.ts",
-          "line": 102,
+          "line": 204,
           "message": "Cannot prove helper `openWithRestParam` (rest parameter) avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible."
         },
         {
           "code": "no-mistakes(playwright-no-browser-new-page)",
           "column": 9,
           "file": "helpers-follow.spec.ts",
-          "line": 103,
+          "line": 205,
           "message": "Cannot prove helper `openWithArguments` (dynamic `arguments` or `eval`) avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible."
         },
         {
           "code": "no-mistakes(playwright-no-browser-new-page)",
           "column": 9,
           "file": "helpers-follow.spec.ts",
-          "line": 104,
+          "line": 206,
           "message": "Cannot prove helper `openWithArrayPattern` (destructuring `browser`) avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible."
+        },
+        {
+          "code": "no-mistakes(playwright-no-browser-new-page)",
+          "column": 9,
+          "file": "helpers-follow.spec.ts",
+          "line": 207,
+          "message": "Cannot prove helper `openViaCallbackParam` (escaping `browser`) avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible."
         }
       ],
       "name": "helpers-follow.spec.ts",
@@ -1936,14 +1791,14 @@
           "code": "no-mistakes(playwright-no-browser-new-page)",
           "column": 1,
           "file": "helpers-untraced.spec.ts",
-          "line": 12,
+          "line": 30,
           "message": "Cannot prove an untraceable test binding avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible."
         },
         {
           "code": "no-mistakes(playwright-no-browser-new-page)",
           "column": 1,
           "file": "helpers-untraced.spec.ts",
-          "line": 16,
+          "line": 34,
           "message": "Cannot prove an untraceable test binding avoids browser.newPage(). Use the shared `appPage` fixture directly, or make the browser usage statically visible."
         }
       ],

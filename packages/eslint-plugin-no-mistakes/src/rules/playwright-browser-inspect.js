@@ -5,10 +5,35 @@ const { resolveVariable } = require("./async-target-bindings");
 const {
   CALL_WRAPPERS,
   dispatchBrowserCallArg,
-  hasLaterWrite,
   isBoundReceiverArg,
-  isPureCheck,
 } = require("./playwright-browser-helpers");
+
+const PURE_UNARY = new Set(["!", "typeof", "void"]);
+const PURE_BINARY = new Set(["===", "!==", "==", "!=", "instanceof"]);
+const TEST_PARENTS = new Set([
+  "IfStatement",
+  "WhileStatement",
+  "DoWhileStatement",
+  "ForStatement",
+  "ConditionalExpression",
+]);
+
+function hasLaterWrite(variable) {
+  return variable.defs.length > 1 || variable.references.some((ref) => ref.isWrite() && !ref.init);
+}
+
+function isPureCheck(expr, parent) {
+  return (
+    parent.type === "TSTypeQuery" ||
+    (parent.type === "UnaryExpression" && PURE_UNARY.has(parent.operator)) ||
+    (parent.type === "BinaryExpression" && PURE_BINARY.has(parent.operator)) ||
+    (TEST_PARENTS.has(parent.type) && parent.test === expr) ||
+    (parent.type === "LogicalExpression" &&
+      parent.left === expr &&
+      (parent.operator === "&&" || parent.operator === "||") &&
+      (parent.parent.type === "ExpressionStatement" || isPureCheck(parent, parent.parent)))
+  );
+}
 
 function createBrowserInspector(
   context,

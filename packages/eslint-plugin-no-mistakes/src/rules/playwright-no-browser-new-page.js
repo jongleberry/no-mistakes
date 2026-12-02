@@ -2,15 +2,13 @@
 
 const { options, rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
-const { withSourceOwner } = require("./async-source-owner");
 const { createBrowserBindings } = require("./playwright-browser-bindings");
 const { createBrowserHelperResolver } = require("./playwright-browser-helpers");
 const { createBrowserInspector } = require("./playwright-browser-inspect");
 
 const RULE_ID = "playwright-no-browser-new-page";
-const EMPTY_MODULES = new Set();
 
-const browserNewPageRule = rule(
+module.exports = rule(
   {
     type: "problem",
     docs: {
@@ -54,35 +52,30 @@ const browserNewPageRule = rule(
       context,
       new Set(["@playwright/test", ...(option.registrationPackages ?? [])]),
     );
-    const sourceFacts = { sources: null };
-    const helperResolver = createBrowserHelperResolver(
-      context,
-      sourceFacts,
-      (param, helperContext, followInner) => {
-        let best = { kind: "clean", bounded: false };
-        let bounded = false;
-        const record = (next) => {
-          if (best.kind === "newPage") return;
-          if (next.kind === "newPage" || best.kind === "clean") best = next;
-        };
-        const helperInspector = createBrowserInspector(
-          helperContext,
-          createBrowserBindings(helperContext, EMPTY_MODULES),
-          browserFixtureName,
-          () => record({ kind: "newPage", chain: [] }),
-          (_node, reason, chain = []) => record({ kind: "unanalyzable", reason, chain }),
-          {
-            followCall: followInner,
-            onBounded: () => {
-              bounded = true;
-            },
-            onHelperNewPage: (_node, chain) => record({ kind: "newPage", chain }),
+    const helperResolver = createBrowserHelperResolver(context, bindings, (param, followInner) => {
+      let best = { kind: "clean", bounded: false };
+      let bounded = false;
+      const record = (next) => {
+        if (best.kind === "newPage") return;
+        if (next.kind === "newPage" || best.kind === "clean") best = next;
+      };
+      const helperInspector = createBrowserInspector(
+        context,
+        bindings,
+        browserFixtureName,
+        () => record({ kind: "newPage", chain: [] }),
+        (_node, reason, chain = []) => record({ kind: "unanalyzable", reason, chain }),
+        {
+          followCall: followInner,
+          onBounded: () => {
+            bounded = true;
           },
-        );
-        helperInspector.inspectBrowserParam(param);
-        return { ...best, bounded };
-      },
-    );
+          onHelperNewPage: (_node, chain) => record({ kind: "newPage", chain }),
+        },
+      );
+      helperInspector.inspectBrowserParam(param);
+      return { ...best, bounded };
+    });
     const calls = [];
     const reported = new Set();
     const pendingHelperCalls = new Map();
@@ -128,7 +121,7 @@ const browserNewPageRule = rule(
         uncertain = true;
       };
       createBrowserInspector(context, bindings, browserFixtureName, mark, mark, {
-        followCall: (innerCall, argIndex) => helperResolver.evaluate(innerCall, argIndex, context),
+        followCall: (innerCall, argIndex) => helperResolver.evaluate(innerCall, argIndex),
         onHelperNewPage: mark,
       })(fn);
       if (uncertain) reportUnanalyzable(call, "an untraceable test binding");
@@ -144,7 +137,7 @@ const browserNewPageRule = rule(
         else reportUnanalyzable(node, reason);
       },
       {
-        followCall: (call, argIndex) => helperResolver.evaluate(call, argIndex, context),
+        followCall: (call, argIndex) => helperResolver.evaluate(call, argIndex),
         onHelperNewPage: (node, chain) => queueHelperFinding(node, { kind: "newPage", chain }),
       },
     );
@@ -169,5 +162,3 @@ const browserNewPageRule = rule(
     };
   },
 );
-
-module.exports = withSourceOwner(browserNewPageRule, ["CallExpression", "Program:exit"]);

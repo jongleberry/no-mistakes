@@ -151,3 +151,49 @@ BEGIN
   RETURN NEW;
 END next;
 $$;
+
+CREATE FUNCTION continued_routine_locks() RETURNS trigger LANGUAGE plpgsql AS
+'BEGIN PERFORM id FROM jobs FOR UPDATE; '
+'PERFORM id FROM jobs FOR SHARE; RETURN NEW; END;';
+
+CREATE FUNCTION continued_execute_locks() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE 'SELECT id FROM jobs FOR UPDATE; '
+          'SELECT id FROM jobs FOR SHARE';
+  RETURN NEW;
+END;
+$$;
+
+CREATE FUNCTION values_loop_locks() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  r record;
+BEGIN
+  FOR r IN VALUES ((SELECT id FROM jobs WHERE id = 1 FOR UPDATE))
+           ORDER BY 1 LOOP
+    NULL;
+  END LOOP;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TABLE delayed_actions (id integer);
+CREATE FUNCTION stores_rule_action() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  CREATE RULE later_lock AS ON UPDATE TO delayed_actions
+    DO ALSO SELECT id FROM jobs FOR UPDATE;
+  PERFORM id FROM jobs FOR SHARE;
+  RETURN NEW;
+END;
+$$;
+
+CREATE FUNCTION echo_job_id(p integer) RETURNS integer LANGUAGE sql AS $$ SELECT p $$;
+CREATE FUNCTION named_argument_locks() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  c CURSOR (p integer) FOR SELECT p;
+BEGIN
+  RAISE NOTICE '%', echo_job_id(p := (SELECT id FROM jobs WHERE id = 1 FOR UPDATE));
+  OPEN c(echo_job_id(p := (SELECT id FROM jobs WHERE id = 1 FOR SHARE)));
+  CLOSE c;
+  RETURN NEW;
+END;
+$$;

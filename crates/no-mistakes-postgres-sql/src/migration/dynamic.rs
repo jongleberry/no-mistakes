@@ -14,6 +14,12 @@ pub(super) use remap::remap_fact_lines;
 
 use routine::RoutineBody;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Origin {
+    pub(super) offset: usize,
+    pub(super) line: usize,
+}
+
 #[derive(Clone, Copy, Debug)]
 pub(super) struct CallRange {
     pub(super) start: usize,
@@ -26,6 +32,8 @@ pub(super) struct DynamicSql {
     pub(super) sql: String,
     pub(super) line: usize,
     source_lines: Vec<usize>,
+    source_bytes: Vec<Origin>,
+    anchor_offset: usize,
     pub(super) source_order: Vec<usize>,
     pub(super) executed: bool,
     pub(super) stored_routine: bool,
@@ -46,6 +54,8 @@ impl DynamicSql {
             sql,
             line,
             source_lines: vec![line; line_count],
+            source_bytes: Vec::new(),
+            anchor_offset: 0,
             source_order: Vec::new(),
             // A literal is certain until its assignment/execution scope narrows it.
             executed: true,
@@ -66,6 +76,17 @@ impl DynamicSql {
             .copied()
             .or_else(|| self.source_lines.last().copied())
             .unwrap_or(self.line)
+    }
+
+    pub(super) fn source_origin(&self, decoded_offset: usize) -> Origin {
+        self.source_bytes
+            .get(decoded_offset)
+            .or_else(|| self.source_bytes.last())
+            .copied()
+            .unwrap_or(Origin {
+                offset: self.anchor_offset,
+                line: self.line,
+            })
     }
 }
 
@@ -117,10 +138,13 @@ fn identifier(token: &TokenWithSpan) -> Option<&str> {
     }
 }
 
-fn body_line(body: &RoutineBody, token: &TokenWithSpan) -> usize {
+fn body_origin(body: &RoutineBody, token: &TokenWithSpan) -> Origin {
     location_offset(&body.sql, token.span.start.line, token.span.start.column)
         .and_then(|offset| body.source_bytes.get(offset).copied())
-        .unwrap_or(body.line)
+        .unwrap_or(Origin {
+            offset: 0,
+            line: body.line,
+        })
 }
 
 pub(super) fn location_offset(sql: &str, line: u64, column: u64) -> Option<usize> {
@@ -141,16 +165,15 @@ pub(super) fn location_offset(sql: &str, line: u64, column: u64) -> Option<usize
     Some(line_start + column_offset)
 }
 
-fn source_lines(sql: &str, source_bytes: &[usize], fallback: usize) -> Vec<usize> {
-    let mut lines = vec![source_bytes.first().copied().unwrap_or(fallback)];
+fn source_lines(sql: &str, source_bytes: &[Origin], fallback: usize) -> Vec<usize> {
+    let mut lines = vec![source_bytes.first().map_or(fallback, |origin| origin.line)];
     for (offset, byte) in sql.bytes().enumerate() {
         if byte == b'\n' {
             lines.push(
                 source_bytes
                     .get(offset + 1)
                     .or_else(|| source_bytes.get(offset))
-                    .copied()
-                    .unwrap_or(fallback),
+                    .map_or(fallback, |origin| origin.line),
             );
         }
     }

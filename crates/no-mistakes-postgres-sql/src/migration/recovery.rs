@@ -15,7 +15,7 @@ pub(super) fn extract_located_migration_facts(
     sql: &str,
     parsed: Vec<crate::parse::LocatedStatement>,
     procedural_body: bool,
-    trigger: bool,
+    trigger: super::TriggerSource<'_>,
 ) -> SqlSchemaFileFacts {
     let unanalyzable_statements = recovery_failures(&parsed);
     let (located, functions) = crate::parse::partition_function_sources(parsed);

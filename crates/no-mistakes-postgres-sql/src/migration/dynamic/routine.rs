@@ -8,7 +8,7 @@ use query_payload::push_query_payload;
 pub(super) struct RoutineBody {
     pub(super) sql: String,
     pub(super) line: usize,
-    pub(super) source_bytes: Vec<usize>,
+    pub(super) source_bytes: Vec<Origin>,
     direct_facts_already_recovered: bool,
     pub(super) peeled_column_offset: Option<usize>,
     pub(super) source_order: Vec<usize>,
@@ -57,7 +57,7 @@ pub(super) fn bodies(sql: &str) -> Vec<RoutineBody> {
                 .then(|| wrapper::routine(&code, start, &decoded))
                 .flatten();
             Some(RoutineBody {
-                line: decoded.source_bytes.first().copied().unwrap_or(1),
+                line: decoded.source_bytes.first().map_or(1, |origin| origin.line),
                 sql: decoded.sql,
                 source_bytes: decoded.source_bytes,
                 direct_facts_already_recovered: do_block && decoded.dollar_quoted,
@@ -186,6 +186,8 @@ fn push_schema_statement(
         sql: sql.to_owned(),
         line: source_lines.first().copied().unwrap_or(body.line),
         source_lines,
+        source_bytes: source_bytes.to_vec(),
+        anchor_offset: source_bytes.first().map_or(0, |origin| origin.offset),
         source_order: body
             .source_order
             .iter()

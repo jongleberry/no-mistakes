@@ -856,10 +856,74 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "schema.sql",
+          "line": 156,
+          "message": "schema.sql:156: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "'BEGIN PERFORM id FROM jobs FOR UPDATE; '",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 157,
+          "message": "schema.sql:157: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "'PERFORM id FROM jobs FOR SHARE; RETURN NEW; END;';",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 161,
+          "message": "schema.sql:161: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "EXECUTE 'SELECT id FROM jobs FOR UPDATE; '",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 162,
+          "message": "schema.sql:162: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "'SELECT id FROM jobs FOR SHARE';",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 171,
+          "message": "schema.sql:171: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "FOR r IN VALUES ((SELECT id FROM jobs WHERE id = 1 FOR UPDATE))",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
           "line": 18,
           "message": "schema.sql:18: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "'BEGIN PERFORM id FROM jobs WHERE id = 1 FOR UPDATE; '",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 184,
+          "message": "schema.sql:184: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "PERFORM id FROM jobs FOR SHARE;",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 194,
+          "message": "schema.sql:194: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "RAISE NOTICE '%', echo_job_id(p := (SELECT id FROM jobs WHERE id = 1 FOR UPDATE));",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 195,
+          "message": "schema.sql:195: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "OPEN c(echo_job_id(p := (SELECT id FROM jobs WHERE id = 1 FOR SHARE)));",
           "target": "row-lock-in-trigger-function"
         },
         {
@@ -880,10 +944,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "schema.sql",
-          "line": 33,
-          "message": "schema.sql:33: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "line": 35,
+          "message": "schema.sql:35: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
           "rule": "postgres-lock-written-rows-only",
-          "sourceLine": "EXECUTE $command$",
+          "sourceLine": "ASSERT (SELECT id FROM jobs WHERE id = 1 FOR UPDATE) IS NOT NULL;",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 36,
+          "message": "schema.sql:36: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "EXECUTE 'SELECT id FROM jobs WHERE id = 1 FOR SHARE';",
           "target": "row-lock-in-trigger-function"
         },
         {
@@ -896,10 +968,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "schema.sql",
-          "line": 40,
-          "message": "schema.sql:40: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "line": 41,
+          "message": "schema.sql:41: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
           "rule": "postgres-lock-written-rows-only",
-          "sourceLine": "EXECUTE $command$ DO $nested$ BEGIN",
+          "sourceLine": "EXECUTE 'SELECT id FROM jobs WHERE id = 1 FOR SHARE';",
           "target": "row-lock-in-trigger-function"
         },
         {

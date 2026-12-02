@@ -7,9 +7,6 @@ pub(in super::super) fn remap_fact_lines(
     if let Some(ddl) = &mut facts.ddl_projection {
         remap_fact_lines(ddl, dynamic);
     }
-    for line in &mut facts.trigger_row_lock_lines {
-        *line = dynamic.source_line(*line);
-    }
     for statement in &mut facts.unanalyzable_statements {
         let mut order = dynamic.source_order.clone();
         order.extend(&statement.source_order);

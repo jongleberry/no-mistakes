@@ -24,8 +24,9 @@ fn extract_body(body: &RoutineBody) -> Vec<DynamicSql> {
         }
         blocks.enter(&code, &mut variables);
         if let Some(at) = code.iter().position(|token| word(token, "EXECUTE")) {
-            let line = body_line(body, code[at]);
-            if let Some(mut sql) = executed_expression(&code[at + 1..], statement, &variables, line)
+            let origin = body_origin(body, code[at]);
+            if let Some(mut sql) =
+                executed_expression(&code[at + 1..], statement, &variables, body, origin)
             {
                 sql.executed &= executed;
                 sql.stored_routine = !body.executed;
@@ -42,8 +43,9 @@ fn extract_body(body: &RoutineBody) -> Vec<DynamicSql> {
         }
         if let Some(at) = assignment_at(&code) {
             if let Some(name) = assignment_name(&code, at) {
-                let line = body_line(body, code[at]);
-                let mut value = executed_expression(&code[at + 1..], statement, &variables, line);
+                let origin = body_origin(body, code[at]);
+                let mut value =
+                    executed_expression(&code[at + 1..], statement, &variables, body, origin);
                 if let Some(value) = &mut value {
                     // Retain syntactic SQL for policy facts, but invalidate definite
                     // execution when a conditional assignment can replace its value.
@@ -60,7 +62,8 @@ fn executed_expression(
     tokens: &[&TokenWithSpan],
     original: &[TokenWithSpan],
     variables: &Variables,
-    line: usize,
+    body: &RoutineBody,
+    origin: Origin,
 ) -> Option<DynamicSql> {
     let expression = execution_tokens(tokens);
     if expression.len() == 1 {
@@ -71,11 +74,7 @@ fn executed_expression(
             return Some(value.clone());
         }
     }
-    static_expression(expression, original).map(|(sql, concrete)| {
-        let mut value = DynamicSql::anchored(sql, line);
-        value.executed = concrete;
-        value
-    })
+    static_expression(expression, original, body, origin)
 }
 
 fn execution_tokens<'a>(tokens: &'a [&TokenWithSpan]) -> &'a [&'a TokenWithSpan] {
@@ -89,15 +88,29 @@ fn execution_tokens<'a>(tokens: &'a [&TokenWithSpan]) -> &'a [&'a TokenWithSpan]
 fn static_expression(
     tokens: &[&TokenWithSpan],
     original: &[TokenWithSpan],
-) -> Option<(String, bool)> {
+    body: &RoutineBody,
+    origin: Origin,
+) -> Option<DynamicSql> {
     if tokens
         .iter()
         .any(|token| matches!(token.token, Token::StringConcat | Token::Plus))
     {
         return None;
     }
-    if let Some(decoded) = string_expression(tokens, None, original) {
-        return Some((decoded.sql, true));
+    if let Some(decoded) = string_expression(tokens, Some(&body.sql), original) {
+        let mut value = DynamicSql::anchored(decoded.sql, origin.line);
+        value.anchor_offset = origin.offset;
+        value.source_bytes = decoded
+            .source_bytes
+            .iter()
+            .map(|part| {
+                body.source_bytes
+                    .get(part.offset)
+                    .copied()
+                    .unwrap_or(origin)
+            })
+            .collect();
+        return Some(value);
     }
     if let Some(argument_start) = format_argument_start(tokens) {
         let comma = tokens
@@ -106,7 +119,10 @@ fn static_expression(
             .unwrap_or(tokens.len().saturating_sub(1));
         return string_expression(&tokens[argument_start..comma], None, original).map(|decoded| {
             let normalized = normalize_format(&decoded.sql);
-            (normalized.sql, normalized.concrete)
+            let mut value = DynamicSql::anchored(normalized.sql, origin.line);
+            value.anchor_offset = origin.offset;
+            value.executed = normalized.concrete;
+            value
         });
     }
     None

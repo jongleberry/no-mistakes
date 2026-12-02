@@ -4,21 +4,29 @@ use sqlparser::tokenizer::Tokenizer;
 
 #[test]
 fn maps_plain_raw_escaped_and_unicode_literal_bytes() {
+    let map = |raw, decoded, escape, line| {
+        map_decoded_source_bytes(raw, decoded, escape, Origin { offset: 0, line }).map(|bytes| {
+            bytes
+                .into_iter()
+                .map(|origin| (origin.offset, origin.line))
+                .collect::<Vec<_>>()
+        })
+    };
     assert_eq!(
-        map_decoded_source_bytes("a''b", "a'b", LiteralEscape::Plain, 3),
-        Some(vec![3, 3, 3])
+        map("a''b", "a'b", LiteralEscape::Plain, 3),
+        Some(vec![(0, 3), (1, 3), (3, 3)])
     );
     assert_eq!(
-        map_decoded_source_bytes("a\nb", "a\nb", LiteralEscape::Raw, 4),
-        Some(vec![4, 4, 5])
+        map("a\nb", "a\nb", LiteralEscape::Raw, 4),
+        Some(vec![(0, 4), (1, 4), (2, 5)])
     );
     assert_eq!(
-        map_decoded_source_bytes("\\x41", "\\x41", LiteralEscape::Escaped, 6),
-        Some(vec![6; 4])
+        map("\\x41", "\\x41", LiteralEscape::Escaped, 6),
+        Some(vec![(0, 6), (1, 6), (2, 6), (3, 6)])
     );
     assert_eq!(
-        map_decoded_source_bytes("a''!0041", "a'!0041", LiteralEscape::Unicode('!'), 7),
-        Some(vec![7; 7])
+        map("a''!0041", "a'!0041", LiteralEscape::Unicode('!'), 7),
+        Some(vec![(0, 7), (1, 7), (3, 7), (4, 7), (5, 7), (6, 7), (7, 7)])
     );
 
     let tokens = Tokenizer::new(&PostgreSqlDialect {}, "SELECT")

@@ -51,7 +51,7 @@ fn query_start(pair: &[&TokenWithSpan]) -> bool {
         && (keyword(pair[1], "SELECT")
             || keyword(pair[1], "WITH")
             || keyword(pair[0], "IN")
-                && ["INSERT", "UPDATE", "DELETE"]
+                && ["INSERT", "UPDATE", "DELETE", "VALUES"]
                     .iter()
                     .any(|kind| keyword(pair[1], kind)))
 }
@@ -81,9 +81,12 @@ fn push_payload(
         .map_or(query.span.start.column as usize, |offset| {
             physical_position(body, offset, start).1
         });
+    let padding = column.saturating_sub(1);
+    payload.sql.insert_str(0, &" ".repeat(padding));
+    let first = payload.source_bytes[0];
     payload
-        .sql
-        .insert_str(0, &" ".repeat(column.saturating_sub(1)));
+        .source_bytes
+        .splice(..0, std::iter::repeat_n(first, padding));
     payload.call_range = Some(CallRange {
         start,
         end,

@@ -1246,14 +1246,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "schema.sql",
-          "line": 17,
-          "message": "schema.sql:17: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
-          "rule": "postgres-lock-written-rows-only",
-          "sourceLine": "EXECUTE $definition$",
-          "target": "row-lock-in-trigger-function"
-        },
-        {
-          "file": "schema.sql",
           "line": 175,
           "message": "schema.sql:175: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
           "rule": "postgres-lock-written-rows-only",
@@ -1282,6 +1274,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "schema.sql:191: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "PERFORM id FROM links WHERE id = NEW.id FOR SHARE;",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 20,
+          "message": "schema.sql:20: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "SELECT id INTO NEW.parent_id FROM links WHERE id = 2 FOR UPDATE;",
           "target": "row-lock-in-trigger-function"
         },
         {
@@ -1366,10 +1366,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "schema.sql",
-          "line": 30,
-          "message": "schema.sql:30: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "line": 33,
+          "message": "schema.sql:33: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
           "rule": "postgres-lock-written-rows-only",
-          "sourceLine": "EXECUTE $definition$",
+          "sourceLine": "SELECT id INTO NEW.parent_id FROM links WHERE id = 3 FOR UPDATE;",
           "target": "row-lock-in-trigger-function"
         },
         {

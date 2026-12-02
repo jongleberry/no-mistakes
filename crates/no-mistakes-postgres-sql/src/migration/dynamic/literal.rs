@@ -7,7 +7,7 @@ use std::borrow::Cow;
 #[derive(Debug)]
 pub(super) struct DecodedString {
     pub(super) sql: String,
-    pub(super) source_bytes: Vec<usize>,
+    pub(super) source_bytes: Vec<Origin>,
     pub(super) dollar_quoted: bool,
     pub(super) token_count: usize,
 }

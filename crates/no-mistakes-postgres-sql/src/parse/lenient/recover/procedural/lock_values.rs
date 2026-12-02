@@ -1,7 +1,5 @@
 use super::{assignment, boundary, declaration, labels::unlabeled, word, BodyState};
 use sqlparser::ast::Expr;
-use sqlparser::dialect::PostgreSqlDialect;
-use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::ops::Range;
 
@@ -27,11 +25,7 @@ pub(super) fn lock_values(tokens: &[TokenWithSpan], state: &mut BodyState) -> Ve
 }
 
 fn parse_value(located: &[&TokenWithSpan]) -> Option<Expr> {
-    let mut tokens = located.iter().map(|token| (*token).clone()).collect();
-    super::super::query_locks::rewrite_located(&mut tokens);
-    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens);
-    let value = parser.parse_expr().ok()?;
-    (parser.peek_token().token == Token::EOF).then_some(value)
+    assignment::parse_value(located.iter().map(|token| (*token).clone()).collect())
 }
 
 fn value_ranges(code: &[&Token], origin: usize, ranges: &mut RangeList, state: &mut BodyState) {

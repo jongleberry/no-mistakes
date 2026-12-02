@@ -85,9 +85,11 @@ those scopes.
 When a configured callback or SQL it runs cannot be resolved, the rule
 withholds rewrite advice that depends on catalog evidence in those scopes.
 
-Trigger lock checks follow executed queries. A plain `CREATE VIEW` stores its
-query definition for later use. Escaped string continuations can contribute
-bytes to one UTF-8 character, and source locations track those continuations.
+Trigger lock checks follow executed queries, including `VALUES` loop queries
+and subqueries inside named arguments. Plain views and rule definitions store
+their queries for later use. Escaped string continuations can contribute bytes
+to one UTF-8 character. Each recovered query keeps the physical line where it
+begins, even when a literal joins multiple queries on one decoded line.
 
 Verify that any `RETURNING old.column` rewrite retains the required lock
 strength, row selection, and returned columns. This includes the join key

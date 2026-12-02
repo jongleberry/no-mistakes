@@ -216,8 +216,8 @@ fn issue_4768_lock_placement_edges_5154_snapshot() {
     assert_eq!(
         lines("trigger-source-lines", "row-lock-in-trigger-function"),
         [
-            5, 6, 7, 10, 18, 24, 25, 33, 39, 40, 55, 59, 65, 66, 76, 80, 96, 97, 109, 118, 122,
-            123, 132, 136, 150
+            5, 6, 7, 10, 18, 24, 25, 35, 36, 39, 41, 55, 59, 65, 66, 76, 80, 96, 97, 109, 118, 122,
+            123, 132, 136, 150, 156, 157, 161, 162, 171, 184, 194, 195
         ]
     );
     assert_eq!(lines("legacy-row-security", "guard-exists-lock"), [3, 4, 5]);

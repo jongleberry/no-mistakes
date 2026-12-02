@@ -16,9 +16,9 @@ pub(super) fn has_block_comment(tokens: &[TokenWithSpan], start: Location, end: 
 
 pub(super) fn unicode_source_bytes(
     encoded: &str,
-    source_bytes: &[usize],
+    source_bytes: &[Origin],
     escape: char,
-) -> Option<(String, Vec<usize>)> {
+) -> Option<(String, Vec<Origin>)> {
     let mut decoded_bytes = Vec::new();
     let decoded = crate::parse::unicode::decode_unicode_escapes(encoded, escape, |at, scalar| {
         decoded_bytes.extend(std::iter::repeat_n(source_bytes[at], scalar.len_utf8()));
@@ -48,17 +48,22 @@ impl LiteralEscape {
 
 pub(super) fn append_literal(
     out: &mut Vec<u8>,
-    source_bytes: &mut Vec<usize>,
+    source_bytes: &mut Vec<Origin>,
     source: Option<&str>,
     token: &TokenWithSpan,
     value: &str,
     escape: LiteralEscape,
 ) -> Option<()> {
-    let line = token.span.start.line as usize;
+    let fallback = Origin {
+        line: token.span.start.line as usize,
+        offset: source
+            .and_then(|sql| location_offset(sql, token.span.start.line, token.span.start.column))
+            .unwrap_or_default(),
+    };
     let origins = source.and_then(|source| literal_source_bytes(source, token, value, escape));
     if matches!(escape, LiteralEscape::Escaped) {
         crate::source::adjacent_strings::escape::append(value, out, |at, width| {
-            let origin = origins.as_ref().map_or(line, |lines| lines[at]);
+            let origin = origins.as_ref().map_or(fallback, |lines| lines[at]);
             source_bytes.extend(std::iter::repeat_n(origin, width));
         })?;
     } else {
@@ -66,7 +71,7 @@ pub(super) fn append_literal(
         if let Some(origins) = origins {
             source_bytes.extend(origins);
         } else {
-            source_bytes.extend(std::iter::repeat_n(line, value.len()));
+            source_bytes.extend(std::iter::repeat_n(fallback, value.len()));
         }
     }
     Some(())
@@ -77,29 +82,34 @@ fn literal_source_bytes(
     token: &TokenWithSpan,
     decoded: &str,
     escape: LiteralEscape,
-) -> Option<Vec<usize>> {
+) -> Option<Vec<Origin>> {
     let start = location_offset(source, token.span.start.line, token.span.start.column)?;
     let end = location_offset(source, token.span.end.line, token.span.end.column)?;
     let raw = source.get(start..end)?;
-    let content = match &token.token {
-        Token::SingleQuotedString(_) => raw.get(1..raw.len().checked_sub(1)?)?,
-        Token::EscapedStringLiteral(_) => raw.get(2..raw.len().checked_sub(1)?)?,
-        Token::UnicodeStringLiteral(_) => raw.get(3..raw.len().checked_sub(1)?)?,
+    let (leading, trailing) = match &token.token {
+        Token::SingleQuotedString(_) => (1, 1),
+        Token::EscapedStringLiteral(_) => (2, 1),
+        Token::UnicodeStringLiteral(_) => (3, 1),
         Token::DollarQuotedString(value) => {
             let delimiter_len = value.tag.as_ref().map_or(2, |tag| tag.len() + 2);
-            raw.get(delimiter_len..raw.len().checked_sub(delimiter_len)?)?
+            (delimiter_len, delimiter_len)
         }
         _ => return None,
     };
-    map_decoded_source_bytes(content, decoded, escape, token.span.start.line as usize)
+    let content = raw.get(leading..raw.len().checked_sub(trailing)?)?;
+    let origin = Origin {
+        offset: start + leading,
+        line: token.span.start.line as usize,
+    };
+    map_decoded_source_bytes(content, decoded, escape, origin)
 }
 
 fn map_decoded_source_bytes(
     raw: &str,
     decoded: &str,
     escape: LiteralEscape,
-    mut source_line: usize,
-) -> Option<Vec<usize>> {
+    mut origin: Origin,
+) -> Option<Vec<Origin>> {
     let raw = raw.chars().collect::<Vec<_>>();
     let mut at = 0usize;
     let mut escaped = false;
@@ -111,8 +121,12 @@ fn map_decoded_source_bytes(
         escaped =
             matches!(escape, LiteralEscape::Escaped) && !escaped && raw.get(at) == Some(&'\\');
         let consumed = raw.get(at..at.checked_add(width)?)?;
-        source_bytes.extend(std::iter::repeat_n(source_line, character.len_utf8()));
-        source_line += consumed
+        source_bytes.extend(std::iter::repeat_n(origin, character.len_utf8()));
+        origin.offset += consumed
+            .iter()
+            .map(|character| character.len_utf8())
+            .sum::<usize>();
+        origin.line += consumed
             .iter()
             .filter(|character| **character == '\n')
             .count();

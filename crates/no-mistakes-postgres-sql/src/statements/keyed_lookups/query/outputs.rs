@@ -103,7 +103,12 @@ pub(in crate::statements::keyed_lookups) fn known_scalar(function: &Function) ->
         return true;
     }
     let identity = object_name_identity(&function.name);
-    let name = identity.strip_prefix("pg_catalog.").unwrap_or(&identity);
+    identity
+        .strip_prefix("pg_catalog.")
+        .is_some_and(catalog_nonaggregate_name)
+}
+
+pub(in crate::statements::keyed_lookups) fn catalog_nonaggregate_name(name: &str) -> bool {
     super::super::builtins::catalog_scalar_name(name)
         || crate::statements::SCALAR_BUILTINS.contains(&name)
         || crate::statements::SET_RETURNING_BUILTINS.contains(&name)

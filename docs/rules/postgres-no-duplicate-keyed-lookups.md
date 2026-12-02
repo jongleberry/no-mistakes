@@ -146,10 +146,10 @@ The rule stays silent when the lookups are not proven to read the same row:
   referenced by limit expressions remain eligible. Simple per-row outputs
   are also skipped under literal `WHERE FALSE` or `WHERE NULL`. Grouping
   sets with no key can still produce a row on empty input. A recognized
-  aggregate or aggregate-only syntax can also establish a global group. For
-  unqualified calls, the rule uses the stock PostgreSQL 18 catalog to identify
-  names whose overloads are all ordinary functions. This assumes the standard
-  built-in function bindings. Other names can be user-defined aggregates.
+  aggregate or aggregate-only syntax can also establish a global group. The
+  rule uses the stock PostgreSQL 18 catalog to identify ordinary `pg_catalog`
+  calls. An unqualified call can resolve to a custom aggregate overload, even
+  when the catalog has a scalar function with the same name.
   A proven false or null `HAVING` suppresses post-grouping projections while preserving
   inspection of ordinary aggregate inputs. An unsorted `VALUES` query with
   an explicit row limit contributes only the demanded rows.

@@ -23,5 +23,8 @@ SELECT count(i.*) FILTER (WHERE i.x > 0),
        )),
        count(i.*) FILTER (WHERE EXISTS (
          SELECT 1 FROM (VALUES (2)) AS peer(i) WHERE to_jsonb(i) IS NOT NULL
-       ))
+       )),
+       count(i.*) FILTER (WHERE EXISTS (SELECT 1 AS x ORDER BY x)),
+       count(i.*) FILTER (WHERE EXISTS (SELECT 1 AS x ORDER BY x + 0)),
+       count(i.*) FILTER (WHERE EXISTS (SELECT 1 AS x WHERE x > 0 ORDER BY x))
 FROM (VALUES (1)) AS i(x);

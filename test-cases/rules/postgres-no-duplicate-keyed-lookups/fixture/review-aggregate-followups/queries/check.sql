@@ -90,7 +90,7 @@ SELECT (
 FROM orders o;
 
 SELECT (
-  SELECT pg_typeof(i.id)::text
+  SELECT pg_catalog.pg_typeof(i.id)::text
       || (SELECT a.n FROM accounts a WHERE a.id = o.account_id)::text
       || (SELECT b.n FROM accounts b WHERE b.id = o.account_id)::text
   FROM orders i WHERE FALSE
@@ -98,7 +98,7 @@ SELECT (
 FROM orders o;
 
 SELECT (
-  SELECT current_setting('search_path')
+  SELECT pg_catalog.current_setting('search_path')
       || (SELECT a.n FROM accounts a WHERE a.id = o.account_id)::text
       || (SELECT b.n FROM accounts b WHERE b.id = o.account_id)::text
   FROM orders i WHERE FALSE
@@ -111,9 +111,9 @@ WHERE (FALSE AND o.id = 1)
     = (SELECT b.n FROM accounts b WHERE b.id = o.account_id);
 
 SELECT (
-  SELECT to_regclass('pg_catalog.pg_class')::text || format_type(i.id::oid, NULL)
-      || has_table_privilege('pg_catalog.pg_class', 'SELECT')::text
-      || obj_description(i.id::oid, 'pg_class') || pg_get_viewdef(i.id::oid)
+  SELECT pg_catalog.to_regclass('pg_catalog.pg_class')::text || pg_catalog.format_type(i.id::oid, NULL)
+      || pg_catalog.has_table_privilege('pg_catalog.pg_class', 'SELECT')::text
+      || pg_catalog.obj_description(i.id::oid, 'pg_class') || pg_catalog.pg_get_viewdef(i.id::oid)
       || (SELECT a.n FROM accounts a WHERE a.id = o.account_id)::text
       || (SELECT b.n FROM accounts b WHERE b.id = o.account_id)::text
   FROM orders i WHERE FALSE

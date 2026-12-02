@@ -84,6 +84,13 @@ impl<'a> Bindings<'a> {
                         null_extension.is_some(),
                     )
                 }
+                _ if null_extension.is_some() => lateral_columns::match_dependencies(
+                    &left_dependencies,
+                    &right_operand,
+                    right
+                        .as_ref()
+                        .filter(|_| matches!(constraint, Some(JoinConstraint::Natural))),
+                ),
                 _ => RowDependencies::default(),
             };
             if let Some(null_extension) = null_extension {

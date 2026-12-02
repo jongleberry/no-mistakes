@@ -34,4 +34,13 @@ SELECT ((SELECT 1 AS inner_name)),
        CAST('1' AS FLOAT(24)), CAST('1' AS FLOAT(25)),
        (SELECT i.* FROM (VALUES (1)) i(score) CROSS JOIN (VALUES (2)) j(w)),
        (SELECT i.* FROM ((VALUES (1)) i(nested_score) CROSS JOIN (VALUES (2)) j(w))
-        CROSS JOIN (VALUES (3)) k(u));
+        CROSS JOIN (VALUES (3)) k(u)),
+       (WITH c(score) AS (VALUES (1)) SELECT c.* FROM c),
+       (WITH c(score) AS (VALUES (1)), d AS (SELECT c.* FROM c)
+        SELECT i.* FROM d AS i(local_score)),
+       (WITH c(score) AS (VALUES (1)) SELECT * FROM c),
+       (WITH c AS (VALUES (1))
+        SELECT (WITH c(inner_score) AS (VALUES (2)) SELECT c.* FROM c)),
+       (SELECT i.* FROM scalar_label_input i LIMIT 1),
+       (WITH RECURSIVE c(n) AS (VALUES (1) UNION ALL SELECT n + 1 FROM c WHERE n < 1)
+        SELECT c.* FROM c LIMIT 1);

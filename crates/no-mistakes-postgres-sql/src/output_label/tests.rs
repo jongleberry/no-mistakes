@@ -84,6 +84,12 @@ fn scalar_and_conditional_output_labels_preserve_only_known_postgresql_names() {
             Some("float8".into()),
             Some("score".into()),
             Some("nested_score".into()),
+            Some("score".into()),
+            Some("local_score".into()),
+            Some("score".into()),
+            Some("inner_score".into()),
+            None,
+            None,
         ]
     );
 }

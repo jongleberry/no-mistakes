@@ -286,7 +286,12 @@ jobs:
               if [[ -f pnpm-workspace.yaml ]]; then args+=(-w); fi
               corepack pnpm add "${args[@]}" "$tarball" ;;
             npm) npm install --no-save --ignore-scripts "$tarball" ;;
-            yarn) corepack yarn add -D "file:$tarball" ;;
+            yarn)
+              if [[ -f .yarnrc.yml ]]; then
+                corepack yarn add -D "eslint-plugin-no-mistakes@file:$tarball"
+              else
+                corepack yarn add -D -W --ignore-scripts "file:$tarball"
+              fi ;;
           esac
       - name: Lint with the plugin from this commit
         if: ${{ steps.detect.outputs.linter != 'none' }}

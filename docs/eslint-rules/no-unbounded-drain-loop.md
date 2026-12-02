@@ -26,10 +26,47 @@ this check: a `break`, `return`, or uncaught `throw`, or a labeled `continue`
 that targets an enclosing loop. An exit does not count when an enclosing
 `finally` cancels it with an unconditional `continue` (or branches that all
 `continue`) or with a `continue` guarded by the same `const` condition as the
-exit, such as `if (expired) break` paired with
-`finally { if (expired) continue; }`. A `continue` guarded by a negated,
-non-`const` (`let`, `var`, or imported), or unrelated condition does not cancel
-it. Several empty-result exits together still need a bound.
+exit. Matching negated guards count as well. For example, both guards below
+test `!active`, so the `finally` continues whenever the deadline break runs.
+Only the empty-result exit remains, so the rule reports the loop.
+
+```ts
+import { write } from "@example/db";
+
+for (;;) {
+  const { rowCount } = await write(jobBatch);
+  if (!rowCount) break;
+  const active = Date.now() < deadline;
+  try {
+    if (!active) break;
+  } finally {
+    if (!active) continue;
+  }
+}
+```
+
+With opposite guards, the deadline break still exits the loop. When `!active`
+is true, the `if (active)` in `finally` skips the `continue`, so the rule
+allows this loop.
+
+```ts
+import { write } from "@example/db";
+
+for (;;) {
+  const { rowCount } = await write(jobBatch);
+  if (!rowCount) break;
+  const active = Date.now() < deadline;
+  try {
+    if (!active) break;
+  } finally {
+    if (active) continue;
+  }
+}
+```
+
+A `continue` guarded by a non-`const` binding (`let`, `var`, or imported) or
+an unrelated condition also leaves the exit in place. Several empty-result
+exits together still need a bound.
 
 ## Disallowed
 

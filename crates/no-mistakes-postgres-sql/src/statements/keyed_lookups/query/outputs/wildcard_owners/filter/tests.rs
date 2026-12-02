@@ -23,7 +23,7 @@ fn aggregate_filters_distinguish_local_projected_rows_and_nested_aliases() {
             let SelectItem::UnnamedExpr(Expr::Function(function)) = item else {
                 panic!("expected a filtered aggregate");
             };
-            uses_local_row(function.filter.as_deref().unwrap(), &owners)
+            uses_local_row(function.filter.as_deref().unwrap(), &owners, None)
         })
         .collect();
     assert_eq!(
@@ -62,7 +62,7 @@ fn bare_columns_keep_wildcard_aggregates_local() {
             let SelectItem::UnnamedExpr(Expr::Function(function)) = item else {
                 panic!("expected an aggregate call");
             };
-            assert_eq!(owners.uses_outside_wildcard(function), Some(false));
+            assert_eq!(owners.uses_outside_wildcard(function, None), Some(false));
         }
     }
 }
@@ -92,7 +92,7 @@ fn aggregate_filters_visit_composite_bases_and_subscripts() {
             };
             let mut owners = WildcardOwners::default();
             owners.enter_select(inner);
-            uses_local_row(function.filter.as_deref().unwrap(), &owners)
+            uses_local_row(function.filter.as_deref().unwrap(), &owners, None)
         })
         .collect();
     assert_eq!(local, [false, true, true]);

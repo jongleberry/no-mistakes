@@ -1,12 +1,12 @@
-use super::output_label;
+use super::{output_label, EnclosingColumnName};
 use crate::idents::{ident_key, unwrap_expr};
 use sqlparser::ast::{
-    Cte, Expr, Query, SelectItem, SelectItemQualifiedWildcardKind, SetExpr, TableWithJoins,
+    Cte, Expr, Query, SelectItem, SelectItemQualifiedWildcardKind, SetExpr, TableFactor,
+    TableWithJoins,
 };
 
 mod relation;
 use relation::{renamed, single_relation_label};
-
 pub(super) fn scalar_subquery(query: &Query, parent: Option<&Ctes<'_>>) -> Option<(String, bool)> {
     let SingleOutput::Named(label) = single_output(query, parent)? else {
         return None;
@@ -22,6 +22,8 @@ enum SingleOutput {
 pub(super) struct Ctes<'a> {
     local: &'a [Cte],
     relations: &'a [TableWithJoins],
+    before: Option<&'a TableFactor>,
+    external: Option<EnclosingColumnName<'a>>,
     recursive: bool,
     parent: Option<&'a Ctes<'a>>,
     active: Option<&'a ActiveCte<'a>>,
@@ -33,10 +35,15 @@ struct ActiveCte<'a> {
 }
 
 impl<'a> Ctes<'a> {
-    pub(super) fn for_from(relations: &'a [TableWithJoins]) -> Self {
+    pub(super) fn for_from(
+        relations: &'a [TableWithJoins],
+        external: Option<EnclosingColumnName<'a>>,
+    ) -> Self {
         Self {
             local: &[],
             relations,
+            before: None,
+            external,
             recursive: false,
             parent: None,
             active: None,
@@ -69,6 +76,7 @@ impl<'a> Ctes<'a> {
                 &owner.local[..index]
             },
             relations: &[],
+            before: None,
             active: Some(&active),
             ..*owner
         };
@@ -81,6 +89,8 @@ fn query_scope<'a>(query: &'a Query, parent: Option<&'a Ctes<'a>>) -> Ctes<'a> {
     Ctes {
         local: with.map_or(&[], |with| &with.cte_tables),
         relations: &[],
+        before: None,
+        external: parent.and_then(|scope| scope.external),
         recursive: with.is_some_and(|with| with.recursive),
         parent,
         active: parent.and_then(|scope| scope.active),

@@ -1756,6 +1756,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "followups/review-join-match-dependencies.sql",
+          "line": 130,
+          "message": "followups/review-join-match-dependencies.sql:130: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_ids v",
+          "target": "view_ids"
+        },
+        {
+          "file": "followups/review-join-match-dependencies.sql",
+          "line": 144,
+          "message": "followups/review-join-match-dependencies.sql:144: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_ids v",
+          "target": "view_ids"
+        },
+        {
+          "file": "followups/review-join-match-dependencies.sql",
           "line": 22,
           "message": "followups/review-join-match-dependencies.sql:22: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
           "rule": "postgres-no-duplicate-keyed-lookups",

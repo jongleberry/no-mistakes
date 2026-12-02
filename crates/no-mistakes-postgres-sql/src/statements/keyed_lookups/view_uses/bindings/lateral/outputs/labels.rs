@@ -8,7 +8,7 @@ use crate::statements::keyed_lookups::{
 use sqlparser::ast::{Distinct, Expr, GroupByExpr, OrderByKind, Query, Select, Value};
 
 impl OutputUses {
-    pub(in super::super) fn add_order_labels(&mut self, query: &Query, top_level: bool) {
+    pub(in super::super) fn add_order_labels(&mut self, query: &Query) {
         let limits_rows = crate::statements::keyed_lookups::query::selects_rows(query)
             || self.inherited_limits.contains(&std::ptr::from_ref(query));
         let selection = crate::output_label::leftmost_output(&query.body).as_select();
@@ -37,7 +37,7 @@ impl OutputUses {
         });
         if let Some((items, select)) = items.zip(selection) {
             let selects_rows = limits_rows || matches!(select.distinct, Some(Distinct::On(_)));
-            if top_level && !selects_rows {
+            if self.factor_queries.contains(&std::ptr::from_ref(query)) && !selects_rows {
                 self.sort_only
                     .extend(items.iter().map(|item| std::ptr::from_ref(&item.expr)));
             }

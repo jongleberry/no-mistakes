@@ -57,8 +57,12 @@ impl WildcardOwners {
             .any(|scope| scope.inputs.columns.contains(column))
     }
 
-    pub(in crate::statements::keyed_lookups) fn uses_local_row(&self, expr: &Expr) -> bool {
-        filter::uses_local_row(expr, self)
+    pub(in crate::statements::keyed_lookups) fn uses_local_row(
+        &self,
+        expr: &Expr,
+        enclosing: Option<&Self>,
+    ) -> bool {
+        filter::uses_local_row(expr, self, enclosing)
     }
 
     pub(in crate::statements::keyed_lookups) fn has_unknown_columns(&self) -> bool {
@@ -81,6 +85,7 @@ impl WildcardOwners {
     pub(in crate::statements::keyed_lookups) fn uses_outside_wildcard(
         &self,
         function: &Function,
+        enclosing: Option<&Self>,
     ) -> Option<bool> {
         let FunctionArguments::List(list) = &function.args else {
             return None;
@@ -93,7 +98,7 @@ impl WildcardOwners {
                 FunctionArgExpr::QualifiedWildcard(name)
                 | FunctionArgExpr::Expr(Expr::QualifiedWildcard(name, _)) => name,
                 FunctionArgExpr::Expr(expr) => {
-                    local_argument |= filter::uses_local_row(expr, self);
+                    local_argument |= filter::uses_local_row(expr, self, enclosing);
                     continue;
                 }
                 _ => continue,
@@ -109,11 +114,11 @@ impl WildcardOwners {
                 || function
                     .filter
                     .as_deref()
-                    .is_some_and(|condition| filter::uses_local_row(condition, self))
+                    .is_some_and(|condition| filter::uses_local_row(condition, self, enclosing))
                 || list.clauses.iter().any(|clause| match clause {
                     FunctionArgumentClause::OrderBy(ordering) => ordering
                         .iter()
-                        .any(|item| filter::uses_local_row(&item.expr, self)),
+                        .any(|item| filter::uses_local_row(&item.expr, self, enclosing)),
                     _ => false,
                 }))
         {

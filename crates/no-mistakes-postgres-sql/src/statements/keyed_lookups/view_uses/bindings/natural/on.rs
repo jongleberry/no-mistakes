@@ -42,3 +42,15 @@ impl Bindings<'_> {
         dependencies
     }
 }
+
+pub(super) fn selects_rows(join: &sqlparser::ast::JoinOperator) -> bool {
+    use sqlparser::ast::{JoinConstraint, JoinOperator};
+    match join {
+        JoinOperator::CrossJoin(JoinConstraint::None) => false,
+        JoinOperator::Join(JoinConstraint::On(predicate))
+        | JoinOperator::Inner(JoinConstraint::On(predicate)) => {
+            crate::statements::keyed_lookups::conditions::literal_condition(predicate) != Some(true)
+        }
+        _ => true,
+    }
+}

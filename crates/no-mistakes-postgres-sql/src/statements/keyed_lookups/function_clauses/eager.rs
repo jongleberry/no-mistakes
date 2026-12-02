@@ -161,9 +161,9 @@ fn visit_early_functions(
                     && self.nested.in_query()
                     && matches!(expr, Expr::Function(function)
                         if function.over.is_none()
-                            && !current_argument(function, &self.nested)
+                            && !current_argument(function, &self.nested, self.current)
                             && qualified_outer_argument(function)
-                            && self.current.is_none_or(|current| current_argument(function, current)));
+                            && self.current.is_none_or(|current| current_argument(function, current, None)));
                 if self.depth == 0 || outer_owned {
                     (self.visit)(expr);
                 }

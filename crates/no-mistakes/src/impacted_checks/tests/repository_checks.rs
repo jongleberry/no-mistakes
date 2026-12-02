@@ -327,6 +327,25 @@ fn repository_postgres_engine_changes_select_the_crate_and_consumer_contract() {
 
 #[test]
 fn repository_quality_metric_changes_select_only_focused_rust_tests() {
+    let crate_suite = vec![
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "no-mistakes-metrics",
+        "-p",
+        "no-mistakes-rules-quality",
+    ];
+    let contract = vec![
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "no-mistakes",
+        "--test",
+        "suite_contracts",
+        "quality_rules_contract::",
+    ];
     for file in [
         "crates/no-mistakes-metrics/src/ts.rs",
         "crates/no-mistakes-rules-quality/Cargo.toml",
@@ -336,26 +355,24 @@ fn repository_quality_metric_changes_select_only_focused_rust_tests() {
         "fixtures/metrics/crap/first.lcov",
         "fixtures/metrics/duplication/send.ts",
         "crates/no-mistakes-metrics/src/duplication.rs",
+        "crates/no-mistakes/tests/quality_rules_contract.rs",
     ] {
-        let commands: Vec<_> = repository_report(&[file])
+        let report = repository_report(&[file]);
+        assert!(!report.fallback_triggered, "{file}");
+        let commands: Vec<_> = report
             .checks
             .into_iter()
             .map(|check| check.command)
             .filter(|command| command.first().is_some_and(|program| program == "cargo"))
             .collect();
-        assert_eq!(
-            commands,
-            [vec![
-                "cargo",
-                "test",
-                "--locked",
-                "-p",
-                "no-mistakes-metrics",
-                "-p",
-                "no-mistakes-rules-quality",
-            ]],
-            "{file}"
-        );
+        let expected = if file.starts_with("fixtures/metrics/") {
+            vec![crate_suite.clone()]
+        } else if file.ends_with("quality_rules_contract.rs") {
+            vec![contract.clone()]
+        } else {
+            vec![contract.clone(), crate_suite.clone()]
+        };
+        assert_eq!(commands, expected, "{file}");
     }
 }
 

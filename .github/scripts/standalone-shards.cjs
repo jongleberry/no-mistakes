@@ -51,6 +51,10 @@ function testTargets(shard) {
       "no-mistakes-lockfile",
       "--exclude",
       "no-mistakes-coverage",
+      "--exclude",
+      "no-mistakes-metrics",
+      "--exclude",
+      "no-mistakes-rules-quality",
       "--lib",
     ];
   }

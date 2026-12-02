@@ -7,7 +7,7 @@ use crate::statements::keyed_lookups::{
 };
 use sqlparser::ast::{
     Distinct, Expr, GroupByExpr, ObjectName, OrderByKind, Query, Select, SetExpr, TableFactor,
-    Visitor,
+    Values, Visitor,
 };
 use std::ops::ControlFlow;
 
@@ -38,6 +38,45 @@ impl FilterReferences<'_> {
             .filter(|expr| matches!(expr, Expr::Identifier(name) if labels.contains(&ident_key(name))))
             .map(std::ptr::from_ref));
     }
+
+    fn mark_values_labels<'a>(
+        &mut self,
+        values: &Values,
+        expressions: impl Iterator<Item = &'a Expr>,
+    ) {
+        let width = values.rows.first().and_then(|row| {
+            row.iter().try_fold(0, |width, expr| {
+                let columns = match unwrap_expr(expr) {
+                    Expr::QualifiedWildcard(relation, _) => {
+                        self.wildcard_width(&local_relation_key(relation))
+                    }
+                    Expr::Wildcard(_) => None,
+                    _ => Some(1),
+                }?;
+                Some(width + columns)
+            })
+        });
+        self.output_labels.extend(
+            expressions
+                .map(unwrap_expr)
+                .filter(|expr| {
+                    matches!(expr, Expr::Identifier(name) if values_column_ordinal(&ident_key(name))
+                .is_some_and(|ordinal| width.is_none_or(|width| ordinal <= width)))
+                })
+                .map(std::ptr::from_ref),
+        );
+    }
+
+    fn wildcard_width(&self, qualifier: &str) -> Option<usize> {
+        self.nested
+            .local
+            .iter()
+            .rev()
+            .chain(self.owners.local.iter().rev())
+            .find_map(|scope| scope.inputs.qualifiers.get(qualifier))
+            .copied()
+            .flatten()
+    }
 }
 
 impl Visitor for FilterReferences<'_> {
@@ -53,23 +92,7 @@ impl Visitor for FilterReferences<'_> {
             let expressions = order.iter().map(|item| &item.expr);
             match crate::output_label::leftmost_output(&query.body) {
                 SetExpr::Select(select) => self.mark_labels(select, expressions),
-                SetExpr::Values(values) => {
-                    let width = values
-                        .rows
-                        .first()
-                        .into_iter()
-                        .flat_map(|row| row.iter())
-                        .filter(|expr| {
-                            !matches!(
-                                unwrap_expr(expr),
-                                Expr::Wildcard(_) | Expr::QualifiedWildcard(_, _)
-                            )
-                        })
-                        .count();
-                    self.output_labels.extend(expressions.map(unwrap_expr).filter(|expr| {
-                        matches!(expr, Expr::Identifier(name) if values_column_ordinal(&ident_key(name)).is_some_and(|ordinal| ordinal <= width))
-                    }).map(std::ptr::from_ref));
-                }
+                SetExpr::Values(values) => self.mark_values_labels(values, expressions),
                 _ => {}
             }
         }
@@ -117,6 +140,7 @@ impl Visitor for FilterReferences<'_> {
                 let column = ident_key(name);
                 !self.output_labels.contains(&std::ptr::from_ref(expr))
                     && !self.nested.contains_column(&column)
+                    && !self.nested.has_unknown_columns()
                     && (self.owners.contains_column(&column)
                         || self.reads_local(&relation_part_key(&column))
                         || self.owners.has_unknown_columns())

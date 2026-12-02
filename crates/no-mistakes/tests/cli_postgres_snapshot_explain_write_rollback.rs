@@ -5,11 +5,21 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
     let rule = "postgres-explain-write-rollback";
     let example = rules_path(rule, "fixture", "example");
     let cases = rules_path(rule, "fixture", "cases");
+    let utility = rules_path(rule, "fixture", "utility");
     let reports = assert_saved_fixture_report(
         "postgres_explain_write_rollback",
         &[
-            ("autocommit", example.clone(), example.join(".no-mistakes.yml")),
-            ("transactions", cases.clone(), cases.join(".no-mistakes.yml")),
+            (
+                "autocommit",
+                example.clone(),
+                example.join(".no-mistakes.yml"),
+            ),
+            (
+                "transactions",
+                cases.clone(),
+                cases.join(".no-mistakes.yml"),
+            ),
+            ("utility", utility, cases.join(".no-mistakes.yml")),
             (
                 "unanalyzable_report",
                 cases.clone(),
@@ -20,25 +30,53 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
                 cases.clone(),
                 rules_path(rule, "configs", "unanalyzable-ignore.yml"),
             ),
-            ("disabled", cases.clone(), rules_path(rule, "configs", "disabled.yml")),
-            ("no_rule", cases, rules_path(rule, "configs", "no-rules.yml")),
+            (
+                "disabled",
+                cases.clone(),
+                rules_path(rule, "configs", "disabled.yml"),
+            ),
+            (
+                "no_rule",
+                cases,
+                rules_path(rule, "configs", "no-rules.yml"),
+            ),
         ],
         &[],
         &[],
     );
     assert_eq!(reports["autocommit"]["exitCode"], 1);
     assert_eq!(reports["transactions"]["exitCode"], 1);
-    let findings = reports["transactions"]["report"]["rules"].as_array().unwrap();
+    let utility = &reports["utility"]["report"];
+    let utility_findings = utility["rules"].as_array().unwrap();
+    assert_eq!(utility_findings.len(), 1);
+    assert_eq!(
+        utility_findings[0]["file"],
+        "benchmarks/maintenance-write.sql"
+    );
+    assert_eq!(utility_findings[0]["line"], 2);
+    let utility_advisories = utility["advisories"].as_array().unwrap();
+    let advisory_files: Vec<_> = utility_advisories
+        .iter()
+        .map(|finding| finding["file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        advisory_files,
+        [
+            "benchmarks/malformed.sql",
+            "benchmarks/procedural-ddl.sql",
+            "benchmarks/procedural.sql",
+        ]
+    );
+    let findings = reports["transactions"]["report"]["rules"]
+        .as_array()
+        .unwrap();
     let mut transaction_lines: Vec<_> = findings
         .iter()
         .filter(|finding| finding["file"] == "benchmarks/transactions.sql")
         .map(|finding| finding["line"].as_u64().unwrap())
         .collect();
     transaction_lines.sort_unstable();
-    assert_eq!(
-        transaction_lines,
-        [1, 2, 7, 11, 23, 36, 41, 74, 86, 88, 88]
-    );
+    assert_eq!(transaction_lines, [1, 2, 7, 11, 23, 36, 41, 74, 86, 88, 88]);
     let mut set_config_lines: Vec<_> = findings
         .iter()
         .filter(|finding| finding["file"] == "benchmarks/set-config.sql")
@@ -79,13 +117,27 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
         "benchmarks/unparsed-explain.sql",
         "benchmarks/unknown-keywords.sql",
     ] {
-        assert!(report_findings.iter().any(|finding| {
-            finding["file"] == file && finding["target"] == "unanalyzable"
-        }), "{file}");
+        assert!(
+            report_findings
+                .iter()
+                .any(|finding| { finding["file"] == file && finding["target"] == "unanalyzable" }),
+            "{file}"
+        );
     }
-    for file in ["benchmarks/no-explain-do.sql", "benchmarks/explain-in-trivia.sql"] {
-        assert!(!report_findings.iter().any(|finding| finding["file"] == file), "{file}");
-        assert!(!advisories.iter().any(|finding| finding["file"] == file), "{file}");
+    for file in [
+        "benchmarks/no-explain-do.sql",
+        "benchmarks/explain-in-trivia.sql",
+    ] {
+        assert!(
+            !report_findings
+                .iter()
+                .any(|finding| finding["file"] == file),
+            "{file}"
+        );
+        assert!(
+            !advisories.iter().any(|finding| finding["file"] == file),
+            "{file}"
+        );
     }
     assert!(reports["unanalyzable_ignore"]["report"]["advisories"]
         .as_array()

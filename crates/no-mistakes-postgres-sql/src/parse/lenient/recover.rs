@@ -1,9 +1,9 @@
-use super::LocatedStatement;
+use super::{source::UtilityRecovery, LocatedStatement};
 mod bodies;
 pub(crate) mod failure;
 pub(super) use failure::failed_source;
 mod label;
-mod locations;
+pub(super) mod locations;
 mod partition;
 mod partition_sound;
 mod procedural;
@@ -48,13 +48,13 @@ pub(super) fn parse_chunks_with_function_calls(
         if handled_procedural.is_none() {
             failure::partial_chunk(original, &mut produced);
             if produced.is_empty() && original.is_some_and(failure::quiet_utility) {
-                statements.push(LocatedStatement::utility());
+                statements.push(LocatedStatement::utility(UtilityRecovery::Standalone));
                 continue;
             }
         } else if handled_procedural == Some(true)
             && produced.iter().all(LocatedStatement::recovered_expression)
         {
-            statements.push(LocatedStatement::utility());
+            statements.push(LocatedStatement::utility(UtilityRecovery::DoBody));
         }
         if produced.is_empty() || handled_procedural == Some(false) {
             if handled_procedural == Some(true) {

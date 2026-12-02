@@ -24,7 +24,8 @@ pub(super) fn finding_source_candidate(
     Some((root.join(path), false))
 }
 
-pub(super) fn markdown_prose(file: &str) -> bool {
+#[doc(hidden)]
+pub fn markdown_prose(file: &str) -> bool {
     // `.md` and `.markdown` are prose. `.mdx` keeps JavaScript quote tracking.
     Path::new(file)
         .extension()

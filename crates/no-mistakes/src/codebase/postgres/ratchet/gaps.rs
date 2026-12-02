@@ -29,7 +29,7 @@ impl CheckFactMap {
             .into_iter()
             .map(super::fingerprint::sql_fingerprint)
             .collect();
-        let mut file = sink.entry(path.to_path_buf()).or_default();
+        let mut file = sink.gaps.entry(path.to_path_buf()).or_default();
         let (recorded_line, existing) = file
             .entry(span)
             .or_insert_with(|| (line.max(1) as usize, Default::default()));

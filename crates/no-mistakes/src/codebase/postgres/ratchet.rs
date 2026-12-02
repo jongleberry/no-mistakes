@@ -5,7 +5,7 @@ use rayon::prelude::*;
 use std::{collections::BTreeSet, path::Path};
 
 mod advisory;
-pub(crate) use advisory::{advisory_digest, line_digest};
+pub(crate) use advisory::{advisory_digest, call_digest, line_digest};
 mod fingerprint;
 mod gaps;
 pub(crate) mod native;
@@ -30,7 +30,7 @@ pub(crate) fn collect(
             let mut gaps = facts
                 .baseline_sql_gaps
                 .as_ref()
-                .and_then(|sink| sink.get(path).map(|entry| entry.value().clone()))
+                .and_then(|sink| sink.gaps.get(path).map(|entry| entry.value().clone()))
                 .unwrap_or_default();
             let mut proven = BTreeSet::new();
             let mut unproven = SqlGapSites::new();
@@ -46,8 +46,9 @@ pub(crate) fn collect(
                     record_unproven(&mut unproven, site.span, site.line, &site.recovered_sql);
                 }
             }
+            let max_spans: BTreeSet<_> = unproven.keys().copied().collect();
             for (span, line, text) in &postgres.sql_identifier_syntax.ratchet_members {
-                if !unproven.contains_key(span) {
+                if !max_spans.contains(span) {
                     record_unproven(&mut unproven, *span, *line, std::slice::from_ref(text));
                 }
             }

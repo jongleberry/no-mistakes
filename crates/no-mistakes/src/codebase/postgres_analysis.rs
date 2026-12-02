@@ -68,7 +68,21 @@ pub struct RatchetSqlSite {
 
 pub(crate) type SqlGapSites =
     std::collections::BTreeMap<(u32, u32), (usize, std::collections::BTreeSet<String>)>;
-pub(crate) type SqlGapSink = Arc<dashmap::DashMap<std::path::PathBuf, SqlGapSites>>;
+pub(crate) type SqlAdvisoryKey = (
+    crate::codebase::postgres_analysis::options::EmbeddedSqlOptions,
+    String,
+    String,
+    (u32, u32),
+    String,
+);
+#[derive(Default)]
+pub(crate) struct BaselineSqlEvidence {
+    pub(crate) gaps: dashmap::DashMap<std::path::PathBuf, SqlGapSites>,
+    pub(crate) offsets:
+        dashmap::DashMap<(String, usize, String), std::collections::BTreeSet<String>>,
+    pub(crate) advisories: dashmap::DashMap<SqlAdvisoryKey, std::collections::BTreeSet<String>>,
+}
+pub(crate) type SqlGapSink = Arc<BaselineSqlEvidence>;
 type RatchetSites = fn(&Path, &SourceStore, &CheckFactMap) -> Vec<RatchetSqlSite>;
 type RatchetSqlDigest = fn(&Path, &CheckFactMap, &verdict::SqlObligationVerdict) -> Option<String>;
 type RatchetSqlLineDigest =

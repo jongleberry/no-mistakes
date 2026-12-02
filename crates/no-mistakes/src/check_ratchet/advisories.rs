@@ -9,15 +9,24 @@ use std::{
     sync::Arc,
 };
 
+mod offsets;
+
 #[derive(Default)]
-pub struct SqlFingerprints(BTreeMap<(String, String, usize, String), VecDeque<String>>);
+pub struct SqlFingerprints(BTreeMap<(String, String, usize, String), VecDeque<Option<String>>>);
 
 impl SqlFingerprints {
     pub fn remember(
         &mut self,
         finding: &RuleFinding,
-        parts: impl IntoIterator<Item = impl AsRef<str>>,
+        parts: Option<impl IntoIterator<Item = impl AsRef<str>>>,
     ) {
+        self.remember_digest(
+            finding,
+            parts.map(|parts| fingerprint([fingerprint(parts)])),
+        );
+    }
+
+    fn remember_digest(&mut self, finding: &RuleFinding, digest: Option<String>) {
         self.0
             .entry((
                 finding.rule.clone(),
@@ -26,7 +35,7 @@ impl SqlFingerprints {
                 finding.message.clone(),
             ))
             .or_default()
-            .push_back(fingerprint([fingerprint(parts)]));
+            .push_back(digest);
     }
 
     fn take(
@@ -41,7 +50,7 @@ impl SqlFingerprints {
             return None;
         }
         let key = (rule.into(), file.into(), line, message.into());
-        if let Some(digest) = self.0.get_mut(&key).and_then(VecDeque::pop_front) {
+        if let Some(digest) = self.0.get_mut(&key).and_then(VecDeque::pop_front).flatten() {
             return Some(digest);
         }
         let locate = crate::codebase::postgres_analysis::hooks().ratchet_sql_line_digest;
@@ -80,7 +89,7 @@ pub fn sites(
                     facts,
                     (&finding.rule, &finding.file, finding.line, &finding.message),
                     span,
-                    offset_index(finding),
+                    offsets::index(finding),
                 ),
             )
         })
@@ -91,18 +100,14 @@ pub fn sites(
     {
         let line = finding.line.unwrap_or(1).max(1);
         let file = relative_slash_path(root, Path::new(&finding.file));
-        let (directive, _) = line_at(
-            &mut files,
-            sources,
-            root,
-            &finding.source_file,
-            finding.directive.line,
-        );
-        let reason = directive
-            .split_once(&format!(" {}:", finding.rule))
-            .map(|(_, reason)| reason.trim())
-            .filter(|reason| !reason.is_empty())
-            .map(str::to_owned);
+        let source_path = root.join(&finding.source_file);
+        let track_quotes =
+            !no_mistakes_rule_kernel::suppression::markdown_prose(&finding.source_file);
+        let reason = sources
+            .suppressions_for_path(&source_path)
+            .and_then(|index| {
+                index.directive_reason(&finding.rule, &finding.directive, track_quotes)
+            });
         let (source, span) = line_at(&mut files, sources, root, &file, line);
         sites.push(site(
             &finding.rule,
@@ -121,19 +126,6 @@ pub fn sites(
         ));
     }
     sites
-}
-
-fn offset_index(finding: &RuleFinding) -> Option<usize> {
-    if finding.rule != "postgres-no-offset" {
-        return None;
-    }
-    match finding.target.as_deref()? {
-        "offset" => Some(0),
-        target => target
-            .strip_prefix("offset#")
-            .and_then(|ordinal| ordinal.parse::<usize>().ok())?
-            .checked_sub(1),
-    }
 }
 
 fn site(

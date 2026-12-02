@@ -111,13 +111,11 @@ pub(super) fn scan(
                     // Preserve existing executor directives through the common suppression pass.
                     offset.line = call.line as usize;
                 }
-                dedup.push(
-                    &mut findings,
-                    statement,
-                    site,
-                    source.as_deref(),
-                    finding(&rel, &offset, occurrence),
-                );
+                let finding = finding(&rel, &offset, occurrence);
+                if let Some(sql) = call.and_then(|call| call.sql_text.as_deref()) {
+                    prepared.record_baseline_offset(&finding, sql);
+                }
+                dedup.push(&mut findings, statement, site, source.as_deref(), finding);
             }
         }
         if let Some(profile) = profile {

@@ -48,15 +48,14 @@ pub(crate) fn merge_sql(
                 .iter()
                 .filter_map(|row| digest(root, facts, row))
                 .collect();
-            if !statements.is_empty() {
-                let reasons: BTreeSet<_> =
-                    rows.iter().flat_map(|row| &row.residual_reasons).collect();
-                let checks: BTreeSet<_> = rows
-                    .iter()
-                    .map(|row| format!("{}:{:?}", row.subcheck, row.status))
-                    .collect();
-                baselines.remember(&finding, statements.iter().chain(reasons).chain(&checks));
-            }
+            let reasons: BTreeSet<_> = rows.iter().flat_map(|row| &row.residual_reasons).collect();
+            let checks: BTreeSet<_> = rows
+                .iter()
+                .map(|row| format!("{}:{:?}", row.subcheck, row.status))
+                .collect();
+            let parts =
+                (!statements.is_empty()).then(|| statements.iter().chain(reasons).chain(&checks));
+            baselines.remember(&finding, parts);
         }
         advisories.push(finding);
     }

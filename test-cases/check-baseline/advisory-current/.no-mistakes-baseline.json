@@ -27,8 +27,44 @@
     },
     {
       "kind": "advisory:postgres-no-offset",
+      "file": "db/suppressed.sql",
+      "fingerprint": "0bb771e3d7c7a77060bbfc96b79952c0",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-no-offset",
+      "file": "db/suppressed.sql",
+      "fingerprint": "eca04d297e973c6d722d784d3392cc92",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-no-offset",
       "file": "db/unicode.sql",
       "fingerprint": "c10a449f522044b648efa6f4a6e97488",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-no-offset",
+      "file": "src/offset-origin.ts",
+      "fingerprint": "eca04d297e973c6d722d784d3392cc92",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-sql-shape-policy",
+      "file": "db/native-catalog.sql",
+      "fingerprint": "d8fe8c69080894547e5893578ca18e2f",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-sql-shape-policy",
+      "file": "src/cross.ts",
+      "fingerprint": "2308824154f59f50b3bbcdc0663c6da7",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-sql-shape-policy",
+      "file": "src/origin.ts",
+      "fingerprint": "d1c08c11f3e001bf5f867a059b56dd1f",
       "count": 1
     },
     {
@@ -57,6 +93,18 @@
     },
     {
       "kind": "unanalyzable",
+      "file": "src/cross.ts",
+      "fingerprint": "2b1d417d06848716f9717deb3b895fca",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/opaque.py",
+      "fingerprint": "666fbcd8ddfefca178ad2d965d2f0643",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
       "file": "src/opaque.py",
       "fingerprint": "958e97da95a7b6497fb11263bd89fcbd",
       "count": 1
@@ -65,6 +113,12 @@
       "kind": "unanalyzable",
       "file": "src/opaque.py",
       "fingerprint": "ff4cd8ad068e358daf85ad56faee5164",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/opaque.rs",
+      "fingerprint": "3b1056c63a1b6a8a3149f955cc7a3b6d",
       "count": 1
     },
     {

@@ -7,11 +7,14 @@ use no_mistakes_rule_kernel::suppression::SuppressionIndex;
 use rustc_hash::FxHashMap;
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock, RwLock};
+#[path = "index/reasons.rs"]
+mod reasons;
+use reasons::{rule_reason, FileDirective};
 
 pub struct DisableCommentIndex<S> {
     source: S,
     observer: Option<Arc<InvocationObserver>>,
-    header: OnceLock<HashMap<Box<str>, u32>>,
+    header: OnceLock<HashMap<Box<str>, FileDirective>>,
     lines: [OnceLock<RwLock<LineDirectives>>; 2],
 }
 
@@ -43,14 +46,14 @@ impl<S: AsRef<str>> DisableCommentIndex<S> {
             scan_file_directives(source, |line, part| {
                 let rule = named_rule(part);
                 if !rule.is_empty() && !header.contains_key(rule) {
-                    header.insert(rule.into(), line);
+                    header.insert(rule.into(), (line, rule_reason(part, rule).map(Into::into)));
                 }
                 false
             });
             header
         });
-        if let Some(&line) = header.get(rule) {
-            return Some(DisableDirective::File { line });
+        if let Some((line, _)) = header.get(rule) {
+            return Some(DisableDirective::File { line: *line });
         }
         if rule.is_empty() || named_rule(rule) != rule {
             return directives::matching_disable_directive_tracking(
@@ -150,12 +153,12 @@ impl LineDirectives {
 
     fn matching(&self, rule: &str, line: u32) -> Option<DisableDirective> {
         let previous = line - 1;
-        if previous != 0 && self.next.get(&previous).is_some_and(|name| &**name == rule) {
+        if previous != 0 && self.next.get(&previous).is_some_and(|part| named_rule(part) == rule) {
             return Some(DisableDirective::NextLine { line: previous });
         }
         self.inline
             .get(&line)
-            .is_some_and(|name| &**name == rule)
+            .is_some_and(|part| named_rule(part) == rule)
             .then_some(DisableDirective::Line { line })
     }
 }
@@ -163,7 +166,7 @@ impl LineDirectives {
 fn insert_named_rule(rules: &mut FxHashMap<u32, Box<str>>, line: u32, part: &str) {
     let rule = named_rule(part);
     if !rule.is_empty() {
-        rules.insert(line, rule.into());
+        rules.insert(line, part.into());
     }
 }
 

@@ -85,7 +85,13 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         filesystem_files,
         sources,
     )?;
-    let mut advisory_sql = no_mistakes::check_ratchet::advisories::SqlFingerprints::default();
+    let mut advisory_sql =
+        no_mistakes::check_ratchet::advisories::SqlFingerprints::for_rule_findings(
+            root,
+            facts,
+            config,
+            rules.findings.iter().chain(&filesystem_rules.findings),
+        );
     advisories::merge_sql(
         &mut advisories,
         root,

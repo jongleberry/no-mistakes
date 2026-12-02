@@ -6,3 +6,4 @@ connection.execute(
     (first, second),
 )
 connection.execute(render((statement)))
+connection.execute(f"SELECT * FROM {new_table}")

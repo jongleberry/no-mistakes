@@ -22,48 +22,69 @@ fn baseline_ratchet_tracks_complete_sql_for_advisory_findings() {
     let baseline = &report["baselineRatchet"];
     assert_eq!(
         baseline["counts"]["advisory:postgres-sql-shape-policy"],
-        json!({"new": 2, "baselined": 2, "exempted": 0, "stale": 2}),
+        json!({"new": 4, "baselined": 3, "exempted": 0, "stale": 4}),
         "{report}",
     );
     assert_eq!(
         baseline["counts"]["advisory:postgres-no-offset"],
-        json!({"new": 5, "baselined": 3, "exempted": 0, "stale": 2}),
+        json!({"new": 7, "baselined": 5, "exempted": 2, "stale": 3}),
         "{report}",
     );
     assert_eq!(
         baseline["counts"]["unanalyzable"],
-        json!({"new": 2, "baselined": 2, "exempted": 0, "stale": 2}),
+        json!({"new": 4, "baselined": 3, "exempted": 0, "stale": 4}),
         "{report}",
     );
+    let lines = |status: &str, file: &str| {
+        let mut lines = baseline[status]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|site| site["file"] == file)
+            .map(|site| site["line"].as_u64().unwrap())
+            .collect::<Vec<_>>();
+        lines.sort_unstable();
+        lines
+    };
+    assert_eq!(lines("baselined", "db/suppressed.sql"), [2, 3]);
+    assert_eq!(lines("baselined", "db/native-catalog.sql"), [1]);
+    assert_eq!(lines("new", "src/offset-origin.ts"), [4, 7]);
+    assert_eq!(lines("exempted", "src/offset-origin.ts"), [8, 10]);
+    assert_eq!(lines("new", "src/cross.ts"), [3]);
 }
 
 #[test]
-fn baseline_ratchet_preserves_native_advisories_when_native_sql_is_disabled() {
+fn baseline_ratchet_preserves_sql_advisories_when_sql_is_disabled() {
     let current = crate::saved_fixture::materialize_path(&fixture("advisory-current"));
     let path = current.path().join(".no-mistakes-baseline.json");
-    let native_entries = |entries: &serde_json::Value| {
+    let sql_entries = |entries: &serde_json::Value| {
         entries
             .as_array()
             .unwrap()
             .iter()
             .filter(|entry| {
-                entry["file"].as_str().unwrap().ends_with(".sql")
-                    && entry["kind"] == "advisory:postgres-no-offset"
+                entry["kind"]
+                    .as_str()
+                    .unwrap()
+                    .starts_with("advisory:postgres-")
             })
             .cloned()
             .collect::<Vec<_>>()
     };
     let read_document =
         || serde_json::from_slice::<serde_json::Value>(&fs::read(&path).unwrap()).unwrap();
-    let original = native_entries(&read_document()["entries"]);
-    assert_eq!(original.len(), 5);
+    let original = sql_entries(&read_document()["entries"]);
+    assert!(original
+        .iter()
+        .any(|entry| entry["file"] == "db/suppressed.sql"));
+    assert!(original.iter().any(|entry| entry["file"] == "src/cross.ts"));
     let config = ["--config", "baseline-advisory-only.yml"];
     let (_, report) = check(current.path(), &config);
     assert!(
-        native_entries(&report["baselineRatchet"]["stale"]).is_empty(),
+        sql_entries(&report["baselineRatchet"]["stale"]).is_empty(),
         "{report}"
     );
     let (status, refreshed) = check(current.path(), &[config[0], config[1], "--write-baseline"]);
     assert_eq!(status, 0, "{refreshed}");
-    assert_eq!(native_entries(&read_document()["entries"]), original);
+    assert_eq!(sql_entries(&read_document()["entries"]), original);
 }

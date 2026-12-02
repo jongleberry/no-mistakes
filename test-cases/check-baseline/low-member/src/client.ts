@@ -16,3 +16,6 @@ function queryShadow(base: string) {
   const shadowAlias = base;
   client.query(shadowAlias);
 }
+
+declare const flag: boolean;
+client.query({ text: flag ? 'SELECT id FROM invoices' : 'SELECT id FROM refunds' });

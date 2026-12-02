@@ -2,21 +2,22 @@ use super::OutputUses;
 use crate::fx::FxHashMap;
 use crate::idents::{ident_key, unwrap_expr};
 use crate::statements::keyed_lookups::{select_item_expr, table::output_label};
-use sqlparser::ast::{Distinct, Expr, OrderByKind, Query, Select, Value};
+use sqlparser::ast::{Distinct, Expr, GroupByExpr, OrderByKind, Query, Select, Value};
 
 impl OutputUses {
     pub(in super::super) fn add_order_labels(&mut self, query: &Query) {
-        if let Some(select) = query.body.as_select().filter(|select| {
-            matches!(select.distinct, Some(Distinct::Distinct))
-                && (query.limit_clause.is_some() || query.fetch.is_some())
-        }) {
-            self.shared_outputs.extend(
-                select
-                    .projection
-                    .iter()
-                    .filter_map(select_item_expr)
-                    .map(std::ptr::from_ref),
-            );
+        let limits_rows = query.limit_clause.is_some() || query.fetch.is_some();
+        if let Some(select) = query.body.as_select().filter(|_| limits_rows) {
+            self.add_group_ordinals(select);
+            if matches!(select.distinct, Some(Distinct::Distinct)) {
+                self.shared_outputs.extend(
+                    select
+                        .projection
+                        .iter()
+                        .filter_map(select_item_expr)
+                        .map(std::ptr::from_ref),
+                );
+            }
         }
         let items = query.order_by.as_ref().and_then(|order| match &order.kind {
             OrderByKind::Expressions(items) => Some(items),
@@ -25,10 +26,22 @@ impl OutputUses {
         if let Some((items, select)) =
             items.zip(crate::output_label::leftmost_output(&query.body).as_select())
         {
-            let selects_rows = query.limit_clause.is_some()
-                || query.fetch.is_some()
-                || matches!(select.distinct, Some(Distinct::On(_)));
+            let selects_rows = limits_rows || matches!(select.distinct, Some(Distinct::On(_)));
             self.add_labels(select, items.iter().map(|item| &item.expr), selects_rows);
+        }
+    }
+
+    fn add_group_ordinals(&mut self, select: &Select) {
+        if let GroupByExpr::Expressions(items, _) = &select.group_by {
+            self.shared_outputs.extend(
+                items
+                    .iter()
+                    .map(unwrap_expr)
+                    .filter_map(output_ordinal)
+                    .filter_map(|index| select.projection.get(index))
+                    .filter_map(select_item_expr)
+                    .map(std::ptr::from_ref),
+            );
         }
     }
 
@@ -59,14 +72,7 @@ impl OutputUses {
                     self.labels.insert(std::ptr::from_ref(expression));
                     Some(index)
                 }
-                Expr::Value(value) => match &value.value {
-                    Value::Number(number, _) => number
-                        .parse::<usize>()
-                        .ok()
-                        .and_then(|position| position.checked_sub(1)),
-                    _ => None,
-                },
-                _ => None,
+                _ => output_ordinal(expression),
             };
             if selects_rows {
                 self.shared_outputs.extend(
@@ -78,4 +84,14 @@ impl OutputUses {
             }
         }
     }
+}
+
+fn output_ordinal(expression: &Expr) -> Option<usize> {
+    let Expr::Value(value) = expression else {
+        return None;
+    };
+    let Value::Number(number, _) = &value.value else {
+        return None;
+    };
+    number.parse::<usize>().ok()?.checked_sub(1)
 }

@@ -68,3 +68,15 @@ SELECT to_jsonb(b.*)
 FROM (view_people a(other_id, other_name, other_enabled)
   CROSS JOIN view_people b(id, display_name, enabled))
 JOIN (VALUES (1)) fixed(id) USING (id);
+
+SELECT to_jsonb(v) FROM view_people v
+CROSS JOIN (SELECT NULL::regclass) d WHERE v.id = 1;
+
+SELECT j.embedded FROM (view_people v
+  CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS embedded) p
+  CROSS JOIN (VALUES (1)) q(k)) j
+CROSS JOIN LATERAL (SELECT j.k AS lookup_id) d WHERE j.id = d.lookup_id;
+SELECT j.embedded FROM (view_people v
+  CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS embedded) p
+  CROSS JOIN (VALUES (1)) q(k)) j
+CROSS JOIN LATERAL (SELECT j.id AS lookup_id) d WHERE j.id = d.lookup_id;

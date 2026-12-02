@@ -1,5 +1,6 @@
 use super::{factor_wildcards, function_wildcards, local_relation_key, WildcardOwners};
 use crate::erased_visit::VisitErased;
+use crate::idents::ident_key;
 use sqlparser::ast::{Expr, ObjectName, Query, Select, TableFactor, Visitor};
 use std::ops::ControlFlow;
 
@@ -63,6 +64,10 @@ impl Visitor for FilterReferences<'_> {
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
         self.nested.enter_expression(expr);
         let reads_local = match expr {
+            Expr::Identifier(name) => {
+                let column = ident_key(name);
+                !self.nested.contains_column(&column) && self.owners.contains_column(&column)
+            }
             Expr::QualifiedWildcard(name, _) => self.reads_local(name),
             Expr::CompoundIdentifier(parts) if parts.len() >= 2 => {
                 self.reads_local(&ObjectName::from(parts[..parts.len() - 1].to_vec()))
@@ -115,6 +120,34 @@ mod tests {
                 uses_local_row(function.filter.as_deref().unwrap(), &owners)
             })
             .collect();
-        assert_eq!(local, [true, true, false, false, true, false, true]);
+        assert_eq!(
+            local,
+            [true, true, false, false, true, false, true, true, false]
+        );
+    }
+
+    #[test]
+    fn bare_columns_keep_wildcard_aggregates_local() {
+        let sql = include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-aggregate-demand/bare-aggregate-ownership.sql"
+        ));
+        let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+        let [Statement::Query(query)] = statements.as_slice() else {
+            panic!("expected one saved SELECT");
+        };
+        let outer = query.body.as_select().unwrap();
+        let TableFactor::Derived { subquery, .. } = &outer.from[0].joins[0].relation else {
+            panic!("expected a lateral query");
+        };
+        let local = subquery.body.as_select().unwrap();
+        let mut owners = WildcardOwners::default();
+        owners.enter_select(local);
+        for item in &local.projection {
+            let SelectItem::UnnamedExpr(Expr::Function(function)) = item else {
+                panic!("expected an aggregate call");
+            };
+            assert_eq!(owners.uses_outside_wildcard(function), Some(false));
+        }
     }
 }

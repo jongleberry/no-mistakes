@@ -16,6 +16,29 @@ pub(in super::super) struct JoinOutput {
     pub(in super::super) renamed: bool,
 }
 
+impl JoinOutput {
+    pub(super) fn column_candidates(
+        &self,
+        column: Option<&str>,
+    ) -> impl Iterator<Item = usize> + '_ {
+        let merged = column.and_then(|column| self.merged_using.get(column));
+        let may_read_input =
+            merged.is_none() && column.is_none_or(|column| !self.known_columns.contains(column));
+        let inputs = self.candidates.as_slice();
+        merged
+            .into_iter()
+            .flatten()
+            .map(|source| source.index)
+            .chain(
+                may_read_input
+                    .then_some(inputs)
+                    .into_iter()
+                    .flatten()
+                    .copied(),
+            )
+    }
+}
+
 impl<'a> Bindings<'a> {
     pub(super) fn register_nested(
         &mut self,

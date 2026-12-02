@@ -152,10 +152,8 @@ fn depends_on(scope: &Scope, index: usize, qualifier: &str, column: &str) -> boo
             .and_then(|columns| columns.get(column))
             .is_some_and(|sources| sources.iter().any(|source| source.index == index))
         || scope.join_outputs.get(qualifier).is_some_and(|output| {
-            if let Some(sources) = output.merged_using.get(column) {
-                sources.iter().any(|source| source.index == index)
-            } else {
-                !output.known_columns.contains(column) && output.candidates.contains(&index)
-            }
+            output
+                .column_candidates(Some(column))
+                .any(|candidate| candidate == index)
         })
 }

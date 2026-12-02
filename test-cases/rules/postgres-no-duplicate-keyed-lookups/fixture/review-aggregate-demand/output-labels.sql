@@ -25,4 +25,4 @@ SELECT ((SELECT 1 AS inner_name)),
        TRIM(' a '), TRIM(LEADING 'a' FROM 'abc'), TRIM(TRAILING 'c' FROM 'abc'),
        OVERLAY('abc' PLACING 'x' FROM 1), POSITION('a' IN 'abc'), CEIL(1.2), FLOOR(1.2),
        TIMESTAMP '2024-01-01' AT TIME ZONE 'UTC', CAST('1' AS BIT VARYING),
-       INTERVAL '1 day', CAST(INTERVAL '1 day' AS text);
+       INTERVAL '1 day', CAST(INTERVAL '1 day' AS text), NULL::regclass;

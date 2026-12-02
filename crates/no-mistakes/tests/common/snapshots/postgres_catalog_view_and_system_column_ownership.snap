@@ -126,6 +126,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "query(\"SELECT token FROM partially_typed_records WHERE token::text = $1 LIMIT 1\");",
           "target": "partially_typed_records.token"
+        },
+        {
+          "file": "queries.mts",
+          "line": 9,
+          "message": "queries.mts:9: JOIN ON applies COALESCE to UUID column items.token; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query('SELECT t.token FROM items t JOIN typed_records v ON v.\"Key\" = COALESCE(t.token, t.token) WHERE t.key = $1 LIMIT 1');",
+          "target": "items.token"
         }
       ],
       "warnings": []

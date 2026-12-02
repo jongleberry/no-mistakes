@@ -1,5 +1,12 @@
-use super::collect_uses;
+use super::{collect_uses_from_root, ActionUse};
 use crate::codebase::yaml_document::Document;
+
+fn collect_uses<'doc>(
+    doc: &'doc Document,
+    source_lines: &[&str],
+) -> (Vec<ActionUse<'doc>>, Vec<usize>) {
+    collect_uses_from_root(doc, 0, source_lines)
+}
 
 fn parse_valid(source: &str) -> Document {
     let (doc, incomplete_line) = Document::parse_with_comments(source);

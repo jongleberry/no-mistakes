@@ -183,3 +183,79 @@ fn comment_parser_failure_falls_back_and_reports_unanalyzable() {
         "expected unanalyzable diagnostic, got {findings:?}"
     );
 }
+
+#[test]
+fn parallel_image_alias_budget_stops_and_reports_unanalyzable() {
+    let source = "\
+defs:
+  a: &a
+    - uses: docker://alpine:latest
+  b: &b
+    - parallel: *a
+    - parallel: *a
+  c: &c
+    - parallel: *b
+    - parallel: *b
+  d: &d
+    - parallel: *c
+    - parallel: *c
+  e: &e
+    - parallel: *d
+    - parallel: *d
+  f: &f
+    - parallel: *e
+    - parallel: *e
+  g: &g
+    - parallel: *f
+    - parallel: *f
+  h: &h
+    - parallel: *g
+    - parallel: *g
+  i: &i
+    - parallel: *h
+    - parallel: *h
+  j: &j
+    - parallel: *i
+    - parallel: *i
+  k: &k
+    - parallel: *j
+    - parallel: *j
+  l: &l
+    - parallel: *k
+    - parallel: *k
+  m: &m
+    - parallel: *l
+    - parallel: *l
+  n: &n
+    - parallel: *m
+    - parallel: *m
+  o: &o
+    - parallel: *n
+    - parallel: *n
+  p: &p
+    - parallel: *o
+    - parallel: *o
+  q: &q
+    - parallel: *p
+    - parallel: *p
+  r: &r
+    - parallel: *q
+    - parallel: *q
+jobs:
+  build:
+    steps:
+      - parallel: *r
+";
+    let (doc, incomplete) = Document::parse_with_comments(source);
+    assert_eq!(incomplete, None);
+    let mut findings = Vec::new();
+    yaml_images::append_images(&doc, ".github/workflows/ci.yml", &mut findings);
+    assert!(
+        findings.iter().any(|finding| {
+            finding.target.as_deref() == Some("unanalyzable")
+                && finding.message.contains("YAML image traversal exceeded its budget")
+        }),
+        "expected budget diagnostic, got {findings:?}"
+    );
+    assert!(findings.len() < 100_000);
+}

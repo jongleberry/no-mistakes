@@ -103,7 +103,7 @@ pub(crate) fn yaml_plain(value: &str) -> String {
         return text.to_string();
     }
     if let Some(inner) = quoted(text, '"') {
-        return inner.replace("\\\"", "\"");
+        return inner;
     }
     if let Some(inner) = quoted(text, '\'') {
         return inner.replace("''", "'");
@@ -116,8 +116,7 @@ fn quoted(value: &str, quote: char) -> Option<String> {
     let mut chars = rest.char_indices().peekable();
     while let Some((idx, ch)) = chars.next() {
         if quote == '"' && ch == '\\' {
-            chars.next();
-            continue;
+            return None;
         }
         if ch == quote {
             if quote == '\'' && chars.peek().is_some_and(|&(_, next)| next == '\'') {

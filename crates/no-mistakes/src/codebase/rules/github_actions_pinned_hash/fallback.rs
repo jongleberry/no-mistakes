@@ -64,7 +64,7 @@ pub(super) fn is_yaml_syntax_token(raw: &str) -> bool {
 pub(super) fn trailing_comment(line: &str) -> Option<&str> {
     let mut quote = None;
     let mut chars = line.char_indices().peekable();
-    let mut prev_ws = true;
+    let mut prev: Option<char> = None;
     while let Some((idx, ch)) = chars.next() {
         match quote {
             Some('"') => {
@@ -85,15 +85,17 @@ pub(super) fn trailing_comment(line: &str) -> Option<&str> {
             }
             Some(_) => {}
             None => {
+                let prev_ws = prev.is_none_or(char::is_whitespace);
                 if ch == '#' && prev_ws {
                     return Some(line[idx..].trim());
                 }
-                if ch == '"' || ch == '\'' {
+                let at_scalar_start = prev_ws || matches!(prev, Some(':' | ',' | '[' | '{'));
+                if (ch == '"' || ch == '\'') && at_scalar_start {
                     quote = Some(ch);
                 }
             }
         }
-        prev_ws = ch.is_whitespace();
+        prev = Some(ch);
     }
     None
 }

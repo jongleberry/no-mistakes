@@ -14,14 +14,6 @@ enum Place {
     Step,
 }
 
-#[cfg(test)]
-pub(super) fn collect_uses<'doc>(
-    doc: &'doc Document,
-    source_lines: &[&str],
-) -> (Vec<ActionUse<'doc>>, Vec<usize>) {
-    collect_uses_from_root(doc, 0, source_lines)
-}
-
 pub(super) fn collect_uses_from_root<'doc>(
     doc: &'doc Document,
     start_root: usize,

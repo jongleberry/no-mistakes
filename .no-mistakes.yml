@@ -36,7 +36,7 @@ checks:
       include:
         - "crates/no-mistakes-invocation/**"
         - "fixtures/invocation/**"
-      command: [cargo, test, --locked, -p, no-mistakes-invocation]
+      command: [cargo, test, --locked, -p, no-mistakes-invocation, --lib, --test, windows_job_object]
       fileArgs: none
     - name: rust-invocation-contract
       include:

@@ -425,7 +425,16 @@ fn repository_coverage_changes_select_the_crate_and_consumer_contract() {
 
 #[test]
 fn repository_invocation_changes_select_the_crate_and_consumer_contract() {
-    let crate_suite = vec!["cargo", "test", "--locked", "-p", "no-mistakes-invocation"];
+    let crate_suite = vec![
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "no-mistakes-invocation",
+        "--lib",
+        "--test",
+        "windows_job_object",
+    ];
     let contract = vec![
         "cargo",
         "test",

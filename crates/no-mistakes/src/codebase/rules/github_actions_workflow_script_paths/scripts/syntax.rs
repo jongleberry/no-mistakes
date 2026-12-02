@@ -19,6 +19,11 @@ pub(super) fn control_depth(words: &[words::Word]) -> (usize, usize) {
     (opens, closes)
 }
 
+// GitHub Actions splits `shell:` templates with .NET's `ProcessStartInfo.Arguments`
+// (CommandLineToArgvW double-quote + backslash-before-quote rules; apostrophes and
+// non-quote Windows `\` stay literal). POSIX shell parsers (`words::parse`,
+// `split_quoted_words`) mangle Windows paths and single quotes, and no workspace
+// crate implements .NET/Windows argv splitting.
 pub(super) fn shell_tokens(shell: &str) -> Vec<String> {
     let mut words = Vec::new();
     let mut current = String::new();

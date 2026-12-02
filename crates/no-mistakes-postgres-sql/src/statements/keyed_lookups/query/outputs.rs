@@ -85,7 +85,7 @@ fn possible_outer_aggregate(expr: &Expr, wildcard_owners: &WildcardOwners) -> Co
     if function.over.is_some() || known_scalar(function) {
         return ControlFlow::Continue(());
     }
-    match wildcard_owners.uses_outside_wildcard(function) {
+    match wildcard_owners.uses_outside_wildcard(function, None) {
         Some(true) => return ControlFlow::Break(()),
         Some(false) => return ControlFlow::Continue(()),
         None => {}

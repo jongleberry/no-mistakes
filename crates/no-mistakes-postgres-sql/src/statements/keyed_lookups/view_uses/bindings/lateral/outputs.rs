@@ -13,6 +13,7 @@ pub(super) struct OutputUses {
     root_select: Option<*const Select>,
     pub(super) projection_depth: usize,
     inherited_limits: FxHashSet<*const Query>,
+    factor_queries: FxHashSet<*const Query>,
     direct_grouping: FxHashSet<*const Expr>,
     active_grouping: Option<(*const Expr, RowDependencies)>,
     active: Option<(*const Expr, String, RowDependencies)>,

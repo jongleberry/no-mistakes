@@ -21,3 +21,21 @@ SELECT (SELECT g.* FROM pg_catalog.generate_series(1, 1) AS g(score));
 SELECT (SELECT * FROM pg_catalog.generate_series(1, 1) AS score);
 SELECT (SELECT g.* FROM generate_series(1) AS g);
 SELECT (SELECT g.* FROM pg_catalog.unnest(ARRAY[1]) AS g("Score"));
+
+SELECT (
+    SELECT d.*
+    FROM (VALUES (1)) i(local_score) CROSS JOIN LATERAL (SELECT i.*) d
+)
+FROM (VALUES (2)) i(outer_score);
+
+SELECT (
+    SELECT d.*
+    FROM LATERAL (SELECT i.*) d CROSS JOIN (VALUES (1)) i(later_score)
+)
+FROM (VALUES (2)) i(outer_score);
+
+SELECT (
+    SELECT d.*
+    FROM (VALUES (1)) i(local_score) CROSS JOIN (SELECT i.*) d
+)
+FROM (VALUES (2)) i(outer_score);

@@ -10,10 +10,15 @@ use sqlparser::ast::{
 use std::ops::ControlFlow;
 mod labels;
 
-pub(super) fn uses_local_row(filter: &Expr, owners: &WildcardOwners) -> bool {
+pub(super) fn uses_local_row(
+    filter: &Expr,
+    owners: &WildcardOwners,
+    enclosing: Option<&WildcardOwners>,
+) -> bool {
     filter
         .visit_erased(&mut FilterReferences {
             owners,
+            enclosing,
             nested: WildcardOwners::default(),
             output_labels: FxHashSet::default(),
             field_names: FxHashSet::default(),
@@ -23,6 +28,7 @@ pub(super) fn uses_local_row(filter: &Expr, owners: &WildcardOwners) -> bool {
 
 struct FilterReferences<'a> {
     owners: &'a WildcardOwners,
+    enclosing: Option<&'a WildcardOwners>,
     nested: WildcardOwners,
     output_labels: FxHashSet<*const Expr>,
     field_names: FxHashSet<*const Expr>,
@@ -72,6 +78,11 @@ impl FilterReferences<'_> {
             .iter()
             .rev()
             .chain(self.owners.local.iter().rev())
+            .chain(
+                self.enclosing
+                    .into_iter()
+                    .flat_map(|owners| owners.local.iter().rev()),
+            )
             .find_map(|scope| scope.inputs.qualifiers.get(qualifier))
     }
 }

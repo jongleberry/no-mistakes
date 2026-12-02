@@ -29,9 +29,6 @@ pub(super) fn dependencies(
     let mut references = References::new(prefix, ancestors, outer, outer_cte);
     references.outputs = OutputUses::for_factor(factor);
     references.windows = windows::NamedWindows::for_factor(factor);
-    if let TableFactor::Derived { subquery, .. } = factor {
-        references.root_query = Some(std::ptr::from_ref(subquery.as_ref()));
-    }
     let _ = factor.visit_erased(&mut references);
     references.outputs.finish(references.candidates)
 }
@@ -58,7 +55,6 @@ struct References<'a> {
     candidates: RowDependencies,
     outputs: OutputUses,
     field_names: FxHashSet<*const Expr>,
-    root_query: Option<*const Query>,
     windows: windows::NamedWindows<'a>,
 }
 
@@ -79,7 +75,6 @@ impl<'a> References<'a> {
             candidates: RowDependencies::default(),
             outputs: OutputUses::default(),
             field_names: FxHashSet::default(),
-            root_query: None,
             windows: windows::NamedWindows::default(),
         }
     }
@@ -92,8 +87,7 @@ impl Visitor for References<'_> {
         self.nested.enter_query(query);
         self.windows.enter_query(query);
         self.ctes.push(CteScope::new(query));
-        self.outputs
-            .add_order_labels(query, self.root_query == Some(std::ptr::from_ref(query)));
+        self.outputs.add_order_labels(query);
         ControlFlow::Continue(())
     }
 

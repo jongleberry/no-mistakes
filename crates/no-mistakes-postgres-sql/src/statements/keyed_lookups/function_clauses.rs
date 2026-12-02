@@ -1,5 +1,6 @@
 mod eager;
 mod frames;
+mod signature;
 mod strict;
 mod window;
 use super::conditions::literal_condition;
@@ -12,9 +13,10 @@ pub(super) use eager::{
     visit_eager_functions, visit_ordinary_aggregates,
 };
 pub(super) use frames::{empty_aggregate_frame, visit_function_filter};
+use signature::incompatible_aggregate_argument;
 use sqlparser::ast::{
-    BinaryOperator, DataType, DuplicateTreatment, Expr, Function, FunctionArg,
-    FunctionArgumentClause, FunctionArguments, Value,
+    DuplicateTreatment, Expr, Function, FunctionArg, FunctionArgumentClause, FunctionArguments,
+    Value,
 };
 pub(super) use strict::strict_null_arguments;
 pub(super) use window::{has_optional_window_default, null_position_inputs, row_window_value};
@@ -175,26 +177,7 @@ fn is_known_aggregate(function: &Function) -> bool {
     name.is_some_and(|name| {
         let name = ident_key(name);
         names.binary_search(&name.as_str()).is_ok()
-            && !(name == "sum" && function_arg_expr(&list.args[0]).is_some_and(non_sum_argument))
+            && !function_arg_expr(&list.args[0])
+                .is_some_and(|expr| incompatible_aggregate_argument(&name, expr))
     })
-}
-
-fn non_sum_argument(expr: &Expr) -> bool {
-    match unwrap_expr(expr) {
-        Expr::Cast { data_type, .. } => matches!(
-            data_type,
-            DataType::Text
-                | DataType::CharVarying(_)
-                | DataType::CharacterVarying(_)
-                | DataType::Varchar(_)
-                | DataType::Bool
-                | DataType::Boolean
-        ),
-        Expr::BinaryOp {
-            op: BinaryOperator::Eq | BinaryOperator::NotEq,
-            ..
-        } => true,
-        Expr::Value(value) => matches!(value.value, Value::Boolean(_)),
-        _ => false,
-    }
 }

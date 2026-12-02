@@ -34,10 +34,7 @@ impl<'a> Bindings<'a> {
             self.register_root(&table.relation, candidate || !table.joins.is_empty());
         for join in &table.joins {
             let null_extension = NullExtension::before_join(&self.scope, &join.join_operator);
-            self.scope.row_selecting_join |= !matches!(
-                join.join_operator,
-                JoinOperator::CrossJoin(JoinConstraint::None)
-            );
+            self.scope.row_selecting_join |= on::selects_rows(&join.join_operator);
             let constraint = join_constraint(&join.join_operator);
             self.scope.merged_column_layout |= matches!(
                 constraint,

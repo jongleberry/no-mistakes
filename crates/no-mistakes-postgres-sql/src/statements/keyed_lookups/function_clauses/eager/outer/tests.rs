@@ -28,7 +28,7 @@ fn wildcard_arguments_of_table_functions_follow_the_visible_owner() {
             current.enter_select(select);
             (
                 qualified_outer_argument(function),
-                current_argument(function, &current),
+                current_argument(function, &current, None),
             )
         })
         .collect();
@@ -72,7 +72,7 @@ fn bare_aggregate_arguments_follow_their_visible_input_columns() {
             current.enter_select(select);
             (
                 qualified_outer_argument(function),
-                current_argument(function, &current),
+                current_argument(function, &current, None),
             )
         })
         .collect();

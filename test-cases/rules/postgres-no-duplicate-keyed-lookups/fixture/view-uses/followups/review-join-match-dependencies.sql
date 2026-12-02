@@ -117,3 +117,32 @@ JOIN LATERAL (
             FROM (VALUES (1)) p(n)
             WINDOW w AS (ORDER BY (SELECT (to_jsonb(v.*)->>'id')::bigint))) AS id
 ) d USING (id);
+
+SELECT to_jsonb(v.*)
+FROM view_ids v
+JOIN LATERAL ((
+    SELECT 1 AS id
+    FROM (VALUES (1),(2)) p(n)
+    ORDER BY CASE WHEN p.n = (SELECT (to_jsonb(v.*)->>'id')::bigint) THEN 0 ELSE 1 END
+)) d USING (id);
+
+SELECT to_jsonb(v.*)
+FROM view_ids v
+JOIN LATERAL ((
+    SELECT p.n AS id
+    FROM (VALUES (1),(2)) p(n)
+    ORDER BY CASE WHEN p.n = (SELECT (to_jsonb(v.*)->>'id')::bigint) THEN 0 ELSE 1 END
+) LIMIT 1) d USING (id);
+
+SELECT to_jsonb(v.*)
+FROM view_ids v
+JOIN (
+   (VALUES (1)) p(id) INNER JOIN LATERAL (SELECT to_jsonb(v.*) AS payload) d ON TRUE
+) j USING (id);
+
+SELECT to_jsonb(v.*)
+FROM view_ids v
+JOIN (
+   (VALUES (1),(2)) p(id) INNER JOIN LATERAL (SELECT to_jsonb(v.*) AS payload) d
+   ON p.id = (d.payload->>'id')::bigint
+) j USING (id);

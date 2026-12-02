@@ -1,0 +1,18 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "entries": {
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "derived": { "dataType": "integer", "ordinalPosition": 2, "generated": "stored" }
+      }
+    },
+    "ledger": {
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "derived": { "dataType": "integer", "ordinalPosition": 2, "generated": "stored" }
+      }
+    }
+  }
+}

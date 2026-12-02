@@ -25,6 +25,7 @@ pub(super) fn create<'a>(
     if if_not_exists && exists {
         return;
     }
+    let can_qualify = crate::codebase::postgres::idents::relation_suffix_key(&key) == key;
     tables.insert(
         key,
         LiveTable {
@@ -40,6 +41,7 @@ pub(super) fn create<'a>(
             complete,
             ordered: complete,
             temporary,
+            can_qualify,
         },
     );
 }
@@ -65,6 +67,7 @@ pub(super) fn add<'a>(
         complete: false,
         ordered: false,
         temporary: key.starts_with("pg_temp."),
+        can_qualify: true,
     });
     let column = LiveColumn {
         name,
@@ -89,7 +92,10 @@ pub(super) fn existing_key(
 ) -> Option<String> {
     let base = crate::codebase::postgres::idents::relation_part_key(unqualified);
     // An unqualified CREATE has unknown search_path; a later qualified ALTER can identify it.
-    if key != base && !tables.contains_key(key) && tables.contains_key(&base) {
+    if key != base
+        && !tables.contains_key(key)
+        && tables.get(&base).is_some_and(|table| table.can_qualify)
+    {
         return Some(base);
     }
     crate::codebase::postgres::idents::resolve_relation_key(tables.keys().map(String::as_str), key)

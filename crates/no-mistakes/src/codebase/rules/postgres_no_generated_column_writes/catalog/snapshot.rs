@@ -3,7 +3,7 @@ use crate::codebase::postgres::idents::{
     parse_relation_identity, relation_part_key, relation_suffix_key,
 };
 use crate::codebase::postgres::{SchemaCatalog, SqlSchemaFileFacts};
-use std::collections::BTreeSet;
+use std::collections::{btree_map::Entry, BTreeSet};
 
 mod changes;
 use changes::MigrationChanges;
@@ -11,7 +11,7 @@ use changes::MigrationChanges;
 pub(crate) fn before_migrations<'a>(
     catalog: &'a SchemaCatalog,
     schema: &[&SqlSchemaFileFacts],
-) -> LiveTables<'a> {
+) -> anyhow::Result<LiveTables<'a>> {
     let changes = MigrationChanges::collect(schema);
     let schema = catalog.declared_schema().map(relation_part_key);
     let mut tables = LiveTables::new();
@@ -34,9 +34,13 @@ pub(crate) fn before_migrations<'a>(
                 generated_after_guard: None,
             })
             .collect();
-        tables.insert(
-            key,
-            LiveTable {
+        let entry = match tables.entry(key) {
+            Entry::Occupied(entry) => {
+                anyhow::bail!("duplicate table identity {}", entry.key());
+            }
+            Entry::Vacant(entry) => entry,
+        };
+        entry.insert(LiveTable {
                 name: table.name.as_str(),
                 columns,
                 complete: true,
@@ -46,8 +50,8 @@ pub(crate) fn before_migrations<'a>(
                     .enumerate()
                     .all(|(index, column)| column.ordinal_position as usize == index + 1),
                 temporary: false,
-            },
-        );
+                can_qualify: false,
+            });
     }
     let mut seen = BTreeSet::new();
     let ambiguous: BTreeSet<_> = tables
@@ -59,5 +63,5 @@ pub(crate) fn before_migrations<'a>(
     tables.retain(|key, table| {
         changes.restore_baseline(key, table, !ambiguous.contains(relation_suffix_key(key)))
     });
-    tables
+    Ok(tables)
 }

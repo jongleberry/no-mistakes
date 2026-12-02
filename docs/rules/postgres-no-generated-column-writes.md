@@ -19,6 +19,9 @@ Set `schemaCatalogPath` to use column order and generated-column metadata from
 catalog supplies the migration baseline for existing tables. Writes in
 schema files that contain table DDL use the state immediately before each
 write. Other writes use the state after replaying the selected schema files.
+A catalog with a declared schema qualifies its bare table keys with that
+schema. Each canonical table identity must appear once. If the catalog
+omits its schema, a qualified migration matches only its own relation.
 
 See [context and motivating cases](postgres-no-generated-column-writes-context.md).
 

@@ -1,0 +1,45 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migration.sql",
+          "import": "entries.derived",
+          "line": 5,
+          "message": "migration.sql:5: do not write generated column `entries.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE entries SET derived = 5 WHERE id = 1;",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "import": "ledger.derived",
+          "line": 1,
+          "message": "migration.sql:1: do not write generated column `ledger.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE ledger SET derived = 3 WHERE id = 1;",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "import": "ledger.derived",
+          "line": 4,
+          "message": "migration.sql:4: do not write generated column `ledger.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE ledger SET derived = 4 WHERE id = 1;",
+          "target": "derived"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

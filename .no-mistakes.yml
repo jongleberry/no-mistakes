@@ -195,20 +195,34 @@ checks:
         - "crates/no-mistakes/src/codebase/rules/duplication/**"
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "quality_rules_contract::"]
       fileArgs: none
+    - name: rust-rule-kernel-validation
+      include:
+        - "crates/no-mistakes-rule-kernel/**"
+        - "fixtures/metrics/complexity/baseline-*.json"
+      command: [cargo, test, --locked, -p, no-mistakes-rule-kernel]
+      fileArgs: none
+    - name: rust-rule-kernel-contract
+      include:
+        - "crates/no-mistakes-rule-kernel/**"
+        - crates/no-mistakes/tests/rule_kernel_contract.rs
+        - fixtures/metrics/complexity/baseline-valid.json
+        - fixtures/rules/suppression/repo-relative/safe.ts
+        - crates/no-mistakes/src/codebase/rules/suppression.rs
+        - crates/no-mistakes/src/codebase/rules/path_filter.rs
+      command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "rule_kernel_contract::"]
+      fileArgs: none
     # Explicit opt-in: integration sources are modules of shared Cargo suites.
     - name: rust-integration-validation
       include:
         - "crates/no-mistakes/tests/**/*.rs"
         - "crates/no-mistakes-napi/**/*.rs"
         - "crates/no-mistakes-ts-facts/**/*.rs"
-        - "crates/no-mistakes-rule-kernel/**/*.rs"
         - "test-cases/rules/complexity/fixture/**"
         - "test-cases/rules/crap/fixture/**"
         - "test-cases/rules/duplication/fixture/**"
         - crates/no-mistakes/Cargo.toml
         - crates/no-mistakes-napi/Cargo.toml
         - crates/no-mistakes-ts-facts/Cargo.toml
-        - crates/no-mistakes-rule-kernel/Cargo.toml
         - Cargo.toml
         - Cargo.lock
         - .no-mistakes.yml
@@ -218,6 +232,7 @@ checks:
         - crates/no-mistakes/tests/postgres_rules_contract.rs
         - crates/no-mistakes/tests/postgres_sql_contract.rs
         - crates/no-mistakes/tests/quality_rules_contract.rs
+        - crates/no-mistakes/tests/rule_kernel_contract.rs
       command: [cargo, test, --locked, --workspace, --all-features, --lib, --bins, --tests]
       fileArgs: none
     - name: rust-architecture-validation
@@ -225,11 +240,9 @@ checks:
         - "crates/no-mistakes/src/**/*.rs"
         - "crates/no-mistakes-napi/src/**/*.rs"
         - "crates/no-mistakes-ts-facts/**/*.rs"
-        - "crates/no-mistakes-rule-kernel/**/*.rs"
         - crates/no-mistakes/Cargo.toml
         - crates/no-mistakes-napi/Cargo.toml
         - crates/no-mistakes-ts-facts/Cargo.toml
-        - crates/no-mistakes-rule-kernel/Cargo.toml
         - Cargo.toml
         - Cargo.lock
         - rust-toolchain.toml

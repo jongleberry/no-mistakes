@@ -61,7 +61,7 @@ fn changed_suite_modules_select_the_configured_workspace_test_command() {
     let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args([
             "impacted-checks",
-            "crates/no-mistakes-rule-kernel/src/lib.rs",
+            "crates/no-mistakes-ts-facts/src/lib.rs",
             "crates/no-mistakes/tests/cli_test_plan_dotnet.rs",
             "crates/no-mistakes/tests/postgres_catalog_real/bounded.rs",
             // This production directory is named tests but holds planner implementation.
@@ -104,7 +104,7 @@ fn changed_suite_modules_select_the_configured_workspace_test_command() {
             ".no-mistakes.yml",
             "Cargo.lock",
             "Cargo.toml",
-            "crates/no-mistakes-rule-kernel/src/lib.rs",
+            "crates/no-mistakes-ts-facts/src/lib.rs",
             "crates/no-mistakes/Cargo.toml",
             "crates/no-mistakes/tests/cli_test_plan_dotnet.rs",
             "crates/no-mistakes/tests/postgres_catalog_real/bounded.rs"
@@ -198,4 +198,63 @@ fn executed_sql_projection_changes_run_the_engine_contract() {
         .find(|check| check["name"] == "rust-postgres-engine-contract")
         .expect("projection changes must select the consumer contract");
     assert_eq!(contract["files"], serde_json::json!(paths));
+}
+
+#[test]
+fn rule_kernel_changes_select_only_focused_rust_commands() {
+    let crate_suite =
+        serde_json::json!(["cargo", "test", "--locked", "-p", "no-mistakes-rule-kernel"]);
+    let contract = serde_json::json!([
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "no-mistakes",
+        "--test",
+        "suite_contracts",
+        "rule_kernel_contract::"
+    ]);
+    for file in [
+        "crates/no-mistakes-rule-kernel/src/finding.rs",
+        "crates/no-mistakes-rule-kernel/Cargo.toml",
+        "crates/no-mistakes-rule-kernel/tests/baseline.rs",
+    ] {
+        let report = repository_routes(&[file]);
+        assert_eq!(report["fallback_triggered"], false, "{file}");
+        let rust_checks = report["checks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|check| check["command"][0] == "cargo")
+            .map(|check| check["command"].clone())
+            .collect::<Vec<_>>();
+        assert_eq!(
+            rust_checks,
+            vec![contract.clone(), crate_suite.clone()],
+            "{file}"
+        );
+    }
+
+    let contract_only = repository_routes(&["crates/no-mistakes/tests/rule_kernel_contract.rs"]);
+    assert_eq!(contract_only["fallback_triggered"], false);
+    let contract_checks = contract_only["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|check| check["command"][0] == "cargo")
+        .map(|check| check["command"].clone())
+        .collect::<Vec<_>>();
+    assert_eq!(contract_checks, vec![contract.clone()]);
+
+    let baseline_fixture = repository_routes(&["fixtures/metrics/complexity/baseline-valid.json"]);
+    assert_eq!(baseline_fixture["fallback_triggered"], false);
+    let fixture_checks = baseline_fixture["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|check| check["command"][0] == "cargo")
+        .map(|check| check["command"].clone())
+        .collect::<Vec<_>>();
+    assert!(fixture_checks.contains(&crate_suite), "{fixture_checks:?}");
+    assert!(fixture_checks.contains(&contract), "{fixture_checks:?}");
 }

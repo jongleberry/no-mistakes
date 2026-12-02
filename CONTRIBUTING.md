@@ -264,6 +264,14 @@ a prebuilt `no-mistakes` binary for the macOS/Windows `cli_smoke` target. The
 dedicated `invocation-tests` CI job feeds `Tests with coverage`, and instrumented
 workspace coverage keeps collecting `no-mistakes-invocation`.
 
+Changes under `crates/no-mistakes-rule-kernel/` (or the saved baseline fixtures
+under `fixtures/metrics/complexity/baseline-*.json`) select
+`cargo test --locked -p no-mistakes-rule-kernel` plus
+`cargo test --locked -p no-mistakes --test suite_contracts rule_kernel_contract::`,
+which verifies the `no-mistakes` `SourceStore` and re-export seam. The dedicated
+`rule-kernel-tests` CI job feeds `Tests with coverage`, and instrumented workspace
+coverage keeps collecting `no-mistakes-rule-kernel`.
+
 Production Rust changes under `crates/no-mistakes/src/` also select
 `cargo test --locked -p no-mistakes --lib architecture` to validate prepared
 analysis ownership and canonical graph reuse, even when only a source file changes.

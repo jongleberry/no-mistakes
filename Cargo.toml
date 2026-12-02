@@ -66,5 +66,3 @@ strip = "symbols"
 inherits = "release"
 lto = "thin"
 codegen-units = 16
-strip = "symbols"
-debug = 0

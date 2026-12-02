@@ -22,7 +22,7 @@ pub(super) fn recover(
     let mut result = Vec::new();
     let guarded = tokens
         .get(at)
-        .is_some_and(|token| word(token, "IF") || word(token, "ELSIF"));
+        .is_some_and(|token| word(token, "IF") || word(token, "ELSIF") || word(token, "ELSEIF"));
     if guarded {
         let Some(then) = control_end(tokens, at + 1, "THEN") else {
             return result;
@@ -79,7 +79,7 @@ pub(super) fn guarded_action_start(tokens: &[Token]) -> Option<usize> {
     }
     if !tokens
         .get(at)
-        .is_some_and(|token| word(token, "IF") || word(token, "ELSIF"))
+        .is_some_and(|token| word(token, "IF") || word(token, "ELSIF") || word(token, "ELSEIF"))
     {
         return None;
     }

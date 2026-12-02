@@ -5,6 +5,7 @@ use crate::codebase::postgres::{
 
 fn table(columns: &[(&str, &str)]) -> CatalogTable {
     CatalogTable {
+        row_security: None,
         name: "t".to_string(),
         relation_kind: RelationKind::Table,
         partition_of: None,

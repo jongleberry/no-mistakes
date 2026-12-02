@@ -14,16 +14,13 @@ mod predicate;
 mod recovery;
 mod statements;
 mod table_events;
+mod trigger_locks;
 #[doc(hidden)]
 pub use recovery::recovery_failures;
+pub(crate) use trigger_locks::body_facts as extract_migration_body_facts;
 pub fn extract_migration_facts(sql: &str) -> SqlSchemaFileFacts {
     let parsed = super::parse::parse_postgres_sql_with_function_sources(sql);
     recovery::extract_located_migration_facts(sql, parsed, false)
-}
-
-pub(super) fn extract_migration_body_facts(sql: &str) -> SqlSchemaFileFacts {
-    let parsed = super::parse::parse_postgres_body_with_function_sources(sql);
-    recovery::extract_located_migration_facts(sql, parsed, true)
 }
 
 #[doc(hidden)]

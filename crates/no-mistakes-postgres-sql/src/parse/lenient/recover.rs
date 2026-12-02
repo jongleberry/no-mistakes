@@ -14,7 +14,7 @@ mod select_into;
 pub(super) use bodies::concatenated_strings;
 use bodies::{peel_do_body, recover_chr_encoded};
 use partition::recover_partition_change;
-pub(crate) use procedural::BodyState;
+pub(crate) use procedural::{procedural_values, BodyState};
 use sqlparser::ast::Statement;
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;

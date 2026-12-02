@@ -8,6 +8,13 @@ pub(super) use assignment::{comma_parts as assignment_parts, target as assignmen
 mod commands;
 mod declaration;
 mod labels;
+mod lock_values;
+pub(crate) fn procedural_values(sql: &str) -> Vec<sqlparser::ast::Expr> {
+    let tokens = super::super::super::unicode::tokenize_with_location(sql, false);
+    super::super::chunks::located_chunks(&tokens)
+        .flat_map(lock_values::lock_values)
+        .collect()
+}
 mod ranges;
 use labels::unlabeled;
 mod sql;
@@ -98,12 +105,12 @@ impl BodyState {
         if word(first, "ELSE") {
             return code.len() == 1 || self.control(&code[1..]);
         }
-        if ["IF", "ELSIF", "WHEN", "CASE"]
+        if ["IF", "ELSIF", "ELSEIF", "WHEN", "CASE"]
             .iter()
             .any(|kind| word(first, kind))
         {
             return boundary(code, "THEN").is_some_and(|at| {
-                (!word(first, "IF") && !word(first, "ELSIF")
+                (!word(first, "IF") && !(word(first, "ELSIF") || word(first, "ELSEIF"))
                     || assignment::expression(&code[1..at]))
                     && (at + 1 == code.len() || self.control(&code[at + 1..]))
             });
@@ -164,8 +171,8 @@ fn boundary(code: &[&Token], expected: &str) -> Option<usize> {
     let mut cases = 0usize;
     for (at, token) in code.iter().enumerate().skip(1) {
         match token {
-            Token::LParen => depth += 1,
-            Token::RParen => depth = depth.saturating_sub(1),
+            Token::LParen | Token::LBracket => depth += 1,
+            Token::RParen | Token::RBracket => depth = depth.saturating_sub(1),
             _ if word(token, "CASE") => cases += 1,
             _ if word(token, "END") => cases = cases.saturating_sub(1),
             _ if depth == 0 && cases == 0 && word(token, expected) => return Some(at),

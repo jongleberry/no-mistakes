@@ -9,12 +9,14 @@ pub(super) struct DecodedString {
     pub(super) sql: String,
     pub(super) source_bytes: Vec<usize>,
     pub(super) dollar_quoted: bool,
+    pub(super) token_count: usize,
 }
 
 pub(super) fn string_expression(
     tokens: &[&TokenWithSpan],
     source: Option<&str>,
 ) -> Option<DecodedString> {
+    let token_count = tokens.len();
     let (tokens, unicode_escape) = split_string_expression(tokens)?;
     let mut sql = String::new();
     let mut source_bytes = Vec::new();
@@ -42,6 +44,7 @@ pub(super) fn string_expression(
         sql,
         source_bytes,
         dollar_quoted,
+        token_count,
     })
 }
 
@@ -56,7 +59,11 @@ pub(super) fn leading_string_expression(
         .iter()
         .position(|token| raw_string_token(&token.token).is_none())
         .map_or(tokens.len(), |count| start + count);
-    let end = if unicode_escape_character(&tokens[literal_end..]).is_some() {
+    let end = if tokens
+        .get(literal_end..literal_end + 2)
+        .and_then(unicode_escape_character)
+        .is_some()
+    {
         literal_end + 2
     } else {
         literal_end

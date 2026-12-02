@@ -119,5 +119,6 @@ fn model_table(
         indexes: objects::indexes(&table.indexes),
         triggers: objects::triggers(path, name, table, identities)?,
         partition_key: objects::partition_key(path, name, table)?,
+        row_security: table.row_security.clone(),
     })
 }

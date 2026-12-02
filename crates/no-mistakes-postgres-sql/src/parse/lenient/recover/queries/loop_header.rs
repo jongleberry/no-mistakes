@@ -13,7 +13,7 @@ pub(super) fn action_start(tokens: &[Token], mut at: usize) -> Result<Option<usi
             at = next(tokens, start + 1);
             continue;
         }
-        if looped && (word(first, "IF") || word(first, "ELSIF")) {
+        if looped && (word(first, "IF") || (word(first, "ELSIF") || word(first, "ELSEIF"))) {
             let then = control_end(tokens, start + 1, "THEN").ok_or(())?;
             if !valid_control(&tokens[at..=then]) {
                 return Err(());
@@ -73,7 +73,7 @@ pub(in super::super) fn loop_action_start(tokens: &[Token]) -> Result<Option<usi
         };
         if word(first, "BEGIN") || word(first, "ELSE") {
             at = next(tokens, start + 1);
-        } else if word(first, "IF") || word(first, "ELSIF") {
+        } else if word(first, "IF") || (word(first, "ELSIF") || word(first, "ELSEIF")) {
             let Some(then) = control_end(tokens, start + 1, "THEN") else {
                 return Ok(None);
             };

@@ -1,9 +1,9 @@
 use super::helpers::{generated_name, qualifier};
 use super::PlaceholderPositions;
-use crate::idents::{ident_key, object_name_identity, unwrap_expr};
+use crate::idents::{ident_key, object_name_identity, relation_part_key, unwrap_expr};
 use sqlparser::ast::{
-    BinaryOperator, Expr, FromTable, LimitClause, SelectItem, SetExpr, Statement, TableFactor,
-    TableWithJoins,
+    BinaryOperator, Expr, FromTable, LimitClause, Query, SelectItem, SetExpr, Statement,
+    TableFactor, TableWithJoins,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -19,6 +19,13 @@ pub(super) fn linked(
     let Statement::Query(query) = stmt else {
         return None;
     };
+    linked_query(query, positions)
+}
+
+pub(super) fn linked_query(
+    query: &Query,
+    positions: PlaceholderPositions<'_>,
+) -> Option<CteWriteLink> {
     let Some(with) = &query.with else {
         return None;
     };
@@ -51,7 +58,7 @@ pub(super) fn linked(
         || !cte.alias.columns.is_empty()
         || delete.limit.is_some()
         || target.0 != locked.0
-        || using.0 != ident_key(&cte.alias.name)
+        || using.0 != relation_part_key(&ident_key(&cte.alias.name))
         || using.1 == target.1
     {
         return None;
@@ -96,7 +103,7 @@ pub(super) fn linked(
     }
 }
 
-fn non_null(expr: &Expr, table: &str, column: &str) -> bool {
+pub(super) fn non_null(expr: &Expr, table: &str, column: &str) -> bool {
     let projected = |expr: &Expr| match unwrap_expr(expr) {
         Expr::Identifier(ident) => ident_key(ident) == column,
         Expr::CompoundIdentifier(parts) if parts.len() == 2 => {
@@ -104,13 +111,17 @@ fn non_null(expr: &Expr, table: &str, column: &str) -> bool {
         }
         _ => false,
     };
+    proves_non_null(expr, &projected)
+}
+
+pub(super) fn proves_non_null(expr: &Expr, projected: &impl Fn(&Expr) -> bool) -> bool {
     match unwrap_expr(expr) {
         Expr::IsNotNull(value) => projected(value),
         Expr::BinaryOp {
             left,
             op: BinaryOperator::And,
             right,
-        } => non_null(left, table, column) || non_null(right, table, column),
+        } => proves_non_null(left, projected) || proves_non_null(right, projected),
         Expr::BinaryOp {
             left,
             op: BinaryOperator::Eq,

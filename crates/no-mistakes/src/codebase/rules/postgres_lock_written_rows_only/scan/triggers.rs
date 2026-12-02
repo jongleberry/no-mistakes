@@ -68,3 +68,32 @@ impl<'a> Triggers<'a> {
         relations
     }
 }
+
+pub(super) fn trigger_file(
+    root: &std::path::Path,
+    options: &super::super::CompiledOptions,
+    path: &std::path::Path,
+    sources: &crate::codebase::ts_source::SourceStore,
+    facts: &dyn crate::codebase::check_facts::SqlFactContext,
+) -> anyhow::Result<crate::codebase::rules::PostgresFindings> {
+    let mut out = super::Output::new(options, facts);
+    let Some(schema) = facts.prepared().postgres_readable_schema(path)? else {
+        return Ok(out.into_findings());
+    };
+    let file = crate::codebase::ts_source::relative_slash_path(root, path);
+    options.checked_files.insert(file.clone());
+    let source = sources.read_source_path(path)?;
+    for &line in &schema.trigger_row_lock_lines {
+        let call = crate::codebase::postgres::EmbeddedSqlCall {
+            line: line as u32,
+            ..Default::default()
+        };
+        let site = super::Site {
+            file: &file,
+            source: &source,
+            call: &call,
+        };
+        out.emit(&site, super::super::TRIGGER_LOCK, None, None, "a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path");
+    }
+    Ok(out.into_findings())
+}

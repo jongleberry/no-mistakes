@@ -4,10 +4,10 @@ use serde::Deserialize;
 
 #[derive(Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
-struct SqlOptions {
-    sql_include: Vec<String>,
+pub(super) struct SqlOptions {
+    pub(super) sql_include: Vec<String>,
     #[serde(default)]
-    sql_include_locked: bool,
+    pub(super) sql_include_locked: bool,
 }
 
 pub(super) fn sql_patterns(config: &NoMistakesConfig, rule_ids: &[&str]) -> Result<Vec<String>> {

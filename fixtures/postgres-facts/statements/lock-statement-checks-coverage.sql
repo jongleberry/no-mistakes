@@ -1,0 +1,17 @@
+INSERT INTO links (id) SELECT id FROM guards FOR UPDATE;
+INSERT INTO links (id) SELECT id FROM guards FOR UPDATE ON CONFLICT (id) DO NOTHING;
+INSERT INTO links (id) SELECT id FROM guards FOR UPDATE ON CONFLICT (id) DO UPDATE SET parent_id = NULL;
+INSERT INTO links (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM guards FOR UPDATE);
+CREATE TABLE tmp_locked AS SELECT id FROM guards FOR UPDATE;
+UPDATE links AS a SET parent_id = NULL FROM (gates AS g CROSS JOIN (gates AS h JOIN gates AS k ON EXISTS (SELECT 1 FROM guards FOR UPDATE))) WHERE a.id = g.id;
+DELETE FROM links USING (gates AS g JOIN gates AS h ON EXISTS (SELECT 1 FROM guards FOR UPDATE));
+UPDATE links SET parent_id = NULL WHERE EXISTS (TABLE guards FOR UPDATE);
+WITH a AS (SELECT id FROM links FOR UPDATE), b AS (SELECT id FROM guards) DELETE FROM links USING a WHERE links.id = a.id;
+WITH prior AS (SELECT id, score AS previous FROM ONLY scores WHERE id IS NOT NULL ORDER BY previous DESC LIMIT 1 FOR SHARE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING p.previous;
+WITH prior AS (SELECT id, score AS previous FROM ONLY scores WHERE id IS NOT NULL ORDER BY 2 DESC LIMIT 1 FOR SHARE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING p.previous;
+WITH prior AS (SELECT id, score AS previous FROM ONLY scores WHERE id IS NOT NULL ORDER BY 1 LIMIT 1 FOR SHARE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING p.previous;
+WITH prior AS (SELECT id, score AS previous FROM ONLY scores WHERE id IS NOT NULL ORDER BY id LIMIT 1 FOR SHARE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING p.previous;
+WITH prior AS (SELECT id, score FROM ONLY public.scores WHERE id = $1 FOR UPDATE) UPDATE ONLY public.scores SET score = 0 FROM prior AS p WHERE public.scores.id = p.id RETURNING p.score;
+WITH prior AS (SELECT id, score FROM ONLY public.scores WHERE id = $1 FOR UPDATE) UPDATE ONLY public.scores AS s SET score = 0 FROM prior AS p WHERE public.scores.id = p.id RETURNING p.score;
+DELETE FROM links WHERE id IN (SELECT id AS candidate FROM links WHERE id IS NOT NULL FOR UPDATE);
+DELETE FROM links WHERE id IN (SELECT id + 1 AS candidate FROM links WHERE id IS NOT NULL FOR UPDATE);

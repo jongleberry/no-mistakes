@@ -20,7 +20,7 @@ pub(in super::super) fn for_header(code: &[&Token]) -> bool {
     {
         return !reverse;
     }
-    if row_query(source) {
+    if bound_cursor_args(source).is_some() || row_query(source) {
         return !reverse;
     }
     let step = source.iter().position(|token| word(token, "BY"));
@@ -40,16 +40,15 @@ pub(in super::super) fn for_header(code: &[&Token]) -> bool {
 }
 
 pub(in super::super) fn foreach_header(code: &[&Token]) -> bool {
-    if code.len() < 5 || !matches!(code[1], Token::Word(_)) {
-        return false;
-    }
-    let Some(into) = code.iter().position(|token| word(token, "IN")) else {
-        return false;
-    };
-    let slice = &code[2..into];
-    (slice.is_empty()
-        || slice.first().is_some_and(|token| word(token, "SLICE"))
-            && assignment::expression(&slice[1..]))
-        && code.get(into + 1).is_some_and(|token| word(token, "ARRAY"))
-        && assignment::expression(&code[into + 2..])
+    foreach_array_start(code).is_some_and(|at| assignment::expression(&code[at..]))
+}
+
+pub(in super::super) fn foreach_array_start(code: &[&Token]) -> Option<usize> {
+    let into = super::super::boundary(code, "IN")?;
+    let slice = super::super::boundary(&code[..into], "SLICE").unwrap_or(into);
+    let targets = assignment::comma_parts(&code[1..slice])?;
+    (targets.into_iter().all(assignment::target)
+        && (slice == into || assignment::expression(&code[slice + 1..into]))
+        && code.get(into + 1).is_some_and(|token| word(token, "ARRAY")))
+    .then_some(into + 2)
 }

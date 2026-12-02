@@ -28,6 +28,7 @@ fn extract_body(body: &RoutineBody) -> Vec<DynamicSql> {
             if let Some(mut sql) = executed_expression(&code[at + 1..], &variables, line) {
                 sql.executed &= executed;
                 sql.stored_routine = !body.executed;
+                sql.trigger_function = body.trigger_function;
                 sql.source_order = body
                     .source_order
                     .iter()
@@ -152,6 +153,6 @@ fn assignment_at(tokens: &[&TokenWithSpan]) -> Option<usize> {
 fn is_control_word(word: &str) -> bool {
     matches!(
         word.to_ascii_uppercase().as_str(),
-        "IF" | "ELSIF" | "WHILE" | "WHEN" | "EXIT" | "RETURN" | "BEGIN" | "LOOP"
+        "IF" | "ELSIF" | "ELSEIF" | "WHILE" | "WHEN" | "EXIT" | "RETURN" | "BEGIN" | "LOOP"
     )
 }

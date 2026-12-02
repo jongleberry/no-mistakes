@@ -96,3 +96,69 @@ fn postgres_caller_options_binding_parity_check_json_snapshot() {
     assert_eq!(findings[0]["line"], 3);
     assert_eq!(findings[0]["target"], "row-lock-outside-transaction");
 }
+
+#[test]
+fn issue_4768_placement_checks_snapshot() {
+    let cases = [
+        ("statement-locks", "statement-locks", ".no-mistakes.yml"),
+        ("guard-only", "statement-locks", "guard-only.yml"),
+        ("trigger-only", "trigger-only", ".no-mistakes.yml"),
+        (
+            "trigger-only-stale-allow",
+            "trigger-only",
+            "stale-allow.yml",
+        ),
+    ]
+    .map(|(name, fixture, config)| {
+        let root = rules_path(RULE, "fixture", fixture);
+        (name, root.clone(), root.join(config))
+    });
+    let report = assert_saved_fixture_report("postgres_lock_placement_4768", &cases, &[], &[]);
+    assert!(report["trigger-only-stale-allow"]["report"]["advisories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|finding| finding["rule"] == "unused-allow-entry"));
+    assert!(report["trigger-only"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|finding| finding["target"] == "row-lock-in-trigger-function"));
+}
+
+#[test]
+fn issue_4768_lock_placement_edges_5154_snapshot() {
+    let cases = ["statement-lock-edges", "trigger-value-edges"].map(|name| {
+        let root = rules_path(RULE, "fixture", name);
+        (name, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    let report = assert_saved_fixture_report("postgres_lock_placement_5154", &cases, &[], &[]);
+
+    let lines = |case: &str, target: &str| {
+        let mut lines: Vec<_> = report[case]["report"]["rules"]
+            .as_array()
+            .expect("successful check report")
+            .iter()
+            .filter(|finding| finding["target"] == target)
+            .map(|finding| finding["line"].as_u64().expect("finding line"))
+            .collect();
+        lines.sort_unstable();
+        lines
+    };
+    assert_eq!(
+        lines("statement-lock-edges", "guard-exists-lock"),
+        [5, 13, 16, 18, 19, 20, 25, 30]
+    );
+    assert_eq!(
+        lines("statement-lock-edges", "redundant-subquery-lock"),
+        [21, 23, 24, 26]
+    );
+    assert_eq!(
+        lines("statement-lock-edges", "prelock-to-read-prior-value"),
+        [34, 36, 38, 41, 42, 44, 46, 49]
+    );
+    assert_eq!(
+        lines("trigger-value-edges", "row-lock-in-trigger-function"),
+        [10, 11, 12, 13, 14, 16, 19, 22, 23, 24, 26, 29]
+    );
+}

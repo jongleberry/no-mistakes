@@ -84,8 +84,8 @@ fn append_one(
     body: bool,
     owned_calls: Option<dynamic::CallRange>,
 ) {
-    let mut nested = if body {
-        super::extract_migration_body_facts(&source.sql)
+    let mut nested = if body || source.trigger_function {
+        super::extract_migration_body_facts(&source.sql, body, source.trigger_function)
     } else {
         extract_migration_facts(&source.sql)
     };
@@ -133,6 +133,9 @@ fn merge(facts: &mut SqlSchemaFileFacts, dynamic: SqlSchemaFileFacts) {
     facts
         .unanalyzable_statements
         .extend(dynamic.unanalyzable_statements);
+    facts
+        .trigger_row_lock_lines
+        .extend(dynamic.trigger_row_lock_lines);
     facts.tables.extend(dynamic.tables);
     facts.table_events.extend(dynamic.table_events);
     facts.indexes.extend(dynamic.indexes);

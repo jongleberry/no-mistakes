@@ -1,0 +1,17 @@
+<<empty_label>>;
+IF +++ THEN NULL;
+IF no_then;
+CASE x END CASE;
+FOREACH x LOOP NULL;
+FOR i LOOP NULL;
+FOR i IN SELECT 1 LOOP NULL;
+FOR i IN REVERSE 1..10 BY 2 LOOP NULL;
+FOR i IN 1 .. 10 LOOP NULL;
+FOR i IN 1. . 10 LOOP NULL;
+FOR i IN (1) . .10 LOOP NULL;
+FOR i IN 1 .. BY 2 LOOP NULL;
+DECLARE no_init integer;
+DECLARE n integer := (SELECT j.cursor FROM jobs j WHERE j.id = 1 FOR UPDATE);
+RAISE NOTICE 'plain message';
+RAISE SQLSTATE '42000';
+RAISE NOTICE $$job %$$, (SELECT id FROM jobs WHERE id = 1 FOR UPDATE);

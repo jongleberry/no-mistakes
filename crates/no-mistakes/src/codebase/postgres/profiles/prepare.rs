@@ -25,7 +25,14 @@ pub(crate) fn prepare_rule_sql_facts(
     );
     let low_annotation = rule_ids.contains(&"postgres-require-query-annotation")
         && super::annotation_effort::low_requested(config)?;
-    let patterns = sql_patterns(config, rule_ids)?;
+    let mut patterns = sql_patterns(config, rule_ids)?;
+    let trigger_patterns = if rule_ids.contains(&"postgres-lock-written-rows-only") {
+        super::plan::trigger_sql_patterns(config)?
+    } else {
+        Vec::new()
+    };
+    let trigger_schema = !trigger_patterns.is_empty();
+    patterns.extend(trigger_patterns);
     let lock_inventory_helpers = lock_helper_paths(root, files, config, rule_ids)?;
     let low_plan = prepare_low_sql_plan(root, config, rule_ids)?;
     let low_sql = low_plan.is_some();
@@ -48,7 +55,7 @@ pub(crate) fn prepare_rule_sql_facts(
     let mut fact_plan = crate::codebase::check_facts::CheckFactPlan {
         raw_source: low_plan.raw_source,
         sql_identifier_profiles: low_plan.sql_identifier_profiles,
-        postgres_schema: schema_facts_requested(rule_ids),
+        postgres_schema: trigger_schema || schema_facts_requested(rule_ids),
         postgres_dml: dml_facts_requested(
             config,
             rule_ids,

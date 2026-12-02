@@ -1,0 +1,49 @@
+import { query } from "@example/db";
+
+// A zero limit skips its body while the offset still runs.
+await query("UPDATE scores SET balance = 0 WHERE EXISTS (SELECT 1 FROM jobs LIMIT 0 FOR UPDATE)");
+await query("UPDATE scores SET balance = 0 WHERE EXISTS (SELECT 1 FROM jobs LIMIT 0 OFFSET (SELECT id FROM guards FOR UPDATE))");
+
+// PostgreSQL discards scalar outputs and sort keys when simplifying EXISTS.
+await query("UPDATE scores SET balance = 0 WHERE EXISTS (SELECT (SELECT id FROM guards FOR UPDATE) FROM jobs ORDER BY 1)");
+await query("UPDATE scores SET balance = 0 WHERE EXISTS (SELECT (SELECT id FROM guards FOR UPDATE) FROM jobs LIMIT NULL)");
+await query("UPDATE scores SET balance = 0 WHERE EXISTS (SELECT ARRAY(SELECT id FROM guards FOR UPDATE) FROM jobs)");
+await query("UPDATE scores SET balance = 0 WHERE EXISTS (SELECT DISTINCT ON (id) (SELECT id FROM guards FOR UPDATE) FROM jobs ORDER BY id)");
+await query("UPDATE scores SET balance = 0 WHERE EXISTS (SELECT 1 FROM jobs ORDER BY (SELECT id FROM guards FOR UPDATE))");
+await query("UPDATE scores SET balance = 0 WHERE EXISTS (SELECT generate_series(1, (SELECT id FROM guards FOR UPDATE)) FROM jobs)");
+
+// The named wait policy applies to the outer j.
+await query("UPDATE scores SET balance = 0 WHERE EXISTS (SELECT 1 FROM jobs j CROSS JOIN ((SELECT id FROM guards FOR UPDATE) j CROSS JOIN (VALUES (1)) v(n)) AS nested FOR UPDATE OF j SKIP LOCKED)");
+
+await query("MERGE INTO scores s USING jobs j ON s.id = j.id WHEN MATCHED AND EXISTS (SELECT 1 FROM guards FOR UPDATE) THEN UPDATE SET balance = 0");
+await query("UPDATE scores SET balance = 0 FROM (SELECT id FROM jobs WHERE EXISTS (SELECT 1 FROM guards FOR UPDATE)) j WHERE scores.id = j.id");
+await query("DELETE FROM scores USING (WITH g AS (SELECT id FROM guards FOR UPDATE) SELECT id FROM jobs WHERE EXISTS (SELECT 1 FROM g)) j WHERE scores.id = j.id");
+await query("WITH changed AS (WITH locked AS (SELECT id FROM scores WHERE id = 1 FOR UPDATE) DELETE FROM scores USING locked WHERE scores.id = locked.id RETURNING scores.id) SELECT id FROM changed");
+
+await query("DELETE FROM lock_edges.scores WHERE lock_edges.scores.id IN (SELECT lock_edges.scores.id FROM lock_edges.scores WHERE lock_edges.scores.id = 1 FOR UPDATE)");
+await query("WITH locked AS (SELECT id AS candidate FROM scores WHERE id = 1 FOR UPDATE) DELETE FROM scores WHERE id IN (SELECT candidate FROM locked)");
+await query("WITH locked AS (SELECT id AS candidate FROM scores WHERE id = 1 FOR UPDATE) DELETE FROM scores WHERE id IN (SELECT candidate + 1 FROM locked)");
+await query("WITH locked AS (SELECT id FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = 0 FROM locked AS p WHERE s.id = p.id");
+await query("WITH locked AS (SELECT id FROM scores WHERE id = 1 FOR UPDATE) UPDATE scores AS s SET balance = 0 FROM locked AS p WHERE s.id = p.id");
+
+// RLS policy commands can select different rows. The guard remains visible.
+await query("DELETE FROM secured WHERE id IN (SELECT id FROM secured WHERE id = 1 FOR UPDATE)");
+await query("WITH prior AS (SELECT id, balance FROM secured WHERE id = 1 FOR UPDATE) UPDATE secured AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING p.balance");
+
+await query("WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR UPDATE) UPDATE scores AS s SET payload = to_jsonb(p.*) FROM prior p WHERE s.id = p.id RETURNING p.balance");
+await query("WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR UPDATE) UPDATE scores AS s SET payload = to_jsonb(s.*) FROM prior p WHERE s.id = p.id RETURNING p.balance");
+await query("WITH prior AS (SELECT id AS p, balance FROM scores WHERE id = 1 FOR UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.p RETURNING p");
+await query("WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING (SELECT to_jsonb(q) FROM LATERAL (SELECT p.*) q)");
+await query("WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR UPDATE) UPDATE scores AS s SET payload = (SELECT to_jsonb(q) FROM LATERAL (SELECT p.*) q) FROM prior p WHERE s.id = p.id RETURNING p.balance");
+await query("WITH prior AS (SELECT id, balance AS previous FROM scores WHERE id = 1 FOR UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING (SELECT previous FROM (VALUES (1)) v(n))");
+await query("WITH prior AS (SELECT id, balance AS previous FROM scores WHERE id = 1 FOR UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING (SELECT previous FROM (VALUES (1)) v(previous))");
+await query("WITH prior AS (SELECT id, balance AS previous FROM scores WHERE id = 1 FOR UPDATE) UPDATE scores AS s SET balance = (SELECT previous FROM (VALUES (1)) v(n)) FROM prior p WHERE s.id = p.id RETURNING p.previous");
+await query("WITH prior AS (SELECT id, balance AS previous FROM scores WHERE id = 1 FOR UPDATE) UPDATE scores AS s SET balance = (SELECT previous FROM (VALUES (1)) v(previous)) FROM prior p WHERE s.id = p.id RETURNING p.previous");
+await query("WITH prior AS (SELECT id, balance AS previous FROM scores WHERE id = 1 FOR UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING (SELECT previous UNION ALL SELECT n FROM (VALUES (1)) v(n) LIMIT 1)");
+await query("WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING (SELECT p.balance FROM LATERAL generate_series(1, 1) p(balance))");
+await query("WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING (SELECT p.balance FROM LATERAL (SELECT p.balance) p)");
+await query("WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING (SELECT p.balance FROM (VALUES (1)) a(balance) JOIN (VALUES (1)) b(balance) USING (balance) AS p)");
+await query("WITH prior AS (SELECT id, balance AS previous FROM scores WHERE id = 1 FOR UPDATE) UPDATE scores AS s SET balance = (SELECT 1 AS previous UNION ALL SELECT 2 ORDER BY previous LIMIT 1) FROM prior p WHERE s.id = p.id RETURNING p.previous");
+await query("WITH prior AS (SELECT id, balance AS previous FROM scores WHERE id = 1 FOR UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING (SELECT 1 AS previous ORDER BY previous LIMIT 1)");
+await query("WITH prior AS (SELECT id AS join_id, balance AS id FROM scores WHERE id = 1 ORDER BY id FOR UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.join_id RETURNING p.id");
+await query("WITH prior AS (SELECT id AS join_id, balance AS id FROM scores WHERE id = 1 ORDER BY join_id FOR UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.join_id RETURNING p.id");

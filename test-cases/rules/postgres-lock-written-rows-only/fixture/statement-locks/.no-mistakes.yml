@@ -1,0 +1,25 @@
+version: 2
+rules:
+  - rule: postgres-lock-written-rows-only
+    scope: repository
+    options:
+      sqlInclude: ["schema.sql"]
+      schemaCatalogPath: schema.json
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      checks:
+        row-lock-unwritten-relation: ignore
+        row-lock-outside-transaction: ignore
+        redundant-subquery-lock: fail
+        prelock-to-read-prior-value: fail
+        guard-exists-lock: fail
+        row-lock-in-trigger-function: fail
+      allow:
+        - relation: links
+          file: src/query.ts
+          line: 114
+          reason: The lock is part of a documented protocol.
+        - relation: scores
+          file: src/query.ts
+          line: 115
+          reason: The SQL also runs on a pre-18 server.

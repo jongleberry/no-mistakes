@@ -34,6 +34,46 @@ check. Never interpret an unresolved statement as a proven write.
 With a complete schema catalog, trigger write evidence includes `MERGE` actions
 on the target table. The `USING` relation supplies rows to the merge.
 
+## Statement and trigger checks
+
+These checks default to `ignore`. Set each one to `advise` or `fail`
+under `checks` to enable it.
+
+| Check | What it reports |
+| --- | --- |
+| `redundant-subquery-lock` | A single-table `UPDATE` or `DELETE` uses an uncorrelated locking subquery to select only the proven non-null key used for a same-relation comparison. |
+| `prelock-to-read-prior-value` | A locking CTE joins an update on a unique key proven by `schemaCatalogPath` and projects non-key values exclusively for `RETURNING`. PostgreSQL 18 supports `RETURNING old.column` directly when the write takes the required lock and the join key stays stable under concurrent writes. |
+| `guard-exists-lock` | A row lock in an evaluated write predicate, including `MERGE` action conditions and guards in derived write sources. |
+| `row-lock-in-trigger-function` | A row lock in a statically recovered PL/pgSQL function declared `RETURNS trigger` in a selected SQL file, including locks inside procedural expressions such as `ASSERT`, `RAISE ... USING`, assignments, loop conditions, and cursor arguments. Set `sqlInclude` to restrict which SQL files are analyzed. |
+
+For example, remove the explicit row lock from a same-relation membership write:
+
+```sql
+DELETE FROM links WHERE id IN (SELECT id FROM links WHERE expired AND id IS NOT NULL FOR UPDATE);
+```
+
+A `SKIP LOCKED` claim is exempt for the rows it covers. The guard check
+follows locks in `LIMIT` and `OFFSET` expressions even when a literal `LIMIT 0`
+skips the query body. PostgreSQL can also discard scalar projections and sorts
+while simplifying an `EXISTS` subquery.
+
+An explicit `FOR UPDATE` in an update subquery can be stronger than the row
+lock taken by the write, so the redundancy check requires a compatible lock
+mode. A key-only CTE using `FOR NO KEY UPDATE` can qualify for removal from
+an `UPDATE`. Under `READ COMMITTED`, a filtered key subquery with
+`FOR UPDATE` re-evaluates its filter on concurrently updated rows; fold the
+filter into the outer `UPDATE` or `DELETE` when mutable columns can change
+between snapshot and lock acquisition. The redundancy and prior-value checks
+abstain when the [complete catalog](../cli/postgres-catalog.md#complete-coverage)
+records enabled row-level security on the target. Regenerate older catalogs
+to capture that evidence. Where row-security metadata is unavailable, check
+the active policies before removing a lock.
+
+Verify that any `RETURNING old.column` rewrite retains the required lock
+strength. A prior-row read in `SET` can still affect the write. Keep the
+prelock when such a read remains or when the lock establishes the order for
+an ordered key-only batch.
+
 ## Ban advisory locks
 
 `constant-advisory-lock` reports only keys proven constant. To ban advisory
@@ -520,7 +560,7 @@ used only when it covers an otherwise-unwritten row lock.
 ### Analysis and unresolved SQL
 
 Runs at `max` only. Configuring `effort: low` is accepted: `check` warns `requested effort low; effective effort max because this rule has no low implementation` and still runs at `max`. The rule checks configured TS/JS executor calls and
-transaction-local write sets. Standalone SQL files are outside this rule’s scope.
+transaction-local write sets. Standalone SQL files are outside this rule’s scope except for `row-lock-in-trigger-function`, which checks SQL files matched by `sqlInclude`.
 SQL or transaction membership that cannot be resolved follows the shared
 unanalyzable policy: `unanalyzable: report` (default) fails, `advise` adds a
 non-failing advisory, and `ignore` omits the diagnostic. The legacy
@@ -551,6 +591,8 @@ qualification. If one statement uses a schema-qualified name and the other uses
 the same unqualified name, the pair follows the configured unresolved SQL policy.
 Key equality is checked only when provable; unresolved inputs follow the selected
 policy rather than guessed equivalence.
+
+A function declaration or explicitly named function expression supplies its own name. Variable bindings of anonymous function expressions and arrows do not supply a function name for this check.
 
 ## Suppression
 

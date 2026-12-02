@@ -66,6 +66,10 @@ partitioned table in the schema:
   (`pg_get_partkeydef`, such as `RANGE (created_at)`);
 - `hasDescendants`, which includes children in other schemas and partition
   leaves omitted from the catalog;
+- `rowSecurity`, with the enabled and forced flags and a map from policy
+  names to their commands (`all`, `select`, `insert`, `update`, or `delete`).
+  The lock placement checks use the enabled flag to avoid advising lock
+  removal when row visibility can depend on the command or role;
 - every column: `dataType` (`format_type`), nullability, default expression,
   identity, comment, ordinal position among the live columns, and generated kind
   (`stored`, or PostgreSQL 18 `virtual`) with its expression. `collation` is the

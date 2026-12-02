@@ -3,15 +3,13 @@ use crate::codebase::postgres::{
     CatalogCheck, CatalogColumn, CatalogForeignKey, CatalogTable, RelationKind,
 };
 use crate::config::v2::load_v2_config;
-use std::collections::BTreeSet;
-use std::path::PathBuf;
+use std::{collections::BTreeSet, path::PathBuf};
 
 fn fixture(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/postgres-relational-storage/fixture")
         .join(name)
 }
-
 fn config_path(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/postgres-relational-storage/configs")
@@ -44,6 +42,7 @@ fn column(name: &str, data_type: &str) -> CatalogColumn {
 
 fn bare(columns: Vec<CatalogColumn>) -> CatalogTable {
     CatalogTable {
+        row_security: None,
         name: "orders".to_string(),
         relation_kind: RelationKind::Table,
         partition_of: None,

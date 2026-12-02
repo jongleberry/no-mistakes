@@ -1,0 +1,10 @@
+CREATE SCHEMA lock_edges;
+SET search_path TO lock_edges;
+CREATE TABLE scores (id integer PRIMARY KEY, balance integer, payload jsonb);
+CREATE TABLE secured (id integer PRIMARY KEY, balance integer);
+CREATE TABLE jobs (id integer PRIMARY KEY);
+CREATE TABLE guards (id integer PRIMARY KEY);
+ALTER TABLE secured ENABLE ROW LEVEL SECURITY;
+ALTER TABLE secured FORCE ROW LEVEL SECURITY;
+CREATE POLICY visible ON secured FOR SELECT USING (true);
+CREATE POLICY writable ON secured FOR UPDATE USING (id = 1);

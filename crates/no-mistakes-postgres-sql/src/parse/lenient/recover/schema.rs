@@ -120,9 +120,9 @@ fn guarded_prefix(prefix: &[Token], allow_case_when: bool) -> bool {
         return true;
     };
     let allowed: &[&str] = if allow_case_when {
-        &["BEGIN", "ELSE", "IF", "ELSIF", "CASE", "WHEN"]
+        &["BEGIN", "ELSE", "IF", "ELSIF", "ELSEIF", "CASE", "WHEN"]
     } else {
-        &["BEGIN", "ELSE", "IF", "ELSIF"]
+        &["BEGIN", "ELSE", "IF", "ELSIF", "ELSEIF"]
     };
     if !matches!(first, Token::Word(word) if word.quote_style.is_none()
         && allowed.iter().any(|value| word.value.eq_ignore_ascii_case(value)))

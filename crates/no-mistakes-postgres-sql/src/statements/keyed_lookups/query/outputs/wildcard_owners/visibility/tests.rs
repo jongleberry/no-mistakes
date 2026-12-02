@@ -45,11 +45,17 @@ impl Visitor for Probe {
     }
 
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+        self.owners.enter_expression(expr);
         if matches!(expr, Expr::Function(function) if function.name.to_string() == "pg_catalog.to_jsonb")
         {
             self.seen
                 .push(["earlier", "later", "ancestor"].map(|name| self.owners.contains(name)));
         }
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+        self.owners.leave_expression(expr);
         ControlFlow::Continue(())
     }
 }
@@ -73,4 +79,16 @@ fn derived_inputs_see_their_lexical_from_scope() {
             [true, false, true],
         ]
     );
+}
+
+#[test]
+fn join_predicates_and_xml_arguments_exclude_later_inputs() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-aggregate-followups/wildcard-visibility.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let mut visited = Probe::default();
+    assert!(statements.visit(&mut visited).is_continue());
+    assert_eq!(visited.seen, [[true, false, true], [true, false, true]]);
 }

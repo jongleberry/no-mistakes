@@ -118,6 +118,7 @@ pub(super) fn query_produces_no_rows(query: &Query) -> bool {
 
 pub(super) fn select_produces_no_rows(select: &Select) -> bool {
     select.selection.as_ref().is_some_and(cannot_match)
+        && !outputs::global_aggregate_output(select, &[])
         && (grouping_needs_rows(&select.group_by)
             || select.having.is_none()
                 && matches!(&select.group_by, GroupByExpr::Expressions(keys, _) if keys.is_empty())

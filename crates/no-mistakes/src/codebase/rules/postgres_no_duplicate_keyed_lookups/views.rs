@@ -1,6 +1,8 @@
 use super::RULE_ID;
 use anyhow::{bail, Result};
-use no_mistakes_postgres_sql::idents::parse_relation_identity;
+use no_mistakes_postgres_sql::idents::{
+    parse_relation_identity, relation_part_key, relation_suffix_key,
+};
 use regex::Regex;
 use serde::Deserialize;
 use std::collections::BTreeSet;
@@ -43,7 +45,12 @@ impl Classification {
         }
         let plain = names(&options.plain, "plain")?;
         let materialized = names(&options.materialized, "materialized")?;
-        if let Some(name) = plain.intersection(&materialized).next() {
+        let conflict = plain.intersection(&materialized).next().or_else(|| {
+            catalog.is_empty().then(|| {
+                plain.iter().find(|name| matches_default(&materialized, name, "public"))
+            }).flatten()
+        });
+        if let Some(name) = conflict {
             bail!("{RULE_ID} option views: {name} is listed as both plain and materialized");
         }
         let name_pattern = options
@@ -81,6 +88,10 @@ impl Classification {
             Kind::Plain
         } else if self.materialized.contains(name) {
             Kind::Materialized
+        } else if matches_default(&self.plain, name, &default_schema(catalog)) {
+            Kind::Plain
+        } else if matches_default(&self.materialized, name, &default_schema(catalog)) {
+            Kind::Materialized
         } else if self
             .name_pattern
             .as_ref()
@@ -90,6 +101,20 @@ impl Classification {
         } else {
             Kind::Other
         }
+    }
+}
+
+fn default_schema(catalog: Option<&crate::codebase::postgres::SchemaCatalog>) -> String {
+    relation_part_key(catalog.and_then(|catalog| catalog.declared_schema()).unwrap_or("public"))
+}
+
+fn matches_default(names: &BTreeSet<String>, name: &str, schema: &str) -> bool {
+    let bare = relation_suffix_key(name);
+    if bare == name {
+        names.contains(&format!("{schema}.{name}"))
+    } else {
+        name.strip_suffix(bare).and_then(|prefix| prefix.strip_suffix('.')) == Some(schema)
+            && names.contains(bare)
     }
 }
 

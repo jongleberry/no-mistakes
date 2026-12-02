@@ -294,3 +294,14 @@ fn covers_non_catalog_window_frames_and_grouped_join_output_aliases() {
     assert!(!known_facts.parse_failed);
     assert!(known_facts.view_uses.is_empty());
 }
+
+#[test]
+fn emits_each_aggregate_stage_lookup_site_once() {
+    let facts = fixture_facts("review-aggregate-followups");
+    let lines: Vec<_> = facts
+        .duplicate_keyed_lookups
+        .iter()
+        .map(|lookup| lookup.line)
+        .collect();
+    assert_eq!(lines, [4, 9, 15, 21, 28, 51, 60, 72, 78]);
+}

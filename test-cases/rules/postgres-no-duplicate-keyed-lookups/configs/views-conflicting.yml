@@ -6,4 +6,4 @@ rules:
       sqlInclude: ["queries/**/*.sql"]
       views:
         plain: [same_view]
-        materialized: [same_view]
+        materialized: [public.same_view]

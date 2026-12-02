@@ -1,19 +1,12 @@
 use crate::idents::{ident_key, unwrap_expr};
 use sqlparser::ast::{
-    ArrayElemTypeDef, DataType, ExactNumberInfo, Expr, Function, FunctionArguments, ObjectName,
-    Query, Select, SelectItem, SelectItemQualifiedWildcardKind, SetExpr, TableFactor,
+    AccessExpr, ArrayElemTypeDef, DataType, ExactNumberInfo, Expr, Function, FunctionArguments,
+    ObjectName, Query, Select, SelectItem, SelectItemQualifiedWildcardKind, SetExpr, TableFactor,
     TableWithJoins, TimezoneInfo,
 };
 
 pub(super) fn scalar_subquery(query: &Query) -> Option<(String, bool)> {
-    let mut body = query.body.as_ref();
-    loop {
-        match body {
-            SetExpr::Query(query) => body = query.body.as_ref(),
-            SetExpr::SetOperation { left, .. } => body = left,
-            _ => break,
-        }
-    }
+    let body = leftmost_output(&query.body);
     if let SetExpr::Values(values) = body {
         return values
             .rows
@@ -26,19 +19,19 @@ pub(super) fn scalar_subquery(query: &Query) -> Option<(String, bool)> {
         [SelectItem::ExprWithAlias { alias, .. }] => Some((super::idents::ident_key(alias), true)),
         [SelectItem::UnnamedExpr(expr)] => output_label(expr).map(|(name, _)| (name, true)),
         [SelectItem::Wildcard(options)] if *options == Default::default() => {
-            single_values_label(select, None).map(|name| (name, true))
+            single_derived_label(select, None).map(|name| (name, true))
         }
         [SelectItem::QualifiedWildcard(
             SelectItemQualifiedWildcardKind::ObjectName(name),
             options,
         )] if *options == Default::default() => {
-            single_values_label(select, Some(name)).map(|name| (name, true))
+            single_derived_label(select, Some(name)).map(|name| (name, true))
         }
         _ => None,
     }
 }
 
-fn single_values_label(select: &Select, qualifier: Option<&ObjectName>) -> Option<String> {
+fn single_derived_label(select: &Select, qualifier: Option<&ObjectName>) -> Option<String> {
     let [TableWithJoins { relation, joins }] = select.from.as_slice() else {
         return None;
     };
@@ -48,10 +41,7 @@ fn single_values_label(select: &Select, qualifier: Option<&ObjectName>) -> Optio
     else {
         return None;
     };
-    let SetExpr::Values(values) = subquery.body.as_ref() else {
-        return None;
-    };
-    if !joins.is_empty() || values.rows.first()?.len() != 1 {
+    if !joins.is_empty() {
         return None;
     }
     if let Some(qualifier) = qualifier {
@@ -62,15 +52,23 @@ fn single_values_label(select: &Select, qualifier: Option<&ObjectName>) -> Optio
             return None;
         }
     }
+    let (label, _) = scalar_subquery(subquery)?;
     Some(
         alias
             .as_ref()
             .and_then(|alias| alias.columns.first())
-            .map_or_else(
-                || "column1".to_owned(),
-                |column| super::idents::ident_key(&column.name),
-            ),
+            .map_or(label, |column| ident_key(&column.name)),
     )
+}
+
+pub(crate) fn leftmost_output(mut body: &SetExpr) -> &SetExpr {
+    loop {
+        match body {
+            SetExpr::Query(query) => body = &query.body,
+            SetExpr::SetOperation { left, .. } => body = left,
+            _ => return body,
+        }
+    }
 }
 
 pub(super) fn function_label(function: &Function) -> Option<String> {
@@ -117,6 +115,8 @@ pub(super) fn type_label(data_type: &DataType) -> Option<String> {
         DataType::JSON => "json",
         DataType::JSONB => "jsonb",
         DataType::Bytea => "bytea",
+        DataType::Bit(_) => "bit",
+        DataType::VarBit(_) => "varbit",
         _ => return None,
     };
     Some(name.to_owned())
@@ -138,6 +138,11 @@ fn output_label(expr: &Expr) -> Option<(String, bool)> {
         Expr::Function(function) => function_label(function).map(|name| (name, true)),
         Expr::Identifier(ident) => Some((ident_key(ident), true)),
         Expr::CompoundIdentifier(parts) => parts.last().map(|ident| (ident_key(ident), true)),
+        Expr::CompoundFieldAccess { access_chain, .. } => match access_chain.last()? {
+            AccessExpr::Dot(Expr::Identifier(name)) => Some((ident_key(name), true)),
+            _ => None,
+        },
+        Expr::Collate { expr, .. } => output_label(expr),
         Expr::Case { else_result, .. } => {
             let Some(fallback) = else_result.as_deref() else {
                 return Some(("case".into(), false));

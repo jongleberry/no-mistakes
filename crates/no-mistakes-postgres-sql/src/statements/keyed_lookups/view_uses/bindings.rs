@@ -1,5 +1,6 @@
 mod derived;
 mod group_aliases;
+mod key_proofs;
 mod natural;
 mod nested;
 mod prefix;
@@ -10,7 +11,7 @@ use crate::fx::FxHashSet;
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
 pub(super) use nested::JoinOutput;
 pub(super) use prefix::{PhysicalInput, Scope};
-use sqlparser::ast::{Expr, JoinConstraint, Select, Spanned, TableFactor};
+use sqlparser::ast::{Distinct, Expr, Select, Spanned, TableFactor};
 
 pub(super) fn collect_bindings(
     select: &Select,
@@ -22,23 +23,22 @@ pub(super) fn collect_bindings(
     let mut bindings = Bindings::new(&is_cte, candidates, id_refs);
     for root in &select.from {
         let sole_input = select.from.len() == 1 && root.joins.is_empty();
-        bindings.join_chain(
-            root,
-            scalar || !sole_input,
-            sole_input,
-            select.selection.as_ref(),
-        );
+        bindings.join_chain(root, scalar || !sole_input);
         bindings
             .finished_roots
             .merge(std::mem::take(&mut bindings.scope));
     }
-    let mut scope = bindings.finish();
-    scope.output_aliases.extend(
-        select
-            .projection
-            .iter()
-            .filter_map(super::query_frame::output_label),
-    );
+    let mut scope = bindings.finish(select.selection.as_ref());
+    scope.collect_output_labels(&select.projection);
+    if let Some(Distinct::On(expressions)) = &select.distinct {
+        scope.distinct_names.extend(
+            expressions
+                .iter()
+                .map(crate::idents::unwrap_expr)
+                .filter(|expr| matches!(expr, Expr::Identifier(_)))
+                .map(std::ptr::from_ref),
+        );
+    }
     group_aliases::collect(&select.group_by, &mut scope);
     scope
 }
@@ -47,7 +47,6 @@ pub(super) struct Bindings<'a> {
     is_cte: &'a dyn Fn(&str) -> bool,
     candidates: &'a mut Vec<Candidate>,
     id_refs: &'a mut FxHashSet<*const Expr>,
-    enclosing_on: Vec<&'a Expr>,
     scope: Scope,
     finished_roots: Scope,
 }
@@ -62,36 +61,28 @@ impl<'a> Bindings<'a> {
             is_cte,
             candidates,
             id_refs,
-            enclosing_on: Vec::new(),
             scope: Scope::default(),
             finished_roots: Scope::default(),
         }
     }
 
-    fn register_using_alias(&mut self, constraint: Option<&JoinConstraint>) {
-        let Some(JoinConstraint::UsingAlias(columns, alias)) = constraint else {
-            return;
-        };
-        self.scope
-            .bindings
-            .insert(relation_part_key(&ident_key(alias)), None);
-        self.scope
-            .known_columns
-            .extend(columns.iter().map(object_name_identity));
-    }
-
-    pub(super) fn finish(mut self) -> Scope {
+    pub(super) fn finish(mut self, selection: Option<&Expr>) -> Scope {
         self.finished_roots.merge(self.scope);
+        if let Some(predicate) = selection {
+            let scope = &self.finished_roots;
+            key_proofs::record_predicate(
+                scope,
+                predicate,
+                0..self.candidates.len(),
+                0..self.candidates.len(),
+                self.candidates,
+                self.id_refs,
+            );
+        }
         self.finished_roots
     }
 
-    pub(super) fn register(
-        &mut self,
-        factor: &'a TableFactor,
-        candidate: bool,
-        constraint: Option<&'a JoinConstraint>,
-        selection: Option<(&Expr, bool)>,
-    ) {
+    pub(super) fn register(&mut self, factor: &'a TableFactor, candidate: bool) {
         if matches!(
             factor,
             TableFactor::Derived { lateral: true, .. }
@@ -117,25 +108,25 @@ impl<'a> Bindings<'a> {
                 table_with_joins,
                 alias,
             } => {
-                self.register_nested(
-                    factor,
-                    table_with_joins,
-                    alias.as_ref(),
-                    candidate,
-                    constraint,
-                    selection,
-                );
+                self.register_nested(factor, table_with_joins, alias.as_ref(), candidate);
                 return;
             }
             _ => None,
         };
         self.scope.inputs += 1;
+        let qualifier =
+            super::super::table::factor_qualifier(factor).map(|name| relation_part_key(&name));
         if let Some(columns) = derived::columns(factor) {
             self.scope.known_inputs += 1;
-            self.scope.known_columns.extend(columns);
+            self.scope.known_columns.extend(columns.iter().cloned());
+            if let Some(qualifier) = &qualifier {
+                self.scope
+                    .derived_columns
+                    .insert(qualifier.clone(), columns);
+            }
         }
         let alias = super::super::table::factor_alias(factor);
-        let Some(qualifier) = super::super::table::factor_qualifier(factor) else {
+        let Some(qualifier) = qualifier else {
             return;
         };
         let physical = name.filter(|name| {
@@ -147,19 +138,9 @@ impl<'a> Bindings<'a> {
         let index = physical.filter(|_| candidate).map(|name| {
             let relation = object_name_identity(name);
             let at = name.span().start;
-            let qualifiers = key::relation_qualifiers(name, alias, &qualifier);
-            let key_proof = key::proof(
-                constraint,
-                &self.enclosing_on,
-                selection,
-                &qualifiers,
-                self.id_refs,
-            );
             let index = self.candidates.len();
             let mut candidate = Candidate::unembedded(relation, at);
-            candidate.key_proof = key_proof;
-            candidate.other_use =
-                key::using_columns(constraint).any(|name| object_name_identity(name) != "id");
+            candidate.unaliased = (alias.is_none() && name.0.len() == 1).then(|| qualifier.clone());
             candidate.column_aliases = alias
                 .into_iter()
                 .flat_map(|alias| &alias.columns)
@@ -171,14 +152,13 @@ impl<'a> Bindings<'a> {
         });
         if let Some(name) = physical {
             self.scope.physical_inputs.push(PhysicalInput {
+                qualifier: qualifier.clone(),
                 candidate: index,
                 relation: object_name_identity(name),
                 renamed: alias.is_some_and(|alias| !alias.columns.is_empty()),
             });
         }
-        self.scope
-            .bindings
-            .insert(relation_part_key(&qualifier), index);
+        self.scope.bindings.insert(qualifier, index);
         if alias.is_none() {
             if let Some(name) = name.filter(|name| name.0.len() > 1) {
                 self.scope

@@ -16,6 +16,11 @@ fn collect_expr(expr: &Expr, scope: &mut Scope) {
         Expr::Identifier(ident) if scope.output_aliases.contains(&ident_key(ident)) => {
             scope.group_names.insert(std::ptr::from_ref(expr));
         }
+        Expr::Tuple(members) => {
+            for member in members {
+                collect_expr(member, scope);
+            }
+        }
         Expr::GroupingSets(sets) | Expr::Rollup(sets) | Expr::Cube(sets) => {
             for member in sets.iter().flatten() {
                 collect_expr(member, scope);

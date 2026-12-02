@@ -18,6 +18,10 @@ impl Inspection {
         matches!(self, Self::Selection | Self::Grouping)
     }
 
+    pub(super) fn needs_input_rows(self, global_output: bool) -> bool {
+        matches!(self, Self::Grouping) || self.has_row_filter() && !global_output
+    }
+
     pub(super) fn after_having(self) -> bool {
         matches!(self, Self::Projection | Self::Reusable | Self::Independent)
     }

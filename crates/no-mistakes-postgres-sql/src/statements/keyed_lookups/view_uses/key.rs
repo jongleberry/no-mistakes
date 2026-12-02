@@ -1,6 +1,9 @@
 use crate::fx::FxHashSet;
-use crate::idents::{ident_key, object_name_identity, relation_part_key, unwrap_expr};
-use sqlparser::ast::{BinaryOperator, Expr, Ident, JoinConstraint, ObjectName, TableAlias};
+use crate::idents::{
+    function_arg_expr, ident_key, object_name_ident, relation_part_key, relation_suffix_key,
+    unwrap_expr,
+};
+use sqlparser::ast::{BinaryOperator, Expr, Ident, JoinConstraint};
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum KeyProof {
@@ -10,33 +13,10 @@ pub(super) enum KeyProof {
 }
 
 pub(super) fn proof(
-    constraint: Option<&JoinConstraint>,
-    enclosing_on: &[&Expr],
-    selection: Option<(&Expr, bool)>,
-    qualifiers: &[String],
-    out: &mut FxHashSet<*const Expr>,
-) -> KeyProof {
-    let join = if using_id(constraint) {
-        KeyProof::Qualified
-    } else if let Some(JoinConstraint::On(predicate)) = constraint {
-        record_id_keys(predicate, qualifiers, false, out)
-    } else {
-        KeyProof::None
-    };
-    let filter = selection.map_or(KeyProof::None, |(predicate, sole)| {
-        record_id_keys(predicate, qualifiers, sole, out)
-    });
-    enclosing_on
-        .iter()
-        .fold(join.max(filter), |proof, predicate| {
-            proof.max(record_id_keys(predicate, qualifiers, false, out))
-        })
-}
-
-fn record_id_keys(
     predicate: &Expr,
-    qualifiers: &[String],
-    sole_local_input: bool,
+    qualifiers: &[&str],
+    unaliased: Option<&str>,
+    allow_bare: bool,
     out: &mut FxHashSet<*const Expr>,
 ) -> KeyProof {
     let Expr::BinaryOp { left, op, right } = unwrap_expr(predicate) else {
@@ -44,12 +24,12 @@ fn record_id_keys(
     };
     match op {
         BinaryOperator::And => {
-            let left = record_id_keys(left, qualifiers, sole_local_input, out);
-            let right = record_id_keys(right, qualifiers, sole_local_input, out);
+            let left = proof(left, qualifiers, unaliased, allow_bare, out);
+            let right = proof(right, qualifiers, unaliased, allow_bare, out);
             left.max(right)
         }
-        BinaryOperator::Eq => id_side(left, right, qualifiers, sole_local_input)
-            .or_else(|| id_side(right, left, qualifiers, sole_local_input))
+        BinaryOperator::Eq => id_side(left, right, qualifiers, unaliased, allow_bare)
+            .or_else(|| id_side(right, left, qualifiers, unaliased, allow_bare))
             .map_or(KeyProof::None, |column| {
                 out.insert(std::ptr::from_ref(column));
                 if matches!(column, Expr::Identifier(_)) {
@@ -65,31 +45,34 @@ fn record_id_keys(
 fn id_side<'a>(
     value: &'a Expr,
     key: &Expr,
-    qualifiers: &[String],
-    sole_local_input: bool,
+    qualifiers: &[&str],
+    unaliased: Option<&str>,
+    allow_bare: bool,
 ) -> Option<&'a Expr> {
     let value = unwrap_expr(value);
     let view_id = match value {
-        Expr::Identifier(column) => sole_local_input && ident_key(column) == "id",
+        Expr::Identifier(column) => allow_bare && ident_key(column) == "id",
         Expr::CompoundIdentifier(parts) => {
             parts.last().is_some_and(|column| ident_key(column) == "id")
-                && column_qualifier(parts).is_some_and(|qualified| qualifiers.contains(&qualified))
+                && column_qualifier(parts)
+                    .is_some_and(|qualified| qualifiers.contains(&qualified.as_str()))
         }
         _ => false,
     };
-    (view_id && independent_key(key, qualifiers)).then_some(value)
+    (view_id && independent_key(key, qualifiers, unaliased)).then_some(value)
 }
 
-fn independent_key(key: &Expr, qualifiers: &[String]) -> bool {
+fn independent_key(key: &Expr, qualifiers: &[&str], unaliased: Option<&str>) -> bool {
     match unwrap_expr(key) {
-        Expr::CompoundIdentifier(parts) => {
-            column_qualifier(parts).is_some_and(|qualified| !qualifiers.contains(&qualified))
-        }
+        Expr::CompoundIdentifier(parts) => column_qualifier(parts).is_some_and(|qualified| {
+            !qualifiers.contains(&qualified.as_str())
+                && unaliased != Some(relation_suffix_key(&qualified))
+        }),
         Expr::Cast { expr, .. }
         | Expr::UnaryOp {
             op: sqlparser::ast::UnaryOperator::Plus | sqlparser::ast::UnaryOperator::Minus,
             expr,
-        } => independent_key(expr, qualifiers),
+        } => independent_key(expr, qualifiers, unaliased),
         Expr::BinaryOp {
             left,
             op:
@@ -100,7 +83,17 @@ fn independent_key(key: &Expr, qualifiers: &[String]) -> bool {
                 | BinaryOperator::Modulo
                 | BinaryOperator::PGExp,
             right,
-        } => independent_key(left, qualifiers) && independent_key(right, qualifiers),
+        } => {
+            independent_key(left, qualifiers, unaliased)
+                && independent_key(right, qualifiers, unaliased)
+        }
+        Expr::Function(function) => super::super::function_clauses::coalesce_arguments(function)
+            .is_some_and(|args| {
+                args.iter().all(|arg| {
+                    function_arg_expr(arg)
+                        .is_some_and(|expr| independent_key(expr, qualifiers, unaliased))
+                })
+            }),
         Expr::TypedString(typed) => !matches!(typed.value.value, sqlparser::ast::Value::Null),
         Expr::Value(key) => !matches!(key.value, sqlparser::ast::Value::Null),
         _ => false,
@@ -118,25 +111,9 @@ fn column_qualifier(parts: &[Ident]) -> Option<String> {
     })
 }
 
-pub(super) fn relation_qualifiers(
-    relation: &ObjectName,
-    alias: Option<&TableAlias>,
-    short: &str,
-) -> Vec<String> {
-    let short = relation_part_key(short);
-    if alias.is_none() && relation.0.len() > 1 {
-        return vec![short, object_name_identity(relation)];
-    }
-    vec![short]
-}
-
-fn using_id(constraint: Option<&JoinConstraint>) -> bool {
-    using_columns(constraint).any(|name| object_name_identity(name) == "id")
-}
-
 pub(super) fn using_columns(
     constraint: Option<&JoinConstraint>,
-) -> impl Iterator<Item = &ObjectName> {
+) -> impl Iterator<Item = String> + '_ {
     match constraint {
         Some(JoinConstraint::Using(columns) | JoinConstraint::UsingAlias(columns, _)) => {
             columns.as_slice()
@@ -144,4 +121,6 @@ pub(super) fn using_columns(
         _ => &[],
     }
     .iter()
+    .filter_map(object_name_ident)
+    .map(ident_key)
 }

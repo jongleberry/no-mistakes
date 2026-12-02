@@ -84,7 +84,20 @@ impl<'a> ViewReport<'a> {
                 Verdict::Uncertain(reason) if self.opts.advise_unanalyzable => {
                     if let Some(advice) = advice {
                         let reason = format!("{}: {target}", reason.description());
-                        advice.record_subcheck(self.facts, RULE_ID, &self.opts.embedded, file, line, (CHECK, &reason));
+                        let site = SqlFactSite::ViewUse(index);
+                        if let Some((helper_file, helper_line, helper_source)) =
+                            dedup.foreign_source(statement, site)
+                        {
+                            NativeSqlAdvice::new(&helper_source).record_subcheck(
+                                self.facts, RULE_ID, &self.opts.embedded,
+                                &helper_file, helper_line, (CHECK, &reason),
+                            );
+                        } else {
+                            advice.record_subcheck(
+                                self.facts, RULE_ID, &self.opts.embedded,
+                                file, line, (CHECK, &reason),
+                            );
+                        }
                     }
                     continue;
                 }

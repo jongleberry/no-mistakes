@@ -5,6 +5,7 @@ use crate::statements::keyed_lookups::{
 };
 use sqlparser::ast::{JoinConstraint, TableFactor};
 
+#[derive(Clone)]
 pub(super) struct Layout {
     pub(super) columns: Vec<String>,
     pub(super) complete: bool,

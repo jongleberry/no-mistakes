@@ -65,6 +65,19 @@ test("loads orders", async ({ browser }) => {
 });
 ```
 
+```ts
+// e2e/orders-helper.spec.ts
+import { test, type Browser } from "@playwright/test";
+
+async function openRawPage(browser: Browser) {
+  return browser.newPage();
+}
+
+test("opens page through helper", async ({ browser }) => {
+  await openRawPage(browser); // reports, naming `openRawPage`
+});
+```
+
 ## Allowed
 
 ```ts
@@ -73,6 +86,43 @@ import { test } from "./fixtures";
 
 test("loads orders", async ({ appPage }) => {
   await appPage.goto("/orders");
+});
+```
+
+```ts
+// e2e/orders-monitored.spec.ts
+import { test, type Browser, type Page, type TestInfo } from "@playwright/test";
+
+async function withMonitoredPage(
+  browser: Browser,
+  _testInfo: TestInfo,
+  fn: (page: Page) => Promise<void>,
+) {
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    await fn(page);
+  } finally {
+    await context.close();
+  }
+}
+
+test("shares monitored context helper", async ({ browser }, testInfo) => {
+  await withMonitoredPage(browser, testInfo, async (page) => {
+    await page.goto("/orders");
+  });
+});
+```
+
+```ts
+// e2e/orders-imported-helper.spec.ts
+import { test } from "@playwright/test";
+import { withMonitoredPage } from "./helpers/monitored-page";
+
+test("passes browser to an imported helper", async ({ browser }, testInfo) => {
+  await withMonitoredPage(browser, testInfo, async (page) => {
+    await page.goto("/orders");
+  });
 });
 ```
 
@@ -166,25 +216,44 @@ If the test intentionally needs a separate browser context, call
 
 ## Limits
 
-This rule is file-local and analyzes admitted Playwright test and hook
+This rule is single-file and analyzes admitted Playwright test and hook
 registrations (`test`, `only`, `skip`, `fixme`, `fail`, `beforeEach`,
 `beforeAll`, `afterEach`, `afterAll`, `test.extend(...)`, and `mergeTests(...)`)
 from `"@playwright/test"` and configured `registrationPackages` (ESM imports
 and CommonJS `require`). Fixture factory definitions inside `test.extend({ ... })`
 are intentionally out of scope so projects can define their shared page fixture.
 
-When `unanalyzable` is `"finding"` (the default), dynamic member access
+When a test or hook passes `browser` as a positional argument to a helper
+function, the rule follows that argument into same-file helpers (including
+transitive and recursive chains, bounded by analysis depth and step budget). A
+same-file helper stays quiet when every reachable use of its browser parameter
+avoids `browser.newPage()` (for example, opening and closing an isolated
+`browser.newContext()`). If the helper or a same-file helper it forwards
+`browser` to calls `browser.newPage()`, the call site is reported and names the
+helper chain.
+
+When `browser` is passed to a helper imported from another module (named
+import, default import, static namespace member, or a local `const` alias to
+one), this rule stays quiet rather than reading other modules or reporting
+`unanalyzable`; cross-file checks belong to `no-mistakes check`.
+
+When `unanalyzable` is `"finding"` (the default), unresolved non-imported or
+dynamic helpers, reassigned helper bindings, callback parameters, same-file
+helpers that exceed the analysis depth or step budget or inspect `browser`
+through rest parameters, `arguments`, `eval`, dynamic member access
 (`browser[method]()`), dynamic or rest destructuring, reassigned bindings,
-escaping `browser` or raw `fixtures` references, spread registration arguments,
-partially bound callbacks, unresolved external callbacks, and dynamic registrar
-properties are reported instead of silently passing.
+escaping `browser` or raw `fixtures` references, spread registration or helper
+arguments, partially bound callbacks, unresolved external callbacks, and
+dynamic registrar properties are reported instead of silently passing.
 
 `import test = require("@playwright/test")` and a value import of the name
 `test` from any other module are not traced to a Playwright registrar. A direct
 `test(...)` call reports `unanalyzable` on the call when the visible callback
-uses `browser.newPage()`, when that callback cannot be proved free of it (rest
-or dynamic fixture bindings, an unresolved callback), and stays quiet when the
-visible callback never uses `browser.newPage()`. A direct
+uses `browser.newPage()` (directly or through a same-file helper), when that
+callback cannot be proved free of it (rest or dynamic fixture bindings, an
+unresolved callback or non-imported helper), and stays quiet when the visible
+callback, any same-file helpers it calls, or imported helpers it passes
+`browser` to do not produce a local finding. A direct
 `import { test } from "@playwright/test"` still reports the definite
 `browser.newPage()` finding. `test.only` and hook calls on an untraceable
 binding are outside this check.

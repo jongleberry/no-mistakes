@@ -1203,9 +1203,10 @@ clears an earlier `Array.from` length. `threshold` has no default: omitting it r
 scope lists default to `[]`. When `eachCalls` names a callee, numeric elements
 are cardinalities for scale or size tables. A cardinality equal to the threshold is allowed.
 An exact exemption is allowed even when it is larger. `eachTableMode` defaults
-to `per-element`. Use `all-elements` to report once when a table contains at
-least one numeric cell and all numeric cells are over the threshold and
-outside the exemptions.
+to `per-element`. Use `all-elements` to report once for a flat numeric array
+or an array of all-numeric row tuples when it contains at least one numeric
+cell and every cell is a non-exempt integer greater than the threshold.
+Holes are skipped.
 
 ## PostgreSQL lock inventory baseline
 

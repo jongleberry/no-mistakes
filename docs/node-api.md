@@ -1084,11 +1084,12 @@ configuration to flag broad literal patterns in `key` and `restore-keys`. The
 `analyzeProject()` using the same configuration and `RuleFinding` report as CLI `check`.
 Set `options.threshold` to cap literal `Array.from` lengths and single-argument `Array`
 and `new Array` lengths in `scopes.tests` and `scopes.helpers`. `eachCalls` defaults
-to `[]`. Use `eachTableMode: "all-elements"` to report a configured table once
-when all its numeric cells exceed the threshold and none are exempt. The
-default is `"per-element"`. The package exports `TestFixtureSizeCapOptions`
-and `TestFixtureSizeCapEachTableMode` for typing rule configurations. See the
-[rule documentation](rules/test-fixture-size-cap.md).
+to `[]`. Use `eachTableMode: "all-elements"` to report a flat numeric array or
+an array of all-numeric row tuples once when it contains at least one numeric
+cell and every cell is a non-exempt integer greater than the threshold.
+Holes are skipped. The default is `"per-element"`. The package exports
+`TestFixtureSizeCapOptions` and `TestFixtureSizeCapEachTableMode` for typing
+rule configurations. See the [rule documentation](rules/test-fixture-size-cap.md).
 
 `vite-optimize-deps-nested-imports` is available through asynchronous `check()` and
 `analyzeProject()` using the same configuration and `RuleFinding` report as CLI `check`.

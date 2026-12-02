@@ -1,4 +1,4 @@
-import { it } from "vitest";
+import { it, test } from "vitest";
 
 it.each([
   [86_400, "daily"],
@@ -25,3 +25,9 @@ it.each(["2025-02-29", 20261004.5])("fractional date candidate %s", () => {});
 it.each(["2025-0x-29", 20261004])("non-date label %s", () => {});
 it.each(["2025/02/29", 20261004])("slash-separated label %s", () => {});
 it.each(["2025-02/29", 20261004])("mixed separators label %s", () => {});
+
+it.each([
+  ["whole-number expiration", 1_900_000_000_000],
+  ["ended service period", 1_740_000_000, 1_740_000_025],
+])("%s", () => {});
+test.each([["whole-number expiration", 1_900_000_000_000]])("%s", () => {});

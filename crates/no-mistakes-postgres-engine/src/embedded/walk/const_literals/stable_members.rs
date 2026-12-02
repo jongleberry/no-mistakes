@@ -108,7 +108,7 @@ impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn stable_member_identity(
         &self,
         member: &StaticMemberExpression<'_>,
-        call: oxc_span::Span,
+        call: Option<oxc_span::Span>,
         tag: oxc_span::Span,
     ) -> Option<u32> {
         let Expression::Identifier(root) = unwrap_ts_wrappers(&member.object) else {
@@ -118,6 +118,7 @@ impl ScopeVisitor<'_> {
             .lookup(root.name.as_str())
             .and_then(|binding| binding.value_identity)?;
         if let Some(parameter) = self.stable_parameter_fields.get(&(root_identity.get() - 1)) {
+            let call = call?;
             if parameter.calls.iter().all(|effect| {
                 *effect == tag || (effect.start <= call.start && effect.end >= call.end)
             }) {
@@ -131,6 +132,11 @@ impl ScopeVisitor<'_> {
         let identity = *members
             .fields(&self.scopes, name)?
             .get(member.property.name.as_str())?;
-        (!members.poisoned(identity)).then_some(identity)
+        self.stable_bind_origin_is_live(identity)
+            .then_some(identity)
+    }
+
+    pub(in crate::embedded::walk) fn stable_bind_origin_is_live(&self, identity: u32) -> bool {
+        !self.literal_objects.stable_members.poisoned(identity)
     }
 }

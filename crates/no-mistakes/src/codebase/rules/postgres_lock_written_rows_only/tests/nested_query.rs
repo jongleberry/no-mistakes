@@ -11,7 +11,9 @@ fn nested_query_helpers_project_parameters_at_known_transaction_calls() {
     assert!(
         findings
             .iter()
-            .any(|finding| finding.line == 27 && finding.target.as_deref() == Some(CHECKS[0])),
+            .any(|finding| finding.line == 27
+                && finding.target.as_deref() == Some("unanalyzable")
+                && finding.message.contains("row key identity is unresolved")),
         "{findings:?}"
     );
     assert!(

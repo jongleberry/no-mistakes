@@ -92,7 +92,6 @@ impl<'a> ScopeVisitor<'a> {
             }
             let mut fact = EmbeddedSqlCall::default();
             specialize::annotate(self, call, &query, &mut fact);
-            let from_transaction = fact.transaction_id.is_some() && enabled.is_some();
             if let Some(identity) = fact
                 .transaction_id
                 .and_then(super::transaction::source_identity)
@@ -106,6 +105,7 @@ impl<'a> ScopeVisitor<'a> {
             if enabled.is_none() {
                 fact.forget_transaction();
             }
+            let from_transaction = fact.transaction_id.is_some() && enabled.is_some();
             fact.sql_text = Some(query.sql.clone());
             fact.kind = EmbeddedSqlKind::Inline;
             fact.lock_scope_analysis = true;

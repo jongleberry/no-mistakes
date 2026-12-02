@@ -1,10 +1,17 @@
 const fs = require("node:fs");
 const path = require("node:path");
+const {
+  readLockEvents,
+  analyzeLockEvents,
+  attributeSlowTests,
+  formatHolder,
+  defaultLockEventsPath,
+} = require("./native-api-lock-events.cjs");
 
 const LIMIT_MS = 5_000;
 const TOP_COUNT = 10;
 
-function summarize(report) {
+function summarize(report, { lockEvents = [] } = {}) {
   if (!report || !Array.isArray(report.testResults) || report.testResults.length === 0) {
     throw new Error("Vitest JSON report has no testResults");
   }
@@ -59,7 +66,8 @@ function summarize(report) {
     (a, b) =>
       b.durationMs - a.durationMs || a.file.localeCompare(b.file) || a.name.localeCompare(b.name),
   );
-  return { rows, completed, slowPassed, ranked };
+  const lockAttributions = attributeSlowTests(slowPassed, analyzeLockEvents(lockEvents));
+  return { rows, completed, slowPassed, ranked, lockAttributions };
 }
 
 function csvCell(value) {
@@ -95,18 +103,75 @@ function markdown(summary, { reportOnly = false } = {}) {
       `| ${row.durationMs.toFixed(1)} | ${row.status} | ${safe(row.name)} | ${safe(row.file)} |`,
     );
   }
+  if (summary.lockAttributions?.length > 0) {
+    lines.push("", "#### Lock attribution for over-budget tests", "");
+    for (const item of summary.lockAttributions) {
+      if (item.blockedBy.length > 0) {
+        const holders = item.blockedBy.map(formatHolder).join("; ");
+        lines.push(
+          `- \`${item.name}\` (${item.durationMs.toFixed(1)} ms total, waited ${item.totalWaitMs.toFixed(1)} ms): blocked by ${holders}.`,
+        );
+      } else if (item.ownRequests.length > 0) {
+        const own = item.ownRequests
+          .map((req) => `${req.request} (${req.heldMs.toFixed(1)} ms)`)
+          .join("; ");
+        lines.push(
+          `- \`${item.name}\` (${item.durationMs.toFixed(1)} ms total): held lock in ${own}.`,
+        );
+      }
+    }
+  }
   return lines.join("\n") + "\n";
 }
 
+function parseArgs(args) {
+  const usage =
+    "usage: report-native-api-tests.cjs <vitest-json> <output-dir> [--report-only] [--lock-events <jsonl>]";
+  let input;
+  let outputDir;
+  let reportOnly = false;
+  let lockEventsPath = null;
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+    if (arg === "--report-only") {
+      if (reportOnly) throw new Error(usage);
+      reportOnly = true;
+    } else if (arg === "--lock-events") {
+      lockEventsPath = args[i + 1];
+      if (!lockEventsPath) throw new Error(usage);
+      i += 1;
+    } else if (arg.startsWith("-")) {
+      throw new Error(usage);
+    } else if (!input) {
+      input = arg;
+    } else if (!outputDir) {
+      outputDir = arg;
+    } else {
+      throw new Error(usage);
+    }
+  }
+  if (!input || !outputDir) throw new Error(usage);
+  return { input, outputDir, reportOnly, lockEventsPath };
+}
+
+function slowFailureMessage(summary) {
+  let message = `${summary.slowPassed.length} passed real N-API test(s) reached ${LIMIT_MS} ms`;
+  const blocked = (summary.lockAttributions ?? []).filter((item) => item.blockedBy.length > 0);
+  if (blocked.length > 0) {
+    const details = blocked
+      .map((item) => `${item.name} blocked by ${item.blockedBy.map(formatHolder).join(", ")}`)
+      .join("; ");
+    message += ` (${details})`;
+  }
+  return message;
+}
+
 function main(args = process.argv.slice(2)) {
-  const [input, outputDir, mode] = args;
-  if (!input || !outputDir || args.length > 3 || (mode && mode !== "--report-only"))
-    throw new Error(
-      "usage: report-native-api-tests.cjs <vitest-json> <output-dir> [--report-only]",
-    );
-  const reportOnly = mode === "--report-only";
+  const { input, outputDir, reportOnly, lockEventsPath } = parseArgs(args);
   const report = JSON.parse(fs.readFileSync(input, "utf8"));
-  const summary = summarize(report);
+  const resolvedLockPath = lockEventsPath ?? defaultLockEventsPath(input);
+  const lockEvents = readLockEvents(resolvedLockPath);
+  const summary = summarize(report, { lockEvents });
   const md = markdown(summary, { reportOnly });
   fs.mkdirSync(outputDir, { recursive: true });
   fs.writeFileSync(path.join(outputDir, "native-api-tests-durations.csv"), csv(summary.rows));
@@ -114,7 +179,7 @@ function main(args = process.argv.slice(2)) {
   process.stdout.write(md);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
   if (summary.slowPassed.length > 0) {
-    const message = `${summary.slowPassed.length} passed real N-API test(s) reached ${LIMIT_MS} ms`;
+    const message = slowFailureMessage(summary);
     if (reportOnly) process.stdout.write(`::warning::${message} (report-only)\n`);
     else throw new Error(message);
   }

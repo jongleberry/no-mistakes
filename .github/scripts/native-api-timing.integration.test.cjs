@@ -82,3 +82,58 @@ test(
     }
   },
 );
+
+test(
+  "a request blocked behind a long lock holder names that holder in the timing report",
+  { timeout: 30_000 },
+  () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "native-api-blocked-holder-"));
+    const reportPath = path.join(directory, "native-api-tests.json");
+    const lockLogPath = path.join(directory, "native-api-lock-events.jsonl");
+    const artifacts = path.join(directory, "artifacts");
+    const env = {
+      ...process.env,
+      NO_MISTAKES_TEST_NAPI_ADDON_PATH: "/synthetic/addon.node",
+      NO_MISTAKES_NATIVE_API_LOCK_LOG: lockLogPath,
+      GITHUB_STEP_SUMMARY: "",
+    };
+    try {
+      const vitest = path.join(path.dirname(require.resolve("vitest/package.json")), "vitest.mjs");
+      const run = spawnSync(
+        process.execPath,
+        [
+          vitest,
+          "run",
+          "--config",
+          path.join(fixture, "blocked-holder/vitest.config.cjs"),
+          "--coverage=false",
+          "--reporter=json",
+          "--outputFile",
+          reportPath,
+        ],
+        { cwd: root, env, encoding: "utf8", timeout: 25_000 },
+      );
+      assert.equal(run.status, 0, `${run.error ?? ""}\n${run.stdout}\n${run.stderr}`);
+      assert.ok(fs.existsSync(lockLogPath), "lock trace log should be written during the run");
+
+      const gate = spawnSync(
+        process.execPath,
+        [path.join(__dirname, "report-native-api-tests.cjs"), reportPath, artifacts],
+        { cwd: root, env, encoding: "utf8", timeout: 20_000 },
+      );
+      assert.equal(gate.status, 1, `${gate.error ?? ""}\n${gate.stdout}\n${gate.stderr}`);
+      assert.match(
+        gate.stderr,
+        /blocked request crosses budget behind holder blocked by checkJson \(fixtures\/oversized-holder\) \(test: long lock holder request\) ran for \d+\.\d ms/,
+      );
+      const markdown = fs.readFileSync(path.join(artifacts, "native-api-tests-summary.md"), "utf8");
+      assert.match(markdown, /#### Lock attribution for over-budget tests/);
+      assert.match(
+        markdown,
+        /blocked by checkJson \(fixtures\/oversized-holder\) \(test: long lock holder request\) ran for \d+\.\d ms/,
+      );
+    } finally {
+      fs.rmSync(directory, { recursive: true, force: true });
+    }
+  },
+);

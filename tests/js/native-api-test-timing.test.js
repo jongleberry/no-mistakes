@@ -120,3 +120,33 @@ test("a failing test remains visible without triggering the passed-test timing g
   assert.equal(result.ranked[0].durationMs, 20009);
   assert.match(markdown(result), /\| 20009\.0 \| failed \| timed out SQL verdict \|/);
 });
+
+test("an over-budget test blocked behind a long lock holder names that holder and its runtime", () => {
+  const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "native-api-timing-"));
+  try {
+    const completed = spawnSync(
+      process.execPath,
+      [
+        helper,
+        path.join(fixtureDir, "slow-blocked.json"),
+        outputDir,
+        "--lock-events",
+        path.join(fixtureDir, "slow-blocked-locks.jsonl"),
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(completed.status, 1);
+    assert.match(
+      completed.stderr,
+      /blocked parity test blocked by checkJson \(test-cases\/rules\/large-fixture\) \(test: oversized holder test\) ran for 4900\.0 ms/,
+    );
+    const summaryMd = fs.readFileSync(path.join(outputDir, "native-api-tests-summary.md"), "utf8");
+    assert.match(summaryMd, /#### Lock attribution for over-budget tests/);
+    assert.match(
+      summaryMd,
+      /`blocked parity test` \(5050\.0 ms total, waited 4850\.0 ms\): blocked by checkJson \(test-cases\/rules\/large-fixture\) \(test: oversized holder test\) ran for 4900\.0 ms\./,
+    );
+  } finally {
+    fs.rmSync(outputDir, { recursive: true, force: true });
+  }
+});

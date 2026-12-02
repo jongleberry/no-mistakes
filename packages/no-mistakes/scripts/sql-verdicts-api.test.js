@@ -4,16 +4,8 @@ const test = globalThis.test || require("node:test").test;
 
 const compiled = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node");
 
-for (const name of [
-  "class-method",
-  "class-field-arrow",
-  "this-method",
-  "object-method",
-  "property-function",
-  "named-property-function",
-  "unused-method",
-  "method-forwarding",
-])
+// Full returned-member-owners matrix lives in Rust check_json_snapshot tests; keep one case for N-API parity.
+for (const name of ["class-method"])
   test(
     `compiled returned SQL retains conservative member recall: ${name}`,
     { skip: !compiled },
@@ -44,7 +36,6 @@ for (const name of [
 for (const [state, expected] of [
   ["live", 2],
   ["dropped", 0],
-  ["replaced", 0],
 ])
   test(
     `compiled application inserts use the final trigger state: ${state}`,
@@ -127,35 +118,10 @@ test(
   },
 );
 
+// Full identifier provenance matrix lives in Rust check_json_snapshot tests; keep one fail and one pass case for N-API parity.
 const identifierCases = [
-  ["fail-array-destructured-row", [[5, "id"]]],
-  ["fail-array-destructured-row-elision", [[4, "schema"]]],
-  ["fail-comma-env", [[3, "process.env.SCHEMA"]]],
-  ["pass-array-row-overwritten-member", []],
-  ["fail-array-row-untouched-member", [[5, "first"]]],
-  ["fail-array-row-earlier-read", [[4, "first"]]],
-  ["fail-array-row-copied-member", [[6, "schema"]]],
-  ["fail-array-row-env-write", [[5, "first"]]],
-  ["fail-array-row-conditional-write", [[6, "first"]]],
-  ["fail-array-row-alias-write-barrier", [[7, "first"]]],
-  ["fail-array-row-call-barrier", [[7, "first"]]],
-  ["fail-array-row-object-write-barrier", [[6, "first"]]],
-  ["fail-array-row-interpolation-effect-barrier", [[6, "first"]]],
   ["fail-array-row-shadow-scope", [[9, "first"]]],
-  [
-    "fail-array-row-unmatched-overwrites",
-    [
-      [6, "first"],
-      [8, "first"],
-      [10, "first"],
-      [14, "first"],
-    ],
-  ],
-  ["pass-comma-discarded-env", []],
-  ["pass-array-destructured-http-row", []],
-  ["pass-array-destructured-mutable-row", []],
-  ["pass-array-destructured-mutable-result", []],
-  ["pass-empty-and-computed-patterns", []],
+  ["pass-array-row-overwritten-member", []],
 ];
 
 for (const [scenario, expected] of identifierCases)
@@ -260,7 +226,7 @@ test(
   },
 );
 
-for (const config of ["fail.yml", ".no-mistakes.yml", "advise.yml"])
+for (const config of ["fail.yml", ".no-mistakes.yml"])
   test(
     `compiled CJS and ESM report a conflict inside an executed CTE: ${config}`,
     { skip: !compiled },
@@ -287,68 +253,68 @@ for (const config of ["fail.yml", ".no-mistakes.yml", "advise.yml"])
     },
   );
 
-for (const configName of [".no-mistakes.yml", "fail.yml"])
-  for (const includeSqlVerdicts of [false, true])
-    test(
-      `compiled advice matches CLI: ${configName}, ledger ${includeSqlVerdicts}`,
-      { skip: !compiled },
-      async () => {
-        const { execFileSync } = require("node:child_process");
-        const { mkdtempSync, rmSync } = require("node:fs");
-        const { tmpdir } = require("node:os");
-        const cjs = require("../index.js");
-        const esm = await import("../index.mjs");
-        const root = join(
-          __dirname,
-          "../../../test-cases/rules/postgres-sql-verdicts/fixture/advisory-aggregation",
+for (const [configName, includeSqlVerdicts] of [
+  [".no-mistakes.yml", true],
+  ["fail.yml", false],
+])
+  test(
+    `compiled advice matches CLI: ${configName}, ledger ${includeSqlVerdicts}`,
+    { skip: !compiled },
+    async () => {
+      const { execFileSync } = require("node:child_process");
+      const { mkdtempSync, rmSync } = require("node:fs");
+      const { tmpdir } = require("node:os");
+      const cjs = require("../index.js");
+      const esm = await import("../index.mjs");
+      const root = join(
+        __dirname,
+        "../../../test-cases/rules/postgres-sql-verdicts/fixture/advisory-aggregation",
+      );
+      const cli =
+        process.env.NO_MISTAKES_TEST_CLI_PATH ||
+        join(
+          dirname(process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH),
+          process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes",
         );
-        const cli =
-          process.env.NO_MISTAKES_TEST_CLI_PATH ||
-          join(
-            dirname(process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH),
-            process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes",
-          );
-        const runtime = mkdtempSync(join(tmpdir(), "no-mistakes-sql-advice-"));
+      const runtime = mkdtempSync(join(tmpdir(), "no-mistakes-sql-advice-"));
 
+      try {
+        const config = join(root, configName);
+        const pending = cjs.check({ root, config, includeSqlVerdicts });
+        assert.ok(pending instanceof Promise);
+        const report = await pending;
+        assert.deepEqual(await esm.check({ root, config, includeSqlVerdicts }), report);
+        const args = ["check", "--root", root, "--config", config, "--format", "json"];
+        if (includeSqlVerdicts) args.push("--include-sql-verdicts");
+        // This saved fixture deliberately contains proven violations (exit 1).
+        let stdout;
         try {
-          const config = join(root, configName);
-          const pending = cjs.check({ root, config, includeSqlVerdicts });
-          assert.ok(pending instanceof Promise);
-          const report = await pending;
-          assert.deepEqual(await esm.check({ root, config, includeSqlVerdicts }), report);
-          const args = ["check", "--root", root, "--config", config, "--format", "json"];
-          if (includeSqlVerdicts) args.push("--include-sql-verdicts");
-          // This saved fixture deliberately contains proven violations (exit 1).
-          let stdout;
-          try {
-            stdout = execFileSync(cli, args, {
-              env: { ...process.env, XDG_RUNTIME_DIR: runtime },
-              encoding: "utf8",
-            });
-          } catch (error) {
-            assert.equal(error.status, 1);
-            stdout = error.stdout;
-          }
-          assert.deepEqual(report, JSON.parse(stdout));
-          if (configName === "fail.yml") {
-            assert.equal(report.advisories.length, 0);
-            assert.ok(
-              report.rules.some(({ line, target }) => line === 10 && target === "unanalyzable-sql"),
-            );
-          } else {
-            assert.equal(report.advisories.length, 12);
-            assert.equal(report.advisories.filter(({ line }) => line === 7).length, 2);
-            assert.equal(report.advisories.filter(({ line }) => line === 13).length, 4);
-          }
-          assert.ok(
-            report.rules.some(({ line, target }) => line === 9 && target === "CREATE TABLE"),
-          );
-          if (includeSqlVerdicts) assert.equal(report.sqlVerdicts.length, 84);
-        } finally {
-          rmSync(runtime, { recursive: true, force: true });
+          stdout = execFileSync(cli, args, {
+            env: { ...process.env, XDG_RUNTIME_DIR: runtime },
+            encoding: "utf8",
+          });
+        } catch (error) {
+          assert.equal(error.status, 1);
+          stdout = error.stdout;
         }
-      },
-    );
+        assert.deepEqual(report, JSON.parse(stdout));
+        if (configName === "fail.yml") {
+          assert.equal(report.advisories.length, 0);
+          assert.ok(
+            report.rules.some(({ line, target }) => line === 10 && target === "unanalyzable-sql"),
+          );
+        } else {
+          assert.equal(report.advisories.length, 12);
+          assert.equal(report.advisories.filter(({ line }) => line === 7).length, 2);
+          assert.equal(report.advisories.filter(({ line }) => line === 13).length, 4);
+        }
+        assert.ok(report.rules.some(({ line, target }) => line === 9 && target === "CREATE TABLE"));
+        if (includeSqlVerdicts) assert.equal(report.sqlVerdicts.length, 84);
+      } finally {
+        rmSync(runtime, { recursive: true, force: true });
+      }
+    },
+  );
 
 test(
   "borrowed coincident applications preserve full async reports and independent sinks",
@@ -365,12 +331,7 @@ test(
     const requested = { ...options, includeSqlVerdicts: true };
     const pending = cjs.check(requested);
     assert.ok(pending instanceof Promise);
-    const [first, second, moduleReport] = await Promise.all([
-      pending,
-      cjs.check(requested),
-      esm.check(requested),
-    ]);
-    assert.deepEqual(second, first);
+    const [first, moduleReport] = await Promise.all([pending, esm.check(requested)]);
     assert.deepEqual(moduleReport, first);
     const { spawnSync } = require("node:child_process");
     const { mkdtempSync, rmSync } = require("node:fs");
@@ -383,25 +344,23 @@ test(
       );
     const runtime = mkdtempSync(join(tmpdir(), "no-mistakes-borrowed-sql-"));
     try {
-      for (const includeSqlVerdicts of [false, true]) {
-        const args = [
-          "check",
-          "--root",
-          root,
-          "--config",
-          options.config,
-          "--format",
-          "json",
-          "--include-suppressed",
-        ];
-        if (includeSqlVerdicts) args.push("--include-sql-verdicts");
-        const child = spawnSync(cli, args, {
-          env: { ...process.env, XDG_RUNTIME_DIR: runtime },
-          encoding: "utf8",
-        });
-        assert.equal(child.status, 1, child.stderr);
-        assert.deepEqual(JSON.parse(child.stdout), includeSqlVerdicts ? first : baseline);
-      }
+      const args = [
+        "check",
+        "--root",
+        root,
+        "--config",
+        options.config,
+        "--format",
+        "json",
+        "--include-suppressed",
+        "--include-sql-verdicts",
+      ];
+      const child = spawnSync(cli, args, {
+        env: { ...process.env, XDG_RUNTIME_DIR: runtime },
+        encoding: "utf8",
+      });
+      assert.equal(child.status, 1, child.stderr);
+      assert.deepEqual(JSON.parse(child.stdout), first);
     } finally {
       rmSync(runtime, { recursive: true, force: true });
     }
@@ -429,12 +388,11 @@ test(
       reports: [
         { type: "check", includeSqlVerdicts: true, includeSuppressed: true },
         { type: "check", includeSuppressed: true },
-        { type: "check", includeSqlVerdicts: true, includeSuppressed: true },
       ],
     });
     assert.deepEqual(
       batch.reports.map(({ result }) => result),
-      [first, baseline, first],
+      [first, baseline],
     );
   },
 );

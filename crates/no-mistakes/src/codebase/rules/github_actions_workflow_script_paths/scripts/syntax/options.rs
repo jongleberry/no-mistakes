@@ -67,12 +67,12 @@ fn last_pipe_setting(
 }
 
 pub(in super::super) fn enables_monitor<'a>(options: impl Iterator<Item = &'a str>) -> bool {
-    monitor_may_be_enabled(options.map(|text| (text, false)))
+    monitor_may_be_enabled(options.map(|text| (text, false, false)))
 }
 
-fn monitor_may_be_enabled<'a>(mut options: impl Iterator<Item = (&'a str, bool)>) -> bool {
-    while let Some((option, dynamic)) = options.next() {
-        if dynamic {
+fn monitor_may_be_enabled<'a>(mut options: impl Iterator<Item = (&'a str, bool, bool)>) -> bool {
+    while let Some((option, dynamic, may_split)) = options.next() {
+        if dynamic || may_split {
             return true;
         }
         if matches!(option, "--" | "-") || !option.starts_with(['-', '+']) {
@@ -84,14 +84,16 @@ fn monitor_may_be_enabled<'a>(mut options: impl Iterator<Item = (&'a str, bool)>
         {
             return true;
         }
-        if shell_cmd::takes_option_name(option)
-            && options
-                .next()
-                .is_some_and(|(name, dynamic)| dynamic || name == "monitor")
-            && option.starts_with('-')
-            && option.ends_with('o')
-        {
-            return true;
+        if shell_cmd::takes_option_name(option) {
+            if let Some((name, name_dynamic, name_may_split)) = options.next() {
+                if name_may_split
+                    || (option.starts_with('-')
+                        && option.ends_with('o')
+                        && (name_dynamic || name == "monitor"))
+                {
+                    return true;
+                }
+            }
         }
     }
     false
@@ -106,10 +108,13 @@ pub(in super::super) fn pipeline_setting(
 ) -> Result<Option<bool>, PipelineUncertainty> {
     let args = &command.words[at + 1..];
     if name == "set"
-        && monitor_may_be_enabled(
-            args.iter()
-                .map(|word| (word.text.as_str(), is_dynamic_word(word, command.dynamic))),
-        )
+        && monitor_may_be_enabled(args.iter().map(|word| {
+            (
+                word.text.as_str(),
+                is_dynamic_word(word, command.dynamic),
+                word.expansion_may_split,
+            )
+        }))
     {
         return Err(PipelineUncertainty {
             option: UncertainOption::Monitor,

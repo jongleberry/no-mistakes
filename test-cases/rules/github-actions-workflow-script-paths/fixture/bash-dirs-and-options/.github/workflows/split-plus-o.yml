@@ -1,0 +1,23 @@
+on:
+  push:
+    paths: ['src/**']
+jobs:
+  split-plus-o:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          opts='monitor -m'
+          shopt -s lastpipe
+          set +o $opts
+          true | cd /
+          ./scripts/split-monitor.sh
+      - run: |
+          opts='monitor'
+          shopt -s lastpipe
+          set +o "$opts"
+          true | cd scripts
+          ./quoted-plus-o.sh
+      - run: |
+          opts='monitor -m'
+          set -- +o $opts
+          ./scripts/after-double-dash.sh

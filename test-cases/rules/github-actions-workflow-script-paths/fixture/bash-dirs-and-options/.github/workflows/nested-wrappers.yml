@@ -1,0 +1,19 @@
+on:
+  push:
+    paths: ['src/**']
+jobs:
+  wrappers:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          command builtin shopt -s lastpipe
+          ./scripts/known-before.sh
+          true | cd scripts
+          ./build.sh
+      - run: |
+          command -p -- builtin -- shopt -s lastpipe
+          true | cd scripts
+          ./nested-flags.sh
+      - run: |
+          command -v shopt
+          ./scripts/query-only.sh

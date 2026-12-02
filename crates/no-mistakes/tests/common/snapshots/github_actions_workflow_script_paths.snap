@@ -2,6 +2,124 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "bash-dirs-and-options": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/conditional-dirs.yml",
+          "line": 15,
+          "message": ".github/workflows/conditional-dirs.yml:15: job `dirs` step 2 runs `./scripts/after-popd.sh` under dynamic working directory `popd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/after-popd.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/conditional-dirs.yml",
+          "line": 18,
+          "message": ".github/workflows/conditional-dirs.yml:18: job `dirs` step 3 runs `./scripts/after-cd-and-dirs.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/after-cd-and-dirs.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/nested-wrappers.yml",
+          "line": 12,
+          "message": ".github/workflows/nested-wrappers.yml:12: job `wrappers` step 1 runs `./build.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./build.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/nested-wrappers.yml",
+          "line": 14,
+          "message": ".github/workflows/nested-wrappers.yml:14: job `wrappers` step 2 changes Bash lastpipe in a conditional or compound command, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "command -p -- builtin -- shopt -s lastpipe",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/nested-wrappers.yml",
+          "line": 16,
+          "message": ".github/workflows/nested-wrappers.yml:16: job `wrappers` step 2 runs `./nested-flags.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./nested-flags.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/nested-wrappers.yml",
+          "line": 9,
+          "message": ".github/workflows/nested-wrappers.yml:9: job `wrappers` step 1 changes Bash lastpipe in a conditional or compound command, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "command builtin shopt -s lastpipe",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/split-plus-o.yml",
+          "line": 11,
+          "message": ".github/workflows/split-plus-o.yml:11: job `split-plus-o` step 1 may enable Bash job control, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "set +o $opts",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/split-plus-o.yml",
+          "line": 13,
+          "message": ".github/workflows/split-plus-o.yml:13: job `split-plus-o` step 1 runs `./scripts/split-monitor.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/split-monitor.sh",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/conditional-dirs.yml",
+          "line": 10,
+          "message": ".github/workflows/conditional-dirs.yml:10: job `dirs` step 1 runs repository script `scripts/build.sh`, which is not covered by on.push.paths. Add `scripts/build.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/build.sh",
+          "target": "scripts/build.sh"
+        },
+        {
+          "file": ".github/workflows/nested-wrappers.yml",
+          "line": 10,
+          "message": ".github/workflows/nested-wrappers.yml:10: job `wrappers` step 1 runs repository script `scripts/known-before.sh`, which is not covered by on.push.paths. Add `scripts/known-before.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/known-before.sh",
+          "target": "scripts/known-before.sh"
+        },
+        {
+          "file": ".github/workflows/nested-wrappers.yml",
+          "line": 19,
+          "message": ".github/workflows/nested-wrappers.yml:19: job `wrappers` step 3 runs repository script `scripts/query-only.sh`, which is not covered by on.push.paths. Add `scripts/query-only.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/query-only.sh",
+          "target": "scripts/query-only.sh"
+        },
+        {
+          "file": ".github/workflows/split-plus-o.yml",
+          "line": 19,
+          "message": ".github/workflows/split-plus-o.yml:19: job `split-plus-o` step 2 runs repository script `scripts/quoted-plus-o.sh`, which is not covered by on.push.paths. Add `scripts/quoted-plus-o.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./quoted-plus-o.sh",
+          "target": "scripts/quoted-plus-o.sh"
+        },
+        {
+          "file": ".github/workflows/split-plus-o.yml",
+          "line": 23,
+          "message": ".github/workflows/split-plus-o.yml:23: job `split-plus-o` step 3 runs repository script `scripts/after-double-dash.sh`, which is not covered by on.push.paths. Add `scripts/after-double-dash.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/after-double-dash.sh",
+          "target": "scripts/after-double-dash.sh"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "compliant": {
     "exitCode": 0,
     "report": {

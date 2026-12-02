@@ -169,18 +169,29 @@ fn wrapper_prefix(name: &str, words: &[words::Word]) -> usize {
     if !matches!(name, "builtin" | "command") {
         return 0;
     }
-    let Some(index) = words.iter().position(|word| word.text == name) else {
+    let Some(mut offset) = words.iter().position(|word| word.text == name) else {
         return 0;
     };
-    let mut offset = index + 1;
-    for word in &words[offset..] {
-        if word.text == "--" {
-            return offset + 1;
-        }
-        if name != "command" || word.text != "-p" {
+    while let Some(wrapper) = words
+        .get(offset)
+        .map(|word| word.text.as_str())
+        .filter(|text| matches!(*text, "builtin" | "command"))
+    {
+        offset += 1;
+        while let Some(word) = words.get(offset) {
+            if word.text == "--" {
+                offset += 1;
+                break;
+            }
+            if wrapper == "command" && word.text == "-p" {
+                offset += 1;
+                continue;
+            }
+            if word.text.starts_with('-') {
+                return offset;
+            }
             break;
         }
-        offset += 1;
     }
     offset
 }

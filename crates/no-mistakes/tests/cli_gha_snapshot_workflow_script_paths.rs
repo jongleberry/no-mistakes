@@ -18,6 +18,11 @@ fn github_actions_workflow_script_paths_json_matches_snapshot() {
                 policy.clone(),
             ),
             (
+                "bash-dirs-and-options",
+                rules_path(RULE, "fixture", "bash-dirs-and-options"),
+                policy.clone(),
+            ),
+            (
                 "shell-edge-coverage",
                 rules_path(RULE, "fixture", "shell-edge-coverage"),
                 rules_path(RULE, "configs", "shell-edge-coverage.yml"),

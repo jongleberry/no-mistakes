@@ -1,0 +1,18 @@
+on:
+  push:
+    paths: ['src/**']
+jobs:
+  dirs:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          if test -n "$CI"; then dirs -c; fi
+          ./scripts/build.sh
+      - run: |
+          pushd other
+          if test -n "$CI"; then dirs -c; fi
+          popd
+          ./scripts/after-popd.sh
+      - run: |
+          if test -n "$CI"; then cd other; dirs -c; fi
+          ./scripts/after-cd-and-dirs.sh

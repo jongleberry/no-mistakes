@@ -90,3 +90,51 @@ fn baseline_ratchet_preserves_sql_advisories_when_sql_is_disabled() {
     assert_eq!(status, 0, "{refreshed}");
     assert_eq!(sql_entries(&read_document()["entries"]), original);
 }
+
+#[test]
+fn baseline_ratchet_preserves_advisories_outside_rule_scope() {
+    let current = crate::saved_fixture::materialize_path(&fixture("advisory-current"));
+    let path = current.path().join(".no-mistakes-baseline.json");
+    let offset_origin = |entries: &serde_json::Value| {
+        entries
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|entry| entry["file"] == "src/offset-origin.ts")
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    let read_document =
+        || serde_json::from_slice::<serde_json::Value>(&fs::read(&path).unwrap()).unwrap();
+    let original = offset_origin(&read_document()["entries"]);
+    assert!(!original.is_empty());
+    let config = ["--config", "baseline-scope-excluded.yml"];
+    let (_, report) = check(current.path(), &config);
+    assert!(
+        offset_origin(&report["baselineRatchet"]["stale"]).is_empty(),
+        "{report}"
+    );
+    let (status, refreshed) = check(current.path(), &[config[0], config[1], "--write-baseline"]);
+    assert_eq!(status, 0, "{refreshed}");
+    assert_eq!(offset_origin(&read_document()["entries"]), original);
+}
+
+#[test]
+fn baseline_ratchet_fingerprints_imported_offset_sql_at_origin() {
+    let initial = crate::saved_fixture::materialize_path(&fixture("imported-offset-initial"));
+    let (status, init_report) = check(initial.path(), &["--write-baseline"]);
+    assert_eq!(status, 0, "{init_report}");
+    let current = crate::saved_fixture::materialize_path(&fixture("imported-offset-current"));
+    fs::copy(
+        initial.path().join(".no-mistakes-baseline.json"),
+        current.path().join(".no-mistakes-baseline.json"),
+    )
+    .unwrap();
+    let (status, report) = check(current.path(), &[]);
+    assert_eq!(status, 1, "{report}");
+    assert_eq!(
+        report["baselineRatchet"]["counts"]["advisory:postgres-no-offset"],
+        json!({"new": 1, "baselined": 0, "exempted": 0, "stale": 1}),
+        "{report}"
+    );
+}

@@ -1,0 +1,10 @@
+baselineRatchet: .no-mistakes-baseline.json
+reportUnusedDisableDirectives: ignore
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    severity: advisory
+    options:
+      include: ['src/queries.ts']
+      importSpecifier: '@example/db'
+      executorNames: [execute]

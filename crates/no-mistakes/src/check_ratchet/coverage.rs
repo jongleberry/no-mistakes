@@ -1,10 +1,16 @@
 use super::{fingerprint, BaselineEntry};
-use crate::codebase::{
-    check_facts::CheckFactPlan,
-    postgres_analysis::{
-        identifier_plan::SqlIdentifierScan, options::EmbeddedSqlOptions, scans::EmbeddedSqlRuleScan,
+use crate::{
+    codebase::{
+        check_facts::CheckFactPlan,
+        postgres_analysis::{
+            identifier_plan::SqlIdentifierScan, options::EmbeddedSqlOptions,
+            scans::EmbeddedSqlRuleScan,
+        },
+        rules::path_filter::RulePathFilter,
     },
+    config::v2::NoMistakesConfig,
 };
+use anyhow::Result;
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
@@ -13,17 +19,14 @@ use std::{
 #[doc(hidden)]
 pub enum BaselineCoverage {
     Incomplete,
-    Complete {
-        embedded_sql: bool,
-        native_sql: bool,
-        scopes: SqlScopes,
-    },
+    Complete { native_sql: bool, scopes: SqlScopes },
 }
 
 pub struct SqlScopes {
     root: PathBuf,
     max: BTreeMap<String, Vec<EmbeddedSqlRuleScan>>,
     low: BTreeMap<String, Vec<SqlIdentifierScan>>,
+    rules: BTreeMap<String, Vec<RulePathFilter>>,
 }
 
 pub(crate) fn profile_id(profile: &EmbeddedSqlOptions, low_effort: bool) -> String {
@@ -32,9 +35,15 @@ pub(crate) fn profile_id(profile: &EmbeddedSqlOptions, low_effort: bool) -> Stri
 }
 
 impl BaselineCoverage {
-    pub fn planned(root: &Path, plan: &CheckFactPlan) -> Self {
-        Self::Complete {
-            embedded_sql: plan.embedded_sql || !plan.sql_identifier_profiles.is_empty(),
+    pub fn planned(root: &Path, config: &NoMistakesConfig, plan: &CheckFactPlan) -> Result<Self> {
+        let mut rules: BTreeMap<String, Vec<RulePathFilter>> = BTreeMap::new();
+        for rule in config.rules.iter().filter(|rule| rule.enabled) {
+            rules
+                .entry(rule.rule.clone())
+                .or_default()
+                .push(RulePathFilter::new(root, config, rule)?);
+        }
+        Ok(Self::Complete {
             native_sql: plan.postgres_schema || plan.postgres_dml,
             scopes: SqlScopes {
                 root: root.to_path_buf(),
@@ -48,21 +57,17 @@ impl BaselineCoverage {
                     .iter()
                     .map(|(profile, scans)| (profile_id(profile, true), scans.clone()))
                     .collect(),
+                rules,
             },
-        }
+        })
     }
 
     pub(super) fn checked(&self, entry: &BaselineEntry) -> bool {
-        let Self::Complete {
-            embedded_sql,
-            native_sql,
-            scopes,
-        } = self
-        else {
+        let Self::Complete { native_sql, scopes } = self else {
             return false;
         };
+        let path = scopes.root.join(&entry.file);
         if !entry.analysis_profiles.is_empty() {
-            let path = scopes.root.join(&entry.file);
             return entry.analysis_profiles.iter().all(|profile| {
                 scopes.max.get(profile).is_some_and(|scans| {
                     scans
@@ -80,11 +85,39 @@ impl BaselineCoverage {
                 .extension()
                 .is_some_and(|ext| ext == "sql")
         {
-            *native_sql
+            *native_sql && scopes.native_covers(kind.strip_prefix("advisory:"), &path)
         } else if matches!(kind, "unanalyzable" | "unproven-query") || postgres_advisory {
-            *embedded_sql
+            scopes.embedded_covers(kind.strip_prefix("advisory:"), &path, &entry.file)
+        } else if let Some(rule) = kind.strip_prefix("advisory:") {
+            scopes.rule_covers(rule, &path)
         } else {
             true
         }
+    }
+}
+
+impl SqlScopes {
+    fn embedded_covers(&self, rule: Option<&str>, path: &Path, relative: &str) -> bool {
+        self.max.values().flatten().any(|scan| {
+            rule.is_none_or(|rule| scan.rule_id == rule)
+                && scan.includes_ratchet_site(path, relative)
+        }) || self.low.values().flatten().any(|scan| {
+            rule.is_none_or(|rule| scan.rule == rule) && scan.includes(&self.root, path)
+        })
+    }
+
+    fn native_covers(&self, rule: Option<&str>, path: &Path) -> bool {
+        match rule {
+            Some(rule) => self.rule_covers(rule, path),
+            None => self.rules.iter().any(|(name, filters)| {
+                name.starts_with("postgres-") && filters.iter().any(|filter| filter.is_match(path))
+            }),
+        }
+    }
+
+    fn rule_covers(&self, rule: &str, path: &Path) -> bool {
+        self.rules
+            .get(rule)
+            .is_some_and(|filters| filters.iter().any(|filter| filter.is_match(path)))
     }
 }

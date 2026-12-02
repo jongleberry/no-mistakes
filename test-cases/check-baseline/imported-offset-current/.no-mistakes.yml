@@ -1,0 +1,12 @@
+baselineRatchet: .no-mistakes-baseline.json
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    severity: advisory
+    options:
+      include: ['src/*.ts']
+      importSpecifier: '@example/db'
+      executorNames: [execute]
+      trustedSqlTags:
+        - module: '@example/db'
+          name: sql

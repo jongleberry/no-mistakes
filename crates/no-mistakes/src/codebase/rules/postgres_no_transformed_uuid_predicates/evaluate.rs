@@ -130,7 +130,13 @@ impl<'a> Columns<'a> {
             let value = value
                 .copied()
                 .or_else(|| self.builtin_column(candidate, column));
-            if value.is_none() && self.catalog.view_relation(candidate).is_some() {
+            if value.is_none()
+                && self.catalog.view_relation(candidate).is_some_and(|view| {
+                    view.columns
+                        .as_ref()
+                        .is_none_or(|columns| columns.contains_key(column))
+                })
+            {
                 return Err("unresolved-column-owner");
             }
             if let Some(is_uuid) = value {
@@ -157,7 +163,6 @@ impl<'a> Columns<'a> {
                     .map(|relation| relation.name)
             })
     }
-
     fn builtin_column(&self, table: &str, column: &str) -> Option<bool> {
         self.catalog
             .builtin_relation(table)?
@@ -165,7 +170,6 @@ impl<'a> Columns<'a> {
             .contains(&column)
             .then_some(false)
     }
-
     fn column(&self, table: &str, column: &str) -> Option<(&'a str, bool)> {
         let name = self.name(table)?;
         let is_uuid = self

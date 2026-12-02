@@ -61,7 +61,10 @@ fn judge(
             .iter()
             .any(|relation| relation.eq_ignore_ascii_case(&star.relation));
         if !listed {
-            let Some((min, max)) = relation_width(catalog, &star.relation, opts.max_columns) else {
+            if catalog.view_relation(&star.relation).is_some() {
+                continue;
+            }
+            let Some((min, max)) = relation_width(catalog, &star.relation) else {
                 unknown_relation = true;
                 continue;
             };

@@ -68,7 +68,7 @@ pub(super) fn relation_message(
             "{kind} {verb} all columns of {relation}, which is configured in relations; list the columns the caller uses",
         ));
     }
-    let width = relation_width(catalog, relation, opts.max_columns)?;
+    let width = relation_width(catalog, relation)?;
     let (min_width, max_width) = width;
     if opts.max_columns == 0 {
         return Some(format!(
@@ -89,23 +89,9 @@ pub(super) fn relation_message(
     ))
 }
 
-pub(super) fn relation_width(
-    catalog: &SchemaCatalog,
-    relation: &str,
-    max_columns: u32,
-) -> Option<(usize, usize)> {
+pub(super) fn relation_width(catalog: &SchemaCatalog, relation: &str) -> Option<(usize, usize)> {
     if let Some(table) = catalog.relation(relation) {
         return Some((table.columns.len(), table.columns.len()));
-    }
-    if let Some(view) = catalog.view_relation(relation) {
-        let width = if max_columns == 0 {
-            0
-        } else if let Some(columns) = &view.columns {
-            columns.len()
-        } else {
-            catalog.view_column_layout(relation)?.len()
-        };
-        return Some((width, width));
     }
     let builtin = catalog.builtin_relation(relation)?;
     Some((builtin.min_width, builtin.columns.len()))

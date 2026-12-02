@@ -57,14 +57,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "queries.mts",
-          "line": 3,
-          "message": "queries.mts:3: SELECT * reads all 3 columns of visible_items (limit 1); list the columns the caller uses",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "query(\"SELECT p.* FROM (SELECT 1 AS id) m JOIN visible_items p ON p.id = m.id\");",
-          "target": "visible_items"
-        },
-        {
-          "file": "queries.mts",
           "line": 4,
           "message": "queries.mts:4: SELECT * reads at least 33 columns of pg_catalog.pg_class (limit 1); list the columns the caller uses",
           "rule": "postgres-explicit-columns",

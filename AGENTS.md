@@ -39,13 +39,8 @@ Goal: AI-powered AST-based codebase intelligence for AI Agents.
 - Reduce Agent token usage
 - Allow custom error messages for agents
 - Automatically fix when possible
-- ESLint/oxlint rules judge one file; the Rust `check` owns anything cross-file.
-  A lint rule does its best within the file and stays quiet on a case whose
-  answer is in another module (an imported or re-exported definition, a spread
-  into a component). It does not report it as `unanalyzable`: ESLint has one
-  severity per rule, so the report would fail lint on code with no defect.
-  Cover that case with a Rust `check` rule on the shared graph, where the
-  `unanalyzable` policy can advise on what still can't be resolved.
+- ESLint/oxlint rules judge one file and stay quiet, not `unanalyzable`, when
+  the answer is in another module; the Rust `check` owns cross-file cases.
 
 ## Prepared analysis ownership
 
@@ -160,11 +155,8 @@ in that PR.
   plus `crates/no-mistakes/tests/docs_coverage.rs` when adding a CLI command
   or rule page. Update and run
   `crates/no-mistakes/src/main/diagnostics_args_tests.rs` for new CLI leaves.
-- **Rule snapshots** — new or changed rule output includes a committed `.snap`
-  (`*.snap text eol=lf`). Rust `check --format json` goes through
-  `check_json_snapshot` for a saved fixture. ESLint plugin fixture diagnostics
-  use Vitest `toMatchFileSnapshot`. Review that diff like code. Regenerate only
-  with `INSTA_UPDATE=1` or `vitest run -u`.
+- **Rule snapshots** — new or changed rule output commits a reviewed `.snap`
+  (see Development).
 - Classify each PR per [change classes](docs/development/change-classes.md).
 
 ## Agent Best Practices

@@ -7,7 +7,7 @@ mod syntax;
 
 mod scalar;
 pub(crate) use scalar::leftmost_output;
-use scalar::scalar_subquery;
+use scalar::{scalar_subquery, Ctes};
 
 pub(super) fn function_label(function: &Function) -> Option<String> {
     let name = super::idents::object_name_ident(&function.name)?;
@@ -72,14 +72,14 @@ fn numeric_type_label(data_type: &DataType) -> Option<&'static str> {
 
 /// The output name PostgreSQL gives an unaliased select item.
 pub(crate) fn implicit_output_label(expr: &Expr) -> Option<String> {
-    output_label(expr).map(|(name, _)| name)
+    output_label(expr, None).map(|(name, _)| name)
 }
 
-fn output_label(expr: &Expr) -> Option<(String, bool)> {
+fn output_label(expr: &Expr, ctes: Option<&Ctes<'_>>) -> Option<(String, bool)> {
     match unwrap_expr(expr) {
         Expr::Cast {
             expr, data_type, ..
-        } => output_label(expr)
+        } => output_label(expr, ctes)
             .filter(|(_, strong)| *strong)
             .or_else(|| type_label(data_type).map(|name| (name, false))),
         Expr::TypedString(typed) => type_label(&typed.data_type).map(|name| (name, false)),
@@ -94,14 +94,14 @@ fn output_label(expr: &Expr) -> Option<(String, bool)> {
                 AccessExpr::Dot(Expr::Identifier(name)) => Some((ident_key(name), true)),
                 _ => None,
             })
-            .or_else(|| output_label(root)),
-        Expr::Collate { expr, .. } => output_label(expr),
+            .or_else(|| output_label(root, ctes)),
+        Expr::Collate { expr, .. } => output_label(expr, ctes),
         Expr::IsNormalized { negated: false, .. } => Some(("is_normalized".into(), true)),
         Expr::Case { else_result, .. } => {
             let Some(fallback) = else_result.as_deref() else {
                 return Some(("case".into(), false));
             };
-            let (name, strong) = output_label(fallback)?;
+            let (name, strong) = output_label(fallback, ctes)?;
             Some(if strong {
                 (name, true)
             } else {
@@ -134,7 +134,7 @@ fn output_label(expr: &Expr) -> Option<(String, bool)> {
         Expr::Array(_) => Some(("array".into(), true)),
         Expr::Tuple(_) => Some(("row".into(), true)),
         Expr::Exists { .. } => Some(("exists".into(), true)),
-        Expr::Subquery(query) => scalar_subquery(query),
+        Expr::Subquery(query) => scalar_subquery(query, ctes),
         expr => syntax::label(expr).map(|name| (name.into(), true)),
     }
 }

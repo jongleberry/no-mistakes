@@ -5,8 +5,8 @@ use sqlparser::ast::{
     TableFactor, TableWithJoins,
 };
 
-pub(super) fn scalar_subquery(query: &Query) -> Option<(String, bool)> {
-    let SingleOutput::Named(label) = single_output(query, None)? else {
+pub(super) fn scalar_subquery(query: &Query, parent: Option<&Ctes<'_>>) -> Option<(String, bool)> {
+    let SingleOutput::Named(label) = single_output(query, parent)? else {
         return None;
     };
     Some((label, true))
@@ -17,7 +17,7 @@ enum SingleOutput {
     Unnamed,
 }
 
-struct Ctes<'a> {
+pub(super) struct Ctes<'a> {
     local: &'a [Cte],
     recursive: bool,
     parent: Option<&'a Ctes<'a>>,
@@ -71,7 +71,8 @@ fn single_body_output(body: &SetExpr, ctes: &Ctes<'_>) -> Option<SingleOutput> {
     match select.projection.as_slice() {
         [SelectItem::ExprWithAlias { alias, .. }] => Some(SingleOutput::Named(ident_key(alias))),
         [SelectItem::UnnamedExpr(expr)] => Some(
-            output_label(expr).map_or(SingleOutput::Unnamed, |(name, _)| SingleOutput::Named(name)),
+            output_label(expr, Some(ctes))
+                .map_or(SingleOutput::Unnamed, |(name, _)| SingleOutput::Named(name)),
         ),
         [SelectItem::Wildcard(options)] if *options == Default::default() => {
             single_relation_label(select, None, ctes)

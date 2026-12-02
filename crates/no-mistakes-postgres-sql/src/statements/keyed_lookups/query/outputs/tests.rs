@@ -58,5 +58,5 @@ fn expanded_wildcard_labels_do_not_count_as_bare_filter_inputs() {
             plain_output(select_item_expr(&projection[0]).unwrap())
         })
         .collect();
-    assert_eq!(per_row, [false, true, true, false]);
+    assert_eq!(per_row, [false, false, true, true, true, false]);
 }

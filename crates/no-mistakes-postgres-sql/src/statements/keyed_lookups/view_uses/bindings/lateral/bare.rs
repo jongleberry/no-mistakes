@@ -100,7 +100,7 @@ pub(in super::super) fn preceding_column(
         resolved = true;
         references.extend(dependencies.iter().cloned());
     }
-    for (qualifier, columns) in &scope.derived_columns {
+    for (qualifier, columns) in scope.derived_columns.iter().chain(&scope.explicit_columns) {
         if columns.iter().any(|name| name == column) {
             resolved = true;
             if let Some(dependencies) = scope.lateral_outputs.get(qualifier) {

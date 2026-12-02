@@ -3,7 +3,7 @@ use crate::idents::ident_key;
 use crate::statement_facts::{SqlAliasedViewPeer, SqlNaturalJoinPeers, SqlViewKeyDependencies};
 use crate::statements::keyed_lookups::query::outputs::wildcard_owners::local_relation_key;
 use crate::statements::keyed_lookups::table::{derived_columns, factor_alias};
-use sqlparser::ast::{Spanned, TableFactor};
+use sqlparser::ast::{JoinOperator, Spanned, TableFactor};
 
 #[derive(Default)]
 pub(in super::super) struct JoinColumns {
@@ -116,5 +116,14 @@ pub(super) fn evidence(
             dependencies: independence.unwrap_or_default(),
             ..peer.clone()
         }
+    }
+}
+
+pub(super) fn limited_sides(join: &JoinOperator) -> (bool, bool) {
+    match join {
+        JoinOperator::Join(_) | JoinOperator::Inner(_) => (true, true),
+        JoinOperator::Left(_) | JoinOperator::LeftOuter(_) => (false, true),
+        JoinOperator::Right(_) | JoinOperator::RightOuter(_) => (true, false),
+        _ => (false, false),
     }
 }

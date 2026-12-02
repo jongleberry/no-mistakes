@@ -1,6 +1,33 @@
 use super::fixture_facts;
 
 #[test]
+fn explicit_function_columns_supply_lateral_key_dependencies() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/table-function-key-ownership.sql"
+    ));
+    let facts = super::extract_sql_statement_facts_with_policy(
+        sql,
+        false,
+        None,
+        super::SqlLocationDemand::None,
+        super::StatementPolicySources {
+            collect_view_uses: true,
+            ..Default::default()
+        },
+        false,
+    );
+    let [dependent, independent] = facts.view_uses.as_slice() else {
+        panic!("expected two saved view uses");
+    };
+    assert!(!dependent.proven_id);
+    assert!(dependent.column_keys.is_empty());
+    assert!(dependent.qualified_peer_keys.is_empty());
+    assert!(!independent.column_keys.is_empty());
+    assert!(independent.qualified_peer_keys.is_empty());
+}
+
+#[test]
 fn reports_only_reachable_row_lookups_and_distinct_frame_outputs() {
     let facts = fixture_facts("review-row-guards");
     let sites: Vec<_> = facts

@@ -1,8 +1,17 @@
 use crate::fx::FxHashSet;
 use crate::idents::{object_name_identity, unwrap_expr, visit_child_exprs, visit_shallow_exprs};
+use crate::statements::keyed_lookups::windows::WindowPlan;
 use sqlparser::ast::{
-    Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments, Ident, ObjectName,
+    Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments, Ident, ObjectName, Select,
 };
+
+pub(super) fn named_projection_functions(select: &Select, out: &mut FxHashSet<*const Expr>) {
+    if !select.named_window.is_empty() {
+        for (expr, _) in WindowPlan::new(select, &[]).named_expressions(select) {
+            projection_functions(expr, out);
+        }
+    }
+}
 
 pub(super) fn projection_functions(expr: &Expr, out: &mut FxHashSet<*const Expr>) {
     let expr = unwrap_expr(expr);

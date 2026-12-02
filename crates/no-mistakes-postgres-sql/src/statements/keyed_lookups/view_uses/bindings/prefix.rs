@@ -18,6 +18,7 @@ pub(in super::super) struct Scope {
     pub(in super::super) merged_using: super::using::UsingSources,
     pub(super) merged_value_dependencies: FxHashMap<String, super::lateral::RowDependencies>,
     pub(in super::super) derived_columns: FxHashMap<String, Vec<String>>,
+    pub(super) explicit_columns: FxHashMap<String, Vec<String>>,
     pub(in super::super) physical_inputs: Vec<PhysicalInput>,
     pub(in super::super) bindings: FxHashMap<String, Option<usize>>,
     pub(in super::super) distinct_names: FxHashSet<*const Expr>,
@@ -116,6 +117,7 @@ impl Scope {
             merged_value_dependencies: self.merged_value_dependencies.clone(),
             lateral_outputs: self.lateral_outputs.clone(),
             derived_columns: self.derived_columns.clone(),
+            explicit_columns: self.explicit_columns.clone(),
             physical_inputs: self.physical_inputs.clone(),
             bindings: self.bindings.clone(),
             inputs: self.inputs,
@@ -143,6 +145,7 @@ impl Scope {
             .extend(other.merged_value_dependencies);
         self.lateral_outputs.extend(other.lateral_outputs);
         self.derived_columns.extend(other.derived_columns);
+        self.explicit_columns.extend(other.explicit_columns);
         self.physical_inputs.extend(other.physical_inputs);
         self.bindings.extend(other.bindings);
         self.inputs += other.inputs;

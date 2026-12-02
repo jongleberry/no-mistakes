@@ -5,7 +5,7 @@ mod peers;
 use super::{key, lateral::RowDependencies, null_extension::NullExtension, using, Bindings};
 use crate::statements::keyed_lookups::join::join_constraint;
 pub(super) use peers::JoinColumns;
-use peers::{append, evidence, renamed_join_output};
+use peers::{append, evidence, limited_sides, renamed_join_output};
 use sqlparser::ast::{JoinConstraint, JoinOperator, TableWithJoins};
 
 impl<'a> Bindings<'a> {
@@ -59,7 +59,7 @@ impl<'a> Bindings<'a> {
             let mut right_operand = self.register(&join.relation, true);
             let right_end = self.candidates.len();
             let (limits_left, limits_right) = limited_sides(&join.join_operator);
-            let match_dependencies = match constraint {
+            let mut match_dependencies = match constraint {
                 Some(JoinConstraint::On(predicate)) => {
                     let start = if limits_left {
                         first_candidate
@@ -85,6 +85,18 @@ impl<'a> Bindings<'a> {
                 _ => RowDependencies::default(),
             };
             if let Some(extension) = null_extension {
+                if let (Some(JoinConstraint::Natural), Some(left), Some(right)) =
+                    (constraint, left.as_ref(), right.as_ref())
+                {
+                    let operands = self
+                        .candidates
+                        .iter()
+                        .enumerate()
+                        .take(right_end)
+                        .skip(first_candidate);
+                    match_dependencies
+                        .extend(lateral_columns::catalog_matches(left, right, operands));
+                }
                 extension.apply(&mut self.scope, &mut right_operand, &match_dependencies);
             }
             let left_id = |index| {
@@ -114,21 +126,11 @@ impl<'a> Bindings<'a> {
                 let renamed_right = renamed_join_output(&join.relation);
                 match constraint {
                     Some(JoinConstraint::Natural) => {
-                        output = match (limits_left, limits_right) {
-                            (false, true) => self.preserved_natural_sources(
-                                first_candidate..right_start,
-                                left,
-                                &right,
-                                &left_using,
-                            ),
-                            (true, false) => self.preserved_natural_sources(
-                                right_start..right_end,
-                                &right,
-                                left,
-                                &right_operand.merged_using,
-                            ),
-                            _ => using::UsingSources::new(),
-                        };
+                        output = self.natural_sources(
+                            (left, first_candidate..right_start, &left_using),
+                            (&right, right_start..right_end, &right_operand.merged_using),
+                            (limits_left, limits_right),
+                        );
                         if limits_left && !limits_right {
                             using::keep_unmerged_left(&mut left_using, &mut output, &right.peers);
                         }
@@ -187,14 +189,5 @@ impl<'a> Bindings<'a> {
             }
         }
         dependencies
-    }
-}
-
-fn limited_sides(join: &JoinOperator) -> (bool, bool) {
-    match join {
-        JoinOperator::Join(_) | JoinOperator::Inner(_) => (true, true),
-        JoinOperator::Left(_) | JoinOperator::LeftOuter(_) => (false, true),
-        JoinOperator::Right(_) | JoinOperator::RightOuter(_) => (true, false),
-        _ => (false, false),
     }
 }

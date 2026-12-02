@@ -2,7 +2,7 @@ use super::{
     ident_key, local_relation_key, unwrap_expr, Expr, FilterReferences, FxHashSet, Select,
 };
 use crate::statements::keyed_lookups::table::output_label;
-use sqlparser::ast::{SelectItem, SelectItemQualifiedWildcardKind};
+use sqlparser::ast::{ObjectName, SelectItem, SelectItemQualifiedWildcardKind};
 
 impl FilterReferences<'_> {
     pub(super) fn mark_labels<'a>(
@@ -24,12 +24,7 @@ impl FilterReferences<'_> {
         let mut wildcards = select
             .projection
             .iter()
-            .filter(|item| {
-                matches!(
-                    item,
-                    SelectItem::Wildcard(_) | SelectItem::QualifiedWildcard(_, _)
-                )
-            })
+            .filter_map(projection_wildcard)
             .peekable();
         if wildcards.peek().is_none() {
             return false;
@@ -41,14 +36,11 @@ impl FilterReferences<'_> {
         let mut unknown = false;
         for item in wildcards {
             unknown |= match item {
-                SelectItem::Wildcard(_) => {
+                Wildcard::All => {
                     labels.extend(local.inputs.columns.iter().cloned());
                     local.inputs.unknown_columns
                 }
-                SelectItem::QualifiedWildcard(
-                    SelectItemQualifiedWildcardKind::ObjectName(name),
-                    _,
-                ) => {
+                Wildcard::Qualified(name) => {
                     let qualifier = local_relation_key(name);
                     let layout = local
                         .inputs
@@ -60,9 +52,31 @@ impl FilterReferences<'_> {
                     }
                     layout.is_none_or(|layout| !layout.complete)
                 }
-                _ => true,
+                Wildcard::Opaque => true,
             };
         }
         unknown
+    }
+}
+
+enum Wildcard<'a> {
+    All,
+    Qualified(&'a ObjectName),
+    Opaque,
+}
+
+fn projection_wildcard(item: &SelectItem) -> Option<Wildcard<'_>> {
+    match item {
+        SelectItem::Wildcard(_) => Some(Wildcard::All),
+        SelectItem::QualifiedWildcard(kind, _) => Some(match kind {
+            SelectItemQualifiedWildcardKind::ObjectName(name) => Wildcard::Qualified(name),
+            SelectItemQualifiedWildcardKind::Expr(_) => Wildcard::Opaque,
+        }),
+        SelectItem::UnnamedExpr(expr) => match unwrap_expr(expr) {
+            Expr::Wildcard(_) => Some(Wildcard::All),
+            Expr::QualifiedWildcard(name, _) => Some(Wildcard::Qualified(name)),
+            _ => None,
+        },
+        _ => None,
     }
 }

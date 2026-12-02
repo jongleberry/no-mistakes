@@ -76,6 +76,17 @@
           "messageId": "missingAssertion",
           "ruleId": "no-mistakes/playwright-assert-after-navigation",
           "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 37,
+          "endLine": 35,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/actions.spec.ts",
+          "line": 35,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
         }
       ],
       "kind": "invalid",

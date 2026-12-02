@@ -5,6 +5,7 @@ const { resolveVariable, stableConstInitializer } = require("./async-target-bind
 const { resolveModuleBinding } = require("./module-binding");
 const { memberName, patternKey } = require("./playwright-static-call");
 
+const INPUT_DEVICES = new Set(["keyboard", "mouse", "touchscreen"]);
 const LOCATORS = new Set([
   "locator",
   "frameLocator",
@@ -77,7 +78,12 @@ function valueOf(node, context, bindings, seen = new Set()) {
   }
   if (node?.type === "MemberExpression" && !node.optional) {
     const receiver = valueOf(node.object, context, bindings, seen);
-    return receiver?.kind === "fixtures" ? receiver.fixtures.get(memberName(node)) : null;
+    const member = memberName(node);
+    if (receiver?.kind === "fixtures") return receiver.fixtures.get(member);
+    if (receiver?.kind === "page" && INPUT_DEVICES.has(member)) {
+      return { kind: "input", page: receiver.page };
+    }
+    return null;
   }
   if (node?.type === "CallExpression" && !node.optional && !node.callee.optional) {
     const method = memberName(node.callee);

@@ -44,3 +44,37 @@ pw.test("calls an unrelated goto", async () => {
 pw.test.beforeEach(async ({ page }) => {
   await page.goto("/setup");
 });
+
+pw.test("checks a page opened in a fresh context", async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto("/settings");
+  await pw.expect(page).toHaveTitle("Settings");
+  await context.close();
+});
+
+pw.test("checks a screenshot after keyboard navigation", async ({ page }) => {
+  await page.keyboard.press("Enter");
+  await page.waitForURL("/settings");
+  await pw.expect(page).toHaveScreenshot("settings.png");
+});
+
+pw.test("checks the URL after a direct navigation", async ({ page }) => {
+  await page.goto("/settings");
+  await pw.expect(page).not.toHaveURL("/login");
+});
+
+pw.test("checks a destination through an immediately invoked helper", async ({ page }) => {
+  await page.goto("/settings");
+  await (async (tab) => {
+    await pw.expect(tab.getByRole("heading")).toHaveText("Settings");
+  })(page);
+});
+
+pw.test("checks the path that can pass", async ({ page, browser }) => {
+  await page.goto("/settings");
+  if (browser.browserType().name() === "webkit") {
+    throw new Error("Settings are unavailable in this browser");
+  }
+  await pw.expect(page).toHaveTitle("Settings");
+});

@@ -29,3 +29,8 @@ test("waits for the direct navigation without asserting", async ({ page }) => {
 test("clicks a button without confirming a navigation", async ({ page }) => {
   await page.getByRole("button", { name: "Expand details" }).click();
 });
+
+test("misses the assertion after a keyboard action", async ({ page }) => {
+  await page.keyboard.press("Enter");
+  await page.waitForURL("/settings");
+});

@@ -43,8 +43,8 @@ Use an awaited web-first matcher on the page or a locator on that page before
 navigating again or finishing the test.
 
 An awaited `page.goto()` starts a navigation. An awaited action such as
-`click()` or `press()` on a page or its locator starts a navigation when
-followed by `page.waitForURL()` or a positive `expect(page).toHaveURL()`.
+`click()` or `press()` on a page, its locator, or its input device starts a
+navigation when followed by `page.waitForURL()` or a positive `expect(page).toHaveURL()`.
 The URL check serves as the boundary for that action. A URL assertion after
 a direct `goto()` can itself satisfy the rule.
 
@@ -63,8 +63,8 @@ preserve the page association.
 
 The rule follows named value imports and explicit named re-exports when
 TypeScript can resolve the helper implementation. If a helper cannot be
-resolved, the rule skips navigation and assertion detection inside it. A diagnostic
-for a navigation in an imported helper points to the helper call in the
+resolved, the rule skips navigation and assertion detection inside it.
+A diagnostic for a navigation in an imported helper points to the helper call in the
 linted file. For a same-file helper, it points to the navigation itself.
 
 The rule analyzes statement order and explicit `if` branches. Its scope

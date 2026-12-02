@@ -2,7 +2,7 @@ use super::exports::{export_name, star_source, Binding, Modules};
 use super::{AnalysisDiagnostics, Reporter};
 use crate::codebase::dependencies::graph::ImportTarget;
 use crate::codebase::ts_source::relative_slash_path;
-use crate::codebase::ts_symbols::ExportKind;
+use crate::codebase::ts_symbols::{ExportKind, FileSymbols};
 use crate::fx::{fx_set, FxHashSet};
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -13,10 +13,8 @@ pub(super) fn check(
     modules: &Modules<'_>,
     reporter: &Reporter<'_>,
     output: &mut AnalysisDiagnostics,
+    symbols: &FileSymbols,
 ) {
-    let Some((symbols, _)) = modules.file(reporter.path) else {
-        return;
-    };
     for export in &symbols.exports {
         if let Some(source) = star_source(export) {
             if export.is_type_only {
@@ -59,7 +57,7 @@ fn check_star<'a>(
     let mut names = BTreeSet::new();
     let mut complete = collect_star_names(modules, target, &mut fx_set(), &mut names);
     let shadowed: FxHashSet<_> = modules
-        .file(reporter.path)
+        .types(reporter.path)
         .into_iter()
         .flat_map(|(symbols, _)| &symbols.exports)
         .filter(|export| star_source(export).is_none())
@@ -88,7 +86,7 @@ fn collect_star_names<'a>(
     if !seen.insert(file) {
         return true;
     }
-    let Some((symbols, _)) = modules.file(file) else {
+    let Some((symbols, _)) = modules.types(file) else {
         return false;
     };
     let mut complete = true;
@@ -121,8 +119,8 @@ fn report_never(
     };
     if file != reporter.path
         && modules
-            .file(file)
-            .is_some_and(|(_, facts)| facts.never_aliases.contains(local))
+            .types(file)
+            .is_some_and(|(_, aliases)| aliases.contains(local))
     {
         let origin = relative_slash_path(reporter.root, file);
         reporter.emit(output, line, Some(name), format!(

@@ -12,6 +12,9 @@ mod components;
 mod exports;
 mod never;
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod tests;
+
 pub(crate) use components::RULE_ID as COMPONENT_SPREADS;
 pub(crate) use never::RULE_ID as NEVER_REEXPORTS;
 pub(crate) const RULES: [&str; 2] = [NEVER_REEXPORTS, COMPONENT_SPREADS];
@@ -50,7 +53,6 @@ pub(crate) fn check(
             .then(|| selector_options(rule))
             .transpose()?;
         let chunks: Vec<_> = selected.par_iter().filter_map(|path| {
-            let file = facts.ts.get(path)?;
             let extension = path.extension().and_then(|extension| extension.to_str());
             let eligible = if options.is_some() {
                 matches!(extension, Some("jsx" | "tsx"))
@@ -62,12 +64,15 @@ pub(crate) fn check(
             }
             let reporter = Reporter { rule, policy, root, path };
             let mut diagnostics = AnalysisDiagnostics::default();
-            if file.ts.operational_error.is_some() || file.ts.parse_error.is_some() {
-                reporter.emit(&mut diagnostics, 1, None, "Cannot analyze this source file. Repair its TypeScript or JSX so the rule can follow its module bindings.".into());
-            } else if let Some(options) = &options {
-                components::check(&modules, &reporter, options, &mut diagnostics);
-            } else {
-                never::check(&modules, &reporter, &mut diagnostics);
+            if check_file(&modules, &reporter, options.as_ref(), &mut diagnostics).is_none() {
+                let message = if facts.ts.get(path).is_some_and(|file| {
+                    file.ts.operational_error.is_some() || file.ts.parse_error.is_some()
+                }) {
+                    "Cannot analyze this source file. Repair its TypeScript or JSX so the rule can follow its module bindings."
+                } else {
+                    "Cannot analyze this source file. The rule is missing prepared module bindings or source facts."
+                };
+                reporter.emit(&mut diagnostics, 1, None, message.into());
             }
             Some(diagnostics)
         }).collect();
@@ -76,6 +81,22 @@ pub(crate) fn check(
         }
     }
     Ok(output)
+}
+
+fn check_file(
+    modules: &exports::Modules<'_>,
+    reporter: &Reporter<'_>,
+    options: Option<&components::SelectorOptions>,
+    output: &mut AnalysisDiagnostics,
+) -> Option<()> {
+    if let Some(options) = options {
+        let (_, jsx) = modules.jsx(reporter.path)?;
+        components::check(modules, reporter, options, output, jsx);
+    } else {
+        let (symbols, _) = modules.types(reporter.path)?;
+        never::check(modules, reporter, output, symbols);
+    }
+    Some(())
 }
 
 struct Reporter<'a> {

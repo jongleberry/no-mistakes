@@ -60,7 +60,7 @@ pub(super) fn ts_extract_plan(
     {
         ts_plan.queue_project = false;
     }
-    if !plan.graph.symbols
+    if !plan.requires_graph_symbols()
         && plan.symbols
         && !crate::codebase::check_facts::family_scope::applies(&plan.symbols_paths, path)
     {

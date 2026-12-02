@@ -1,6 +1,10 @@
 use super::CheckFactPlan;
 
 impl CheckFactPlan {
+    pub(in crate::codebase::check_facts) fn requires_graph_symbols(&self) -> bool {
+        self.graph.symbols || self.graph.never_reexports || self.graph.component_spreads
+    }
+
     /// TS graph fact shapes guaranteed for every file collected with this
     /// plan. Several check-only flags populate the canonical `TsFileFacts`
     /// fields too; recording only `graph` would make a strict prepared graph
@@ -17,7 +21,7 @@ impl CheckFactPlan {
             plan.include(crate::codebase::ts_source::facts::TsFactPlan::imports());
         }
         plan.module_bindings |= self.query_annotation_heads;
-        plan.symbols |= self.symbols;
+        plan.symbols = self.symbols || self.requires_graph_symbols();
         plan.source |= self.source
             || (self.raw_source
                 && (self.react

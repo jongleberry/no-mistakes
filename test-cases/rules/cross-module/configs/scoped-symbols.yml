@@ -1,0 +1,11 @@
+unanalyzable: report
+rules:
+  - rule: unique-exports
+    scope: repository
+    include: [type-star-alternate.ts]
+  - rule: no-placeholder-never-type-reexports
+    scope: repository
+    include: [outside-symbols-scope.tsx]
+  - rule: playwright-consistent-component-attribute
+    scope: repository
+    include: [outside-symbols-scope.tsx]

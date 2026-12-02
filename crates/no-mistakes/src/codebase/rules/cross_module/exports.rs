@@ -1,6 +1,6 @@
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::{DepGraph, ImportTarget};
-use crate::codebase::ts_source::facts::cross_module::FileFacts;
+use crate::codebase::ts_source::facts::cross_module::{jsx, FileFacts};
 use crate::codebase::ts_symbols::{Export, ExportKind, FileSymbols};
 use crate::fx::{fx_set, FxHashSet};
 use std::path::Path;
@@ -26,12 +26,22 @@ pub(super) enum Binding<'a> {
 type ExportKey<'a> = (&'a Path, &'a str);
 
 impl<'a> Modules<'a> {
-    pub(super) fn file(&self, path: &Path) -> Option<(&'a FileSymbols, &'a FileFacts)> {
+    fn file(&self, path: &Path) -> Option<(&'a FileSymbols, &'a FileFacts)> {
         let file = &self.facts.ts.get(path)?.ts;
         if file.parse_error.is_some() || file.operational_error.is_some() {
             return None;
         }
         Some((file.symbols.as_deref()?, file.cross_module.as_deref()?))
+    }
+
+    pub(super) fn types(&self, path: &Path) -> Option<(&'a FileSymbols, &'a FxHashSet<String>)> {
+        let (symbols, facts) = self.file(path)?;
+        Some((symbols, facts.never_aliases.as_ref()?))
+    }
+
+    pub(super) fn jsx(&self, path: &Path) -> Option<(&'a FileSymbols, &'a jsx::FileFacts)> {
+        let (symbols, facts) = self.file(path)?;
+        Some((symbols, facts.jsx.as_ref()?))
     }
 
     pub(super) fn target(&self, file: &Path, specifier: &str) -> Option<&'a ImportTarget> {
@@ -59,7 +69,12 @@ impl<'a> Modules<'a> {
         type_lookup: bool,
         seen: &mut FxHashSet<ExportKey<'a>>,
     ) -> Binding<'a> {
-        let Some((symbols, _)) = self.file(file) else {
+        let symbols = if type_lookup {
+            self.types(file).map(|(symbols, _)| symbols)
+        } else {
+            self.file(file).map(|(symbols, _)| symbols)
+        };
+        let Some(symbols) = symbols else {
             return Binding::Unknown;
         };
         if name == "*" {
@@ -118,8 +133,8 @@ impl<'a> Modules<'a> {
         let local = export.local.as_deref().unwrap_or(&export.name);
         if type_lookup
             && self
-                .file(file)
-                .is_some_and(|(_, facts)| facts.never_aliases.contains(local))
+                .types(file)
+                .is_some_and(|(_, aliases)| aliases.contains(local))
         {
             return Binding::Local(file, local);
         }

@@ -51,12 +51,10 @@ pub(super) fn check(
     reporter: &Reporter<'_>,
     options: &SelectorOptions,
     output: &mut AnalysisDiagnostics,
+    file: &FileFacts,
 ) {
-    let Some((_, file)) = modules.file(reporter.path) else {
-        return;
-    };
-    for site in &file.jsx.uses {
-        check_site(modules, reporter, options, output, &file.jsx, site);
+    for site in &file.uses {
+        check_site(modules, reporter, options, output, file, site);
     }
 }
 

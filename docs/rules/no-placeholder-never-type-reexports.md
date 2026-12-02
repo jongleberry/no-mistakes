@@ -48,9 +48,10 @@ Point unresolved exports at a visible module with an explicit type declaration.
 
 The rule is opt-in. Common scope and path options select the exporting files.
 The shared import graph supplies their dependencies, including declarations
-outside the finding scope. Unresolved explicitly typed re-exports use
-`options.unanalyzable`. It defaults to `advise` and accepts `report` or
-`ignore`. Repository-level `unanalyzable` supplies a shared setting.
+outside the finding scope. Unresolved explicitly typed re-exports and selected
+files with missing analysis facts use `options.unanalyzable`. It defaults to
+`advise` and accepts `report` or `ignore`. Repository-level `unanalyzable`
+supplies a shared setting.
 
 The check detects aliases declared directly as `never`, including
 parenthesized forms. It inspects declarations from the project graph and

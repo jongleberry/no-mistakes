@@ -10,15 +10,16 @@ pub(super) fn component<'a>(
     let Tag::Component(symbol, member) = tag else {
         return None;
     };
-    let (symbols, facts) = modules.file(path)?;
+    let (symbols, jsx) = modules.jsx(path)?;
     if member.is_none() {
-        if let Some(component) = facts.jsx.components.get(symbol) {
+        if let Some(component) = jsx.components.get(symbol) {
             return Some((path, component));
         }
     }
-    let import = symbols.imports.iter().find(|import| {
-        !import.is_type_only && facts.jsx.roots.get(&import.local) == Some(symbol)
-    })?;
+    let import = symbols
+        .imports
+        .iter()
+        .find(|import| !import.is_type_only && jsx.roots.get(&import.local) == Some(symbol))?;
     let binding = modules.imported(path, &import.source, &import.imported, false);
     let binding = match (binding, member) {
         (Binding::Namespace(file), Some(member)) => modules.named(file, member, false),
@@ -28,11 +29,11 @@ pub(super) fn component<'a>(
     let Binding::Local(file, name) = binding else {
         return None;
     };
-    let (_, facts) = modules.file(file)?;
+    let (_, jsx) = modules.jsx(file)?;
     let component = if name == "default" {
-        facts.jsx.default_component.as_ref()?
+        jsx.default_component.as_ref()?
     } else {
-        facts.jsx.components.get(facts.jsx.roots.get(name)?)?
+        jsx.components.get(jsx.roots.get(name)?)?
     };
     Some((file, component))
 }

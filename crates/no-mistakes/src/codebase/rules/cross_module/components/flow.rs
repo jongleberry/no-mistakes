@@ -95,13 +95,13 @@ impl<'a, 'n> Flow<'a, 'n> {
         if parameter.omitted.iter().any(|key| key == self.name) {
             return initial;
         }
-        let (_, facts) = self
+        let (_, jsx) = self
             .modules
-            .file(path)
+            .jsx(path)
             .expect("component comes from prepared JSX facts");
         let mut sink = initial;
         for site in &component.sites {
-            sink = sink.merge(self.forward_site(path, &facts.jsx, site, parameter));
+            sink = sink.merge(self.forward_site(path, jsx, site, parameter));
             if matches!(sink, Sink::Intrinsic(..)) {
                 break;
             }

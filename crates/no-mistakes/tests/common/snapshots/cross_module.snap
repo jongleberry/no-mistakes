@@ -587,5 +587,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "scoped-symbols": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "outside-symbols-scope.tsx",
+          "line": 3,
+          "message": "Type re-export `Draft` exposes the `never` placeholder `Draft` in types.ts. Define the real type or remove the re-export.",
+          "rule": "no-placeholder-never-type-reexports",
+          "sourceLine": "export type { Draft } from \"./types\";",
+          "target": "Draft"
+        },
+        {
+          "file": "outside-symbols-scope.tsx",
+          "line": 4,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at components.tsx:4.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "export const OutsideSymbolsScope = () => <Button {...{ \"data-testid\": \"save\" }} />;",
+          "target": "data-testid"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

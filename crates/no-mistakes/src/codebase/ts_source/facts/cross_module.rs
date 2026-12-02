@@ -8,8 +8,8 @@ pub(crate) mod jsx;
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct FileFacts {
-    pub(crate) never_aliases: FxHashSet<String>,
-    pub(crate) jsx: jsx::FileFacts,
+    pub(crate) never_aliases: Option<FxHashSet<String>>,
+    pub(crate) jsx: Option<jsx::FileFacts>,
 }
 
 pub(super) fn collect<'a>(
@@ -21,11 +21,9 @@ pub(super) fn collect<'a>(
     if !plan.never_reexports && !plan.component_spreads {
         return None;
     }
-    let never_aliases = if plan.never_reexports {
-        program.body.iter().filter_map(never_alias).collect()
-    } else {
-        FxHashSet::default()
-    };
+    let never_aliases = plan
+        .never_reexports
+        .then(|| program.body.iter().filter_map(never_alias).collect());
     let jsx = if plan.component_spreads && program.source_type.is_jsx() {
         let owned = semantic
             .is_none()
@@ -33,9 +31,9 @@ pub(super) fn collect<'a>(
         let semantic = semantic
             .or(owned.as_ref())
             .expect("JSX binding facts need semantic scopes");
-        jsx::collect(source, program, &semantic.semantic)
+        Some(jsx::collect(source, program, &semantic.semantic))
     } else {
-        jsx::FileFacts::default()
+        None
     };
     Some(Arc::new(FileFacts { never_aliases, jsx }))
 }

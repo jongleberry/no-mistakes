@@ -199,9 +199,11 @@ tracks the variables that expression may read or write, including in positional
 substring offsets such as `${1:offset}`. It tracks writes in indexed `-v`
 operands such as `test -v 'table[arr[0]=1]'`, including parameter assignments
 such as `${name:=value}`, `${name==1}`, and `${name[0]:=value}`. A write in an
-arithmetic expansion also affects references in later command words. A populated
-array used as an arithmetic alias can make array facts uncertain. This covers
-compound assignments such as `expr=(dep)` and indexed assignments such as
+arithmetic expansion also affects references in later command words. A command
+consisting only of assignments applies writes in assignment order. A call that
+may write an unknown scalar invalidates `case` subject bindings in its scope.
+A populated array used as an arithmetic alias can make array facts uncertain.
+This covers compound assignments such as `expr=(dep)` and indexed assignments such as
 `expr[0]=dep`. Command substitution output used as arithmetic can also make
 array facts uncertain. The rule treats arithmetic aliases
 declared with case-changing attributes like

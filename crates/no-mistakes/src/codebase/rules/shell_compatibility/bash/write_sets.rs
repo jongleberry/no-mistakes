@@ -113,7 +113,11 @@ impl WriteSets {
                 .extend(summary.call_empties(index).iter().cloned());
             cmd.ci_empties
                 .extend(summary.call_ci_empties(index).iter().cloned());
-            cmd.dynamic_scalar |= summary.call_dynamic_scalar(index);
+            if summary.call_dynamic_scalar(index) {
+                cmd.dynamic_scalar = true;
+                cases.derived.clear();
+                cases.invalidate_arithmetic(None);
+            }
             cmd.dynamic_unset |= summary.call_dynamic_unset(index);
             let uncond_local = incoming == Boundary::End
                 && command.boundary != Boundary::Other

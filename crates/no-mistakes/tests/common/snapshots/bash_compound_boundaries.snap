@@ -428,6 +428,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "call-opaque-case-write.sh",
+          "line": 17,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after dynamic `unset`; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
           "file": "case-opaque-arithmetic.sh",
           "line": 11,
           "message": "Cannot prove bash array safety: array `items` safety could not be proved after dynamic `unset`; guard with ${items[@]+...}",
@@ -482,6 +490,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "bash-empty-array-nounset",
           "sourceLine": "printf '%s\\n' \"${arr[@]}\"",
           "target": "arr"
+        },
+        {
+          "file": "direct-arithmetic-assignment-order.sh",
+          "line": 4,
+          "message": "Cannot prove bash array safety: array `added` safety could not be proved after arithmetic array write; guard with ${added[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${added[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "direct-arithmetic-assignment-order.sh",
+          "line": 6,
+          "message": "Array `cleared` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${cleared[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${cleared[@]}\"",
+          "target": "cleared"
         },
         {
           "file": "direct-arithmetic-expansion-order.sh",

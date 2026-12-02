@@ -15,29 +15,20 @@ pub(super) fn remember_command<'a>(
     state: &mut State,
     case_ctx: &mut dyn CaseUnsetCtx,
 ) {
-    condition::collect_arithmetic_writes(words, |name| {
-        state.apply_arithmetic_write(name, |name| case_ctx.invalidate_arithmetic(name));
-    });
     let assignments: Option<Vec<_>> = command_words(words)
         .map(|word| array_assignment(word.raw).map(|assignment| (word, assignment)))
         .collect();
     if let Some(assignments) = assignments {
         for (word, assignment) in assignments {
-            arithmetic.written_by(std::slice::from_ref(word), |name| {
-                state.apply_arithmetic_write(name, |name| case_ctx.invalidate_arithmetic(name));
-            });
+            remember_arithmetic(std::slice::from_ref(word), arithmetic, state, case_ctx);
             remember_array(state, word, assignment, false, false, case_ctx);
         }
         for word in words.iter().filter(|word| word.redirect) {
-            arithmetic.inline_written_by(word, |name| {
-                state.apply_arithmetic_write(name, |name| case_ctx.invalidate_arithmetic(name));
-            });
+            remember_arithmetic(std::slice::from_ref(word), arithmetic, state, case_ctx);
         }
         return;
     }
-    arithmetic.written_by(words, |name| {
-        state.apply_arithmetic_write(name, |name| case_ctx.invalidate_arithmetic(name));
-    });
+    remember_arithmetic(words, arithmetic, state, case_ctx);
     if let Some(read) = targets(words) {
         remember_read_targets(read, callback_known, state, case_ctx);
         return;
@@ -66,6 +57,19 @@ pub(super) fn remember_command<'a>(
         }
         _ => {}
     }
+}
+
+fn remember_arithmetic(
+    words: &[Word<'_>],
+    arithmetic: &condition::ArithmeticValues,
+    state: &mut State,
+    case_ctx: &mut dyn CaseUnsetCtx,
+) {
+    let mut write = |name: Option<&str>| {
+        state.apply_arithmetic_write(name, |name| case_ctx.invalidate_arithmetic(name));
+    };
+    condition::collect_arithmetic_writes(words, &mut write);
+    arithmetic.written_by(words, write);
 }
 
 fn remember_read_targets(

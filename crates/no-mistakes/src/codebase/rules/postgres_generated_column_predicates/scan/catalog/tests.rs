@@ -23,3 +23,15 @@ fn conditional_alter_does_not_add_columns_to_absent_tables() {
     assert!(live["orders"]["computed"].is_generated);
     assert!(!live["orders"]["updated_at"].is_generated);
 }
+
+#[test]
+fn drop_column_removes_dropped_generated_columns_from_live_catalog() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-explicit-columns/fixture/catalog-generated-identity",
+    );
+    let text = std::fs::read_to_string(root.join("migration.sql")).unwrap();
+    let file = crate::codebase::postgres::extract_migration_facts(&text);
+    let live = super::live_columns(&[&file]);
+    assert!(!live["dropped_items"].contains_key("derived"));
+    assert!(live["dropped_items"].contains_key("value"));
+}

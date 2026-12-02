@@ -41,6 +41,7 @@ pub(super) fn create<'a>(
             complete,
             ordered: complete,
             catalog_order: None,
+            unreplayed_drops: Default::default(),
             temporary,
             can_qualify,
         },
@@ -68,6 +69,7 @@ pub(super) fn add<'a>(
         complete: false,
         ordered: false,
         catalog_order: None,
+        unreplayed_drops: Default::default(),
         temporary: key.starts_with("pg_temp."),
         can_qualify: true,
     });
@@ -85,12 +87,32 @@ pub(super) fn add<'a>(
     } else if let Some((order, &slot)) = entry.catalog_order.as_ref()
         .and_then(|order| order.get(name).map(|slot| (order, slot)))
     {
-        let at = entry.columns.partition_point(|prior| {
-            order.get(prior.name).is_some_and(|&prior| prior < slot)
-        });
+        let at = entry
+            .columns
+            .iter()
+            .position(|prior| order.get(prior.name).is_some_and(|&prior| prior > slot))
+            .unwrap_or(entry.columns.len());
         entry.columns.insert(at, column);
     } else {
         entry.columns.push(column);
+    }
+}
+
+pub(super) fn drop_columns(
+    tables: &mut LiveTables<'_>,
+    key: &str,
+    table: &str,
+    columns: &[String],
+) {
+    let Some(key) = existing_key(tables, key, table) else {
+        return;
+    };
+    let Some(entry) = tables.get_mut(&key) else {
+        return;
+    };
+    for name in columns {
+        entry.columns.retain(|column| column.name != name);
+        entry.unreplayed_drops.remove(name.as_str());
     }
 }
 

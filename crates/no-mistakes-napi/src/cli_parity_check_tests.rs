@@ -58,3 +58,22 @@ fn check_baseline_without_enabled_checks_does_not_report_stale_debt() {
         .reason
         .contains("cannot write the check baseline without enabled checks"));
 }
+
+#[test]
+fn check_baseline_reports_stale_sites_after_complete_empty_discovery() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/check-baseline/empty-discovery");
+    let standalone: Value = serde_json::from_str(
+        &check_json_impl(test_json_arg(json!({"root": root}).to_string())).unwrap(),
+    )
+    .unwrap();
+    let batched: Value = serde_json::from_str(
+        &crate::analyze_project::analyze_project_json_impl(test_json_arg(
+            json!({"root": root, "reports": [{"type": "check"}]}).to_string(),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(batched["reports"][0]["result"], standalone);
+    assert_eq!(standalone["baselineRatchet"]["stale"][0]["file"], "src/deleted.ts");
+}

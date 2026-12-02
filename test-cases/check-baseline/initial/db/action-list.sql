@@ -1,0 +1,1 @@
+CREATE RULE r AS ON invalid TO orders DO (SELECT 1; SELECT 2);

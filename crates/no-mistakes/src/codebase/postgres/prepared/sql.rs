@@ -77,9 +77,9 @@ pub(super) fn collect(
                 };
                 (statements, functions, failures, failed, prepared, statement_sources, statement_complete)
             });
-            let ratchet_reasons = parsed.as_ref().ok().and_then(|(_, _, failures, _, prepared, _, _)| {
-                (plan.baseline_ratchet && !failures.is_empty()).then(|| {
-                    super::super::ratchet::native::reasons(source.as_ref().unwrap(), prepared.tokens())
+            let ratchet_file = parsed.as_ref().ok().and_then(|(_, _, failures, _, prepared, _, _)| {
+                plan.baseline_ratchet.then(|| {
+                    super::super::ratchet::native::prepare(source.as_ref().unwrap(), prepared.tokens(), !failures.is_empty())
                 })
             });
             let write_plans = (explain_selected && !explain_absent).then(|| {
@@ -176,12 +176,12 @@ pub(super) fn collect(
                     })
                     .map_err(|error| Arc::clone(*error))
             });
-            (path.clone(), schema, statements, write_plans, ratchet_reasons)
+            (path.clone(), schema, statements, write_plans, ratchet_file)
         })
         .collect();
-    for (path, schema, statements, write_plans, reasons) in rows {
-        if let Some(reasons) = reasons.filter(|reasons| !reasons.is_empty()) {
-            out.ratchet_native_reasons.insert(path.clone(), reasons);
+    for (path, schema, statements, write_plans, ratchet_file) in rows {
+        if let Some(ratchet_file) = ratchet_file {
+            out.ratchet_native_files.insert(path.clone(), ratchet_file);
         }
         if let Some(write_plans) = write_plans {
             out.explain_write_rollback.insert(path.clone(), write_plans);

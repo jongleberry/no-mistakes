@@ -31,7 +31,7 @@ pub(crate) use fragments::PreparedSqlFragment;
 #[derive(Clone, Default)]
 pub(crate) struct PreparedPostgresFacts {
     pub(crate) explain_write_rollback: BTreeMap<PathBuf, Entry<ExplainWriteRollbackFile>>,
-    pub(crate) ratchet_native_reasons: BTreeMap<PathBuf, BTreeMap<usize, String>>,
+    pub(crate) ratchet_native_files: BTreeMap<PathBuf, super::ratchet::native::RatchetNativeFile>,
     pub schema: BTreeMap<PathBuf, Entry<SqlSchemaFileFacts>>,
     pub statements: BTreeMap<PathBuf, Entry<Vec<SqlStatementFileFacts>>>,
     pub embedded: BTreeMap<(PathBuf, EmbeddedSqlOptions), Entry<Vec<SqlStatementFileFacts>>>,

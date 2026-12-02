@@ -20,6 +20,16 @@ fn baseline_ratchet_tracks_complete_sql_for_advisory_findings() {
         json!({"new": 1, "baselined": 1, "exempted": 0, "stale": 1}),
         "{report}",
     );
-    assert_eq!(baseline["baselined"][0]["line"], 5);
-    assert_eq!(baseline["new"][0]["line"], 9);
+    assert_eq!(
+        baseline["counts"]["advisory:postgres-no-offset"],
+        json!({"new": 4, "baselined": 1, "exempted": 0, "stale": 1}),
+        "{report}",
+    );
+    assert_eq!(baseline["baselined"][0]["line"], 3);
+    assert_eq!(baseline["baselined"][1]["line"], 5);
+    assert_eq!(baseline["new"][0]["line"], 6);
+    assert_eq!(baseline["new"][1]["file"], "src/offsets.py");
+    assert_eq!(baseline["new"][2]["file"], "src/offsets.rs");
+    assert_eq!(baseline["new"][3]["file"], "src/offsets.ts");
+    assert_eq!(baseline["new"][4]["line"], 9);
 }

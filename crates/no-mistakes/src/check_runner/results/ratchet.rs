@@ -15,7 +15,15 @@ pub(super) fn sites(
     suppressed: &[SuppressedFinding],
     advisory_sql: &advisories::SqlFingerprints,
 ) -> Vec<BaselineSite> {
-    let mut sites = advisories::sites(root, sources, config, findings, suppressed, advisory_sql);
+    let mut sites = advisories::sites(
+        root,
+        sources,
+        facts,
+        config,
+        findings,
+        suppressed,
+        advisory_sql,
+    );
     sites.extend(
         (no_mistakes::codebase::postgres_analysis::hooks().ratchet_sites)(root, sources, facts)
             .into_iter()

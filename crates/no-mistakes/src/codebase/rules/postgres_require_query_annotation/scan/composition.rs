@@ -43,6 +43,15 @@ pub(super) fn diagnostics(
             observer.increment("postgres.sql.variants_skipped_invalid", skipped);
         }
         if facts.prepared().baseline_sql_gaps.is_some() {
+            facts.prepared().record_baseline_sql_gap(
+                &embedded.path,
+                *span,
+                call.line,
+                call.sql_text
+                    .iter()
+                    .chain(call.variants.iter().map(|variant| &variant.sql_text))
+                    .map(String::as_str),
+            );
             continue;
         }
         let mut reasons = Vec::new();

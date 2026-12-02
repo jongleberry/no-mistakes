@@ -10,6 +10,7 @@ use std::{
 mod fingerprint;
 mod gaps;
 pub(crate) mod native;
+mod non_ts;
 pub(crate) use fingerprint::{fingerprints, CallFingerprints};
 
 type Span = (u32, u32);
@@ -96,6 +97,7 @@ pub(crate) fn collect(
         })
         .collect();
     sites.extend(native::collect(root, facts));
+    sites.extend(non_ts::collect(root, sources, facts));
     sites
 }
 
@@ -130,4 +132,52 @@ fn record_queries(
                 .map(|text| fingerprint::sql_fingerprint(text)),
         );
     }
+}
+
+pub(crate) fn advisory_digest(
+    root: &Path,
+    facts: &CheckFactMap,
+    verdict: &super::SqlObligationVerdict,
+) -> Option<String> {
+    let path = root.join(&verdict.file);
+    let embedded = facts.embedded_sql(&path, &verdict.profile).ok();
+    let call = embedded.and_then(|file| {
+        let index = file
+            .call_spans
+            .iter()
+            .position(|span| *span == verdict.span)
+            .or_else(|| {
+                file.call_spans
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, span)| span.0 < verdict.span.1 && span.1 > verdict.span.0)
+                    .min_by_key(|(_, span)| span.1.saturating_sub(span.0))
+                    .map(|(index, _)| index)
+            })?;
+        Some((file.call_spans[index], &file.calls[index]))
+    });
+    let span = call.map_or(verdict.span, |(span, _)| span);
+    let call_digest = facts
+        .ts
+        .get(&path)
+        .and_then(|file| file.postgres().ratchet_calls.calls.get(&span));
+    let sql: BTreeSet<_> = call
+        .into_iter()
+        .flat_map(|(_, call)| {
+            call.sql_text
+                .iter()
+                .chain(call.variants.iter().map(|variant| &variant.sql_text))
+        })
+        .chain(verdict.known_prefix.iter())
+        .map(|text| fingerprint::sql_fingerprint(text))
+        .collect();
+    if call_digest.is_none() && sql.is_empty() {
+        return None;
+    }
+    Some(crate::check_ratchet::fingerprint(
+        call_digest
+            .iter()
+            .map(|digest| digest.as_str())
+            .chain(sql.iter().map(String::as_str)),
+    ))
 }

@@ -34,3 +34,15 @@ rules:
       schemaCatalogPath: schema.json
       importSpecifier: "@example/db"
       executorNames: [execute]
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: sqlx
+      include: ['src/*.rs']
+      executorNames: [query]
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: psycopg
+      include: ['src/*.py']
+      executorNames: [execute]

@@ -49,7 +49,7 @@ fn baseline_ratchet_check_json_snapshot() {
     );
     assert_eq!(
         report["baselineRatchet"]["counts"]["unproven-query"],
-        json!({"new": 3, "baselined": 4, "exempted": 1, "stale": 2}),
+        json!({"new": 4, "baselined": 5, "exempted": 1, "stale": 3}),
         "{report}"
     );
     assert_eq!(
@@ -95,7 +95,7 @@ fn baseline_ratchet_preserves_low_effort_uncertainty_from_multiple_consumers() {
     let (status, report) = check(&fixture("low"), &[]);
     assert_eq!(status, 1, "{report}");
     assert_eq!(
-        report["baselineRatchet"]["counts"]["unanalyzable"]["new"], 2,
+        report["baselineRatchet"]["counts"]["unanalyzable"]["new"], 3,
         "{report}"
     );
     assert_eq!(report["rules"], json!([]), "{report}");
@@ -109,6 +109,7 @@ fn baseline_ratchet_preserves_entries_when_no_checks_run() {
     let config = ["--config", "baseline-without-checks.yml"];
     let (status, report) = check(current.path(), &config);
     assert_eq!(status, 0, "{report}");
+    assert_eq!(report["baselineRatchet"]["new"], json!([]));
     assert_eq!(report["baselineRatchet"]["stale"], json!([]));
 
     let output = invoke(
@@ -124,6 +125,39 @@ fn baseline_ratchet_preserves_entries_when_no_checks_run() {
     assert!(String::from_utf8_lossy(&output.stderr)
         .contains("cannot write the check baseline without enabled checks"));
     assert_eq!(fs::read(path).unwrap(), original);
+}
+
+#[test]
+fn baseline_ratchet_rejects_staged_deletion_with_normalized_path() {
+    use super::git_tracked_rule::{git, materialize_tracked};
+    let current = materialize_tracked(&fixture("current"));
+    let root = current.path();
+    git(
+        root,
+        &[
+            "-c",
+            "user.name=Fixture",
+            "-c",
+            "user.email=fixture@example.invalid",
+            "commit",
+            "-qm",
+            "Track fixture baseline",
+        ],
+    );
+    git(root, &["rm", "-q", "--", ".no-mistakes/.baseline.json"]);
+    let output = invoke(
+        root,
+        "json",
+        &[
+            "--config",
+            "baseline-without-checks.yml",
+            "--write-baseline",
+        ],
+    );
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr)
+        .contains("restore the tracked check baseline before rewriting it"));
+    assert!(!root.join(".no-mistakes/.baseline.json").exists());
 }
 
 #[test]
@@ -149,6 +183,10 @@ fn baseline_ratchet_gates_shared_sql_gaps_and_preserves_definite_violations() {
             ("src/locks.ts", 3),
             ("src/low-columns.ts", 4),
             ("src/low-uuid.ts", 4),
+            ("src/queries.py", 4),
+            ("src/queries.py", 5),
+            ("src/queries.rs", 2),
+            ("src/queries.rs", 3),
         ],
         "{report}"
     );
@@ -157,7 +195,16 @@ fn baseline_ratchet_gates_shared_sql_gaps_and_preserves_definite_violations() {
     assert_eq!(rules[0]["rule"], "postgres-lock-ordering");
     assert_eq!(rules[0]["line"], 4);
     assert_eq!(report["advisories"], json!([]), "{report}");
+    let exempted = report["baselineRatchet"]["exempted"].as_array().unwrap();
+    assert_eq!(exempted.len(), 2, "{report}");
+    assert_eq!(exempted[0]["file"], "src/queries.py");
+    assert_eq!(exempted[0]["line"], 6);
+    assert_eq!(exempted[1]["file"], "src/queries.rs");
+    assert_eq!(exempted[1]["line"], 5);
 }
+
+#[path = "cli_check_baseline_ratchet/sql_advisories.rs"]
+mod sql_advisories;
 
 #[test]
 fn baseline_ratchet_rejects_invalid_paths_and_documents_before_writing() {

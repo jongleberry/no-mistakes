@@ -102,6 +102,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/query-options.ts",
+          "line": 10,
+          "receiver": "client",
+          "sourceLine": "client.query(\"SELECT '\" + \"foo bar\" + \"'\");"
+        },
+        {
+          "file": "src/query-options.ts",
           "line": 3,
           "receiver": "client",
           "sourceLine": "client.query(\"SELECT 'order'\", {"
@@ -123,9 +129,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 8,
           "receiver": "client",
           "sourceLine": "client.query(\"SELECT  id FROM 'unclosed\");"
+        },
+        {
+          "file": "src/query-options.ts",
+          "line": 9,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT (1)');"
         }
       ],
-      "unprovenMemberQuerySql": 8,
+      "unprovenMemberQuerySql": 10,
       "warnings": []
     }
   },
@@ -175,10 +187,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/orders.ts",
-            "fingerprint": "5bdad9cf5a6083751d46deb424ef9d24",
+            "fingerprint": "7d5934f1d9579703c3146fbb8a91fc47",
             "kind": "unanalyzable",
             "line": 7,
             "sourceLine": "execute("
+          },
+          {
+            "file": "src/query-options.ts",
+            "fingerprint": "4d36967caad43538ecfb74d13455e2b6",
+            "kind": "unproven-query",
+            "line": 9,
+            "sourceLine": "client.query('SELECT (1)');"
           },
           {
             "file": "src/query-options.ts",
@@ -224,10 +243,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "stale": 4
           },
           "unproven-query": {
-            "baselined": 4,
+            "baselined": 5,
             "exempted": 1,
-            "new": 3,
-            "stale": 2
+            "new": 4,
+            "stale": 3
           }
         },
         "exempted": [
@@ -304,10 +323,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/orders.ts",
-            "fingerprint": "a0ee2e0f3ec24385a05c4e26585e8167",
+            "fingerprint": "1bba22660a13471bf66aa40e5835f0da",
             "kind": "unanalyzable",
             "line": 11,
             "sourceLine": "execute(`/* list-returns */ SELECT id FROM archived_returns ${tail}`);"
+          },
+          {
+            "file": "src/query-options.ts",
+            "fingerprint": "3544d3431033e2b17aef6111850749ce",
+            "kind": "unproven-query",
+            "line": 10,
+            "sourceLine": "client.query(\"SELECT '\" + \"foo bar\" + \"'\");"
           },
           {
             "file": "src/query-options.ts",
@@ -327,12 +353,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           {
             "count": 1,
             "file": "src/orders.ts",
-            "fingerprint": "076321b923f82649e5ff0c43809b38be",
-            "kind": "unanalyzable"
-          },
-          {
-            "count": 1,
-            "file": "src/orders.ts",
             "fingerprint": "1e250867ffb032d6ea114cd7bdfb78f5",
             "kind": "unanalyzable"
           },
@@ -347,6 +367,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "file": "src/orders.ts",
             "fingerprint": "4a6bb6778e434c849a91203176193e14",
             "kind": "unanalyzable"
+          },
+          {
+            "count": 1,
+            "file": "src/orders.ts",
+            "fingerprint": "f1ad1956f0b0b76dfab447860a4f190a",
+            "kind": "unanalyzable"
+          },
+          {
+            "count": 1,
+            "file": "src/query-options.ts",
+            "fingerprint": "656627853665a744111161db909b7536",
+            "kind": "unproven-query"
           },
           {
             "count": 1,
@@ -394,6 +426,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/query-options.ts",
+          "line": 10,
+          "receiver": "client",
+          "sourceLine": "client.query(\"SELECT '\" + \"foo bar\" + \"'\");"
+        },
+        {
+          "file": "src/query-options.ts",
           "line": 3,
           "receiver": "client",
           "sourceLine": "client.query(\"SELECT 'order'\", {"
@@ -415,9 +453,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 8,
           "receiver": "client",
           "sourceLine": "client.query(\"SELECT  id FROM 'unclosed\");"
+        },
+        {
+          "file": "src/query-options.ts",
+          "line": 9,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT (1)');"
         }
       ],
-      "unprovenMemberQuerySql": 8,
+      "unprovenMemberQuerySql": 10,
       "warnings": []
     }
   }

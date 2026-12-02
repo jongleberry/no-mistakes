@@ -6,3 +6,6 @@ client.query("SELECT 'order'", {
 client.query('SELECT $1', { values: [1, ,] });
 client.query(`SELECT \u0069d FROM refunds`);
 client.query("SELECT  id FROM 'unclosed");
+client.query('SELECT (1)');
+client.query("SELECT '" + "foo bar" + "'");
+client.query(buildUnknownQuery());

@@ -34,12 +34,6 @@
     {
       "kind": "unanalyzable",
       "file": "src/orders.ts",
-      "fingerprint": "076321b923f82649e5ff0c43809b38be",
-      "count": 1
-    },
-    {
-      "kind": "unanalyzable",
-      "file": "src/orders.ts",
       "fingerprint": "1e250867ffb032d6ea114cd7bdfb78f5",
       "count": 1
     },
@@ -52,7 +46,13 @@
     {
       "kind": "unanalyzable",
       "file": "src/orders.ts",
-      "fingerprint": "5bdad9cf5a6083751d46deb424ef9d24",
+      "fingerprint": "7d5934f1d9579703c3146fbb8a91fc47",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/orders.ts",
+      "fingerprint": "f1ad1956f0b0b76dfab447860a4f190a",
       "count": 1
     },
     {
@@ -65,6 +65,18 @@
       "kind": "unproven-query",
       "file": "src/orders.ts",
       "fingerprint": "47a547b31f6d677950e3385032202eb5",
+      "count": 1
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/query-options.ts",
+      "fingerprint": "4d36967caad43538ecfb74d13455e2b6",
+      "count": 1
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/query-options.ts",
+      "fingerprint": "656627853665a744111161db909b7536",
       "count": 1
     },
     {

@@ -85,7 +85,15 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         filesystem_files,
         sources,
     )?;
-    advisories::merge_sql(&mut advisories, root, sources, facts, &sql_verdicts);
+    let mut advisory_sql = no_mistakes::check_ratchet::advisories::SqlFingerprints::default();
+    advisories::merge_sql(
+        &mut advisories,
+        root,
+        sources,
+        facts,
+        &sql_verdicts,
+        config.baseline_ratchet.as_ref().map(|_| &mut advisory_sql),
+    );
     advisories.extend(std::mem::take(&mut rules.advisories));
     advisories.extend(std::mem::take(&mut filesystem_rules.advisories));
     let accounting = suppression::apply_if_requested(
@@ -139,6 +147,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
             config,
             &advisories,
             &accounting.suppressed,
+            &advisory_sql,
         )
     });
     let suppressed = accounting.into_public(include_suppressed);

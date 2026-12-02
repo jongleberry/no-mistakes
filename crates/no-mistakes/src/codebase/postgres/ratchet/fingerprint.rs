@@ -120,7 +120,7 @@ fn canonical_js_token(
     kind: Kind,
     text: &str,
     start: u32,
-    literals: &BTreeMap<u32, &str>,
+    literals: &literals::LiteralValues<'_>,
 ) -> String {
     let inner = match kind {
         Kind::Str | Kind::NoSubstitutionTemplate => text.get(1..text.len().saturating_sub(1)),
@@ -128,11 +128,9 @@ fn canonical_js_token(
         Kind::TemplateTail => text.get(1..text.len().saturating_sub(1)),
         _ => None,
     };
-    let inner = inner.map(|inner| literals.get(&start).copied().unwrap_or(inner));
-    if let Some(inner) =
-        inner.filter(|inner| kind != Kind::Str || inner.split_whitespace().count() > 1)
-    {
-        return format!("{kind:?}:{}", sql_fingerprint(inner));
+    let inner = inner.map(|inner| literals.text.get(&start).copied().unwrap_or(inner));
+    if let Some(sql) = literals.sql_parts.get(&start) {
+        return format!("{kind:?}:{sql}");
     }
     inner.map_or_else(|| text.to_owned(), |inner| format!("{kind:?}:{inner}"))
 }

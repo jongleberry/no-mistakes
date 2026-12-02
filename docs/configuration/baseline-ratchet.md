@@ -50,12 +50,14 @@ execute("/* list-orders */ SELECT id FROM orders WHERE account_id = $1 LIMIT 50"
 ```
 
 A SQL-looking member call such as `client.query("SELECT id FROM orders")`
-belongs to `unproven-query` when check cannot prove the executor. Configure the
-executor's import, factory, or type so its SQL is checked by the relevant rules.
+in a configured PostgreSQL scan belongs to `unproven-query` when check recovers
+a statement head and cannot prove the executor. Configure the executor's
+import, factory, or type so its SQL is checked by the relevant rules.
 
 For an intentional SQL analysis gap, put the reason on the call's line or on
 the preceding line. For a standalone SQL statement, use the same directive
-with a `--` comment. The directive applies to the SQL analysis gap and the
+with a `--` comment. Use `//` in Rust and `#` in Python for configured executors
+in those languages. The directive applies to the SQL analysis gap and the
 unproven-receiver gate. Rules can still report violations they prove.
 
 ```ts

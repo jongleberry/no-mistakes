@@ -4,8 +4,8 @@ mod common;
 
 use common::{pretty_json, read_fixture_bytes};
 use no_mistakes_coverage::{
-    merge_reports, parse_lcov_bytes, parse_lcov_str, to_lcov, to_lcov_minimal, BranchKey,
-    CoverageReport, ParseOptions,
+    merge_into, merge_reports, parse_lcov_bytes, parse_lcov_str, to_lcov, to_lcov_minimal,
+    BranchKey, CoverageReport, ParseDiagnostic, ParseOptions,
 };
 
 fn parse_fixture_report(name: &str) -> CoverageReport {
@@ -337,7 +337,28 @@ fn hit_only_alias_output_is_independent_of_order_and_staging() {
         parse_fixture_report("function-groups-hit-only.lcov"),
         parse_fixture_report("function-groups-indexed-conflict.lcov"),
     ];
-    assert_order_and_staging(&shards);
+    let expected = merge_reports([&shards[0], &shards[2], &shards[1]]);
+    let expected_lcov = to_lcov(&expected);
+    for outcome in order_and_staging_outcomes(&shards) {
+        assert_eq!(
+            outcome.merged_lcov, expected_lcov,
+            "order: {:?}",
+            outcome.order
+        );
+        assert_eq!(outcome.merged, expected, "order: {:?}", outcome.order);
+        for (cuts, lcov, diagnostics) in outcome.staged {
+            assert!(
+                diagnostics.is_empty(),
+                "order: {:?}, cuts: {cuts:b}",
+                outcome.order
+            );
+            assert_eq!(
+                lcov, expected_lcov,
+                "order: {:?}, cuts: {cuts:b}",
+                outcome.order
+            );
+        }
+    }
 }
 
 #[test]
@@ -354,37 +375,72 @@ fn conflicting_legacy_locations_keep_hits_out_of_indexed_groups() {
     let lcov = to_lcov(&merged);
     assert!(lcov.contains("FNL:0,10,15\nFNA:0,0,indexed\n"));
     assert!(lcov.contains("FNF:2\nFNH:1\n"));
-    assert_order_and_staging(&shards);
+
+    let expected = merge_reports([&shards[0], &shards[2], &shards[1]]);
+    let expected_lcov = to_lcov(&expected);
+    for outcome in order_and_staging_outcomes(&shards) {
+        assert_eq!(
+            outcome.merged_lcov, expected_lcov,
+            "order: {:?}",
+            outcome.order
+        );
+        assert_eq!(outcome.merged, expected, "order: {:?}", outcome.order);
+        for (cuts, lcov, diagnostics) in outcome.staged {
+            assert!(
+                diagnostics.is_empty(),
+                "order: {:?}, cuts: {cuts:b}",
+                outcome.order
+            );
+            assert_eq!(
+                lcov, expected_lcov,
+                "order: {:?}, cuts: {cuts:b}",
+                outcome.order
+            );
+        }
+    }
 }
 
-fn assert_order_and_staging(shards: &[CoverageReport; 3]) {
-    let expected = merge_reports([&shards[0], &shards[2], &shards[1]]);
-    for order in [
+struct OrderAndStagingOutcome {
+    order: [usize; 3],
+    merged: CoverageReport,
+    merged_lcov: String,
+    staged: Vec<(u8, String, Vec<ParseDiagnostic>)>,
+}
+
+fn order_and_staging_outcomes(shards: &[CoverageReport; 3]) -> Vec<OrderAndStagingOutcome> {
+    [
         [0, 1, 2],
         [0, 2, 1],
         [1, 0, 2],
         [1, 2, 0],
         [2, 0, 1],
         [2, 1, 0],
-    ] {
+    ]
+    .into_iter()
+    .map(|order| {
         let merged = merge_reports(order.map(|index| &shards[index]));
-        assert_eq!(to_lcov(&merged), to_lcov(&expected), "order: {order:?}");
-        assert_eq!(merged, expected, "order: {order:?}");
-        for cuts in 1..4 {
-            let mut stage = no_mistakes_coverage::CoverageReport::default();
-            for (index, shard) in order.into_iter().enumerate() {
-                no_mistakes_coverage::merge_into(&mut stage, &shards[shard]);
-                if cuts & (1 << index) != 0 {
-                    let reparsed = parse_lcov_str(&to_lcov(&stage), &ParseOptions::default());
-                    assert!(reparsed.diagnostics.is_empty());
-                    stage = reparsed.report;
+        let merged_lcov = to_lcov(&merged);
+        let staged = (1u8..4)
+            .map(|cuts| {
+                let mut stage = CoverageReport::default();
+                let mut diagnostics = Vec::new();
+                for (index, shard) in order.into_iter().enumerate() {
+                    merge_into(&mut stage, &shards[shard]);
+                    if cuts & (1 << index) != 0 {
+                        let reparsed = parse_lcov_str(&to_lcov(&stage), &ParseOptions::default());
+                        diagnostics.extend(reparsed.diagnostics);
+                        stage = reparsed.report;
+                    }
                 }
-            }
-            assert_eq!(
-                to_lcov(&stage),
-                to_lcov(&expected),
-                "order: {order:?}, cuts: {cuts:b}"
-            );
+                (cuts, to_lcov(&stage), diagnostics)
+            })
+            .collect();
+        OrderAndStagingOutcome {
+            order,
+            merged,
+            merged_lcov,
+            staged,
         }
-    }
+    })
+    .collect()
 }

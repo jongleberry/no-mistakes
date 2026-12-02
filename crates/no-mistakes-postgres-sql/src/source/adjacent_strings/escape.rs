@@ -1,5 +1,5 @@
 //! Continuation segments inherit the first E literal's escape state.
-pub(super) fn decode(value: &str) -> Option<String> {
+pub(crate) fn decode(value: &str) -> Option<String> {
     let mut bytes = Vec::new();
     let mut chars = value.chars().peekable();
     while let Some(mut character) = chars.next() {

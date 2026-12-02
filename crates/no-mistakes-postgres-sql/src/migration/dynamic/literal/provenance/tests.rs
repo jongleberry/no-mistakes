@@ -45,7 +45,8 @@ fn maps_plain_raw_escaped_and_unicode_literal_bytes() {
     let tokens = Tokenizer::new(&PostgreSqlDialect {}, "SELECT")
         .tokenize_with_location()
         .expect("tokenize word");
-    assert!(literal_source_bytes("SELECT", &tokens[0], "", None).is_none());
+    assert!(LiteralEscape::from_token(&tokens[0].token, None).is_none());
+    assert!(literal_source_bytes("SELECT", &tokens[0], "", LiteralEscape::Raw).is_none());
 }
 
 #[test]
@@ -68,7 +69,8 @@ fn maps_escaped_dollar_and_unicode_literal_source_bytes() {
                 sqlparser::tokenizer::Token::DollarQuotedString(value) => value.value.as_str(),
                 _ => continue,
             };
-            let mapped = literal_source_bytes(sql, token, decoded, Some('!'));
+            let escape = LiteralEscape::from_token(&token.token, Some('!')).unwrap();
+            let mapped = literal_source_bytes(sql, token, decoded, escape);
             if sql.contains("U&") {
                 continue;
             }

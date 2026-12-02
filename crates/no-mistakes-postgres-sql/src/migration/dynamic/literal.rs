@@ -1,7 +1,7 @@
 mod provenance;
 
 use super::*;
-use provenance::literal_source_bytes;
+use provenance::{literal_source_bytes, LiteralEscape};
 use std::borrow::Cow;
 
 #[derive(Debug)]
@@ -18,23 +18,23 @@ pub(super) fn string_expression(
 ) -> Option<DecodedString> {
     let token_count = tokens.len();
     let (tokens, unicode_escape) = split_string_expression(tokens)?;
+    let escape = LiteralEscape::from_token(&tokens.first()?.token, unicode_escape)?;
     let mut sql = String::new();
     let mut source_bytes = Vec::new();
     let mut previous = None;
-    let dollar_quoted = tokens.len() == 1
-        && tokens
-            .first()
-            .is_some_and(|token| matches!(token.token, Token::DollarQuotedString(_)));
     for token in tokens {
-        let value = string_token(&token.token, unicode_escape)?;
         if let Some(previous_end_line) = previous {
-            if token.span.start.line <= previous_end_line {
+            if token.span.start.line <= previous_end_line
+                || matches!(escape, LiteralEscape::Raw)
+                || !matches!(token.token, Token::SingleQuotedString(_))
+            {
                 return None;
             }
         }
+        let value = string_token(&token.token, escape)?;
         source_bytes.extend(
             source
-                .and_then(|source| literal_source_bytes(source, token, &value, unicode_escape))
+                .and_then(|source| literal_source_bytes(source, token, &value, escape))
                 .unwrap_or_else(|| vec![token.span.start.line as usize; value.len()]),
         );
         sql.push_str(&value);
@@ -43,7 +43,7 @@ pub(super) fn string_expression(
     (!source_bytes.is_empty()).then_some(DecodedString {
         sql,
         source_bytes,
-        dollar_quoted,
+        dollar_quoted: matches!(escape, LiteralEscape::Raw),
         token_count,
     })
 }
@@ -86,11 +86,8 @@ fn split_string_expression<'a>(
         return Some((tokens, None));
     }
     let escape = unicode_escape_character(suffix)?;
-    matches!(
-        tokens[literal_end - 1].token,
-        Token::UnicodeStringLiteral(_)
-    )
-    .then_some((&tokens[..literal_end], Some(escape)))
+    matches!(tokens[0].token, Token::UnicodeStringLiteral(_))
+        .then_some((&tokens[..literal_end], Some(escape)))
 }
 
 fn unicode_escape_character(tokens: &[&TokenWithSpan]) -> Option<char> {
@@ -109,12 +106,14 @@ fn unicode_escape_character(tokens: &[&TokenWithSpan]) -> Option<char> {
     .then_some(escape)
 }
 
-fn string_token(token: &Token, unicode_escape: Option<char>) -> Option<Cow<'_, str>> {
-    match token {
-        Token::UnicodeStringLiteral(value) => {
-            decode_unicode_string(value, unicode_escape.unwrap_or('\\')).map(Cow::Owned)
+fn string_token(token: &Token, escape: LiteralEscape) -> Option<Cow<'_, str>> {
+    let value = raw_string_token(token)?;
+    match escape {
+        LiteralEscape::Unicode(marker) => decode_unicode_string(value, marker).map(Cow::Owned),
+        LiteralEscape::Escaped if matches!(token, Token::SingleQuotedString(_)) => {
+            crate::source::adjacent_strings::escape::decode(value).map(Cow::Owned)
         }
-        _ => raw_string_token(token).map(Cow::Borrowed),
+        _ => Some(Cow::Borrowed(value)),
     }
 }
 

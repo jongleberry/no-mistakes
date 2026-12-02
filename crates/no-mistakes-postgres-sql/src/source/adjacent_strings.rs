@@ -1,5 +1,5 @@
 //! PostgreSQL joins plain string constants only across whitespace with a newline.
-mod escape;
+pub(crate) mod escape;
 
 use sqlparser::tokenizer::{Token, TokenWithSpan, Whitespace};
 

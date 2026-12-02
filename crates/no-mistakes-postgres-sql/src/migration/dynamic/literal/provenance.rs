@@ -1,40 +1,41 @@
 use super::super::*;
 
 #[derive(Clone, Copy)]
-enum LiteralEscape {
+pub(super) enum LiteralEscape {
     Raw,
     Plain,
     Escaped,
     Unicode(char),
 }
 
+impl LiteralEscape {
+    pub(super) fn from_token(token: &Token, unicode_escape: Option<char>) -> Option<Self> {
+        match token {
+            Token::DollarQuotedString(_) => Some(Self::Raw),
+            Token::SingleQuotedString(_) => Some(Self::Plain),
+            Token::EscapedStringLiteral(_) => Some(Self::Escaped),
+            Token::UnicodeStringLiteral(_) => Some(Self::Unicode(unicode_escape.unwrap_or('\\'))),
+            _ => None,
+        }
+    }
+}
+
 pub(super) fn literal_source_bytes(
     source: &str,
     token: &TokenWithSpan,
     decoded: &str,
-    unicode_escape: Option<char>,
+    escape: LiteralEscape,
 ) -> Option<Vec<usize>> {
     let start = location_offset(source, token.span.start.line, token.span.start.column)?;
     let end = location_offset(source, token.span.end.line, token.span.end.column)?;
     let raw = source.get(start..end)?;
-    let (content, escape) = match &token.token {
-        Token::SingleQuotedString(_) => {
-            (raw.get(1..raw.len().checked_sub(1)?)?, LiteralEscape::Plain)
-        }
-        Token::EscapedStringLiteral(_) => (
-            raw.get(2..raw.len().checked_sub(1)?)?,
-            LiteralEscape::Escaped,
-        ),
-        Token::UnicodeStringLiteral(_) => (
-            raw.get(3..raw.len().checked_sub(1)?)?,
-            LiteralEscape::Unicode(unicode_escape.unwrap_or('\\')),
-        ),
+    let content = match &token.token {
+        Token::SingleQuotedString(_) => raw.get(1..raw.len().checked_sub(1)?)?,
+        Token::EscapedStringLiteral(_) => raw.get(2..raw.len().checked_sub(1)?)?,
+        Token::UnicodeStringLiteral(_) => raw.get(3..raw.len().checked_sub(1)?)?,
         Token::DollarQuotedString(value) => {
             let delimiter_len = value.tag.as_ref().map_or(2, |tag| tag.len() + 2);
-            (
-                raw.get(delimiter_len..raw.len().checked_sub(delimiter_len)?)?,
-                LiteralEscape::Raw,
-            )
+            raw.get(delimiter_len..raw.len().checked_sub(delimiter_len)?)?
         }
         _ => return None,
     };

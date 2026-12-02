@@ -39,3 +39,20 @@ BEGIN
   RETURN NEW;
 END;
 $$ SUPPORT "pg_catalog"."varchar_support";
+
+CREATE FUNCTION mixed_body_quote_kinds() RETURNS trigger LANGUAGE plpgsql AS
+'BEGIN RETURN NEW; '
+$$END;$$;
+
+CREATE FUNCTION escape_body_continuation() RETURNS trigger LANGUAGE plpgsql AS
+E'BEGIN\n'
+'\x50ERFORM id FROM jobs WHERE id = 1 FOR UPDATE; '
+'RETURN NEW; END;';
+
+CREATE FUNCTION unicode_body_continuation() RETURNS trigger LANGUAGE plpgsql AS
+U&'BEGIN!000A'
+'!0050ERFORM id FROM jobs WHERE id = 1 FOR SHARE; RETURN NEW; END;' UESCAPE '!';
+
+CREATE FUNCTION dollar_then_plain_body() RETURNS trigger LANGUAGE plpgsql AS
+$$BEGIN RETURN NEW; $$
+'END;';

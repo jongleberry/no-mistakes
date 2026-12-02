@@ -49,3 +49,7 @@ INSERT INTO jobs VALUES (1);
 DO $$ BEGIN
   ASSERT (SELECT id FROM jobs WHERE id = 1 FOR UPDATE) IS NOT NULL;
 END $$;
+
+CREATE FUNCTION escape_continuation() RETURNS trigger LANGUAGE plpgsql AS
+E'BEGIN\n'
+'PERFORM id FROM jobs WHERE id = 1 AND length(\'x\') = 1 \x46OR UPDATE; RETURN NEW; END;';

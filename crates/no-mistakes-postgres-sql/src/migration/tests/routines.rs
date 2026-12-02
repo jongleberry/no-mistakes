@@ -6,14 +6,14 @@ fn routine_header_options_require_unquoted_keywords() {
         "../../../../../fixtures/postgres-facts/source/ddl-compat/body-recovery/quoted-routine-options.sql"
     );
     let facts = extract_migration_facts(sql);
-    assert_eq!(facts.trigger_row_lock_lines, [10, 24, 38]);
+    assert_eq!(facts.trigger_row_lock_lines, [10, 24, 38, 49, 54]);
     assert_eq!(
         facts
             .unanalyzable_statements
             .iter()
             .map(|failure| failure.line)
             .collect::<Vec<_>>(),
-        [1, 15, 29]
+        [1, 15, 29, 43, 56]
     );
 }
 
@@ -77,7 +77,7 @@ fn remapped_trigger_locks_are_unique_in_source_order() {
     ));
     assert_eq!(
         facts.trigger_row_lock_lines,
-        [5, 6, 7, 10, 18, 24, 25, 33, 39, 40]
+        [5, 6, 7, 10, 18, 24, 25, 33, 39, 40, 55]
     );
     assert!(facts.unanalyzable_statements.is_empty(), "{facts:?}");
 }

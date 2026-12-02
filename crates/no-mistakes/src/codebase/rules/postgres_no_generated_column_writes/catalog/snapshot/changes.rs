@@ -31,6 +31,13 @@ impl<'a> MigrationChanges<'a> {
         changes
     }
 
+    pub(super) fn qualified_keys(&self) -> impl Iterator<Item = &'a str> + '_ {
+        self.exact
+            .keys()
+            .copied()
+            .filter(|key| relation_suffix_key(key) != *key)
+    }
+
     pub(super) fn restore_baseline(
         &self,
         key: &str,
@@ -40,8 +47,13 @@ impl<'a> MigrationChanges<'a> {
         let bare = relation_suffix_key(key);
         self.exact
             .get(key)
+            .filter(|_| bare != key || unique_suffix)
             .into_iter()
-            .chain(self.exact.get(bare).filter(|_| unique_suffix && bare != key))
+            .chain(
+                self.exact
+                    .get(bare)
+                    .filter(|_| unique_suffix && bare != key),
+            )
             .all(|changes| changes.restore(table))
     }
 }
@@ -111,9 +123,11 @@ impl<'a> TableChanges<'a> {
         if self.recreated {
             return false;
         }
-        table
-            .unreplayed_drops
-            .extend(self.dropped_preexisting.iter().map(|name| (*name).to_owned()));
+        table.unreplayed_drops.extend(
+            self.dropped_preexisting
+                .iter()
+                .map(|name| (*name).to_owned()),
+        );
         table.columns.retain_mut(|column| {
             let Some(conditional) = self.added.get(column.name) else {
                 return true;

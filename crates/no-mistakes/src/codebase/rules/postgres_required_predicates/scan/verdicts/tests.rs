@@ -63,3 +63,30 @@ fn indexed_probes_clear_each_verdict_obligation_but_keep_the_control() {
         assert_eq!(judgment.status, SqlVerdictStatus::Violation);
     }
 }
+
+#[test]
+fn unknown_peer_does_not_hide_unmentioned_missing_partition_or_required_column() {
+    use crate::codebase::postgres::statements::extract_sql_statement_facts_with_json_writes;
+    use crate::codebase::postgres::SchemaCatalog;
+    let root =
+        crate::test_support::rule_fixture_root("postgres-required-predicates").join("index-probes");
+    let sources = crate::codebase::rules::source_store_for_files(&[root.join("schema.json")]);
+    let catalog = SchemaCatalog::load(&root, "schema.json", &sources).unwrap();
+    let sql = "SELECT topic_posts.id FROM topic_posts JOIN unknown_peer ON topic_posts.id = unknown_peer.id";
+    let facts = extract_sql_statement_facts_with_json_writes(
+        sql,
+        false,
+        None,
+        crate::codebase::postgres::statements::SqlLocationDemand::None,
+        false,
+        true,
+        false,
+    );
+    for obligation in [
+        super::Obligation::Column("topic_posts", "account_id"),
+        super::Obligation::PartitionKey,
+    ] {
+        let judgment = super::judge(&obligation, &facts, &compiled(), Some(&catalog));
+        assert_eq!(judgment.status, SqlVerdictStatus::Violation);
+    }
+}

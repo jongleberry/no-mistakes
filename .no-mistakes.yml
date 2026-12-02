@@ -214,8 +214,34 @@ checks:
     - name: rust-napi-validation
       include:
         - "crates/no-mistakes-napi/**"
-        - "fixtures/napi/analyze-project-import-usages-scope/**"
-        - "fixtures/napi/derived-resolve-batching/**"
+        - "fixtures/napi/**"
+        - "fixtures/napi-api/**"
+        - "fixtures/diagnostics/public-output-parity/**"
+        - "fixtures/node-api/planning-parity/**"
+        - "fixtures/check/suppression-accounting/**"
+        - "fixtures/check/suppression-directive-precedence/**"
+        - "fixtures/check/suppression-react-all-multiple/**"
+        - "fixtures/check/suppression-react-component-order/**"
+        - "fixtures/check/suppression-rust-combined/**"
+        - "fixtures/codebase/dependencies/target-module-closure/**"
+        - fixtures/config/postgres-executor-names/excluded-all.ts
+        - "fixtures/queries/call-sites-malformed-runner-helper/**"
+        - "fixtures/queries/call-sites-ordinary-scope/**"
+        - "fixtures/queries/partial-call-sites-ordinary-scope/**"
+        - "fixtures/rules/finite-set-consistency/call-literals/napi-parity/**"
+        - "fixtures/rules/finite-set-consistency/call-literals/production-import-overlap/**"
+        - "fixtures/test-reliability/wrapped-coverage/**"
+        - "fixtures/tsconfig/provenance-cache/**"
+        - "test-cases/codebase-analysis/analyze-serialize-once/**"
+        - "test-cases/codebase-analysis/analyze-typed-options/**"
+        - "test-cases/rules/options-audit/fixture/issue-3958-fragment/**"
+        - "test-cases/rules/options-audit/fixture/issue-3958-malformed-fragment/**"
+        - "test-cases/rules/options-audit/fixture/issue-3958-valid-fragment/**"
+        - "test-cases/rules/postgres-require-query-annotation/fixture/receiver-advice/**"
+        - "test-cases/rules/production-dependency-declarations/prepared-runner-projection-parity/**"
+      exclude:
+        - "fixtures/napi/real-addon-dependencies/**"
+        - fixtures/napi/test-addon.js
       command: [cargo, test, --locked, -p, no-mistakes-napi, --lib, --features, test-instrumentation]
       fileArgs: none
     - name: rust-napi-contract

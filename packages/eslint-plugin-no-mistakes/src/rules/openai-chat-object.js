@@ -159,16 +159,6 @@ function propertyValue(root, name, context) {
   return value;
 }
 
-function tracedProperty(source, name, segments, status, tools) {
-  const next = segments.concat(name);
-  const property = propertyValue(source, name, tools.context);
-  if (property === "missing") return null;
-  if (property === "unresolved") return { segments: next, status: UNKNOWN, source: null };
-  if (!property) return { segments: next, status, source: null };
-  const combined = tools.combine(property, tools.context, tools.modules);
-  return { segments: combined.segments, status: combined.status, source: property };
-}
-
 function classStaticPath(root, segments, tools, seen) {
   const found = classStaticMember(
     root,
@@ -204,4 +194,4 @@ function memberOrigin(node, context, modules, seen, classify) {
   return origin;
 }
 
-module.exports = { memberOrigin, objectPath, propertyValue, tracedProperty };
+module.exports = { memberOrigin, objectExpression, objectPath, propertyValue, spreadIsPrimitive };

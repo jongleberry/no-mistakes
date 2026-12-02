@@ -160,3 +160,82 @@ const [
 void dynSkip;
 void sparseAndDynDefault;
 void restSkip;
+
+function pickDynamicSdk(key, extra) {
+  const {
+    [key]: {
+      chat: { completions: dynSdk },
+    },
+  } = { client: new OpenAI() };
+  dynSdk.create({});
+
+  const {
+    [key]: {
+      chat: { completions: dynLocal },
+    },
+  } = {
+    a: 1,
+    set setterOnly(v) {},
+    local: { chat: { completions: { create() {} } } },
+  };
+  void dynLocal;
+
+  const {
+    [key]: {
+      client: {
+        chat: { completions: dynNestedBox },
+      },
+    },
+  } = { box: { client: new OpenAI() } };
+  void dynNestedBox;
+
+  const {
+    [key]: {
+      chat: { completions: dynArrayBox },
+    },
+  } = { items: [{}, new OpenAI()] };
+  void dynArrayBox;
+
+  const {
+    [key]: {
+      chat: { completions: dynSpreadSafe },
+    },
+  } = { ...null, ...{ safe: 1 } };
+  void dynSpreadSafe;
+
+  const {
+    [key]: {
+      chat: { completions: dynSpreadUnknown },
+    },
+  } = { ...extra };
+  void dynSpreadUnknown;
+
+  const {
+    [key]: {
+      chat: { completions: dynGetter },
+    },
+  } = {
+    get x() {
+      return new OpenAI();
+    },
+  };
+  void dynGetter;
+
+  const dynMutatedObj = { safe: { chat: { completions: { create() {} } } } };
+  dynMutatedObj.sdk = new OpenAI();
+  const {
+    [key]: {
+      chat: { completions: dynMutated },
+    },
+  } = dynMutatedObj;
+  void dynMutated;
+
+  const dynLoop = { self: dynLoop };
+  const {
+    [key]: {
+      chat: { completions: dynCyclic },
+    },
+  } = dynLoop;
+  void dynCyclic;
+}
+void pickDynamicSdk;

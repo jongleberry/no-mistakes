@@ -9,8 +9,9 @@ const {
   patternSegment,
 } = require("./openai-chat-iterable");
 const { isProperPrefix, matchKind, missingHead } = require("./openai-chat-match");
-const { propertyValue, tracedProperty } = require("./openai-chat-object");
+const { objectExpression, propertyValue, spreadIsPrimitive } = require("./openai-chat-object");
 const { OTHER, SDK, UNKNOWN } = require("./openai-chat-path");
+const { propertyBlocked } = require("./openai-chat-writes");
 
 const DEFINED_TYPES = new Set([
   "ArrayExpression",
@@ -69,6 +70,59 @@ function markDefinedDefaults(pattern, source, context, skippedDefaults) {
     if (prop.value.type === "AssignmentPattern") skippedDefaults.add(prop.value);
     markDefinedDefaults(bindingPattern(prop.value), value, context, skippedDefaults);
   }
+}
+
+function hasPotentialSdk(node, tools, seen = new Set()) {
+  const value = unwrapSequence(unwrapExpression(node));
+  if (seen.has(value)) return true;
+  const next = new Set(seen).add(value);
+  const found = objectExpression(value, tools.context, new Set());
+  if (found) {
+    if (seen.has(found.object) || propertyBlocked(found.variable, found.base, tools.context)) {
+      return true;
+    }
+    const innerSeen = new Set(next).add(found.object);
+    for (const prop of found.object.properties) {
+      if (prop.type === "SpreadElement") {
+        if (
+          !spreadIsPrimitive(prop.argument, tools.context, new Set()) &&
+          hasPotentialSdk(prop.argument, tools, innerSeen)
+        ) {
+          return true;
+        }
+        continue;
+      }
+      if (prop.kind === "get") return true;
+      if (prop.kind !== "set" && hasPotentialSdk(prop.value, tools, innerSeen)) return true;
+    }
+    return false;
+  }
+  if (value.type === "ArrayExpression") {
+    return value.elements.some(
+      (el) => !el || el.type === "SpreadElement" || hasPotentialSdk(el, tools, next),
+    );
+  }
+  return tools.classify(value, tools.context, tools.modules, next).status !== OTHER;
+}
+
+function tracedProperty(source, name, segments, status, tools) {
+  const next = segments.concat(name);
+  if (source && name === null) {
+    const found = objectExpression(source, tools.context, new Set());
+    if (found) {
+      return {
+        segments: next,
+        status: hasPotentialSdk(source, tools) ? UNKNOWN : status,
+        source: null,
+      };
+    }
+  }
+  const property = propertyValue(source, name, tools.context);
+  if (property === "missing") return null;
+  if (property === "unresolved") return { segments: next, status: UNKNOWN, source: null };
+  if (!property) return { segments: next, status, source: null };
+  const combined = tools.combine(property, tools.context, tools.modules);
+  return { segments: combined.segments, status: combined.status, source: property };
 }
 
 function walkPattern(pattern, segments, status, source, tools) {

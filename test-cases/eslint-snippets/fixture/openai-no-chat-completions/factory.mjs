@@ -45,3 +45,14 @@ new nestedFn.box.Client().chat.completions.create({});
 
 let emptyFactory;
 new emptyFactory().chat.completions.create({});
+
+const chatFactories = {
+  Chat: function () {
+    return client.chat;
+  },
+};
+const chatFromMember = new chatFactories.Chat();
+chatFromMember.completions.create({});
+
+const sdkHolders = { OpenAI };
+new sdkHolders.OpenAI.default().chat.completions.create({});

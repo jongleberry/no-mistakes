@@ -25,6 +25,7 @@ function classifyNew(node, context, modules, seen, tools) {
     const origin = tools.classify(peeled.root, context, modules, seen);
     if (origin.status === SDK) return sdk();
     if (origin.status === OTHER && peeled.segments.length > 0) {
+      let fromLeaf = false;
       const member = objectPath(
         peeled.root,
         peeled.segments,
@@ -32,9 +33,12 @@ function classifyNew(node, context, modules, seen, tools) {
         modules,
         seen,
         tools.classify,
-        (leaf, ...a) => classifyNew(leaf, ...a, tools),
+        (leaf, ...a) => {
+          fromLeaf = true;
+          return classifyNew(leaf, ...a, tools);
+        },
       );
-      if (member) return member.status === SDK ? sdk() : member;
+      if (member) return member.status === SDK && !fromLeaf ? sdk() : member;
     }
     return origin.status === OTHER ? other() : unknown();
   }

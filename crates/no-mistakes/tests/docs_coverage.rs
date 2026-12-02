@@ -4,8 +4,7 @@ mod docs_audit;
 mod docs_include_fragment_regressions;
 #[path = "support/docs_lint_suppression_regressions.rs"]
 mod docs_lint_suppression_regressions;
-#[path = "common/saved_fixture.rs"]
-mod saved_fixture;
+use super::saved_fixture;
 
 #[path = "support/docs_node_runtime_exports.rs"]
 mod docs_node_runtime_exports;

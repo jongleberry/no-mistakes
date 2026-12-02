@@ -256,6 +256,13 @@ which runs saved complexity, CRAP, and duplication fixtures through the rule run
 The dedicated `complexity-tests` CI job feeds `Tests with coverage`, and instrumented
 workspace coverage keeps collecting both crates.
 
+Changes under `crates/no-mistakes-invocation/` or `fixtures/invocation/` select
+`cargo test --locked -p no-mistakes-invocation` plus
+`cargo test --locked -p no-mistakes --test suite_contracts invocation_contract::`,
+which verifies the `lock status` CLI and diagnostics hook seam. The dedicated
+`invocation-tests` CI job feeds `Tests with coverage`, and instrumented workspace
+coverage keeps collecting `no-mistakes-invocation`.
+
 Production Rust changes under `crates/no-mistakes/src/` also select
 `cargo test --locked -p no-mistakes --lib architecture` to validate prepared
 analysis ownership and canonical graph reuse, even when only a source file changes.

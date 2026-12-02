@@ -16,6 +16,8 @@ mod docs_queue_declines;
 mod docs_rule_snippet_execution;
 #[path = "support/integration_suites.rs"]
 mod integration_suites;
+#[path = "invocation_contract.rs"]
+mod invocation_contract;
 #[cfg(feature = "mermaid-validation")]
 #[path = "mermaid_validation.rs"]
 mod mermaid_validation;

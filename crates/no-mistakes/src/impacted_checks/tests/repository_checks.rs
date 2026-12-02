@@ -422,3 +422,52 @@ fn repository_coverage_changes_select_the_crate_and_consumer_contract() {
         assert_eq!(commands, expected, "{file}");
     }
 }
+
+#[test]
+fn repository_invocation_changes_select_the_crate_and_consumer_contract() {
+    let crate_suite = vec!["cargo", "test", "--locked", "-p", "no-mistakes-invocation"];
+    let contract = vec![
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "no-mistakes",
+        "--test",
+        "suite_contracts",
+        "invocation_contract::",
+    ];
+    let timeout_cli = vec![
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "no-mistakes",
+        "--bin",
+        "no-mistakes",
+        "invocation::tests::timeout",
+    ];
+    for file in [
+        "crates/no-mistakes-invocation/src/invocation/lock.rs",
+        "crates/no-mistakes-invocation/Cargo.toml",
+        "fixtures/invocation/deadline-json/unicode.json",
+        "fixtures/invocation/not-a-directory/not-a-directory",
+        "crates/no-mistakes/tests/invocation_contract.rs",
+    ] {
+        let report = repository_report(&[file]);
+        assert!(!report.fallback_triggered, "{file}");
+        let commands: Vec<_> = report
+            .checks
+            .into_iter()
+            .map(|check| check.command)
+            .filter(|command| command.first().is_some_and(|program| program == "cargo"))
+            .collect();
+        let expected = if file.ends_with("invocation_contract.rs") {
+            vec![contract.clone()]
+        } else if file.contains("not-a-directory") {
+            vec![timeout_cli.clone(), contract.clone(), crate_suite.clone()]
+        } else {
+            vec![contract.clone(), crate_suite.clone()]
+        };
+        assert_eq!(commands, expected, "{file}");
+    }
+}

@@ -5,6 +5,7 @@ const rustJobs = new Set([
   "standalone-shards",
   "standalone-pr",
   "lockfile-tests",
+  "invocation-tests",
   "complexity-tests",
   "coverage-tests",
 ]);

@@ -31,6 +31,8 @@ const SHARD_SCOPES = [
     "no-mistakes-metrics",
     "--exclude",
     "no-mistakes-rules-quality",
+    "--exclude",
+    "no-mistakes-invocation",
   ],
   ["-p", "no-mistakes", "-p", "no-mistakes-napi"],
   ["-p", "no-mistakes", "-p", "no-mistakes-ts-facts", "-p", "no-mistakes-postgres-sql"],

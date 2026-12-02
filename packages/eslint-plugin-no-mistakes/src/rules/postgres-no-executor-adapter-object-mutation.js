@@ -63,7 +63,7 @@ function objectMutation(
   ignoredReference,
   context,
   before = null,
-  { scalarsAreReads = false, isRead } = {},
+  { scalarsAreReads = false, isBindingRead } = {},
 ) {
   return variable.references.some((reference) => {
     if (reference.init || reference.identifier === ignoredReference) return false;
@@ -106,9 +106,9 @@ function objectMutation(
           value.property.name !== allowedProperty))
     )
       return true;
-    if (depth > 0) return false;
+    if (isBindingRead) return depth > 0 || !isBindingRead(value);
     return !(
-      isRead?.(value) ||
+      depth > 0 ||
       (parent?.type === "VariableDeclarator" &&
         parent.init === value &&
         parent.id.type === "ObjectPattern")

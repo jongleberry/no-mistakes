@@ -780,9 +780,9 @@ run(0 ?? read, account);
   (`string & { readonly brand: "Id" }`) is not a primitive scalar. A `??` test
   (`if (row ?? fallback)`) is not a null guard, so the row stays unproven.
   A `Date` parameter or `const` binding is accepted only when it has no writes or
-  potentially mutating escapes. A method call on the `Date`, including
-  `at.getTime()` or `at.toISOString()`, counts as a possible write because a
-  subclass can override the method.
+  potentially mutating escapes. Calling or extracting a method on the `Date`,
+  including `at.getTime()` or `at.toISOString()`, counts as a possible write
+  because a subclass can override or bind the method.
   Truthiness conditions such as `if (at)` or `at ? … : …`, comparisons to
   `null` or built-in `undefined`, strict identity comparisons, and the unary
   operators `!`, `typeof`, and `void` count as reads. Each `Date` bind

@@ -39,7 +39,7 @@ function freshDate(node, context, scalar) {
 
 function unmutatedDate(variable, reference, context) {
   return !objectMutation(variable, null, null, reference, context, null, {
-    isRead(value) {
+    isBindingRead(value) {
       const template = value.parent;
       return (
         dateRead(value, context) ||

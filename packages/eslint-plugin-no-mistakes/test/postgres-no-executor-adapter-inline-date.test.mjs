@@ -65,7 +65,7 @@ it("proves omitted optional fields and safe Date binds in forwarding-only mode",
     [20, 26, 32, 40],
     [12],
     [13],
-    [30, 39, 47],
+    [30, 39, 47, 56, 65],
     [28, 77, 85],
     [32],
   ]);

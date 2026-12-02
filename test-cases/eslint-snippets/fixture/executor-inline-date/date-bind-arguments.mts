@@ -46,3 +46,21 @@ export async function dateGetter(query: SessionExecutor, at: Date) {
   if (at.toISOString() < "2020-01-01") return;
   return writeDate(row.id, at, query);
 }
+
+export async function destructuredDateSetter(query: SessionExecutor, at: Date) {
+  const { rows } = await query<Widget>(sql`SELECT id, timestamp FROM widgets`);
+  const row = rows[0];
+  if (!row) return;
+  const { setTime } = at;
+  setTime(row.timestamp);
+  return writeDate(row.id, at, query);
+}
+
+export async function storedDateSetter(query: SessionExecutor, at: Date) {
+  const { rows } = await query<Widget>(sql`SELECT id, timestamp FROM widgets`);
+  const row = rows[0];
+  if (!row) return;
+  const setters = { setTime: at.setTime };
+  setters.setTime(row.timestamp);
+  return writeDate(row.id, at, query);
+}

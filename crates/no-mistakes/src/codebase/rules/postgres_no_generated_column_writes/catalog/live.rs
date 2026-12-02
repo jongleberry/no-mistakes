@@ -26,11 +26,17 @@ pub(crate) type LiveTables<'a> = BTreeMap<String, LiveTable<'a>>;
 
 impl LiveTable<'_> {
     pub(crate) fn is_complete(&self) -> bool {
-        self.complete
-            && self
-                .columns
-                .iter()
-                .all(|column| column.generated_after_guard.is_none())
+        self.complete && self.guards_applied()
+    }
+
+    pub(super) fn has_known_order(&self) -> bool {
+        self.ordered && self.guards_applied()
+    }
+
+    fn guards_applied(&self) -> bool {
+        self.columns
+            .iter()
+            .all(|column| column.generated_after_guard.is_none())
     }
 }
 

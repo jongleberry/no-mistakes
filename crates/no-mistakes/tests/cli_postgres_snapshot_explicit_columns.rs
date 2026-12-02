@@ -278,17 +278,22 @@ fn postgres_generated_column_catalog_identity_snapshot() {
 }
 
 #[test]
-fn postgres_generated_column_catalog_rejects_duplicate_identity() {
+fn postgres_generated_column_catalog_reports_invalid_catalogs() {
     let root = rules_path("postgres-explicit-columns", "fixture", "catalog-generated-identity");
-    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
-        .args(["check", "--root"])
-        .arg(&root)
-        .args(["--config", "duplicate.yml", "--jobs", "2", "--format", "json"])
-        .output()
-        .unwrap();
-    assert!(!output.status.success());
-    let error = String::from_utf8_lossy(&output.stderr);
-    assert!(error.contains("duplicate.json") && error.contains("duplicate table identity public.ledger"), "{error}");
+    for (config, context, message) in [
+        ("duplicate.yml", "duplicate.json", "duplicate table identity public.ledger"),
+        ("missing.yml", "missing.json", "failed to read schemaCatalogPath"),
+    ] {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["check", "--root"])
+            .arg(&root)
+            .args(["--config", config, "--jobs", "2", "--format", "json"])
+            .output()
+            .unwrap();
+        assert!(!output.status.success());
+        let error = String::from_utf8_lossy(&output.stderr);
+        assert!(error.contains(context) && error.contains(message), "{error}");
+    }
 }
 
 #[test]

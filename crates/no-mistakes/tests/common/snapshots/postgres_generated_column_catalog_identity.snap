@@ -37,6 +37,39 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE ledger SET derived = 4 WHERE id = 1;",
           "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "import": "ordered_items.derived",
+          "line": 11,
+          "message": "migration.sql:11: do not write generated column `ordered_items.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO ordered_items VALUES (1, 7);",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "line": 13,
+          "message": "migration.sql:13: columnless insert into `unordered_items` cannot be checked because its column order is unknown; name the columns explicitly so a generated or trigger-maintained column can be ruled out, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO unordered_items VALUES (1, 7);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migration.sql",
+          "line": 7,
+          "message": "migration.sql:7: columnless insert into `ordered_items` cannot be checked because its column order is unknown; name the columns explicitly so a generated or trigger-maintained column can be ruled out, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO ordered_items VALUES (1, 7);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migration.sql",
+          "line": 9,
+          "message": "migration.sql:9: columnless insert into `ordered_items` cannot be checked because its column order is unknown; name the columns explicitly so a generated or trigger-maintained column can be ruled out, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO ordered_items VALUES (1, 7);",
+          "target": "unanalyzable"
         }
       ],
       "warnings": []

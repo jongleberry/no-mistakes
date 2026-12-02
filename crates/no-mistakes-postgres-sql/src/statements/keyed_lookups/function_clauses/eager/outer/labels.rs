@@ -1,5 +1,7 @@
-use crate::idents::unwrap_expr;
+use crate::fx::FxHashSet;
+use crate::idents::{ident_key, unwrap_expr};
 use crate::statements::keyed_lookups::grouping::grouping_keys;
+use crate::statements::keyed_lookups::table::output_label;
 use sqlparser::ast::{Distinct, Expr, GroupByExpr, OrderByKind, Query, Select};
 
 pub(super) fn query_target_names(query: &Query) -> impl Iterator<Item = *const Expr> + '_ {
@@ -10,7 +12,8 @@ pub(super) fn query_target_names(query: &Query) -> impl Iterator<Item = *const E
             None
         }
     });
-    standalone_names(order.into_iter().flatten().map(|item| &item.expr))
+    let select = crate::output_label::leftmost_output(&query.body).as_select();
+    standalone_names(order.into_iter().flatten().map(|item| &item.expr), select)
 }
 
 pub(super) fn select_target_names(select: &Select) -> impl Iterator<Item = *const Expr> + '_ {
@@ -22,14 +25,24 @@ pub(super) fn select_target_names(select: &Select) -> impl Iterator<Item = *cons
         GroupByExpr::Expressions(items, _) => grouping_keys(items),
         _ => Vec::new(),
     };
-    standalone_names(distinct.iter().chain(grouping))
+    standalone_names(distinct.iter().chain(grouping), Some(select))
 }
 
 fn standalone_names<'a>(
     expressions: impl Iterator<Item = &'a Expr> + 'a,
+    select: Option<&Select>,
 ) -> impl Iterator<Item = *const Expr> + 'a {
+    let labels = select.map(|select| {
+        select
+            .projection
+            .iter()
+            .filter_map(|item| output_label(item, &select.from))
+            .collect::<FxHashSet<_>>()
+    });
     expressions
         .map(unwrap_expr)
-        .filter(|expr| matches!(expr, Expr::Identifier(_)))
+        .filter(move |expr| {
+            matches!(expr, Expr::Identifier(name) if labels.as_ref().is_none_or(|labels| labels.contains(&ident_key(name))))
+        })
         .map(std::ptr::from_ref)
 }

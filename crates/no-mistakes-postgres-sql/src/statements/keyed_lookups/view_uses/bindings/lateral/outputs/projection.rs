@@ -25,9 +25,9 @@ fn can_separate_wildcards(factor: &TableFactor, select: &Select) -> bool {
 }
 
 impl OutputUses {
-    pub(in super::super) fn for_factor(factor: &TableFactor) -> (Self, Option<&Select>) {
+    pub(in super::super) fn for_factor(factor: &TableFactor) -> Self {
         let TableFactor::Derived { subquery, .. } = factor else {
-            return (Self::default(), None);
+            return Self::default();
         };
         let mut query = subquery.as_ref();
         let mut projection_depth = 1;
@@ -44,17 +44,12 @@ impl OutputUses {
             limits |= selects_rows(query);
         }
         let Some(select) = query.body.as_select() else {
-            return (Self::default(), None);
+            return Self::default();
         };
-        let fallback = || {
-            (
-                Self {
-                    projection_depth,
-                    inherited_limits: inherited_limits.clone(),
-                    ..Self::default()
-                },
-                Some(select),
-            )
+        let fallback = || Self {
+            projection_depth,
+            inherited_limits: inherited_limits.clone(),
+            ..Self::default()
         };
         let (names, wildcard_columns) = match derived_columns(factor) {
             Some(names) => (names, None),
@@ -86,16 +81,13 @@ impl OutputUses {
             .map(std::ptr::from_ref)
             .zip(names)
             .collect();
-        (
-            Self {
-                projection,
-                wildcard_columns,
-                root_select: Some(std::ptr::from_ref(select)),
-                projection_depth,
-                inherited_limits,
-                ..Self::default()
-            },
-            Some(select),
-        )
+        Self {
+            projection,
+            wildcard_columns,
+            root_select: Some(std::ptr::from_ref(select)),
+            projection_depth,
+            inherited_limits,
+            ..Self::default()
+        }
     }
 }

@@ -3,10 +3,9 @@ mod unnest;
 use super::columns::{partial_alias_columns, projection_columns};
 use super::sql_name;
 use super::Scan;
-use crate::idents::function_arg_expr;
 use crate::idents::{ident_key, object_name_ident};
-use crate::statements::table_function::{scalar_array, scalar_column};
-use sqlparser::ast::{FunctionArg, TableFactor};
+use crate::statements::table_function::scalar_factor_columns;
+use sqlparser::ast::TableFactor;
 
 impl Scan {
     pub(super) fn add_factor(&mut self, factor: &TableFactor) {
@@ -21,11 +20,7 @@ impl Scan {
         };
         match factor {
             TableFactor::Table {
-                name,
-                alias,
-                args,
-                with_ordinality,
-                ..
+                name, alias, args, ..
             } => {
                 let own = alias
                     .as_ref()
@@ -44,44 +39,35 @@ impl Scan {
                             .collect(),
                     );
                 }
-                let mut columns =
-                    if let Some(alias) = alias.as_ref().filter(|alias| !alias.columns.is_empty()) {
-                        Some(
-                            alias
-                                .columns
-                                .iter()
-                                .map(|column| ident_key(&column.name))
-                                .collect(),
-                        )
-                    } else if let Some(columns) = cte {
-                        columns
-                    } else if let Some(args) = args {
-                        if object_name_ident(name).is_some_and(|name| ident_key(name) == "unnest")
-                            && !args.args.iter().all(|argument| {
-                                matches!(argument, FunctionArg::Unnamed(_))
-                                    && function_arg_expr(argument).is_some_and(scalar_array)
-                            })
-                        {
-                            None
-                        } else {
-                            scalar_column(name, alias.as_ref())
-                                .map(|column| std::collections::BTreeSet::from([column]))
-                        }
+                let columns = if args.is_some() {
+                    if let Some(columns) = scalar_factor_columns(factor) {
+                        Some(columns.into_iter().collect())
                     } else {
-                        frame
-                            .scope
-                            .record_base_table(sql_name(name), alias.is_some());
-                        return;
-                    };
-                if args.is_some()
-                    && *with_ordinality
-                    && scalar_column(name, None).is_some()
-                    && alias.as_ref().map_or(0, |alias| alias.columns.len()) < 2
-                {
-                    if let Some(columns) = &mut columns {
-                        columns.insert("ordinality".to_string());
+                        if let Some(alias) = alias {
+                            frame
+                                .scope
+                                .columns
+                                .extend(alias.columns.iter().map(|column| ident_key(&column.name)));
+                        }
+                        None
                     }
-                }
+                } else if let Some(alias) = alias.as_ref().filter(|alias| !alias.columns.is_empty())
+                {
+                    Some(
+                        alias
+                            .columns
+                            .iter()
+                            .map(|column| ident_key(&column.name))
+                            .collect(),
+                    )
+                } else if let Some(columns) = cte {
+                    columns
+                } else {
+                    frame
+                        .scope
+                        .record_base_table(sql_name(name), alias.is_some());
+                    return;
+                };
                 match columns {
                     Some(columns) => frame.scope.columns.extend(columns),
                     None => frame.scope.foreign = true,

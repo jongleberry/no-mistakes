@@ -2,7 +2,6 @@ mod eager;
 mod frames;
 mod strict;
 mod window;
-
 use super::conditions::literal_condition;
 use super::select_exprs::target_identity;
 use crate::fx::FxHashSet;
@@ -14,8 +13,8 @@ pub(super) use eager::{
 };
 pub(super) use frames::{empty_aggregate_frame, visit_function_filter};
 use sqlparser::ast::{
-    DataType, DuplicateTreatment, Expr, Function, FunctionArg, FunctionArgumentClause,
-    FunctionArguments, Value,
+    BinaryOperator, DataType, DuplicateTreatment, Expr, Function, FunctionArg,
+    FunctionArgumentClause, FunctionArguments, Value,
 };
 pub(super) use strict::strict_null_arguments;
 pub(super) use window::{has_optional_window_default, null_position_inputs, row_window_value};
@@ -163,19 +162,7 @@ fn is_known_aggregate(function: &Function) -> bool {
         _ => return false,
     };
     let name = match function.name.0.as_slice() {
-        [name] => {
-            let Some(name) = name.as_ident() else {
-                return false;
-            };
-            if ident_key(name) == "sum"
-                && matches!(list.args.as_slice(), [arg]
-                    if matches!(function_arg_expr(arg).map(unwrap_expr),
-                        Some(Expr::Cast { data_type: DataType::Text, .. })))
-            {
-                return false;
-            }
-            Some(name)
-        }
+        [name] => name.as_ident(),
         [schema, name]
             if schema
                 .as_ident()
@@ -185,5 +172,29 @@ fn is_known_aggregate(function: &Function) -> bool {
         }
         _ => None,
     };
-    name.is_some_and(|name| names.binary_search(&ident_key(name).as_str()).is_ok())
+    name.is_some_and(|name| {
+        let name = ident_key(name);
+        names.binary_search(&name.as_str()).is_ok()
+            && !(name == "sum" && function_arg_expr(&list.args[0]).is_some_and(non_sum_argument))
+    })
+}
+
+fn non_sum_argument(expr: &Expr) -> bool {
+    match unwrap_expr(expr) {
+        Expr::Cast { data_type, .. } => matches!(
+            data_type,
+            DataType::Text
+                | DataType::CharVarying(_)
+                | DataType::CharacterVarying(_)
+                | DataType::Varchar(_)
+                | DataType::Bool
+                | DataType::Boolean
+        ),
+        Expr::BinaryOp {
+            op: BinaryOperator::Eq | BinaryOperator::NotEq,
+            ..
+        } => true,
+        Expr::Value(value) => matches!(value.value, Value::Boolean(_)),
+        _ => false,
+    }
 }

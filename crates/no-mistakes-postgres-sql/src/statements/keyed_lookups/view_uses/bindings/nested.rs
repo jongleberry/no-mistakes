@@ -47,11 +47,25 @@ impl<'a> Bindings<'a> {
                 .preceding
                 .insert(ptr, self.lateral_ancestors.pop().unwrap());
             let inner = std::mem::replace(&mut self.scope, outer);
-            let values_width = inner.values_width();
             let renames_columns = !alias.columns.is_empty();
+            let ordered_columns = (renames_columns || inner.merged_column_layout)
+                .then(|| columns::joined_columns(join))
+                .flatten();
+            let values_width = ordered_columns.as_ref().map_or_else(
+                || inner.values_width(),
+                |columns| SqlViewValuesWidth {
+                    known: columns.len(),
+                    ..Default::default()
+                },
+            );
             let dependencies = joined_dependencies(&inner, renames_columns, dependencies);
             let qualifier = relation_part_key(&ident_key(&alias.name));
-            let nullable = NullableJoinOutput::from_scope(&inner, renames_columns, &values_width);
+            let nullable = NullableJoinOutput::from_scope(
+                &inner,
+                alias,
+                ordered_columns.as_deref(),
+                &values_width,
+            );
             let candidates = inner
                 .candidates
                 .iter()

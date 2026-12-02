@@ -23,6 +23,10 @@ pub(super) fn single_relation_label(
         }
         (relation, ctes)
     };
+    if let Some(columns) = crate::statements::table_function::scalar_factor_columns(relation) {
+        let [name] = columns.try_into().ok()?;
+        return Some(SingleOutput::Named(name));
+    }
     let visible = Ctes {
         relations: &[],
         active: ctes.active,

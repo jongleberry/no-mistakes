@@ -16,3 +16,8 @@ SELECT (
   FROM XMLTABLE('/r' PASSING XMLPARSE(DOCUMENT '<r>1</r>') COLUMNS local_score int PATH '.') AS i
 )
 FROM (VALUES (1)) AS i(score);
+
+SELECT (SELECT g.* FROM pg_catalog.generate_series(1, 1) AS g(score));
+SELECT (SELECT * FROM pg_catalog.generate_series(1, 1) AS score);
+SELECT (SELECT g.* FROM generate_series(1) AS g);
+SELECT (SELECT g.* FROM pg_catalog.unnest(ARRAY[1]) AS g("Score"));

@@ -1,4 +1,9 @@
 use super::{super::lateral::RowDependency, JoinOutput};
+use crate::idents::ident_key;
+use crate::statements::keyed_lookups::{
+    join::join_constraint, table::derived_columns, view_uses::key::using_columns,
+};
+use sqlparser::ast::{JoinConstraint, TableFactor, TableWithJoins};
 
 impl JoinOutput {
     pub(in super::super) fn column_dependencies<'a>(
@@ -30,4 +35,46 @@ impl JoinOutput {
             });
         retained.chain(ordinary)
     }
+}
+
+pub(super) fn joined_columns(table: &TableWithJoins) -> Option<Vec<String>> {
+    let mut left = factor_columns(&table.relation)?;
+    for join in &table.joins {
+        let right = factor_columns(&join.relation)?;
+        let constraint = join_constraint(&join.join_operator);
+        let merged: Vec<_> = if matches!(constraint, Some(JoinConstraint::Natural)) {
+            left.iter()
+                .filter(|column| right.contains(column))
+                .cloned()
+                .collect()
+        } else {
+            using_columns(constraint).collect()
+        };
+        left.retain(|column| !merged.contains(column));
+        left.extend(right.into_iter().filter(|column| !merged.contains(column)));
+        if !merged.is_empty() {
+            left.splice(..0, merged);
+        }
+    }
+    Some(left)
+}
+
+fn factor_columns(factor: &TableFactor) -> Option<Vec<String>> {
+    let TableFactor::NestedJoin {
+        table_with_joins,
+        alias,
+    } = factor
+    else {
+        return derived_columns(factor);
+    };
+    let mut columns = joined_columns(table_with_joins)?;
+    if let Some(alias) = alias {
+        if alias.columns.len() > columns.len() {
+            return None;
+        }
+        for (column, alias) in columns.iter_mut().zip(&alias.columns) {
+            *column = ident_key(&alias.name);
+        }
+    }
+    Some(columns)
 }

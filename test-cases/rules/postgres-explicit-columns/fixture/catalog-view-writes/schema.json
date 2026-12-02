@@ -27,6 +27,20 @@
         "after_temp": { "dataType": "integer", "nullable": true, "ordinalPosition": 5, "generated": "stored" }
       }
     },
+    "scope_items": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "generated_note": { "dataType": "integer", "ordinalPosition": 2 }
+      }
+    },
+    "audit.scope_items": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "generated_note": { "dataType": "integer", "ordinalPosition": 2, "generated": "stored" }
+      }
+    },
     "archive": {
       "relationKind": "table",
       "columns": {

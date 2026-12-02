@@ -10,6 +10,13 @@ declare function getProps(): Record<string, unknown>;
 export function Input(props: ComponentProps<"input">) {
   useField(props);
   getInspector().read(props);
+  const { cls = props.className } = extraProps;
+  let readAlias: ComponentProps<"input">;
+  readAlias = props;
+  const copy: Record<string, unknown> = { ...props };
+  copy["data-testid"] = "copy-only";
+  void cls;
+  void readAlias;
   return <input data-pw="input" className={props.className} {...props} />;
 }
 
@@ -127,8 +134,20 @@ export function DestructuredMutatedProps(props: Record<string, unknown>) {
   return <input {...props} />;
 }
 
+export function DefaultedDestructuredMutatedProps(props: Record<string, unknown>) {
+  ({ value: props["data-testid"] = "bad" } = extraProps);
+  return <input {...props} />;
+}
+
 export function ArrayDestructuredMutatedProps(props: Record<string, unknown>) {
   [props["data-testid"]] = ["bad"];
+  return <input {...props} />;
+}
+
+export function AssignmentAliasedMutatedProps(props: Record<string, unknown>) {
+  let alias: Record<string, unknown>;
+  alias = props;
+  alias["data-testid"] = "bad";
   return <input {...props} />;
 }
 
@@ -150,7 +169,16 @@ export function MutatedBeforeRest(props: Record<string, unknown>) {
 }
 
 export function NonComponentCallback() {
-  return <ul>{items.map((item) => <li {...item} />)}</ul>;
+  return (
+    <ul>
+      {items.map((item) => (
+        <li {...item} />
+      ))}
+      {items.map(function Item(item) {
+        return <li {...item} />;
+      })}
+    </ul>
+  );
 }
 
 export function renderInputHelper(props: Record<string, unknown>) {

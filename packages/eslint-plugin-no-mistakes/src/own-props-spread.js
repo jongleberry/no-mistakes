@@ -47,7 +47,11 @@ function isComponentFunction(fn) {
       parent.left.type === "Identifier" ? parent.left.name : memberPropertyName(parent.left);
     return isComponentName(name);
   }
-  return fn.type === "FunctionExpression" && Boolean(fn.id && isComponentName(fn.id.name));
+  return (
+    parent?.type === "ReturnStatement" &&
+    fn.type === "FunctionExpression" &&
+    Boolean(fn.id && isComponentName(fn.id.name))
+  );
 }
 
 function propsParameter(fn) {
@@ -81,6 +85,7 @@ function isWriteTarget(node) {
     if (parent.type === "AssignmentExpression") return parent.left === current;
     if (
       (parent.type === "Property" && parent.value === current) ||
+      (parent.type === "AssignmentPattern" && parent.left === current) ||
       parent.type === "ObjectPattern" ||
       parent.type === "ArrayPattern"
     ) {
@@ -105,11 +110,28 @@ function isMutatorCallTarget(target) {
   );
 }
 
-function isVariableModified(variable, context, seen = new Set()) {
+function aliasTargetIdentifier(target) {
+  const parent = target.parent;
+  if (parent?.type === "VariableDeclarator" && parent.init === target) {
+    return parent.id?.type === "Identifier" ? parent.id : null;
+  }
+  if (
+    parent?.type === "AssignmentExpression" &&
+    parent.right === target &&
+    parent.operator === "="
+  ) {
+    return parent.left?.type === "Identifier" ? parent.left : null;
+  }
+  return null;
+}
+
+function isVariableModified(variable, context, seen = new Set(), checkReassignment = true) {
   seen.add(variable);
   for (const ref of variable.references) {
-    if (ref.isWrite() && !ref.init) return true;
-    if (ref.init) continue;
+    if (ref.isWrite()) {
+      if (checkReassignment && !ref.init) return true;
+      continue;
+    }
     const target = unwrapTransparentParent(ref.identifier);
     if (
       target.parent?.type === "MemberExpression" &&
@@ -119,13 +141,12 @@ function isVariableModified(variable, context, seen = new Set()) {
       return true;
     }
     if (isMutatorCallTarget(target)) return true;
-    if (
-      target.parent?.type === "VariableDeclarator" &&
-      target.parent.init === target &&
-      target.parent.id?.type === "Identifier"
-    ) {
-      const alias = resolveRuntimeVariable(target.parent.id, context);
-      if (alias && !seen.has(alias) && isVariableModified(alias, context, seen)) return true;
+    const aliasId = aliasTargetIdentifier(target);
+    if (aliasId) {
+      const alias = resolveRuntimeVariable(aliasId, context);
+      if (alias && !seen.has(alias) && isVariableModified(alias, context, seen, false)) {
+        return true;
+      }
     }
   }
   return false;

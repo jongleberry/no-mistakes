@@ -1,0 +1,33 @@
+use super::UsingSource;
+use crate::fx::FxHashSet;
+use sqlparser::ast::Statement;
+use sqlparser::dialect::PostgreSqlDialect;
+use sqlparser::parser::Parser;
+use std::sync::Arc;
+
+#[test]
+fn sources_of_a_merged_column_share_one_operand_layout() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/using-ownership.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let [Statement::Query(query)] = statements.as_slice() else {
+        panic!("expected a saved SELECT");
+    };
+    let scope = super::super::collect_bindings(
+        query.body.as_select().unwrap(),
+        false,
+        |_| false,
+        &[],
+        &mut Vec::new(),
+        &mut FxHashSet::default(),
+    );
+    let sources: &[UsingSource] = &scope.using_aliases["merged"]["id"];
+    let [left, peer] = sources else {
+        panic!("expected two physical sources in the left operand");
+    };
+    assert!(Arc::ptr_eq(&left.operand, &peer.operand));
+    assert_eq!(left.read("id").scopes[0].peers, ["no_alias_columns"]);
+    assert_eq!(peer.read("id").scopes[0].peers, ["view_people"]);
+}

@@ -1,11 +1,13 @@
 use super::{key, Candidate, Scope};
 use crate::fx::FxHashSet;
+use crate::statement_facts::SqlQualifiedViewKey;
 use crate::statements::keyed_lookups::view_uses::refs::bare::bare_read;
 use sqlparser::ast::Expr;
 use std::ops::Range;
 
 pub(super) fn record_predicate(
     scope: &Scope,
+    outer: &[Scope],
     predicate: &Expr,
     inputs: Range<usize>,
     constrained: Range<usize>,
@@ -32,18 +34,35 @@ pub(super) fn record_predicate(
             unaliased: candidate.unaliased.as_deref(),
             allow_bare,
             depends_on_view: &|qualifier, column| depends_on(scope, index, qualifier, column),
+            has_qualified_peer: &|qualifier| {
+                scope.bindings.contains_key(qualifier)
+                    || outer
+                        .iter()
+                        .rev()
+                        .any(|scope| scope.bindings.contains_key(qualifier))
+            },
         };
         let proof = key::proof(predicate, &target, id_refs);
         if !constrained.contains(&index) {
             continue;
         }
-        if proof == key::KeyProof::Bare && scope.inputs > 1 {
-            candidate
-                .column_keys
-                .push(bare_read(std::slice::from_ref(scope), index, "id".into()));
+        let bare_id = || bare_read(std::slice::from_ref(scope), index, "id".into());
+        if proof.key == key::KeyProof::Bare && scope.inputs > 1 {
+            candidate.column_keys.push(bare_id());
         } else {
-            candidate.key_proof = candidate.key_proof.max(proof);
+            candidate.key_proof = candidate.key_proof.max(proof.key);
         }
+        candidate
+            .qualified_peer_keys
+            .extend(
+                proof
+                    .qualified_peers
+                    .into_iter()
+                    .map(|(key, peer_relations)| SqlQualifiedViewKey {
+                        peer_relations,
+                        bare_id: (key == key::KeyProof::Bare).then(bare_id),
+                    }),
+            );
     }
     for (qualifier, output) in &scope.join_outputs {
         if output.renamed || output.known_columns.contains("id") {
@@ -59,8 +78,9 @@ pub(super) fn record_predicate(
                 unaliased: None,
                 allow_bare,
                 depends_on_view: &|qualifier, column| depends_on(scope, index, qualifier, column),
+                has_qualified_peer: &|_| false,
             };
-            let proof = key::proof(predicate, &target, id_refs);
+            let proof = key::proof(predicate, &target, id_refs).key;
             if !constrained.contains(&index) {
                 continue;
             }
@@ -106,5 +126,5 @@ fn depends_on(scope: &Scope, index: usize, qualifier: &str, column: &str) -> boo
             .using_aliases
             .get(qualifier)
             .and_then(|columns| columns.get(column))
-            .is_some_and(|sources| sources.iter().any(|(candidate, _)| *candidate == index))
+            .is_some_and(|sources| sources.iter().any(|source| source.index == index))
 }

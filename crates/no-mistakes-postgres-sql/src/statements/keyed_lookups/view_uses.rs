@@ -1,5 +1,7 @@
 mod bindings;
 mod embedding;
+mod facts;
+pub(crate) use facts::collect;
 mod join_scopes;
 mod key;
 mod mutation;
@@ -7,44 +9,12 @@ mod query_frame;
 mod refs;
 mod scalar_table;
 
-use crate::erased_visit::VisitErased;
 use crate::fx::{FxHashMap, FxHashSet};
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
-use crate::statement_facts::{SqlBareViewRowRead, SqlNaturalJoinPeers, SqlViewUseFact};
+use crate::statement_facts::{SqlBareViewRowRead, SqlNaturalJoinPeers, SqlQualifiedViewKey};
 use bindings::{collect_bindings, Scope};
 use sqlparser::ast::{Expr, Query, Select, Statement, TableFactor, Visitor};
 use std::ops::ControlFlow;
-
-pub(crate) fn collect(statement: &Statement, out: &mut Vec<SqlViewUseFact>) {
-    let mut audit = Audit::default();
-    let _ = statement.visit_erased(&mut audit);
-    out.extend(audit.candidates.into_iter().map(|candidate| {
-        SqlViewUseFact {
-            relation: candidate.relation,
-            whole_row_on_id: (candidate.key_proof != key::KeyProof::None
-                || !candidate.column_keys.is_empty()
-                || candidate
-                    .natural_join_peers
-                    .iter()
-                    .any(|peer| peer.constrains_id))
-                && (candidate.embedded || !candidate.row_arguments.is_empty())
-                && !candidate.other_use,
-            qualified_embedding: candidate.embedded,
-            correlated_bare_id: candidate.correlated_bare_id,
-            proven_id: candidate.key_proof != key::KeyProof::None,
-            column_keys: candidate.column_keys,
-            column_aliases: candidate.column_aliases,
-            unqualified_columns: candidate.unqualified_columns,
-            unresolved_column_ownership: candidate.unresolved_column_ownership,
-            row_arguments: candidate.row_arguments,
-            bare_row_reads: candidate.bare_row_reads,
-            correlated_columns: candidate.correlated_columns,
-            natural_join_peers: candidate.natural_join_peers,
-            line: candidate.line,
-            column: candidate.column,
-        }
-    }));
-}
 
 #[derive(Default)]
 struct Audit {
@@ -79,6 +49,7 @@ struct Candidate {
     key_proof: key::KeyProof,
     correlated_bare_id: bool,
     column_keys: Vec<SqlBareViewRowRead>,
+    qualified_peer_keys: Vec<SqlQualifiedViewKey>,
     unaliased: Option<String>,
     column_aliases: Vec<String>,
     embedded: bool,
@@ -146,7 +117,14 @@ impl Visitor for Audit {
                 .rev()
                 .any(|query| query.cte_names.contains(name))
         };
-        let scope = collect_bindings(select, scalar, cte, &mut self.candidates, &mut self.id_refs);
+        let scope = collect_bindings(
+            select,
+            scalar,
+            cte,
+            &self.selects,
+            &mut self.candidates,
+            &mut self.id_refs,
+        );
         if self.selects.iter().rev().any(|scope| scope.inputs > 0) {
             for &index in &scope.candidates {
                 let candidate = &mut self.candidates[index];

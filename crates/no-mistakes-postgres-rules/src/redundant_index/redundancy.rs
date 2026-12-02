@@ -1,14 +1,14 @@
-use crate::codebase::postgres::{SqlCreateIndexMetadata, SqlIndexParam};
+use no_mistakes_postgres_sql::{SqlCreateIndexMetadata, SqlIndexParam};
 use std::collections::BTreeSet;
 use std::path::Path;
 
-pub(super) struct LiveIndex<'a> {
-    pub(super) rel: String,
-    pub(super) path: &'a Path,
-    pub(super) index: &'a SqlCreateIndexMetadata,
+pub struct LiveIndex<'a> {
+    pub rel: String,
+    pub path: &'a Path,
+    pub index: &'a SqlCreateIndexMetadata,
 }
 
-pub(super) fn is_redundant_prefix(shorter: &LiveIndex<'_>, longer: &LiveIndex<'_>) -> bool {
+pub fn is_redundant_prefix(shorter: &LiveIndex<'_>, longer: &LiveIndex<'_>) -> bool {
     if shorter.rel == longer.rel
         && shorter.index.line == longer.index.line
         && shorter.index.name == longer.index.name
@@ -20,7 +20,7 @@ pub(super) fn is_redundant_prefix(shorter: &LiveIndex<'_>, longer: &LiveIndex<'_
 
 /// The one redundancy comparison shared by SQL-file and catalog mode. `same_key_covered`
 /// lets a single-key index be covered by an equal-width single-key constraint-backed index.
-pub(super) fn covers(
+pub fn covers(
     shorter: &SqlCreateIndexMetadata,
     longer: &SqlCreateIndexMetadata,
     same_key_covered: bool,
@@ -89,7 +89,7 @@ fn included_columns_subsumed(
         .all(|column| longer_columns.contains(column.as_str()))
 }
 
-pub(super) fn describe_index(index: &SqlCreateIndexMetadata) -> String {
+pub fn describe_index(index: &SqlCreateIndexMetadata) -> String {
     index
         .raw_name
         .clone()

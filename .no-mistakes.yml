@@ -79,9 +79,14 @@ checks:
     - name: rust-postgres-rules-validation
       include:
         - "crates/no-mistakes-postgres-rules/**"
+        - "fixtures/postgres/identifier-length/**"
         - "test-cases/rules/postgres-constraint-validate/fixture/**"
-        - "test-cases/rules/postgres-require-named-constraints/fixture/**"
+        - "test-cases/rules/postgres-fk-index/fixture/**"
+        - "test-cases/rules/postgres-identifier-length/fixture/**"
+        - "test-cases/rules/postgres-no-add-column/fixture/**"
+        - "test-cases/rules/postgres-redundant-index/fixture/**"
         - "test-cases/rules/postgres-require-fk-on-delete/fixture/**"
+        - "test-cases/rules/postgres-require-named-constraints/fixture/**"
       command: [cargo, test, --locked, -p, no-mistakes-postgres-rules]
       fileArgs: none
     - name: rust-postgres-rules-contract
@@ -89,13 +94,21 @@ checks:
         - "crates/no-mistakes-postgres-rules/**"
         - crates/no-mistakes/tests/postgres_rules_contract.rs
         - crates/no-mistakes/src/codebase/rules/postgres_constraint_validate.rs
-        - crates/no-mistakes/src/codebase/rules/postgres_require_named_constraints.rs
+        - crates/no-mistakes/src/codebase/rules/postgres_fk_index.rs
+        - crates/no-mistakes/src/codebase/rules/postgres_identifier_length.rs
+        - crates/no-mistakes/src/codebase/rules/postgres_no_add_column.rs
+        - crates/no-mistakes/src/codebase/rules/postgres_redundant_index.rs
         - crates/no-mistakes/src/codebase/rules/postgres_require_fk_on_delete.rs
+        - crates/no-mistakes/src/codebase/rules/postgres_require_named_constraints.rs
         - "crates/no-mistakes/src/codebase/rules/simple_schema_rule/**"
         - crates/no-mistakes/src/codebase/rules/simple_schema_rule.rs
         - "test-cases/rules/postgres-constraint-validate/fixture/fail-missing/**"
-        - "test-cases/rules/postgres-require-named-constraints/fixture/fail-fk/**"
+        - "test-cases/rules/postgres-fk-index/fixture/fail/**"
+        - "test-cases/rules/postgres-identifier-length/fixture/fail/**"
+        - "test-cases/rules/postgres-no-add-column/fixture/fail/**"
+        - "test-cases/rules/postgres-redundant-index/fixture/fail/**"
         - "test-cases/rules/postgres-require-fk-on-delete/fixture/fail/**"
+        - "test-cases/rules/postgres-require-named-constraints/fixture/fail-fk/**"
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "postgres_rules_contract::"]
       fileArgs: none
     - name: rust-postgres-sql-validation

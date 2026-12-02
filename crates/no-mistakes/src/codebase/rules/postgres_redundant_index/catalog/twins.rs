@@ -135,7 +135,7 @@ impl Context<'_> {
                     let tokens = tokens
                         .entry(creator.path)
                         .or_insert_with(|| reasons::tokenize(&source));
-                    if reasons::has_reason(tokens, creator, &self.options.allow_directive) {
+                    if reasons::has_reason(tokens, creator, &self.options.eval.allow_directive) {
                         continue;
                     }
                     (sql_rel(self.root, creator.path), creator.line, source)

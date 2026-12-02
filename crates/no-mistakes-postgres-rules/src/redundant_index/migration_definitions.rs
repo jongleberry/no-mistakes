@@ -8,25 +8,26 @@ use self::{
     search_path::SearchPath,
     table_parents::TableParents,
 };
-use super::{findings::finding, order::cmp_sql_rel, sql_rel, CompiledOptions};
-use crate::codebase::postgres::SqlSchemaFileFacts;
-use no_mistakes_postgres_sql::types::{
-    SqlMigrationDefinition, SqlMigrationDefinitionEvent as Event, SqlMigrationIndexOwner,
+use super::{findings::finding, Options};
+use no_mistakes_postgres_sql::{
+    migration_order::cmp_sql_rel,
+    types::{SqlMigrationDefinition, SqlMigrationDefinitionEvent as Event, SqlMigrationIndexOwner},
+    SqlSchemaFileFacts,
 };
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::{finding::RuleFinding, paths::relative_slash_path};
 use std::{collections::BTreeMap, path::Path};
 
 pub(super) fn scan(
     root: &Path,
     schema: &[&SqlSchemaFileFacts],
-    opts: &CompiledOptions,
+    opts: &Options,
 ) -> Vec<RuleFinding> {
     if !opts.detect_repeated_definitions {
         return Vec::new();
     }
     let mut files: Vec<_> = schema
         .iter()
-        .map(|file| (sql_rel(root, &file.path), *file))
+        .map(|file| (relative_slash_path(root, &file.path), *file))
         .collect();
     files.sort_by(|left, right| cmp_sql_rel(&left.0, &right.0));
     let mut live = LiveDefinitions::new();
@@ -73,9 +74,7 @@ pub(super) fn scan(
                     parents = TableParents::unknown();
                     search_path.barrier();
                 }
-                Event::ResetDefinitions => {
-                    live.clear();
-                }
+                Event::ResetDefinitions => live.clear(),
                 Event::TemporaryTable {
                     name,
                     on_commit_drop,

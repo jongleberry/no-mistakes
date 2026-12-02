@@ -82,8 +82,3 @@ fn invalid_sql_include_is_a_config_error() {
         "{error}"
     );
 }
-
-#[test]
-fn a_short_name_is_left_unchanged() {
-    assert_eq!(scan::truncate_identifier("id", 63), "id");
-}

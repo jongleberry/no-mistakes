@@ -1,36 +1,48 @@
-use super::{sql_rel, CompiledOptions, RULE_ID};
+use no_mistakes_postgres_sql::{SqlCreateIndexMetadata, SqlForeignKeyMetadata, SqlSchemaFileFacts};
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::postgres::{
-    collect_prepared_schema_facts, SqlCreateIndexMetadata, SqlForeignKeyMetadata,
-    SqlSchemaFileFacts,
-};
-use crate::codebase::ts_source::SourceStore;
-use anyhow::Context;
+use no_mistakes_rule_kernel::paths::relative_slash_path;
+use no_mistakes_rule_kernel::source_access::{read_failure, RuleSources};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-pub(super) fn scan(
+pub const RULE_ID: &str = "postgres-fk-index";
+pub const DEFAULT_ALLOW_DIRECTIVE: &str = "fk-index-allow";
+
+#[derive(Clone, Debug)]
+pub struct Options {
+    pub allow_directive: String,
+    pub allowed_columns: BTreeSet<String>,
+    pub allowed_tables: BTreeSet<String>,
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        Self {
+            allow_directive: DEFAULT_ALLOW_DIRECTIVE.to_string(),
+            allowed_columns: BTreeSet::new(),
+            allowed_tables: BTreeSet::new(),
+        }
+    }
+}
+
+pub fn evaluate(
     root: &Path,
-    opts: &CompiledOptions,
-    files: &[PathBuf],
-    sources: &SourceStore,
-    facts: &crate::codebase::check_facts::CheckFactMap,
-) -> anyhow::Result<Vec<RuleFinding>> {
-    let facts = collect_prepared_schema_facts(root, files, &opts.schema, facts)
-        .context(format!("{RULE_ID} failed to collect PostgreSQL facts"))?;
-    let facts: Vec<_> = facts.into_iter().map(|file| file.ddl_facts()).collect();
+    facts: &[&SqlSchemaFileFacts],
+    sources: &impl RuleSources,
+    opts: &Options,
+    audit_stale_allowlist: bool,
+) -> Vec<RuleFinding> {
+    let facts: Vec<_> = facts.iter().map(|file| file.ddl_facts()).collect();
     let indexes = indexes_by_table(&facts);
     let mut used_columns = BTreeSet::new();
     let mut used_tables = BTreeSet::new();
     let mut findings = Vec::new();
     for file in &facts {
-        let rel = sql_rel(root, &file.path);
+        let rel = relative_slash_path(root, &file.path);
         let source = match sources.read_source_path(&file.path) {
-            Ok(source) => source.to_string(),
+            Ok(source) => source,
             Err(error) => {
-                findings.push(super::super::source_access::read_failure(
-                    root, &file.path, RULE_ID, &error,
-                ));
+                findings.push(read_failure(root, &file.path, RULE_ID, &error));
                 continue;
             }
         };
@@ -46,30 +58,18 @@ pub(super) fn scan(
             ));
         }
     }
-    let checked = facts
-        .iter()
-        .filter(|file| file.unanalyzable_statements.is_empty())
-        .map(|file| file.path.clone())
-        .collect::<Vec<_>>();
-    let scope = super::super::allow_audit::CheckedScope::new(root, Some(sources), &checked);
-    if !opts.schema.sql_include.is_empty()
-        && opts
-            .schema
-            .sql_include
-            .iter()
-            .all(|pattern| scope.glob(pattern))
-    {
+    if audit_stale_allowlist {
         findings.extend(stale_allowlist(opts, &used_columns, &used_tables));
     }
-    Ok(findings)
+    findings
 }
 
-pub(super) fn scan_fk(
+pub fn scan_fk(
     rel: &str,
     source: &str,
     fk: &SqlForeignKeyMetadata,
     indexes: &BTreeMap<String, Vec<&SqlCreateIndexMetadata>>,
-    opts: &CompiledOptions,
+    opts: &Options,
     used_columns: &mut BTreeSet<String>,
     used_tables: &mut BTreeSet<String>,
 ) -> Vec<RuleFinding> {
@@ -95,7 +95,8 @@ pub(super) fn scan_fk(
         used_columns.insert(key);
         return Vec::new();
     }
-    vec![RuleFinding { causes: Vec::new(),
+    vec![RuleFinding {
+        causes: Vec::new(),
         rule: RULE_ID.to_string(),
         file: rel.to_string(),
         line: fk.line.max(1),
@@ -107,7 +108,7 @@ pub(super) fn scan_fk(
     }]
 }
 
-pub(super) fn covers(index: &SqlCreateIndexMetadata, column: &str) -> bool {
+pub fn covers(index: &SqlCreateIndexMetadata, column: &str) -> bool {
     let leading = index.leading_column.as_deref();
     if !leading.is_some_and(|name| name.eq_ignore_ascii_case(column)) {
         return false;
@@ -124,7 +125,7 @@ pub(super) fn covers(index: &SqlCreateIndexMetadata, column: &str) -> bool {
         .is_some_and(|name| name.eq_ignore_ascii_case(column))
 }
 
-pub(super) fn indexes_by_table<'a>(
+pub fn indexes_by_table<'a>(
     schema: &[&'a SqlSchemaFileFacts],
 ) -> BTreeMap<String, Vec<&'a SqlCreateIndexMetadata>> {
     let mut indexes = BTreeMap::<String, Vec<&SqlCreateIndexMetadata>>::new();
@@ -142,7 +143,7 @@ pub(super) fn indexes_by_table<'a>(
     indexes
 }
 
-pub(super) fn directive_on_line(source: &str, line: usize, directive: &str) -> bool {
+pub fn directive_on_line(source: &str, line: usize, directive: &str) -> bool {
     if directive.is_empty() || line == 0 {
         return false;
     }
@@ -153,7 +154,7 @@ pub(super) fn directive_on_line(source: &str, line: usize, directive: &str) -> b
 }
 
 fn stale_allowlist(
-    opts: &CompiledOptions,
+    opts: &Options,
     used_columns: &BTreeSet<String>,
     used_tables: &BTreeSet<String>,
 ) -> Vec<RuleFinding> {

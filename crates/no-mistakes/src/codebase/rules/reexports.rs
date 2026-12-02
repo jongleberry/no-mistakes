@@ -68,7 +68,7 @@ pub use no_mistakes_rule_kernel::finding::{FindingCause, RuleFinding};
 
 pub(crate) use super::entrypoints::{
     borrowed_source_rule_entrypoints, diagnostic_source_rule_entrypoints,
-    masked_source_rule_entrypoints, prepared_file_rule_facts, prepared_rule_entrypoints,
+    masked_source_rule_entrypoints, prepared_rule_entrypoints,
 };
 pub(crate) use super::masked_source::{scan_masked_file, scan_masked_files, MaskedFileContext};
 pub(crate) use super::postgres_findings::{LocatedRuleFinding, PostgresFindings};

@@ -1,6 +1,6 @@
-use super::findings::{finding, stale_allowlist};
 use super::{CompiledOptions, RULE_ID};
 use crate::codebase::postgres::{CatalogCoverage, RelationKind, SchemaCatalog};
+use no_mistakes_postgres_rules::redundant_index::findings::{finding, stale_allowlist};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 
@@ -103,7 +103,7 @@ pub(super) fn findings(
         let target = index.allow_target.as_ref().unwrap_or(&index.target);
         let mut allowed = false;
         for target in std::iter::once(target).chain(index.raw_target.iter()) {
-            if opts.allowed_indexes.contains(target) {
+            if opts.eval.allowed_indexes.contains(target) {
                 used.insert(target.clone());
                 allowed = true;
             }
@@ -122,9 +122,9 @@ pub(super) fn findings(
         .iter()
         .all(|index| index.target != "unanalyzable")
     {
-        findings.extend(stale_allowlist(opts, &used));
+        findings.extend(stale_allowlist(&opts.eval, &used));
     } else {
-        findings.extend(opts.allowed_indexes.difference(&used).map(|entry| {
+        findings.extend(opts.eval.allowed_indexes.difference(&used).map(|entry| {
             finding(
                 path,
                 1,

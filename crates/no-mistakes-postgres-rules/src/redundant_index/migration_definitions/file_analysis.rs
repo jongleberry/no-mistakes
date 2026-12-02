@@ -1,10 +1,6 @@
-use super::{
-    index_effects::LiveDefinitions,
-    search_path::SearchPath,
-    table_parents::TableParents,
-};
-use crate::codebase::postgres::SqlSchemaFileFacts;
+use super::{index_effects::LiveDefinitions, search_path::SearchPath, table_parents::TableParents};
 use no_mistakes_postgres_sql::types::SqlMigrationDefinitionEvent as Event;
+use no_mistakes_postgres_sql::SqlSchemaFileFacts;
 
 pub(super) enum FileAnalysis {
     Complete,
@@ -88,7 +84,9 @@ pub(super) fn end_transaction(
 ) {
     if rolled_back {
         live.clear();
-        *parents = original_parents.take().unwrap_or_else(TableParents::unknown);
+        *parents = original_parents
+            .take()
+            .unwrap_or_else(TableParents::unknown);
     }
     *original_parents = chain.then(|| parents.clone());
 }

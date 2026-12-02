@@ -86,9 +86,14 @@ impl TableParents {
             if visited.insert(parent) {
                 if let Some(parents) = self.tables.get(parent) {
                     unknown |= parents.unknown;
-                    pending.extend(parents.relations.iter().filter_map(|(ancestor, partition)| {
-                        (!partitions_only || *partition).then_some(ancestor)
-                    }));
+                    pending.extend(
+                        parents
+                            .relations
+                            .iter()
+                            .filter_map(|(ancestor, partition)| {
+                                (!partitions_only || *partition).then_some(ancestor)
+                            }),
+                    );
                 } else {
                     unknown |= self.unknown;
                 }

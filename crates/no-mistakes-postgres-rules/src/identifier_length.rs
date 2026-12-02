@@ -1,36 +1,22 @@
-use super::{CompiledOptions, RULE_ID};
-use crate::codebase::postgres::collect_prepared_schema_facts;
+use no_mistakes_postgres_sql::SqlSchemaFileFacts;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::ts_source::{relative_slash_path, SourceStore};
-use anyhow::Result;
-use std::path::{Path, PathBuf};
+use no_mistakes_rule_kernel::paths::relative_slash_path;
+use std::path::Path;
 
-pub(super) fn scan(
-    root: &Path,
-    opts: &CompiledOptions,
-    files: &[PathBuf],
-    _sources: &SourceStore,
-    facts: &crate::codebase::check_facts::CheckFactMap,
-) -> Result<Vec<RuleFinding>> {
-    let facts = collect_prepared_schema_facts(root, files, &opts.schema, facts)
-        .map_err(|error| anyhow::anyhow!("{RULE_ID} option sqlInclude: {error}"))?;
-    let facts: Vec<_> = facts.into_iter().map(|file| file.ddl_facts()).collect();
+pub const RULE_ID: &str = "postgres-identifier-length";
+
+pub fn evaluate(root: &Path, facts: &[&SqlSchemaFileFacts], max_bytes: usize) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
-    for file in &facts {
+    for file in facts.iter().map(|file| file.ddl_facts()) {
         let rel = relative_slash_path(root, &file.path);
         for identifier in &file.declared_identifiers {
-            if identifier.name.len() <= opts.max_bytes {
+            if identifier.name.len() <= max_bytes {
                 continue;
             }
-            findings.push(finding(
-                &rel,
-                identifier.line,
-                &identifier.name,
-                opts.max_bytes,
-            ));
+            findings.push(finding(&rel, identifier.line, &identifier.name, max_bytes));
         }
     }
-    Ok(findings)
+    findings
 }
 
 fn finding(file: &str, line: usize, name: &str, max_bytes: usize) -> RuleFinding {
@@ -41,7 +27,9 @@ fn finding(file: &str, line: usize, name: &str, max_bytes: usize) -> RuleFinding
             truncate_identifier(name, 63)
         )
     } else {
-        format!("exceeds configured maxBytes {max_bytes}; shorten the declared name to at most {max_bytes} bytes")
+        format!(
+            "exceeds configured maxBytes {max_bytes}; shorten the declared name to at most {max_bytes} bytes"
+        )
     };
     RuleFinding {
         causes: Vec::new(),
@@ -57,7 +45,7 @@ fn finding(file: &str, line: usize, name: &str, max_bytes: usize) -> RuleFinding
     }
 }
 
-pub(super) fn truncate_identifier(name: &str, max_bytes: usize) -> String {
+pub fn truncate_identifier(name: &str, max_bytes: usize) -> String {
     if name.len() <= max_bytes {
         return name.to_string();
     }

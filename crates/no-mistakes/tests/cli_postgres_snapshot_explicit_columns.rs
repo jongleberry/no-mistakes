@@ -380,7 +380,12 @@ fn postgres_catalog_view_and_system_column_ownership_snapshot() {
         .collect();
     assert_eq!(
         targets,
-        ["typed_records.Key", "items.token", "partially_typed_records.token"],
+        [
+            "typed_records.Key",
+            "items.token",
+            "partially_typed_records.token",
+            "items.token",
+        ],
         "{summary}"
     );
     let mut predicate_findings: Vec<_> = findings

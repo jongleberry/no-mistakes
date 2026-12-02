@@ -15,10 +15,40 @@ pub(crate) fn canonical(
     } else {
         tokens.len()
     };
-    tokens[..end].iter().filter_map(|token| match &token.token {
-        Token::Whitespace(_) => None,
-        Token::Word(word) if word.quote_style.is_none() => Some(word.value.to_ascii_lowercase()),
-        token => Some(token.to_string()),
+    let slice = &tokens[..end];
+    let mut index = 0;
+    std::iter::from_fn(move || {
+        while index < slice.len() {
+            let token = &slice[index];
+            match &token.token {
+                Token::Whitespace(_) => index += 1,
+                Token::Word(word)
+                    if word.quote_style.is_none()
+                        && word.value.eq_ignore_ascii_case("u")
+                        && index + 2 < slice.len()
+                        && matches!(slice[index + 1].token, Token::Ampersand)
+                        && token.span.end == slice[index + 1].span.start
+                        && slice[index + 1].span.end == slice[index + 2].span.start
+                        && matches!(
+                            &slice[index + 2].token,
+                            Token::Word(quoted) if quoted.quote_style == Some('"')
+                        ) =>
+                {
+                    let combined = format!("u&{}", slice[index + 2].token);
+                    index += 3;
+                    return Some(combined);
+                }
+                Token::Word(word) if word.quote_style.is_none() => {
+                    index += 1;
+                    return Some(word.value.to_ascii_lowercase());
+                }
+                other => {
+                    index += 1;
+                    return Some(other.to_string());
+                }
+            }
+        }
+        None
     })
 }
 
@@ -87,3 +117,7 @@ fn prefix_end(sql: &str, parsed: &[TokenWithSpan]) -> usize {
         })
         .unwrap_or(0)
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "fingerprint_text_tests.rs"]
+mod tests;

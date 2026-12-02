@@ -1,0 +1,74 @@
+use super::*;
+
+#[test]
+fn directive_reason_extracts_file_inline_next_line_and_rejects_mismatches() {
+    let source = concat!(
+        "// no-mistakes-disable-file rule-a: file reason\n",
+        "// no-mistakes-disable-next-line rule-b: next reason\n",
+        "const x = 1;\n",
+        "const y = 2; // no-mistakes-disable-line rule-c: inline reason\n",
+        "const z = 3; // no-mistakes-disable-line rule-d:\n",
+    );
+    let index = DisableCommentIndex::new(source);
+    assert_eq!(
+        index
+            .directive_reason(
+                "rule-a",
+                &SuppressionDirective {
+                    kind: SuppressionDirectiveKind::File,
+                    line: 1,
+                },
+                true,
+            )
+            .as_deref(),
+        Some("file reason")
+    );
+    assert_eq!(
+        index
+            .directive_reason(
+                "rule-b",
+                &SuppressionDirective {
+                    kind: SuppressionDirectiveKind::NextLine,
+                    line: 2,
+                },
+                true,
+            )
+            .as_deref(),
+        Some("next reason")
+    );
+    assert_eq!(
+        index
+            .directive_reason(
+                "rule-c",
+                &SuppressionDirective {
+                    kind: SuppressionDirectiveKind::Line,
+                    line: 4,
+                },
+                true,
+            )
+            .as_deref(),
+        Some("inline reason")
+    );
+    assert_eq!(
+        index.directive_reason(
+            "rule-d",
+            &SuppressionDirective {
+                kind: SuppressionDirectiveKind::Line,
+                line: 5,
+            },
+            true,
+        ),
+        None
+    );
+    assert_eq!(
+        index.directive_reason(
+            "rule-a",
+            &SuppressionDirective {
+                kind: SuppressionDirectiveKind::Line,
+                line: 1,
+            },
+            true,
+        ),
+        None
+    );
+}

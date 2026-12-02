@@ -110,7 +110,7 @@ impl BaselineRun {
     }
 }
 
-fn validate(doc: &BaselineDocument) -> Result<()> {
+pub(super) fn validate(doc: &BaselineDocument) -> Result<()> {
     ensure!(
         doc.version == VERSION,
         "unsupported check baseline version {}",

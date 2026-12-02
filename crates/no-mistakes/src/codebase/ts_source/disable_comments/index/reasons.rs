@@ -21,11 +21,19 @@ impl<S: AsRef<str>> DisableCommentIndex<S> {
             SuppressionDirectiveKind::Line => Some(line),
             SuppressionDirectiveKind::NextLine => line.checked_add(1),
         };
-        match (directive.kind, self.matching(rule, finding_line, track_quotes)?) {
+        match (
+            directive.kind,
+            self.matching(rule, finding_line, track_quotes)?,
+        ) {
             (SuppressionDirectiveKind::File, DisableDirective::File { line: matched })
                 if matched == line =>
             {
-                self.header.get()?.get(rule)?.1.as_deref().map(str::to_owned)
+                self.header
+                    .get()?
+                    .get(rule)?
+                    .1
+                    .as_deref()
+                    .map(str::to_owned)
             }
             (SuppressionDirectiveKind::Line, DisableDirective::Line { line: matched })
             | (SuppressionDirectiveKind::NextLine, DisableDirective::NextLine { line: matched })
@@ -43,3 +51,7 @@ impl<S: AsRef<str>> DisableCommentIndex<S> {
         }
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "reasons_tests.rs"]
+mod tests;

@@ -1,0 +1,34 @@
+use super::*;
+
+#[test]
+fn python_call_fingerprints_trim_nested_call_commas_but_keep_single_tuples() {
+    let plain = fingerprint_call("cur.execute(make_sql(a, b))", 0, false, None);
+    let nested_comma = fingerprint_call("cur.execute(make_sql(a, b,))", 0, false, None);
+    let both_commas = fingerprint_call("cur.execute(make_sql(a, b,),)", 0, false, None);
+    assert_eq!(plain, nested_comma);
+    assert_eq!(plain, both_commas);
+
+    let tuple_arg = fingerprint_call("cur.execute(sql, (a,))", 0, false, None);
+    let tuple_outer_comma = fingerprint_call("cur.execute(sql, (a,),)", 0, false, None);
+    let grouped_arg = fingerprint_call("cur.execute(sql, (a))", 0, false, None);
+    assert_eq!(tuple_arg, tuple_outer_comma);
+    assert_ne!(tuple_arg, grouped_arg);
+
+    let rust_call = fingerprint_call("sqlx::query(sql)", 0, true, None);
+    let rust_call_comma = fingerprint_call("sqlx::query(sql,)", 0, true, None);
+    assert_eq!(rust_call, rust_call_comma);
+    let rust_macro = fingerprint_call("sqlx::query!(sql)", 0, true, None);
+    let rust_macro_comma = fingerprint_call("sqlx::query!(sql,)", 0, true, None);
+    assert_ne!(rust_macro, rust_macro_comma);
+
+    let py_reasons = exemptions(
+        "# no-mistakes-unanalyzable: dynamic\ncur.execute(sql)\n",
+        false,
+    );
+    assert_eq!(py_reasons.get(&2).map(String::as_str), Some("dynamic"));
+    let rs_reasons = exemptions(
+        "sqlx::query(sql); // no-mistakes-unanalyzable: helper\n",
+        true,
+    );
+    assert_eq!(rs_reasons.get(&1).map(String::as_str), Some("helper"));
+}

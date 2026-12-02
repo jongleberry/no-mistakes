@@ -58,3 +58,124 @@ fn coverage_checks_incomplete_low_profiles_and_generic_kinds() {
     };
     assert!(coverage.checked(&custom_kind));
 }
+
+#[test]
+fn validate_document_rejects_every_malformed_entry_shape() {
+    use super::{io::validate, BaselineDocument, VERSION};
+    let valid_entry = BaselineEntry {
+        kind: "unanalyzable".to_string(),
+        file: "src/a.ts".to_string(),
+        fingerprint: "a".repeat(32),
+        count: 1,
+        analysis_profiles: BTreeSet::new(),
+    };
+    let check_err = |version, entries| {
+        assert!(validate(&BaselineDocument { version, entries }).is_err());
+    };
+    check_err(VERSION + 1, vec![valid_entry.clone()]);
+    check_err(
+        VERSION,
+        vec![BaselineEntry {
+            file: "../escape.ts".to_string(),
+            ..valid_entry.clone()
+        }],
+    );
+    check_err(
+        VERSION,
+        vec![BaselineEntry {
+            file: "src//a.ts".to_string(),
+            ..valid_entry.clone()
+        }],
+    );
+    check_err(
+        VERSION,
+        vec![BaselineEntry {
+            kind: "unknown-kind".to_string(),
+            ..valid_entry.clone()
+        }],
+    );
+    check_err(
+        VERSION,
+        vec![BaselineEntry {
+            kind: "advisory:   ".to_string(),
+            ..valid_entry.clone()
+        }],
+    );
+    check_err(
+        VERSION,
+        vec![BaselineEntry {
+            fingerprint: "A".repeat(32),
+            ..valid_entry.clone()
+        }],
+    );
+    check_err(
+        VERSION,
+        vec![BaselineEntry {
+            count: 0,
+            ..valid_entry.clone()
+        }],
+    );
+    check_err(VERSION, vec![valid_entry.clone(), valid_entry]);
+}
+
+#[test]
+fn advisory_source_and_offset_helpers_handle_missing_and_invalid_inputs() {
+    use crate::codebase::rules::RuleFinding;
+    let finding = |rule: &str, target: Option<&str>| RuleFinding {
+        rule: rule.to_string(),
+        file: "src/a.ts".to_string(),
+        line: 1,
+        message: "msg".to_string(),
+        import: None,
+        target: target.map(str::to_string),
+        causes: Vec::new(),
+    };
+    assert_eq!(
+        super::advisories::offsets::index(&finding("other-rule", Some("offset"))),
+        None
+    );
+    assert_eq!(
+        super::advisories::offsets::index(&finding("postgres-no-offset", None)),
+        None
+    );
+    assert_eq!(
+        super::advisories::offsets::index(&finding("postgres-no-offset", Some("offset"))),
+        Some(0)
+    );
+    assert_eq!(
+        super::advisories::offsets::index(&finding("postgres-no-offset", Some("offset#2"))),
+        Some(1)
+    );
+    assert_eq!(
+        super::advisories::offsets::index(&finding("postgres-no-offset", Some("offset#0"))),
+        None
+    );
+    assert_eq!(
+        super::advisories::offsets::index(&finding("postgres-no-offset", Some("offset#bad"))),
+        None
+    );
+    assert_eq!(
+        super::advisories::source::without_line_directive("plain code"),
+        "plain code"
+    );
+    assert_eq!(
+        super::advisories::source::without_line_directive("foo // no-mistakes-disable-line rule"),
+        "foo "
+    );
+    assert_eq!(
+        super::advisories::source::without_line_directive("foo no-mistakes-disable-line rule"),
+        "foo no-mistakes-disable-line rule"
+    );
+    let mut cache = std::collections::BTreeMap::new();
+    let sources = crate::codebase::rules::source_store_for_files(&[]);
+    assert_eq!(
+        super::advisories::source::line_at(
+            &mut cache,
+            &sources,
+            Path::new("/nonexistent"),
+            "missing.ts",
+            1,
+        ),
+        ("", None)
+    );
+}

@@ -40,6 +40,20 @@ pub(crate) fn input_failures(facts: &CheckFactMap) -> Vec<CheckFailure> {
         .collect()
 }
 
+pub(crate) fn in_scope(
+    plan: &crate::codebase::check_facts::CheckFactPlan,
+    root: &Path,
+    path: &Path,
+) -> bool {
+    if plan.postgres_native_ratchet_scopes.is_empty() {
+        return true;
+    }
+    let relative = relative_slash_path(root, path);
+    plan.postgres_native_ratchet_scopes
+        .iter()
+        .any(|scope| scope.includes(path, &relative))
+}
+
 pub(crate) fn prepare(
     source: &str,
     tokens: &[TokenWithSpan],
@@ -76,6 +90,9 @@ pub(super) fn collect(root: &Path, facts: &CheckFactMap) -> Vec<RatchetSqlSite> 
     let postgres = facts.postgres();
     let mut files = BTreeMap::<_, BTreeSet<_>>::new();
     for (path, file) in &postgres.schema {
+        if !postgres.ratchet_native_files.contains_key(path) {
+            continue;
+        }
         if let Ok(file) = file {
             files.entry(path).or_default().extend(
                 file.unanalyzable_statements
@@ -85,6 +102,9 @@ pub(super) fn collect(root: &Path, facts: &CheckFactMap) -> Vec<RatchetSqlSite> 
         }
     }
     for (path, rows) in &postgres.statements {
+        if !postgres.ratchet_native_files.contains_key(path) {
+            continue;
+        }
         if let Ok(rows) = rows {
             files.entry(path).or_default().extend(
                 rows.iter()

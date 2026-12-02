@@ -225,3 +225,14 @@ fn baseline_ratchet_tracks_conditional_const_member_queries_in_low_effort() {
         "{report}"
     );
 }
+
+#[test]
+fn baseline_ratchet_excludes_native_sql_gaps_outside_rule_scope() {
+    let root = crate::saved_fixture::materialize_path(&fixture("native-sql-exclude"));
+    let (status, report) = check(root.path(), &["--write-baseline"]);
+    assert_eq!(status, 0, "{report}");
+    let baselined = report["baselineRatchet"]["baselined"].as_array().unwrap();
+    assert_eq!(baselined.len(), 1, "{report}");
+    assert_eq!(baselined[0]["kind"], "unanalyzable", "{report}");
+    assert_eq!(baselined[0]["file"], "db/active.sql", "{report}");
+}

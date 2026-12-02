@@ -55,6 +55,39 @@ fn advisory_digests_cover_native_non_ts_multi_sink_and_overlap_paths() {
         .into_payload(),
         ..Default::default()
     };
+    let mut ts_file = crate::codebase::check_facts::CheckFileFacts::default();
+    let mut pg_file = crate::codebase::postgres::check_analysis::file::PostgresFileFacts::default();
+    pg_file
+        .ratchet_calls
+        .calls
+        .insert((10, 40), "ts-call-digest".to_string());
+    pg_file.embedded_sql.push((
+        profile.clone(),
+        EmbeddedSqlFileFacts {
+            path: ts_path.clone(),
+            call_spans: vec![(10, 40)],
+            calls: vec![non_ts_call.clone()],
+            ..Default::default()
+        },
+    ));
+    ts_file.postgres_file = pg_file.into_payload();
+    facts.ts.insert(ts_path.clone(), Arc::new(ts_file));
+
+    let verdict = SqlObligationVerdict {
+        profile: profile.clone(),
+        rule: "postgres-no-offset".to_string(),
+        application: None,
+        subcheck: "offset".to_string(),
+        file: "src/query.ts".to_string(),
+        span: (10, 40),
+        status: SqlVerdictStatus::Violation,
+        advisory: true,
+        evidence: None,
+        known_prefix: Some("SELECT id FROM users".to_string()),
+        helper_lines: Vec::new(),
+        residual_reasons: Vec::new(),
+    };
+    facts.record_baseline_advisory(&verdict, "ignored-when-disabled".to_string());
     facts.enable_baseline_sql_gaps();
 
     assert!(facts
@@ -67,24 +100,14 @@ fn advisory_digests_cover_native_non_ts_multi_sink_and_overlap_paths() {
 
     assert!(line_digest(&sql_path, &facts, 2, None, None).is_some());
     assert!(line_digest(&sql_path, &facts, 2, None, Some(0)).is_some());
+    assert!(line_digest(&ts_path, &facts, 2, Some((15, 25)), None).is_some());
     assert!(line_digest(&py_path, &facts, 2, Some((15, 25)), None).is_some());
     assert!(line_digest(&py_path, &facts, 2, Some((100, 120)), None).is_none());
 
-    let verdict = SqlObligationVerdict {
-        profile: profile.clone(),
-        rule: "postgres-no-offset".to_string(),
-        application: None,
-        subcheck: "offset".to_string(),
-        file: "src/query.ts".to_string(),
-        span: (12, 30),
-        status: SqlVerdictStatus::Violation,
-        advisory: true,
-        evidence: None,
-        known_prefix: Some("SELECT id FROM users".to_string()),
-        helper_lines: Vec::new(),
-        residual_reasons: Vec::new(),
-    };
     assert!(advisory_digest(&root, &facts, &verdict).is_some());
+    let mut overlap_verdict = verdict.clone();
+    overlap_verdict.span = (15, 25);
+    assert!(advisory_digest(&root, &facts, &overlap_verdict).is_some());
 
     facts.record_baseline_advisory(&verdict, "digest-a".to_string());
     assert_eq!(
@@ -117,5 +140,5 @@ fn advisory_digests_cover_native_non_ts_multi_sink_and_overlap_paths() {
         None
     )
     .is_some());
-    assert!(call_digest(&ts_path, &facts, (10, 40), None, None).is_none());
+    assert!(call_digest(&ts_path, &facts, (99, 120), None, None).is_none());
 }

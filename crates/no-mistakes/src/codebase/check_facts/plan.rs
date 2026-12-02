@@ -144,6 +144,9 @@ pub struct CheckFactPlan {
     pub postgres_write_sql_include: Vec<String>,
     /// Union of SQL globs resolved from configured rule defaults. Empty selects no SQL files.
     pub postgres_sql_include: Vec<String>,
+    #[doc(hidden)]
+    pub postgres_native_ratchet_scopes:
+        Arc<Vec<crate::codebase::postgres_analysis::scans::NativeSqlRatchetScope>>,
     pub graph: crate::codebase::ts_source::facts::TsFactPlan,
     pub graph_context: crate::codebase::ts_source::facts::TsFactContext,
 }

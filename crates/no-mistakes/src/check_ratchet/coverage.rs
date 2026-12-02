@@ -26,6 +26,7 @@ pub struct SqlScopes {
     root: PathBuf,
     max: BTreeMap<String, Vec<EmbeddedSqlRuleScan>>,
     low: BTreeMap<String, Vec<SqlIdentifierScan>>,
+    native: std::sync::Arc<Vec<crate::codebase::postgres_analysis::scans::NativeSqlRatchetScope>>,
     rules: BTreeMap<String, Vec<RulePathFilter>>,
 }
 
@@ -57,6 +58,7 @@ impl BaselineCoverage {
                     .iter()
                     .map(|(profile, scans)| (profile_id(profile, true), scans.clone()))
                     .collect(),
+                native: std::sync::Arc::clone(&plan.postgres_native_ratchet_scopes),
                 rules,
             },
         })
@@ -85,7 +87,7 @@ impl BaselineCoverage {
                 .extension()
                 .is_some_and(|ext| ext == "sql")
         {
-            *native_sql && scopes.native_covers(kind.strip_prefix("advisory:"), &path)
+            *native_sql && scopes.native_covers(kind.strip_prefix("advisory:"), &path, &entry.file)
         } else if matches!(kind, "unanalyzable" | "unproven-query") || postgres_advisory {
             scopes.embedded_covers(kind.strip_prefix("advisory:"), &path, &entry.file)
         } else if let Some(rule) = kind.strip_prefix("advisory:") {
@@ -106,9 +108,13 @@ impl SqlScopes {
         })
     }
 
-    fn native_covers(&self, rule: Option<&str>, path: &Path) -> bool {
+    fn native_covers(&self, rule: Option<&str>, path: &Path, relative: &str) -> bool {
         match rule {
             Some(rule) => self.rule_covers(rule, path),
+            None if !self.native.is_empty() => self
+                .native
+                .iter()
+                .any(|scope| scope.includes(path, relative)),
             None => self.rules.iter().any(|(name, filters)| {
                 name.starts_with("postgres-") && filters.iter().any(|filter| filter.is_match(path))
             }),

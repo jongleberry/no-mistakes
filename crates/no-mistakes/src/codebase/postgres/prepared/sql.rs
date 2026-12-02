@@ -81,7 +81,7 @@ pub(super) fn collect(
                 (statements, functions, failures, failed, prepared, statement_sources, statement_complete)
             });
             let ratchet_file = parsed.as_ref().ok().and_then(|(_, _, failures, _, prepared, _, _)| {
-                plan.baseline_ratchet.then(|| {
+                (plan.baseline_ratchet && super::super::ratchet::native::in_scope(plan, root, path)).then(|| {
                     super::super::ratchet::native::prepare(source.as_ref().unwrap(), prepared.tokens(), !failures.is_empty())
                 })
             });

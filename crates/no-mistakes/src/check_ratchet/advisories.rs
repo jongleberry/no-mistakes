@@ -9,8 +9,8 @@ use std::{
     path::Path,
 };
 
-mod offsets;
-mod source;
+pub(super) mod offsets;
+pub(super) mod source;
 use source::{line_at, without_line_directive};
 
 #[derive(Default)]

@@ -17,3 +17,4 @@ SELECT 'public."unterminated'::regprocedure AS malformed_routine_name;
 SELECT '0'::regprocedure AS numeric_routine_spelling;
 SELECT 0::regprocedure AS numeric_routine;
 SELECT NULL::regprocedure AS null_routine;
+SELECT pg_catalog.regtype() AS missing_conversion_argument;

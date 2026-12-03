@@ -257,3 +257,79 @@ fn incomplete_located_materialized_view_suffix_does_not_prove_no_data() {
         );
     }
 }
+
+const LOCATED_BOUNDARIES: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../fixtures/postgres-facts/source/ddl-compat/located-boundaries.sql"
+));
+
+fn located_boundary_inputs() -> Vec<Vec<sqlparser::tokenizer::TokenWithSpan>> {
+    use sqlparser::dialect::PostgreSqlDialect;
+    use sqlparser::tokenizer::{Token, Tokenizer};
+
+    LOCATED_BOUNDARIES
+        .lines()
+        .map(|statement| {
+            Tokenizer::new(&PostgreSqlDialect {}, statement)
+                .tokenize_with_location()
+                .unwrap()
+                .into_iter()
+                .filter(|token| !matches!(token.token, Token::Whitespace(_) | Token::SemiColon))
+                .collect()
+        })
+        .collect()
+}
+
+#[test]
+fn index_only_modifier_matches_the_located_table_reference() {
+    use sqlparser::dialect::PostgreSqlDialect;
+    use sqlparser::tokenizer::Tokenizer;
+
+    let source = LOCATED_BOUNDARIES
+        .lines()
+        .take(3)
+        .collect::<Vec<_>>()
+        .join("\n");
+    let indexes = parse_postgres_sql(&source).expect("three valid CREATE INDEX statements");
+    let mixed_sources = Tokenizer::new(&PostgreSqlDialect {}, &source)
+        .tokenize_with_location()
+        .unwrap();
+    for (statement, expected) in indexes.iter().zip([true, false, true]) {
+        let Statement::CreateIndex(index) = statement else {
+            panic!("{statement:?}");
+        };
+        assert_eq!(super::index_only::has_only(index, &mixed_sources), expected);
+    }
+    assert_eq!(indexes.len(), 3);
+}
+
+#[test]
+fn partial_trigger_and_like_sources_do_not_supply_definition_metadata() {
+    use sqlparser::tokenizer::Token;
+
+    let tokens = located_boundary_inputs();
+    let [.., like, without_list, unclosed_arguments, _] = tokens.as_slice() else {
+        panic!("expected trigger, LIKE and utility inputs");
+    };
+    let open = like
+        .iter()
+        .position(|token| token.token == Token::LParen)
+        .unwrap();
+    assert_eq!(super::table_like_copies(like).len(), 1);
+    assert!(super::table_like_copies(&like[..open]).is_empty());
+    for (tokens, source) in [without_list, unclosed_arguments]
+        .into_iter()
+        .zip(LOCATED_BOUNDARIES.lines().skip(4))
+    {
+        assert!(super::trigger::arguments(tokens).is_none(), "{source}");
+        assert!(parse_postgres_sql(source).is_err(), "{source}");
+    }
+}
+
+#[test]
+fn sequence_name_compatibility_cannot_rewrite_a_non_table_alteration() {
+    let source = LOCATED_BOUNDARIES.lines().last().unwrap();
+    let tokens = located_boundary_inputs();
+    assert!(super::sequence::rewrite(tokens.last().unwrap()).is_none());
+    assert!(parse_postgres_sql(source).is_err(), "{source}");
+}

@@ -111,9 +111,10 @@ fn create_trigger(
         );
         return;
     }
-    let Some(rel) = state.relations.get_mut(key) else {
-        return;
-    };
+    let rel = state
+        .relations
+        .get_mut(key)
+        .expect("resolved trigger table");
     if rel.triggers.contains_key(&create.name) && !create.replace {
         return;
     }

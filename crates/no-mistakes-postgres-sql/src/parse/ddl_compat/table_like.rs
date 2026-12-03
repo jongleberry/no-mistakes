@@ -93,7 +93,7 @@ fn elements(code: &[TokenWithSpan]) -> Option<Elements> {
         match token.token {
             Token::Comma | Token::RParen if depth == 0 => {
                 let range = start..index;
-                if super::word(code.get(start)?, "LIKE") {
+                if super::word(&code[start], "LIKE") {
                     likes.push(like_element(code, range)?);
                 } else if !range.is_empty() {
                     others.push(range);
@@ -120,8 +120,8 @@ fn elements(code: &[TokenWithSpan]) -> Option<Elements> {
 
 fn like_element(code: &[TokenWithSpan], range: Range<usize>) -> Option<LikeElement> {
     let tokens = &code[range.clone()];
-    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens.to_vec());
-    parser.expect_keyword_is(Keyword::LIKE).ok()?;
+    let mut parser =
+        Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens[1..].to_vec());
     let name = parser.parse_object_name(false).ok()?;
     let options_start = parser.peek_token().span.start;
     let end = tokens
@@ -166,7 +166,7 @@ fn like_element(code: &[TokenWithSpan], range: Range<usize>) -> Option<LikeEleme
     Some(LikeElement {
         name,
         options,
-        start: tokens.first()?.span.start,
+        start: tokens[0].span.start,
         without_options: range.start..end,
     })
 }

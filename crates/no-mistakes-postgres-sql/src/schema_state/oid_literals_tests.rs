@@ -35,6 +35,7 @@ fn catalog_conversions_extract_only_a_single_literal_argument() {
     );
     assert!(regtype_literal(&cases["catalog_conversion"]).is_some());
     assert!(regtype_literal(&cases["runtime_conversion"]).is_none());
+    assert!(regtype_literal(&cases["missing_conversion_argument"]).is_none());
     for name in [
         "keyword_call",
         "multiple_arguments",

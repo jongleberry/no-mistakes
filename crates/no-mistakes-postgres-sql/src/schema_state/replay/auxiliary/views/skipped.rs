@@ -90,20 +90,19 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_view_mutation(
 
 fn forget_replacement_dependencies(state: &mut SchemaState, targets: &[RelationKey]) {
     for key in targets {
-        if let Some(view) = state
+        let view = state
             .relations
             .get_mut(key)
             .and_then(|rel| rel.view.as_mut())
-        {
-            view.dependencies_complete = false;
-            view.dependencies.clear();
-            view.regclass_dependencies.clear();
-            view.direct_columns = None;
-            view.function_dependencies.clear();
-            view.function_candidates.clear();
-            view.type_dependencies.clear();
-            view.type_candidates.clear();
-        }
+            .expect("matched view");
+        view.dependencies_complete = false;
+        view.dependencies.clear();
+        view.regclass_dependencies.clear();
+        view.direct_columns = None;
+        view.function_dependencies.clear();
+        view.function_candidates.clear();
+        view.type_dependencies.clear();
+        view.type_candidates.clear();
     }
 }
 

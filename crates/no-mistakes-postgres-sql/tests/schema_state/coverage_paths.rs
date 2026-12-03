@@ -15,6 +15,8 @@ mod parser_auxiliary_edges;
 mod remaining_view_edges;
 #[path = "coverage_paths/view_replay_coverage.rs"]
 mod view_replay_coverage;
+#[path = "coverage_paths/view_scope_buffer.rs"]
+mod view_scope_buffer;
 #[path = "coverage_paths/view_tail_coverage.rs"]
 mod view_tail_coverage;
 

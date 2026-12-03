@@ -186,3 +186,28 @@ fn built_in_alter_types_are_independent_of_runtime_search_path() {
         ]
     );
 }
+
+#[test]
+fn conditional_object_mutations_withhold_key_trigger_and_comment_evidence() {
+    let state = replay("12_conditional_object_facts.sql");
+    let reference = state.relation("public", "implicit_reference").unwrap();
+    assert!(!reference.coverage.constraints.is_proven());
+    assert!(reference.foreign_keys.is_empty());
+    assert!(reference.coverage.columns.is_proven());
+
+    let (_, routine) = state
+        .functions
+        .iter()
+        .find(|(key, _)| key.name == "optional_annotation")
+        .unwrap();
+    assert!(!routine.has_proven_identity());
+    assert!(routine.comment.is_none());
+
+    let triggered = state.relation("public", "optional_trigger_target").unwrap();
+    assert!(!triggered.coverage.triggers.is_proven());
+    assert_eq!(
+        triggered.triggers["candidate"].function.name,
+        "original_trigger"
+    );
+    assert!(triggered.coverage.columns.is_proven());
+}

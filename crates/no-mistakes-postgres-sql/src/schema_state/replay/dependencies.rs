@@ -171,13 +171,12 @@ pub(super) fn mark_unknown_reference(
     provenance: &SchemaProvenance,
 ) {
     for target in super::resolve::descendant_closure(state, key.clone(), false) {
-        if let Some(relation) = state.relations.get_mut(&target) {
-            relation.coverage.mark_unknown(
-                crate::schema_state::SchemaCoverageCategory::Constraints,
-                "foreign key target columns cannot be proven",
-                provenance,
-            );
-        }
+        let relation = state.relations.get_mut(&target).expect("known relation");
+        relation.coverage.mark_unknown(
+            crate::schema_state::SchemaCoverageCategory::Constraints,
+            "foreign key target columns cannot be proven",
+            provenance,
+        );
     }
 }
 
@@ -190,7 +189,7 @@ pub(super) fn reference_columns(
     if !explicit_columns.is_empty() {
         return Some((key, explicit_columns.to_vec()));
     }
-    let relation = state.relations.get(&key)?;
+    let relation = &state.relations[&key];
     if !relation.coverage.columns.is_proven() || !relation.coverage.constraints.is_proven() {
         return None;
     }

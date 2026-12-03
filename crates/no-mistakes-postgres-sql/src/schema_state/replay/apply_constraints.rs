@@ -34,7 +34,7 @@ pub(super) fn apply_to_key(
                 .unwrap_or_else(|| index_backed_name(state, key, None, "pkey"));
             {
                 let creation_order = state.allocate_index_order();
-                let rel = state.relations.get_mut(key)?;
+                let rel = state.relations.get_mut(key).expect("known table");
                 for pk_col in columns {
                     if let Some(col) = rel.columns.iter_mut().find(|c| &c.name == pk_col) {
                         col.local_not_null |= col.nullable;
@@ -81,7 +81,7 @@ pub(super) fn apply_to_key(
             });
             {
                 let creation_order = state.allocate_index_order();
-                let rel = state.relations.get_mut(key)?;
+                let rel = state.relations.get_mut(key).expect("known table");
                 rel.unique_constraints.insert(
                     cname.clone(),
                     SchemaUniqueConstraint {
@@ -126,7 +126,7 @@ pub(super) fn apply_to_key(
                 return None;
             };
             {
-                let rel = state.relations.get_mut(key)?;
+                let rel = state.relations.get_mut(key).expect("known table");
                 let cname = name.clone().unwrap_or_else(|| {
                     super::names::allocate_generated_name(
                         &key.1,
@@ -165,7 +165,7 @@ pub(super) fn apply_to_key(
         } => {
             let prov = SchemaProvenance::new(fallback.file.clone(), *line);
             {
-                let rel = state.relations.get_mut(key)?;
+                let rel = state.relations.get_mut(key).expect("known table");
                 let cname = name.clone().unwrap_or_else(|| {
                     super::names::allocate_generated_name(
                         &key.1,

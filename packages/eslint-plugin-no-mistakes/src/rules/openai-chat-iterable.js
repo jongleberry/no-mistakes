@@ -53,7 +53,9 @@ function elementOrigin(node, context, modules, seen, classify, depth = 0) {
     return other();
   }
   if (node.type === "Identifier") {
-    const binding = resolveModuleBinding(node, context);
+    const binding = resolveModuleBinding(node, context, new Set(), {
+      remaining: MAX_DEPTH - depth,
+    });
     if (binding) {
       const origin = classify(node, context, modules, seen, depth + 1);
       return origin.status === OTHER ? other() : unknown();

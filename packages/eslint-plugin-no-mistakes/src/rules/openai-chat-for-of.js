@@ -92,7 +92,7 @@ function arrayRow(entry, { context, modules, classify }) {
   }
   const node = unwrapSequence(unwrapExpression(value));
   const origin = classify(value, context, modules);
-  if (origin.status === SDK) return null;
+  if (origin.status === SDK) return node.type === "CallExpression" ? undefined : null;
   if (isNonIterableLiteral(node) || (origin.status === OTHER && isExternalBinding(node, context))) {
     return null;
   }

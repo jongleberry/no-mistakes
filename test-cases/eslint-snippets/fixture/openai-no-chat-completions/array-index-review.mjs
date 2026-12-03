@@ -1,0 +1,27 @@
+import OpenAI from "openai";
+
+const clients = [{}];
+const alias = (0, clients);
+alias[0] = new OpenAI();
+clients[0].chat.completions.create();
+
+const untouched = [new OpenAI()];
+const other = (untouched, [{}]);
+other[0] = {};
+untouched[0].chat.completions.create();
+
+const swapped = [{}, new OpenAI()];
+(Date.now(), swapped).reverse();
+swapped[0].chat.completions.create();
+
+const computed = [{}];
+const method = flag ? "fill" : "slice";
+computed[method](new OpenAI());
+computed[0].chat.completions.create();
+
+const holder = { client: { chat: { completions: { create() {} } } } };
+for (holder.client in {}) {}
+holder.client.chat.completions.create();
+
+const rows = [flag ? [new OpenAI()] : [{}]];
+rows[0][0].chat.completions.create();

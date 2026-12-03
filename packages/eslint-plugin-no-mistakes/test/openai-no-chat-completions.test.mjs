@@ -30,6 +30,11 @@ function hits(name, options = modules) {
 }
 
 const cases = [
+  ["iterable-alias-depth.mjs", [`13:${unknown}`, `14:${unknown}`]],
+  [
+    "array-index-review.mjs",
+    [`6:${unknown}`, `11:${violation}`, `15:${unknown}`, `20:${unknown}`, `27:${unknown}`],
+  ],
   ["alias-member.mjs", [`5:${violation}`, `7:${violation}`, `8:${violation}`]],
   ["ambient.ts", [`3:${unknown}`]],
   [
@@ -562,8 +567,16 @@ const cases = [
   ["suppressions.mjs", [`7:${violation}`]],
 ];
 
+const eslintSnapshotOnly = new Set([
+  "array-index.mjs",
+  "array-index-review.mjs",
+  "for-of-array-siblings.mjs",
+  "iterable-alias-depth.mjs",
+]);
+
 describe(id, () => {
   for (const [name, expected] of cases) {
+    if (eslintSnapshotOnly.has(name)) continue;
     it(`reports ${name}`, () => {
       assert.deepEqual(hits(name), expected);
     });

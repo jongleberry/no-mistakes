@@ -20,6 +20,7 @@ const {
   sdk,
   other,
   unknown,
+  merge,
   pathOf,
 } = require("./openai-chat-path");
 
@@ -144,6 +145,14 @@ function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
     if (origin.status === SDK) return sdk(origin.segments);
     if (origin.status === UNKNOWN) return unresolved(segments);
     return other();
+  }
+  if (node.type === "ConditionalExpression") {
+    const left = read(unwrap(node.consequent), segments, index, tools, seen, tracks, depth + 1);
+    const right = read(unwrap(node.alternate), segments, index, tools, seen, tracks, depth + 1);
+    const origin = merge(left, right);
+    return origin.status === UNKNOWN
+      ? unresolved(segments, left.hitDepth || right.hitDepth)
+      : origin;
   }
   let found = null;
   if (node.type === "ObjectExpression" || node.type === "ArrayExpression") {

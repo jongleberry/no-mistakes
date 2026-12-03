@@ -133,6 +133,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "sql/active-mutations.sql",
+          "line": 10,
+          "message": "sql/active-mutations.sql:10: WHERE filters mutation_items.derived, which is generated from lower(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM audit.mutation_items WHERE derived = 'value';",
+          "target": "derived"
+        },
+        {
+          "file": "sql/active-mutations.sql",
+          "line": 15,
+          "message": "sql/active-mutations.sql:15: WHERE filters implicit_shadow.temporary_derived, which is generated from lower(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM implicit_shadow WHERE temporary_derived = 'value';",
+          "target": "temporary_derived"
+        },
+        {
           "file": "sql/schema.sql",
           "line": 33,
           "message": "sql/schema.sql:33: WHERE filters scoped_items.derived, which is generated from lower(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",

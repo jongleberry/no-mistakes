@@ -27,10 +27,16 @@ pub(super) fn record(
                 return;
             }
             let relation_key = object_name_identity(&table.name);
+            let creation_namespace = namespace.at_create();
+            let uses_temp_namespace = crate::idents::relation_suffix_key(&relation_key)
+                == relation_key
+                && creation_namespace.schema(None) == Some("pg_temp");
             out.push(SqlTableSchemaEvent::Create {
-                temporary: table.temporary || relation_key.starts_with("pg_temp."),
+                temporary: table.temporary
+                    || relation_key.starts_with("pg_temp.")
+                    || uses_temp_namespace,
                 if_not_exists: table.if_not_exists,
-                creation_namespace: namespace.at_create(),
+                creation_namespace,
                 columns_complete: table.query.is_none()
                     && table.like.is_none()
                     && table.clone.is_none()

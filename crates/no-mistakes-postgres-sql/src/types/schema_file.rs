@@ -163,6 +163,16 @@ pub struct SqlSchemaFileFacts {
 }
 
 impl SqlSchemaFileFacts {
+    pub fn search_path_before(
+        &self,
+        position: (usize, usize),
+    ) -> Option<&super::SqlCreationNamespace> {
+        self.search_path_changes
+            .range(..position)
+            .next_back()
+            .map(|(_, path)| path)
+    }
+
     pub fn ddl_facts(&self) -> &Self {
         self.ddl_projection.as_deref().unwrap_or(self)
     }

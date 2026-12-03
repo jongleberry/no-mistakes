@@ -95,11 +95,18 @@ impl Catalogs {
         catalog: &GeneratedTableColumns,
         write: &SqlWriteFact,
     ) -> bool {
-        self.write_search_path(&write.table)
-            .is_some_and(|path| self.scoped_target(&write.table, path).is_none())
-            && catalog.any_candidate(&write.table, |candidate| {
+        let Some(path) = self.write_search_path(&write.table) else {
+            return false;
+        };
+        match self.scoped_target(&write.table, path) {
+            None => catalog.any_candidate(&write.table, |candidate| {
                 candidate::may_write(write, candidate)
-            })
+            }),
+            Some(key) if !self.known_tables.contains_key(&key) => catalog
+                .get_exact(&write.table)
+                .is_some_and(|candidate| candidate::may_write(write, candidate)),
+            Some(_) => false,
+        }
     }
 
     fn write_search_path(&self, name: &str) -> Option<&SqlCreationNamespace> {

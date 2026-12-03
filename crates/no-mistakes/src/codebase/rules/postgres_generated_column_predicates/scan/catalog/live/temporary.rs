@@ -1,5 +1,5 @@
 use super::super::{column_index, tracked_columns, ColumnIndex, LiveColumns, LiveTable, Tracked};
-use super::{apply_event, LiveEntry};
+use super::{apply_event, mutation_target, LiveEntry};
 use crate::codebase::postgres::{SqlSchemaFileFacts, SqlTableSchemaEvent};
 use crate::codebase::rules::postgres_generated_column_predicates::CompiledOptions;
 use std::collections::BTreeMap;
@@ -28,6 +28,7 @@ pub(in super::super::super) fn temporary_timeline(
     let mut tables: BTreeMap<String, LiveEntry> = BTreeMap::new();
     let mut timeline = Vec::new();
     for event in &file.table_events {
+        let scope = file.search_path_before(event.position());
         let target = match event {
             SqlTableSchemaEvent::Create {
                 temporary: true, ..
@@ -50,18 +51,21 @@ pub(in super::super::super) fn temporary_timeline(
             } => Some((relation_key, unqualified_table)),
         };
         if let Some((key, unqualified)) = target {
+            let Some(key) = mutation_target(&tables, scope, key) else {
+                continue;
+            };
             let keys: Vec<_> = tables.keys().map(String::as_str).collect();
             let resolved = crate::codebase::postgres::idents::resolve_live_relation_key(
                 &keys,
                 |base| tables.get(base).is_some_and(|entry| entry.can_qualify),
-                key,
+                &key,
                 unqualified,
             );
             if !resolved.is_some_and(|key| tables.contains_key(&key)) {
                 continue;
             }
         }
-        apply_event(&mut tables, event);
+        apply_event(&mut tables, event, scope);
         let temp: LiveColumns = tables
             .iter()
             .map(|(key, entry)| {
@@ -77,30 +81,8 @@ pub(in super::super::super) fn temporary_timeline(
             .collect();
         let columns = column_index(&temp);
         let tracked = tracked_columns(&temp, opts);
-        let position = match event {
-            SqlTableSchemaEvent::Create {
-                line,
-                position_column,
-                ..
-            }
-            | SqlTableSchemaEvent::AddColumn {
-                line,
-                position_column,
-                ..
-            }
-            | SqlTableSchemaEvent::DropColumn {
-                line,
-                position_column,
-                ..
-            }
-            | SqlTableSchemaEvent::Drop {
-                line,
-                position_column,
-                ..
-            } => (*line, *position_column),
-        };
         timeline.push(Snapshot {
-            position,
+            position: event.position(),
             tracked,
             columns,
         });

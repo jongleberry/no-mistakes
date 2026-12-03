@@ -111,7 +111,7 @@ fn catalog_requirements_follow_application_options() {
         ("postgres-lock-ordering", "{}", false),
         (
             "postgres-lock-written-rows-only",
-            "schemaCatalogPath: schema.json",
+            "schemaCatalogPath: schema.json\nexecutorNames: []",
             true,
         ),
         (
@@ -142,15 +142,15 @@ fn catalog_requirements_follow_application_options() {
         ),
         (
             "postgres-sql-shape-policy",
-            "bannedShapes: [disjoint-target-or]",
+            "bannedShapes: [disjoint-target-or]\nexecutorNames: []",
             true,
         ),
         (
             "postgres-sql-shape-policy",
-            "bannedShapes: [another-shape]",
+            "bannedShapes: [not-in-subquery]\nexecutorNames: []",
             false,
         ),
-        ("postgres-sql-shape-policy", "{}", false),
+        ("postgres-sql-shape-policy", "executorNames: []", false),
     ] {
         let rule = RuleDef {
             rule: id.to_owned(),

@@ -73,7 +73,7 @@ Changed files may also be passed as positional arguments.
   entry can list other whole-project check names in `supersedes`. When both
   entries match, only the superseding check is returned and its files include
   those from the covered check. Each covered name can have one superseding
-  entry. Chains are unsupported. An `always: true`
+  entry. A covered entry omits `supersedes`. An `always: true`
   command runs even when no files changed and must use `fileArgs: none` without
   include/exclude globs.
 - Commands are deduped and sorted. If the test-plan engine triggers a fallback

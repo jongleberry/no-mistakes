@@ -1,0 +1,51 @@
+use super::{compile, Options, RestrictedLabelPolicy, WorkflowJob};
+use std::collections::{BTreeMap, BTreeSet};
+
+fn job(workflow: &str, name: &str) -> WorkflowJob {
+    WorkflowJob {
+        workflow: workflow.into(),
+        job: name.into(),
+    }
+}
+
+#[test]
+fn option_compilation_trims_values_and_rejects_normalized_conflicts() {
+    let opts = compile(Options {
+        allowed_labels: Some(vec![" fleet ".into()]),
+        required_jobs: BTreeMap::from([(" ./ci.yml:build ".into(), " fleet ".into())]),
+        exact_label_jobs: BTreeMap::from([(" gpu ".into(), vec![" ./ci.yml:build ".into()])]),
+        restricted_labels: BTreeMap::from([(
+            " fleet ".into(),
+            RestrictedLabelPolicy {
+                disallow_services: true,
+                disallowed_action_prefixes: vec![" docker:// ".into()],
+            },
+        )]),
+        exclude_paths: vec![".github/workflows/skip*.yml".into()],
+    })
+    .unwrap();
+    assert_eq!(
+        opts.allowed_labels.unwrap(),
+        BTreeSet::from(["fleet".into()])
+    );
+    assert_eq!(opts.required_jobs.values().next().unwrap(), "fleet");
+    assert_eq!(
+        opts.exact_label_jobs["gpu"],
+        BTreeSet::from([job("ci.yml", "build")])
+    );
+    assert_eq!(
+        opts.restricted_labels["fleet"].disallowed_action_prefixes,
+        ["docker://"]
+    );
+    assert!(opts.exclude_paths.is_match(".github/workflows/skip-ci.yml"));
+
+    for raw in [
+        serde_json::json!({"requiredJobs": {"ci.yml:build": "a", "./ci.yml:build": "b"}}),
+        serde_json::json!({"exactLabelJobs": {"gpu": [], " GPU ": []}}),
+        serde_json::json!({"restrictedLabels": {"gpu": {}, " GPU ": {}}}),
+        serde_json::json!({"restrictedLabels": {"gpu": {"disallowedActionPrefixes": [""]}}}),
+    ] {
+        let opts: Options = serde_json::from_value(raw).unwrap();
+        assert!(compile(opts).is_err());
+    }
+}

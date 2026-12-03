@@ -1,17 +1,14 @@
 use super::locations::WorkflowLocations;
-use super::matrix::{resolve_runs_on, RunsOn};
 use super::options::{CompiledOptions, RequiredJobKey, WorkflowJob};
-use super::policy::{
-    check_allowed_labels, check_required_jobs, check_restricted_labels, RestrictedJobCtx,
-};
-use super::RULE_ID;
-use crate::codebase::rules::github_actions_workflow_files::{parse_yaml, read_workflow_source};
+use super::{workflow_yaml, RULE_ID};
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::Unanalyzable;
 use no_mistakes_rule_kernel::{file_diagnostics::AnalysisDiagnostics, finding::RuleFinding};
-use serde_yaml::{Mapping, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+
+mod job;
+use job::check_job;
 
 pub(super) struct WorkflowScan {
     pub(super) workflow: String,
@@ -46,20 +43,18 @@ pub(super) fn scan_workflow(
         unresolved_jobs: BTreeSet::new(),
         diagnostics: AnalysisDiagnostics::default(),
     };
-    let loaded = read_workflow_source(root, path, sources, RULE_ID).and_then(|source| {
-        parse_yaml(root, path, sources, &source, RULE_ID, true).map(|value| (source, value))
-    });
-    let (source, doc) = match loaded {
-        Ok(loaded) => loaded,
+    let doc = match workflow_yaml::load(root, path, sources) {
+        Ok(doc) => doc,
         Err(finding) => {
             out.unresolved_workflow = true;
             out.diagnostics.unanalyzable(policy, *finding);
             return out;
         }
     };
-    let locations = WorkflowLocations::collect(&source);
+    let locations = WorkflowLocations::from_document(&doc);
     out.jobs_line = locations.jobs_line;
-    let Some(root_map) = doc.as_mapping() else {
+    let root_id = doc.roots()[0];
+    if doc.mapping(root_id).is_none() {
         out.unresolved_workflow = true;
         out.diagnostics.unanalyzable(
             policy,
@@ -67,24 +62,34 @@ pub(super) fn scan_workflow(
         );
         return out;
     };
-    if root_map.contains_key("<<") {
+    if doc.field(root_id, "<<").is_some() {
         out.unresolved_workflow = true;
         out.diagnostics.unanalyzable(
             policy,
             finding(rel, 1, "unanalyzable", "workflow root uses a YAML merge key.".into()),
         );
     }
-    let Some(jobs) = root_map.get("jobs").and_then(Value::as_mapping) else {
+    let Some(jobs_id) = doc.field(root_id, "jobs") else {
         return out;
     };
-    if jobs.contains_key("<<") {
+    let Some(jobs) = doc.mapping(jobs_id) else {
+        out.unresolved_workflow = true;
+        out.diagnostics.unanalyzable(
+            policy,
+            finding(rel, locations.jobs_line, "unanalyzable", "`jobs` is not a mapping.".into()),
+        );
+        return out;
+    };
+    if doc.field(jobs_id, "<<").is_some() {
         out.unresolved_workflow = true;
         let msg = "`jobs` uses a YAML merge key that may supply additional jobs.".into();
         out.diagnostics
             .unanalyzable(policy, finding(rel, locations.jobs_line, "unanalyzable", msg));
     }
-    for (key, value) in jobs {
-        let Some(job_id) = key.as_str() else {
+    // Expanding aliases can amplify a workflow. Share the limit across its jobs.
+    let mut remaining = doc.nodes.len().saturating_mul(8);
+    for &[key, value] in jobs.as_chunks::<2>().0 {
+        let Some(job_id) = doc.scalar_or_primitive(key) else {
             continue;
         };
         if job_id == "<<" {
@@ -93,95 +98,20 @@ pub(super) fn scan_workflow(
         let job_line = locations.job_line(job_id);
         let runs_on_line = locations.runs_on_line(job_id);
         out.job_lines.insert(job_id.to_string(), runs_on_line);
-        let Some(job) = value.as_mapping() else {
+        let Some(job) = workflow_yaml::mapping(&doc, value, &mut remaining) else {
             out.unresolved_jobs.insert(WorkflowJob {
                 workflow: out.workflow.clone(),
                 job: job_id.to_string(),
             });
             out.diagnostics.unanalyzable(
                 policy,
-                finding(rel, job_line, job_id, format!("job `{job_id}` is not a mapping.")),
+                finding(rel, job_line, job_id, format!("job `{job_id}` is not a supported YAML mapping.")),
             );
             continue;
         };
-        check_job(rel, job_id, job, &locations, opts, policy, &mut out);
+        check_job(rel, job_id, &job, &locations, opts, policy, &mut out);
     }
     out
-}
-
-fn check_job(
-    rel: &str,
-    job_id: &str,
-    job: &Mapping,
-    locations: &WorkflowLocations,
-    opts: &CompiledOptions,
-    policy: Unanalyzable,
-    out: &mut WorkflowScan,
-) {
-    let runs_on_line = locations.runs_on_line(job_id);
-    let wj = WorkflowJob {
-        workflow: out.workflow.clone(),
-        job: job_id.to_string(),
-    };
-    if job.contains_key("<<") {
-        out.unresolved_jobs.insert(wj);
-        out.diagnostics.unanalyzable(
-            policy,
-            finding(
-                rel,
-                locations.job_line(job_id),
-                job_id,
-                format!("job `{job_id}` uses a YAML merge key that may alter runner policy."),
-            ),
-        );
-        return;
-    }
-    let Some(runs_on) = job.get("runs-on") else {
-        if !job.contains_key("uses") {
-            out.unresolved_jobs.insert(wj);
-            out.diagnostics.unanalyzable(
-                policy,
-                finding(
-                    rel,
-                    locations.job_line(job_id),
-                    job_id,
-                    format!("job `{job_id}` declares neither `runs-on` nor `uses`."),
-                ),
-            );
-        }
-        return;
-    };
-    let labels = match resolve_runs_on(job, runs_on) {
-        RunsOn::Labels(labels) => labels,
-        RunsOn::Array => {
-            out.unresolved_jobs.insert(wj);
-            let msg = format!(
-                "job `{job_id}` uses a `runs-on` array; use a single runner label string so runner policy can verify it."
-            );
-            out.diagnostics.findings.push(finding(rel, runs_on_line, job_id, msg));
-            return;
-        }
-        RunsOn::Unanalyzable(reason) => {
-            out.unresolved_jobs.insert(wj);
-            out.diagnostics.unanalyzable(
-                policy,
-                finding(
-                    rel,
-                    runs_on_line,
-                    job_id,
-                    format!("cannot verify runner label for job `{job_id}` ({reason})."),
-                ),
-            );
-            return;
-        }
-    };
-    for label in &labels {
-        out.label_jobs.push((label.clone(), wj.clone(), runs_on_line));
-    }
-    check_allowed_labels(rel, job_id, runs_on_line, &labels, opts, &mut out.diagnostics);
-    check_required_jobs(rel, &wj, runs_on_line, &labels, opts, out);
-    let rctx = RestrictedJobCtx { rel, job_id, job, locations, unanalyzable: policy };
-    check_restricted_labels(&rctx, &labels, opts, &mut out.diagnostics);
 }
 
 pub(super) fn finding(rel: &str, line: usize, target: &str, detail: String) -> RuleFinding {

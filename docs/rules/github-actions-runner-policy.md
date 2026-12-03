@@ -46,7 +46,7 @@ rules:
 | `allowedLabels` | `string[]` (optional) | Exact allowlist of permitted runner labels. Any other label fails, including GitHub-hosted labels such as `ubuntu-latest`. When specified, must be non-empty. |
 | `requiredJobs` | `Record<string, string>` | Maps a job identifier (`<workflow-file>:<job-id>` such as `ci.yml:build`, or a bare `<job-id>`) to its only permitted runner label. Reports a finding when the job uses another label or is missing. When any workflow is excluded by rule scope or `excludePaths`, unqualified `<job-id>` keys are not flagged as missing because excluded workflows are not inspected; prefer workflow-qualified `<workflow-file>:<job-id>` keys when excluding workflows. |
 | `exactLabelJobs` | `Record<string, string[]>` | Maps a runner label to the exact set of workflow-qualified jobs (`<workflow-file>:<job-id>`, such as `ci.yml:test`) permitted to run on that label. Reports both unexpected jobs running on that label and expected jobs not running on it. |
-| `restrictedLabels` | `Record<string, { disallowServices?: boolean, disallowedActionPrefixes?: string[] }>` | Per-label restrictions. When `disallowServices: true`, jobs on that label may not declare `services:`. Any step whose `uses:` starts with an entry in `disallowedActionPrefixes` (case-insensitive prefix match) is reported. |
+| `restrictedLabels` | `Record<string, { disallowServices?: boolean, disallowedActionPrefixes?: string[] }>` | Per-label restrictions. When `disallowServices: true`, jobs on that label may not declare `services:`, including null or empty mappings. Any step whose `uses:` starts with an entry in `disallowedActionPrefixes` (case-insensitive prefix match) is reported. |
 | `excludePaths` | `string[]` | Repository-relative globs, such as `.github/workflows/legacy.yml`, excluded from all runner policy checks, including `requiredJobs` and `exactLabelJobs`. |
 
 The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
@@ -63,7 +63,8 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   `fleet-${{ matrix.size }}`, and static `matrix.include` / `matrix.exclude`).
   Unresolved dynamic expressions (such as `${{ inputs.runner }}`), non-string
   `runs-on` mappings, YAML merge keys (`<<`), or invalid workflow YAML follow
-  the `unanalyzable` policy.
+  the `unanalyzable` policy. When some matrix rows can be resolved, the rule
+  still checks their known runner labels.
 - Reusable workflow caller jobs (`uses:` with no `runs-on:`) are skipped; called
   workflows present in the scanned scope are checked directly (remote workflows
   in other repositories are not fetched).

@@ -122,3 +122,6 @@ pub(super) fn check_exact_label_jobs(
         }
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

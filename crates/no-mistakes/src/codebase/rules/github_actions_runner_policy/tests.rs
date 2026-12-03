@@ -150,6 +150,7 @@ fn locations_and_scan_handle_malformed_and_edge_workflows() {
     // Custom rule message override + empty exactLabelJobs + unqualified missing requiredJobs.
     config.rules[0].message = Some("custom runner message".into());
     let custom = check(&root, &config).unwrap();
+    assert_eq!(custom.len(), findings.len());
     assert!(custom.iter().all(|f| f.message == "custom runner message"));
 
     let compiled = compile(Options {

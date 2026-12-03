@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) enum RunsOn {
     Labels(BTreeSet<String>),
+    Partial { labels: BTreeSet<String>, reason: String },
     Array,
     Unanalyzable(String),
 }
@@ -13,7 +14,6 @@ enum Segment<'a> {
     Literal(&'a str),
     MatrixPath(Vec<&'a str>),
 }
-
 pub(super) fn resolve_runs_on(job: &Mapping, runs_on: &Value) -> RunsOn {
     match runs_on {
         Value::Sequence(_) => RunsOn::Array,
@@ -34,7 +34,6 @@ pub(super) fn resolve_runs_on(job: &Mapping, runs_on: &Value) -> RunsOn {
         _ => RunsOn::Unanalyzable("`runs-on` is not a string".into()),
     }
 }
-
 fn resolve_string(job: &Mapping, raw: &str) -> RunsOn {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
@@ -62,7 +61,6 @@ fn resolve_string(job: &Mapping, raw: &str) -> RunsOn {
     };
     render_rows(&rows, &segments)
 }
-
 fn render_rows(rows: &[BTreeMap<String, Value>], segments: &[Segment<'_>]) -> RunsOn {
     let mut labels = BTreeSet::new();
     let mut unresolved: Option<String> = None;
@@ -104,7 +102,11 @@ fn render_rows(rows: &[BTreeMap<String, Value>], segments: &[Segment<'_>]) -> Ru
         labels.insert(label.to_string());
     }
     if let Some(reason) = unresolved {
-        return RunsOn::Unanalyzable(reason);
+        return if labels.is_empty() {
+            RunsOn::Unanalyzable(reason)
+        } else {
+            RunsOn::Partial { labels, reason }
+        };
     }
     RunsOn::Labels(labels)
 }

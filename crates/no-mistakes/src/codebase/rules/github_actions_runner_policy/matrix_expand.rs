@@ -1,6 +1,13 @@
 use serde_yaml::{Mapping, Value};
 use std::collections::BTreeMap;
 
+use self::enumeration::base_matrix_rows;
+
+mod enumeration;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;
+
 const MAX_MATRIX_ROWS: usize = 512;
 
 pub(super) fn expand_matrix(job: &Mapping) -> Result<Vec<BTreeMap<String, Value>>, String> {
@@ -14,7 +21,6 @@ pub(super) fn expand_matrix(job: &Mapping) -> Result<Vec<BTreeMap<String, Value>
         return Err("`strategy.matrix` uses a YAML merge key".into());
     }
     let mut rows = base_matrix_rows(matrix)?;
-    apply_excludes(&mut rows, matrix.get("exclude"))?;
     apply_includes(&mut rows, matrix.get("include"))?;
     (!rows.is_empty())
         .then_some(rows)
@@ -48,42 +54,6 @@ pub(super) fn unoverwritten_base_rows(
     base_matrix_rows(matrix).ok().filter(|rows| !rows.is_empty())
 }
 
-fn base_matrix_rows(matrix: &Mapping) -> Result<Vec<BTreeMap<String, Value>>, String> {
-    let mut axes: Vec<(&str, &[Value])> = Vec::new();
-    for (key, value) in matrix {
-        let Some(name) = key.as_str() else {
-            return Err("`strategy.matrix` has a non-string key".into());
-        };
-        if matches!(name, "include" | "exclude") {
-            continue;
-        }
-        let Some(items) = value.as_sequence() else {
-            return Err(format!("`strategy.matrix.{name}` is not a static sequence"));
-        };
-        axes.push((name, items));
-    }
-    if axes.is_empty() {
-        return Ok(Vec::new());
-    }
-    let mut rows = vec![BTreeMap::new()];
-    for (name, items) in axes {
-        if rows.len().saturating_mul(items.len()) > MAX_MATRIX_ROWS {
-            return Err("`strategy.matrix` exceeds static expansion limit".into());
-        }
-        let key = name.to_ascii_lowercase();
-        let mut next = Vec::with_capacity(rows.len() * items.len());
-        for row in &rows {
-            for item in items {
-                let mut cloned = row.clone();
-                cloned.insert(key.clone(), item.clone());
-                next.push(cloned);
-            }
-        }
-        rows = next;
-    }
-    Ok(rows)
-}
-
 fn matrix_entry_pairs<'a>(item: &'a Value, kind: &str) -> Result<Vec<(String, &'a Value)>, String> {
     let entry = item
         .as_mapping()
@@ -98,24 +68,6 @@ fn matrix_entry_pairs<'a>(item: &'a Value, kind: &str) -> Result<Vec<(String, &'
             Ok((key.to_ascii_lowercase(), v))
         })
         .collect()
-}
-
-fn apply_excludes(rows: &mut Vec<BTreeMap<String, Value>>, exclude: Option<&Value>) -> Result<(), String> {
-    let Some(exclude) = exclude else {
-        return Ok(());
-    };
-    let items = exclude.as_sequence().ok_or("`strategy.matrix.exclude` is not a static sequence")?;
-    for item in items {
-        let pairs = matrix_entry_pairs(item, "exclude")?;
-        let mut kept = Vec::with_capacity(rows.len());
-        for row in rows.drain(..) {
-            if !entry_matches_row(&row, &pairs, false)? {
-                kept.push(row);
-            }
-        }
-        *rows = kept;
-    }
-    Ok(())
 }
 
 fn entry_matches_row(

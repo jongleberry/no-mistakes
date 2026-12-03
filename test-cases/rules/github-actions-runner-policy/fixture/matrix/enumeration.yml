@@ -1,0 +1,51 @@
+excluded-product:
+  strategy:
+    matrix:
+      runner: [fleet-small, fleet-medium, fleet-large]
+      shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+      replica: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+      exclude: [{ runner: fleet-medium }, { runner: fleet-large }]
+
+too-many-rows:
+  strategy:
+    matrix:
+      runner: [fleet-small, fleet-medium, fleet-large]
+      shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+      replica: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+
+too-much-work:
+  strategy:
+    matrix:
+      axis1: [a, b, c]
+      axis2: [a, b, c]
+      axis3: [a, b, c]
+      axis4: [a, b, c]
+      axis5: [a, b, c]
+      axis6: [a, b, c]
+      axis7: [a, b, c]
+      axis8: [a, b, c]
+      axis9: [a, b, c]
+      axis10: [a, b, c]
+      exclude: [{ axis10: a }, { axis10: b }, { axis10: c }]
+
+uncertain-first:
+  strategy:
+    matrix:
+      runner: [fleet-small, fleet-large]
+      gate: ["${{ inputs.gate }}"]
+      exclude: [{ runner: fleet-large, gate: skip }, { runner: fleet-large }]
+
+reintroduced:
+  strategy:
+    matrix:
+      runner: [fleet-small, fleet-large]
+      replica: [1]
+      exclude: [{ runner: fleet-large }]
+      include: [{ runner: fleet-large }]
+
+case-alias:
+  strategy:
+    matrix:
+      Runner: [fleet-small, fleet-large]
+      runner: [fleet-small, fleet-large]
+      exclude: [{ runner: fleet-large }]

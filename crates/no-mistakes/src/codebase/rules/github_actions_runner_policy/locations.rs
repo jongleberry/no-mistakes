@@ -15,15 +15,24 @@ pub(super) struct WorkflowLocations {
 }
 
 impl WorkflowLocations {
+    #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
     pub(super) fn collect(source: &str) -> Self {
-        let mut locations = Self {
-            jobs_line: 1,
-            jobs: BTreeMap::new(),
-        };
-        let Some(document) = Document::parse_with_scalars(source) else {
-            return locations;
-        };
-        let Some((jobs_key, jobs_val)) = document.field_pair(0, "jobs") else {
+        Document::parse_with_scalars(source)
+            .as_ref()
+            .map_or_else(Self::empty, Self::from_document)
+    }
+
+    fn empty() -> Self {
+        Self { jobs_line: 1, jobs: BTreeMap::new() }
+    }
+
+    pub(super) fn from_document(document: &Document) -> Self {
+        let mut locations = Self::empty();
+        let Some((jobs_key, jobs_val)) = document
+            .roots()
+            .first()
+            .and_then(|&root| document.field_pair(root, "jobs"))
+        else {
             return locations;
         };
         locations.jobs_line = document.nodes[jobs_key].line;
@@ -31,7 +40,7 @@ impl WorkflowLocations {
             return locations;
         };
         for pair in jobs.as_chunks::<2>().0 {
-            let Some(job_id) = document.key(pair[0]) else {
+            let Some(job_id) = document.scalar_or_primitive(pair[0]) else {
                 continue;
             };
             let mut loc = JobLocation {

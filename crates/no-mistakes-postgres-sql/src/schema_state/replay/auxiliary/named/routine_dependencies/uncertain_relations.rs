@@ -10,16 +10,16 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_relation_cascade(
     let roots = state
         .functions
         .iter()
-        .filter_map(|(key, function)| {
+        .filter(|(_, function)| {
             let dependencies = &function.relation_dependencies;
-            (dependencies.incomplete
+            dependencies.incomplete
                 || !dependencies.exact.is_disjoint(possible)
                 || dependencies
                     .candidates
                     .iter()
-                    .any(|candidate| possible.iter().any(|key| matches_relation(candidate, key))))
-            .then(|| key.clone())
+                    .any(|candidate| possible.iter().any(|key| matches_relation(candidate, key)))
         })
+        .map(|(key, _)| key.clone())
         .collect();
     invalidate_functions(state, roots, at);
 }
@@ -32,7 +32,7 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_untracked_type_rout
     let roots = state
         .functions
         .iter()
-        .filter_map(|(key, function)| {
+        .filter(|(_, function)| {
             function
                 .relation_dependencies
                 .candidates
@@ -43,8 +43,8 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_untracked_type_rout
                             || name.schema.is_none()
                             || candidate.schema == name.schema)
                 })
-                .then(|| key.clone())
         })
+        .map(|(key, _)| key.clone())
         .collect();
     invalidate_functions(state, roots, at);
 }

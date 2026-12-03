@@ -22,6 +22,8 @@ const {
   copyFlow,
   emptyFlow,
   joinFlows,
+  shortCircuitFlows,
+  shortCircuitOperator,
 } = require("./playwright-navigation-flow");
 
 const RULE_ID = "playwright-assert-after-navigation";
@@ -71,6 +73,13 @@ module.exports = rule(
         node = unwrapExpression(node);
         if (node?.type === "AwaitExpression") {
           return skipOperands ? current : expression(node.argument, current, true, member);
+        }
+        const operator = shortCircuitOperator(node);
+        if (operator) {
+          const afterLeft = skipOperands ? current : expression(node.left, current, false, member);
+          return shortCircuitFlows(operator, node.left, afterLeft, (rightFlow) =>
+            expression(node.right, rightFlow, waits, member, skipOperands),
+          );
         }
         if (node?.type === "AssignmentExpression") {
           return expression(node.right, current, waits, member, skipOperands);

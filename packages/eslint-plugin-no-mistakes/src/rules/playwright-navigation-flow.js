@@ -109,10 +109,36 @@ function joinFlows(left, right) {
   return joined;
 }
 
+function shortCircuitOperator(node) {
+  if (node?.type === "LogicalExpression") return node.operator;
+  if (node?.type === "AssignmentExpression" && ["&&=", "||=", "??="].includes(node.operator)) {
+    return node.operator.slice(0, -1);
+  }
+  return null;
+}
+
+function shortCircuitFlows(operator, left, current, evaluateRight) {
+  const operand = unwrapExpression(left);
+  if (operand?.type === "Literal") {
+    const value = operand.value;
+    const evaluatesRight =
+      operator === "??" ? value === null : Boolean(value) === (operator === "&&");
+    return evaluatesRight ? evaluateRight(current) : current;
+  }
+  return joinFlows(evaluateRight(current.map(copyFlow)), current);
+}
+
 function awaitedOperand(node, current, member, evaluate) {
   if (node?.type === "ChainExpression" || current.length === 0) return current;
   node = unwrapExpression(node);
   if (node?.type === "AwaitExpression") return evaluate(node, current, true, member);
+  const operator = shortCircuitOperator(node);
+  if (operator) {
+    const afterLeft = awaitedOperand(node.left, current, member, evaluate);
+    return shortCircuitFlows(operator, node.left, afterLeft, (rightFlow) =>
+      awaitedOperand(node.right, rightFlow, member, evaluate),
+    );
+  }
   if (node?.type === "AssignmentExpression") {
     return awaitedOperand(node.right, current, member, evaluate);
   }
@@ -131,6 +157,17 @@ function awaitedOperand(node, current, member, evaluate) {
   if (node?.type === "MemberExpression" && !node.optional) {
     current = awaitedOperand(node.object, current, member, evaluate);
     return node.computed ? awaitedOperand(node.property, current, member, evaluate) : current;
+  }
+  if (node?.type === "ObjectExpression") {
+    for (const property of node.properties) {
+      if (property.type === "SpreadElement") {
+        current = awaitedOperand(property.argument, current, member, evaluate);
+      } else {
+        if (property.computed) current = awaitedOperand(property.key, current, member, evaluate);
+        current = awaitedOperand(property.value, current, member, evaluate);
+      }
+    }
+    return current;
   }
   if (node?.type === "SpreadElement") {
     return awaitedOperand(node.argument, current, member, evaluate);
@@ -156,5 +193,7 @@ module.exports = {
   emptyFlow,
   joinFlows,
   recordConfirmation,
+  shortCircuitFlows,
+  shortCircuitOperator,
   summarizeFlows,
 };

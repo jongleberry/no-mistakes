@@ -195,3 +195,50 @@ pw.test(
     await pw.expect(page.getByRole("heading")).toHaveText("Orders");
   }),
 );
+
+pw.test("reports navigation on the right of a logical expression", async ({ page }) => {
+  process.env.ORDERS && (await page.goto("/orders"));
+});
+
+pw.test("reports navigation when a logical assignment skips its assertion", async ({ page }) => {
+  await page.goto("/orders");
+  let checked: unknown = process.env.CHECKED;
+  checked ||= await pw.expect(page).toHaveTitle("Orders");
+});
+
+pw.test("reports navigation inside a short-circuit call argument", async ({ page }) => {
+  console.log(process.env.ORDERS && (await page.goto("/orders")));
+});
+
+pw.test("reports navigation when a call argument skips its assertion", async ({ page }) => {
+  await page.goto("/orders");
+  let checked: unknown = process.env.CHECKED;
+  console.log((checked ??= await pw.expect(page).toHaveTitle("Orders")));
+});
+
+pw.test("reports navigation inside an object argument", async ({ page }) => {
+  console.log({ response: await page.goto("/orders") });
+});
+
+pw.test("evaluates computed keys and property values in order", async ({ page }) => {
+  console.log({
+    [String(await page.goto("/orders"))]: await pw.expect(page).toHaveTitle("Orders"),
+    async openSettings() {
+      await page.goto("/settings");
+    },
+  });
+});
+
+pw.test("evaluates spreads in object arguments", async ({ page }) => {
+  console.log({ ...{ response: await page.goto("/orders") } });
+});
+
+pw.test("evaluates only the reachable side of a literal logical expression", async ({ page }) => {
+  false && (await page.goto("/unreachable"));
+  await page.goto("/orders");
+  true && (await pw.expect(page).toHaveTitle("Orders"));
+});
+
+pw.test("reports navigation inside a computed property key", async ({ page }) => {
+  console.log({ [String(await page.goto("/orders"))]: "orders" });
+});

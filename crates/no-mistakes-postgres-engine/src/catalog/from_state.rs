@@ -72,12 +72,8 @@ fn convert_table(
         .foreign_keys
         .values()
         .map(|fk| {
-            let referenced_table = format_reference(
-                &fk.referenced_schema,
-                &fk.referenced_table,
-                &rel.schema,
-                selected_schema,
-            );
+            let referenced_table =
+                format_reference(&fk.referenced_schema, &fk.referenced_table, selected_schema);
             (
                 pg_quote_ident(&fk.name),
                 SnapshotForeignKey {
@@ -128,11 +124,11 @@ fn convert_table(
         partition_of: rel
             .partition_of
             .as_ref()
-            .map(|(s, t)| format_reference(s, t, &rel.schema, selected_schema)),
+            .map(|(s, t)| format_reference(s, t, selected_schema)),
         inherited_from: rel
             .inherited_from
             .iter()
-            .map(|(s, t)| format_reference(s, t, &rel.schema, selected_schema))
+            .map(|(s, t)| format_reference(s, t, selected_schema))
             .collect(),
         has_descendants: Some(state.has_descendants(&rel.schema, &rel.name)),
         omitted_partition_leaves: None,

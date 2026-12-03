@@ -118,14 +118,6 @@ pub(super) fn relation_key(state: &SchemaState, name: &SqlQualifiedName) -> (Str
             return candidate;
         }
     }
-    let matches: Vec<_> = state
-        .relations
-        .keys()
-        .filter(|(_, rel_name)| rel_name == &name.name)
-        .collect();
-    if matches.len() == 1 {
-        return matches[0].clone();
-    }
     (creation_schema(state, None), name.name.clone())
 }
 
@@ -146,4 +138,28 @@ pub(super) fn column_mut<'a>(
         .columns
         .iter_mut()
         .find(|col| col.name == column)
+}
+
+pub(super) fn descendant_closure(
+    state: &SchemaState,
+    root: (String, String),
+) -> Vec<(String, String)> {
+    let mut dropped = vec![root];
+    let mut cursor = 0;
+    while cursor < dropped.len() {
+        let parent = dropped[cursor].clone();
+        cursor += 1;
+        let children: Vec<_> = state
+            .relations
+            .iter()
+            .filter(|(rel_key, rel)| {
+                !dropped.contains(rel_key)
+                    && (rel.partition_of.as_ref() == Some(&parent)
+                        || rel.inherited_from.contains(&parent))
+            })
+            .map(|(rel_key, _)| rel_key.clone())
+            .collect();
+        dropped.extend(children);
+    }
+    dropped
 }

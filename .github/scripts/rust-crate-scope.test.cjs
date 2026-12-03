@@ -398,6 +398,7 @@ test("repeat cold and warm measurement pushes select all Rust jobs", (t) => {
       ...artifactFixture.environment,
       ...artifactFixture.warmEnvironment,
       GITHUB_REF: `refs/heads/${warmRef}`,
+      COLD_BUILD: "false",
       BASE_SHA: artifactFixture.environment.GITHUB_SHA,
       HEAD_SHA: artifactFixture.environment.GITHUB_SHA,
       GITHUB_OUTPUT: artifactOutput,

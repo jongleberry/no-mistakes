@@ -182,6 +182,11 @@ Full extraction distinguishes a method copied before a later receiver change
 from one copied after it. Use a direct named executor import and a direct call
 to avoid an indirect-reference obligation.
 
+For a direct `.query` call on a proven local executor, full extraction can
+read a literal SQL argument after a client hand-off such as
+`begin({ client })`. A visible replacement of the query method still
+makes the call uncertain.
+
 `unanalyzable` follows the shared `report` (default), `advise`, or `ignore`
 policy. The legacy `unanalyzableSql` alias also accepts `fail` as `report`.
 Definite violations remain findings under every policy. `message` customizes

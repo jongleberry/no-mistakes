@@ -1,4 +1,4 @@
-use super::super::ScopeVisitor;
+use super::{super::ScopeVisitor, EscapeKind};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Argument, Expression};
 
@@ -14,20 +14,20 @@ const MEMBER_MUTATORS: &[(&str, &str)] = &[
 ];
 
 impl ScopeVisitor<'_> {
-    /// `true` when this argument can replace a receiver's `.query`.
-    ///
-    /// An identifier callee is non-mutating only when this file proves the
-    /// name is an import or ambient `declare function` with no other binding.
-    pub(super) fn namespace_argument_mutates(&self, callee: &Expression<'_>, index: usize) -> bool {
+    fn namespace_argument_escape(&self, callee: &Expression<'_>, index: usize) -> EscapeKind {
         if known_member_mutator(callee) {
-            return index == 0;
+            return if index == 0 {
+                EscapeKind::MemberWrite
+            } else {
+                EscapeKind::Passed
+            };
         }
         // `new Proxy(target, handler)` replaces the target even when `Proxy`
         // is an import. Other arguments keep the ordinary callee rule.
         match callee_name(callee) {
-            Some("Proxy") if index == 0 => true,
-            Some(name) => !self.functions.declared_elsewhere(name),
-            None => true,
+            Some("Proxy") if index == 0 => EscapeKind::MemberWrite,
+            Some(name) if self.functions.declared_elsewhere(name) => EscapeKind::Passed,
+            _ => EscapeKind::Exposed,
         }
     }
 
@@ -56,11 +56,7 @@ impl ScopeVisitor<'_> {
         if self.executor_options.track_transaction_helpers {
             self.mutate_transaction_receiver(expression);
         }
-        if self.namespace_argument_mutates(callee, index) {
-            self.revoke_query_receiver(expression);
-        } else {
-            self.revoke_passed_argument(expression);
-        }
+        self.revoke_receiver(expression, self.namespace_argument_escape(callee, index));
     }
 }
 

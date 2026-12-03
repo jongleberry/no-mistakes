@@ -1,0 +1,107 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "max": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "tests/client.test.ts",
+          "line": 54,
+          "message": "tests/client.test.ts:54: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "await client.query(`TRUNCATE ${tableName}`)",
+          "target": "test-state-mutation"
+        },
+        {
+          "file": "tests/client.test.ts",
+          "line": 60,
+          "message": "tests/client.test.ts:60: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "await client.query('TRUNCATE demo_records')",
+          "target": "test-state-mutation"
+        },
+        {
+          "file": "tests/client.test.ts",
+          "line": 66,
+          "message": "tests/client.test.ts:66: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "await client.query('TRUNCATE demo_records')",
+          "target": "test-state-mutation"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/client.test.ts",
+          "line": 12,
+          "message": "tests/client.test.ts:12: executed test SQL uses TRUNCATE; keep tests isolated: run migrations before the suite or inject a throwing executor for failure tests",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "await client.query('/* after */ TRUNCATE demo_records')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "tests/client.test.ts",
+          "line": 20,
+          "message": "tests/client.test.ts:20: executed test SQL uses TRUNCATE; keep tests isolated: run migrations before the suite or inject a throwing executor for failure tests",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "await client.query('/* ordinary */ TRUNCATE demo_records')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "tests/client.test.ts",
+          "line": 26,
+          "message": "tests/client.test.ts:26: executed test SQL uses TRUNCATE; keep tests isolated: run migrations before the suite or inject a throwing executor for failure tests",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "await client.query('/* closure */ TRUNCATE demo_records')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "tests/client.test.ts",
+          "line": 33,
+          "message": "tests/client.test.ts:33: executed test SQL uses TRUNCATE; keep tests isolated: run migrations before the suite or inject a throwing executor for failure tests",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "await client.query('/* before loop */ TRUNCATE demo_records')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "tests/client.test.ts",
+          "line": 35,
+          "message": "tests/client.test.ts:35: executed test SQL uses TRUNCATE; keep tests isolated: run migrations before the suite or inject a throwing executor for failure tests",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "await client.query('/* loop back edge */ TRUNCATE demo_records')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "tests/client.test.ts",
+          "line": 43,
+          "message": "tests/client.test.ts:43: executed test SQL uses TRUNCATE; keep tests isolated: run migrations before the suite or inject a throwing executor for failure tests",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "await client.query('/* before return */ TRUNCATE demo_records')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "tests/client.test.ts",
+          "line": 46,
+          "message": "tests/client.test.ts:46: executed test SQL uses TRUNCATE; keep tests isolated: run migrations before the suite or inject a throwing executor for failure tests",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "run: () => client.query(`/* returned method */ TRUNCATE demo_records`),",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "tests/client.test.ts",
+          "line": 7,
+          "message": "tests/client.test.ts:7: executed test SQL uses TRUNCATE; keep tests isolated: run migrations before the suite or inject a throwing executor for failure tests",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "await client.query('/* before */ TRUNCATE demo_records')",
+          "target": "TRUNCATE"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

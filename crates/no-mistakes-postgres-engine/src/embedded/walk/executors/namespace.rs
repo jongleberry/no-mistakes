@@ -17,6 +17,7 @@ pub(in crate::embedded::walk) struct MemberCall {
     pub(super) origins: Vec<Origin>,
     pub(super) owner: u32,
     pub(super) event: u32,
+    retain_literal_on_escape: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -24,7 +25,14 @@ pub(super) struct Escape {
     pub(super) owner: u32,
     pub(super) event: u32,
     pub(super) in_loop: bool,
-    pub(super) mutates_member: bool,
+    kind: EscapeKind,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum EscapeKind {
+    Passed,
+    Exposed,
+    MemberWrite,
 }
 
 #[derive(Default)]
@@ -80,8 +88,22 @@ impl ScopeVisitor<'_> {
         sequence: u32,
         call: &CallExpression<'_>,
         receiver: &Expression<'_>,
+        confirmed: bool,
     ) {
         let origins = self.receiver_origins(receiver);
+        let retain_literal_on_escape = confirmed
+            && !self.executor_options.track_transaction_helpers
+            && !origins.is_empty()
+            && origins
+                .iter()
+                .all(|origin| matches!(origin, Origin::Binding(_, _)))
+            && crate::embedded::first_call_argument(call).is_some_and(|argument| {
+                match unwrap_ts_wrappers(argument) {
+                    Expression::StringLiteral(_) => true,
+                    Expression::TemplateLiteral(template) => template.expressions.is_empty(),
+                    _ => false,
+                }
+            });
         let owner = self
             .member_query_proof
             .function_ids
@@ -96,17 +118,13 @@ impl ScopeVisitor<'_> {
             origins,
             owner,
             event,
+            retain_literal_on_escape,
         });
     }
 
     pub(in crate::embedded::walk) fn revoke_query_receiver(&mut self, receiver: &Expression<'_>) {
         // Holders, returns, and aliases can replace `.query` after the copy.
-        self.revoke_receiver(receiver, true);
-    }
-
-    /// Passing a binding into a function declared outside this file.
-    fn revoke_passed_argument(&mut self, receiver: &Expression<'_>) {
-        self.revoke_receiver(receiver, false);
+        self.revoke_receiver(receiver, EscapeKind::Exposed);
     }
 
     pub(in crate::embedded::walk) fn revoke_mutated_query_member(
@@ -116,27 +134,27 @@ impl ScopeVisitor<'_> {
         if self.executor_options.track_transaction_helpers {
             self.mutate_transaction_receiver(receiver);
         }
-        self.revoke_receiver(receiver, true);
+        self.revoke_receiver(receiver, EscapeKind::MemberWrite);
     }
 
-    fn revoke_receiver(&mut self, receiver: &Expression<'_>, mutates_member: bool) {
+    fn revoke_receiver(&mut self, receiver: &Expression<'_>, kind: EscapeKind) {
         if let Expression::Identifier(name) = unwrap_ts_wrappers(receiver) {
             self.escape_query_capture(name.name.as_str());
         }
         match unwrap_ts_wrappers(receiver) {
             Expression::ConditionalExpression(value) => {
-                self.revoke_receiver(&value.consequent, mutates_member);
-                self.revoke_receiver(&value.alternate, mutates_member);
+                self.revoke_receiver(&value.consequent, kind);
+                self.revoke_receiver(&value.alternate, kind);
                 return;
             }
             Expression::LogicalExpression(value) => {
-                self.revoke_receiver(&value.left, mutates_member);
-                self.revoke_receiver(&value.right, mutates_member);
+                self.revoke_receiver(&value.left, kind);
+                self.revoke_receiver(&value.right, kind);
                 return;
             }
             Expression::SequenceExpression(value) => {
                 if let Some(last) = value.expressions.last() {
-                    self.revoke_receiver(last, mutates_member);
+                    self.revoke_receiver(last, kind);
                 }
                 return;
             }
@@ -160,7 +178,7 @@ impl ScopeVisitor<'_> {
                     owner,
                     event,
                     in_loop: self.loop_depth > 0,
-                    mutates_member,
+                    kind,
                 });
         }
     }

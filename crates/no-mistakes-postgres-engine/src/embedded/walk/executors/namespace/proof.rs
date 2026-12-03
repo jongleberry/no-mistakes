@@ -1,6 +1,6 @@
 use super::super::ScopeVisitor;
 use super::identity::Origin;
-use super::{captures::QueryCapture, MemberCall};
+use super::{captures::QueryCapture, EscapeKind, MemberCall};
 use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlKind};
 use std::collections::HashSet;
 
@@ -33,6 +33,9 @@ fn escape_blocks(
 }
 
 fn blocks(escape: &super::Escape, call: &MemberCall, origin: &Origin) -> bool {
+    if call.retain_literal_on_escape && escape.kind != EscapeKind::MemberWrite {
+        return false;
+    }
     // Another function, or a loop, can run before this member lookup.
     let ordered = escape.event < call.event || escape.owner != call.owner || escape.in_loop;
     ordered_escape(ordered, escape, origin)
@@ -53,7 +56,7 @@ fn ordered_escape(ordered: bool, escape: &super::Escape, origin: &Origin) -> boo
         return false;
     }
     match origin {
-        Origin::Export(_, _) => escape.mutates_member,
+        Origin::Export(_, _) => escape.kind != EscapeKind::Passed,
         Origin::Binding(_, _) | Origin::Module(_) => true,
     }
 }
@@ -73,6 +76,7 @@ fn captured_call(capture: &QueryCapture) -> MemberCall {
         origins: capture.origins.clone(),
         owner: capture.owner,
         event: capture.event,
+        retain_literal_on_escape: false,
     }
 }
 

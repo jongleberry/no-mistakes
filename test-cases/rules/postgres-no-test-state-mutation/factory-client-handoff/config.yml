@@ -1,0 +1,9 @@
+effort: max
+rules:
+  - rule: postgres-no-test-state-mutation
+    scope: repository
+    options:
+      importSpecifier: '@example/storage'
+      executorFactoryNames: [openClient, begin]
+      testGlobs: ['tests/*.test.ts']
+      unanalyzable: advise

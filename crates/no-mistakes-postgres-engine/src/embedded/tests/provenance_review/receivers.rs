@@ -23,8 +23,8 @@ fn unescaped_typed_and_factory_receivers_are_positive_controls() {
 }
 
 #[test]
-fn typed_and_factory_escapes_preserve_independent_and_prior_calls() {
-    use EmbeddedSqlKind::{Dynamic, Inline};
+fn typed_and_factory_escapes_keep_literal_sql() {
+    use EmbeddedSqlKind::Inline;
     assert_sites(
         "review-scoped-receivers.ts",
         &scoped_options(),
@@ -38,14 +38,14 @@ fn typed_and_factory_escapes_preserve_independent_and_prior_calls() {
             Site {
                 line: 9,
                 expression: "first.query('SELECT id FROM typed_after')",
-                sql: None,
-                kind: Dynamic,
+                sql: Some("SELECT id FROM typed_after"),
+                kind: Inline,
             },
             Site {
                 line: 10,
                 expression: "alias.query('SELECT id FROM typed_alias_after')",
-                sql: None,
-                kind: Dynamic,
+                sql: Some("SELECT id FROM typed_alias_after"),
+                kind: Inline,
             },
             Site {
                 line: 11,
@@ -62,8 +62,8 @@ fn typed_and_factory_escapes_preserve_independent_and_prior_calls() {
             Site {
                 line: 20,
                 expression: "first.query('SELECT id FROM factory_after')",
-                sql: None,
-                kind: Dynamic,
+                sql: Some("SELECT id FROM factory_after"),
+                kind: Inline,
             },
             Site {
                 line: 21,

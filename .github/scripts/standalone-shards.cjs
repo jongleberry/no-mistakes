@@ -3,6 +3,7 @@ const { existsSync, mkdirSync, readFileSync, writeFileSync } = require("node:fs"
 const path = require("node:path");
 
 const SHARDS = 3;
+const TEST_TARGETS = ["--locked", "-p", "no-mistakes", "--lib"];
 
 function archiveName(shard) {
   return `standalone-${shard}.tar.zst`;
@@ -36,52 +37,11 @@ function commands(mode, bundle, index, total, workspace = process.cwd()) {
   ];
 }
 
-function testTargets(shard) {
-  if (shard === 0) {
-    return [
-      "--locked",
-      "--workspace",
-      "--exclude",
-      "no-mistakes-napi",
-      "--exclude",
-      "no-mistakes-ts-facts",
-      "--exclude",
-      "no-mistakes-postgres-sql",
-      "--exclude",
-      "no-mistakes-lockfile",
-      "--exclude",
-      "no-mistakes-coverage",
-      "--exclude",
-      "no-mistakes-metrics",
-      "--exclude",
-      "no-mistakes-rules-quality",
-      "--exclude",
-      "no-mistakes-invocation",
-      "--exclude",
-      "no-mistakes-rule-kernel",
-      "--exclude",
-      "no-mistakes-ts-analysis",
-      "--lib",
-    ];
-  }
-  if (shard === 1) {
-    return ["--locked", "-p", "no-mistakes", "--lib"];
-  }
-  return [
-    "--locked",
-    "-p",
-    "no-mistakes",
-    "-p",
-    "no-mistakes-postgres-sql",
-    "--lib",
-  ];
-}
-
 function buildCommand(bundle, shard) {
   return [
     "nextest",
     "archive",
-    ...testTargets(shard),
+    ...TEST_TARGETS,
     "--archive-file",
     path.resolve(bundle, archiveName(shard)),
     "--zstd-level",
@@ -163,7 +123,7 @@ function runLocal(index, env = process.env) {
   childEnv.CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER = `bash ${path.join(__dirname, "libtest-argv-runner.sh")}`;
   const child = spawnSync(
     "cargo",
-    ["nextest", "run", ...testTargets(index - 1), "--no-fail-fast", "--retries", "0"],
+    ["nextest", "run", ...TEST_TARGETS, "--no-fail-fast", "--retries", "0"],
     { env: childEnv, stdio: "inherit" },
   );
   if (child.error) throw child.error;

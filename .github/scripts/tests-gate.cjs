@@ -9,9 +9,9 @@ const rustJobs = new Set([
   "invocation-tests",
   "complexity-tests",
   "coverage-tests",
+  "postgres-tests",
   "rule-kernel-tests",
   "napi-tests",
-  "ts-analysis-tests",
   "ts-facts-tests",
 ]);
 const crateJobEnv = {
@@ -19,6 +19,7 @@ const crateJobEnv = {
   "invocation-tests": "INVOCATION_REQUIRED",
   "complexity-tests": "COMPLEXITY_REQUIRED",
   "coverage-tests": "COVERAGE_REQUIRED",
+  "postgres-tests": "POSTGRES_REQUIRED",
 };
 const mergeGroupSkipped = new Set(["packages", "javascript-coverage", "tests"]);
 const macosJobs = new Set(["native-rust-tests-macos", "native-api-tests-macos"]);

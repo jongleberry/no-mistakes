@@ -82,6 +82,7 @@ jobs:
       rust-invocation: ${{ steps.rust-paths.outputs.rust-invocation != 'false' }}
       rust-complexity: ${{ steps.rust-paths.outputs.rust-complexity != 'false' }}
       rust-coverage: ${{ steps.rust-paths.outputs.rust-coverage != 'false' }}
+      rust-postgres: ${{ steps.rust-paths.outputs.rust-postgres != 'false' }}
 
     steps:
       - name: Checkout
@@ -2205,25 +2206,30 @@ jobs:
         timeout-minutes: 12
         run: cargo test --locked -p no-mistakes-napi --lib --features test-instrumentation
 
-  ts-analysis-tests:
-    name: TS analysis crate tests
+  postgres-tests:
+    name: PostgreSQL and TS analysis crate tests
     needs: changes
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-postgres == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Checkout
-        timeout-minutes: 5
+        timeout-minutes: 4
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Install Rust
-        timeout-minutes: 5
+        timeout-minutes: 4
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
         with: *standalone-rust
-      - name: Test the TS analysis crate
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-ts-analysis
+      - name: Test the PostgreSQL and TS analysis crates
+        timeout-minutes: 12
+        run: >-
+          cargo test --locked
+          -p no-mistakes-ts-analysis
+          -p no-mistakes-postgres-sql
+          -p no-mistakes-postgres-engine
+          -p no-mistakes-postgres-rules
 
   ts-facts-tests:
     name: TS facts crate tests
@@ -3135,7 +3141,7 @@ jobs:
         coverage-tests,
         rule-kernel-tests,
         napi-tests,
-        ts-analysis-tests,
+        postgres-tests,
         ts-facts-tests,
       ]
     if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !cancelled() }}
@@ -3159,6 +3165,7 @@ jobs:
           INVOCATION_REQUIRED: ${{ needs.changes.outputs.rust-invocation }}
           COMPLEXITY_REQUIRED: ${{ needs.changes.outputs.rust-complexity }}
           COVERAGE_REQUIRED: ${{ needs.changes.outputs.rust-coverage }}
+          POSTGRES_REQUIRED: ${{ needs.changes.outputs.rust-postgres }}
           MACOS_REQUIRED: ${{ needs.changes.outputs.macos }}
           MACOS_EVENT: ${{ github.event_name }}
           WINDOWS_REQUIRED: ${{ needs.changes.outputs.windows }}

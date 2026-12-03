@@ -74,8 +74,11 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
     ["crates/no-mistakes-invocation/src/invocation.rs", jobs("rust-lockfile", "rust-invocation")],
     ["crates/no-mistakes-coverage/src/lib.rs", jobs("rust-complexity", "rust-coverage")],
     ["crates/no-mistakes-metrics/src/lib.rs", jobs("rust-complexity")],
-    ["crates/no-mistakes-ts-facts/src/ast.rs", jobs("rust-complexity")],
-    ["crates/no-mistakes-postgres-sql/src/lib.rs", NONE],
+    ["crates/no-mistakes-ts-facts/src/ast.rs", jobs("rust-complexity", "rust-postgres")],
+    ["crates/no-mistakes-postgres-sql/src/lib.rs", jobs("rust-postgres")],
+    ["crates/no-mistakes-postgres-engine/src/lib.rs", jobs("rust-postgres")],
+    ["crates/no-mistakes-postgres-rules/src/lib.rs", jobs("rust-postgres")],
+    ["crates/no-mistakes-ts-analysis/src/lib.rs", jobs("rust-postgres")],
     ["crates/no-mistakes/src/lib.rs", NONE],
     ["crates/no-mistakes/tests/common/saved_fixture.rs", jobs("rust-lockfile", "rust-invocation")],
   ]) {
@@ -94,6 +97,8 @@ test("workspace inputs, shared fixtures, and unknown paths fail open to every cr
 });
 
 test("fixture-backed tests select crates whose tests load each fixture tree", () => {
+  const sqlFixture = "fixtures/postgres/erased-visit/walk.sql";
+  assert.equal(select([sqlFixture]).jobs["rust-postgres"], true);
   check("fixtures/coverage/standard_records.lcov", jobs("rust-complexity", "rust-coverage"));
   check("fixtures/invocation/deadline-json/unicode.json", jobs("rust-lockfile", "rust-invocation"));
   for (const filePath of [
@@ -106,13 +111,16 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
   ]) {
     check(filePath, jobs("rust-lockfile"));
   }
-  for (const filePath of [
-    "fixtures/metrics/complexity/example.ts",
-    "fixtures/metrics/crap/ceiling.rs",
-    "fixtures/metrics/duplication/send.ts",
-    "test-cases/rules/complexity/fixture/rust-same-line-macros/src/two_macros.rs",
+  for (const [filePath, expected] of [
+    ["fixtures/metrics/complexity/example.ts", jobs("rust-complexity", "rust-postgres")],
+    ["fixtures/metrics/crap/ceiling.rs", jobs("rust-complexity")],
+    ["fixtures/metrics/duplication/send.ts", jobs("rust-complexity", "rust-postgres")],
+    [
+      "test-cases/rules/complexity/fixture/rust-same-line-macros/src/two_macros.rs",
+      jobs("rust-complexity"),
+    ],
   ]) {
-    check(filePath, jobs("rust-complexity"));
+    check(filePath, expected);
   }
 });
 

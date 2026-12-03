@@ -10,12 +10,21 @@ impl SourceStore {
         if self.trusted_regular_paths.contains(&normalized) {
             return Some(candidate.to_path_buf());
         }
-        super::validation::validated_regular_path(
+        let validated = super::validation::validated_regular_path(
             &self.inventory,
             &self.validated_regular_paths,
             root,
             candidate,
-        )
+        )?;
+        if self
+            .inventory
+            .id_for_normalized_path(&normalized)
+            .and_then(|id| self.reads[id.index()].get())
+            .is_some()
+        {
+            return Some(candidate.to_path_buf());
+        }
+        Some(validated)
     }
 
     /// Trust exact regular files that came from an immutable discovery

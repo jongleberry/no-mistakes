@@ -1,6 +1,6 @@
 "use strict";
 
-const { defaultPresence } = require("./openai-chat-default-presence");
+const { defaultPresence, recordPropertyDefault } = require("./openai-chat-default-presence");
 const { arrayContainer, arraySlot } = require("./openai-chat-array");
 const { arrayElementOrigin, bindingPattern, patternSegment } = require("./openai-chat-iterable");
 const { isProperPrefix, matchKind, missingHead } = require("./openai-chat-match");
@@ -121,14 +121,6 @@ function externalSource(source, context) {
   return source === "external" || isExternalBinding(source, context);
 }
 
-function recordPropertyDefault(node, traced, tools) {
-  if (node.type !== "AssignmentPattern") return;
-  const presence = traced?.presence ?? defaultPresence(traced?.source ?? null, tools.context);
-  if (presence !== "unknown") tools.defaultStates.set(node, presence);
-  else if (tools.trackMissingDefaults)
-    tools.defaultStates.set(node, !traced || traced.source ? "missing" : "uncertain");
-}
-
 function walkPattern(pattern, segments, status, source, tools) {
   if (pattern.type === "ArrayPattern") {
     markDefinedDefaults(pattern, source, tools.context, tools.defaultStates);
@@ -203,19 +195,9 @@ function walkPattern(pattern, segments, status, source, tools) {
   }
 }
 
-function uncertainDefaultTools(tools) {
-  return {
-    ...tools,
-    emit(node, kind, status) {
-      tools.emit(node, kind, status === SDK ? UNKNOWN : status);
-    },
-  };
-}
-
 module.exports = {
   markCommonDefaults,
   markDefinedDefaults,
   markForOfDefaults,
-  uncertainDefaultTools,
   walkPattern,
 };

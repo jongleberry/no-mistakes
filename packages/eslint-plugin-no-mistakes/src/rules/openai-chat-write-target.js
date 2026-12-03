@@ -160,7 +160,14 @@ function collectAliases(target, prefix, context, aliases, depth = 0, complete = 
   if (target?.type === "ArrayPattern") {
     for (const [index, element] of target.elements.entries()) {
       const value = element?.type === "AssignmentPattern" ? element.left : element;
-      collectAliases(value, complete ? prefix.concat(String(index)) : prefix, context, aliases, depth + 1, complete);
+      collectAliases(
+        value,
+        complete ? prefix.concat(String(index)) : prefix,
+        context,
+        aliases,
+        depth + 1,
+        complete,
+      );
     }
     return;
   }

@@ -2,14 +2,10 @@
 
 const { isFunction, isTransparentExpression, unwrapExpression } = require("./async-ast");
 const { ruleSuppression } = require("../rule-suppression");
+const { uncertainDefaultTools } = require("./openai-chat-default-presence");
 const { forOfBindings } = require("./openai-chat-for-of");
 const { bindingPattern, elementOrigin, nestedObjectPatterns } = require("./openai-chat-iterable");
-const {
-  markDefinedDefaults,
-  markForOfDefaults,
-  uncertainDefaultTools,
-  walkPattern,
-} = require("./openai-chat-pattern");
+const { markDefinedDefaults, markForOfDefaults, walkPattern } = require("./openai-chat-pattern");
 const { objectPath } = require("./openai-chat-object");
 const { arrayIndex } = require("./openai-chat-array");
 const { OTHER, SDK, UNKNOWN, classify, pathOf } = require("./openai-chat-origin");
@@ -149,10 +145,6 @@ module.exports = {
     const defaultStates = new WeakMap();
     const tools = { chain, emit, context, modules, classify, combine, defaultStates };
 
-    function walk(pattern, segments, status, source = null) {
-      walkPattern(pattern, segments, status, source, tools);
-    }
-
     function checkBinding(id, receiver, patternTools = tools) {
       const pattern = bindingPattern(id);
       if (!pattern || !patternMayMatch(pattern, chain)) return;
@@ -172,7 +164,8 @@ module.exports = {
     // A parameter's default is not the receiver: callers can pass the SDK.
     function checkParameters(fn) {
       for (const param of fn.params) {
-        for (const pattern of nestedObjectPatterns(param)) walk(pattern, [], UNKNOWN);
+        for (const pattern of nestedObjectPatterns(param))
+          walkPattern(pattern, [], UNKNOWN, null, tools);
       }
     }
 
@@ -211,7 +204,8 @@ module.exports = {
         );
       },
       CatchClause(node) {
-        for (const pattern of nestedObjectPatterns(node.param)) walk(pattern, [], UNKNOWN);
+        for (const pattern of nestedObjectPatterns(node.param))
+          walkPattern(pattern, [], UNKNOWN, null, tools);
       },
       FunctionDeclaration: checkParameters,
       FunctionExpression: checkParameters,

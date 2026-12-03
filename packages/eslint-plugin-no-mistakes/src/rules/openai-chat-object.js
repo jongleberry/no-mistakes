@@ -1,20 +1,21 @@
 "use strict";
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
-const { resolveVariable, stableVariable } = require("./async-target-bindings");
+const { resolveVariable } = require("./async-target-bindings");
 const { resolveModuleBinding } = require("./module-binding");
 const { arrayPropertyBlocked, propertyBlocked } = require("./openai-chat-writes");
 const {
   arrayIndex,
   arrayOperands,
-  arraySlot,
   awaitedChoices,
   isKnownLiteralArray,
 } = require("./openai-chat-array");
 const {
   branches,
+  importedAliases,
   literalContainer,
   lookup,
+  readArraySlot,
   tracksBlocked,
 } = require("./openai-chat-object-property");
 const { isExternalBinding } = require("./openai-chat-external-binding");
@@ -140,25 +141,6 @@ function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
   );
 }
 
-function readArraySlot(found, segment, context) {
-  if (segment == null) return undefined;
-  const indexed = arrayIndex(segment);
-  if (tracksBlocked(found.tracks, [segment], context, indexed, true)) return undefined;
-  return indexed ? arraySlot(found.object, Number(segment)) : null;
-}
-
-function importedAliases(receiver, context, depth) {
-  const variables = [];
-  while (receiver?.type === "Identifier" && depth <= MAX_DEPTH) {
-    variables.push(resolveVariable(receiver, context));
-    const alias = stableVariable(receiver, context);
-    if (!alias) break;
-    receiver = unwrap(alias.defs[0].node.init);
-    depth += 1;
-  }
-  return variables;
-}
-
 function objectPath(root, segments, seen, tools, depth = 0) {
   const { context } = tools;
   const found = literalContainer(root, context, seen, true, [], depth);
@@ -194,12 +176,10 @@ function objectPath(root, segments, seen, tools, depth = 0) {
       ? unresolved(segments)
       : null;
   }
-  if (found.hitDepth)
-    return unresolved(
-      segments,
-      true,
-      arrayIndex(segments[0]) ? indexedSuffix(segments, 0) : undefined,
-    );
+  if (found.hitDepth) {
+    const suffix = arrayIndex(segments[0]) ? indexedSuffix(segments, 0) : undefined;
+    return unresolved(segments, true, suffix);
+  }
   return read(found.object, segments, 0, tools, seen, found.tracks, found.depth);
 }
 

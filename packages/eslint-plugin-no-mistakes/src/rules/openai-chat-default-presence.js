@@ -2,7 +2,7 @@
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { isReassigned, resolveVariable } = require("./async-target-bindings");
-const { MAX_DEPTH } = require("./openai-chat-path");
+const { MAX_DEPTH, SDK, UNKNOWN } = require("./openai-chat-path");
 
 const UNDEFINED = 1;
 const NULL = 2;
@@ -103,4 +103,29 @@ function markSlotDefault(element, rows, read, { context, defaultStates }) {
   else if (presence) defaultStates.set(element, presence);
 }
 
-module.exports = { defaultPresence, isUndefinedSlot, markSlotDefault, nullishOperand, nullishOperands };
+function recordPropertyDefault(node, traced, tools) {
+  if (node.type !== "AssignmentPattern") return;
+  const presence = traced?.presence ?? defaultPresence(traced?.source ?? null, tools.context);
+  if (presence !== "unknown") tools.defaultStates.set(node, presence);
+  else if (tools.trackMissingDefaults)
+    tools.defaultStates.set(node, !traced || traced.source ? "missing" : "uncertain");
+}
+
+function uncertainDefaultTools(tools) {
+  return {
+    ...tools,
+    emit(node, kind, status) {
+      tools.emit(node, kind, status === SDK ? UNKNOWN : status);
+    },
+  };
+}
+
+module.exports = {
+  defaultPresence,
+  isUndefinedSlot,
+  markSlotDefault,
+  nullishOperand,
+  nullishOperands,
+  recordPropertyDefault,
+  uncertainDefaultTools,
+};

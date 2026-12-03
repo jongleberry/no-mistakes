@@ -655,8 +655,8 @@ Opt-in ban on a configured SDK package's `chat.completions` chain, off unless
 `message` replaces the Responses API guidance. An unresolved local receiver (such as
 a parameter or dynamic expression) reports `unanalyzable`; static imports from
 another file stay quiet when the current file leaves their iterable provenance
-intact. Imported wrappers are outside the rule’s scope. The rule is opt-in for
-both `configs.recommended` and `configs.strict`. See
+intact. Imported wrappers are outside the rule’s scope. Both
+`configs.recommended` and `configs.strict` leave the rule disabled. See
 [the rule reference](eslint-rules/openai-no-chat-completions.md).
 
 ### `forbidden-member-chains`

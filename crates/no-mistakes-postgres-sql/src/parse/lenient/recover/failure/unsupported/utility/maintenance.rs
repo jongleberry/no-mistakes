@@ -81,6 +81,7 @@ fn vacuum(cursor: &mut Cursor<'_>) -> bool {
                 "FREEZE",
                 "VERBOSE",
                 "ANALYZE",
+                "ANALYSE",
                 "DISABLE_PAGE_SKIPPING",
                 "SKIP_LOCKED",
                 "PROCESS_MAIN",
@@ -104,8 +105,11 @@ fn vacuum(cursor: &mut Cursor<'_>) -> bool {
             return false;
         }
     } else {
-        for option in ["FULL", "FREEZE", "VERBOSE", "ANALYZE"] {
+        for option in ["FULL", "FREEZE", "VERBOSE"] {
             cursor.word(option);
+        }
+        if !cursor.word("ANALYZE") {
+            cursor.word("ANALYSE");
         }
     }
     if cursor.at == cursor.tokens.len() {

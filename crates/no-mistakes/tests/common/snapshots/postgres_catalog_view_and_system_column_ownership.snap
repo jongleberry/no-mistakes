@@ -87,20 +87,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "predicate-keys.mts",
-          "import": "v.KEY",
-          "line": 3,
-          "message": "predicate-keys.mts:3: SELECT on case_records does not constrain required column KEY",
-          "rule": "postgres-required-predicates",
-          "sourceLine": "query('SELECT v.key FROM case_records v WHERE v.\"Key\" = $1');",
-          "target": "case_records"
-        },
-        {
-          "file": "predicate-keys.mts",
           "import": "v.\"Key\"",
           "line": 4,
           "message": "predicate-keys.mts:4: SELECT on case_records does not constrain required column \"Key\"",
           "rule": "postgres-required-predicates",
           "sourceLine": "query(\"SELECT v.key FROM case_records v WHERE v.KEY = $1\");",
+          "target": "case_records"
+        },
+        {
+          "file": "predicate-keys.mts",
+          "import": "v.key",
+          "line": 3,
+          "message": "predicate-keys.mts:3: SELECT on case_records does not constrain required column key",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query('SELECT v.key FROM case_records v WHERE v.\"Key\" = $1');",
           "target": "case_records"
         },
         {

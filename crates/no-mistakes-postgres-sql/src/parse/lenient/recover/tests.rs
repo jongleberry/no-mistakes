@@ -332,3 +332,19 @@ fn top_level_perform_does_not_certify_utility_recovery() {
     assert!(!crate::parse::LocatedStatement::is_complete_utility_recovery(&parsed));
     assert!(crate::extract_sql_statement_facts(sql).parse_failed);
 }
+
+#[test]
+fn malformed_utility_chunks_keep_their_parse_failures() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/malformed-neighbors.sql"
+    ));
+    let facts = crate::extract_sql_statement_facts(sql);
+    assert!(facts.parse_failed);
+    let failures: Vec<_> = facts
+        .parse_failures
+        .iter()
+        .map(|failure| failure.line)
+        .collect();
+    assert_eq!(failures, [2, 3]);
+}

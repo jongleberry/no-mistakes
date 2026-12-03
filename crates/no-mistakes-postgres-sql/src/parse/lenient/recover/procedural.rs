@@ -84,7 +84,9 @@ pub(super) fn filter_body(
 impl BodyState {
     pub(crate) fn control_chunk(&mut self, tokens: &[TokenWithSpan]) -> bool {
         let normalized = ranges::normalize(tokens);
-        let code = ranges::code_tokens(&normalized);
+        let Some(code) = ranges::code_tokens(&normalized) else {
+            return false;
+        };
         let refs: Vec<_> = code.iter().map(Cow::as_ref).collect();
         self.control(&refs)
     }

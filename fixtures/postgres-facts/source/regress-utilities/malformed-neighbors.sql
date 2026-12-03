@@ -1,0 +1,6 @@
+VACUUM (ANALYZE) events;
+VACUUM FULL FULL;
+DO $$ BEGIN
+  RAISE NOTICE E'ok'
+  '\xFF';
+END $$;

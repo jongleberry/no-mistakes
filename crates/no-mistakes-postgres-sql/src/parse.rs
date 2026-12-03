@@ -17,7 +17,6 @@ pub use function_sources::partition as partition_function_sources;
 mod lenient;
 pub(crate) use lenient::{
     extension_has_version, last_statement_terminator, next_policy_chunk, procedural_values,
-    rewrite_virtual_generated_columns_located,
 };
 mod lock_of_list;
 mod lock_strength;

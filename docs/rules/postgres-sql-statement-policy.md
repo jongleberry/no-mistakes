@@ -320,8 +320,11 @@ rules:
 The option defaults to `false`. The advisory points to the opening
 `BEGIN` or `START TRANSACTION` when one parsed query, insert, update, or
 delete is followed by a plain `COMMIT` or `END`. It requires default
-transaction settings and a fully parsed SQL file. Transaction options,
-savepoints, chained commits, and rollbacks can change semantics.
+transaction settings and enough parsed or recovered statements to establish
+the transaction boundaries. A completely recovered utility inside a transaction
+counts as work in that transaction. A later transaction with one parsed write
+can still receive the advisory. Transaction options, savepoints, chained
+commits, and rollbacks can change semantics.
 
 ```sql
 BEGIN;

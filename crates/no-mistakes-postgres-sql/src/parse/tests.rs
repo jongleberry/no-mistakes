@@ -295,7 +295,7 @@ const MALFORMED_STATEMENTS: &str = include_str!(
 );
 
 #[test]
-fn strict_and_policy_parsers_keep_generated_column_storage_modes() {
+fn strict_policy_and_lenient_parsers_keep_generated_column_storage_modes() {
     use sqlparser::ast::{ColumnOption, GeneratedExpressionMode, Statement};
 
     for statements in [
@@ -303,6 +303,10 @@ fn strict_and_policy_parsers_keep_generated_column_storage_modes() {
         PreparedSql::new(GENERATED_COLUMNS)
             .parse_policy()
             .expect("policy parse"),
+        parse_postgres_sql_lenient(&format!("{}{}", UTILITY_STATEMENTS, GENERATED_COLUMNS))
+            .into_iter()
+            .filter(|statement| matches!(statement, Statement::CreateTable(_)))
+            .collect(),
     ] {
         let [Statement::CreateTable(table)] = statements.as_slice() else {
             panic!("expected one CREATE TABLE statement");

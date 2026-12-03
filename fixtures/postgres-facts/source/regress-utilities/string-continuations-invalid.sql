@@ -17,3 +17,4 @@ VACUUM (VERBOSE U&'true' UESCAPE '!'
 VACUUM (VERBOSE U&'true'
 '\0000') events;
 VACUUM (BUFFER_USAGE_LIMIT U&'\0000') events;
+VACUUM (VERBOSE U&'true' UESCAPE 'é') events;

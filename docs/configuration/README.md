@@ -90,7 +90,9 @@ compatibility.
 [`postgres-lock-inventory`](../rules/postgres-lock-inventory.md#options) uses a
 single analysis mode and by default (`baselineUnanalyzed: false`) reports every
 incomplete SQL input; when `baselineUnanalyzed: true` is configured, it reports
-only growth above the recorded per-site counts. Omit per-rule
+growth above the recorded per-site counts. Older entries without line numbers
+retain per-file allowances until rewritten. A failed whole-file scan also
+produces a finding and blocks baseline writes. Omit per-rule
 `unanalyzable` and `unanalyzableSql` for this rule.
 When a low-effort rule requires a partner check that is missing or outside its
 configured scope, `check` warns and runs that rule at `max`.

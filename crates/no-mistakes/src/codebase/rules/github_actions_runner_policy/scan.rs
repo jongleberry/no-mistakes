@@ -137,12 +137,7 @@ pub(super) fn scan_workflow_with_budget(
         check_job(input, opts, policy, &mut out);
     }
     diagnostic_budget.retain_new(&mut out.diagnostics);
-    if diagnostic_budget.exhausted() {
-        out.diagnostics.unanalyzable(
-            policy,
-            finding(rel, 0, "unanalyzable", "runner policy reached the workflow diagnostic size limit.".into()),
-        );
-    }
+    diagnostic_budget.report_overflow(rel, policy, &mut out.diagnostics);
     out
 }
 

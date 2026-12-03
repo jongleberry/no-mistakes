@@ -6,15 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const PLUGIN = "eslint-plugin-no-mistakes";
-const OXLINT_CONFIGS = [
-  ".oxlintrc.json",
-  "oxlint.config.ts",
-  "oxlint.config.mts",
-  "oxlint.config.cts",
-  "oxlint.config.js",
-  "oxlint.config.mjs",
-  "oxlint.config.cjs",
-];
+const OXLINT_CONFIGS = [".oxlintrc.json", ".oxlintrc.jsonc", "oxlint.config.ts", "oxlint.config.mts"];
 const ESLINT_CONFIGS = [
   "eslint.config.js",
   "eslint.config.mjs",
@@ -29,6 +21,7 @@ const LOCKFILES = [
   ["package-lock.json", "npm"],
 ];
 const RULE_PATTERN = /^no-mistakes[/(]([^)]+)\)?$/;
+const UNUSED_OXLINT_DIRECTIVE = /^Unused (?:eslint|oxlint)-(?:disable|enable) directive\b/;
 
 function detect(dir) {
   const loads = (file) => {
@@ -64,8 +57,8 @@ function normalize(linter, raw, root) {
   if (linter === "oxlint") {
     if (!Array.isArray(raw?.diagnostics)) throw new Error("oxlint output is missing its diagnostics array");
     for (const item of raw.diagnostics) {
-      if (item.severity === "error" && !item.code && item.message.startsWith("Error running JS plugin.")) {
-        const file = relativeFile(item.filename ?? "", root);
+      if (item.severity === "error" && !item.code && !UNUSED_OXLINT_DIRECTIVE.test(item.message)) {
+        const file = item.filename ? relativeFile(item.filename, root) : "consumer source";
         throw new Error(`Oxlint could not lint ${file}: ${item.message}`);
       }
       const rule = ruleOf(item.code);
@@ -74,8 +67,12 @@ function normalize(linter, raw, root) {
       found.push({ rule, file: relativeFile(item.filename ?? "", root), line, message: item.message });
     }
   } else if (linter === "eslint") {
+    if (!Array.isArray(raw)) throw new Error("ESLint output must be an array of file results");
     for (const result of raw) {
-      for (const item of result.messages ?? []) {
+      if (typeof result?.filePath !== "string" || !Array.isArray(result.messages)) {
+        throw new Error("ESLint file result must include a path and messages array");
+      }
+      for (const item of result.messages) {
         if (item.fatal) throw new Error(`ESLint could not lint ${result.filePath}: ${item.message}`);
         const rule = ruleOf(item.ruleId);
         if (!rule) continue;
@@ -121,10 +118,11 @@ function compare(baseline, candidate) {
 }
 
 function readJson(file) {
+  const raw = fs.readFileSync(file, "utf8");
   try {
-    return JSON.parse(fs.readFileSync(file, "utf8"));
+    return JSON.parse(raw);
   } catch (error) {
-    throw new Error(`${file} is not valid linter JSON output: ${error.message}`);
+    throw new Error(`${file} is not valid linter JSON output: ${error.message}`, { cause: error });
   }
 }
 

@@ -198,6 +198,7 @@ jobs:
   plugin:
     name: ESLint plugin (${{ matrix.repo }})
     needs: setup
+    cache-mode: none
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -304,7 +305,7 @@ jobs:
           set -euo pipefail
           raw="$RUNNER_TEMP/raw-$RUN_LABEL.json"
           if [[ "$LINTER" == oxlint ]]; then
-            lint=(oxlint -c "$CONFIG")
+            lint=(oxlint)
           else
             lint=(eslint --config "$CONFIG")
           fi
@@ -367,7 +368,7 @@ jobs:
           set -euo pipefail
           raw="$RUNNER_TEMP/raw-$RUN_LABEL.json"
           if [[ "$LINTER" == oxlint ]]; then
-            lint=(oxlint -c "$CONFIG")
+            lint=(oxlint)
           else
             lint=(eslint --config "$CONFIG")
           fi

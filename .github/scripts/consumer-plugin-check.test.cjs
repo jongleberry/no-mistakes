@@ -50,12 +50,42 @@ test("normalize rejects an oxlint crash before discarding non-plugin diagnostics
     /Oxlint could not lint example\.js: Error running JS plugin/);
 });
 
+test("normalize rejects Oxlint parse and source-read failures", () => {
+  assert.throws(() => normalize("oxlint", json("oxlint-parse-error.json"), "/work/consumer"),
+    /could not lint malformed\.js: Unexpected token/);
+  assert.throws(() => normalize("oxlint", json("oxlint-read-error.json"), "/work/consumer"),
+    /could not lint consumer source: Failed to open file/);
+});
+
 test("normalize ignores an uncoded oxlint unused-disable diagnostic", () => {
   assert.deepEqual(normalize("oxlint", json("oxlint-unused-disable.json"), ""), []);
 });
 
 test("normalize keeps only no-mistakes diagnostics from ESLint output and relativizes paths", () => {
   assert.deepEqual(normalize("eslint", json("eslint-raw.json"), "/work/consumer"), json("eslint-expected.json"));
+});
+
+test("normalize rejects a malformed ESLint report", () => {
+  assert.throws(() => normalize("eslint", "not an ESLint report", ""), /array of file results/);
+  assert.throws(() => normalize("eslint", json("eslint-incomplete.json"), ""), /messages array/);
+});
+
+test("Oxlint discovery retains plugin diagnostics enabled only in a nested configuration", () => {
+  const root = path.join(fixtures, "nested-oxlint-app");
+  const executable = path.resolve(__dirname, "../../node_modules/.bin/oxlint");
+  const lint = (...args) => {
+    const { status, stdout, stderr } = spawnSync(executable, [...args, "--format", "json", "nested/example.js"], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    assert.ok(status === 0 || status === 1, stderr);
+    return normalize("oxlint", JSON.parse(stdout), root);
+  };
+  const baseline = lint("-c", ".oxlintrc.json");
+  const candidate = lint();
+  assert.deepEqual(compare(baseline, candidate).added, [
+    { rule: "nested-rule", file: "nested/example.js", line: 1, message: "Nested plugin rule." },
+  ]);
 });
 
 test("compare reports candidate-only diagnostics as added and baseline-only as fixed", () => {
@@ -125,6 +155,7 @@ test("every job and step has a timeout, and every action is pinned by full SHA",
 
 test("the plugin job runs per consumer and skips when no config loads the plugin", () => {
   const plugin = workflow.jobs.plugin;
+  assert.equal(plugin["cache-mode"], "none");
   assert.equal(plugin.strategy.matrix.repo, workflow.jobs.check.strategy.matrix.repo);
   assert.equal(plugin.strategy["fail-fast"], false);
   const names = plugin.steps.map((step) => step.name);
@@ -185,6 +216,8 @@ test("both lint runs select the Yarn binary and keep Classic output quiet", () =
     assert.match(step.run, /corepack yarn --silent exec --/);
     assert.match(step.run, /corepack yarn bin "\$LINTER"/);
     assert.match(step.run, /runner=\(corepack yarn node\)/);
+    assert.match(step.run, /lint=\(oxlint\)/);
+    assert.match(step.run, /lint=\(eslint --config "\$CONFIG"\)/);
   }
 });
 

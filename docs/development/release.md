@@ -58,8 +58,10 @@ the consumer's default branch and looks for
 a regular lint configuration at the repository root that names
 `eslint-plugin-no-mistakes` directly. Detection reads the root file; delegated
 configurations must name the plugin in that file to qualify.
-It checks oxlint (`.oxlintrc.json` or `oxlint.config.*`) first, then an ESLint flat
-configuration (`eslint.config.*`). The job skips with a notice if a qualifying
+It checks Oxlint (`.oxlintrc.json`, `.oxlintrc.jsonc`, `oxlint.config.ts`, or
+`oxlint.config.mts`) first, then an ESLint flat
+configuration (`eslint.config.*`). Oxlint discovers nested configurations in
+both passes. The job skips with a notice if a qualifying
 configuration or supported lockfile is missing.
 It packs the plugin from this commit, installs the consumer's dependencies with
 its package manager and frozen lockfile (pnpm, npm, or Yarn), and runs the linter
@@ -68,7 +70,7 @@ tarball and runs the same linter again. Both runs filter the linter's JSON to
 `no-mistakes/*` diagnostics. The job fails if linter execution fails or the
 candidate adds diagnostics by rule, file, and line. Diagnostics only in the
 baseline appear as information. The comparison lives in
-`.github/scripts/consumer-plugin-check.cjs`. Install scripts are disabled. A
+`.github/scripts/consumer-plugin-check.cjs`. Install scripts and Actions cache access are disabled for the plugin job. A
 Yarn 2 consumer is skipped because its package swap cannot disable builds. A
 `source_ref` that predates that script also skips the plugin check, so a green
 run for an older tag does not cover plugin diagnostics.

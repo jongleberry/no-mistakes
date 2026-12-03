@@ -340,3 +340,97 @@ fn mount_resolver_covers_local_imported_fallback_and_recursive_prefixes() {
     assert!(prefixes.iter().any(|prefix| prefix.reported == "/api/nested"));
     assert!(prefixes.iter().any(|prefix| prefix.reported == "/root/api/nested"));
 }
+
+#[test]
+fn mount_resolver_stops_optional_prefix_cycles_and_keeps_shared_ancestors() {
+    let parent = PathBuf::from("/repo/parent.ts");
+    let child = PathBuf::from("/repo/child.ts");
+    let mut parent_facts = FileFacts::default();
+    parent_facts.bindings.insert(
+        "api".to_string(),
+        Binding {
+            framework: Framework::Express,
+            prefixes: vec!["/root".to_string()],
+        },
+    );
+    let facts = HashMap::from([(parent.clone(), parent_facts), (child.clone(), FileFacts::default())]);
+    let optional_cycle = [
+        super::mounts::ResolvedMount {
+            parent_file: parent.clone(),
+            parent: "api".to_string(),
+            child_file: child.clone(),
+            child: "actual".to_string(),
+            prefix: "/:id?".to_string(),
+        },
+        super::mounts::ResolvedMount {
+            parent_file: child.clone(),
+            parent: "actual".to_string(),
+            child_file: parent,
+            child: "api".to_string(),
+            prefix: String::new(),
+        },
+    ];
+    let site = RouteSite {
+        file: child.clone(),
+        line: 1,
+        binding: "actual".to_string(),
+        method: "get".to_string(),
+        raw_path: "/leaf".to_string(),
+        path: "/leaf".to_string(),
+        query_params: Vec::new(),
+        framework: Framework::Express,
+    };
+    let prefixes = super::mounts::prefixes_for(&site, &facts, &optional_cycle);
+    assert_eq!(prefixes.len(), 2);
+    assert!(prefixes.iter().any(|prefix| {
+        prefix.reported == "/:id" && prefix.matching.as_deref() == Some("/:id?")
+    }));
+    assert!(prefixes.iter().any(|prefix| {
+        prefix.reported == "/root/:id" && prefix.matching.as_deref() == Some("/root/:id?")
+    }));
+
+    let super_root = PathBuf::from("/repo/super.ts");
+    let root = PathBuf::from("/repo/root.ts");
+    let branch_a = PathBuf::from("/repo/branch_a.ts");
+    let branch_b = PathBuf::from("/repo/branch_b.ts");
+    let shared_mounts = [
+        super::mounts::ResolvedMount {
+            parent_file: super_root,
+            parent: "app".to_string(),
+            child_file: root.clone(),
+            child: "api".to_string(),
+            prefix: "/api".to_string(),
+        },
+        super::mounts::ResolvedMount {
+            parent_file: root.clone(),
+            parent: "api".to_string(),
+            child_file: branch_a.clone(),
+            child: "router".to_string(),
+            prefix: "/a".to_string(),
+        },
+        super::mounts::ResolvedMount {
+            parent_file: root,
+            parent: "api".to_string(),
+            child_file: branch_b.clone(),
+            child: "router".to_string(),
+            prefix: "/b".to_string(),
+        },
+        super::mounts::ResolvedMount {
+            parent_file: branch_a,
+            parent: "router".to_string(),
+            child_file: child.clone(),
+            child: "actual".to_string(),
+            prefix: "/items".to_string(),
+        },
+        super::mounts::ResolvedMount {
+            parent_file: branch_b,
+            parent: "router".to_string(),
+            child_file: child,
+            child: "actual".to_string(),
+            prefix: "/records".to_string(),
+        },
+    ];
+    let shared_prefixes = super::mounts::prefixes_for(&site, &HashMap::new(), &shared_mounts);
+    assert!(shared_prefixes.iter().any(|p| p.reported == "/api/a/items"));
+    assert!(shared_prefixes.iter().any(|p| p.reported == "/api/b/records"));
+}

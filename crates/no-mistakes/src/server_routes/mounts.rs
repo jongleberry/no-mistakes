@@ -112,14 +112,14 @@ fn mount_prefixes(
     mounts: &[ResolvedMount],
 ) -> Vec<RoutePaths> {
     let mut out = Vec::new();
-    let mut seen = HashSet::new();
+    let mut active_bindings = HashSet::new();
     collect_mount_prefixes(
         file,
         binding,
         &RoutePaths::default(),
         facts,
         mounts,
-        &mut seen,
+        &mut active_bindings,
         &mut out,
     );
     out
@@ -131,10 +131,11 @@ fn collect_mount_prefixes(
     suffix: &RoutePaths,
     facts: &HashMap<PathBuf, FileFacts>,
     mounts: &[ResolvedMount],
-    seen: &mut HashSet<(PathBuf, String, RoutePaths)>,
+    active_bindings: &mut HashSet<(PathBuf, String)>,
     out: &mut Vec<RoutePaths>,
 ) {
-    if !seen.insert((file.to_path_buf(), binding.to_string(), suffix.clone())) {
+    let key = (file.to_path_buf(), binding.to_string());
+    if !active_bindings.insert(key.clone()) {
         return;
     }
     for mount in mounts
@@ -160,8 +161,9 @@ fn collect_mount_prefixes(
             &prefix,
             facts,
             mounts,
-            seen,
+            active_bindings,
             out,
         );
     }
+    active_bindings.remove(&key);
 }

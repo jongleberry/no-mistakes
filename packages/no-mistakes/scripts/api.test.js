@@ -802,8 +802,16 @@ test("table shape options export catalog comment evidence", () => {
   assert.ok(exports.includes('export type * from "./postgres-table-shape-types";'));
 });
 
-test("catalog views expose indexes with the same named contract as tables", () => {
+test("catalog views expose typed output columns and indexes", () => {
   const types = readFileSync(join(packageRoot, "postgres-catalog-types.d.ts"), "utf8");
+  assert.match(
+    types,
+    /export interface PostgresCatalogView \{[^}]*columns\?: Record<string, PostgresCatalogViewColumn>;/,
+  );
+  assert.match(
+    types,
+    /export interface PostgresCatalogViewColumn \{[^}]*dataType: string;[^}]*ordinalPosition: number;/,
+  );
   assert.match(
     types,
     /export interface PostgresCatalogView \{[^}]*indexes\?: Record<string, PostgresCatalogIndex>;/,

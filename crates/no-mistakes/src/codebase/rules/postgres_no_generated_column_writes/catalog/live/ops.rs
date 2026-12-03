@@ -37,6 +37,7 @@ pub(super) fn create<'a>(
                 })
                 .collect(),
             complete,
+            ordered: complete,
             temporary,
         },
     );
@@ -61,6 +62,7 @@ pub(super) fn add<'a>(
         name: table,
         columns: Vec::new(),
         complete: false,
+        ordered: false,
         temporary: key.starts_with("pg_temp."),
     });
     let column = LiveColumn { name, generated };

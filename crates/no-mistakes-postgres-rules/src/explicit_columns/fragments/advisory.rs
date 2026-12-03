@@ -58,6 +58,7 @@ pub fn executed_unresolved_star(
         .is_none()
         && catalog.relation(&star.relation).is_none()
         && catalog.view_relation(&star.relation).is_none()
+        && catalog.builtin_relation(&star.relation).is_none()
     {
         return Some(advisory(
             opts,

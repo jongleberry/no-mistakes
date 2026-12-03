@@ -104,3 +104,34 @@ fn concurrent_view_queries_reuse_one_prepared_ast() {
         1
     );
 }
+
+#[test]
+fn catalog_column_names_cover_wildcards_and_keep_output_order() {
+    let path = crate::test_support::rule_fixture_root("postgres-explicit-columns")
+        .join("catalog-view-writes/schema.json");
+    let catalog = SchemaCatalog::from_json(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let expected: BTreeSet<String> = ["id", "quantity", "doubled"]
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+    let names = catalog.view_column_names("public.visible_items").unwrap();
+    assert_eq!(names.as_ref(), &expected);
+    assert_eq!(
+        catalog
+            .view_column_layout("visible_items")
+            .unwrap()
+            .as_ref(),
+        ["id", "quantity", "doubled"]
+    );
+    assert!(catalog.view_query("visible_items").is_some());
+
+    let class = catalog.builtin_relation("pg_catalog.pg_class").unwrap();
+    assert_eq!(class.name, "pg_catalog.pg_class");
+    assert!(class.columns.contains(&"oid"));
+    let inherits = catalog.builtin_relation("pg_inherits").unwrap();
+    assert_eq!(
+        inherits.columns,
+        ["inhrelid", "inhparent", "inhseqno", "inhdetachpending"]
+    );
+    assert!(catalog.builtin_relation("other.pg_class").is_none());
+}

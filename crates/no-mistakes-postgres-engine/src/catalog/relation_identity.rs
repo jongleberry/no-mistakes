@@ -1,6 +1,12 @@
-use super::{names, SchemaCatalog};
+use super::{names, CatalogTable, SchemaCatalog};
 
 impl SchemaCatalog {
+    /// Tables are indexed by normalized name, so a quoted key such as `"Order Items"` is found
+    /// by its quoted or unquoted spelling, the way it round-trips from the generator.
+    pub fn table(&self, name: &str) -> Option<&CatalogTable> {
+        self.model_tables.get(&names::normalize_table_name(name))
+    }
+
     /// The line of a view's key in the catalog source.
     pub fn view_line(&self, view: &str) -> usize {
         self.locations.views.get(view).copied().unwrap_or(1)

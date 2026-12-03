@@ -159,6 +159,7 @@ pub(super) struct SnapshotEnum {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub(super) struct SnapshotView {
+    pub(super) columns: Option<BTreeMap<String, super::CatalogViewColumn>>,
     pub(super) indexes: Option<BTreeMap<String, SnapshotIndex>>,
     pub(super) materialized: bool,
     pub(super) definition: String,

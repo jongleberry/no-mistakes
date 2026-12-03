@@ -1,0 +1,33 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "items": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 },
+        "quantity": { "dataType": "integer", "nullable": false, "ordinalPosition": 2 },
+        "doubled": { "dataType": "integer", "nullable": true, "ordinalPosition": 3, "generated": "stored" }
+      }
+    },
+    "archive": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 },
+        "quantity": { "dataType": "integer", "nullable": false, "ordinalPosition": 2 },
+        "doubled": { "dataType": "integer", "nullable": true, "ordinalPosition": 3, "generated": "stored" }
+      }
+    }
+  },
+  "views": {
+    "visible_items": {
+      "definition": "SELECT items.* FROM public.items",
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "quantity": { "dataType": "integer", "ordinalPosition": 2 },
+        "doubled": { "dataType": "integer", "ordinalPosition": 3 }
+      }
+    }
+  }
+}

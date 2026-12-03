@@ -179,6 +179,7 @@ pub struct CatalogEnum {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogView {
+    pub columns: Option<std::collections::BTreeMap<String, super::CatalogViewColumn>>,
     pub name: String,
     pub indexes: Option<Vec<CatalogIndexInfo>>,
     pub materialized: bool,

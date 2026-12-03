@@ -63,7 +63,10 @@ fn visible_columns(item: &SqlBoundItem, catalog: &SchemaCatalog) -> Option<Visib
                         .map(|column| column.name.clone())
                         .collect(),
                 )),
-                None => catalog.view_column_names(name).map(VisibleColumns::Shared),
+                None => catalog.view_column_names(name).map(VisibleColumns::Shared).or_else(|| {
+                    let builtin = catalog.builtin_relation(name)?;
+                    Some(VisibleColumns::Owned(builtin.columns.iter().map(|column| (*column).to_owned()).collect()))
+                }),
             }
         }
         SqlBoundItemKind::Query(query) => query_columns(item, query).map(VisibleColumns::Owned),

@@ -14,6 +14,12 @@ module and called in scoped files.
 
 A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
+Set `schemaCatalogPath` to use column order and generated-column metadata from
+[`postgres catalog`](../cli/postgres-catalog.md) for application writes. The
+catalog supplies table metadata for the named schema. SQL files with schema
+changes use the migration replay at each write so later DDL does not affect
+earlier writes.
+
 See [context and motivating cases](postgres-no-generated-column-writes-context.md).
 
 ## Why and when

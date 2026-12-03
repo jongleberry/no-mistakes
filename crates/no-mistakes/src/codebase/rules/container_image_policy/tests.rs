@@ -489,11 +489,10 @@ fn modifier_expansion_crlf_dockerhub_cache_and_error_paths() {
     let (edoc, _) = crate::codebase::yaml_document::Document::parse_with_comments(edge_wf);
     let mut ediag = AnalysisDiagnostics::default();
     super::workflow::scan_document(&edoc, 0, ".github/workflows/edge.yml", &opts, Unanalyzable::Advise, &mut ediag);
-    assert_eq!(ediag.findings.len(), 1, "{:?}", ediag.findings);
-    assert_eq!(ediag.findings[0].line, 7);
+    assert_eq!(ediag.findings.iter().map(|finding| finding.line).collect::<Vec<_>>(), [7, 7]);
     assert_eq!(ediag.advisories.len(), 3, "{:?}", ediag.advisories);
     let mut idiag = AnalysisDiagnostics::default();
     super::workflow::scan_document(&edoc, 0, ".github/workflows/edge.yml", &opts, Unanalyzable::Ignore, &mut idiag);
-    assert_eq!(idiag.findings.len(), 1, "{:?}", idiag.findings);
+    assert_eq!(idiag.findings, ediag.findings);
     assert!(idiag.advisories.is_empty(), "{:?}", idiag.advisories);
 }

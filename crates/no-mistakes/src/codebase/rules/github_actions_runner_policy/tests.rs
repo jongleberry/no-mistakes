@@ -440,6 +440,8 @@ steps:
     assert!(matches!(resolve_runs_on(&dyn_base_in, dyn_base_in.get("runs-on").unwrap()), RunsOn::Unanalyzable(_)));
     let arr_with_unrelated_dyn_in = yaml_job("strategy:\n  matrix:\n    runner: [[self-hosted, linux]]\n    include: [{note: \"${{ inputs.note }}\"}]\nruns-on: ${{ matrix.runner }}\n");
     assert!(matches!(resolve_runs_on(&arr_with_unrelated_dyn_in, arr_with_unrelated_dyn_in.get("runs-on").unwrap()), RunsOn::Array));
+    let arr_with_other_axis_dyn_in = yaml_job("strategy:\n  matrix:\n    runner: [[self-hosted, linux]]\n    os: [linux]\n    include: [{os: \"${{ inputs.os }}\", note: example}]\nruns-on: ${{ matrix.runner }}\n");
+    assert!(matches!(resolve_runs_on(&arr_with_other_axis_dyn_in, arr_with_other_axis_dyn_in.get("runs-on").unwrap()), RunsOn::Array));
     let absent_prop = yaml_job("strategy:\n  matrix:\n    include:\n      - size: small\n      - size: large\n        suffix: -gpu\nruns-on: fleet-${{ matrix.size }}${{ matrix.suffix }}\n");
     assert!(matches!(resolve_runs_on(&absent_prop, absent_prop.get("runs-on").unwrap()), RunsOn::Labels(l) if l == BTreeSet::from(["fleet-small".into(), "fleet-large-gpu".into()])));
 

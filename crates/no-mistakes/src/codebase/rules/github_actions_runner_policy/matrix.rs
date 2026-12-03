@@ -1,4 +1,4 @@
-use super::matrix_expand::expand_matrix;
+use super::matrix_expand::{expand_matrix, unoverwritten_base_rows};
 use crate::codebase::rules::github_actions_workflow_files::interpolated_expression_end;
 use serde_yaml::{Mapping, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -45,7 +45,25 @@ fn resolve_string(job: &Mapping, raw: &str) -> RunsOn {
     };
     let rows = match expand_matrix(job) {
         Ok(rows) => rows,
-        Err(reason) => return RunsOn::Unanalyzable(reason),
+        Err(reason) => {
+            let roots: Vec<&str> = segments
+                .iter()
+                .filter_map(|s| match s {
+                    Segment::MatrixPath(path) => Some(path[0]),
+                    Segment::Literal(_) => None,
+                })
+                .collect();
+            if unoverwritten_base_rows(job, &roots).is_some_and(|base| {
+                base.iter().any(|row| {
+                    segments.iter().any(|s| {
+                        matches!(s, Segment::MatrixPath(p) if matches!(lookup_path(row, p), Some(Value::Sequence(_))))
+                    })
+                })
+            }) {
+                return RunsOn::Array;
+            }
+            return RunsOn::Unanalyzable(reason);
+        }
     };
     render_rows(&rows, &segments)
 }

@@ -4,6 +4,7 @@ use super::positional::{UnprovenWrite, WriteScan};
 use crate::codebase::postgres::dml::writes::positional_insert_hits;
 use crate::codebase::postgres::{
     recovered_sql_may_write_columns, EmbeddedSqlFileFacts, SqlStatementFileFacts, SqlWriteColumns,
+    SqlWriteFact,
 };
 
 /// An opaque tail may introduce another write even when recovered targets
@@ -39,15 +40,8 @@ pub(super) fn extend_writes<'a>(
         let mut unproven = Vec::new();
         for (write_index, write) in statement.writes.iter().enumerate() {
             let snapshot = lookup(write.line, write.column);
-            if snapshot.uncertain_creation(&write.table)
-                && !matches!(write.columns, SqlWriteColumns::Positional(Some(0)))
-            {
-                unproven.push((
-                    write.line,
-                    write.table.clone(),
-                    write_index,
-                    UnprovenWrite::CreationNamespace,
-                ));
+            if let Some(reason) = unproven_target(snapshot, write) {
+                unproven.push((write.line, write.table.clone(), write_index, reason));
             }
             let Some(meta) = snapshot.metadata(&snapshot.combined, &write.table) else {
                 continue;
@@ -134,6 +128,17 @@ pub(super) fn extend_writes<'a>(
         super::positional::emit_unproven(findings, dedup, statement, file, &unproven, scan, index);
     }
 }
+fn unproven_target(snapshot: &Catalogs, write: &SqlWriteFact) -> Option<UnprovenWrite> {
+    if snapshot.uncertain_creation(&write.table)
+        && !matches!(write.columns, SqlWriteColumns::Positional(Some(0)))
+    {
+        return Some(UnprovenWrite::CreationNamespace);
+    }
+    snapshot
+        .uncertain_write_target(&snapshot.combined, write)
+        .then_some(UnprovenWrite::SearchPath)
+}
+
 fn write_site(
     statement: &SqlStatementFileFacts,
     index: usize,

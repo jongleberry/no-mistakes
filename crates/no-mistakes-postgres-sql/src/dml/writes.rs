@@ -3,6 +3,7 @@ use super::extract_dml_write_targets;
 use sqlparser::ast::Statement;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod candidates;
 mod insert;
 pub mod names;
 mod update;

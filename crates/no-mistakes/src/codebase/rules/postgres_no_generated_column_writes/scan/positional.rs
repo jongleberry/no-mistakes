@@ -62,6 +62,7 @@ pub(super) struct WriteScan<'a, 'b> {
 pub(super) enum UnprovenWrite {
     Positional,
     CreationNamespace,
+    SearchPath,
 }
 
 pub(super) fn emit_unproven(
@@ -113,6 +114,9 @@ trigger-maintained column can be ruled out, or set unanalyzableSql: ignore"
         UnprovenWrite::CreationNamespace => format!(
             "{file}:{line}: write to `{table}` cannot be checked because the catalog does not establish whether CREATE TABLE IF NOT EXISTS ran; specify the table schema in the catalog and migration, or set unanalyzableSql: ignore"
         ),
+        UnprovenWrite::SearchPath => format!(
+            "{file}:{line}: write to `{table}` may assign a generated or trigger-maintained column because search_path leaves the table schema unresolved; qualify the table name or set unanalyzableSql: ignore"
+        ),
     };
     RuleFinding {
         causes: Vec::new(),
@@ -140,7 +144,7 @@ fn advisory(
         application: None,
         subcheck: match reason {
             UnprovenWrite::Positional => "positional-column-order",
-            UnprovenWrite::CreationNamespace => "generated-write",
+            UnprovenWrite::CreationNamespace | UnprovenWrite::SearchPath => "generated-write",
         }
         .to_string(),
         file: file.to_string(),
@@ -161,6 +165,9 @@ fn advisory(
             UnprovenWrite::CreationNamespace => format!(
                 "the catalog does not establish whether CREATE TABLE IF NOT EXISTS ran for `{table}`"
             ),
+            UnprovenWrite::SearchPath => {
+                format!("search_path leaves the schema of write target `{table}` unresolved")
+            }
         }],
     }
 }

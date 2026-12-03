@@ -229,6 +229,10 @@ can still supply a later qualified ALTER for that same unqualified table.
 Unqualified ALTER and DROP select a temporary table first, then an exact or unique
 surviving qualified relation. Ambiguous names leave the live catalog unchanged;
 qualify the statement when multiple schemas contain the same table name.
+Migration writes use the search path active at their statement position. If it
+leaves the target schema unresolved, a write that could assign a tracked
+generated or trigger-maintained column on a matching table follows
+`unanalyzableSql`. Qualify the write target to select its schema explicitly.
 
 Live table history excludes DDL inside dormant function/procedure definitions or
 conditional PL/pgSQL branches. Top-level DDL and unconditional immediate DO DDL

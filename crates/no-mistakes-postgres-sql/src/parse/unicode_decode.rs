@@ -1,4 +1,65 @@
+use sqlparser::tokenizer::{Token, TokenWithSpan, Whitespace};
 use std::{iter::Peekable, str::CharIndices};
+
+pub(in crate::parse) enum EscapeClause {
+    Absent,
+    Valid(char),
+    Malformed,
+}
+
+pub(in crate::parse) fn escape_after(tokens: &[TokenWithSpan], mut at: usize) -> EscapeClause {
+    loop {
+        let mut saw_newline = false;
+        let mut saw_block_comment = false;
+        while let Some(Token::Whitespace(ws)) = tokens.get(at).map(|token| &token.token) {
+            match ws {
+                Whitespace::Newline | Whitespace::SingleLineComment { .. } => saw_newline = true,
+                Whitespace::MultiLineComment(_) => saw_block_comment = true,
+                Whitespace::Space | Whitespace::Tab => {}
+            }
+            at += 1;
+        }
+        if saw_newline
+            && !saw_block_comment
+            && matches!(
+                tokens.get(at).map(|token| &token.token),
+                Some(Token::SingleQuotedString(_))
+            )
+        {
+            at += 1;
+            continue;
+        }
+        break;
+    }
+    let Some(token) = tokens.get(at) else {
+        return EscapeClause::Absent;
+    };
+    if !matches!(&token.token, Token::Word(word) if word.quote_style.is_none() && word.value.eq_ignore_ascii_case("UESCAPE"))
+    {
+        return EscapeClause::Absent;
+    }
+    at += 1;
+    while matches!(
+        tokens.get(at).map(|token| &token.token),
+        Some(Token::Whitespace(_))
+    ) {
+        at += 1;
+    }
+    let Some(Token::SingleQuotedString(value)) = tokens.get(at).map(|token| &token.token) else {
+        return EscapeClause::Malformed;
+    };
+    escape_char(value).map_or(EscapeClause::Malformed, EscapeClause::Valid)
+}
+
+pub(in crate::parse) fn escape_char(value: &str) -> Option<char> {
+    let mut chars = value.chars();
+    let escape = chars.next()?;
+    (chars.next().is_none()
+        && !escape.is_ascii_hexdigit()
+        && !escape.is_whitespace()
+        && !matches!(escape, '+' | '\'' | '"'))
+    .then_some(escape)
+}
 
 pub(super) fn decode(value: &str, escape: char, double_quotes: bool) -> Option<String> {
     decode_with_positions(value, escape, double_quotes, |_, _| {})

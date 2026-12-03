@@ -22,6 +22,7 @@ pub struct LocatedStatement {
     pub(crate) policy_arbiter: Option<crate::source::PolicyArbiter>,
     /// The statement is the entire semicolon-delimited chunk, not a recovery from a failed chunk.
     pub complete: bool,
+    pub(crate) decoded_literal: bool,
     pub(crate) policy_start: Option<Location>,
     pub(crate) partition_complete: bool,
     pub(crate) utility_recovery: Option<UtilityRecovery>,
@@ -70,6 +71,7 @@ impl LocatedStatement {
             recovered_functions: Vec::new(),
             policy_arbiter: None,
             complete: false,
+            decoded_literal: false,
             policy_start: None,
             partition_complete: false,
             utility_recovery: None,
@@ -101,6 +103,7 @@ impl LocatedStatement {
         }
         let start = super::recover::locations::chunk_start(self.chunk_tokens.as_deref());
         self.complete
+            && !self.decoded_literal
             && self.recovery_failure.is_none()
             && start.is_some()
             && self.policy_start == start

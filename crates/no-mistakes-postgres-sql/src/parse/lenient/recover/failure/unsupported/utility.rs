@@ -1,7 +1,7 @@
 //! Complete utility statements which do not contribute schema facts.
 use super::cursor::Cursor;
 use sqlparser::keywords::Keyword;
-use sqlparser::tokenizer::{Token, TokenWithSpan, Whitespace};
+use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::borrow::Cow;
 mod create;
 pub(crate) use create::extension_has_version;
@@ -9,13 +9,17 @@ mod declaration;
 mod maintenance;
 mod privileges;
 mod session;
+mod strings;
+use strings::{code_tokens, string, take_string};
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "utility/tests.rs"]
 mod tests;
 mod transfer;
 
 pub(super) fn valid(original: &[TokenWithSpan]) -> bool {
-    let code = code_tokens(original);
+    let Some(code) = code_tokens(original) else {
+        return false;
+    };
     let tokens: Vec<_> = code.iter().map(Cow::as_ref).collect();
     [
         maintenance::valid,
@@ -46,7 +50,9 @@ pub(in super::super::super) fn quiet(original: &[TokenWithSpan]) -> bool {
     if head.quote_style.is_some() || !matches!(head.keyword, Keyword::VACUUM | Keyword::SET) {
         return false;
     }
-    let code = code_tokens(original);
+    let Some(code) = code_tokens(original) else {
+        return false;
+    };
     let tokens: Vec<_> = code.iter().map(Cow::as_ref).collect();
     let mut cursor = Cursor {
         tokens: &tokens,
@@ -58,36 +64,6 @@ pub(in super::super::super) fn quiet(original: &[TokenWithSpan]) -> bool {
         cursor.word("SET") && session::quiet(&mut cursor)
     };
     matched && cursor.at == tokens.len()
-}
-
-fn code_tokens(original: &[TokenWithSpan]) -> Vec<Cow<'_, Token>> {
-    let mut code: Vec<Cow<'_, Token>> = Vec::new();
-    let mut saw_newline = false;
-    let mut saw_block_comment = false;
-    for item in original {
-        if let Token::Whitespace(ws) = &item.token {
-            match ws {
-                Whitespace::Newline | Whitespace::SingleLineComment { .. } => saw_newline = true,
-                Whitespace::MultiLineComment(_) => saw_block_comment = true,
-                Whitespace::Space | Whitespace::Tab => {}
-            }
-            continue;
-        }
-        if saw_newline && !saw_block_comment {
-            if let (Some(prior), Token::SingleQuotedString(next)) = (code.last_mut(), &item.token) {
-                if let Token::SingleQuotedString(text) = prior.as_ref() {
-                    *prior = Cow::Owned(Token::SingleQuotedString(format!("{text}{next}")));
-                    saw_newline = false;
-                    saw_block_comment = false;
-                    continue;
-                }
-            }
-        }
-        code.push(Cow::Borrowed(&item.token));
-        saw_newline = false;
-        saw_block_comment = false;
-    }
-    code
 }
 
 fn token(cursor: &mut Cursor<'_>, expected: Token) -> bool {
@@ -141,46 +117,6 @@ fn boolean(cursor: &mut Cursor<'_>) -> bool {
     } else {
         cursor.at = start;
         false
-    }
-}
-
-fn string(cursor: &mut Cursor<'_>) -> bool {
-    take_string(cursor).is_some()
-}
-
-fn take_string<'a>(cursor: &mut Cursor<'a>) -> Option<&'a str> {
-    let start = cursor.at;
-    let token = *cursor.tokens.get(start)?;
-    let value = string_value(token)?;
-    cursor.at += 1;
-    if matches!(token, Token::UnicodeStringLiteral(_)) && cursor.word("UESCAPE") {
-        let valid = matches!(cursor.tokens.get(cursor.at), Some(Token::SingleQuotedString(text))
-            if valid_unicode_escape(text));
-        if !valid {
-            cursor.at = start;
-            return None;
-        }
-        cursor.at += 1;
-    }
-    Some(value)
-}
-
-fn valid_unicode_escape(text: &str) -> bool {
-    let mut chars = text.chars();
-    chars.next().is_some_and(|character| {
-        !character.is_ascii_hexdigit()
-            && !character.is_whitespace()
-            && !matches!(character, '+' | '\'' | '"')
-    }) && chars.next().is_none()
-}
-
-fn string_value(token: &Token) -> Option<&str> {
-    match token {
-        Token::SingleQuotedString(value)
-        | Token::EscapedStringLiteral(value)
-        | Token::UnicodeStringLiteral(value) => Some(value),
-        Token::DollarQuotedString(value) => Some(&value.value),
-        _ => None,
     }
 }
 

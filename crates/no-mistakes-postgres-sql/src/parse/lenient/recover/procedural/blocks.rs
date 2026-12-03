@@ -1,0 +1,141 @@
+use super::{assignment, boundary, commands, word, wrapper, BodyState};
+use sqlparser::tokenizer::Token;
+
+impl BodyState {
+    pub(super) fn close_block(&mut self, rest: &[&Token]) -> bool {
+        let Some(end) = wrapper::ending(rest) else {
+            return false;
+        };
+        if let Some(open) = self.blocks.last().cloned() {
+            if same_kind(&open, &end) {
+                let matched = wrapper::matches_end(open, end);
+                if matched {
+                    self.blocks.pop();
+                }
+                return matched;
+            }
+        }
+        true
+    }
+
+    pub(super) fn control_branch(
+        &mut self,
+        first: &Token,
+        code: &[&Token],
+        opening: Option<String>,
+    ) -> Option<bool> {
+        if word(first, "ELSE") {
+            if !self.blocks.is_empty() {
+                let Some(wrapper::Block::If(has_else) | wrapper::Block::Case { has_else, .. }) =
+                    self.blocks.last_mut()
+                else {
+                    return Some(false);
+                };
+                if *has_else {
+                    return Some(false);
+                }
+                *has_else = true;
+            }
+            return Some(code.len() == 1 || self.control(&code[1..]));
+        }
+        if word(first, "EXCEPTION") {
+            if !code.get(1).is_some_and(|token| word(token, "WHEN")) {
+                return Some(false);
+            }
+            if !self.blocks.is_empty() {
+                let Some(wrapper::Block::Begin(_, in_exception)) = self.blocks.last_mut() else {
+                    return Some(false);
+                };
+                if *in_exception {
+                    return Some(false);
+                }
+                *in_exception = true;
+                return Some(self.control(&code[1..]));
+            }
+            let handler = &code[1..];
+            return Some(boundary(handler, "THEN").is_some_and(|at| {
+                wrapper::exception_conditions(&handler[1..at])
+                    && (at + 1 == handler.len() || self.control(&handler[at + 1..]))
+            }));
+        }
+        if word(first, "CASE") {
+            return Some(wrapper::case_header(code).is_some_and(|(at, simple)| {
+                self.blocks.push(wrapper::Block::Case {
+                    has_else: false,
+                    simple,
+                });
+                at + 1 == code.len() || self.control(&code[at + 1..])
+            }));
+        }
+        if word(first, "IF") || word(first, "ELSIF") || word(first, "ELSEIF") {
+            let is_if = word(first, "IF");
+            if !is_if
+                && !self.blocks.is_empty()
+                && !matches!(self.blocks.last(), Some(wrapper::Block::If(false)))
+            {
+                return Some(false);
+            }
+            return Some(boundary(code, "THEN").is_some_and(|at| {
+                assignment::expression(&code[1..at]) && {
+                    if is_if {
+                        self.blocks.push(wrapper::Block::If(false));
+                    }
+                    at + 1 == code.len() || self.control(&code[at + 1..])
+                }
+            }));
+        }
+        if word(first, "WHEN") {
+            return Some(boundary(code, "THEN").is_some_and(|at| {
+                let valid = match self.blocks.last() {
+                    Some(wrapper::Block::Case {
+                        has_else: false,
+                        simple,
+                    }) => wrapper::case_arm_valid(&code[1..at], *simple),
+                    Some(wrapper::Block::Begin(_, true)) => {
+                        wrapper::exception_conditions(&code[1..at])
+                    }
+                    None => {
+                        wrapper::case_arm_valid(&code[1..at], false)
+                            || wrapper::exception_conditions(&code[1..at])
+                    }
+                    _ => false,
+                };
+                valid && (at + 1 == code.len() || self.control(&code[at + 1..]))
+            }));
+        }
+        if ["FOR", "WHILE", "FOREACH"]
+            .iter()
+            .any(|kind| word(first, kind))
+        {
+            return Some(boundary(code, "LOOP").is_some_and(|at| {
+                (if word(first, "FOR") {
+                    commands::for_header(&code[..at])
+                } else if word(first, "WHILE") {
+                    assignment::expression(&code[1..at])
+                } else {
+                    commands::foreach_header(&code[..at])
+                }) && {
+                    self.blocks.push(wrapper::Block::Loop(opening));
+                    at + 1 == code.len()
+                        || self.control(&code[at + 1..])
+                        || commands::dml(&code[at + 1..])
+                }
+            }));
+        }
+        if word(first, "LOOP") {
+            self.blocks.push(wrapper::Block::Loop(opening));
+            return Some(code.len() == 1 || self.control(&code[1..]));
+        }
+        None
+    }
+}
+
+fn same_kind(open: &wrapper::Block, end: &wrapper::Block) -> bool {
+    matches!(
+        (open, end),
+        (wrapper::Block::Begin(..), wrapper::Block::Begin(..))
+            | (wrapper::Block::If(_), wrapper::Block::If(_))
+            | (wrapper::Block::Loop(_), wrapper::Block::Loop(_))
+            | (wrapper::Block::Case { .. }, wrapper::Block::Case { .. })
+    )
+}

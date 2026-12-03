@@ -1,7 +1,7 @@
 use super::super::{tests::compiled, RULE_ID};
 use super::{scan_dockerfile_source, AnalysisDiagnostics, Unanalyzable};
 
-pub(super) fn scan_fixture(file: &str, allowed: &[&str], require_digest: bool) -> AnalysisDiagnostics {
+fn scan_fixture(file: &str, allowed: &[&str], require_digest: bool) -> AnalysisDiagnostics {
     let path = crate::test_support::rule_fixture_root(RULE_ID)
         .join("dockerfile-review")
         .join(file);

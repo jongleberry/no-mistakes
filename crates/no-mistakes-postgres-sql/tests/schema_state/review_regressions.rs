@@ -96,3 +96,15 @@ fn replays_statement_dependencies_and_namespace_changes() {
         .sequences
         .contains_key(&("public".into(), "shadow_seq_id_seq".into())));
 }
+
+#[test]
+fn drop_index_respects_implicit_and_explicit_temporary_schema_order() {
+    let loaded = load_sql_files(&fixture_dir("edge-cases"), &["temp_index_path.sql"]);
+    let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
+    let indexes = &state
+        .relation("public", "persistent_index_owner")
+        .unwrap()
+        .indexes;
+    assert!(indexes.contains_key("implicit_idx"));
+    assert!(!indexes.contains_key("explicit_idx"));
+}

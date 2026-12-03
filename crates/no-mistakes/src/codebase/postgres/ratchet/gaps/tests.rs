@@ -5,7 +5,7 @@ fn a_rule_exemption_requires_every_gap_producer_to_exempt_the_call() {
     let path = Path::new("src/queries.ts");
     let options = EmbeddedSqlOptions::default();
     for reasons in [
-        vec![Some("composition").map(str::to_owned)],
+        vec![Some("composition".into())],
         vec![Some("composition".into()), None],
         vec![None, Some("composition".into())],
     ] {

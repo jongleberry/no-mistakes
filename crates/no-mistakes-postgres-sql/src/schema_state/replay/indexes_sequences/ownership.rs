@@ -66,7 +66,7 @@ fn drop_sequence(
     provenance: &SchemaProvenance,
 ) {
     let removed = sequence_key(state, name).and_then(|key| state.sequences.remove(&key));
-    if cascade && (removed.is_some() || !if_exists) {
+    if cascade && (removed.is_some() || !if_exists || !state.opaque_statements.is_empty()) {
         resolve::poison_all_defined(
             state,
             &[SchemaCoverageCategory::Columns],

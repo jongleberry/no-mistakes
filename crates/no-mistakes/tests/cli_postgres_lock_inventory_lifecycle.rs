@@ -251,6 +251,35 @@ fn inventory_embedded_parse_failure_reports_the_parser_line_and_retains_locks() 
 }
 
 #[test]
+fn inventory_embedded_parse_diagnostic_survives_suppressed_opening() {
+    let fixture = saved_fixture::materialize_path(
+        &rules_path("postgres-lock-inventory", "fixture", "baseline-unanalyzed").join("clean"),
+    );
+    let root = fixture.path();
+    let variants = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres-lock-inventory/baseline-unanalyzed-variants");
+    std::fs::copy(
+        variants.join("orders-multiline-invalid-sql.ts"),
+        root.join("src/orders/repo.ts"),
+    )
+    .unwrap();
+    assert_parse_failure_preserves_baseline(root, "src/orders/repo.ts", 7);
+    let check = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(root)
+        .args(["--config", ".no-mistakes.yml", "--format", "json"])
+        .output()
+        .unwrap();
+    let report: Value = serde_json::from_slice(&check.stdout).unwrap();
+    assert!(
+        report["rules"].as_array().unwrap().iter().any(|finding| {
+            finding["rule"] == "postgres-lock-inventory" && finding["line"] == 7
+        }),
+        "{report}"
+    );
+}
+
+#[test]
 fn inventory_truncated_executor_alternatives_retain_observed_parse_failure() {
     let fixture = saved_fixture::materialize_path(
         &rules_path("postgres-lock-inventory", "fixture", "baseline-unanalyzed").join("clean"),

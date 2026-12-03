@@ -1,5 +1,5 @@
 use super::super::{Gap, PARSE_GAP, ROUTINE_GAP};
-use super::{EmbeddedSqlCall, Positions, SqlStatementFileFacts};
+use super::{EmbeddedSqlCall, Positions, SqlFactSite, SqlStatementFileFacts};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default)]
@@ -28,18 +28,28 @@ impl AlternativeGaps {
                 1,
             );
         }
-        let parse_gaps = statement.parse_failure_sites().map(|(site, line)| {
+        let mut positions = None;
+        let mut parse_gaps = Vec::new();
+        for (site, line) in statement.parse_failure_sites() {
+            let error_line = match site {
+                SqlFactSite::ParseFailure(index) => statement.parse_failures[index].error_line,
+                _ => None,
+            };
             let imported = statement
                 .variant_locations
                 .as_ref()
                 .and_then(|locations| locations.position(site))
                 .is_some_and(|position| position.source_path.is_some());
             let line = if imported { call.line as usize } else { line };
-            (line, PARSE_GAP)
-        });
-        let parse_gaps: Vec<_> = parse_gaps.collect();
-        observed.extend(parse_gaps.iter().map(|&(line, _)| line));
-        let mut positions = None;
+            let diagnostic_line = error_line.map_or(line, |error_line| {
+                positions
+                    .get_or_insert_with(|| Positions::new(call, variant_index))
+                    .source(error_line, 1)
+                    .1
+            });
+            observed.insert(diagnostic_line);
+            parse_gaps.push((line, PARSE_GAP));
+        }
         let routine_gaps = statement
             .lock_inventory_unanalyzed
             .iter()

@@ -52,8 +52,10 @@ function elementOrigin(node, context, modules, seen, classify, depth = 0) {
   node = unwrap(node);
   if (!node || seen.has(node) || depth > MAX_DEPTH) return unknown();
   if (
-    (node.type === "CallExpression" || node.type === "Identifier") &&
-    isExternalBinding(node, context, depth) &&
+    (node.type === "CallExpression" ||
+      node.type === "Identifier" ||
+      node.type === "NewExpression") &&
+    isExternalBinding(node.type === "NewExpression" ? node.callee : node, context, depth) &&
     classify(node, context, modules, seen, depth + 1).status === OTHER
   ) {
     if (node.type === "Identifier" && propertyBlocked(resolveVariable(node, context), [], context))

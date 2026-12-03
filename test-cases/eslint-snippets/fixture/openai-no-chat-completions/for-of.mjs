@@ -178,3 +178,9 @@ for (const {
 } of []) {
   emptyDefault.create();
 }
+
+export function readLocalConstructor(LocalList) {
+  for (const { chat: { completions } } of new LocalList()) {
+    completions.create();
+  }
+}

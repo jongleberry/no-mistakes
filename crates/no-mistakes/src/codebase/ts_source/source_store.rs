@@ -4,12 +4,13 @@ use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
-
 mod config_locations;
 mod disable_comments;
+mod dockerfile;
 mod json;
 pub use json::{JsonLoadError, JsonParseOutcome};
 mod optional;
+mod positional_yaml;
 mod read;
 mod regular_paths;
 mod roots;
@@ -17,12 +18,11 @@ mod rust_complexity;
 mod structured_yaml;
 mod validation;
 mod yaml;
+/// Memoized result of a strict UTF-8 source read.
+pub use no_mistakes_ts_analysis::source_access::SourceReadOutcome;
 pub(crate) use read::resolve_path_preserving_symlinks;
 use read::{once_lock_slot, read_utf8_arc};
 use validation::ValidatedPathCache;
-
-/// Memoized result of a strict UTF-8 source read.
-pub use no_mistakes_ts_analysis::source_access::SourceReadOutcome;
 
 type JsonParseSlots = DashMap<PathBuf, Arc<OnceLock<JsonParseOutcome>>>;
 type YamlDocumentSlots = DashMap<(PathBuf, yaml::YamlProjection), Arc<OnceLock<yaml::CachedYaml>>>;
@@ -42,6 +42,8 @@ pub struct SourceStore {
     rust_complexity: OnceLock<rust_complexity::Slots>,
     json_parses: JsonParseSlots,
     yaml_documents: OnceLock<YamlDocumentSlots>,
+    positional_yaml: OnceLock<positional_yaml::Slots>,
+    dockerfiles: OnceLock<dockerfile::Cache>,
     structured_yaml: OnceLock<structured_yaml::StructuredYamlSlots>,
     config_locations: config_locations::LocationCache,
     supplemental_reads: SupplementalReadSlots,
@@ -75,6 +77,8 @@ impl SourceStore {
             rust_complexity: OnceLock::new(),
             json_parses: DashMap::new(),
             yaml_documents: OnceLock::new(),
+            positional_yaml: OnceLock::new(),
+            dockerfiles: OnceLock::new(),
             structured_yaml: OnceLock::new(),
             config_locations: OnceLock::new(),
             supplemental_reads: DashMap::new(),

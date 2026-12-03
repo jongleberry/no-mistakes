@@ -1,0 +1,7 @@
+---
+name: Complete
+jobs:
+  check:
+    container: registry.example/ci:1
+---
+jobs: [

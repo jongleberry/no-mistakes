@@ -1,0 +1,36 @@
+[package]
+name = "no-mistakes-tree-sitter-dockerfile"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Vendored tree-sitter Dockerfile grammar for no-mistakes"
+repository.workspace = true
+documentation = "https://github.com/jongleberry/no-mistakes"
+build = "build.rs"
+include = [
+  "build.rs",
+  "LICENSE",
+  "README.md",
+  "src/lib.rs",
+  "src/tests.rs",
+  "fixtures/Dockerfile.multistage",
+  "src/parser.c",
+  "src/scanner.c",
+  "src/tree_sitter/*.h",
+]
+
+[lints]
+workspace = true
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+tree-sitter-language = "0.1"
+
+[build-dependencies]
+cc = "1"
+
+[dev-dependencies]
+tree-sitter = "=0.27.2"

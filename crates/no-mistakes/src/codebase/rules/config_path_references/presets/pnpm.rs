@@ -1,5 +1,5 @@
 use super::super::BaseDir;
-use super::types::Extracted;
+use super::types::{Extracted, PathMatch};
 use regex::Regex;
 use serde_yaml::Value;
 
@@ -38,7 +38,7 @@ fn workspace_filters_in_script(source: &str) -> Vec<Extracted> {
         }
         extracted.push(Extracted {
             field: String::new(),
-            allow_globs: path.contains('*') || path.contains('?') || path.contains('{'),
+            matching: PathMatch::from(path.contains(['*', '?', '{'])),
             base_dir: BaseDir::Root,
             value: path,
         });

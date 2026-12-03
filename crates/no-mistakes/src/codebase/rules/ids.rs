@@ -4,6 +4,7 @@ pub use super::banned_paths::RULE_ID as BANNED_PATHS;
 pub use super::banned_renamed_files::RULE_ID as BANNED_RENAMED_FILES;
 pub use super::complexity::RULE_ID as COMPLEXITY;
 pub use super::config_path_references::RULE_ID as CONFIG_PATH_REFERENCES;
+pub use super::container_image_policy::RULE_ID as CONTAINER_IMAGE_POLICY;
 pub use super::coverage_patch::RULE_ID as COVERAGE_PATCH;
 pub use super::crap::RULE_ID as CRAP;
 pub use super::csharp_max_lines_per_file::RULE_ID as CSHARP_MAX_LINES_PER_FILE;

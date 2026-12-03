@@ -30,6 +30,9 @@ words:
   - jongleberry
   - jong
   - zizmor
+  - Dockerfiles
+  - distroless
+  - ONBUILD
   - unstub
   - opendir
   - opendirSync

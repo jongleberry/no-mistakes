@@ -74,6 +74,7 @@
   "ConfigDeadlineEvidence",
   "ConfigResolveOptions",
   "ConfigResolveView",
+  "ContainerImagePolicyOptions",
   "CoverageAssertionImport",
   "CoverageAssertionOwnership",
   "CoveragePatchRuleOptions",

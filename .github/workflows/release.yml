@@ -88,6 +88,7 @@ jobs:
         shell: bash
         env:
           RESUME_VERSION: ${{ inputs.resume_version }}
+          RELEASE_WORKFLOW_SHA: ${{ github.workflow_sha }}
         run: |
           set -euo pipefail
           resume_version="$RESUME_VERSION"
@@ -118,6 +119,14 @@ jobs:
             exit 0
           fi
 
+          ensure_current_release_workflow() {
+            if ! git diff --quiet "$RELEASE_WORKFLOW_SHA" HEAD -- .github/workflows/release.yml; then
+              echo "::error::The release workflow changed since this run was queued. Confirm the current main tip has a green Consumer check, then start a new Release workflow dispatch from main; do not rerun this run." >&2
+              exit 1
+            fi
+          }
+          ensure_current_release_workflow
+
           pnpm version "${{ inputs.bump }}" --recursive --no-git-tag-version
           version="$(node -p "require('./package.json').version")"
           node packages/no-mistakes/scripts/sync-native-package-versions.js "$version"
@@ -147,9 +156,10 @@ jobs:
           git commit -m "chore(release): v$version" -m "Co-authored-by: Codex <noreply@openai.com>"
           if ! git pull --rebase origin main; then
             git rebase --abort >/dev/null 2>&1 || true
-            echo "::error::Could not rebase the release commit onto current main. Re-run the release workflow from current main." >&2
+            echo "::error::Could not rebase the release commit onto current main. Confirm the current main tip has a green Consumer check, then start a new Release workflow dispatch from main; do not rerun this run." >&2
             exit 1
           fi
+          ensure_current_release_workflow
           release_sha="$(git rev-parse HEAD)"
           git tag -a "v$version" -m "v$version"
           bash .github/scripts/release-push.sh "$version"
@@ -1053,6 +1063,9 @@ jobs:
           if [ -d crates/no-mistakes-rules-quality ]; then
             pkgs+=(no-mistakes-rules-quality)
           fi
+          if [ -d crates/no-mistakes-tree-sitter-dockerfile ]; then
+            pkgs+=(no-mistakes-tree-sitter-dockerfile)
+          fi
           pkgs+=(no-mistakes)
           for pkg in "${pkgs[@]}"; do
             if curl --fail --silent --output /dev/null "https://crates.io/api/v1/crates/$pkg/$version"; then
@@ -1106,6 +1119,15 @@ jobs:
           pattern: release-napi-*
           path: dist
           merge-multiple: true
+
+      - name: Stage vendored license notice
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f crates/no-mistakes-tree-sitter-dockerfile/Cargo.toml ]; then
+            cp -- crates/no-mistakes-tree-sitter-dockerfile/LICENSE dist/LICENSE-tree-sitter-dockerfile
+          fi
 
       - name: Create release app token
         id: release-app-token

@@ -2,6 +2,14 @@
 set -euo pipefail
 
 version="$1"
+if [[ -z "${RELEASE_WORKFLOW_SHA:-}" ]]; then
+  echo "::error::The release workflow revision is missing. Confirm the current main tip has a green Consumer check, then start a new Release workflow dispatch from main; do not rerun this run." >&2
+  exit 1
+fi
+if ! git diff --quiet "$RELEASE_WORKFLOW_SHA" HEAD -- .github/workflows/release.yml; then
+  echo "::error::The release workflow changed since this run was queued. Confirm the current main tip has a green Consumer check, then start a new Release workflow dispatch from main; do not rerun this run." >&2
+  exit 1
+fi
 push_status=0
 output="$(LC_ALL=C git push --atomic --porcelain origin HEAD:main "v$version" 2>&1)" || push_status=$?
 if [[ "$push_status" -eq 0 ]]; then
@@ -20,6 +28,6 @@ if grep -Eq \
   <<< "$output"; then
   echo "::error::The release GitHub App could not push the release commit and tag. Verify that the App is installed on this repository with Contents write access, is a bypass actor on main's ruleset, and is allowed to bypass main's branch protection rule." >&2
 elif grep -Eq $'^!\t[^\t]+:refs/heads/main\t\\[rejected\\] \\((non-fast-forward|fetch first)\\)$' <<< "$output"; then
-  echo "::error::main moved while the release commit was being prepared. Re-run the release workflow from current main." >&2
+  echo "::error::main moved while the release commit was being prepared. Confirm the current main tip has a green Consumer check, then start a new Release workflow dispatch from main; do not rerun this run." >&2
 fi
 exit "$push_status"

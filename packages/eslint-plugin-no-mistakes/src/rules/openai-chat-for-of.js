@@ -6,6 +6,7 @@ const { arrayContainer, arraySlot } = require("./openai-chat-array");
 const { isUndefinedSlot, markSlotDefault } = require("./openai-chat-default-presence");
 const { bindingPattern, elementOrigin, iterableWritten } = require("./openai-chat-iterable");
 const { isExternalBinding } = require("./openai-chat-origin");
+const { markCommonDefaults } = require("./openai-chat-pattern");
 const { MAX_DEPTH, OTHER, SDK, UNKNOWN, merge, other, unknown } = require("./openai-chat-path");
 const { arrayPropertyBlocked, propertyBlocked } = require("./openai-chat-writes");
 
@@ -159,6 +160,7 @@ function collectArrayBindings(pattern, rows, tools, bindings, start = 0) {
         : value;
     });
     const origin = bindingOrigin(values, tools);
+    markCommonDefaults(nested, values, tools.context, tools.defaultStates);
     if (origin.status !== OTHER) bindings.push({ pattern: nested, ...origin });
   }
 }

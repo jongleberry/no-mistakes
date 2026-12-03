@@ -136,14 +136,15 @@ function merge(left, right) {
   return unknown();
 }
 
-function combineReadBranches(left, right, segments) {
-  const origin = merge(left, right);
-  if (origin.status !== UNKNOWN) return origin;
-  const evidence = [left, right].flatMap((branch) => {
-    if (branch.status === SDK) return [branch.segments];
-    return branch.evidence ?? [];
-  });
-  return { ...origin, segments, evidence, hitDepth: left.hitDepth || right.hitDepth };
+function readEvidence(branch) {
+  return branch.status === SDK ? [branch.segments] : (branch.evidence ?? []);
+}
+
+function combineReadBranches(left, right, segments, blocked) {
+  const origin = right ? merge(left, right) : left;
+  if (!blocked && (!right || origin.status !== UNKNOWN)) return origin;
+  const evidence = right ? [left, right].flatMap(readEvidence) : readEvidence(left);
+  return { status: UNKNOWN, segments, evidence, hitDepth: left.hitDepth || right?.hitDepth };
 }
 
 const originCaches = new WeakMap();

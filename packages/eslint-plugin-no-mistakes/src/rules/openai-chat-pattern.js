@@ -78,8 +78,12 @@ function markForOfDefaults(pattern, right, context, defaultStates) {
   ) {
     return;
   }
+  markCommonDefaults(pattern, container.array.elements, context, defaultStates);
+}
+
+function markCommonDefaults(pattern, values, context, defaultStates) {
   let common = null;
-  for (const element of container.array.elements) {
+  for (const element of values) {
     if (!element || element.type === "SpreadElement") return;
     const elementStates = new Map();
     markDefinedDefaults(pattern, element, context, elementStates);
@@ -93,7 +97,7 @@ function markForOfDefaults(pattern, right, context, defaultStates) {
     }
     if (common.size === 0) return;
   }
-  for (const [node, state] of common) defaultStates.set(node, state);
+  if (common) for (const [node, state] of common) defaultStates.set(node, state);
 }
 
 function tracedProperty(source, name, segments, status, tools) {
@@ -203,4 +207,10 @@ function uncertainDefaultTools(tools) {
   };
 }
 
-module.exports = { markDefinedDefaults, markForOfDefaults, uncertainDefaultTools, walkPattern };
+module.exports = {
+  markCommonDefaults,
+  markDefinedDefaults,
+  markForOfDefaults,
+  uncertainDefaultTools,
+  walkPattern,
+};

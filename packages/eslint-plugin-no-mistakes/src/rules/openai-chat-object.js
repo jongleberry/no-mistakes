@@ -146,7 +146,6 @@ function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
     return other();
   }
   if (branches(node)) {
-    if (tracksBlocked(tracks, segments.slice(index), context, true)) return unresolved(segments);
     const choices =
       node.type === "ConditionalExpression"
         ? [node.consequent, node.alternate]
@@ -154,7 +153,8 @@ function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
     const [left, right] = choices.map((choice) =>
       read(unwrap(choice), segments, index, tools, seen, tracks, depth + 1),
     );
-    return right ? combineReadBranches(left, right, segments) : left;
+    const blocked = tracksBlocked(tracks, segments.slice(index), context, true);
+    return combineReadBranches(left, right, segments, blocked);
   }
   const inner = literalContainer(node, context, seen, true, [], depth);
   if (inner?.hitDepth) return unresolved(segments, true);
@@ -190,7 +190,7 @@ function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
     unwrap(value),
     segments,
     index + 1,
-    { ...tools, fromArraySlot },
+    { ...tools, fromArraySlot: tools.fromArraySlot || fromArraySlot },
     next,
     nextTracks,
     found.depth + 1,
@@ -221,9 +221,8 @@ function objectPath(root, segments, seen, tools, depth = 0) {
 function memberOrigin(node, context, modules, seen, classify, depth = 0, observeDepth) {
   const peeled = pathOf(node, context, false);
   const origin = classify(peeled.root, context, modules, seen, depth + 1);
-  if (origin.status !== OTHER)
-    return { ...origin, segments: origin.segments.concat(peeled.segments) };
-  if (peeled.segments.length > 0) {
+  if (origin.status === SDK) return sdk(origin.segments.concat(peeled.segments));
+  if (peeled.segments.length > 0 && (origin.status === OTHER || peeled.segments.some(arrayIndex))) {
     const member = objectPath(
       peeled.root,
       peeled.segments,
@@ -235,7 +234,9 @@ function memberOrigin(node, context, modules, seen, classify, depth = 0, observe
     if (member?.status === UNKNOWN) return { ...unknown(), hitDepth: member.hitDepth };
     if (member) return other();
   }
-  return origin;
+  return origin.status === UNKNOWN
+    ? { ...origin, segments: origin.segments.concat(peeled.segments) }
+    : origin;
 }
 
 module.exports = {

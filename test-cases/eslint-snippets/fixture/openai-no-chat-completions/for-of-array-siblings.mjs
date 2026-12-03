@@ -492,3 +492,28 @@ for (const [[{ chat: { completions } }]] of untouchedImportedRows) {
 for (const [[{ chat: { completions } }]] of labeledImportedRows) {
   void completions;
 }
+
+const clientsBeforeAwait = [{}];
+const awaitedClientAlias = await clientsBeforeAwait;
+awaitedClientAlias[0] = new OpenAI();
+clientsBeforeAwait[0]?.chat?.completions?.create?.();
+
+const clientsBeforeDirectAlias = [{}];
+const directClientAlias = clientsBeforeDirectAlias;
+directClientAlias[0] = new OpenAI();
+clientsBeforeDirectAlias[0]?.chat?.completions?.create?.();
+
+const siblingPropertyDefaultRows = [[{ x: { chat: { completions: {} } } }]];
+siblingPropertyDefaultRows[0][1] = 0;
+for (const [{ x: { chat: { completions } } = new OpenAI() }] of siblingPropertyDefaultRows) {
+  void completions;
+}
+const selectedPropertyDefaultRows = [[{ x: { chat: { completions: {} } } }]];
+selectedPropertyDefaultRows[0][0].x = undefined;
+for (const [{ x: { chat: { completions } } = new OpenAI() }] of selectedPropertyDefaultRows) {
+  void completions;
+}
+const someMissingPropertyDefaultRows = [[{ x: { chat: { completions: {} } } }], [{}]];
+for (const [{ x: { chat: { completions } } = new OpenAI() }] of someMissingPropertyDefaultRows) {
+  void completions;
+}

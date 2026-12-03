@@ -104,3 +104,25 @@ const nullishChats = getRows() ?? [new OpenAI().chat];
 nullishChats[0]?.completions?.create?.();
 const numericObject = { 0: getChat() };
 numericObject[0]?.completions?.create?.();
+
+const conditionalWrittenChats = flag ? [{}] : [{}];
+conditionalWrittenChats[0] = new OpenAI().chat;
+conditionalWrittenChats[0]?.completions?.create?.();
+const nullishWrittenChats = [{}] ?? getRows();
+nullishWrittenChats[0] = new OpenAI().chat;
+nullishWrittenChats[0]?.completions?.create?.();
+const numericWrittenChats = flag ? { 0: {} } : { 0: {} };
+numericWrittenChats[0] = getChat();
+numericWrittenChats[0]?.completions?.create?.();
+
+const inheritedSdkSlot = [new OpenAI()] ?? getRows();
+const savedSdkSlot = inheritedSdkSlot[0];
+savedSdkSlot.chat.completions.create();
+const inheritedLocalSlot = [{}] ?? getRows();
+const savedLocalSlot = inheritedLocalSlot[0];
+savedLocalSlot?.chat?.completions?.create?.();
+
+const wrappedOpaqueChat = [{ client: getChat() }];
+wrappedOpaqueChat[0].client?.completions?.create?.();
+const wrappedLocalChat = [{ client: {} }];
+wrappedLocalChat[0].client?.completions?.create?.();

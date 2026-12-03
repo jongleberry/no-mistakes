@@ -5,6 +5,7 @@ const { ARRAY_METHODS } = require("./no-object-mutation-ast");
 const { segmentName } = require("./openai-chat-path");
 const {
   aliasArrayBase,
+  aliasValueParent,
   arrayHolder,
   blocksGrowth,
   blocksProperty,
@@ -46,14 +47,15 @@ function mutationReceiver(chain) {
 
 function collectAliasReference(chain, context, aliases) {
   if (chain.names.includes(null)) return;
-  const parent = chain.node.parent;
+  const value = aliasValueParent(chain.node, context);
+  const parent = value.parent;
   let target = null;
-  if (parent?.type === "VariableDeclarator" && parent.init === chain.node) {
+  if (parent?.type === "VariableDeclarator" && parent.init === value) {
     target = parent.id;
   } else if (
     parent?.type === "AssignmentExpression" &&
     parent.operator === "=" &&
-    parent.right === chain.node
+    parent.right === value
   ) {
     target = parent.left;
   }

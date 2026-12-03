@@ -2,7 +2,7 @@
 
 const { resolveVariable } = require("./async-target-bindings");
 const { propertyName } = require("./ast-property-name");
-const { arrayIndex } = require("./openai-chat-array");
+const { arrayContainer, arrayIndex } = require("./openai-chat-array");
 const { MAX_DEPTH, computedName } = require("./openai-chat-path");
 
 const { unwrapExpression, unwrapSequence, unwrapTransparentParent } = require("./async-ast");
@@ -154,8 +154,17 @@ function valueParent(node) {
   return current;
 }
 
+function aliasValueParent(node, context) {
+  if (node.parent?.type !== "AwaitExpression" || !arrayContainer(node.parent, context)) return node;
+  for (let depth = 0; depth < MAX_DEPTH && node.parent?.type === "AwaitExpression"; depth += 1) {
+    node = valueParent(node.parent);
+  }
+  return node;
+}
+
 module.exports = {
   aliasArrayBase,
+  aliasValueParent,
   arrayHolder,
   blocksGrowth,
   blocksProperty,

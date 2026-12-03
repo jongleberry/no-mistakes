@@ -154,3 +154,16 @@ pub(super) fn mutate_columns(
         }
     }
 }
+
+pub(super) fn add_identity(
+    state: &mut SchemaState,
+    table: &crate::schema_state::SqlQualifiedName,
+    column: &str,
+    identity: crate::schema_state::SchemaIdentityKind,
+) {
+    if let Some(column) = super::resolve::column_mut(state, table, column) {
+        column.identity = Some(identity);
+        column.nullable = false;
+        column.local_not_null = true;
+    }
+}

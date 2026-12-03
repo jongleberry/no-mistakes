@@ -1,5 +1,6 @@
 mod index;
 mod names;
+mod validation;
 use super::resolve;
 use crate::schema_state::events::SqlSchemaConstraintDef;
 use crate::schema_state::model::SchemaProvenance;
@@ -11,6 +12,7 @@ use crate::schema_state::SchemaState;
 use index::insert_constraint_index;
 pub(super) use names::constraint_name_taken;
 use names::index_backed_name;
+pub(super) use validation::validate;
 
 pub(super) fn apply_to_key(
     state: &mut SchemaState,

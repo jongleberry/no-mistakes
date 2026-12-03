@@ -115,16 +115,7 @@ fn apply_event<'a>(
         Kind::AddColumn { .. } | Kind::AddConstraint { .. } => {
             pending.apply_or_defer(state, &event.kind, &provenance)
         }
-        Kind::ValidateConstraint { table, name } => {
-            if let Some(rel) = resolve::existing_mut(state, table) {
-                if let Some(fk) = rel.foreign_keys.get_mut(name) {
-                    fk.validated = true;
-                }
-                if let Some(check) = rel.check_constraints.get_mut(name) {
-                    check.validated = true;
-                }
-            }
-        }
+        Kind::ValidateConstraint { table, name } => apply_constraints::validate(state, table, name),
         Kind::SetColumnDefault {
             table,
             column,
@@ -149,11 +140,7 @@ fn apply_event<'a>(
             column,
             identity,
         } => {
-            if let Some(col) = resolve::column_mut(state, table, column) {
-                col.identity = Some(*identity);
-                col.nullable = false;
-                col.local_not_null = true;
-            }
+            columns::add_identity(state, table, column, *identity);
         }
         Kind::DropTable {
             table,

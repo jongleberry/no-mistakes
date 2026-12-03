@@ -29,11 +29,7 @@ pub(super) fn closing_name(token: &Token) -> Option<String> {
 }
 
 fn normalize(name: &Word) -> String {
-    if name.quote_style.is_some() {
-        name.value.clone()
-    } else {
-        name.value.to_ascii_lowercase()
-    }
+    crate::source::stored_plpgsql_label(&name.value, name.quote_style.is_some())
 }
 
 pub(super) fn identifier(token: &Token) -> bool {

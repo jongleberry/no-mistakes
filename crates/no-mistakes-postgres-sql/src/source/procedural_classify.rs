@@ -1,7 +1,7 @@
 //! Structural PL/pgSQL walk. Source occurrences are not executed statements.
 mod controls;
 mod cursor;
-pub(crate) use cursor::plpgsql_label_word;
+pub(crate) use cursor::{plpgsql_label_word, stored_plpgsql_label};
 mod header_execute;
 mod literal;
 mod lock_table;

@@ -196,10 +196,12 @@ fn matrix_projection_limit_keeps_literal_restrictions_without_guessing_membershi
         assert!(result.matched_required.is_empty());
         assert!(result.label_jobs.is_empty());
         let findings = &result.diagnostics.findings;
-        assert_eq!(findings.len(), 2, "{findings:?}");
+        assert_eq!(findings.len(), 4, "{findings:?}");
         assert!(findings.iter().all(|finding| finding.target.as_deref() == Some("oversized")));
         assert!(findings.iter().any(|finding| finding.message.contains("disallowed runner label") && finding.message.contains("fleet-denied")));
         assert!(findings.iter().any(|finding| finding.message.contains("services")));
+        assert!(findings.iter().any(|finding| finding.message.contains("must run on `fleet-allowed`")));
+        assert!(findings.iter().any(|finding| finding.message.contains("restricted by exactLabelJobs")));
         let advisories = &result.diagnostics.advisories;
         assert_eq!(advisories.len(), usize::from(matches!(mode, Unanalyzable::Advise)));
         if let Some(advisory) = advisories.first() {

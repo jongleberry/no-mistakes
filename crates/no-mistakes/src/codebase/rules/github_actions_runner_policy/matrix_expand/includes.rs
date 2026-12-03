@@ -28,7 +28,25 @@ pub(super) fn apply_includes<'a>(
         return Ok(());
     };
     let Some(items) = include.as_sequence() else {
-        expanded.rows.clear();
+        if include.as_str().is_some_and(|text| text.contains("${{")) {
+            let mut lookups = LookupBudget::with_limit(MAX_LOOKUP_WORK);
+            expanded.rows.retain(|row| {
+                !referenced_paths.is_empty() && referenced_paths.iter().all(|path| {
+                    let Some(root) = path.first() else { return false };
+                    for key in row.keys() {
+                        if lookups.examine(key.len().saturating_add(1)).is_err() {
+                            return false;
+                        }
+                        if key.eq_ignore_ascii_case(root) {
+                            return true;
+                        }
+                    }
+                    false
+                })
+            });
+        } else {
+            expanded.rows.clear();
+        }
         return Err("`strategy.matrix.include` is not a static sequence".into());
     };
     let mut lookups = LookupBudget::with_limit(MAX_LOOKUP_WORK);

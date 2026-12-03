@@ -127,14 +127,25 @@ pub(super) fn check_job(
         return;
     };
     check_allowed_labels(rel, job_id, runs_on_line, &labels, opts, &mut out.diagnostics);
-    if membership_known {
-        for label in &labels {
-            if let Some(configured) = opts.exact_label_index.get(&super::super::options::label_identity(label)) {
-                out.label_jobs.push((configured.clone(), wj.clone(), runs_on_line));
-            }
+    for label in &labels {
+        let Some(configured) = opts.exact_label_index.get(&super::super::options::label_identity(label)) else {
+            continue;
+        };
+        if membership_known {
+            out.label_jobs.push((configured.clone(), wj.clone(), runs_on_line));
+        } else if !opts.exact_label_jobs[configured].contains(&wj) {
+            out.diagnostics.findings.push(finding(
+                rel,
+                runs_on_line,
+                job_id,
+                format!(
+                    "job `{}` runs on `{configured}`, which is restricted by exactLabelJobs. Move the job to another allowed runner label or update exactLabelJobs.",
+                    wj.display()
+                ),
+            ));
         }
-        check_required_jobs(rel, &wj, runs_on_line, &labels, opts, out);
     }
+    check_required_jobs(rel, &wj, runs_on_line, &labels, opts, out, membership_known);
     let rctx = RestrictedJobCtx { rel, job_id, doc, job, locations, unanalyzable: policy };
     check_restricted_labels_with_budget(
         &rctx,

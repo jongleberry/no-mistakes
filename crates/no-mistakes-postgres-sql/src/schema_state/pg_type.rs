@@ -102,24 +102,7 @@ fn format_custom(
         .collect::<Vec<_>>()
         .join(",");
     let base = match parts.as_slice() {
-        [ident] => match ident_key(ident).as_str() {
-            "serial" | "serial4" => "integer".to_string(),
-            "bigserial" | "serial8" => "bigint".to_string(),
-            "smallserial" | "serial2" => "smallint".to_string(),
-            other if ident.quote_style.is_some() => pg_quote_ident(other),
-            "int4" => "integer".to_string(),
-            "int8" => "bigint".to_string(),
-            "int2" => "smallint".to_string(),
-            "timestamptz" => "timestamp with time zone".to_string(),
-            "timetz" => "time with time zone".to_string(),
-            "bool" => "boolean".to_string(),
-            "float4" => "real".to_string(),
-            "float8" => "double precision".to_string(),
-            "bpchar" if mods.is_empty() => "bpchar".to_string(),
-            "bpchar" => "character".to_string(),
-            "varchar" => "character varying".to_string(),
-            other => pg_quote_ident(other),
-        },
+        [ident] => format_type_alias(ident, !mods.is_empty()),
         _ => parts
             .iter()
             .map(|ident| pg_quote_ident(&ident_key(ident)))
@@ -131,4 +114,39 @@ fn format_custom(
     } else {
         format!("{base}({mods})")
     }
+}
+
+fn format_type_alias(ident: &sqlparser::ast::Ident, has_modifiers: bool) -> String {
+    const SERIAL_ALIASES: &[(&str, &str)] = &[
+        ("serial", "integer"),
+        ("serial4", "integer"),
+        ("bigserial", "bigint"),
+        ("serial8", "bigint"),
+        ("smallserial", "smallint"),
+        ("serial2", "smallint"),
+    ];
+    const TYPE_ALIASES: &[(&str, &str)] = &[
+        ("int4", "integer"),
+        ("int8", "bigint"),
+        ("int2", "smallint"),
+        ("timestamptz", "timestamp with time zone"),
+        ("timetz", "time with time zone"),
+        ("bool", "boolean"),
+        ("float4", "real"),
+        ("float8", "double precision"),
+        ("varchar", "character varying"),
+    ];
+    let name = ident_key(ident);
+    if let Some((_, alias)) = SERIAL_ALIASES.iter().find(|(key, _)| *key == name) {
+        return (*alias).to_string();
+    }
+    if ident.quote_style.is_none() {
+        if name == "bpchar" && has_modifiers {
+            return "character".to_string();
+        }
+        if let Some((_, alias)) = TYPE_ALIASES.iter().find(|(key, _)| *key == name) {
+            return (*alias).to_string();
+        }
+    }
+    pg_quote_ident(&name)
 }

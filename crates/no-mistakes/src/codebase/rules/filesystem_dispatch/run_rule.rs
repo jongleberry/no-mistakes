@@ -1,9 +1,11 @@
 use super::*;
 
+pub(super) type RuleFallback =
+    fn(&Path, &crate::config::v2::NoMistakesConfig, &[PathBuf]) -> Result<Vec<RuleFinding>>;
+
 pub(super) struct RunRuleRequest<'a> {
     pub(super) rule_id: &'a str,
-    pub(super) fallback:
-        fn(&Path, &crate::config::v2::NoMistakesConfig, &[PathBuf]) -> Result<Vec<RuleFinding>>,
+    pub(super) fallback: RuleFallback,
     pub(super) root: &'a Path,
     pub(super) config: &'a crate::config::v2::NoMistakesConfig,
     pub(super) files: &'a [PathBuf],

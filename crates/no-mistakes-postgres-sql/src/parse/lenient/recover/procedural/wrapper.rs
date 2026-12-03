@@ -1,12 +1,13 @@
 use super::super::super::chunks::StatementBoundary;
-use super::{boundary, label, unlabeled, word};
+use super::labels::{closing_name, split as split_label};
+use super::{boundary, word};
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(PartialEq, Eq)]
 enum Block {
-    Begin,
+    Begin(Option<String>),
     If,
-    Loop,
+    Loop(Option<String>),
     Case,
 }
 
@@ -20,14 +21,14 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
     let mut blocks = Vec::new();
     let mut began = false;
     let mut declaring = false;
+    let mut pending_label = None;
     loop {
-        let code = unlabeled(pending);
+        let (opening, code) = split_label(pending);
         let [first, rest @ ..] = code else {
             break;
         };
         if matches!(first, Token::SemiColon) {
-            pending = rest;
-            continue;
+            return false;
         }
         if began && blocks.is_empty() {
             return false;
@@ -39,11 +40,16 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
             {
                 return false;
             }
+            let block_label = match (pending_label.take(), opening) {
+                (Some(_), Some(_)) => return false,
+                (declared, opened) => declared.or(opened),
+            };
             began = true;
-            blocks.push(Block::Begin);
+            blocks.push(Block::Begin(block_label));
             pending = rest;
         } else if word(first, "DECLARE") {
             declaring = true;
+            pending_label = opening;
             pending = if rest.first().is_some_and(|token| word(token, "BEGIN")) {
                 rest
             } else {
@@ -59,13 +65,19 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
             if blocks
                 .pop()
                 .zip(ending(&rest[..end]))
-                .is_none_or(|(open, end)| open != end)
+                .is_none_or(|(open, end)| !matches_end(open, end))
             {
                 return false;
             }
             pending = rest.get(end + 1..).unwrap_or_default();
+        } else if word(first, "ELSE") {
+            if !matches!(blocks.last(), Some(Block::If | Block::Case)) {
+                return false;
+            }
+            pending = rest;
         } else {
-            pending = after_control(code, &mut blocks).unwrap_or_else(|| after_sql_statement(code));
+            pending = after_control(code, opening, &mut blocks)
+                .unwrap_or_else(|| after_sql_statement(code));
         }
     }
     began && blocks.is_empty()
@@ -88,15 +100,29 @@ fn ending(rest: &[&Token]) -> Option<Block> {
     match rest {
         [kind] if word(kind, "IF") => Some(Block::If),
         [kind] if word(kind, "CASE") => Some(Block::Case),
-        [kind] if word(kind, "LOOP") => Some(Block::Loop),
-        [kind, name] if word(kind, "LOOP") && label(name) => Some(Block::Loop),
-        [] => Some(Block::Begin),
-        [name] if label(name) => Some(Block::Begin),
+        [kind] if word(kind, "LOOP") => Some(Block::Loop(None)),
+        [kind, name] if word(kind, "LOOP") => closing_name(name).map(|n| Block::Loop(Some(n))),
+        [] => Some(Block::Begin(None)),
+        [name] => closing_name(name).map(|n| Block::Begin(Some(n))),
         _ => None,
     }
 }
 
-fn after_control<'a>(code: &'a [&'a Token], blocks: &mut Vec<Block>) -> Option<&'a [&'a Token]> {
+fn matches_end(open: Block, end: Block) -> bool {
+    match (open, end) {
+        (Block::If, Block::If) | (Block::Case, Block::Case) => true,
+        (Block::Begin(open), Block::Begin(end)) | (Block::Loop(open), Block::Loop(end)) => {
+            end.is_none() || open == end
+        }
+        _ => false,
+    }
+}
+
+fn after_control<'a>(
+    code: &'a [&'a Token],
+    opening: Option<String>,
+    blocks: &mut Vec<Block>,
+) -> Option<&'a [&'a Token]> {
     let [first, rest @ ..] = code else {
         return None;
     };
@@ -110,11 +136,11 @@ fn after_control<'a>(code: &'a [&'a Token], blocks: &mut Vec<Block>) -> Option<&
         .iter()
         .any(|kind| word(first, kind))
     {
-        ("LOOP", Some(Block::Loop))
+        ("LOOP", Some(Block::Loop(opening)))
     } else if word(first, "LOOP") {
-        blocks.push(Block::Loop);
+        blocks.push(Block::Loop(opening));
         return Some(rest);
-    } else if word(first, "ELSE") || word(first, "EXCEPTION") {
+    } else if word(first, "EXCEPTION") {
         return Some(rest);
     } else {
         return None;

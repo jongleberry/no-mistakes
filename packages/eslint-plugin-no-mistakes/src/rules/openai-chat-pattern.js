@@ -8,7 +8,7 @@ const {
   patternSegment,
 } = require("./openai-chat-iterable");
 const { isProperPrefix, matchKind, missingHead } = require("./openai-chat-match");
-const { lookup, objectExpression } = require("./openai-chat-object");
+const { conditionalProperty, lookup, objectExpression } = require("./openai-chat-object");
 const { isExternalBinding } = require("./openai-chat-origin");
 const { OTHER, SDK, UNKNOWN } = require("./openai-chat-path");
 
@@ -94,15 +94,24 @@ function markForOfDefaults(pattern, right, context, defaultStates) {
 }
 
 function tracedProperty(source, name, segments, status, tools) {
+  const conditional = conditionalProperty(source, name, tools);
+  if (conditional) return conditional;
   const next = segments.concat(name);
   const property = propertyValue(source, name, tools.context);
   if (property === "missing") return null;
   if (property === "unresolved") return { segments: next, status: UNKNOWN, source: property };
   if (!property) {
+    if (status === OTHER && externalSource(source, tools.context)) {
+      return { segments: next, status, source: "external" };
+    }
     return { segments: next, status, source: source && status === UNKNOWN ? "unresolved" : null };
   }
   const combined = tools.combine(property, tools.context, tools.modules);
   return { segments: combined.segments, status: combined.status, source: property };
+}
+
+function externalSource(source, context) {
+  return source === "external" || isExternalBinding(source, context);
 }
 
 function walkPattern(pattern, segments, status, source, tools) {
@@ -150,7 +159,7 @@ function walkPattern(pattern, segments, status, source, tools) {
     }
     const name = patternSegment(prop, tools.context);
     if (name == null) {
-      if (status === OTHER && isExternalBinding(source, tools.context)) continue;
+      if (status === OTHER && externalSource(source, tools.context)) continue;
       const next = segments.concat(null);
       const hole = matchKind(next, tools.chain);
       if (hole !== "none") tools.emit(prop, hole, status);
@@ -163,7 +172,7 @@ function walkPattern(pattern, segments, status, source, tools) {
     const traced = tracedProperty(source, name, segments, status, tools);
     if (!traced) continue;
     if (prop.value.type === "AssignmentPattern") {
-      const presence = defaultPresence(traced.source, tools.context);
+      const presence = traced.presence ?? defaultPresence(traced.source, tools.context);
       if (presence !== "unknown") tools.defaultStates.set(prop.value, presence);
     }
     const kind = matchKind(traced.segments, tools.chain);

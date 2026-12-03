@@ -1,8 +1,9 @@
 "use strict";
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
-const { isReassigned, resolveVariable } = require("./async-target-bindings");
+const { isReassigned, resolveVariable, staticImportSource } = require("./async-target-bindings");
 const { literalString } = require("./ast-property-name");
+const { defaultPresence } = require("./openai-chat-default-presence");
 const { propertyBlocked } = require("./openai-chat-writes");
 const {
   MAX_DEPTH,
@@ -10,6 +11,7 @@ const {
   SDK,
   UNKNOWN,
   constString,
+  merge,
   sdk,
   other,
   unknown,
@@ -80,6 +82,46 @@ function lookup(found, name, context) {
     }
   }
   return blocked ? undefined : (value ?? null);
+}
+
+function conditionalProperty(node, name, tools) {
+  const condition = unwrap(node);
+  if (condition?.type !== "ConditionalExpression") return null;
+  const { context, modules, combine } = tools;
+  const select = (branch) => {
+    const object = objectExpression(branch, context, new Set());
+    return object?.object ? lookup(object, name, context) : null;
+  };
+  const left = select(condition.consequent);
+  const right = select(condition.alternate);
+  if (!left || !right) return null;
+  const origin = merge(combine(left, context, modules), combine(right, context, modules));
+  const leftPresence = defaultPresence(left, context);
+  const rightPresence = defaultPresence(right, context);
+  return {
+    ...origin,
+    presence: leftPresence === rightPresence ? leftPresence : "uncertain",
+    source: origin.status === UNKNOWN ? "unresolved" : null,
+  };
+}
+
+function readsExternalDefault(node, def, context, modules) {
+  const prop = def.name?.parent;
+  if (prop?.type !== "Property" || prop.parent?.type !== "ObjectPattern" || prop.value !== def.name)
+    return false;
+  if (def.node?.id !== prop.parent || isReassigned(node, context)) return false;
+  const name = staticKey(prop, context);
+  const init = unwrap(def.node.init);
+  if (name == null || init?.type !== "Identifier") return false;
+  const imported = resolveVariable(init, context);
+  const importDef = imported?.defs[0];
+  const source = importDef && staticImportSource(importDef);
+  return Boolean(
+    importDef?.node?.type === "ImportDefaultSpecifier" &&
+    source &&
+    !modules.has(source) &&
+    !propertyBlocked(imported, [name], context),
+  );
 }
 
 function unresolved(segments, hitDepth = false) {
@@ -156,4 +198,11 @@ function memberOrigin(node, context, modules, seen, classify, depth = 0) {
   return origin;
 }
 
-module.exports = { lookup, memberOrigin, objectExpression, objectPath };
+module.exports = {
+  conditionalProperty,
+  lookup,
+  memberOrigin,
+  objectExpression,
+  objectPath,
+  readsExternalDefault,
+};

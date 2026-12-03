@@ -3,7 +3,7 @@
 const { isFunction, traverse, unwrapExpression, unwrapSequence } = require("./async-ast");
 const { resolveVariable } = require("./async-target-bindings");
 const { resolveModuleBinding } = require("./module-binding");
-const { memberOrigin } = require("./openai-chat-object");
+const { memberOrigin, readsExternalDefault } = require("./openai-chat-object");
 const { hasLaterWrite, localCallable, singleInit } = require("./openai-chat-writes");
 const path = require("./openai-chat-path");
 
@@ -68,15 +68,13 @@ function functionResult(fn, context, modules, seen, depth) {
     const next = new Set(seen).add(fn);
     if (fn.body.type !== "BlockStatement")
       return step(trace(fn.body, context, modules, next, depth + 1));
-    const values = returnValues(context, fn);
-    if (values.length === 0) return leaf(other());
     let acc = null;
-    for (const value of values) {
+    for (const value of returnValues(context, fn)) {
       const res = value ? step(trace(value, context, modules, next, depth + 1)) : leaf(other());
       acc = acc ? combineTraces(acc, res) : res;
       if (acc.origin.status === UNKNOWN && !acc.cyclic && !acc.hitDepth) break;
     }
-    return acc;
+    return acc ?? leaf(other());
   });
 }
 
@@ -148,6 +146,7 @@ function classifyIdentifier(node, context, modules, seen, depth) {
     }
     return { ...leaf(origin), hops: MAX_DEPTH - depth - budget.remaining - 1 };
   }
+  if (!budget.hitDepth && readsExternalDefault(node, def, context, modules)) return leaf(other());
   const init = singleInit(node, context, variable);
   if (!init) return leaf(unknown(), false, budget.hitDepth);
   return memoized(modules, variable, depth, MAX_DEPTH, () =>

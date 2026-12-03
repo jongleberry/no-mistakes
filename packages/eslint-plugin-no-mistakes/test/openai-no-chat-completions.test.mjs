@@ -410,7 +410,10 @@ const cases = [
   ["short-destructure.mjs", [`2:${unknown}`]],
   ["require-call.cjs", [`1:${violation}`, `4:${unknown}`]],
   ["require-local.cjs", []],
-  ["module-default.cjs", [`3:${unknown}`, `6:${unknown}`]],
+  [
+    "module-default.cjs",
+    [`3:${unknown}`, `6:${unknown}`, `12:${unknown}`, `15:${unknown}`, `18:${violation}`],
+  ],
   ["require-member.cjs", [`3:${violation}`]],
   ["require-opaque.cjs", [`3:${unknown}`]],
   ["require.cjs", [`2:${violation}`]],
@@ -446,7 +449,14 @@ const cases = [
   ["suppression-file.mjs", []],
   [
     "write-alias-review.ts",
-    [`11:${unknown}`, `15:${unknown}`, `22:${unknown}`, `28:${unknown}`, `40:${unknown}`],
+    [
+      `11:${unknown}`,
+      `15:${unknown}`,
+      `22:${unknown}`,
+      `28:${unknown}`,
+      `40:${unknown}`,
+      `47:${unknown}`,
+    ],
   ],
   [
     "getter-default.mjs",
@@ -461,6 +471,8 @@ const cases = [
       `42:${violation}`,
       `48:${unknown}`,
       `54:${unknown}`,
+      `60:${violation}`,
+      `73:${unknown}`,
     ],
   ],
   ["suppressions.mjs", [`7:${violation}`]],

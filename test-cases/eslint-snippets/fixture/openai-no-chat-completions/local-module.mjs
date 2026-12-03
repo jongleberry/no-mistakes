@@ -26,3 +26,6 @@ export function select(key) {
 for (const { chat: { completions } } of new ClientList()) {
   completions.create();
 }
+
+const { client: fromDefault } = clients;
+fromDefault.chat.completions.create({});

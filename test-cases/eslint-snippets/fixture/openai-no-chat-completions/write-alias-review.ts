@@ -39,3 +39,17 @@ const { inner } = wrapped;
 inner.client = new OpenAI();
 wrapped.inner.client.chat.completions.create({});
 wrapped.sibling.client.chat.completions.create({});
+
+export function unknownAlias(key: "a") {
+  const dynamic = { a: { client: localClient } };
+  const { [key]: alias } = dynamic;
+  alias.client = new OpenAI();
+  dynamic.a.client.chat.completions.create({});
+}
+
+export function unchangedAlias(key: "a") {
+  const dynamic = { a: { client: localClient } };
+  const { [key]: alias } = dynamic;
+  void alias;
+  dynamic.a.client.chat.completions.create({});
+}

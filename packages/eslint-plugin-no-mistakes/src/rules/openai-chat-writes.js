@@ -93,7 +93,7 @@ function someAlias(target, context, path, prefix, visit, depth = 0, complete = t
   if (!blocksProperty(prefix, path)) return false;
   if (target?.type === "Identifier") {
     const variable = resolveVariable(target, context);
-    return variable ? visit(variable, prefix) : false;
+    return variable ? visit(variable, prefix, complete) : false;
   }
   if (target?.type !== "ObjectPattern") return false;
   if (depth >= MAX_DEPTH) return true;
@@ -152,10 +152,10 @@ function propertyBlocked(
     if (written && (!isAlias || !written.rebinding) && blocksProperty(written.path, path)) {
       return true;
     }
-    return someAliasReference(reference, context, path, (alias, prefix) =>
+    return someAliasReference(reference, context, path, (alias, prefix, complete) =>
       propertyBlocked(
         alias,
-        path.slice(prefix.length),
+        complete ? path.slice(prefix.length) : [],
         context,
         next,
         true,

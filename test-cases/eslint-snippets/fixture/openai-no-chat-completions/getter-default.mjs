@@ -55,3 +55,19 @@ export function factoryOptions(getOptions) {
   } = { wrapper: getOptions() };
   return fromOptions;
 }
+
+export function conditionalWrapper(flag, production, development) {
+  const { client: { chat: { completions: sdk } } } = flag
+    ? { client: new OpenAI(production) }
+    : { client: new OpenAI(development) };
+  const { client: { chat: { completions: local } } = new OpenAI() } = flag
+    ? { client: localClient }
+    : { client: { chat: { completions: {} } } };
+  return [sdk, local];
+}
+
+import mutable from "./module-client.mjs";
+
+mutable.client = new OpenAI();
+const { client: fromWrite } = mutable;
+fromWrite.chat.completions.create({});

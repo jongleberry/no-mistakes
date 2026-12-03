@@ -141,3 +141,56 @@ fn docker_hub_repository_prefix_matches_both_official_image_spellings() {
     }
     assert!(!super::super::policy::registry_allowed("docker.io/alpine-extra:1", &allowed));
 }
+
+#[test]
+fn expanded_image_findings_are_bounded_per_dockerfile() {
+    let image = "a".repeat(40_000);
+    let source = format!("ARG IMAGE=registry.example/{image}:1\n{}", "FROM $IMAGE\n".repeat(21));
+    let mut diagnostics = AnalysisDiagnostics::default();
+    scan_dockerfile_source(
+        "Dockerfile",
+        &source,
+        &compiled(&["ghcr.io/acme"], false),
+        Unanalyzable::Advise,
+        &mut diagnostics,
+    );
+    let last = diagnostics.findings.last().expect("the disallowed image must be reported");
+    assert_eq!(last.target.as_deref(), Some("unanalyzable"));
+    assert!(last.line < 22, "the byte budget must bound retained diagnostics");
+    assert!(super::super::policy::diagnostic_bytes(&diagnostics.findings) <= super::MAX_DIAGNOSTIC_BYTES);
+}
+
+#[test]
+fn inactive_and_malformed_frontend_headers_do_not_select_an_image() {
+    let opts = compiled(&["ghcr.io"], false);
+    let cases = [
+        "#!/bin/custom",
+        "{invalid",
+        "{}",
+        r#"{"syntax":42}"#,
+        "# check=skip=all\n# SYNTAX=ghcr.io/acme/frontend:1\nFROM scratch\n",
+        "# check=skip=all\n# check=error=true\n# syntax=registry.example/frontend:1\nFROM scratch\n",
+        "# metadata=release\n# escape=`\nFROM scratch\n",
+        "# syntax=   \n# syntax=registry.example/frontend:1\nFROM scratch\n",
+    ];
+    for (index, source) in cases.into_iter().enumerate() {
+        let mut diagnostics = AnalysisDiagnostics::default();
+        scan_dockerfile_source("Dockerfile", source, &opts, Unanalyzable::Advise, &mut diagnostics);
+        assert!(diagnostics.findings.is_empty(), "{source}: {:?}", diagnostics.findings);
+        let frontend = diagnostics.advisories.iter().any(|item| item.message.contains("external frontend"));
+        assert_eq!(frontend, index == 4, "{source}: {:?}", diagnostics.advisories);
+    }
+}
+
+#[test]
+fn stage_arguments_do_not_replace_global_defaults_for_later_from_instructions() {
+    let mut diagnostics = AnalysisDiagnostics::default();
+    scan_dockerfile_source(
+        "Dockerfile",
+        "ARG IMAGE=ghcr.io/acme/tool:1\nFROM scratch AS seed\nARG IMAGE=registry.example/tool:1\nFROM $IMAGE AS build\nCOPY --chown=1000:1000 --from=seed /in /out\n",
+        &compiled(&["ghcr.io/acme"], false),
+        Unanalyzable::Report,
+        &mut diagnostics,
+    );
+    assert!(diagnostics.findings.is_empty(), "{:?}", diagnostics.findings);
+}

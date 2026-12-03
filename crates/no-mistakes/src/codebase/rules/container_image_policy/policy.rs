@@ -141,3 +141,14 @@ pub(super) fn evaluate_image(
     }
     emitted_bytes
 }
+
+
+pub(super) fn diagnostic_bytes(findings: &[RuleFinding]) -> usize {
+    findings.iter().map(|finding| {
+        std::mem::size_of::<RuleFinding>()
+            + finding.file.len()
+            + finding.rule.len()
+            + finding.message.len()
+            + finding.target.as_ref().map_or(0, String::len)
+    }).sum()
+}

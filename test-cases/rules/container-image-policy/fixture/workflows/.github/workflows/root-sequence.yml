@@ -1,0 +1,1 @@
+- uses: docker://registry.example/root-step:1

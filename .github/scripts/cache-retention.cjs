@@ -23,6 +23,9 @@ function workspace(key, version) {
 function coverageWorkspaceV3(key) {
   return /^coverage-workspace-v3-Linux-X64-/.test(key);
 }
+function coverageLibraryExecutable(key) {
+  return key.startsWith("coverage-lib-executable-v1-coverage-workspace-v3-Linux-X64-");
+}
 function nativeRustDependencies(key) {
   return key.match(
     /^v\d+-rust-native-rust-tests-v1-(aarch64-apple-darwin-Darwin-arm64|x86_64-pc-windows-msvc-Windows_NT-x64)-[a-f0-9]{8,64}-[a-f0-9]{8,64}$/,
@@ -63,7 +66,7 @@ function family(key, common = new Set()) {
       name: `dependencies:native-rust-tests-${native[1].startsWith("aarch64") ? "macos" : "windows"}`,
       preferred: 1,
     };
-  if (key.startsWith("coverage-lib-executable-v1-coverage-workspace-v3-Linux-X64-"))
+  if (coverageLibraryExecutable(key))
     return { name: "coverage-lib-executable-Linux-X64", preferred: 1 };
   if (coverageWorkspaceV3(key) || key.startsWith("coverage-workspace-v2-Linux-X64-"))
     return { name: "coverage-workspace-Linux-X64", preferred: coverageWorkspaceV3(key) ? 2 : 1 };
@@ -169,6 +172,7 @@ function plan(caches, states, budget = BUDGET, sourceRunStates = {}) {
       cache.ref === "refs/heads/main" &&
       (workspace(cache.key, 2) ||
         coverageWorkspaceV3(cache.key) ||
+        coverageLibraryExecutable(cache.key) ||
         nativeRustDependencies(cache.key)) &&
       !removed.has(cache.id) &&
       Number.isFinite(Date.parse(cache.last_accessed_at)),

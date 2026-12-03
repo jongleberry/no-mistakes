@@ -71,7 +71,15 @@ The current validation graph is organized as follows:
   parallel PR jobs (`rust-coverage-build` and `rust-coverage-build-integration`).
   Each archive feeds its own six execution shards independently, so integration
   shards start as soon as integration compilation finishes instead of waiting for
-  the library build. The report checks
+  the library build. The PR shards use the slowest observed Nextest case times
+  from [run 47097163092](https://github.com/jongleberry/no-mistakes/actions/runs/47097163092)
+  in the [timing fixture](../../.github/scripts/fixtures/rust-coverage-timings.json).
+  Each shard lists the tests in its own archive, then the planner assigns the
+  largest estimates first to the currently lightest shard. Unlisted cases use
+  a group default. To refresh the fixture, use
+  `gh run view <run-id> --job <shard-job-id> --log` for all twelve shards and
+  record the 90 slowest passing cases per group in milliseconds, keyed by
+  Nextest binary ID and test name. The report checks
   each shard against its own archive, combines the two binary inventories, and
   enforces coverage across both groups. On other events, one archive feeds six
   execution shards. Documentation tests run independently with their own ordinary Cargo
@@ -182,7 +190,13 @@ On pull requests, Rust coverage restores workspace artifacts only for an exact
 Rust source key. A different source key falls through to compilation with the
 registry cache available. The workspace restore has a three-minute deadline.
 If the restore fails or times out, the producer clears partial artifacts before
-compiling. Main and manual runs can still restore a compatible workspace prefix.
+compiling. The library producer can restore the instrumented `no-mistakes`
+test executable separately on an exact workspace hit. The executable cache
+is paired with the workspace's input manifest. Cargo validates fingerprints
+when Nextest archives the tests. Keeping the executable separate avoids
+transferring it to the integration producer and to a different source tree
+on a fallback restore. Main and manual runs can still restore a compatible
+workspace prefix.
 Main, merge-queue, and manual runs restore the newest workspace with the same
 toolchain and rustflags, preferring one with identical manifests. When
 `Cargo.toml` or `Cargo.lock` changed, that restore still reuses compiled

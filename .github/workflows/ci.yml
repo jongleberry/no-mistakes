@@ -2481,11 +2481,8 @@ jobs:
         id: stage-coverage-library
         if: >-
           ${{ success() && env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' &&
-              ((steps.coverage-workspace-cache.outputs.cache-hit != 'true' &&
-                (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.seed_coverage_cache))) ||
-               (github.event_name == 'pull_request' && github.head_ref == 'ci/coverage-balance' &&
-                steps.coverage-workspace-cache.outputs.cache-hit == 'true' &&
-                steps.coverage-library-executable.outputs.cache-hit != 'true')) }}
+              steps.coverage-workspace-cache.outputs.cache-hit != 'true' &&
+              (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.seed_coverage_cache)) }}
         continue-on-error: true
         timeout-minutes: 2
         run: |
@@ -2502,6 +2499,7 @@ jobs:
           bash .github/scripts/drop-rust-test-executables.sh "$CARGO_TARGET_DIR" --include-profile-binaries
           du -sh "$CARGO_TARGET_DIR/debug"
       - name: Save verified workspace artifacts
+        id: save-coverage-workspace
         if: ${{ steps.trim-coverage-cache.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 3
@@ -2513,10 +2511,7 @@ jobs:
             target/coverage/target/.rustc_info.json
             ${{ runner.temp }}/nm-coverage-cargo-inputs
       - name: Save instrumented library test executable
-        if: >-
-          ${{ steps.stage-coverage-library.outcome == 'success' &&
-              (steps.trim-coverage-cache.outcome == 'success' ||
-               (github.event_name == 'pull_request' && github.head_ref == 'ci/coverage-balance')) }}
+        if: ${{ steps.stage-coverage-library.outcome == 'success' && steps.save-coverage-workspace.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 3
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

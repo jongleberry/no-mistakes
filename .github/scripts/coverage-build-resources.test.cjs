@@ -27,7 +27,10 @@ test("instrumented compilation bounds Cargo jobs and serializes the largest unit
       .split("    steps:\n")[0]
       .includes(`CARGO_BUILD_JOBS: "${evidence.integrationCargoBuildJobs}"`),
   );
-  assert.match(producer, /RUSTC_WRAPPER: \$\{\{ format\('\{0\}\/\.github\/scripts\/coverage-rustc\.sh'/);
+  assert.match(
+    producer,
+    /RUSTC_WRAPPER: \$\{\{ format\('\{0\}\/\.github\/scripts\/coverage-rustc\.sh'/,
+  );
   const wrapper = readFileSync(join(__dirname, "coverage-rustc.sh"), "utf8");
   assert.match(wrapper, /--crate-name.*no_mistakes/);
   assert.match(wrapper, /exec flock /);
@@ -132,6 +135,13 @@ test("coverage cache restore is bounded and optional in both producers", () => {
   assert.equal(steps[trim - 1].name, "Stage instrumented library test executable");
   assert.match(steps[trim].run, /drop-rust-test-executables\.sh.*--include-profile-binaries/);
   assert.match(steps[trim + 1].if, /trim-coverage-cache\.outcome == 'success'/);
+  const library = steps.find((step) => step.id === "coverage-library-executable");
+  assert.match(library.if, /coverage-workspace-cache.outputs.cache-hit == 'true'/);
+  assert.equal(library["continue-on-error"], true);
+  assert.equal(library.with["restore-keys"], undefined);
+  const save = steps.find((step) => step.name === "Save instrumented library test executable");
+  assert.deepEqual(save.with, library.with);
+  assert.match(save.if, /save-coverage-workspace.outcome == 'success'/);
 });
 
 test("only the timed-out workspace cache extractor matches the hosted process arguments", () => {

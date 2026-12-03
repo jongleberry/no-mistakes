@@ -43,6 +43,7 @@ pub(super) fn attach(
         relation.partition_of = Some(parent.clone());
         relation.partition_default = default;
     }
+    indexes::attach_indexes(state, &parent, &child, provenance);
     inherit_partition_facts(state, &parent, &child, provenance);
     for descendant in resolve::descendant_closure(state, child, false)
         .into_iter()
@@ -60,7 +61,6 @@ fn inherit_partition_facts(
     child: &RelationKey,
     provenance: &SchemaProvenance,
 ) {
-    copy_indexes(state, parent, child, true, provenance);
     copy_foreign_keys(state, parent, child, provenance);
     super::super::auxiliary::clone_partition_triggers(state, parent, child);
     let parent_coverage = state.relations[parent].coverage.clone();

@@ -12,12 +12,11 @@ pub(super) fn drop(
     root: RelationKey,
     columns: &[String],
     only: bool,
-    if_exists: bool,
     cascade: bool,
     provenance: &SchemaProvenance,
 ) {
     for column in columns {
-        drop_column(state, &root, column, only, if_exists, cascade, provenance);
+        drop_column(state, &root, column, only, cascade, provenance);
     }
 }
 
@@ -26,7 +25,6 @@ pub(super) fn drop_column(
     root: &RelationKey,
     column: &str,
     only: bool,
-    if_exists: bool,
     cascade: bool,
     provenance: &SchemaProvenance,
 ) {
@@ -44,7 +42,7 @@ pub(super) fn drop_column(
             .chain(relation.partition_of.iter());
         let removed_parents = parents.filter(|p| dropped.contains_key(*p)).count();
         let Some(index) = relation.columns.iter().position(|col| col.name == column) else {
-            if !if_exists && !relation.coverage.columns.is_proven() {
+            if !relation.coverage.columns.is_proven() {
                 relation.coverage.mark_unknown(
                     Cat::Indexes,
                     "DROP COLUMN target is unproven",

@@ -80,6 +80,8 @@ fn apply_event<'a>(
     use super::events::SqlSchemaEventKind as Kind;
     let provenance = SchemaProvenance::new(file, event.line);
     if tx.unknown_path && scope::depends_on_search_path(&event.kind) {
+        auxiliary::invalidate_enum_values(state, &event.kind);
+        auxiliary::invalidate_skipped_view_mutation(state, &event.kind);
         resolve::poison_all_defined(
             state,
             &steps::affected_categories(&event.kind),
@@ -125,6 +127,7 @@ fn apply_event<'a>(
             columns::mutate_columns(state, table, column, *only, |column| {
                 column.default_expression = default_expression.as_ref().map(ToString::to_string);
                 column.default_ast.clone_from(default_expression);
+                column.default_sequence = None;
             });
         }
         Kind::SetColumnNotNull {

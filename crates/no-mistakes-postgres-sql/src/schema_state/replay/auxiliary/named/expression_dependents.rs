@@ -1,17 +1,19 @@
 use crate::erased_visit_fn::visit_expressions;
-use crate::idents::ident_key;
 use crate::schema_state::replay::alter;
 use crate::schema_state::{
     SchemaCoverageCategory as Cat, SchemaFunctionKey, SchemaProvenance, SchemaRelation, SchemaState,
 };
 use sqlparser::ast::Expr;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::ControlFlow;
 
 type RelationKey = (String, String);
+mod arguments;
+use arguments::Reference;
 
 #[derive(Default)]
 struct Dependencies {
+    tables: Vec<RelationKey>,
     indexes: Vec<(RelationKey, String)>,
     columns: Vec<(RelationKey, String)>,
 }
@@ -51,10 +53,21 @@ fn drop_expressions(state: &mut SchemaState, object: DroppedObject<'_>, at: &Sch
         let mut inspect = Inspection {
             object,
             unknown: BTreeSet::new(),
+            columns: relation
+                .columns
+                .iter()
+                .filter(|_| relation.coverage.columns.is_proven())
+                .map(|col| (col.name.clone(), col.data_type.clone()))
+                .collect(),
         };
         inspect.drop_local(key, relation, &mut dependencies);
         for category in inspect.unknown {
             relation.coverage.mark_unknown(category, reason, at);
+            if category == Cat::Partitions {
+                for affected in Cat::ALL {
+                    relation.coverage.mark_unknown(affected, reason, at);
+                }
+            }
         }
     }
     for (table, name) in dependencies.indexes {
@@ -63,11 +76,21 @@ fn drop_expressions(state: &mut SchemaState, object: DroppedObject<'_>, at: &Sch
     for (table, column) in dependencies.columns {
         alter::drop_column_cascade(state, &table, &column, at);
     }
+    for key in dependencies.tables {
+        if state.relations.contains_key(&key) {
+            let target = crate::schema_state::SqlQualifiedName {
+                schema: Some(key.0),
+                name: key.1,
+            };
+            super::super::super::apply_table::drop_table(state, &target, true, true, at);
+        }
+    }
 }
 
 struct Inspection<'a> {
     object: DroppedObject<'a>,
     unknown: BTreeSet<Cat>,
+    columns: BTreeMap<String, String>,
 }
 
 impl Inspection<'_> {
@@ -77,6 +100,13 @@ impl Inspection<'_> {
         relation: &mut SchemaRelation,
         deps: &mut Dependencies,
     ) {
+        if self.depends_on(
+            relation.partition_key_ast.iter().map(Box::as_ref),
+            Cat::Partitions,
+        ) {
+            deps.tables.push(key.clone());
+            return;
+        }
         relation.triggers.retain(|_, trigger| {
             !matches!(self.object, DroppedObject::Function { key, .. } if key == &trigger.function)
                 && !self.depends_on(trigger.ast.condition.iter(), Cat::Triggers)
@@ -122,7 +152,7 @@ impl Inspection<'_> {
     fn depends_on<'a>(&mut self, exprs: impl IntoIterator<Item = &'a Expr>, category: Cat) -> bool {
         exprs.into_iter().any(|expr| {
             visit_expressions(expr, |node| {
-                match self.object.reference(node) {
+                match self.object.reference(node, &self.columns) {
                     Some(Reference::Bound) => return ControlFlow::Break(()),
                     Some(Reference::Unresolved) => {
                         self.unknown.insert(category);
@@ -133,57 +163,5 @@ impl Inspection<'_> {
             })
             .is_break()
         })
-    }
-}
-
-enum Reference {
-    Bound,
-    Unresolved,
-}
-
-impl DroppedObject<'_> {
-    fn reference(&self, expression: &Expr) -> Option<Reference> {
-        match self {
-            Self::Enum((schema, name)) => {
-                let cast = super::super::type_references::cast_type(expression)?;
-                reference_to(&cast.name, cast.schema.as_deref(), name, schema, false)
-            }
-            Self::Function { key, overloaded } => {
-                let Expr::Function(call) = expression else {
-                    return None;
-                };
-                let mut name = call
-                    .name
-                    .0
-                    .iter()
-                    .rev()
-                    .filter_map(|part| part.as_ident())
-                    .map(ident_key);
-                reference_to(
-                    &name.next()?,
-                    name.next().as_deref(),
-                    &key.name,
-                    &key.schema,
-                    *overloaded,
-                )
-            }
-        }
-    }
-}
-
-fn reference_to(
-    name: &str,
-    schema: Option<&str>,
-    dropped_name: &str,
-    dropped_schema: &str,
-    overloaded: bool,
-) -> Option<Reference> {
-    if name != dropped_name {
-        return None;
-    }
-    match schema {
-        Some(schema) if schema != dropped_schema => None,
-        Some(_) if !overloaded => Some(Reference::Bound),
-        _ => Some(Reference::Unresolved),
     }
 }

@@ -115,6 +115,9 @@ pub(super) fn build_column(
             local_not_null: !col.nullable,
             default_expression,
             default_ast: col.default_expression.clone(),
+            default_sequence: seq
+                .as_ref()
+                .map(|seq| (seq.schema.clone(), seq.name.clone())),
             generated: col.generated,
             generated_expression: col.generated_expression.as_ref().map(ToString::to_string),
             generated_ast: col.generated_expression.clone(),

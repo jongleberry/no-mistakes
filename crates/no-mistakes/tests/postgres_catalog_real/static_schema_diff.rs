@@ -8,6 +8,7 @@ use no_mistakes_postgres_sql::migration_order::cmp_sql_rel;
 use std::path::{Path, PathBuf};
 
 mod ddl_events;
+mod partition_indexes;
 
 fn schema_state_fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/postgres/schema-state")

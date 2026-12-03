@@ -147,7 +147,7 @@ fn create_trigger(
                 .partition_of
                 .clone()
                 .expect("partition has parent");
-            clone_partition_triggers(state, &parent, &child);
+            partition::clone_partition_trigger(state, &parent, &child, &create.name);
         }
     }
 }

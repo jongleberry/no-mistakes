@@ -52,6 +52,8 @@ pub struct SchemaColumn {
     pub default_expression: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) default_ast: Option<Box<sqlparser::ast::Expr>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) default_sequence: Option<(String, String)>,
     pub generated: Option<SchemaGeneratedKind>,
     pub generated_expression: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -71,6 +71,21 @@ pub(in crate::schema_state::replay) fn attach_index(
 }
 
 pub(in crate::schema_state::replay) fn finish_index_coverage(state: &mut SchemaState) {
+    for (schema, table, name) in incomplete_indexes(state) {
+        let relation = state
+            .relations
+            .get_mut(&(schema, table))
+            .expect("index owner");
+        let index = &relation.indexes[&name];
+        relation.coverage.mark_unknown(
+            Cat::Indexes,
+            "partitioned index has incomplete partition attachments",
+            &index.provenance,
+        );
+    }
+}
+
+pub(super) fn incomplete_indexes(state: &SchemaState) -> Vec<(String, String, String)> {
     let mut partition_counts = BTreeMap::new();
     let mut attachment_counts = BTreeMap::new();
     for relation in state.relations.values() {
@@ -100,20 +115,20 @@ pub(in crate::schema_state::replay) fn finish_index_coverage(state: &mut SchemaS
         })
         .collect();
     let mut visited = BTreeSet::new();
-    while let Some((schema, table, index)) = pending.pop() {
-        if !visited.insert((schema.clone(), table.clone(), index.clone())) {
+    let mut incomplete = Vec::new();
+    while let Some((schema, table, name)) = pending.pop() {
+        if !visited.insert((schema.clone(), table.clone(), name.clone())) {
             continue;
         }
-        let Some(relation) = state.relations.get_mut(&(schema, table)) else {
+        let Some(index) = state
+            .relations
+            .get(&(schema.clone(), table.clone()))
+            .and_then(|relation| relation.indexes.get(&name))
+        else {
             continue;
         };
-        if let Some(index) = relation.indexes.get(&index) {
-            relation.coverage.mark_unknown(
-                Cat::Indexes,
-                "partitioned index has incomplete partition attachments",
-                &index.provenance,
-            );
-            pending.extend(index.partition_of.iter().cloned());
-        }
+        pending.extend(index.partition_of.iter().cloned());
+        incomplete.push((schema, table, name));
     }
+    incomplete
 }

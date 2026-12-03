@@ -10,8 +10,7 @@ mod relations;
 mod type_references;
 mod views;
 pub(super) use relations::{
-    clone_partition_triggers, detach_partition_triggers, invalidate_policy_relation_references,
-    rename_local_column,
+    clone_partition_triggers, detach_partition_triggers, rename_local_column,
 };
 pub(super) use views::{
     cascade_relation_dependents, rename_column_dependency, rename_relation_dependency,
@@ -80,5 +79,32 @@ pub(super) fn depends_on_search_path(event: &Event) -> bool {
         | Event::AddEnumValue { name, .. }
         | Event::DropType { name, .. }
         | Event::Comment { name, .. } => unqualified(name),
+    }
+}
+
+pub(super) fn invalidate_enum_values(
+    state: &mut SchemaState,
+    kind: &crate::schema_state::SqlSchemaEventKind,
+) {
+    use crate::schema_state::SqlSchemaEventKind::Auxiliary;
+    let Auxiliary(event) = kind else {
+        return;
+    };
+    let (Event::AddEnumValue { name, .. } | Event::DropType { name, .. }) = event.as_ref() else {
+        return;
+    };
+    for ((schema, enum_name), item) in &mut state.enums {
+        if enum_name == &name.name && name.schema.as_ref().is_none_or(|owner| owner == schema) {
+            item.values_uncertain = true;
+        }
+    }
+}
+
+pub(super) fn invalidate_skipped_view_mutation(
+    state: &mut SchemaState,
+    kind: &crate::schema_state::SqlSchemaEventKind,
+) {
+    if let crate::schema_state::SqlSchemaEventKind::Auxiliary(event) = kind {
+        views::invalidate_view_mutation(state, event);
     }
 }

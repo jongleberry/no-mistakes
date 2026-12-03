@@ -292,6 +292,14 @@ fn dropped_primary_key_cannot_prove_uniqueness() {
 }
 
 #[test]
+fn unknown_enum_mutation_withholds_only_the_affected_value_lists() {
+    let state = load_state("edge-cases", &["review_enum_scope.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, None).unwrap();
+    assert!(catalog.enum_type("enum_review.status").is_none());
+    assert!(catalog.enum_type("unchanged_status").is_some());
+}
+
+#[test]
 fn partition_and_inheritance_edges_follow_ddl() {
     let state = load_state("edge-cases", &["partition_coverage_edges.sql"]);
     let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
@@ -364,4 +372,61 @@ fn drop_function_cascade_removes_views_using_it_as_a_table() {
         assert!(state.relation("public", view).is_none(), "{view}");
     }
     assert!(state.relation("public", "aliased_view").is_some());
+}
+
+#[test]
+fn replayed_view_queries_use_creation_bindings() {
+    let state = load_state("ddl-view-bindings", &["1_creation_bindings.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    let query = catalog.try_view_query("record_view").unwrap();
+    assert_eq!(query.to_string(), "SELECT id FROM archive.records");
+    let id = [String::from("id")];
+    assert!(catalog.columns_pin_one_row("records", &id));
+    assert!(!catalog.columns_pin_one_row("archive.records", &id));
+
+    let cte = catalog.try_view_query("cte_view").unwrap();
+    assert_eq!(
+        cte.to_string(),
+        "WITH local_records AS (SELECT id FROM archive.records) SELECT id FROM local_records"
+    );
+    assert!(state.relation("public", "shadowed_view").is_some());
+    assert!(catalog.view_query("shadowed_view").is_none());
+    assert!(catalog.view_query("unqualified_table_view").is_none());
+    assert_eq!(
+        catalog
+            .try_view_query("qualified_table_view")
+            .unwrap()
+            .to_string(),
+        "SELECT * FROM archive.records"
+    );
+}
+
+#[test]
+fn skipped_search_path_mutations_only_withhold_affected_views() {
+    let state = load_state(
+        "ddl-view-bindings",
+        &["1_creation_bindings.sql", "2_unknown_mutations.sql"],
+    );
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    for name in [
+        "removed_by_unknown_path",
+        "cascade_root",
+        "cascade_child",
+        "cascade_leaf",
+        "possibly_replaced",
+    ] {
+        assert!(state.relation("public", name).is_some(), "{name}");
+        assert!(catalog.view_query(name).is_none(), "{name}");
+    }
+    assert!(catalog.view_query("surviving_control").is_some());
+    assert!(catalog.view_query("record_view").is_some());
+}
+
+#[test]
+fn cascading_view_drop_withholds_policies_referencing_the_removed_view() {
+    let state = load_state("ddl-view-bindings", &["3_policy_cascade.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    assert!(state.relation("public", "policy_source_view").is_none());
+    assert!(catalog.table("policy_target").is_some());
+    assert!(catalog.relation_row_security("policy_target").is_none());
 }

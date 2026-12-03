@@ -4,6 +4,24 @@ use crate::schema_state::SchemaIndex;
 use sqlparser::ast::Expr;
 use std::collections::BTreeSet;
 
+mod matching;
+mod propagate;
+pub(super) use propagate::attach_indexes;
+pub(in crate::schema_state::replay) use propagate::propagate_index;
+
+#[derive(Clone, Copy)]
+enum CopyMode<'a> {
+    Like,
+    Partition,
+    Attach(&'a BTreeSet<String>),
+}
+
+enum CopyIndex {
+    Created(String),
+    Reused,
+    Unknown,
+}
+
 pub(in crate::schema_state::replay) fn copy_indexes(
     state: &mut SchemaState,
     parent: &RelationKey,
@@ -11,68 +29,53 @@ pub(in crate::schema_state::replay) fn copy_indexes(
     attach_partition: bool,
     provenance: &SchemaProvenance,
 ) {
-    let mut indexes: Vec<_> = state.relations[parent].indexes.values().cloned().collect();
-    indexes.sort_by_key(|index| index.creation_order);
-    for index in indexes {
-        let name = index.name.clone();
-        copy_index(
-            state,
-            parent,
-            child,
-            &name,
-            index,
-            attach_partition,
-            provenance,
-        );
+    let mode = if attach_partition {
+        CopyMode::Partition
+    } else {
+        CopyMode::Like
+    };
+    for index in indexes_in_creation_order(state, parent) {
+        copy_index(state, parent, child, index, mode, provenance);
     }
 }
 
-pub(in crate::schema_state::replay) fn propagate_index(
-    state: &mut SchemaState,
-    root: &RelationKey,
-    index: &str,
-    provenance: &SchemaProvenance,
-) {
-    use std::collections::BTreeMap;
-    let targets = super::resolve::descendant_closure(state, root.clone(), false);
-    let mut indexes = BTreeMap::from([(root.clone(), index.to_string())]);
-    for target in targets.into_iter().skip(1) {
-        let parent = state.relations[&target]
-            .partition_of
-            .clone()
-            .expect("partition parent");
-        let name = &indexes[&parent];
-        let index = state.relations[&parent].indexes[name].clone();
-        let copied = copy_index(state, &parent, &target, name, index, true, provenance);
-        indexes.insert(target, copied);
-    }
+fn indexes_in_creation_order(state: &SchemaState, parent: &RelationKey) -> Vec<SchemaIndex> {
+    let mut indexes: Vec<_> = state.relations[parent].indexes.values().cloned().collect();
+    indexes.sort_by_key(|index| index.creation_order);
+    indexes
 }
 
 fn copy_index(
     state: &mut SchemaState,
     parent: &RelationKey,
     child: &RelationKey,
-    name: &str,
     mut index: SchemaIndex,
-    attach_partition: bool,
+    mode: CopyMode<'_>,
     provenance: &SchemaProvenance,
-) -> String {
-    let link = (parent.0.clone(), parent.1.clone(), name.to_string());
+) -> CopyIndex {
+    let name = &index.name;
+    let link = (parent.0.clone(), parent.1.clone(), name.clone());
+    let attach_partition = !matches!(mode, CopyMode::Like);
     if attach_partition {
-        if let Some(existing) = state.relations.get_mut(child).and_then(|relation| {
-            relation
-                .indexes
-                .values_mut()
-                .filter(|candidate| {
-                    candidate.partition_of.as_ref() == Some(&link)
-                        || (candidate.partition_of.is_none() && equivalent(candidate, &index))
-                })
-                .min_by_key(|candidate| {
-                    (candidate.partition_of.is_none(), candidate.creation_order)
-                })
-        }) {
-            existing.partition_of = Some(link);
-            return existing.name.clone();
+        let excluded = match mode {
+            CopyMode::Attach(excluded) => Some(excluded),
+            _ => None,
+        };
+        let relation = state.relations.get_mut(child).expect("existing partition");
+        match matching::attachment_candidate(relation, &index, &link, excluded) {
+            matching::Candidate::Reusable(name) => {
+                relation
+                    .indexes
+                    .get_mut(&name)
+                    .expect("existing index")
+                    .partition_of = Some(link);
+                return CopyIndex::Reused;
+            }
+            matching::Candidate::Unknown => {
+                mark_attachment_unknown(relation, index.constraint_backed, provenance);
+                return CopyIndex::Unknown;
+            }
+            matching::Candidate::Absent => {}
         }
     }
     let label = if index.primary {
@@ -99,7 +102,7 @@ fn copy_index(
     let primary = relation
         .primary_key
         .as_ref()
-        .filter(|pk| pk.name == name)
+        .filter(|pk| pk.name == *name)
         .cloned();
     let unique = relation.unique_constraints.get(name).cloned();
     index.creation_order = state.allocate_index_order();
@@ -127,35 +130,24 @@ fn copy_index(
     index.partition_of = attach_partition.then_some(link);
     super::super::expressions::render_index(&mut index, child);
     target.indexes.insert(new_name.clone(), index);
-    new_name
+    CopyIndex::Created(new_name)
 }
 
-fn equivalent(left: &SchemaIndex, right: &SchemaIndex) -> bool {
-    left.unique == right.unique
-        && left.primary == right.primary
-        && left.constraint_backed == right.constraint_backed
-        && left.immediate == right.immediate
-        && left.access_method == right.access_method
-        && left.include_columns == right.include_columns
-        && left.predicate == right.predicate
-        && left
-            .ast
-            .as_ref()
-            .and_then(|ast| ast.nulls_distinct)
-            .unwrap_or(true)
-            == right
-                .ast
-                .as_ref()
-                .and_then(|ast| ast.nulls_distinct)
-                .unwrap_or(true)
-        && left.keys.len() == right.keys.len()
-        && left.keys.iter().zip(&right.keys).all(|(left, right)| {
-            left.column == right.column
-                && (left.column.is_some() || left.expression == right.expression)
-                && left.descending == right.descending
-                && left.nulls_first == right.nulls_first
-                && left.opclass == right.opclass
-        })
+fn mark_attachment_unknown(
+    relation: &mut crate::schema_state::SchemaRelation,
+    constraint_backed: bool,
+    provenance: &SchemaProvenance,
+) {
+    use crate::schema_state::SchemaCoverageCategory as Cat;
+    let reason = "partition index attachment depends on unproven index metadata";
+    relation
+        .coverage
+        .mark_unknown(Cat::Indexes, reason, provenance);
+    if constraint_backed {
+        relation
+            .coverage
+            .mark_unknown(Cat::Constraints, reason, provenance);
+    }
 }
 
 fn name_columns(index: &SchemaIndex) -> String {

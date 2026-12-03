@@ -94,6 +94,7 @@ fn copy_like(
             column.inheritance_count = 0;
             column.default_expression = column.default_expression.filter(|_| like.defaults);
             column.default_ast = column.default_ast.filter(|_| like.defaults);
+            column.default_sequence = column.default_sequence.filter(|_| like.defaults);
             column.generated = column.generated.filter(|_| like.generated);
             column.generated_expression = column.generated_expression.filter(|_| like.generated);
             column.generated_ast = column.generated_ast.filter(|_| like.generated);

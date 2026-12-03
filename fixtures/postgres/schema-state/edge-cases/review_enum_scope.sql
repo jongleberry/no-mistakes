@@ -1,0 +1,13 @@
+CREATE SCHEMA enum_review;
+CREATE TYPE public.status AS ENUM ('public');
+CREATE TYPE enum_review.status AS ENUM ('managed');
+CREATE TYPE public.unchanged_status AS ENUM ('known');
+CREATE TYPE public.text AS ENUM ('custom');
+CREATE TABLE public.typed_values (id integer PRIMARY KEY, value text);
+CREATE TABLE public.native_values (ordinary text, custom public.text);
+DROP TYPE public.text CASCADE;
+SELECT pg_catalog.set_config('search_path', 'enum_review' || ',public', false);
+ALTER TYPE status ADD VALUE 'new_value';
+ALTER TABLE public.typed_values ALTER COLUMN value TYPE status USING value::status;
+RESET search_path;
+DROP TYPE public.status CASCADE;

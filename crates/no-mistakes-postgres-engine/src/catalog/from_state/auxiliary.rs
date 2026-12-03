@@ -61,6 +61,7 @@ pub(super) fn enums(state: &SchemaState, schema: Option<&str>) -> BTreeMap<Strin
     state
         .enums
         .iter()
+        .filter(|(_, entry)| entry.has_proven_values())
         .filter(|(key, _)| schema.is_none_or(|schema| key.0 == schema) || imported.contains(key))
         .map(|((owner, name), entry)| {
             (

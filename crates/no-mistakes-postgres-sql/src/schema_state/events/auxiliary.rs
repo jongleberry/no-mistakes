@@ -28,6 +28,7 @@ pub struct SqlSchemaCreateFunction {
     pub argument_and_result_types: Vec<String>,
     pub definition: String,
     pub body: Option<String>,
+    pub(crate) body_calls: Vec<SqlSchemaFunctionRef>,
     pub language: Option<String>,
     pub returns_set: bool,
     pub replace: bool,

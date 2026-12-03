@@ -49,3 +49,32 @@ pub(super) fn project_arguments(
         })
         .collect()
 }
+use crate::schema_state::{call_arguments::known_signature, SqlSchemaFunctionRef};
+use std::collections::BTreeMap;
+use std::ops::ControlFlow;
+
+pub(super) fn body_calls(function: &sqlparser::ast::CreateFunction) -> Vec<SqlSchemaFunctionRef> {
+    use sqlparser::ast::{CreateFunctionBody, Expr};
+    let Some(body @ (CreateFunctionBody::Return(_) | CreateFunctionBody::BeginAtomic(_))) =
+        function.function_body.as_ref()
+    else {
+        return Vec::new();
+    };
+    let arguments: BTreeMap<_, _> = project_arguments(function.args.as_deref().unwrap_or(&[]))
+        .into_iter()
+        .filter_map(|arg| arg.name.map(|name| (name, arg.data_type)))
+        .collect();
+    let mut calls = Vec::new();
+    let _: ControlFlow<()> = crate::erased_visit_fn::visit_expressions(body, |expr| {
+        if let Expr::Function(call) = expr {
+            if let Some(name) = super::qualified_name(&call.name) {
+                calls.push(SqlSchemaFunctionRef {
+                    name,
+                    argument_types: known_signature(call, &arguments),
+                });
+            }
+        }
+        ControlFlow::Continue(())
+    });
+    calls
+}

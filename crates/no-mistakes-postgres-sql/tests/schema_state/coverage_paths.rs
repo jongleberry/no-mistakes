@@ -162,3 +162,81 @@ fn dropping_partitioned_unique_index_cascades_leaf_foreign_keys() {
     assert!(unrelated.coverage.constraints.is_proven());
     assert_eq!(unrelated.foreign_keys.len(), 1);
 }
+
+#[test]
+fn unknown_type_search_path_withholds_values_and_column_bindings() {
+    let loaded = load_sql_files(&fixture_dir("edge-cases"), &["review_enum_scope.sql"]);
+    let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    assert!(!state.enums[&("enum_review".into(), "status".into())].has_proven_values());
+    assert!(state.enums[&("public".into(), "unchanged_status".into())].has_proven_values());
+    let typed = state.relation("public", "typed_values").unwrap();
+    assert!(!typed.coverage.columns.is_proven());
+    assert!(typed.columns.iter().any(|col| col.name == "value"));
+    let native = state.relation("public", "native_values").unwrap();
+    assert_eq!(native.columns.len(), 1);
+    assert_eq!(native.columns[0].name, "ordinary");
+    assert!(native.columns[0].enum_type.is_none());
+}
+
+#[test]
+fn untracked_cascades_cannot_certify_dependent_keys_and_checks() {
+    let directory = fixture_dir("edge-cases");
+    let loaded = load_sql_files(
+        &directory,
+        &["review_external_type.sql", "review_unresolved_function.sql"],
+    );
+    let typed = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    let unknown_key = typed.relation("public", "external_type_key").unwrap();
+    assert!(!unknown_key.coverage.indexes.is_proven());
+    assert!(!unknown_key.coverage.constraints.is_proven());
+    assert!(typed
+        .relation("public", "unaffected_type_key")
+        .unwrap()
+        .coverage
+        .all_proven());
+    let routine = SchemaState::from_named_files(&[(&loaded[1].0, &loaded[1].1)]);
+    let target = routine
+        .relation("public", "external_function_target")
+        .unwrap();
+    assert!(!target.coverage.constraints.is_proven());
+    assert!(!target.coverage.indexes.is_proven());
+}
+
+#[test]
+fn routine_cascade_follows_proven_body_and_partition_dependencies() {
+    let loaded = load_sql_files(&fixture_dir("edge-cases"), &["review_routine_cascades.sql"]);
+    let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    for name in ["routine_partitioned", "routine_partition"] {
+        assert!(state.relation("public", name).is_none(), "{name}");
+    }
+    assert!(state
+        .relation("public", "routine_ordinary")
+        .unwrap()
+        .coverage
+        .all_proven());
+    assert_eq!(
+        state
+            .functions
+            .keys()
+            .map(|key| key.name.as_str())
+            .collect::<Vec<_>>(),
+        ["review_text_body"]
+    );
+    let overload = state.relation("public", "external_overload").unwrap();
+    assert_eq!(overload.check_constraints.len(), 1);
+    assert!(!overload.coverage.constraints.is_proven());
+}
+
+#[test]
+fn serial_copy_default_does_not_outlive_the_owned_sequence() {
+    let loaded = load_sql_files(&fixture_dir("edge-cases"), &["review_copied_serial.sql"]);
+    let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    let copied = state.relation("public", "serial_copy").unwrap();
+    assert!(copied.coverage.columns.is_proven());
+    assert!(copied.columns[0].default_expression.is_none());
+    let unrelated = state.relation("public", "serial_plain").unwrap();
+    assert_eq!(
+        unrelated.columns[0].default_expression.as_deref(),
+        Some("10")
+    );
+}

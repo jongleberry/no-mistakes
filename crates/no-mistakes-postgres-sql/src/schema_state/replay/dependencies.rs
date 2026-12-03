@@ -75,6 +75,16 @@ pub(super) fn invalidate_dropped_relation_expressions(
     let names: expressions::DroppedNames = names.into_iter().collect();
     let reason = "DROP TABLE CASCADE may remove dependent expressions";
     for rel in state.relations.values_mut() {
+        for col in &mut rel.columns {
+            if col
+                .default_sequence
+                .as_ref()
+                .is_some_and(|seq| names.contains_qualified(seq))
+            {
+                col.default_expression = None;
+                col.default_sequence = None;
+            }
+        }
         if rel.columns.iter().any(|col| {
             col.default_ast
                 .iter()

@@ -47,9 +47,10 @@ pub(in crate::parse) fn original_sources(
                     }));
             (has_modifier
                 || rewritten_objects
-                || super::index_rename_if_exists(chunk)
-                || super::parse_index_attach(chunk).is_some()
-                || sequence_owner(chunk).is_some())
+                || (word(head, "ALTER") && word(next, "INDEX"))
+                || (word(head, "ALTER")
+                    && word(next, "SEQUENCE")
+                    && sequence_owner(chunk).is_some()))
             .then(|| (head.span.start, Arc::from(chunk)))
         })
         .collect()

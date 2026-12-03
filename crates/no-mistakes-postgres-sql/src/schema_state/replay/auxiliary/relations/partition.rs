@@ -1,5 +1,5 @@
 use super::{resolve, with_target, RelationKey};
-use crate::schema_state::{SchemaState, SchemaTriggerMode};
+use crate::schema_state::{SchemaState, SchemaTrigger, SchemaTriggerMode};
 use std::collections::BTreeSet;
 
 pub(in crate::schema_state::replay) fn clone_partition_triggers(
@@ -11,12 +11,7 @@ pub(in crate::schema_state::replay) fn clone_partition_triggers(
         .triggers
         .iter()
         .filter(|(_, trigger)| trigger.row_level)
-        .map(|(name, trigger)| {
-            let mut trigger = with_target(trigger.clone(), child);
-            trigger.inherited_from = Some(parent.clone());
-            trigger.comment = None;
-            (name.clone(), trigger)
-        })
+        .map(|(name, trigger)| (name.clone(), inherited_trigger(trigger, parent, child)))
         .collect();
     let parent_coverage = state.relations[parent].coverage.triggers.clone();
     if let Some(rel) = state.relations.get_mut(child) {
@@ -25,6 +20,28 @@ pub(in crate::schema_state::replay) fn clone_partition_triggers(
             rel.coverage.triggers = parent_coverage;
         }
     }
+}
+
+pub(super) fn clone_partition_trigger(
+    state: &mut SchemaState,
+    parent: &RelationKey,
+    child: &RelationKey,
+    name: &str,
+) {
+    let trigger = inherited_trigger(&state.relations[parent].triggers[name], parent, child);
+    let relation = state.relations.get_mut(child).expect("known partition");
+    relation.triggers.insert(name.to_string(), trigger);
+}
+
+fn inherited_trigger(
+    trigger: &SchemaTrigger,
+    parent: &RelationKey,
+    child: &RelationKey,
+) -> SchemaTrigger {
+    let mut trigger = with_target(trigger.clone(), child);
+    trigger.inherited_from = Some(parent.clone());
+    trigger.comment = None;
+    trigger
 }
 
 pub(in crate::schema_state::replay) fn detach_partition_triggers(

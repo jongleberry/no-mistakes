@@ -10,6 +10,10 @@ pub(super) struct DroppedNames {
 }
 
 impl DroppedNames {
+    pub(super) fn contains_qualified(&self, name: &(String, String)) -> bool {
+        self.qualified.contains(name)
+    }
+
     pub(super) fn contains(&self, parts: &[String]) -> bool {
         match parts {
             [name] => self.bare.contains(name),

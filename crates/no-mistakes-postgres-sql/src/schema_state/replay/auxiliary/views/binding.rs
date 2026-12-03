@@ -1,0 +1,77 @@
+use super::{BTreeMap, RelationKey, SqlQualifiedName};
+use crate::erased_visit_mut::VisitMutErased;
+use crate::idents::ident_key;
+use sqlparser::ast::{Query, SetExpr, TableFactor, VisitorMut};
+use std::{borrow::Cow, ops::ControlFlow};
+
+pub(super) fn qualify<'a>(
+    query: &'a Query,
+    bindings: &[(&SqlQualifiedName, RelationKey)],
+) -> Option<Cow<'a, Query>> {
+    let unqualified = bindings
+        .iter()
+        .filter(|(name, _)| name.schema.is_none())
+        .map(|(name, key)| (name.name.as_str(), key));
+    let mut visitor = Qualification {
+        unqualified: unqualified.collect(),
+    };
+    if visitor.unqualified.is_empty() {
+        return Some(Cow::Borrowed(query));
+    }
+    let mut query = query.clone();
+    query
+        .visit_mut_erased(&mut visitor)
+        .is_continue()
+        .then_some(Cow::Owned(query))
+}
+
+struct Qualification<'a> {
+    unqualified: BTreeMap<&'a str, &'a RelationKey>,
+}
+
+impl VisitorMut for Qualification<'_> {
+    type Break = ();
+
+    fn pre_visit_query(&mut self, query: &mut Query) -> ControlFlow<()> {
+        let cte_shadows_binding = query
+            .with
+            .iter()
+            .flat_map(|with| &with.cte_tables)
+            .any(|cte| {
+                self.unqualified
+                    .contains_key(ident_key(&cte.alias.name).as_str())
+            });
+        if cte_shadows_binding || has_unqualified_table_arm(&query.body) {
+            ControlFlow::Break(())
+        } else {
+            ControlFlow::Continue(())
+        }
+    }
+
+    fn pre_visit_table_factor(&mut self, table: &mut TableFactor) -> ControlFlow<()> {
+        if let TableFactor::Table {
+            name, args: None, ..
+        } = table
+        {
+            if let [part] = name.0.as_slice() {
+                if let Some((schema, relation)) = part
+                    .as_ident()
+                    .and_then(|ident| self.unqualified.get(ident_key(ident).as_str()).copied())
+                {
+                    *name = super::super::relations::object_name(schema, relation);
+                }
+            }
+        }
+        ControlFlow::Continue(())
+    }
+}
+
+fn has_unqualified_table_arm(body: &SetExpr) -> bool {
+    match body {
+        SetExpr::Table(table) => table.schema_name.is_none(),
+        SetExpr::SetOperation { left, right, .. } => {
+            has_unqualified_table_arm(left) || has_unqualified_table_arm(right)
+        }
+        _ => false,
+    }
+}

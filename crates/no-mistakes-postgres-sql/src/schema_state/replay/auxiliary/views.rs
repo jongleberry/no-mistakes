@@ -6,11 +6,16 @@ use crate::schema_state::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 
+mod binding;
 mod columns;
+mod dependents;
+pub(in crate::schema_state::replay) use dependents::cascade_relation_dependents;
 mod definition;
+mod skipped;
 pub(in crate::schema_state::replay) use columns::{
     column_dependents, rename_column_dependency, rename_relation_dependency,
 };
+pub(super) use skipped::invalidate_view_mutation;
 
 type RelationKey = (String, String);
 
@@ -29,16 +34,20 @@ pub(in crate::schema_state::replay) fn create(
     if previous.is_some() && (!create.replace || previous.is_some_and(|rel| rel.view.is_none())) {
         return;
     }
-    let dependencies: BTreeSet<_> = create
+    let bindings: Vec<_> = create
         .relations
         .iter()
-        .filter_map(|name| resolve::relation_key(state, name))
+        .filter_map(|name| resolve::relation_key(state, name).map(|key| (name, key)))
         .collect();
-    let dependencies_complete = create.dependencies_complete
-        && create
-            .relations
-            .iter()
-            .all(|name| resolve::relation_key(state, name).is_some());
+    let dependencies_complete =
+        create.dependencies_complete && bindings.len() == create.relations.len();
+    let bound = binding::qualify(&create.query, &bindings);
+    let definition_stale = bound.is_none();
+    let definition = definition::render(
+        bound.as_deref().unwrap_or(&create.query),
+        &create.column_aliases,
+    );
+    let dependencies: BTreeSet<_> = bindings.into_iter().map(|(_, key)| key).collect();
     let (function_candidates, function_dependencies) =
         named::view_function_dependencies(state, &create.functions);
     let type_dependencies = super::type_references::bound_types(state, &create.query);
@@ -84,10 +93,10 @@ pub(in crate::schema_state::replay) fn create(
             coverage,
             provenance: at.clone(),
             view: Some(SchemaView {
-                definition: definition::render(&create.query, &create.column_aliases),
+                definition,
                 direct_columns,
                 type_dependencies,
-                definition_stale: false,
+                definition_stale,
                 dependencies,
                 function_candidates,
                 function_dependencies,
@@ -109,11 +118,7 @@ pub(in crate::schema_state::replay) fn drop(
     cascade: bool,
     at: &SchemaProvenance,
 ) {
-    let kind = if materialized {
-        SchemaRelationKind::MaterializedView
-    } else {
-        SchemaRelationKind::View
-    };
+    let kind = view_kind(materialized);
     let key = resolve::relation_key(state, name).filter(|key| state.relations[key].kind == kind);
     if let Some(key) = key {
         state.relations.remove(&key);
@@ -137,57 +142,10 @@ pub(in crate::schema_state::replay) fn drop(
     }
 }
 
-pub(in crate::schema_state::replay) fn cascade_relation_dependents(
-    state: &mut SchemaState,
-    roots: &[RelationKey],
-    at: &SchemaProvenance,
-) {
-    let mut by_dependency = BTreeMap::<_, Vec<_>>::new();
-    let mut uncertain = Vec::new();
-    for (key, rel) in &state.relations {
-        if let Some(view) = &rel.view {
-            for dependency in &view.dependencies {
-                by_dependency
-                    .entry(dependency.clone())
-                    .or_default()
-                    .push(key.clone());
-            }
-            if !view.dependencies_complete {
-                uncertain.push(key.clone());
-            }
-        }
-    }
-    let mut deleted = BTreeSet::new();
-    let mut queue = roots.to_vec();
-    while let Some(key) = queue.pop() {
-        if !deleted.insert(key.clone()) {
-            continue;
-        }
-        if let Some(children) = by_dependency.remove(&key) {
-            queue.extend(children);
-        }
-        state.relations.remove(&key);
-    }
-    for rel in state.relations.values_mut() {
-        rel.triggers.retain(|_, trigger| {
-            trigger
-                .referenced_table
-                .as_ref()
-                .is_none_or(|key| !deleted.contains(key))
-        });
-    }
-    for (schema, name) in uncertain {
-        if !deleted.contains(&(schema.clone(), name.clone())) {
-            resolve::apply_opaque(
-                state,
-                Some(&SqlQualifiedName {
-                    schema: Some(schema),
-                    name,
-                }),
-                &[Cat::Columns, Cat::Indexes, Cat::Triggers],
-                "view has unresolved cascade dependencies",
-                at,
-            );
-        }
+fn view_kind(materialized: bool) -> SchemaRelationKind {
+    if materialized {
+        SchemaRelationKind::MaterializedView
+    } else {
+        SchemaRelationKind::View
     }
 }

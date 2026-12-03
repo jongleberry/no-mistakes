@@ -17,10 +17,65 @@ pub(in crate::schema_state::replay::auxiliary) fn enum_key(
     state: &SchemaState,
     name: &SqlQualifiedName,
 ) -> Option<(String, String)> {
-    schemas(state, name)
+    let mut candidates = schemas(state, name);
+    if name.schema.is_none() && builtin_catalog_type(&name.name) {
+        let catalog = candidates
+            .iter()
+            .position(|schema| schema == "pg_catalog")
+            .unwrap_or(0);
+        candidates.truncate(catalog);
+    }
+    candidates
         .into_iter()
         .map(|schema| (schema, name.name.clone()))
         .find(|key| state.enums.contains_key(key))
+}
+
+fn builtin_catalog_type(name: &str) -> bool {
+    matches!(
+        name,
+        "text"
+            | "bool"
+            | "boolean"
+            | "bytea"
+            | "bpchar"
+            | "character"
+            | "varchar"
+            | "character varying"
+            | "name"
+            | "int2"
+            | "int4"
+            | "int8"
+            | "smallint"
+            | "integer"
+            | "bigint"
+            | "float4"
+            | "float8"
+            | "real"
+            | "double precision"
+            | "numeric"
+            | "date"
+            | "timestamp"
+            | "timestamptz"
+            | "time"
+            | "timetz"
+            | "interval"
+            | "bit"
+            | "varbit"
+            | "uuid"
+            | "json"
+            | "jsonb"
+            | "xml"
+            | "oid"
+            | "regclass"
+            | "regtype"
+            | "inet"
+            | "cidr"
+            | "macaddr"
+            | "macaddr8"
+            | "tsvector"
+            | "tsquery"
+    )
 }
 
 pub(in crate::schema_state::replay::auxiliary) fn function_keys(

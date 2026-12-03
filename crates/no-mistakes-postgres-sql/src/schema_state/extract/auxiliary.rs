@@ -71,6 +71,7 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
                     .function_body
                     .as_ref()
                     .map(crate::source::ddl::body_sql),
+                body_calls: routine::body_calls(function),
                 language: function.language.as_ref().map(ident_key),
                 returns_set: matches!(
                     function.return_type,

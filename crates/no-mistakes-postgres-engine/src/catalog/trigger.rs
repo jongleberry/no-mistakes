@@ -29,7 +29,7 @@ pub(super) fn parse_trigger(definition: &str) -> Result<ParsedTrigger, String> {
     cursor.skip_constraint_clauses()?;
     let mut for_each_row = false;
     if cursor.eat_kw("for") {
-        cursor.expect_kw("each")?;
+        let _ = cursor.eat_kw("each");
         if cursor.eat_kw("row") {
             for_each_row = true;
         } else {

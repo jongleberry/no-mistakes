@@ -1,13 +1,15 @@
 use sqlparser::ast::Statement;
 use sqlparser::dialect::PostgreSqlDialect;
-use sqlparser::keywords::Keyword;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 pub(crate) fn if_exists(tokens: &[TokenWithSpan]) -> bool {
-    Parser::new(&PostgreSqlDialect {})
-        .with_tokens_with_locations(tokens.to_vec())
-        .parse_keywords(&[Keyword::ALTER, Keyword::INDEX, Keyword::IF, Keyword::EXISTS])
+    let mut code = tokens
+        .iter()
+        .filter(|token| !matches!(token.token, Token::Whitespace(_)));
+    ["ALTER", "INDEX", "IF", "EXISTS"]
+        .into_iter()
+        .all(|keyword| code.next().is_some_and(|token| super::word(token, keyword)))
 }
 
 pub(super) fn rewrite(code: &[TokenWithSpan]) -> Option<Vec<TokenWithSpan>> {

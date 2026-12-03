@@ -14,6 +14,7 @@ pub(in crate::schema_state::replay::auxiliary) use resolve_names::enum_key;
 pub(in crate::schema_state::replay) use resolve_names::enum_reference;
 pub(in crate::schema_state::replay::auxiliary) use resolve_names::function_keys;
 use resolve_names::{canonical_arguments, known_type_dependencies};
+mod routine_dependencies;
 mod types;
 
 pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenance) {
@@ -23,6 +24,7 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
                 creation_key(state, name),
                 SchemaEnum {
                     values: values.clone(),
+                    values_uncertain: false,
                     comment: None,
                     provenance: at.clone(),
                 },
@@ -61,6 +63,10 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
                             state,
                             create.argument_and_result_types.iter(),
                         ),
+                        function_dependencies: routine_dependencies::bind(
+                            state,
+                            &create.body_calls,
+                        ),
                         definition: create.definition.clone(),
                         arguments: create
                             .arguments
@@ -96,7 +102,7 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
                 [] if *if_exists && state.opaque_statements.is_empty() => (),
                 _ if *cascade => resolve::poison_all_defined(
                     state,
-                    &[Cat::Triggers, Cat::Columns],
+                    &Cat::ALL,
                     "DROP FUNCTION CASCADE on an unresolved routine",
                     at,
                 ),
@@ -153,6 +159,12 @@ pub(super) fn cascade_function(
     key: &SchemaFunctionKey,
     at: &SchemaProvenance,
 ) {
+    for removed in routine_dependencies::remove_cascade(state, key) {
+        drop_function_effects(state, &removed, at);
+    }
+}
+
+fn drop_function_effects(state: &mut SchemaState, key: &SchemaFunctionKey, at: &SchemaProvenance) {
     expression_dependents::drop_function(state, key, at);
     let mut dropped = Vec::new();
     for (relation, view) in state

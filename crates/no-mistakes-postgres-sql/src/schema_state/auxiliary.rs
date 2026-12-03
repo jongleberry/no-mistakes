@@ -13,6 +13,8 @@ pub struct SchemaFunctionKey {
 pub struct SchemaFunction {
     #[serde(default)]
     pub(crate) type_dependencies: BTreeSet<(String, String)>,
+    #[serde(default)]
+    pub(crate) function_dependencies: BTreeSet<SchemaFunctionKey>,
     pub definition: String,
     pub arguments: Vec<SchemaFunctionArgument>,
     pub body: Option<String>,
@@ -33,8 +35,16 @@ pub struct SchemaFunctionArgument {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaEnum {
     pub values: Vec<String>,
+    #[serde(default)]
+    pub(crate) values_uncertain: bool,
     pub comment: Option<String>,
     pub provenance: SchemaProvenance,
+}
+
+impl SchemaEnum {
+    pub fn has_proven_values(&self) -> bool {
+        !self.values_uncertain
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

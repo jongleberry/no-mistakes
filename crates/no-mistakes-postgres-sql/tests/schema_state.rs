@@ -12,6 +12,8 @@ mod coverage_paths;
 mod index_lineage;
 #[path = "schema_state/partition_dependencies.rs"]
 mod partition_dependencies;
+#[path = "schema_state/partition_index_review.rs"]
+mod partition_index_review;
 #[path = "schema_state/policy_triggers.rs"]
 mod policy_triggers;
 use no_mistakes_postgres_sql::{

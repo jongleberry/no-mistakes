@@ -1,11 +1,16 @@
 use super::{Kind, SqlQualifiedName, SqlSchemaConstraintDef};
-use crate::schema_state::SqlSchemaCreateTable;
+use crate::schema_state::{SqlSchemaCreateTable, SqlSchemaTableMutation};
 
 pub(in crate::schema_state::replay) fn depends_on_search_path(kind: &Kind) -> bool {
     match kind {
         Kind::AlterTable {
             table, mutation, ..
-        } => unqualified(table) || mutation.other_relation().is_some_and(unqualified),
+        } => {
+            unqualified(table)
+                || mutation.other_relation().is_some_and(unqualified)
+                || matches!(mutation, SqlSchemaTableMutation::SetColumnType { data_type, .. }
+                    if crate::decoded_parts(data_type).len() == 1)
+        }
         Kind::AttachIndex(index) => unqualified(&index.parent) || unqualified(&index.partition),
         Kind::Auxiliary(event) => super::super::auxiliary::depends_on_search_path(event),
         Kind::CreateTable(table) => create_table_depends_on_search_path(table),

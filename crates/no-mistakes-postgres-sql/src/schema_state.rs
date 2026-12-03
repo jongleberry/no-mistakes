@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 mod auxiliary;
+mod call_arguments;
 mod events;
 pub(crate) mod extract;
 mod model;

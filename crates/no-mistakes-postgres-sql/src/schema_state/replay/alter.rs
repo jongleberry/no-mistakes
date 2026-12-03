@@ -50,11 +50,9 @@ pub(super) fn apply(
             }
         }
         Mutation::DropColumns {
-            columns,
-            if_exists,
-            cascade,
+            columns, cascade, ..
         } => {
-            columns::drop(state, key, columns, only, *if_exists, *cascade, provenance);
+            columns::drop(state, key, columns, only, *cascade, provenance);
         }
         Mutation::RenameColumn { old, new } => {
             let targets = mutation_targets(state, key, only);
@@ -106,7 +104,7 @@ pub(super) fn drop_column_cascade(
     column: &str,
     provenance: &SchemaProvenance,
 ) {
-    columns::drop_column(state, relation, column, false, false, true, provenance);
+    columns::drop_column(state, relation, column, false, true, provenance);
 }
 
 fn mutation_targets(state: &SchemaState, key: RelationKey, only: bool) -> Vec<RelationKey> {

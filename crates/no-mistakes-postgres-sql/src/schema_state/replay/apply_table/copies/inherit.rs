@@ -87,6 +87,9 @@ impl Inherited {
             if existing.default_expression.is_none() {
                 existing.default_ast.clone_from(&column.default_ast);
                 existing
+                    .default_sequence
+                    .clone_from(&column.default_sequence);
+                existing
                     .default_expression
                     .clone_from(&column.default_expression);
             } else if column.default_expression.is_some()
@@ -130,6 +133,7 @@ impl Inherited {
             self.conflicting_defaults.remove(&column.name);
             existing.default_expression = column.default_expression;
             existing.default_ast = column.default_ast;
+            existing.default_sequence = column.default_sequence;
         }
         if column.generated.is_some() {
             existing.generated = column.generated;

@@ -137,7 +137,6 @@ pub(super) fn drop_table(
             provenance,
         );
         super::auxiliary::cascade_relation_dependents(state, &dropped, provenance);
-        super::auxiliary::invalidate_policy_relation_references(state, &dropped, provenance);
         for rel in state.relations.values_mut() {
             rel.foreign_keys.retain(|_, fk| {
                 !dropped

@@ -1,8 +1,8 @@
 "use strict";
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
-const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const { literalString } = require("./ast-property-name");
+const { stableVariable } = require("./openai-chat-array");
 
 const SDK = "sdk";
 const OTHER = "other";
@@ -22,11 +22,8 @@ function unknown() {
 }
 
 function stablePropertyValue(node, context) {
-  const variable = resolveVariable(node, context);
-  if (!variable || variable.defs.length !== 1 || isReassigned(node, context)) return null;
-  const def = variable.defs[0];
-  if (def.type !== "Variable" || def.node?.id?.type !== "Identifier") return null;
-  return unwrapExpression(def.node.init);
+  const variable = stableVariable(node, context);
+  return variable ? unwrapExpression(variable.defs[0].node.init) : null;
 }
 
 function literalPropertyName(property) {

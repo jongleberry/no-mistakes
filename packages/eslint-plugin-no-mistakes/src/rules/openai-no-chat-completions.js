@@ -2,12 +2,8 @@
 
 const { isFunction, isTransparentExpression, unwrapExpression } = require("./async-ast");
 const { ruleSuppression } = require("../rule-suppression");
-const {
-  bindingPattern,
-  elementOrigin,
-  forOfBindings,
-  nestedObjectPatterns,
-} = require("./openai-chat-iterable");
+const { forOfBindings } = require("./openai-chat-for-of");
+const { bindingPattern, elementOrigin, nestedObjectPatterns } = require("./openai-chat-iterable");
 const {
   markDefinedDefaults,
   markForOfDefaults,

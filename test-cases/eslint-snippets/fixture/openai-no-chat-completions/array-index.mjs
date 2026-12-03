@@ -53,3 +53,7 @@ const nested = [[new OpenAI(), new OpenAI()]];
 nested[0][1] = {};
 nested[0][0].chat.completions.create();
 nested[0][1].chat.completions.create();
+
+const truncated = [new OpenAI()];
+truncated.length = 0;
+truncated[0]?.chat.completions.create();

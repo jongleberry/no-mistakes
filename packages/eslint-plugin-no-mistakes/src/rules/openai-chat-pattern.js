@@ -1,21 +1,22 @@
 "use strict";
 
 const { defaultPresence } = require("./openai-chat-default-presence");
-const {
-  arrayElementOrigin,
-  arrayExpression,
-  bindingPattern,
-  patternSegment,
-} = require("./openai-chat-iterable");
+const { arrayContainer } = require("./openai-chat-array");
+const { arrayElementOrigin, bindingPattern, patternSegment } = require("./openai-chat-iterable");
 const { isProperPrefix, matchKind, missingHead } = require("./openai-chat-match");
 const { lookup, literalContainer } = require("./openai-chat-object");
 const { conditionalProperty } = require("./openai-chat-conditional-property");
 const { isExternalBinding } = require("./openai-chat-origin");
 const { OTHER, SDK, UNKNOWN } = require("./openai-chat-path");
+const { propertyBlocked } = require("./openai-chat-writes");
+
 
 function arrayElementNode(source, index, context) {
-  const array = arrayExpression(source, context, new Set());
-  if (!array) return undefined;
+  const container = arrayContainer(source, context);
+  if (!container || container.variables.some((v) => propertyBlocked(v, [], context))) {
+    return undefined;
+  }
+  const { array } = container;
   for (let i = 0; i <= index && i < array.elements.length; i += 1) {
     if (array.elements[i]?.type === "SpreadElement") return undefined;
   }
@@ -74,10 +75,16 @@ function markDefinedDefaults(pattern, source, context, defaultStates, offset = 0
 
 function markForOfDefaults(pattern, right, context, defaultStates) {
   if (!pattern) return;
-  const array = arrayExpression(right, context, new Set());
-  if (!array || array.elements.length === 0) return;
+  const container = arrayContainer(right, context);
+  if (
+    !container ||
+    container.variables.some((v) => propertyBlocked(v, [], context)) ||
+    container.array.elements.length === 0
+  ) {
+    return;
+  }
   let common = null;
-  for (const element of array.elements) {
+  for (const element of container.array.elements) {
     if (!element || element.type === "SpreadElement") return;
     const elementStates = new Map();
     markDefinedDefaults(pattern, element, context, elementStates);
@@ -118,12 +125,15 @@ function externalSource(source, context) {
 function walkPattern(pattern, segments, status, source, tools) {
   if (pattern.type === "ArrayPattern") {
     markDefinedDefaults(pattern, source, tools.context, tools.defaultStates);
-    const array = source ? arrayExpression(source, tools.context, new Set()) : null;
-    if (source && !array && tools.combine(source, tools.context, tools.modules).status === SDK) {
+    if (
+      source &&
+      !arrayContainer(source, tools.context) &&
+      tools.combine(source, tools.context, tools.modules).status === SDK
+    ) {
       return;
     }
-    const elements = array
-      ? arrayElementOrigin(array, tools.context, tools.modules, tools.classify)
+    const elements = source
+      ? arrayElementOrigin(source, tools.context, tools.modules, tools.classify)
       : null;
     const elementStatus = elements ? elements.status : status;
     const elementSegments = elements ? elements.segments : segments;

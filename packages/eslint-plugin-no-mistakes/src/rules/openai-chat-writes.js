@@ -145,6 +145,7 @@ function propertyBlocked(
   context,
   seen = new Set(),
   isAlias = false,
+  shallowOnly = false,
   budget = { remaining: 64 },
   isArrayAlias = false,
 ) {
@@ -155,7 +156,12 @@ function propertyBlocked(
   const array = isArrayAlias || unwrap(variable.defs[0]?.node.init)?.type === "ArrayExpression";
   return variable.references.some((reference) => {
     const written = writtenPath(reference.identifier, context, array);
-    if (written && (!isAlias || !written.rebinding) && blocksProperty(written.path, path)) {
+    if (
+      written &&
+      (!isAlias || !written.rebinding) &&
+      (!shallowOnly || written.path.length <= path.length) &&
+      blocksProperty(written.path, path)
+    ) {
       return true;
     }
     return someAliasReference(reference, context, path, (alias, prefix, complete) =>
@@ -165,6 +171,7 @@ function propertyBlocked(
         context,
         next,
         true,
+        shallowOnly && complete,
         budget,
         array && prefix.length === 0,
       ),

@@ -10,14 +10,19 @@ function stableVariable(node, context) {
   return def.type === "Variable" && def.node?.id?.type === "Identifier" ? variable : null;
 }
 
-function arrayExpression(node, context, seen = new Set()) {
+function arrayContainer(node, context, seen = new Set(), variables = []) {
   node = unwrapSequence(unwrapExpression(node));
   if (!node || seen.has(node)) return null;
-  if (node.type === "ArrayExpression") return node;
+  if (node.type === "ArrayExpression") return { array: node, variables };
   if (node.type !== "Identifier") return null;
   const variable = stableVariable(node, context);
   if (!variable) return null;
-  return arrayExpression(variable.defs[0].node.init, context, new Set(seen).add(node));
+  return arrayContainer(
+    variable.defs[0].node.init,
+    context,
+    new Set(seen).add(node),
+    variables.concat(variable),
+  );
 }
 
 function arrayIndex(name) {
@@ -34,4 +39,4 @@ function arraySlot(array, index) {
   return null;
 }
 
-module.exports = { arrayExpression, arrayIndex, arraySlot, stableVariable };
+module.exports = { arrayContainer, arrayIndex, arraySlot, stableVariable };

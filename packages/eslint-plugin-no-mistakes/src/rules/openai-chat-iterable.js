@@ -4,7 +4,7 @@ const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { resolveVariable } = require("./async-target-bindings");
 const { resolveModuleBinding } = require("./module-binding");
 const { isExternalBinding } = require("./openai-chat-origin");
-const { arrayExpression, arraySlot, stableVariable } = require("./openai-chat-array");
+const { arrayContainer, stableVariable } = require("./openai-chat-array");
 const {
   MAX_DEPTH,
   OTHER,
@@ -103,92 +103,16 @@ function patternSegment(prop, context) {
 }
 
 function arrayElementOrigin(node, context, modules, classify) {
-  const array = arrayExpression(node, context);
-  if (!array) return null;
-  return elementOrigin(array, context, modules, new Set(), classify);
-}
-
-function bindingOrigin(values, { context, modules, classify }) {
-  let acc = null;
-  for (const value of values) {
-    if (value === undefined) return unknown();
-    const origin = value ? classify(value, context, modules) : other();
-    acc = acc ? merge(acc, origin) : origin;
-    if (acc.status === UNKNOWN) return acc;
-  }
-  return acc ?? other();
-}
-
-function arrayRow(value, { context, modules, classify }) {
-  if (!value) return value;
-  const array = arrayExpression(value, context);
-  if (array) return array;
-  return classify(value, context, modules).status === UNKNOWN ? undefined : null;
-}
-
-function collectArrayBindings(pattern, rows, tools, bindings, start = 0) {
-  for (const [index, element] of pattern.elements.entries()) {
-    const nested = bindingPattern(element?.type === "RestElement" ? element.argument : element);
-    if (!nested) continue;
-    const offset = start + index;
-    if (element.type === "RestElement") {
-      if (nested.type === "ArrayPattern")
-        collectArrayBindings(nested, rows, tools, bindings, offset);
-      continue;
-    }
-    const values = rows.map((row) => {
-      if (!row) return row;
-      const value = arraySlot(row, offset);
-      return value === null && element.type === "AssignmentPattern" ? element.right : value;
-    });
-    if (nested.type === "ArrayPattern") {
-      collectArrayBindings(
-        nested,
-        values.map((value) => arrayRow(value, tools)),
-        tools,
-        bindings,
-      );
-      continue;
-    }
-    const origin = bindingOrigin(values, tools);
-    if (origin.status !== OTHER) bindings.push({ pattern: nested, ...origin });
-  }
-}
-
-function forOfBindings(statement, context, modules, classify) {
-  const left = statement.left;
-  const pattern = bindingPattern(
-    left?.type === "VariableDeclaration" ? left.declarations[0]?.id : left,
-  );
-  if (!pattern) return [];
-  if (pattern.type === "ArrayPattern") {
-    const array = arrayExpression(statement.right, context);
-    if (array) {
-      const tools = { context, modules, classify };
-      const rows = array.elements.map((value) =>
-        value?.type === "SpreadElement" ? undefined : arrayRow(value, tools),
-      );
-      const bindings = [];
-      collectArrayBindings(pattern, rows, tools, bindings);
-      return bindings;
-    }
-    if (pattern.elements.some((element) => bindingPattern(element)?.type === "ArrayPattern")) {
-      return [{ pattern, ...unknown() }];
-    }
-  }
-  const origin = elementOrigin(statement.right, context, modules, new Set(), classify);
-  if (origin.status === OTHER) return [];
-  // An array pattern on a known client does not read that client.
-  if (pattern.type === "ArrayPattern" && origin.status !== UNKNOWN) return [];
-  return [{ pattern, ...origin }];
+  const container = arrayContainer(node, context);
+  if (!container) return null;
+  if (container.variables.some((v) => propertyBlocked(v, [], context))) return unknown();
+  return elementOrigin(container.array, context, modules, new Set(), classify);
 }
 
 module.exports = {
   arrayElementOrigin,
-  arrayExpression,
   bindingPattern,
   elementOrigin,
-  forOfBindings,
   nestedObjectPatterns,
   patternSegment,
 };

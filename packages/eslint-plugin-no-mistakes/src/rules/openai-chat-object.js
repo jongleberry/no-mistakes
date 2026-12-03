@@ -164,7 +164,14 @@ function read(node, segments, index, tools, seen, binding, depth = 0) {
 
 function readArraySlot(found, segment, path, context) {
   if (!arrayIndex(segment)) return null;
-  if (found.variables.some((v) => propertyBlocked(v, path, context))) return undefined;
+  const lengthPath = found.base.concat("length");
+  if (
+    found.variables.some(
+      (v) => propertyBlocked(v, path, context) || propertyBlocked(v, lengthPath, context),
+    )
+  ) {
+    return undefined;
+  }
   return arraySlot(found.object, Number(segment));
 }
 

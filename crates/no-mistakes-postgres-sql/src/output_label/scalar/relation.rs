@@ -1,6 +1,6 @@
 mod joins;
 
-use super::{single_output, Ctes, SingleOutput};
+use super::{ctes::LayoutKey, single_output, Ctes, SingleOutput};
 use crate::idents::ident_key;
 pub(super) use joins::query_columns;
 use sqlparser::ast::{JoinConstraint, ObjectName, Select, TableFactor, TableWithJoins};
@@ -51,16 +51,18 @@ pub(super) fn single_relation_label(
         relation,
         TableFactor::Derived { lateral: true, .. } | TableFactor::NestedJoin { .. }
     );
-    let visible = Ctes {
-        relations: if has_prefix { owner.relations } else { &[] },
-        before: has_prefix.then_some(relation),
-        active: ctes.active,
-        ..*owner
-    };
+    let visible = owner.relation_prefix(relation, has_prefix, ctes.active);
     let (output, alias) = match relation {
         TableFactor::Derived {
             subquery, alias, ..
-        } => (single_output(subquery, Some(&visible)), alias),
+        } => (
+            visible.cache.infer(
+                &visible.cache.output,
+                LayoutKey::derived(relation, &visible),
+                || single_output(subquery, Some(&visible)),
+            ),
+            alias,
+        ),
         TableFactor::Table {
             name,
             alias,

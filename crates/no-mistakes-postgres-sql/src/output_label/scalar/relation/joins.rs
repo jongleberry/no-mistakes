@@ -1,5 +1,5 @@
 use super::super::{projection_labels, query_scope, SingleOutput};
-use super::Ctes;
+use super::{Ctes, LayoutKey};
 use crate::idents::{ident_key, unwrap_expr};
 use crate::statements::using_columns;
 use sqlparser::ast::{
@@ -66,6 +66,13 @@ pub(super) fn nested_join_output(
 }
 
 fn joined_columns(table: &TableWithJoins, ctes: &Ctes<'_>) -> Option<Vec<String>> {
+    ctes.cache
+        .infer(&ctes.cache.columns, LayoutKey::join(table, ctes), || {
+            expand_joined_columns(table, ctes)
+        })
+}
+
+fn expand_joined_columns(table: &TableWithJoins, ctes: &Ctes<'_>) -> Option<Vec<String>> {
     let mut left = factor_columns(&table.relation, ctes)?;
     for join in &table.joins {
         let right = factor_columns(&join.relation, ctes)?;
@@ -110,13 +117,12 @@ fn factor_columns(factor: &TableFactor, ctes: &Ctes<'_>) -> Option<Vec<String>> 
             lateral,
             ..
         } => {
-            let visible = Ctes {
-                relations: if *lateral { ctes.relations } else { &[] },
-                before: lateral.then_some(factor),
-                active: ctes.active,
-                ..*ctes
-            };
-            query_columns(subquery, alias.as_ref(), &visible)
+            let visible = ctes.relation_prefix(factor, *lateral, ctes.active);
+            visible.cache.infer(
+                &visible.cache.columns,
+                LayoutKey::derived(factor, &visible),
+                || query_columns(subquery, alias.as_ref(), &visible),
+            )
         }
         TableFactor::Table {
             name,

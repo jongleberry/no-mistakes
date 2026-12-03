@@ -5,7 +5,8 @@ use super::relation::renamed;
 use super::single_output;
 use crate::idents::ident_key;
 pub(in crate::output_label) use cache::LayoutCache;
-use cache::{LayoutKey, Layouts};
+pub(super) use cache::LayoutKey;
+use cache::Layouts;
 use sqlparser::ast::{Cte, Query, TableFactor, TableWithJoins};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -79,36 +80,24 @@ impl<'a> Ctes<'a> {
         {
             return None;
         }
-        let key = LayoutKey::nonrecursive(cte, owner);
-        if let Some(cached) = key
-            .as_ref()
-            .and_then(|key| layouts.borrow().get(key).cloned())
-        {
-            return cached;
-        }
-        if !self.cache.take_visit() {
-            return None;
-        }
-        let active = ActiveCte {
-            definition: cte,
-            previous: self.active,
-        };
-        let visible = Ctes {
-            local: if owner.recursive {
-                owner.local
-            } else {
-                &owner.local[..index]
-            },
-            relations: &[],
-            before: None,
-            active: Some(&active),
-            ..*owner
-        };
-        let value = visit(&visible, cte);
-        if let Some(key) = key {
-            layouts.borrow_mut().insert(key, value.clone());
-        }
-        value
+        self.cache.infer(layouts, LayoutKey::cte(cte, owner), || {
+            let active = ActiveCte {
+                definition: cte,
+                previous: self.active,
+            };
+            let visible = Ctes {
+                local: if owner.recursive {
+                    owner.local
+                } else {
+                    &owner.local[..index]
+                },
+                relations: &[],
+                before: None,
+                active: Some(&active),
+                ..*owner
+            };
+            visit(&visible, cte)
+        })
     }
 
     pub(in crate::output_label::scalar) fn output(&self, name: &str) -> Option<SingleOutput> {
@@ -152,6 +141,20 @@ pub(super) fn root_scope<'a>(
 }
 
 impl<'a> Ctes<'a> {
+    pub(super) fn relation_prefix(
+        &self,
+        relation: &'a TableFactor,
+        has_prefix: bool,
+        active: Option<&'a ActiveCte<'a>>,
+    ) -> Self {
+        Self {
+            relations: if has_prefix { self.relations } else { &[] },
+            before: has_prefix.then_some(relation),
+            active,
+            ..*self
+        }
+    }
+
     fn with_query(mut self, query: &'a Query) -> Self {
         if let Some(with) = &query.with {
             self.local = &with.cte_tables;

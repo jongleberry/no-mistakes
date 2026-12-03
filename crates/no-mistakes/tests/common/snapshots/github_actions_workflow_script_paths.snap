@@ -202,6 +202,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/piped-if-cd.yml",
+          "line": 38,
+          "message": ".github/workflows/piped-if-cd.yml:38: job `piped` step 7 may enable Bash job control, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "set -o monitor -o invalid +m || :",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/piped-if-cd.yml",
+          "line": 41,
+          "message": ".github/workflows/piped-if-cd.yml:41: job `piped` step 7 runs `./build.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./build.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/piped-if-cd.yml",
           "line": 9,
           "message": ".github/workflows/piped-if-cd.yml:9: job `piped` step 1 runs `./build.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
           "rule": "github-actions-workflow-script-paths",
@@ -309,6 +325,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "./scripts/after-nested-function-if.sh",
           "target": "scripts/after-nested-function-if.sh"
+        },
+        {
+          "file": ".github/workflows/piped-if-cd.yml",
+          "line": 48,
+          "message": ".github/workflows/piped-if-cd.yml:48: job `piped` step 8 runs repository script `scripts/build.sh`, which is not covered by on.push.paths. Add `scripts/build.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/build.sh",
+          "target": "scripts/build.sh"
         },
         {
           "file": ".github/workflows/pushd-no-operand.yml",

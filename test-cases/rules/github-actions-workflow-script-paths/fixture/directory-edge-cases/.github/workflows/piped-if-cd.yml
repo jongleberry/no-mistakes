@@ -33,3 +33,16 @@ jobs:
             cd ..
           fi
           ./scripts/after-nested-function-if.sh
+      - working-directory: scripts
+        run: |
+          set -o monitor -o invalid +m || :
+          shopt -s lastpipe
+          : | cd ..
+          ./build.sh
+      - working-directory: scripts
+        run: |
+          set -o monitor -Z +m || :
+          set -o monitor --invalid +m || :
+          shopt -s lastpipe
+          : | cd ..
+          ./scripts/build.sh

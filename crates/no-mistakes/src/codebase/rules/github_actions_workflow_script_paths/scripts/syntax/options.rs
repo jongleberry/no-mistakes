@@ -5,6 +5,8 @@ use super::super::{
 };
 use crate::codebase::rules::github_actions_download_integrity::words;
 
+const SET_OPTION_NAMES: &str = "allexport braceexpand emacs errexit errtrace functrace hashall +    histexpand history ignoreeof interactive-comments keyword monitor noclobber noexec noglob +    nolog notify nounset onecmd physical pipefail posix privileged verbose vi xtrace";
+
 fn last_pipe_setting(
     words: &[words::Word],
     dynamic: bool,
@@ -66,10 +68,13 @@ fn last_pipe_setting(
 }
 
 pub(in super::super) fn enables_monitor<'a>(options: impl Iterator<Item = &'a str>) -> bool {
-    monitor_may_be_enabled(options.map(|text| (text, false, false)))
+    monitor_may_be_enabled(options.map(|text| (text, false, false)), false)
 }
 
-fn monitor_may_be_enabled<'a>(options: impl Iterator<Item = (&'a str, bool, bool)>) -> bool {
+fn monitor_may_be_enabled<'a>(
+    options: impl Iterator<Item = (&'a str, bool, bool)>,
+    set_builtin: bool,
+) -> bool {
     let mut options = options.peekable();
     let mut enabled = false;
     while let Some((option, dynamic, may_split)) = options.next() {
@@ -78,6 +83,9 @@ fn monitor_may_be_enabled<'a>(options: impl Iterator<Item = (&'a str, bool, bool
         }
         if matches!(option, "--" | "-") || !option.starts_with(['-', '+']) {
             break;
+        }
+        if set_builtin && (option.starts_with("--") || option.starts_with("++")) {
+            return false;
         }
         if matches!(option, "--rcfile" | "--init-file") {
             let _ = options.next();
@@ -91,6 +99,10 @@ fn monitor_may_be_enabled<'a>(options: impl Iterator<Item = (&'a str, bool, bool
             continue;
         };
         for flag in flags.chars() {
+            // Bash validates short flag spellings before applying any of them.
+            if set_builtin && !"abefhkmnoptuvxBCEHPT".contains(flag) {
+                return false;
+            }
             match flag {
                 'm' => enabled = is_minus,
                 'o' => {
@@ -104,6 +116,10 @@ fn monitor_may_be_enabled<'a>(options: impl Iterator<Item = (&'a str, bool, bool
                             options.next();
                             if name == "monitor" {
                                 enabled = is_minus;
+                            } else if set_builtin
+                                && !SET_OPTION_NAMES.split_ascii_whitespace().any(|option| option == name)
+                            {
+                                return enabled;
                             }
                         }
                     }
@@ -130,13 +146,16 @@ pub(in super::super) fn pipeline_setting(
 ) -> Result<Option<bool>, PipelineUncertainty> {
     let args = &command.words[at + 1..];
     if name == "set"
-        && monitor_may_be_enabled(args.iter().map(|word| {
-            (
-                word.text.as_str(),
-                is_dynamic_word(word, command.dynamic),
-                word.expansion_may_split,
-            )
-        }))
+        && monitor_may_be_enabled(
+            args.iter().map(|word| {
+                (
+                    word.text.as_str(),
+                    is_dynamic_word(word, command.dynamic),
+                    word.expansion_may_split,
+                )
+            }),
+            true,
+        )
     {
         return Err(PipelineUncertainty {
             option: UncertainOption::Monitor,

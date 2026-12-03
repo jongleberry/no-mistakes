@@ -17,3 +17,5 @@ jobs:
       - run: ts-node --cwd=scripts --eval='console.log(1)' arg
       - run: ts-node --cwd=scripts -pe 'console.log(1)'
       - run: ts-node --cwd=scripts -Te 'console.log(1)'
+      - run: ts-node --cwd=scripts --scopeDir src -e 'console.log(1)'
+      - run: ts-node --cwd=scripts --scope-dir src -e 'console.log(1)'

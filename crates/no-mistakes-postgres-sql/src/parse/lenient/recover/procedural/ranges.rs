@@ -68,7 +68,7 @@ fn replace(source: &TokenWithSpan, token: Token) -> TokenWithSpan {
     }
 }
 
-pub(super) fn code_tokens(tokens: &[TokenWithSpan]) -> Vec<Cow<'_, Token>> {
+pub(super) fn code_tokens(tokens: &[TokenWithSpan]) -> Option<Vec<Cow<'_, Token>>> {
     use crate::source::adjacent_strings::escape;
     let mut code: Vec<Cow<'_, Token>> = Vec::new();
     let mut saw_newline = false;
@@ -87,7 +87,7 @@ pub(super) fn code_tokens(tokens: &[TokenWithSpan]) -> Vec<Cow<'_, Token>> {
         saw_newline = false;
         saw_block_comment = false;
         if item.token == Token::SemiColon {
-            flush_escape(&mut code, &mut pending_escape);
+            flush_escape(&mut code, &mut pending_escape)?;
             continue;
         }
         let after_uescape = code.len() >= 2
@@ -108,35 +108,30 @@ pub(super) fn code_tokens(tokens: &[TokenWithSpan]) -> Vec<Cow<'_, Token>> {
                         Some(bytes) => bytes,
                         None => {
                             let mut bytes = Vec::new();
-                            if escape::append(first, &mut bytes, |_, _| {}).is_none() {
-                                code.push(Cow::Borrowed(&item.token));
-                                continue;
-                            }
+                            escape::append(first, &mut bytes, |_, _| {})?;
                             bytes
                         }
                     };
-                    if escape::append(next, &mut bytes, |_, _| {}).is_some() {
-                        pending_escape = Some(bytes);
-                        continue;
-                    }
+                    escape::append(next, &mut bytes, |_, _| {})?;
+                    pending_escape = Some(bytes);
+                    continue;
                 }
                 _ => {}
             }
         }
-        flush_escape(&mut code, &mut pending_escape);
+        flush_escape(&mut code, &mut pending_escape)?;
         code.push(Cow::Borrowed(&item.token));
     }
-    flush_escape(&mut code, &mut pending_escape);
-    code
+    flush_escape(&mut code, &mut pending_escape)?;
+    Some(code)
 }
 
-fn flush_escape(code: &mut [Cow<'_, Token>], pending: &mut Option<Vec<u8>>) {
-    let Some(bytes) = pending.take() else {
-        return;
-    };
-    if let (Some(last), Ok(decoded)) = (code.last_mut(), String::from_utf8(bytes)) {
-        *last = Cow::Owned(Token::EscapedStringLiteral(decoded));
+fn flush_escape(code: &mut [Cow<'_, Token>], pending: &mut Option<Vec<u8>>) -> Option<()> {
+    if let Some(bytes) = pending.take() {
+        let decoded = String::from_utf8(bytes).ok()?;
+        *code.last_mut()? = Cow::Owned(Token::EscapedStringLiteral(decoded));
     }
+    Some(())
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

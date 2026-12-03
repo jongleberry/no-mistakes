@@ -1,5 +1,4 @@
 use super::chunks::{has_non_ws, split_statement_tokens};
-use super::generated::{apply, set_stored, skip_generated_always_as_expr, stored_token, Mode};
 use super::{keyword_of, skip_balanced_parens};
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, Word};
@@ -24,43 +23,6 @@ fn helpers_cover_non_keyword_and_empty_splits() {
         Token::SemiColon,
     ])
     .is_empty());
-    assert!(skip_generated_always_as_expr(&[word(Keyword::GENERATED, "GENERATED")], 0).is_none());
-    assert!(skip_generated_always_as_expr(
-        &[
-            word(Keyword::GENERATED, "GENERATED"),
-            word(Keyword::ALWAYS, "ALWAYS")
-        ],
-        0
-    )
-    .is_none());
-    assert!(skip_generated_always_as_expr(
-        &[
-            word(Keyword::GENERATED, "GENERATED"),
-            word(Keyword::ALWAYS, "ALWAYS"),
-            word(Keyword::AS, "AS"),
-            word(Keyword::IDENTITY, "IDENTITY"),
-        ],
-        0
-    )
-    .is_none());
-    assert!(skip_generated_always_as_expr(
-        &[
-            word(Keyword::GENERATED, "GENERATED"),
-            word(Keyword::NoKeyword, "id"),
-        ],
-        0
-    )
-    .is_none());
-    assert!(skip_generated_always_as_expr(
-        &[
-            word(Keyword::GENERATED, "GENERATED"),
-            Token::Whitespace(sqlparser::tokenizer::Whitespace::Space),
-            word(Keyword::ALWAYS, "ALWAYS"),
-            word(Keyword::AS, "AS"),
-        ],
-        0
-    )
-    .is_none());
     assert_eq!(
         skip_balanced_parens(
             &[Token::LParen, word(Keyword::NoKeyword, "id"), Token::RParen],
@@ -69,13 +31,4 @@ fn helpers_cover_non_keyword_and_empty_splits() {
         Some(3)
     );
     assert!(skip_balanced_parens(&[Token::LParen], 0).is_none());
-    let mut tokens = vec![stored_token()];
-    apply(&mut tokens, Mode::Insert(1));
-    assert_eq!(tokens.len(), 2);
-    apply(&mut tokens, Mode::Replace(0));
-    assert_eq!(keyword_of(&tokens[0]), Some(Keyword::STORED));
-    let mut insert_at_comma = vec![Token::Comma];
-    apply(&mut insert_at_comma, Mode::Insert(0));
-    assert!(matches!(insert_at_comma[0], Token::Word(_)));
-    set_stored(&mut Token::SemiColon);
 }

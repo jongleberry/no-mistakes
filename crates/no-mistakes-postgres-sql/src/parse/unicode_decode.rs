@@ -68,9 +68,8 @@ pub(super) fn continuations(
 }
 
 pub(in crate::parse) fn escape_char(value: &str) -> Option<char> {
-    let mut chars = value.chars();
-    let escape = chars.next()?;
-    (chars.next().is_none()
+    let escape = value.chars().next()?;
+    (value.len() == 1
         && !escape.is_ascii_hexdigit()
         && !escape.is_whitespace()
         && !matches!(escape, '+' | '\'' | '"'))

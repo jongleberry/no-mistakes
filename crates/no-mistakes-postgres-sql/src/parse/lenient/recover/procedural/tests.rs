@@ -325,6 +325,15 @@ fn exception_conditions_and_raise_statements_validate_grammar() {
             !facts.unanalyzable_statements.is_empty(),
             "expected failure for malformed DO: {sql}"
         );
+        if let Some(do_start) = sql
+            .strip_prefix("VACUUM events; ")
+            .map(|body| sql.len() - body.len())
+        {
+            assert!(facts
+                .unanalyzable_statements
+                .iter()
+                .all(|failure| failure.column > do_start));
+        }
     }
 
     for (body, expected) in [

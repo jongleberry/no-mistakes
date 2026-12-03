@@ -37,3 +37,5 @@ jobs:
     runs-on: fleet-allowed
     services: {}
     services: {database: {image: registry.invalid/demo}}
+  same_repository:
+    uses: $/.github/workflows/child.yml

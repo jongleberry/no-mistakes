@@ -17,6 +17,7 @@ pub use summary::{ExecutorAccess, Invocation, Parameter, Summary};
 
 #[derive(Clone)]
 pub(super) struct Helper {
+    declaration: Option<u32>,
     calls: Vec<summary::Query>,
 }
 pub(super) type LockHelpers = FxHashMap<String, Helper>;
@@ -30,18 +31,29 @@ impl<'a> ScopeVisitor<'a> {
             return None;
         };
         let helper = self.lock_helpers.get(name.name.as_str())?;
-        if !self.awaited_lock_helper_calls.contains(&call.span.start)
+        let binding = self.binding(name.name.as_str());
+        let owns_binding = match helper.declaration {
+            Some(declaration) => {
+                !self.shadowed_locally(name.name.as_str())
+                    && declaration < call.span.start
+                    && binding.and_then(|binding| binding.value_identity)
+                        == super::transaction::source_identity(declaration)
+            }
+            None => binding.is_none(),
+        };
+        if (!helper.calls.is_empty() && !self.awaited_lock_helper_calls.contains(&call.span.start))
             || helper.calls.iter().any(|query| {
                 if query.option_property.is_some() {
                     return false;
                 }
-                call.arguments
-                    .get(query.executor)
-                    .and_then(|argument| argument.as_expression())
-                    .and_then(summary::access)
-                    != Some(query.access)
+                !query.access.accepts(
+                    call.arguments
+                        .get(query.executor)
+                        .and_then(|argument| argument.as_expression())
+                        .and_then(|value| self.lock_helper_access(value)),
+                )
             })
-            || self.lookup(name.name.as_str()).is_some()
+            || !owns_binding
             || call.optional
             || call
                 .arguments
@@ -57,6 +69,9 @@ impl<'a> ScopeVisitor<'a> {
         let Expression::Identifier(name) = unwrap_ts_wrappers(&call.callee) else {
             return;
         };
+        if self.proven_executor(&call.callee) {
+            return;
+        }
         let Some(helper) = self.proven_lock_helper(call).cloned() else {
             self.record_unknown_lock_helper(call, name.name.as_str());
             return;

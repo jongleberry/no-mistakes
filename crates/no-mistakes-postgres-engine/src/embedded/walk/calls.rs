@@ -99,9 +99,11 @@ impl<'a> ScopeVisitor<'a> {
         if let Some((name, values)) = variants {
             self.set_variants(&name, values);
         }
+        let first_helper = self.imported_lock_helpers.len();
         if self.executor_options.track_transaction_helpers {
             self.record_lock_helper_call(call);
         }
+        let helpers = first_helper..self.imported_lock_helpers.len();
         let before = (self.calls.len(), self.pending_calls.len());
         resolve::record_executor_call(self, call);
         super::transaction::end_boundary(self, call, before.0);
@@ -127,7 +129,7 @@ impl<'a> ScopeVisitor<'a> {
         self.apply_append_alias_effect(append_effect);
         // An unknown helper can replace a module namespace's `.query` export.
         if self.proven_lock_helper(call).is_none() {
-            self.revoke_namespace_arguments(&call.callee, &call.arguments);
+            self.revoke_lock_helper_arguments(call, helpers);
         }
     }
 }

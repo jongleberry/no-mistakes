@@ -22,6 +22,8 @@ mod cli_postgres_snapshot_frozen_followups;
 mod cli_postgres_snapshot_lock_written_rows_followup;
 #[path = "cli_postgres_snapshot_plain_helper_location.rs"]
 mod cli_postgres_snapshot_plain_helper_location;
+#[path = "cli_postgres_snapshot_transported_executors.rs"]
+mod cli_postgres_snapshot_transported_executors;
 
 #[path = "cli_postgres_snapshot_indexed_identifier.rs"]
 mod cli_postgres_snapshot_indexed_identifier;

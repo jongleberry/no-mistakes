@@ -79,7 +79,7 @@ impl PreparedCatalog<'_> {
         }
         let module = self.module(file)?;
         if let Some(callable) = models.binding_functions.get(&id).or_else(|| {
-            signatures
+            (signatures || models.locals.contains_key(&id))
                 .then(|| models.signature_functions.get(&id))
                 .flatten()
         }) {

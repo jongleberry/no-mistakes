@@ -30,20 +30,48 @@ pub struct Invocation {
     pub call: EmbeddedSqlCall,
     pub span: (u32, u32),
 }
+impl Invocation {
+    pub fn deferred_receiver_escape(&self) -> bool {
+        self.resolve_helper
+            && self.accesses.get(self.executor) == Some(&Some(ExecutorAccess::Callback))
+    }
+}
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ExecutorAccess {
     Callable,
+    Callback,
     Object,
 }
-pub(super) fn access(expression: &Expression<'_>) -> Option<ExecutorAccess> {
-    match unwrap_ts_wrappers(expression) {
-        Expression::Identifier(_) => Some(ExecutorAccess::Object),
-        Expression::StaticMemberExpression(member)
-            if member.property.name == "query" && !member.optional =>
-        {
-            Some(ExecutorAccess::Callable)
+impl ExecutorAccess {
+    pub fn accepts(self, actual: Option<Self>) -> bool {
+        actual == Some(self) || actual == Some(Self::Callback)
+    }
+}
+impl ScopeVisitor<'_> {
+    pub(super) fn lock_helper_access(&self, expression: &Expression<'_>) -> Option<ExecutorAccess> {
+        match unwrap_ts_wrappers(expression) {
+            Expression::Identifier(id) => {
+                let callback = self
+                    .binding(id.name.as_str())
+                    .and_then(|binding| binding.value_identity)
+                    .is_some_and(|identity| {
+                        self.scoped
+                            .transaction_callbacks
+                            .contains(&(identity.get() - 1))
+                    });
+                Some(if callback {
+                    ExecutorAccess::Callback
+                } else {
+                    ExecutorAccess::Object
+                })
+            }
+            Expression::StaticMemberExpression(member)
+                if member.property.name == "query" && !member.optional =>
+            {
+                Some(ExecutorAccess::Callable)
+            }
+            _ => None,
         }
-        _ => None,
     }
 }
 pub(super) fn summaries(helpers: &LockHelpers, _source: &str) -> FxHashMap<String, Summary> {

@@ -68,6 +68,7 @@ pub struct ScopedExecutors {
     pub(super) transaction_parameters: crate::fx::FxHashSet<u32>,
     pub(super) transaction_callback_starts: crate::fx::FxHashSet<u32>,
     pub(super) opaque_transaction_calls: crate::fx::FxHashSet<u32>,
+    pub(super) transaction_callbacks: crate::fx::FxHashSet<u32>,
     pub(super) delayed: std::collections::HashSet<u32>,
     pub(super) undeclared: HashMap<u32, HashMap<String, UndeclaredReceiverTypes>>,
     pub(super) undeclared_this: Vec<(Span, UndeclaredReceiverTypes)>,

@@ -1,13 +1,26 @@
 use super::*;
 impl<'a> ScopeVisitor<'a> {
+    pub(in crate::embedded::walk) fn revoke_lock_helper_arguments(
+        &mut self,
+        call: &CallExpression<'_>,
+        helpers: std::ops::Range<usize>,
+    ) {
+        let deferred = self.imported_lock_helpers[helpers]
+            .iter()
+            .filter(|invocation| invocation.deferred_receiver_escape())
+            .map(|invocation| invocation.executor)
+            .collect::<Vec<_>>();
+        self.revoke_namespace_arguments(&call.callee, &call.arguments, &deferred);
+    }
+
     pub(super) fn record_unknown_lock_helper(&mut self, call: &CallExpression<'_>, name: &str) {
         for (executor, argument) in call.arguments.iter().enumerate() {
             let Some(expression) = argument.as_expression() else {
                 continue;
             };
-            let Some(_) = summary::access(expression) else {
+            if self.lock_helper_access(expression).is_none() {
                 continue;
-            };
+            }
             let receiver = match unwrap_ts_wrappers(expression) {
                 Expression::StaticMemberExpression(member) => &member.object,
                 expression => expression,
@@ -49,7 +62,11 @@ impl<'a> ScopeVisitor<'a> {
                 accesses: call
                     .arguments
                     .iter()
-                    .map(|argument| argument.as_expression().and_then(summary::access))
+                    .map(|argument| {
+                        argument
+                            .as_expression()
+                            .and_then(|value| self.lock_helper_access(value))
+                    })
                     .collect(),
                 resolve_helper: self.awaited_lock_helper_calls.contains(&call.span.start)
                     && !call.optional

@@ -1,0 +1,54 @@
+import { query, runWithTransaction, sql, write } from '@example/db';
+import { ignoreExecutor, opaqueExecutor, runWithTransaction as relativeTransaction } from './db/helpers.mjs';
+
+const update = async (id, options) =>
+  write(sql`UPDATE items SET active = true WHERE id = ${id}`, options);
+const pass = (_executor) => true;
+declare function opaque(executor: unknown): Promise<void>;
+declare const registry: { register(guard: string): void };
+
+export async function run(id: number, other: number, guard: string) {
+  await runWithTransaction(async (q) => {
+    const lock = sql`SELECT id FROM items WHERE id = ${id} FOR UPDATE`;
+    await q(lock);
+    const statement = sql`UPDATE items SET active = true WHERE id = ${id}`;
+    await q(statement);
+    await pass(q);
+    registry.register(guard);
+  });
+
+  await runWithTransaction(async (q) => {
+    const lock = sql`SELECT id FROM items WHERE id = ${id} FOR UPDATE`;
+    await q(lock); // distinct keys
+    const statement = sql`UPDATE items SET active = true WHERE id = ${other}`;
+    await q(statement);
+  });
+
+  await runWithTransaction(async (q) => {
+    await q('SELECT id FROM items WHERE id = $1 FOR UPDATE', [id]);
+    await update(id, { query: q });
+  });
+
+  await runWithTransaction(async (q) => {
+    await opaque(q);
+  });
+  await query('SELECT id FROM items WHERE id = 1 FOR UPDATE');
+
+  await relativeTransaction(async (q) => {
+    const lock = sql`SELECT id FROM items WHERE id = ${id} FOR UPDATE`;
+    await q(lock);
+    await ignoreExecutor(q);
+    const statement = sql`UPDATE items SET active = true WHERE id = ${id}`;
+    await q(statement);
+  });
+
+  await relativeTransaction(async (q) => {
+    await ignoreExecutor(q);
+    await q('SELECT id FROM items WHERE id = 2 FOR UPDATE');
+  });
+
+  await relativeTransaction(async (q) => {
+    await opaqueExecutor(q);
+    await q('SELECT id FROM items WHERE id = 3 FOR UPDATE');
+  });
+}

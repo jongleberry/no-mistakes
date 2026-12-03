@@ -168,9 +168,11 @@ the named executor contract; unsupported SQL and runtime escapes are diagnosed
 at their own use. See [executor bindings](../postgres-facts/executor-bindings.md).
 Passing a proven executor directly to a resolved helper's parameter annotated
 with a configured imported executor type is transport at low effort. The
-helper's SQL calls are checked where they occur. An untyped parameter, a
-different parameter type, or an unresolved helper retains uncertainty; an
-executor type on the argument alone does not clear the escape. Explicit callback
+helper's SQL calls are checked where they occur. For an untyped parameter, low
+effort can follow a resolved function declaration or an immutable arrow or
+function expression. Static SQL in the helper is checked, and a proven helper
+without SQL is quiet. Unresolved callees and unmodeled executor uses retain
+uncertainty. Explicit callback
 signatures accepting an executor qualify too, provided the actual callback's
 receiving parameter has a configured executor type. Untyped inline or named
 callbacks retain uncertainty. Supported local type aliases,

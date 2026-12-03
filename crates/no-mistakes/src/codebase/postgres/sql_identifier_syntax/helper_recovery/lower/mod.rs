@@ -145,9 +145,6 @@ pub(crate) fn arrow(
     if function.params.rest.is_some() {
         return None;
     }
-    let oxc_ast::ast::ArrowFunctionBody::FunctionBody(block) = &function.body else {
-        return None;
-    };
     let mut scope = Scope {
         ctx,
         tags: FxHashSet::default(),
@@ -155,7 +152,14 @@ pub(crate) fn arrow(
         references: Vec::new(),
     };
     let (params, mut body) = parameters::lower(&mut scope, &function.params)?;
-    body.extend(statements::block(&mut scope, &block.statements)?);
+    if let Some(expression) = function.body.as_expression() {
+        body.push(Stmt::Return(
+            Some(scope.expression(expression)),
+            scope.mark(expression.span()),
+        ));
+    } else if let oxc_ast::ast::ArrowFunctionBody::FunctionBody(block) = &function.body {
+        body.extend(statements::block(&mut scope, &block.statements)?);
+    }
     Some(Lowered {
         program: Arc::new(Program::new(params, body)),
         asynchronous: function.r#async,
@@ -163,7 +167,6 @@ pub(crate) fn arrow(
         references: scope.references,
     })
 }
-
 /// A SQL operand or helper argument evaluated under caller scalar bindings.
 pub(crate) fn expression(node: &Expression<'_>, ctx: &Context<'_>) -> Lowered {
     let mut scope = Scope {

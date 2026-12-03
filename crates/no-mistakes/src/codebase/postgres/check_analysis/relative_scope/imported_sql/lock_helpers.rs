@@ -4,6 +4,28 @@ use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlOpt
 use std::path::{Path, PathBuf};
 pub(super) type Definitions =
     crate::fx::FxHashMap<(PathBuf, usize), crate::fx::FxHashSet<(u32, u32)>>;
+pub(super) type Invalidations =
+    crate::fx::FxHashMap<(PathBuf, usize), crate::fx::FxHashMap<u32, u32>>;
+
+pub(super) fn record_invalidation(
+    invalidations: &mut Invalidations,
+    path: &Path,
+    profile: usize,
+    invocation: &Invocation,
+    calls: &[EmbeddedSqlCall],
+) {
+    let Some(transaction) = invocation.call.transaction_id else {
+        return;
+    };
+    if invocation.deferred_receiver_escape() && calls.iter().any(EmbeddedSqlCall::is_unanalyzable) {
+        invalidations
+            .entry((path.to_path_buf(), profile))
+            .or_default()
+            .entry(transaction)
+            .and_modify(|end| *end = (*end).min(invocation.span.1))
+            .or_insert(invocation.span.1);
+    }
+}
 
 pub(super) fn complete(
     shared: &mut Shared<'_, impl FnMut(&str, &Path) -> Option<PathBuf>>,
@@ -38,7 +60,9 @@ pub(super) fn complete(
     let mut calls = Vec::new();
     if let Some((origin, profile, summary)) = summary {
         if summary.calls.iter().any(|query| {
-            invocation.accesses.get(query.executor).copied().flatten() != Some(query.access)
+            !query
+                .access
+                .accepts(invocation.accesses.get(query.executor).copied().flatten())
         }) {
             return vec![invocation.call.clone()];
         }
@@ -69,8 +93,7 @@ pub(super) fn complete(
                 .insert(query.span);
             calls.push(call);
         }
-    }
-    if calls.is_empty() {
+    } else {
         calls.push(invocation.call.clone());
     }
     calls

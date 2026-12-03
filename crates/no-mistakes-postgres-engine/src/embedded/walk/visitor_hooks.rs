@@ -91,7 +91,7 @@ impl<'a> ScopeVisitor<'a> {
         walk::walk_new_expression(self, expression);
         self.literal_objects.read_spans.truncate(reads);
         self.literal_objects.member_uses.truncate(members);
-        self.revoke_namespace_arguments(&expression.callee, &expression.arguments);
+        self.revoke_namespace_arguments(&expression.callee, &expression.arguments, &[]);
     }
 
     pub(super) fn walk_runtime_export(&mut self, declaration: &ast::ExportNamedDeclaration<'a>) {

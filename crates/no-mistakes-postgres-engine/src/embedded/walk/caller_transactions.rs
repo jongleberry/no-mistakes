@@ -9,10 +9,14 @@ fn parameter_identity(visitor: &ScopeVisitor<'_>, name: &str) -> Option<NonZeroU
         return None;
     }
     let identity = visitor.lookup(name)?.value_identity?;
+    let declaration = identity.get() - 1;
+    if visitor.scoped.transaction_callbacks.contains(&declaration) {
+        return None;
+    }
     visitor
         .scoped
         .transaction_parameters
-        .contains(&(identity.get() - 1))
+        .contains(&declaration)
         .then_some(identity)
 }
 

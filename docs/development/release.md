@@ -62,6 +62,16 @@ confirm a green run for that tag first: dispatch `Consumer check` from `main`
 with `source_ref` set to the tag. It builds and checks that source with the
 current workflow, so it works for tags that predate the workflow. Reproduce a failure with the consumer SHA printed in the leg's log.
 
+## Recover a rejected queued release
+
+A queued release can start after the release workflow on `main` has changed.
+If preparation rejects the old workflow revision or a missing revision, confirm
+the current `main` tip has a green Consumer check, then start a new `Release`
+workflow dispatch from that tip. Do not use GitHub's rerun action: it retains
+the old workflow revision and will fail the same guard. This rejection occurs
+before a new release is pushed. If a tag was already prepared by an earlier
+run, use the `resume_version` recovery below after validating that tag.
+
 ## Recover validation after preparation
 
 Preparation can push the version commit and tag before validation fails. For

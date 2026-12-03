@@ -39,6 +39,7 @@ pub fn diagnostics_with_files_and_sources(
     for rule in config.rule_applications(RULE_ID) {
         let raw: options::Options = rule.strict_rule_options()?;
         let opts = options::compile(raw)?;
+        let explicit_dockerfile_globs = rule.options.get("dockerfileGlobs").is_some();
         let selected = selected_rule_files(root, config, rule, files)?;
         let unanalyzable = config.effective_rule_analysis(rule)?.unanalyzable;
         let scans: Vec<AnalysisDiagnostics> = selected
@@ -57,7 +58,9 @@ pub fn diagnostics_with_files_and_sources(
                         &opts,
                         unanalyzable,
                     ))
-                } else if opts.dockerfile_globs.is_match(rel.as_str()) {
+                } else if (explicit_dockerfile_globs || !rel.ends_with(".dockerignore"))
+                    && opts.dockerfile_globs.is_match(rel.as_str())
+                {
                     Some(dockerfile::scan_dockerfile(
                         root,
                         path,

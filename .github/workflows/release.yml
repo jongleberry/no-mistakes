@@ -121,7 +121,7 @@ jobs:
 
           ensure_current_release_workflow() {
             if ! git diff --quiet "$RELEASE_WORKFLOW_SHA" HEAD -- .github/workflows/release.yml; then
-              echo "::error::The release workflow changed since this run was queued. Re-run the release workflow from current main." >&2
+              echo "::error::The release workflow changed since this run was queued. Confirm the current main tip has a green Consumer check, then start a new Release workflow dispatch from main; do not rerun this run." >&2
               exit 1
             fi
           }
@@ -156,7 +156,7 @@ jobs:
           git commit -m "chore(release): v$version" -m "Co-authored-by: Codex <noreply@openai.com>"
           if ! git pull --rebase origin main; then
             git rebase --abort >/dev/null 2>&1 || true
-            echo "::error::Could not rebase the release commit onto current main. Re-run the release workflow from current main." >&2
+            echo "::error::Could not rebase the release commit onto current main. Confirm the current main tip has a green Consumer check, then start a new Release workflow dispatch from main; do not rerun this run." >&2
             exit 1
           fi
           ensure_current_release_workflow

@@ -486,3 +486,15 @@ fn exhausted_arg_budget_still_checks_later_literal_images() {
     let advisories: Vec<_> = diagnostics.advisories.iter().map(|item| item.line).collect();
     assert_eq!(advisories, [14, 16], "{:?}", diagnostics.advisories);
 }
+
+#[test]
+fn truncated_quoted_modifier_cannot_supply_an_arg_default() {
+    let source = r#"ARG LABEL="${MISSING:+'}'}"
+FROM ghcr.io/acme/app:${LABEL:-stable}
+"#;
+    let mut diagnostics = AnalysisDiagnostics::default();
+    scan_dockerfile_source("Dockerfile", source, &compiled(&["ghcr.io/acme"], false), Unanalyzable::Advise, &mut diagnostics);
+    assert!(diagnostics.findings.is_empty());
+    assert_eq!(diagnostics.advisories.len(), 1, "{:?}", diagnostics.advisories);
+    assert_eq!(diagnostics.advisories[0].line, 2);
+}

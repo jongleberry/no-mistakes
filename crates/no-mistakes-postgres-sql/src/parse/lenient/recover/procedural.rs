@@ -32,6 +32,7 @@ pub(crate) struct BodyState {
     pub(crate) declarations: bool,
     pending_label: Option<String>,
     blocks: Vec<wrapper::Block>,
+    control_depth: u8,
 }
 
 pub(super) fn filter_body(
@@ -91,7 +92,7 @@ impl BodyState {
         self.control(&refs)
     }
 
-    fn control(&mut self, code: &[&Token]) -> bool {
+    fn control_inner(&mut self, code: &[&Token]) -> bool {
         let (opening, code) = labels::split(code);
         let Some(first) = code.first() else {
             return false;
@@ -167,10 +168,10 @@ impl BodyState {
                 matches!(parts.len(), 1 | 2) && parts.into_iter().all(assignment::expression)
             });
         }
-        if ["EXIT", "CONTINUE", "RETURN"]
-            .iter()
-            .any(|kind| word(first, kind))
-        {
+        if word(first, "EXIT") || word(first, "CONTINUE") {
+            return blocks::loop_control(&code[1..]);
+        }
+        if word(first, "RETURN") {
             return true;
         }
         assignment::matches(code) || commands::matches(code) || sql::matches(code)

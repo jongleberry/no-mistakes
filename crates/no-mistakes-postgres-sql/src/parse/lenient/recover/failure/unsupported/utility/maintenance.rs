@@ -141,9 +141,9 @@ fn vacuum_option(cursor: &mut Cursor<'_>, name: &str) -> bool {
 fn vacuum_relation(cursor: &mut Cursor<'_>) -> bool {
     if cursor.word("ONLY") {
         let parenthesized = token(cursor, Token::LParen);
-        return cursor.name() && (!parenthesized || token(cursor, Token::RParen));
+        return cursor.relation() && (!parenthesized || token(cursor, Token::RParen));
     }
-    if !cursor.name() {
+    if !cursor.relation() {
         return false;
     }
     token(cursor, Token::Mul);

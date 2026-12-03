@@ -348,3 +348,27 @@ fn malformed_utility_chunks_keep_their_parse_failures() {
         .collect();
     assert_eq!(failures, [2, 3]);
 }
+
+#[test]
+fn prepared_and_recovered_vacuum_reject_repeated_options() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/repeated-vacuum-option.sql"
+    ));
+    assert!(crate::parse::PreparedSql::new(sql).parse_policy().is_err());
+    assert!(crate::extract_sql_statement_facts(sql).parse_failed);
+}
+
+#[test]
+fn deep_procedural_header_keeps_failure_and_following_function() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/deep-procedural-header.sql"
+    ));
+    let facts = crate::extract_migration_facts(sql);
+    assert!(!facts.unanalyzable_statements.is_empty());
+    assert!(facts
+        .function_calls
+        .iter()
+        .any(|call| call.name_parts == ["pg_sleep"]));
+}

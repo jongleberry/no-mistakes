@@ -2,6 +2,17 @@ use super::{assignment, boundary, commands, word, wrapper, BodyState};
 use sqlparser::tokenizer::Token;
 
 impl BodyState {
+    pub(super) fn control(&mut self, code: &[&Token]) -> bool {
+        const MAX_CONTROL_DEPTH: u8 = 64;
+        if self.control_depth == MAX_CONTROL_DEPTH {
+            return false;
+        }
+        self.control_depth += 1;
+        let valid = self.control_inner(code);
+        self.control_depth -= 1;
+        valid
+    }
+
     pub(super) fn close_block(&mut self, rest: &[&Token]) -> bool {
         let Some(end) = wrapper::ending(rest) else {
             return false;
@@ -140,4 +151,14 @@ impl BodyState {
             self.control(&code[at..]);
         }
     }
+}
+
+pub(super) fn loop_control(mut tail: &[&Token]) -> bool {
+    if tail
+        .first()
+        .is_some_and(|token| !word(token, "WHEN") && super::label(token))
+    {
+        tail = &tail[1..];
+    }
+    tail.is_empty() || word(tail[0], "WHEN") && assignment::expression(&tail[1..])
 }

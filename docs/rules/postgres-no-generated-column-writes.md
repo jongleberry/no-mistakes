@@ -226,13 +226,16 @@ schema-qualified identities. Qualified DML matches that identity; unqualified
 DML matches a unique surviving table name and skips ambiguous names. Findings
 include the schema when multiple live tables share a name. An unqualified CREATE
 can still supply a later qualified ALTER for that same unqualified table.
-Unqualified ALTER and DROP select a temporary table first, then an exact or unique
-surviving qualified relation. Ambiguous names leave the live catalog unchanged;
-qualify the statement when multiple schemas contain the same table name.
+Replay uses the active search path for unqualified ALTER and DROP after a
+tracked path change. Without path evidence, it uses an exact or unique
+surviving relation. Temporary relations retain precedence in the modeled
+scope. Qualify the statement to disambiguate permanent namesakes.
 Migration writes use the search path active at their statement position. If it
 leaves the target schema unresolved, a write that could assign a tracked
 generated or trigger-maintained column on a matching table follows
-`unanalyzableSql`. Qualify the write target to select its schema explicitly.
+`unanalyzableSql`. The same policy applies when the scoped lookup misses and
+the only matching catalog entry leaves the table's schema unspecified.
+Qualify the write target and supply catalog metadata for that schema.
 
 Live table history excludes DDL inside dormant function/procedure definitions or
 conditional PL/pgSQL branches. Top-level DDL and unconditional immediate DO DDL

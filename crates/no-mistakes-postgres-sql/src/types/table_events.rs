@@ -1,4 +1,6 @@
 use super::SqlColumnMetadata;
+use crate::idents::relation_suffix_key;
+use std::borrow::Cow;
 
 /// Search-path evidence available when replaying an unqualified CREATE.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -16,6 +18,25 @@ impl SqlCreationNamespace {
             Self::Single(schema) => Some(schema),
             Self::Unresolved => None,
         }
+    }
+
+    /// Scope an unqualified mutation when a search-path change is known.
+    pub fn mutation_key<'a>(
+        scope: Option<&Self>,
+        key: &'a str,
+        declared: Option<&str>,
+        has_temporary: impl FnOnce(&str) -> bool,
+    ) -> Option<Cow<'a, str>> {
+        let Some(scope) = scope.filter(|_| relation_suffix_key(key) == key) else {
+            return Some(Cow::Borrowed(key));
+        };
+        let temporary = format!("pg_temp.{key}");
+        if has_temporary(&temporary) {
+            return Some(Cow::Owned(temporary));
+        }
+        scope
+            .schema(declared)
+            .map(|schema| Cow::Owned(format!("{schema}.{key}")))
     }
 }
 
@@ -91,9 +112,7 @@ impl SqlTableSchemaEvent {
         }
     }
 
-    /// Whether this statement is treated as running before a write on `line`. Without
-    /// columns, a same-line DROP is assumed to follow the write so the write stays checked.
-    pub fn precedes_write(&self, line: usize, column: usize) -> bool {
+    pub fn position(&self) -> (usize, usize) {
         let event_column = match self {
             Self::Create {
                 position_column, ..
@@ -108,7 +127,12 @@ impl SqlTableSchemaEvent {
                 position_column, ..
             } => *position_column,
         };
-        self.line() < line || (self.line() == line && event_column < column)
+        (self.line(), event_column)
+    }
+
+    /// Whether this statement is treated as running before a write.
+    pub fn precedes_write(&self, line: usize, column: usize) -> bool {
+        self.position() < (line, column)
     }
 
     pub(crate) fn line_mut(&mut self) -> &mut usize {

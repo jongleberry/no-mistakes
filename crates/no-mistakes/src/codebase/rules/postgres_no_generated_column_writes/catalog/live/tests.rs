@@ -74,3 +74,21 @@ fn replay_preserves_generated_guards_across_repeated_and_ambiguous_ddl() {
         assert_eq!(replayed[name].columns[0].name, "id");
     }
 }
+
+#[test]
+fn baseline_reconstructs_only_the_schema_selected_for_an_unqualified_alter() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-no-generated-column-writes/unit-fixture/active-ddl-baseline",
+    );
+    let sources = crate::codebase::rules::source_store_for_files(&[root.join("schema.json")]);
+    let catalog = SchemaCatalog::load(&root, "schema.json", &sources).unwrap();
+    let facts = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-generated-column-writes/unit-fixture/active-ddl-baseline/migration.sql"
+    )));
+    let baseline = super::super::snapshot::before_migrations(&catalog, &[&facts]).unwrap();
+    assert_eq!(baseline["public.invoices"].columns.len(), 1);
+    assert!(baseline["audit.invoices"].columns[1].generated);
+    let replayed = live_tables(&[&facts], &baseline);
+    assert!(replayed["public.invoices"].columns[1].generated);
+}

@@ -37,7 +37,11 @@ fn dollar_sign_identifiers_do_not_absorb_later_writes_or_suppressions() {
         [2, 4, 6, 7, 8]
     );
     let sources = crate::codebase::rules::source_store_for_files(&paths);
-    no_mistakes_rule_kernel::suppression::suppress_rule_findings_with_sources(&root, &mut findings, &sources);
+    no_mistakes_rule_kernel::suppression::suppress_rule_findings_with_sources(
+        &root,
+        &mut findings,
+        &sources,
+    );
     assert_eq!(
         findings
             .iter()
@@ -58,7 +62,11 @@ fn raw_sql_occurrences_keep_locations_and_suppress_independently() {
         [3, 6, 7, 8]
     );
     let sources = crate::codebase::rules::source_store_for_files(&paths);
-    no_mistakes_rule_kernel::suppression::suppress_rule_findings_with_sources(&root, &mut findings, &sources);
+    no_mistakes_rule_kernel::suppression::suppress_rule_findings_with_sources(
+        &root,
+        &mut findings,
+        &sources,
+    );
     assert_eq!(
         findings
             .iter()
@@ -80,4 +88,44 @@ fn invalid_schema_glob_preserves_rule_collection_context() {
     assert!(error
         .to_string()
         .contains("postgres-no-generated-column-writes failed to collect PostgreSQL facts"));
+}
+
+#[test]
+fn bare_legacy_catalog_obeys_write_uncertainty_policy() {
+    let root = unit_fixture("legacy-search-path");
+    let paths = [root.join("schema.json"), root.join("migration.sql")];
+    for policy in ["fail", "advise", "ignore"] {
+        let config = config_with_options(&format!("executorNames: []\nschemaCatalogPath: schema.json\nsqlInclude: [migration.sql]\nunanalyzableSql: {policy}\n"));
+        let sources = crate::codebase::rules::source_store_for_files(&paths);
+        let facts = crate::codebase::postgres::prepare_rule_sql_facts(
+            &root,
+            &paths,
+            sources.clone(),
+            &config,
+            &[RULE_ID],
+        )
+        .unwrap();
+        let findings =
+            check_with_files_sources_and_facts(&root, &config, &paths, &sources, &facts).unwrap();
+        let lines: Vec<_> = findings.iter().map(|f| f.line).collect();
+        let verdicts = facts.sql_verdicts();
+        let advisory_lines: Vec<_> = verdicts.iter().map(|v| v.span).collect();
+        if policy == "fail" {
+            assert_eq!(lines, [2, 7, 11], "{findings:#?}");
+            assert!(
+                findings
+                    .iter()
+                    .all(|f| f.target.as_deref() == Some("unanalyzable")),
+                "{findings:#?}"
+            );
+            assert!(advisory_lines.is_empty(), "{verdicts:#?}");
+        } else {
+            assert!(findings.is_empty(), "{findings:#?}");
+            assert_eq!(
+                advisory_lines.len(),
+                if policy == "advise" { 3 } else { 0 },
+                "{verdicts:#?}"
+            );
+        }
+    }
 }

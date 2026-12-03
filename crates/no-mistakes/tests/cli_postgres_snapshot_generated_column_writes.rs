@@ -1,5 +1,8 @@
 use super::check_json_snapshot::{assert_saved_fixture, rules_path};
 
+#[path = "cli_postgres_snapshot_generated_column_writes/cases.rs"]
+mod cases;
+
 #[test]
 fn postgres_no_generated_column_writes_check_json_snapshot() {
     let rule = "postgres-no-generated-column-writes";
@@ -11,48 +14,6 @@ fn postgres_no_generated_column_writes_check_json_snapshot() {
         // fail-update.ts, fail-insert-cols.ts, fail-insert-columnless.ts,
         // fail-upsert.ts, and fail-merge.sql must all remain, each importing
         // items.created_at. pass.ts and schema.sql must stay absent.
-        (
-            "final_review_catalog_only_extra",
-            "unit-fixture",
-            "final-review-catalog-stale",
-            "final-review-catalog-stale.yml",
-        ),
-        (
-            "final_review_creation_namespace",
-            "unit-fixture",
-            "final-review-write-namespace",
-            "final-review-write-namespace.yml",
-        ),
-        (
-            "final_review_explicit_creation_search_path",
-            "unit-fixture",
-            "final-review-write-namespace",
-            "final-review-write-search-path.yml",
-        ),
-        (
-            "final_review_legacy_replay",
-            "unit-fixture",
-            "final-review-write-legacy",
-            "final-review-write-legacy.yml",
-        ),
-        (
-            "unresolved_write_search_path_report",
-            "unit-fixture",
-            "unresolved-write-search-path",
-            "unresolved-write-search-path-report.yml",
-        ),
-        (
-            "unresolved_write_search_path_advise",
-            "unit-fixture",
-            "unresolved-write-search-path",
-            "unresolved-write-search-path-advise.yml",
-        ),
-        (
-            "unresolved_write_search_path_ignore",
-            "unit-fixture",
-            "unresolved-write-search-path",
-            "unresolved-write-search-path-ignore.yml",
-        ),
         ("each_dml_shape", "fixture", ".", "fixture-default.yml"),
         (
             "catalog_replay_lifetimes",
@@ -521,12 +482,16 @@ fn postgres_no_generated_column_writes_check_json_snapshot() {
             "unknown-positional-disabled.yml",
         ),
     ];
-    let cases = rows.map(|(label, kind, name, config)| {
-        (
-            label,
-            rules_path(rule, kind, name),
-            rules_path(rule, "configs", config),
-        )
-    });
+    let cases: Vec<_> = cases::review_cases()
+        .into_iter()
+        .chain(rows)
+        .map(|(label, kind, name, config)| {
+            (
+                label,
+                rules_path(rule, kind, name),
+                rules_path(rule, "configs", config),
+            )
+        })
+        .collect();
     assert_saved_fixture("postgres_no_generated_column_writes", &cases);
 }

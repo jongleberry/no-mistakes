@@ -11,6 +11,13 @@ pub(in crate::migration) struct CreationNamespace {
 struct Transaction {
     initial: SqlCreationNamespace,
     local: Option<SqlCreationNamespace>,
+    savepoints: Vec<Savepoint>,
+}
+
+struct Savepoint {
+    name: String,
+    session: SqlCreationNamespace,
+    local: Option<SqlCreationNamespace>,
 }
 
 impl CreationNamespace {
@@ -71,6 +78,7 @@ impl CreationNamespace {
                 self.transaction.get_or_insert_with(|| Transaction {
                     initial: self.session.clone(),
                     local: None,
+                    savepoints: Vec::new(),
                 });
                 return false;
             }
@@ -89,16 +97,54 @@ impl CreationNamespace {
                         self.transaction = Some(Transaction {
                             initial: self.session.clone(),
                             local: None,
+                            savepoints: Vec::new(),
                         });
                     }
                 }
                 return before != self.at_create();
             }
+            Statement::Savepoint { name } => {
+                if let Some(tx) = self.transaction.as_mut() {
+                    tx.savepoints.push(Savepoint {
+                        name: ident_key(name),
+                        session: self.session.clone(),
+                        local: tx.local.clone(),
+                    });
+                }
+                return false;
+            }
+            Statement::ReleaseSavepoint { name } => {
+                self.savepoint(ident_key(name), false);
+                return false;
+            }
             Statement::Rollback {
-                savepoint: Some(_), ..
-            } => self.assign(SqlCreationNamespace::Unresolved),
+                savepoint: Some(name),
+                ..
+            } => {
+                let before = self.at_create();
+                if !self.savepoint(ident_key(name), true) {
+                    self.assign(SqlCreationNamespace::Unresolved);
+                }
+                return before != self.at_create();
+            }
             _ => return false,
         }
+        true
+    }
+
+    fn savepoint(&mut self, name: String, rollback: bool) -> bool {
+        let Some(tx) = self.transaction.as_mut() else {
+            return false;
+        };
+        let Some(index) = tx.savepoints.iter().rposition(|saved| saved.name == name) else {
+            return false;
+        };
+        if rollback {
+            let saved = &tx.savepoints[index];
+            self.session = saved.session.clone();
+            tx.local = saved.local.clone();
+        }
+        tx.savepoints.truncate(index + usize::from(rollback));
         true
     }
 

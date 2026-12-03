@@ -47,11 +47,15 @@ pub(super) fn apply_file<'a>(
         if limit.is_some_and(|(line, column)| !event.precedes_write(line, column)) {
             continue;
         }
-        apply_event(tables, event);
+        apply_event(tables, event, file.search_path_before(event.position()));
     }
 }
 
-fn apply_event<'a>(tables: &mut LiveTables<'a>, event: &'a SqlTableSchemaEvent) {
+fn apply_event<'a>(
+    tables: &mut LiveTables<'a>,
+    event: &'a SqlTableSchemaEvent,
+    scope: Option<&SqlCreationNamespace>,
+) {
     match event {
         SqlTableSchemaEvent::Create {
             relation_key,
@@ -81,29 +85,49 @@ fn apply_event<'a>(tables: &mut LiveTables<'a>, event: &'a SqlTableSchemaEvent) 
             if_not_exists,
             table_if_exists,
             ..
-        } => add(
-            tables,
-            relation_key,
-            unqualified_table,
-            column.into(),
-            *if_not_exists,
-            *table_if_exists,
-        ),
+        } => {
+            if let Some(key) = mutation_key(tables, scope, relation_key) {
+                add(
+                    tables,
+                    &key,
+                    unqualified_table,
+                    column.into(),
+                    *if_not_exists,
+                    *table_if_exists,
+                );
+            }
+        }
         SqlTableSchemaEvent::DropColumn {
             relation_key,
             unqualified_table,
             columns,
             cascade,
             ..
-        } => drop_columns(tables, relation_key, unqualified_table, columns, *cascade),
+        } => {
+            if let Some(key) = mutation_key(tables, scope, relation_key) {
+                drop_columns(tables, &key, unqualified_table, columns, *cascade);
+            }
+        }
         SqlTableSchemaEvent::Drop {
             relation_key,
             unqualified_table,
             ..
         } => {
-            if let Some(key) = existing_key(tables, relation_key, unqualified_table) {
+            if let Some(key) = mutation_key(tables, scope, relation_key)
+                .and_then(|key| existing_key(tables, &key, unqualified_table))
+            {
                 tables.remove(&key);
             }
         }
     }
+}
+
+fn mutation_key<'a>(
+    tables: &LiveTables<'_>,
+    scope: Option<&SqlCreationNamespace>,
+    key: &'a str,
+) -> Option<Cow<'a, str>> {
+    SqlCreationNamespace::mutation_key(scope, key, tables.namespace.as_deref(), |key| {
+        tables.contains_key(key)
+    })
 }

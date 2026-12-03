@@ -83,6 +83,9 @@ pub(super) fn extract_alter_table(
                     AlterTableOperation::DropConstraint {
                         drop_behavior: Some(sqlparser::ast::DropBehavior::Cascade),
                         ..
+                    } | AlterTableOperation::DropColumn {
+                        drop_behavior: Some(sqlparser::ast::DropBehavior::Cascade),
+                        ..
                     }
                 ),
             };

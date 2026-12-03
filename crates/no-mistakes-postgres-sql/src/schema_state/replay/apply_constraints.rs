@@ -119,7 +119,12 @@ pub(super) fn apply_to_key(
             };
             if let Some(rel) = state.relations.get_mut(key) {
                 let cname = name.clone().unwrap_or_else(|| {
-                    unique_constraint_name(rel, &format!("{}_{}_fkey", key.1, columns.join("_")))
+                    super::names::allocate_generated_name(
+                        &key.1,
+                        Some(&columns.join("_")),
+                        "fkey",
+                        |candidate| constraint_name_taken(rel, candidate),
+                    )
                 });
                 rel.foreign_keys.insert(
                     cname.clone(),
@@ -148,11 +153,12 @@ pub(super) fn apply_to_key(
             let prov = SchemaProvenance::new(fallback.file.clone(), *line);
             if let Some(rel) = state.relations.get_mut(key) {
                 let cname = name.clone().unwrap_or_else(|| {
-                    let base = match column {
-                        Some(col) => format!("{}_{col}_check", key.1),
-                        None => format!("{}_check", key.1),
-                    };
-                    unique_constraint_name(rel, &base)
+                    super::names::allocate_generated_name(
+                        &key.1,
+                        column.as_deref(),
+                        "check",
+                        |candidate| constraint_name_taken(rel, candidate),
+                    )
                 });
                 rel.check_constraints.insert(
                     cname.clone(),
@@ -181,10 +187,6 @@ fn index_backed_name(
                 .get(key)
                 .is_some_and(|rel| constraint_name_taken(rel, candidate))
     })
-}
-
-fn unique_constraint_name(rel: &SchemaRelation, base: &str) -> String {
-    resolve::allocate_name(base, |candidate| constraint_name_taken(rel, candidate))
 }
 
 fn constraint_name_taken(rel: &SchemaRelation, candidate: &str) -> bool {

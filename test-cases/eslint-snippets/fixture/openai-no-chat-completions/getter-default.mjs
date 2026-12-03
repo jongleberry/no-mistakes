@@ -71,3 +71,16 @@ import mutable from "./module-client.mjs";
 mutable.client = new OpenAI();
 const { client: fromWrite } = mutable;
 fromWrite.chat.completions.create({});
+
+export function spreadSetters(values) {
+  const { client: { completions: setterOnly } = new OpenAI().chat } = {
+    ...values,
+    set client(value) {},
+  };
+  const { client: { completions: maybeGetter } = new OpenAI().chat } = {
+    get client() { return local; },
+    ...values,
+    set client(value) {},
+  };
+  return [setterOnly, maybeGetter];
+}

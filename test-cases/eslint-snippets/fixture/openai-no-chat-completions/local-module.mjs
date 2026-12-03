@@ -33,3 +33,12 @@ fromDefault.chat.completions.create({});
 for (const yielded of clients) {
   yielded.chat.completions.create({});
 }
+
+import { clients as namedClients } from "./clients.mjs";
+
+const { client: fromNamed } = namedClients;
+fromNamed.chat.completions.create({});
+
+const defaultAlias = clients;
+const { client: fromAlias } = defaultAlias;
+fromAlias.chat.completions.create({});

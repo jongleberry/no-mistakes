@@ -1,10 +1,14 @@
 "use strict";
 
-const { isFunction, traverse, unwrapExpression, unwrapSequence } = require("./async-ast");
+const { isFunction, returnValues, unwrapExpression, unwrapSequence } = require("./async-ast");
 const { resolveVariable } = require("./async-target-bindings");
 const { resolveModuleBinding } = require("./module-binding");
-const { externalLoopBinding, isExternalBinding } = require("./openai-chat-external-binding");
-const { memberOrigin, readsExternalDefault } = require("./openai-chat-object");
+const {
+  isExternalBinding,
+  loopIterable,
+  traceLoopBinding,
+} = require("./openai-chat-external-binding");
+const { externalDestructureHops, memberOrigin } = require("./openai-chat-object");
 const { hasLaterWrite, localCallable, singleInit } = require("./openai-chat-writes");
 const path = require("./openai-chat-path");
 
@@ -22,19 +26,6 @@ const CONCRETE_OTHER = new Set([
   "UnaryExpression",
   "UpdateExpression",
 ]);
-
-function returnValues(context, fn) {
-  const values = [];
-  traverse(
-    context,
-    fn.body,
-    (child) => {
-      if (child.type === "ReturnStatement") values.push(child.argument || null);
-    },
-    fn,
-  );
-  return values;
-}
 
 function classifyClass(classNode, context, modules, seen, depth) {
   if (!classNode || depth > MAX_DEPTH) return leaf(unknown(), false, Boolean(classNode));
@@ -134,7 +125,7 @@ function classifyIdentifier(node, context, modules, seen, depth) {
   const def = variable.defs[0];
   if (def.type === "ClassName") return leaf(unknown());
   if (def.type === "FunctionName") return leaf(hasLaterWrite(node, context) ? unknown() : other());
-  const budget = { remaining: MAX_DEPTH - depth };
+  const budget = { remaining: MAX_DEPTH - depth, computedName: path.constString };
   const fact = resolveModuleBinding(node, context, new Set(), budget);
   if (fact) {
     const origin = moduleOrigin(fact, modules);
@@ -145,9 +136,15 @@ function classifyIdentifier(node, context, modules, seen, depth) {
     }
     return { ...leaf(origin), hops: MAX_DEPTH - depth - budget.remaining - 1 };
   }
-  if (!budget.hitDepth && readsExternalDefault(node, def, context, modules)) return leaf(other());
-  const loopHops = externalLoopBinding(variable, def, context, modules, MAX_DEPTH - depth);
-  if (loopHops != null) return step(leaf(other()), loopHops);
+  if (!budget.hitDepth) {
+    const external = externalDestructureHops(node, def, context, modules, MAX_DEPTH - depth);
+    if (external != null) return step(leaf(other()), external);
+  }
+  const iterable = loopIterable(def);
+  if (iterable)
+    return memoized(modules, variable, depth, MAX_DEPTH, () =>
+      traceLoopBinding(variable, iterable, context, modules, seen, depth, trace),
+    );
   const init = singleInit(node, context, variable);
   if (!init) return leaf(unknown(), false, budget.hitDepth);
   return memoized(modules, variable, depth, MAX_DEPTH, () =>

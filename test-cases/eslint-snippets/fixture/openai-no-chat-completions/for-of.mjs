@@ -197,3 +197,17 @@ mutableRows[0] = new OpenAI();
 for (const yielded of mutableRows) {
   yielded.chat.completions.create({});
 }
+
+for (const row of [{ chat: { completions: { create() {} } } }]) {
+  row.chat.completions.create({});
+}
+
+for (const row of [new OpenAI()]) {
+  row.chat.completions.create({});
+}
+
+const writtenRows = [{ chat: { completions: { create() {} } } }];
+writtenRows[0] = new OpenAI();
+for (const row of writtenRows) {
+  row.chat.completions.create({});
+}

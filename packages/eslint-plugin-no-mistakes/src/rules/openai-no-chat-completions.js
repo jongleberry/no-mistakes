@@ -80,10 +80,10 @@ function anchor(node) {
 function combine(node, context, modules, peeled = pathOf(node, context, true)) {
   const seen = new Set();
   const origin = classify(peeled.root, context, modules, seen);
-  if (origin.status === SDK) {
-    return { status: SDK, segments: origin.segments.concat(peeled.segments) };
+  if (origin.status !== OTHER) {
+    return { status: origin.status, segments: origin.segments.concat(peeled.segments) };
   }
-  if (origin.status === OTHER && peeled.segments.length > 0) {
+  if (peeled.segments.length > 0) {
     const member = objectPath(peeled.root, peeled.segments, context, modules, seen, classify);
     if (member) return member;
   }

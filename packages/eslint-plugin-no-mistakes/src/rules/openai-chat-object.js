@@ -4,7 +4,7 @@ const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { isReassigned, resolveVariable, staticImportSource } = require("./async-target-bindings");
 const { literalString } = require("./ast-property-name");
 const { defaultPresence } = require("./openai-chat-default-presence");
-const { propertyBlocked } = require("./openai-chat-writes");
+const { propertyBlocked, singleInit } = require("./openai-chat-writes");
 const {
   MAX_DEPTH,
   OTHER,
@@ -59,6 +59,7 @@ function lookup(found, name, context) {
     return undefined;
   let value = null;
   let blocked = false;
+  let getter = false;
   for (const prop of found.object.properties) {
     if (prop.type === "SpreadElement") {
       blocked = true;
@@ -67,17 +68,18 @@ function lookup(found, name, context) {
     const key = staticKey(prop, context);
     if (key === undefined || (!prop.computed && !prop.method && key === "__proto__")) {
       blocked = true;
+      getter ||= prop.kind === "get";
       continue;
     }
     if (key === name) {
-      if (prop.kind === "get") {
+      if (prop.kind === "get" || prop.kind === "set") {
         value = null;
-        blocked = true;
-      } else if (prop.kind === "set") {
-        value = null;
+        getter ||= prop.kind === "get";
+        blocked = getter;
       } else {
         value = prop.value;
         blocked = false;
+        getter = false;
       }
     }
   }
@@ -105,23 +107,22 @@ function conditionalProperty(node, name, tools) {
   };
 }
 
-function readsExternalDefault(node, def, context, modules) {
+function externalDestructureHops(node, def, context, modules, remaining) {
   const prop = def.name?.parent;
   if (prop?.type !== "Property" || prop.parent?.type !== "ObjectPattern" || prop.value !== def.name)
-    return false;
-  if (def.node?.id !== prop.parent || isReassigned(node, context)) return false;
+    return null;
+  if (def.node?.id !== prop.parent || isReassigned(node, context)) return null;
   const name = staticKey(prop, context);
-  const init = unwrap(def.node.init);
-  if (name == null || init?.type !== "Identifier") return false;
-  const imported = resolveVariable(init, context);
-  const importDef = imported?.defs[0];
-  const source = importDef && staticImportSource(importDef);
-  return Boolean(
-    importDef?.node?.type === "ImportDefaultSpecifier" &&
-    source &&
-    !modules.has(source) &&
-    !propertyBlocked(imported, [name], context),
-  );
+  let init = unwrap(def.node.init);
+  for (let hops = 1; name != null && init?.type === "Identifier" && hops <= remaining; hops += 1) {
+    const variable = resolveVariable(init, context);
+    if (!variable || variable.defs.length !== 1 || propertyBlocked(variable, [name], context))
+      return null;
+    const source = staticImportSource(variable.defs[0]);
+    if (source) return modules.has(source) ? null : hops;
+    init = unwrap(singleInit(init, context, variable));
+  }
+  return null;
 }
 
 function unresolved(segments, hitDepth = false) {
@@ -180,8 +181,9 @@ function objectPath(root, segments, context, modules, seen, classify, depth = 0)
 function memberOrigin(node, context, modules, seen, classify, depth = 0) {
   const peeled = pathOf(node, context, false);
   const origin = classify(peeled.root, context, modules, seen, depth + 1);
-  if (origin.status === SDK) return sdk(origin.segments.concat(peeled.segments));
-  if (origin.status === OTHER && peeled.segments.length > 0) {
+  if (origin.status !== OTHER)
+    return { ...origin, segments: origin.segments.concat(peeled.segments) };
+  if (peeled.segments.length > 0) {
     const member = objectPath(
       peeled.root,
       peeled.segments,
@@ -204,5 +206,5 @@ module.exports = {
   memberOrigin,
   objectExpression,
   objectPath,
-  readsExternalDefault,
+  externalDestructureHops,
 };

@@ -9,3 +9,8 @@ client.chat[unknownName].create({});
 function run(chat, method) {
   chat.completions[method]();
 }
+export function computedAlias(client, key) {
+  client.chat[key].create();
+  const chat = client.chat;
+  chat[key].create();
+}

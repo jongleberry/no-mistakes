@@ -3,7 +3,15 @@
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { resolveVariable } = require("./async-target-bindings");
 const { requireFact, resolveModuleBinding } = require("./module-binding");
-const { MAX_DEPTH } = require("./openai-chat-path");
+const {
+  MAX_DEPTH,
+  UNKNOWN,
+  combineTraces,
+  leaf,
+  other,
+  step,
+  unknown,
+} = require("./openai-chat-path");
 const { propertyBlocked, singleInit } = require("./openai-chat-writes");
 
 function isExternalBinding(node, context, depth = 0) {
@@ -20,7 +28,7 @@ function isExternalBinding(node, context, depth = 0) {
   return isExternalBinding(singleInit(node, context), context, depth + 1);
 }
 
-function externalLoopBinding(variable, def, context, modules, remaining) {
+function loopIterable(def) {
   const declaration = def.node?.parent;
   const loop = declaration?.parent;
   if (
@@ -31,7 +39,10 @@ function externalLoopBinding(variable, def, context, modules, remaining) {
   ) {
     return null;
   }
-  const iterable = unwrapSequence(unwrapExpression(loop.right));
+  return unwrapSequence(unwrapExpression(loop.right));
+}
+
+function externalLoopBinding(iterable, context, modules, remaining) {
   if (iterable?.type !== "Identifier") return null;
   const source = resolveVariable(iterable, context);
   const sourceDef = source?.defs[0];
@@ -43,12 +54,41 @@ function externalLoopBinding(variable, def, context, modules, remaining) {
     !fact?.source ||
     fact.status === "opaque" ||
     modules.has(fact.source) ||
-    propertyBlocked(source, [], context) ||
-    propertyBlocked(variable, [], context)
+    propertyBlocked(source, [], context)
   ) {
     return null;
   }
   return remaining - budget.remaining;
 }
 
-module.exports = { externalLoopBinding, isExternalBinding };
+function loopArray(node, context, depth) {
+  node = unwrapSequence(unwrapExpression(node));
+  if (!node) return null;
+  if (depth > MAX_DEPTH) return { hitDepth: true };
+  if (node.type === "ArrayExpression") return { node, depth };
+  if (node.type !== "Identifier" || propertyBlocked(resolveVariable(node, context), [], context))
+    return null;
+  return loopArray(singleInit(node, context), context, depth + 1);
+}
+
+function traceLoopBinding(variable, iterable, context, modules, seen, depth, trace) {
+  if (propertyBlocked(variable, [], context)) return leaf(unknown());
+  const externalHops = externalLoopBinding(iterable, context, modules, MAX_DEPTH - depth);
+  if (externalHops != null) return step(leaf(other()), externalHops);
+  const literal = loopArray(iterable, context, depth);
+  if (!literal) return leaf(unknown());
+  if (literal.hitDepth) return leaf(unknown(), false, true);
+  const next = new Set(seen).add(variable);
+  let result = null;
+  for (const element of literal.node.elements) {
+    if (element?.type === "SpreadElement") return leaf(unknown());
+    const origin = element
+      ? step(trace(element, context, modules, next, literal.depth + 1), literal.depth + 1 - depth)
+      : leaf(other());
+    result = result ? combineTraces(result, origin) : origin;
+    if (result.origin.status === UNKNOWN) break;
+  }
+  return result ?? leaf(other());
+}
+
+module.exports = { isExternalBinding, loopIterable, traceLoopBinding };

@@ -12,19 +12,20 @@ const { literalString } = require("./module-mock-helpers");
 
 const PLAYWRIGHT_TEST = "@playwright/test";
 
-function staticKey(property) {
+function staticKey(property, context, computedName) {
   const key = unwrapExpression(property?.key);
   if (!property || property.type !== "Property") return null;
-  if (property.computed && key?.type === "Identifier") return null;
+  if (property.computed && key?.type === "Identifier") return computedName?.(key, context) ?? null;
   if (!property.computed && typeof property.key?.name === "string") return property.key.name;
   return literalString(key);
 }
 
-function memberKey(node) {
+function memberKey(node, context, computedName) {
   const target = unwrapExpression(node);
   if (target?.type !== "MemberExpression") return undefined;
   const property = unwrapExpression(target.property);
-  if (target.computed && property?.type === "Identifier") return null;
+  if (target.computed && property?.type === "Identifier")
+    return computedName?.(property, context) ?? null;
   if (!target.computed && typeof target.property?.name === "string") return target.property.name;
   return literalString(property);
 }
@@ -69,13 +70,14 @@ function applyMember(fact, key) {
   return { status: "export", source: fact.source, exported: key };
 }
 
-function patternKeyFor(pattern, name) {
+function patternKeyFor(pattern, name, context, computedName) {
   if (pattern?.type !== "ObjectPattern") return undefined;
   for (const property of pattern.properties) {
     if (property.type !== "Property") continue;
     const value =
       property.value?.type === "AssignmentPattern" ? property.value.left : property.value;
-    if (value?.type === "Identifier" && value.name === name) return staticKey(property);
+    if (value?.type === "Identifier" && value.name === name)
+      return staticKey(property, context, computedName);
   }
   return undefined;
 }
@@ -93,7 +95,7 @@ function resolveModuleBinding(node, context, seen = new Set(), budget) {
   const required = requireFact(node, context);
   if (required) return required;
   if (node.type === "MemberExpression") {
-    const key = memberKey(node);
+    const key = memberKey(node, context, budget?.computedName);
     return key === undefined
       ? null
       : applyMember(resolveModuleBinding(node.object, context, seen, budget), key);
@@ -110,7 +112,7 @@ function resolveModuleBinding(node, context, seen = new Set(), budget) {
   if (def.node.id?.type === "Identifier") {
     return resolveModuleBinding(def.node.init, context, seen, budget);
   }
-  const key = patternKeyFor(def.node.id, node.name);
+  const key = patternKeyFor(def.node.id, node.name, context, budget?.computedName);
   if (key === undefined) return null;
   return applyMember(resolveModuleBinding(def.node.init, context, seen, budget), key);
 }

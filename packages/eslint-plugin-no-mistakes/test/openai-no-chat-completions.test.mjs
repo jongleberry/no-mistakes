@@ -136,6 +136,8 @@ const cases = [
       `24:${unknown}`,
       `28:${violation}`,
       `35:${unknown}`,
+      `41:${violation}`,
+      `43:${violation}`,
     ],
   ],
   [
@@ -224,7 +226,10 @@ const cases = [
     ],
   ],
   ["dynamic-import.mjs", [`3:${violation}`, `6:${unknown}`]],
-  ["dynamic.mjs", [`6:${unknown}`, `7:${unknown}`, `10:${unknown}`]],
+  [
+    "dynamic.mjs",
+    [`6:${unknown}`, `7:${unknown}`, `10:${unknown}`, `13:${unknown}`, `15:${unknown}`],
+  ],
   ["export-member.mjs", [`4:${violation}`]],
   [
     "edges.mjs",
@@ -302,6 +307,8 @@ const cases = [
       `183:${unknown}`,
       `190:${unknown}`,
       `198:${unknown}`,
+      `206:${violation}`,
+      `212:${unknown}`,
     ],
   ],
   ["import-equals.ts", [`4:${violation}`, `5:${violation}`, `6:${violation}`]],
@@ -477,6 +484,8 @@ const cases = [
       `54:${unknown}`,
       `60:${violation}`,
       `73:${unknown}`,
+      `76:${violation}`,
+      `80:${unknown}`,
     ],
   ],
   ["suppressions.mjs", [`7:${violation}`]],

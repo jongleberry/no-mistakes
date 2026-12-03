@@ -33,3 +33,11 @@ new PlainAlias().chat.completions.create({});
 
 const Loop = Loop;
 new Loop().chat.completions.create({});
+
+import * as sdk from "openai";
+
+const constructorKey = "OpenAI";
+const ComputedClient = sdk[constructorKey];
+new ComputedClient().chat.completions.create({});
+const { [constructorKey]: DestructuredClient } = sdk;
+new DestructuredClient().chat.completions.create({});

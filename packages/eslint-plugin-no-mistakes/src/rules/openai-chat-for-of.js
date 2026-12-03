@@ -4,15 +4,9 @@ const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { arrayContainer, arraySlot } = require("./openai-chat-array");
 const { isUndefinedSlot, markSlotDefault } = require("./openai-chat-default-presence");
 const { bindingPattern, iterableWritten, loopElementOrigin } = require("./openai-chat-iterable");
-const {
-  bindingOrigin,
-  isConstructedRow,
-  objectReadPaths,
-  selectedValueWritten,
-  singleLiteralObject,
-} = require("./openai-chat-match");
+const { collectObjectBinding } = require("./openai-chat-loop-object");
+const { isConstructedRow, objectReadPaths, selectedValueWritten } = require("./openai-chat-match");
 const { isExternalBinding } = require("./openai-chat-origin");
-const { markCommonDefaults } = require("./openai-chat-pattern");
 const { OTHER, SDK, UNKNOWN, unknown } = require("./openai-chat-path");
 const { arrayPropertyBlocked, propertyBlocked } = require("./openai-chat-writes");
 
@@ -151,14 +145,12 @@ function collectArrayBindings(pattern, rows, tools, bindings, start = 0) {
         ? element.right
         : value;
     });
-    const origin = bindingOrigin(values, tools);
-    markCommonDefaults(nested, values, tools.context, tools.defaultStates);
-    const source = singleLiteralObject(values, tools.context);
-    if (origin.status !== OTHER || source) bindings.push({ pattern: nested, ...origin, source });
+    collectObjectBinding(nested, values, tools, bindings);
   }
 }
 
-function forOfBindings(statement, context, modules, classify, defaultStates, chain) {
+function forOfBindings(statement, tools) {
+  const { context, modules, classify } = tools;
   const left = statement.left;
   const pattern = bindingPattern(
     left?.type === "VariableDeclaration" ? left.declarations[0]?.id : left,
@@ -167,7 +159,6 @@ function forOfBindings(statement, context, modules, classify, defaultStates, cha
   if (pattern.type === "ArrayPattern") {
     const container = arrayContainer(statement.right, context);
     if (container) {
-      const tools = { context, modules, classify, defaultStates, chain };
       const rootTracks = container.variables.length
         ? [{ variables: container.variables, base: [] }]
         : [];

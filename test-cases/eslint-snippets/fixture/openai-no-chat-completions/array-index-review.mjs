@@ -222,3 +222,25 @@ externallyOwnedClients[1]?.chat?.completions?.create?.();
 const factoryOwnedClients = loadExternallyOwnedClients();
 factoryOwnedClients[0] = new OpenAI();
 factoryOwnedClients[0].chat.completions.create();
+
+import externallyOwnedClientRows from "./unavailable-client-rows.mjs";
+externallyOwnedClientRows[0].unshift(new OpenAI());
+externallyOwnedClientRows[0][0].chat.completions.create();
+externallyOwnedClientRows[1][0]?.chat?.completions?.create?.();
+
+const awaitedInlineLeft = [{}, {}];
+const awaitedInlineRight = [{}, {}];
+const awaitedInlineAlias = await (flag ? awaitedInlineLeft : awaitedInlineRight);
+awaitedInlineAlias[0] = new OpenAI();
+awaitedInlineLeft[0]?.chat?.completions?.create?.();
+awaitedInlineRight[0]?.chat?.completions?.create?.();
+awaitedInlineLeft[1]?.chat?.completions?.create?.();
+
+const awaitedNamedLeft = [{}, {}];
+const awaitedNamedRight = [{}, {}];
+const awaitedNamedSelection = flag ? awaitedNamedLeft : awaitedNamedRight;
+const awaitedNamedAlias = await awaitedNamedSelection;
+awaitedNamedAlias[0] = new OpenAI();
+awaitedNamedLeft[0]?.chat?.completions?.create?.();
+awaitedNamedRight[0]?.chat?.completions?.create?.();
+awaitedNamedRight[1]?.chat?.completions?.create?.();

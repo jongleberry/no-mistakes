@@ -607,3 +607,15 @@ for (const [[{ chat: { completions } }]] of [[[getterWrapper]]]) {
 for (const [[{ chat: { completions } }]] of [[[{ chat: { completions: {} } }]]]) {
   void completions;
 }
+
+const sdkWrappedRow = [{ chat: new OpenAI().chat }];
+const localWrappedRow = [{ chat: { completions: {} } }];
+for (const [[{ chat: { completions } }]] of [[sdkWrappedRow], [sdkWrappedRow]]) {
+  void completions;
+}
+for (const [[{ chat: { completions } }]] of [[sdkWrappedRow], [localWrappedRow]]) {
+  void completions;
+}
+for (const [[{ chat: { completions } }]] of [[localWrappedRow], [localWrappedRow]]) {
+  void completions;
+}

@@ -109,6 +109,13 @@ function knownArrayAliasParent(node, context, depth) {
   const parent = node.parent;
   if (parent?.type === "AwaitExpression" && isKnownLiteralArray(parent, context, depth))
     return parent;
+  if (
+    parent?.type === "ConditionalExpression" &&
+    (parent.consequent === node || parent.alternate === node) &&
+    isKnownLiteralArray(parent, context, depth)
+  ) {
+    return parent;
+  }
   if (parent?.type !== "LogicalExpression" || parent.operator !== "??") return null;
   const choices = nullishOperands(parent, context);
   return choices.length === 1 && choices[0] === node && isKnownLiteralArray(node, context, depth)

@@ -143,10 +143,17 @@ function objectPath(root, segments, seen, tools, depth = 0) {
   const found = literalContainer(root, context, seen, true, [], depth);
   if (!found) {
     const receiver = unwrap(root);
+    const variable = receiver?.type === "Identifier" ? resolveVariable(receiver, context) : null;
     if (
+      variable &&
       arrayIndex(segments[0]) &&
-      receiver?.type === "Identifier" &&
-      arrayPropertyBlocked(resolveVariable(receiver, context), segments, context)
+      segments
+        .slice(0, MAX_DEPTH)
+        .some(
+          (segment, index) =>
+            arrayIndex(segment) &&
+            arrayPropertyBlocked(variable, segments, context, { base: segments.slice(0, index) }),
+        )
     )
       return unresolved(segments, false, indexedSuffix(segments, 0));
     return receiver?.type === "Identifier" &&

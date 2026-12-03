@@ -5,6 +5,7 @@ const { execFileSync } = require("node:child_process");
 const path = require("node:path");
 
 const REPO_ROOT = path.resolve(__dirname, "../..");
+const SNAPSHOT_DIR = "crates/no-mistakes/tests/common/snapshots";
 
 const CRATE_JOBS = [
   ["lockfile", ["no-mistakes-lockfile"]],
@@ -38,6 +39,11 @@ const EXTRA_PATH_OWNERS = [
   [".github/scripts/standalone-shards.cjs", ["no-mistakes"]],
   ["docs/cli/diagnostics.md", ["no-mistakes"]],
   ["fixtures/postgres/erased-visit/walk.sql", ["no-mistakes-postgres-sql"]],
+  [`${SNAPSHOT_DIR}/postgres_positional_suffixes_direct.snap`, ["no-mistakes-postgres-engine"]],
+  [
+    `${SNAPSHOT_DIR}/postgres_positional_suffixes_parameterized.snap`,
+    ["no-mistakes-postgres-engine"],
+  ],
   ["fixtures/performance/postgres-annotations/src/entry-00.mts", ["no-mistakes-napi"]],
   ["crates/no-mistakes/tests/common/saved_fixture.rs", ["no-mistakes", "no-mistakes-invocation"]],
   ["fixtures/lockfile/", ["no-mistakes-lockfile"]],
@@ -184,12 +190,8 @@ function selectRustCrates(changes, { triggersRust, repoRoot = REPO_ROOT, graph }
       owners.length === 0 ||
       owners.some((owner) => !workspaceGraph.names.has(owner))
     ) {
-      return {
-        rust: true,
-        all: true,
-        selectedCrates: new Set(workspaceGraph.names),
-        jobs: allJobs(true),
-      };
+      const selectedCrates = new Set(workspaceGraph.names);
+      return { rust: true, all: true, selectedCrates, jobs: allJobs(true) };
     }
     for (const owner of owners) direct.add(owner);
   }

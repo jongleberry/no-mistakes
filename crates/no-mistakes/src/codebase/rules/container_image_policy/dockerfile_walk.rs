@@ -1,4 +1,4 @@
-use super::dockerfile_expand::{expand_ast_node, ArgScope, ExpandError, MAX_SCOPE_BYTES};
+use super::dockerfile_expand::{expand_ast_node, ArgScope, ArgValue, ExpandError, MAX_SCOPE_BYTES};
 use super::dockerfile_param::expand_param_value;
 use super::options::CompiledOptions;
 use super::policy::{evaluate_image, finding};
@@ -76,22 +76,25 @@ impl DockerfileState {
             Some(default_node) => {
                 let active = if self.in_stage { &self.stage_args } else { &self.global_args };
                 match expand_ast_node(default_node, ctx.source, active, None) {
-                    Ok(val) => Some(val),
+                    Ok(val) => ArgValue::Known(val),
                     Err(ExpandError::BudgetExceeded) => {
                         self.report_budget(line, ctx);
                         return;
                     }
-                    Err(ExpandError::Unresolved(_)) => None,
+                    Err(ExpandError::Unresolved(var)) => ArgValue::Unresolved(var),
                 }
             }
             None => {
-                let stage_val = self.in_stage.then(|| self.stage_args.get(&name).cloned().flatten()).flatten();
-                stage_val.or_else(|| self.global_args.get(&name).cloned().flatten())
+                let stage_val = self.in_stage.then(|| self.stage_args.get(&name)).flatten();
+                stage_val
+                    .or_else(|| self.global_args.get(&name))
+                    .cloned()
+                    .unwrap_or(ArgValue::Unset)
             }
         };
-        let added = value.as_ref().map_or(0, String::len);
+        let added = value.byte_len();
         let scope = if self.in_stage { &mut self.stage_args } else { &mut self.global_args };
-        let replaced = scope.get(&name).and_then(Option::as_ref).map_or(0, String::len);
+        let replaced = scope.get(&name).map_or(0, ArgValue::byte_len);
         let next_bytes = self.scope_bytes.saturating_sub(replaced).saturating_add(added);
         if next_bytes > MAX_SCOPE_BYTES {
             self.report_budget(line, ctx);
@@ -139,7 +142,7 @@ impl DockerfileState {
             }
         }
         self.in_stage = true;
-        let cleared: usize = self.stage_args.values().flatten().map(String::len).sum();
+        let cleared: usize = self.stage_args.values().map(ArgValue::byte_len).sum();
         self.scope_bytes = self.scope_bytes.saturating_sub(cleared);
         self.stage_args.clear();
     }

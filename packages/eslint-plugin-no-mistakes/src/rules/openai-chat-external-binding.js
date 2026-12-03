@@ -1,18 +1,20 @@
 "use strict";
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
-const { resolveVariable } = require("./async-target-bindings");
+const { isReassigned, resolveVariable, staticImportSource } = require("./async-target-bindings");
 const { requireFact, resolveModuleBinding } = require("./module-binding");
+const { singleInit } = require("./openai-chat-callable");
 const {
   MAX_DEPTH,
   UNKNOWN,
   combineTraces,
+  declarationKey,
   leaf,
   other,
   step,
   unknown,
 } = require("./openai-chat-path");
-const { propertyBlocked, singleInit } = require("./openai-chat-writes");
+const { propertyBlocked } = require("./openai-chat-writes");
 
 function isExternalBinding(node, context, depth = 0) {
   node = unwrapSequence(unwrapExpression(node));
@@ -97,4 +99,32 @@ function traceLoopBinding(variable, iterable, context, modules, seen, depth, tra
   return result ?? leaf(other());
 }
 
-module.exports = { isExternalBinding, loopIterable, traceLoopBinding };
+function externalSource(source, context) {
+  return source === "external" || isExternalBinding(source, context);
+}
+
+function externalDestructureHops(node, def, context, modules, remaining) {
+  const prop = def.name?.parent;
+  if (prop?.type !== "Property" || prop.parent?.type !== "ObjectPattern" || prop.value !== def.name)
+    return null;
+  if (def.node?.id !== prop.parent || isReassigned(node, context)) return null;
+  const name = declarationKey(prop, context);
+  let init = unwrapSequence(unwrapExpression(def.node.init));
+  for (let hops = 1; name != null && init?.type === "Identifier" && hops <= remaining; hops += 1) {
+    const variable = resolveVariable(init, context);
+    if (!variable || variable.defs.length !== 1 || propertyBlocked(variable, [name], context))
+      return null;
+    const source = staticImportSource(variable.defs[0]);
+    if (source) return modules.has(source) ? null : hops;
+    init = unwrapSequence(unwrapExpression(singleInit(init, context)));
+  }
+  return null;
+}
+
+module.exports = {
+  externalDestructureHops,
+  externalSource,
+  isExternalBinding,
+  loopIterable,
+  traceLoopBinding,
+};

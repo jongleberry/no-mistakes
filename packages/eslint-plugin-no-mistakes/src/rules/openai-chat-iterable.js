@@ -1,35 +1,26 @@
 "use strict";
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
-const { isReassigned, resolveVariable } = require("./async-target-bindings");
-const { literalString } = require("./ast-property-name");
+const { resolveVariable } = require("./async-target-bindings");
+const { resolveModuleBinding } = require("./module-binding");
+const { arrayContainer } = require("./openai-chat-array");
 const { isExternalBinding } = require("./openai-chat-origin");
-const { propertyBlocked } = require("./openai-chat-writes");
 const {
   MAX_DEPTH,
   OTHER,
-  SDK,
   UNKNOWN,
-  constString,
+  computedName,
   merge,
   other,
   pathOf,
   unknown,
 } = require("./openai-chat-path");
+const { singleInit } = require("./openai-chat-callable");
+const { arrayPropertyBlocked } = require("./openai-chat-writes");
 
 function unwrap(node) {
   return unwrapSequence(unwrapExpression(node));
 }
-
-function stableInit(node, context) {
-  const variable = resolveVariable(node, context);
-  if (!variable || variable.defs.length !== 1 || isReassigned(node, context)) return null;
-  const def = variable.defs[0];
-  if (def.type !== "Variable" || def.node?.id?.type !== "Identifier") return null;
-  if (propertyBlocked(variable, [], context)) return null;
-  return def.node.init ?? null;
-}
-
 function nestedObjectPatterns(pattern, found = []) {
   while (pattern?.type === "AssignmentPattern") pattern = pattern.left;
   if (pattern?.type === "ObjectPattern") found.push(pattern);
@@ -39,48 +30,128 @@ function nestedObjectPatterns(pattern, found = []) {
   return found;
 }
 
-function memberIterableOrigin(node, context, modules, seen, classify, depth = 0) {
-  const root = unwrap(pathOf(node, context, false).root);
-  const target = root?.type === "NewExpression" ? root.callee : root;
-  return isExternalBinding(target, context, depth) &&
-    classify(node, context, modules, seen, depth + 1).status === OTHER
-    ? other()
-    : unknown();
+function iterableWritten(
+  node,
+  context,
+  {
+    path = pathOf(node, context, false),
+    depth = 0,
+    includeNestedRows = false,
+    skipReorderOnly = false,
+  } = {},
+) {
+  const root = unwrap(path.root);
+  if (root?.type !== "Identifier") return false;
+  const variable = resolveVariable(root, context);
+  const { segments } = path;
+  if (
+    arrayPropertyBlocked(variable, segments, context, {
+      base: segments,
+      includeNestedRows,
+      skipReorderOnly,
+    })
+  )
+    return true;
+  const init = unwrap(singleInit(root, context));
+  if (init?.type !== "Identifier" && init?.type !== "MemberExpression") return false;
+  if (depth >= MAX_DEPTH) return true;
+  const source = pathOf(init, context, false);
+  return iterableWritten(init, context, {
+    path: {
+      root: source.root,
+      segments: source.segments.concat(segments),
+    },
+    depth: depth + 1,
+    includeNestedRows,
+    skipReorderOnly,
+  });
 }
 
-function elementOrigin(node, context, modules, seen, classify, depth = 0) {
+function memberIterableOrigin(node, context, modules, seen, classify, depth, skipReorderOnly) {
+  const path = pathOf(node, context, false);
+  const root = unwrap(path.root);
+  const budget = { remaining: MAX_DEPTH - depth };
+  if (root?.type === "CallExpression") {
+    const source = resolveModuleBinding(root, context, new Set(), budget)?.source;
+    if (source && !modules.has(source)) return other();
+  }
+  const target =
+    root?.type === "NewExpression" || root?.type === "CallExpression" ? unwrap(root.callee) : root;
+  const targetRoot =
+    target?.type === "MemberExpression" ? pathOf(target, context, false).root : target;
+  const binding =
+    targetRoot?.type === "Identifier"
+      ? resolveModuleBinding(targetRoot, context, new Set(), budget)
+      : null;
+  skipReorderOnly ||= Boolean(binding?.source && !modules.has(binding.source));
+  if (iterableWritten(node, context, { path, skipReorderOnly })) return unknown();
+  if (binding || isExternalBinding(root, context, depth)) {
+    const origin = classify(node, context, modules, seen, depth + 1);
+    return origin.status === OTHER ? other() : unknown();
+  }
+  return unknown();
+}
+
+function elementOrigin(node, context, modules, seen, classify, depth = 0, skipReorderOnly = false) {
   node = unwrap(node);
   if (!node || seen.has(node) || depth > MAX_DEPTH) return unknown();
-  if (
-    (node.type === "CallExpression" ||
-      node.type === "Identifier" ||
-      node.type === "NewExpression") &&
-    isExternalBinding(node.type === "NewExpression" ? node.callee : node, context, depth) &&
-    classify(node, context, modules, seen, depth + 1).status === OTHER
-  ) {
-    if (node.type === "Identifier" && propertyBlocked(resolveVariable(node, context), [], context))
-      return unknown();
-    return other();
+  if (node.type === "CallExpression" || node.type === "NewExpression") {
+    const target = node.type === "NewExpression" ? node.callee : node;
+    const binding = resolveModuleBinding(node, context, new Set(), {
+      remaining: MAX_DEPTH - depth,
+    });
+    if (binding?.source && !modules.has(binding.source)) return other();
+    if (
+      isExternalBinding(target, context, depth) &&
+      classify(node, context, modules, seen, depth + 1).status === OTHER
+    )
+      return other();
   }
   if (node.type === "Identifier") {
-    const init = stableInit(node, context);
+    const binding = resolveModuleBinding(node, context, new Set(), {
+      remaining: MAX_DEPTH - depth,
+    });
+    skipReorderOnly ||= Boolean(binding?.source && !modules.has(binding.source));
+    if (arrayPropertyBlocked(resolveVariable(node, context), [], context, { skipReorderOnly }))
+      return unknown();
+    if (binding) {
+      const origin = classify(node, context, modules, seen, depth + 1);
+      return origin.status === OTHER ? other() : unknown();
+    }
+    const init = singleInit(node, context);
     if (init)
-      return elementOrigin(init, context, modules, new Set(seen).add(node), classify, depth + 1);
+      return elementOrigin(
+        init,
+        context,
+        modules,
+        new Set(seen).add(node),
+        classify,
+        depth + 1,
+        skipReorderOnly,
+      );
   }
   if (node.type === "AwaitExpression") {
-    return elementOrigin(node.argument, context, modules, seen, classify, depth + 1);
+    return elementOrigin(
+      node.argument,
+      context,
+      modules,
+      seen,
+      classify,
+      depth + 1,
+      skipReorderOnly,
+    );
   }
   if (node.type === "ConditionalExpression" || node.type === "LogicalExpression") {
     const next = new Set(seen).add(node);
     const left = node.type === "ConditionalExpression" ? node.consequent : node.left;
     const right = node.type === "ConditionalExpression" ? node.alternate : node.right;
     return merge(
-      elementOrigin(left, context, modules, next, classify, depth + 1),
-      elementOrigin(right, context, modules, next, classify, depth + 1),
+      elementOrigin(left, context, modules, next, classify, depth + 1, skipReorderOnly),
+      elementOrigin(right, context, modules, next, classify, depth + 1, skipReorderOnly),
     );
   }
   if (node.type === "MemberExpression")
-    return memberIterableOrigin(node, context, modules, seen, classify, depth);
+    return memberIterableOrigin(node, context, modules, seen, classify, depth, skipReorderOnly);
   if (node.type !== "ArrayExpression") return unknown();
   if (node.elements.length === 0) return other();
   const next = new Set(seen).add(node);
@@ -99,6 +170,10 @@ function bindingPattern(node) {
   return node?.type === "ObjectPattern" || node?.type === "ArrayPattern" ? node : null;
 }
 
+function loopElementOrigin(node, context, modules, classify) {
+  return elementOrigin(node, context, modules, new Set(), classify, 0, true);
+}
+
 function patternSegment(prop, context) {
   if (!prop.computed) {
     if (prop.key.type === "Identifier") return prop.key.name;
@@ -107,63 +182,22 @@ function patternSegment(prop, context) {
       ? String(value)
       : null;
   }
-  const property = unwrapExpression(prop.key);
-  const literal = literalString(property);
-  if (literal != null) return literal;
-  const value = property?.type === "Literal" ? property.value : null;
-  if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint")
-    return String(value);
-  return constString(property, context);
-}
-
-function arrayExpression(node, context, seen, depth = 0) {
-  node = unwrap(node);
-  if (!node || seen.has(node) || depth > MAX_DEPTH) return null;
-  if (node.type === "ArrayExpression") return node;
-  const init = node.type === "Identifier" ? stableInit(node, context) : null;
-  return init ? arrayExpression(init, context, new Set(seen).add(node), depth + 1) : null;
+  return computedName(prop.key, context);
 }
 
 function arrayElementOrigin(node, context, modules, classify) {
-  const array = arrayExpression(node, context, new Set());
-  if (!array) return null;
-  return elementOrigin(array, context, modules, new Set(), classify);
-}
-
-function forOfBinding(statement, context, modules, classify) {
-  const left = statement.left;
-  const pattern = bindingPattern(
-    left?.type === "VariableDeclaration" ? left.declarations[0]?.id : left,
-  );
-  if (!pattern) return null;
-  if (pattern.type === "ArrayPattern") {
-    if (pattern.elements.some((element) => bindingPattern(element)?.type === "ArrayPattern")) {
-      return { pattern, status: UNKNOWN, segments: [] };
-    }
-    const outer = arrayExpression(statement.right, context, new Set());
-    if (outer) {
-      if (outer.elements.length === 0) return { pattern, status: OTHER, segments: [] };
-      let acc = null;
-      for (const row of outer.elements) {
-        if (!row || row.type === "SpreadElement") return { pattern, status: UNKNOWN, segments: [] };
-        const origin = arrayElementOrigin(row, context, modules, classify) || unknown();
-        acc = acc ? merge(acc, origin) : origin;
-        if (acc.status === UNKNOWN) return { pattern, status: UNKNOWN, segments: [] };
-      }
-      return { pattern, status: acc.status, segments: acc.segments };
-    }
-  }
-  const origin = elementOrigin(statement.right, context, modules, new Set(), classify);
-  if (pattern.type === "ArrayPattern" && origin.status === SDK) return null;
-  return { pattern, status: origin.status, segments: origin.segments };
+  const container = arrayContainer(node, context);
+  if (!container) return null;
+  if (container.variables.some((v) => arrayPropertyBlocked(v, [], context))) return unknown();
+  return elementOrigin(container.array, context, modules, new Set(), classify);
 }
 
 module.exports = {
   arrayElementOrigin,
-  arrayExpression,
   bindingPattern,
   elementOrigin,
-  forOfBinding,
+  iterableWritten,
+  loopElementOrigin,
   nestedObjectPatterns,
   patternSegment,
 };

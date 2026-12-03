@@ -2,7 +2,7 @@
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { isReassigned, resolveVariable } = require("./async-target-bindings");
-const { MAX_DEPTH } = require("./openai-chat-path");
+const { MAX_DEPTH, SDK, UNKNOWN } = require("./openai-chat-path");
 
 const UNDEFINED = 1;
 const NULL = 2;
@@ -73,4 +73,59 @@ function nullishOperand(node, context) {
   return null;
 }
 
-module.exports = { defaultPresence, nullishOperand };
+function nullishOperands(node, context) {
+  const selected = nullishOperand(node, context);
+  return selected ? [selected] : [node.left, node.right];
+}
+
+function isUndefinedSlot(value, context) {
+  if (value === null) return true;
+  const node = value ? unwrapSequence(unwrapExpression(value)) : null;
+  if (!node) return false;
+  if (node.type === "UnaryExpression") return node.operator === "void";
+  if (node.type !== "Identifier" || node.name !== "undefined") return false;
+  const variable = resolveVariable(node, context);
+  return !variable?.defs.some((def) => def.type && def.type !== "ImplicitGlobalVariable");
+}
+
+function markSlotDefault(element, rows, read, { context, defaultStates }) {
+  if (element.type !== "AssignmentPattern") return;
+  let presence;
+  for (const row of rows) {
+    if (row === null) continue;
+    const value = read(row);
+    const current = defaultPresence(value, context);
+    const state = current === "unknown" ? "missing" : current;
+    presence = !presence || presence === state ? state : "uncertain";
+    if (presence === "uncertain") break;
+  }
+  if (presence === "missing") defaultStates.delete(element);
+  else if (presence) defaultStates.set(element, presence);
+}
+
+function recordPropertyDefault(node, traced, tools) {
+  if (node.type !== "AssignmentPattern") return;
+  const presence = traced?.presence ?? defaultPresence(traced?.source ?? null, tools.context);
+  if (presence !== "unknown") tools.defaultStates.set(node, presence);
+  else if (tools.trackMissingDefaults)
+    tools.defaultStates.set(node, !traced || traced.source ? "missing" : "uncertain");
+}
+
+function uncertainDefaultTools(tools) {
+  return {
+    ...tools,
+    emit(node, kind, status) {
+      tools.emit(node, kind, status === SDK ? UNKNOWN : status);
+    },
+  };
+}
+
+module.exports = {
+  defaultPresence,
+  isUndefinedSlot,
+  markSlotDefault,
+  nullishOperand,
+  nullishOperands,
+  recordPropertyDefault,
+  uncertainDefaultTools,
+};

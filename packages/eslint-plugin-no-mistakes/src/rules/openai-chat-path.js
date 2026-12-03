@@ -1,8 +1,8 @@
 "use strict";
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
-const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const { literalString } = require("./ast-property-name");
+const { stableVariable } = require("./async-target-bindings");
 
 const SDK = "sdk";
 const OTHER = "other";
@@ -21,22 +21,12 @@ function unknown() {
   return { status: UNKNOWN, segments: [] };
 }
 
-function constString(node, context) {
-  const current = unwrapExpression(node);
-  if (current?.type !== "Identifier") return null;
-  const variable = resolveVariable(current, context);
-  if (!variable || variable.defs.length !== 1 || isReassigned(current, context)) return null;
-  const def = variable.defs[0];
-  if (def.type !== "Variable" || def.node?.id?.type !== "Identifier") return null;
-  return literalString(def.node.init);
+function stablePropertyValue(node, context) {
+  const variable = stableVariable(node, context);
+  return variable ? unwrapExpression(variable.defs[0].node.init) : null;
 }
 
-function segmentName(member, context) {
-  if (!member.computed) {
-    if (member.property?.type === "PrivateIdentifier") return `#${member.property.name}`;
-    return member.property.name;
-  }
-  const property = unwrapExpression(member.property);
+function literalPropertyName(property) {
   const literal = literalString(property);
   if (literal != null) return literal;
   if (
@@ -47,11 +37,40 @@ function segmentName(member, context) {
   ) {
     return String(property.value);
   }
-  if (property?.type === "Identifier") {
-    const resolved = constString(property, context);
-    return resolved == null ? null : resolved;
-  }
   return null;
+}
+
+function computedName(node, context, includeNumericBinding = false) {
+  const property = unwrapSequence(unwrapExpression(node));
+  if (property?.type === "Identifier") {
+    const value = stablePropertyValue(property, context);
+    return includeNumericBinding ? literalPropertyName(value) : literalString(value);
+  }
+  return literalPropertyName(property);
+}
+
+function declarationKey(prop, context) {
+  if (prop.computed) return computedName(prop.key, context) ?? undefined;
+  const key = prop.key;
+  if (key.type === "Identifier") return key.name;
+  if (
+    key.type === "Literal" &&
+    (typeof key.value === "string" ||
+      typeof key.value === "number" ||
+      typeof key.value === "boolean" ||
+      typeof key.value === "bigint")
+  ) {
+    return String(key.value);
+  }
+  return undefined;
+}
+
+function segmentName(member, context) {
+  if (!member.computed) {
+    if (member.property?.type === "PrivateIdentifier") return `#${member.property.name}`;
+    return member.property.name;
+  }
+  return computedName(member.property, context, true);
 }
 
 function pathOf(node, context, includeCalls) {
@@ -117,6 +136,22 @@ function merge(left, right) {
   return unknown();
 }
 
+function readEvidence(branch) {
+  return branch.status === SDK ? [branch.segments] : (branch.evidence ?? []);
+}
+
+function combineReadBranches(left, right, segments) {
+  if (!right) return left;
+  const origin = merge(left, right);
+  if (origin.status !== UNKNOWN) return origin;
+  return {
+    ...origin,
+    segments,
+    evidence: [left, right].flatMap(readEvidence),
+    hitDepth: left.hitDepth || right.hitDepth,
+  };
+}
+
 const originCaches = new WeakMap();
 
 function originCache(modules) {
@@ -175,13 +210,15 @@ module.exports = {
   sdk,
   other,
   unknown,
-  constString,
+  computedName,
+  declarationKey,
   segmentName,
   pathOf,
   moduleDefault,
   moduleOrigin,
   importOrigin,
   merge,
+  combineReadBranches,
   leaf,
   step,
   combineTraces,

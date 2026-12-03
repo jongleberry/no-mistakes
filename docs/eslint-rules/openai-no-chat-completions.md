@@ -12,9 +12,9 @@ nothing until `modules` names the SDK package.
 The rule resolves the receiver to a configured module. A same-named
 `chat.completions` chain on a local object or on another library stays quiet.
 A receiver this file cannot trace from in-file code, such as a parameter or a
-dynamic import specifier, reports `unanalyzable`. Static imports from another
-module stay quiet. Calls through array indexes, such as
-`clients[0].chat.completions.create()`, may also pass silently.
+dynamic import specifier, reports `unanalyzable`. Untouched static imports from
+another module stay quiet. A write visible in this file can make an imported
+iterable or one of its elements `unanalyzable`.
 
 ## Disallowed
 
@@ -95,10 +95,12 @@ client.chat.completions.create();
 
 - `modules` lists exact package specifiers whose default export, named
   exports, or namespace construct a client. Relative, subpath, `file:`, and
-  absolute specifiers are never treated as that package and stay quiet. When
-  options are given, `modules` must list at least one package. An options
-  object without `modules`, or with an empty array, is a configuration error.
-  Setting only the severity (`"error"`) is valid and reports nothing.
+  absolute specifiers are never treated as that package. Imports from outside
+  the configured SDK packages stay quiet unless an in-file write invalidates
+  their iterable provenance. When options are given, `modules` must list at
+  least one package. An options object without `modules` or with an empty
+  array is a configuration error. Setting only the severity (`"error"`) is
+  valid and reports nothing.
 - `chain` is the member path, one property per entry. It defaults to
   `["chat", "completions"]`. A trailing call such as `.create()` may follow
   the path. A call in the middle (`client.chat().completions`) is that call's
@@ -125,9 +127,14 @@ unknown and `[new OpenAI()] || [new OpenAI()]` is the SDK; local-only
 branches stay quiet. A `for...of` array pattern on an iterable this file
 cannot trace is unknown. The same pattern on a known client stays quiet,
 because it matches each element and does not read that client's `chat`.
-`for...of` unwraps one array level, so
-`for (const [{ chat }] of [[new OpenAI()]])` reads the inner client; deeper
-array nesting and an object pattern nested under an array parameter report
+`for...of` unwraps literal nested arrays by position, so
+`for (const [{ chat }] of [[new OpenAI()]])` and deeper literal rows
+(`for (const [[{ chat }]] of [[[new OpenAI()]]])`) read the inner client, and
+for sibling patterns in literal rows, each pattern uses the element at its own
+position across the rows (`for (const [[ignored], [{ chat }]] of [[[{}], [new OpenAI()]]])`
+traces `chat` to the second element). A local sibling stays quiet, a sibling
+whose element is unknown reports `unanalyzable` when its pattern could read the
+configured chain, and an object pattern nested under an array parameter reports
 `unanalyzable`. `import OpenAI = require("openai")`,
 `require("openai")`, and `await import("openai")` are the same module when
 the specifier is listed. A named export keeps that name, so
@@ -157,13 +164,23 @@ Nested destructuring reads that property, so
 the SDK. A nested local object stays quiet. A numeric or BigInt literal key is
 its string form, so `{ 0: new OpenAI() }` then `const { 0: { chat: { completions } } }`
 is the SDK.
+A static index selects its element from a literal array, so
+`const clients = [new OpenAI()]; clients[0].chat.completions.create()` reports
+the SDK chain. An assignment, `delete`, `++`/`--` update, `.length` write, or
+in-place mutator call (`reverse`, `sort`, `splice`, `shift`, `unshift`, `fill`,
+`copyWithin`, `push`, `pop`) on the array or selected element (or a dynamic index)
+makes the origin unknown when the write can be traced to that array. Writes
+through an object property that holds the array can escape this tracking.
+A write to a different index leaves the selected origin intact, and selecting a
+local element stays quiet. A spread at or before the selected index makes the
+origin unknown because it can shift the elements that follow it.
+
 Deeper object and class shapes are not traced and report `unanalyzable` when a
 call looks like the configured path (use direct local shapes such as
 `const client = new OpenAI(); client.responses.create(...)` instead):
-a later write to that property (including a destructuring target such as
-`({ client: holder.client } = { client: new OpenAI() })` or a write through a
-sub-object alias such as `const nested = holder.box; nested.client = ...` or
-`const { box: nested } = holder; nested.client = ...`),
+a later write to that property (an assignment, `delete`, or `++`/`--`, including
+a destructuring target such as `({ client: holder.client } = { client: new OpenAI() })`
+or a write through an alias such as `const { box: nested } = holder; nested.client = ...`),
 a getter or setter, an object spread (`{ ...other }`), a class with an explicit
 constructor `return`, a class's own static properties, constructing a non-class
 function or member property with `new` (`new factories.Client()` or
@@ -190,10 +207,11 @@ those differ. Calling the result of the chain
 A `yield` expression is the value passed to `next()`, so it is unknown.
 Another file's exports are outside this file's scope, so static imports from
 relative paths, subpath imports, `file:` specifiers, or absolute paths stay
-quiet, including a loop over a property of a static CommonJS import.
-The Rust CLI does not currently enforce Chat Completions calls through clients
-imported from another file. Dynamic or opaque import and `require` specifiers
-still report `unanalyzable`.
+quiet when the file leaves their iterable provenance intact. This includes
+loops over properties of static CommonJS imports. The Rust CLI does not
+currently enforce Chat Completions calls through clients imported from another
+file. Dynamic or opaque import and `require` specifiers still report
+`unanalyzable`.
 
 ## Fix
 

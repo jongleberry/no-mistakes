@@ -1,0 +1,47 @@
+import * as namespace from "./unavailable-array.mjs";
+const shallowRows = namespace.rows;
+shallowRows[0].chat.completions.create();
+
+const alias1 = namespace;
+const alias2 = alias1;
+const alias3 = alias2;
+const alias4 = alias3;
+const alias5 = alias4;
+const alias6 = alias5;
+const alias7 = alias6;
+const alias8 = alias7;
+const alias9 = alias8;
+const alias10 = alias9;
+const alias11 = alias10;
+const alias12 = alias11;
+const alias13 = alias12;
+const alias14 = alias13;
+const alias15 = alias14;
+const alias16 = alias15;
+const alias17 = alias16;
+const alias18 = alias17;
+const alias19 = alias18;
+const alias20 = alias19;
+const alias21 = alias20;
+const alias22 = alias21;
+const alias23 = alias22;
+const alias24 = alias23;
+const alias25 = alias24;
+const deepRows = alias25.rows;
+deepRows[0].chat.completions.create();
+
+alias8[0].chat.completions.create();
+alias8.rows[0].chat.completions.create();
+
+import writtenNamespace from "./written-array.mjs";
+const written1 = writtenNamespace;
+const written2 = written1;
+const written3 = written2;
+const written4 = written3;
+const written5 = written4;
+const written6 = written5;
+const written7 = written6;
+const written8 = written7;
+writtenNamespace[0] = new OpenAI();
+written8[0].chat.completions.create();
+written8[1].chat.completions.create();

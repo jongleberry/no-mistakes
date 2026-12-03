@@ -9,6 +9,7 @@ const {
 } = require("./ast-property-name");
 
 const UNSTABLE_BINDING_DEF_TYPES = new Set(["Parameter", "CatchClause", "FunctionName"]);
+const reassignmentByContext = new WeakMap();
 
 function findVariable(scope, name) {
   while (scope) {
@@ -17,6 +18,13 @@ function findVariable(scope, name) {
     scope = scope.upper;
   }
   return null;
+}
+
+function stableVariable(node, context) {
+  const variable = resolveVariable(node, context);
+  if (!variable || variable.defs.length !== 1 || isReassigned(node, context)) return null;
+  const def = variable.defs[0];
+  return def.type === "Variable" && def.node?.id?.type === "Identifier" ? variable : null;
 }
 
 function resolveVariable(node, context) {
@@ -66,6 +74,13 @@ function isLocalRequire(id, context) {
 function isReassigned(id, context) {
   const variable = resolveVariable(id, context);
   if (!variable) return false;
+  let reassignments = reassignmentByContext.get(context);
+  if (!reassignments) {
+    reassignments = new WeakMap();
+    reassignmentByContext.set(context, reassignments);
+  }
+  if (reassignments.has(variable)) return reassignments.get(variable);
+
   const writes = variable.references.filter((reference) => reference.isWrite());
   const initializationSites = new Set(
     writes.filter((reference) => reference.init).map((reference) => reference.identifier),
@@ -73,11 +88,12 @@ function isReassigned(id, context) {
   const isVar = variable.defs.some(
     (definition) => definition.type === "Variable" && definition.parent?.kind === "var",
   );
-  return (
+  const reassigned =
     writes.some((reference) => !reference.init) ||
     (isVar && initializationSites.size > 1) ||
-    variable.defs.some((definition) => UNSTABLE_BINDING_DEF_TYPES.has(definition.type))
-  );
+    variable.defs.some((definition) => UNSTABLE_BINDING_DEF_TYPES.has(definition.type));
+  reassignments.set(variable, reassigned);
+  return reassigned;
 }
 
 function bindingIdentifier(node) {
@@ -133,5 +149,6 @@ module.exports = {
   resolveVariable,
   resolveRuntimeVariable,
   stableConstInitializer,
+  stableVariable,
   staticImportSource,
 };

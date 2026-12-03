@@ -5,12 +5,13 @@ const { resolveVariable } = require("./async-target-bindings");
 const { nullishOperand } = require("./openai-chat-default-presence");
 const { resolveModuleBinding } = require("./module-binding");
 const {
+  externalDestructureHops,
   isExternalBinding,
   loopIterable,
   traceLoopBinding,
 } = require("./openai-chat-external-binding");
-const { externalDestructureHops, memberOrigin } = require("./openai-chat-object");
-const { hasLaterWrite, localCallable, singleInit } = require("./openai-chat-writes");
+const { memberOrigin } = require("./openai-chat-object");
+const { hasLaterWrite, localCallable, singleInit } = require("./openai-chat-callable");
 const path = require("./openai-chat-path");
 
 const { MAX_DEPTH, SDK, OTHER, UNKNOWN, sdk, other, unknown, combineTraces } = path;
@@ -38,7 +39,7 @@ function classifyClass(classNode, context, modules, seen, depth) {
     if (hasReturn) return leaf(unknown());
     if (!classNode.superClass) return leaf(other());
     const next = new Set(seen).add(classNode);
-    const superLocal = localCallable(classNode.superClass, context);
+    const superLocal = localCallable(classNode.superClass, context, new Set(), depth);
     if (superLocal?.kind === "class") {
       return callableTrace(superLocal, depth, (node, nextDepth) =>
         classifyClass(node, context, modules, next, nextDepth),
@@ -70,14 +71,14 @@ function functionResult(fn, context, modules, seen, depth) {
 }
 
 function callableTrace(callable, depth, analyze) {
-  const hops = callable.hops + 1;
-  return step(analyze(callable.node, depth + hops), hops);
+  const nextDepth = callable.depth + 1;
+  return step(analyze(callable.node, nextDepth), nextDepth - depth);
 }
 
 function classifyNew(callee, context, modules, seen, depth) {
   callee = unwrapSequence(unwrapExpression(callee));
   if (!callee || depth > MAX_DEPTH) return leaf(unknown(), false, Boolean(callee));
-  const local = localCallable(callee, context);
+  const local = localCallable(callee, context, new Set(), depth);
   if (local?.kind === "class")
     return callableTrace(local, depth, (node, nextDepth) =>
       classifyClass(node, context, modules, seen, nextDepth),
@@ -95,7 +96,7 @@ function classifyCall(node, context, modules, seen, depth) {
   if (binding) return leaf(moduleOrigin(binding, modules));
   const callee = unwrapSequence(unwrapExpression(node.callee));
   if (node.type === "NewExpression") return classifyNew(callee, context, modules, seen, depth);
-  const local = localCallable(callee, context);
+  const local = localCallable(callee, context, new Set(), depth);
   if (local?.kind === "function")
     return callableTrace(local, depth, (fn, nextDepth) =>
       functionResult(fn, context, modules, seen, nextDepth),
@@ -122,15 +123,14 @@ function classifyIdentifier(node, context, modules, seen, depth) {
   const def = variable.defs[0];
   if (def.type === "ClassName") return leaf(unknown());
   if (def.type === "FunctionName") return leaf(hasLaterWrite(node, context) ? unknown() : other());
-  const budget = { remaining: MAX_DEPTH - depth, computedName: path.constString };
+  const budget = { remaining: MAX_DEPTH - depth, computedName: path.computedName };
   const fact = resolveModuleBinding(node, context, new Set(), budget);
   if (fact) {
     const origin = moduleOrigin(fact, modules);
     const fallback = origin.status === OTHER ? path.moduleDefault(def) : null;
-    if (fallback) {
-      const result = trace(fallback, context, modules, new Set(seen).add(variable), depth + 1);
-      if (result.origin.status !== OTHER) return step({ ...result, origin: unknown() });
-    }
+    const result =
+      fallback && trace(fallback, context, modules, new Set(seen).add(variable), depth + 1);
+    if (result && result.origin.status !== OTHER) return step({ ...result, origin: unknown() });
     return { ...leaf(origin), hops: MAX_DEPTH - depth - budget.remaining - 1 };
   }
   if (!budget.hitDepth) {
@@ -142,7 +142,7 @@ function classifyIdentifier(node, context, modules, seen, depth) {
     return memoized(modules, variable, depth, MAX_DEPTH, () =>
       traceLoopBinding(variable, iterable, context, modules, seen, depth, trace),
     );
-  const init = singleInit(node, context, variable);
+  const init = singleInit(node, context);
   if (!init) return leaf(unknown(), false, budget.hitDepth);
   return memoized(modules, variable, depth, MAX_DEPTH, () =>
     step(trace(init, context, modules, new Set(seen).add(variable), depth + 1)),

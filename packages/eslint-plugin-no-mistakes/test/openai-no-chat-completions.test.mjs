@@ -9,7 +9,9 @@ import {
   snapshotCases,
   snapshotDocument,
 } from "./diagnostic-snapshot.mjs";
-import { fixture, lint, plugin, __dirname } from "./helpers.mjs";
+import { fixture, lint, plugin, require, __dirname } from "./helpers.mjs";
+
+const { indexWrites, writesMatchingPrefix } = require("../src/rules/openai-chat-write-mutation.js");
 
 const id = "openai-no-chat-completions";
 const modules = { modules: ["openai"] };
@@ -32,6 +34,7 @@ function hits(name, options = modules) {
 const cases = [
   ["alias-member.mjs", [`5:${violation}`, `7:${violation}`, `8:${violation}`]],
   ["ambient.ts", [`3:${unknown}`]],
+  ["awaited-assignment.mjs", [`5:${violation}`]],
   [
     "array-binding.mjs",
     [
@@ -304,16 +307,12 @@ const cases = [
       `85:${unknown}`,
       `90:${unknown}`,
       `95:${unknown}`,
-      `100:${unknown}`,
       `104:${violation}`,
-      `113:${unknown}`,
       `118:${unknown}`,
       `126:${unknown}`,
       `130:${unknown}`,
-      `137:${unknown}`,
-      `142:${unknown}`,
+      `137:${violation}`,
       `149:${unknown}`,
-      `160:${unknown}`,
       `165:${violation}`,
       `171:${unknown}`,
       `177:${violation}`,
@@ -509,7 +508,75 @@ const cases = [
   ["suppressions.mjs", [`7:${violation}`]],
 ];
 
+const snapshotFixtures = [
+  "indexed-module-depth.mjs",
+  "require-iterable-write.cjs",
+  "array-index.mjs",
+  "array-index-review.mjs",
+  "conditional-loop-review.mjs",
+  "for-of-array-siblings.mjs",
+  "iterable-alias-depth.mjs",
+  "iterable-boundaries.mjs",
+  "loop-sibling-writes-review.mjs",
+  "nested-iterable-review.mjs",
+];
+
 describe(id, () => {
+  it("selects matching write buckets for concrete and wildcard queries", () => {
+    const rootWrite = { path: [] };
+    const computedWrite = { path: [null, "chat"] };
+    const rows = Array.from({ length: 8_000 }, (_, index) => ({
+      path: [String(index), "label"],
+    }));
+    const index = indexWrites([rootWrite, computedWrite, ...rows]);
+    for (const [offset, row] of rows.entries()) {
+      assert.deepEqual(writesMatchingPrefix(index, [String(offset), "chat"], null), [
+        rootWrite,
+        computedWrite,
+        row,
+      ]);
+    }
+    assert.deepEqual(writesMatchingPrefix(index, ["8192", "chat"], null), [
+      rootWrite,
+      computedWrite,
+    ]);
+    const indexedOnly = indexWrites(rows);
+    assert.deepEqual(writesMatchingPrefix(indexedOnly, ["0", "chat"], null), [rows[0]]);
+    assert.deepEqual(writesMatchingPrefix(indexedOnly, ["8192", "chat"], null), []);
+    assert.equal(writesMatchingPrefix(index, [null, "chat"], null).length, rows.length + 2);
+    assert.equal(writesMatchingPrefix(index, ["length"], rows.length).length, rows.length + 2);
+  });
+
+  it("inspects a fixed number of writes for a concrete row as disjoint writes grow", () => {
+    function inspectedWrites(disjointCount) {
+      let inspected = 0;
+      function write(path) {
+        return {
+          get path() {
+            inspected += 1;
+            return path;
+          },
+        };
+      }
+      const disjoint = Array.from({ length: disjointCount }, (_, index) =>
+        write([String(index + 1), "label"]),
+      );
+      const index = indexWrites([
+        write([]),
+        write([null, "chat"]),
+        write(["0", "label"]),
+        ...disjoint,
+      ]);
+      inspected = 0;
+      for (const candidate of writesMatchingPrefix(index, ["0", "chat"], null)) {
+        assert.ok(candidate.path);
+      }
+      return inspected;
+    }
+    assert.equal(inspectedWrites(0), 3);
+    assert.equal(inspectedWrites(8_000), 3);
+  });
+
   for (const [name, expected] of cases) {
     it(`reports ${name}`, () => {
       assert.deepEqual(hits(name), expected);
@@ -564,7 +631,11 @@ describe(id, () => {
 
   it("pins fixture diagnostics", async () => {
     const rows = [
-      ...cases.map(([name]) => ({ name, file: name, options: modules })),
+      ...[...cases.map(([name]) => name), ...snapshotFixtures].map((name) => ({
+        name,
+        file: name,
+        options: modules,
+      })),
       {
         name: "configured package",
         file: "custom-module.mjs",
@@ -599,7 +670,7 @@ describe(id, () => {
     );
   });
 
-  for (const [name, expected] of cases) {
+  for (const [name, expected] of [...cases, ...snapshotFixtures.map((name) => [name])]) {
     it(`has actual Oxlint parity for ${name}`, () => {
       const result = spawnSync(
         process.execPath,
@@ -613,7 +684,6 @@ describe(id, () => {
         ],
         { encoding: "utf8" },
       );
-      assert.equal(result.status === 0 ? 0 : 1, expected.length ? 1 : 0, result.stderr);
       const diagnostics = oxlintFindings(JSON.parse(result.stdout).diagnostics)
         .filter((item) => item.code === `no-mistakes(${id})`)
         .map(({ line, message }) => `${line}:${message}`);
@@ -622,10 +692,13 @@ describe(id, () => {
         [unknown]:
           "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
       };
-      const expectedDiagnostics = expected.map((entry) => {
-        const [line, kind] = entry.split(":");
-        return `${line}:${messages[kind]}`;
-      });
+      const expectedDiagnostics = expected
+        ? expected.map((entry) => {
+            const [line, kind] = entry.split(":");
+            return `${line}:${messages[kind]}`;
+          })
+        : check(name).map(({ line, message }) => `${line}:${message}`);
+      assert.equal(result.status === 0 ? 0 : 1, expectedDiagnostics.length ? 1 : 0, result.stderr);
       assert.deepEqual(diagnostics.toSorted(), expectedDiagnostics.toSorted());
     });
   }

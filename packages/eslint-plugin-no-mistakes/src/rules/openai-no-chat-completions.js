@@ -2,23 +2,16 @@
 
 const { isFunction, isTransparentExpression, unwrapExpression } = require("./async-ast");
 const { ruleSuppression } = require("../rule-suppression");
-const {
-  bindingPattern,
-  elementOrigin,
-  forOfBinding,
-  nestedObjectPatterns,
-} = require("./openai-chat-iterable");
-const {
-  markDefinedDefaults,
-  markForOfDefaults,
-  uncertainDefaultTools,
-  walkPattern,
-} = require("./openai-chat-pattern");
+const { uncertainDefaultTools } = require("./openai-chat-default-presence");
+const { forOfBindings } = require("./openai-chat-for-of");
+const { bindingPattern, elementOrigin, nestedObjectPatterns } = require("./openai-chat-iterable");
+const { markDefinedDefaults, markForOfDefaults, walkPattern } = require("./openai-chat-pattern");
 const { objectPath } = require("./openai-chat-object");
+const { arrayIndex } = require("./openai-chat-array");
 const { OTHER, SDK, UNKNOWN, classify, pathOf } = require("./openai-chat-origin");
 const {
   matchKind,
-  missingHead,
+  matchesUncertainChain,
   patternMayMatch,
   segmentsMayMatch,
 } = require("./openai-chat-match");
@@ -80,14 +73,14 @@ function anchor(node) {
 function combine(node, context, modules, peeled = pathOf(node, context, true)) {
   const seen = new Set();
   const origin = classify(peeled.root, context, modules, seen);
-  if (origin.status !== OTHER) {
-    return { status: origin.status, segments: origin.segments.concat(peeled.segments) };
+  if (origin.status === SDK) {
+    return { status: SDK, segments: origin.segments.concat(peeled.segments) };
   }
-  if (peeled.segments.length > 0) {
+  if (peeled.segments.length > 0 && (origin.status === OTHER || peeled.segments.some(arrayIndex))) {
     const member = objectPath(peeled.root, peeled.segments, seen, { context, modules, classify });
     if (member) return member;
   }
-  return { status: origin.status, segments: peeled.segments };
+  return { ...origin, segments: origin.segments.concat(peeled.segments) };
 }
 
 module.exports = {
@@ -138,7 +131,11 @@ module.exports = {
       if (!segmentsMayMatch(peeled.segments, chain)) return;
       const combined = combine(node, context, modules, peeled);
       const kind = matchKind(combined.segments, chain);
-      if (kind === "none" && combined.status === UNKNOWN && missingHead(combined.segments, chain)) {
+      if (
+        kind === "none" &&
+        combined.status === UNKNOWN &&
+        matchesUncertainChain(combined, chain)
+      ) {
         emit(node, "hole", UNKNOWN);
         return;
       }
@@ -147,10 +144,6 @@ module.exports = {
 
     const defaultStates = new WeakMap();
     const tools = { chain, emit, context, modules, classify, combine, defaultStates };
-
-    function walk(pattern, segments, status, source = null) {
-      walkPattern(pattern, segments, status, source, tools);
-    }
 
     function checkBinding(id, receiver, patternTools = tools) {
       const pattern = bindingPattern(id);
@@ -171,7 +164,8 @@ module.exports = {
     // A parameter's default is not the receiver: callers can pass the SDK.
     function checkParameters(fn) {
       for (const param of fn.params) {
-        for (const pattern of nestedObjectPatterns(param)) walk(pattern, [], UNKNOWN);
+        for (const pattern of nestedObjectPatterns(param))
+          walkPattern(pattern, [], UNKNOWN, null, tools);
       }
     }
 
@@ -184,15 +178,18 @@ module.exports = {
       },
       ForOfStatement(node) {
         const left = node.left;
-        const pattern = bindingPattern(
+        const leftPattern = bindingPattern(
           left?.type === "VariableDeclaration" ? left.declarations[0]?.id : left,
         );
-        if (!pattern || !patternMayMatch(pattern, chain)) return;
-        const binding = forOfBinding(node, context, modules, classify);
-        if (!binding) return;
-        markForOfDefaults(binding.pattern, node.right, context, defaultStates);
-        if (binding.status === OTHER) return;
-        walk(binding.pattern, binding.segments, binding.status);
+        if (!leftPattern || !patternMayMatch(leftPattern, chain)) return;
+        markForOfDefaults(leftPattern, node.right, context, defaultStates);
+        const bindings = forOfBindings(node, tools);
+        for (const binding of bindings) {
+          walkPattern(binding.pattern, binding.segments, binding.status, binding.source, {
+            ...tools,
+            selectedPathsChecked: binding.selectedPathsChecked,
+          });
+        }
       },
       AssignmentExpression(node) {
         if (node.operator === "=") checkBinding(node.left, node.right);
@@ -207,7 +204,8 @@ module.exports = {
         );
       },
       CatchClause(node) {
-        for (const pattern of nestedObjectPatterns(node.param)) walk(pattern, [], UNKNOWN);
+        for (const pattern of nestedObjectPatterns(node.param))
+          walkPattern(pattern, [], UNKNOWN, null, tools);
       },
       FunctionDeclaration: checkParameters,
       FunctionExpression: checkParameters,

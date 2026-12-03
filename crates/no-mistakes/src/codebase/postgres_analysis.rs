@@ -102,16 +102,16 @@ pub(crate) type SqlAdvisoryKey = (
     (u32, u32),
     String,
 );
+type NativeFindingKey = (String, String, usize, String);
+type NativeStatementDigests = std::collections::BTreeMap<(u64, u64), String>;
+
 #[derive(Default)]
 pub(crate) struct BaselineSqlEvidence {
     pub(crate) gaps: dashmap::DashMap<std::path::PathBuf, SqlGapSites>,
     pub(crate) offsets:
         dashmap::DashMap<(String, usize, String), std::collections::BTreeSet<String>>,
     pub(crate) advisories: dashmap::DashMap<SqlAdvisoryKey, std::collections::BTreeSet<String>>,
-    pub(crate) native_findings: dashmap::DashMap<
-        (String, String, usize, String),
-        std::collections::BTreeMap<(u64, u64), String>,
-    >,
+    pub(crate) native_findings: dashmap::DashMap<NativeFindingKey, NativeStatementDigests>,
 }
 pub(crate) type SqlGapSink = Arc<BaselineSqlEvidence>;
 type RatchetSites = fn(&Path, &SourceStore, &CheckFactMap) -> Vec<RatchetSqlSite>;

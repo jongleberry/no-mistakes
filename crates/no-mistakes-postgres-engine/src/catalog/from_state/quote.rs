@@ -1,6 +1,6 @@
 use no_mistakes_postgres_sql::idents::pg_quote_ident;
 
-pub(super) fn format_relation_key(
+pub(in crate::catalog) fn format_relation_key(
     schema: &str,
     name: &str,
     selected_schema: Option<&str>,

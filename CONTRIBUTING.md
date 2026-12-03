@@ -219,7 +219,12 @@ For this repository, use `no-mistakes impacted-checks <changed-file> --root .
 --format json` to obtain the configured Rust validation command. The Cargo test
 planner currently derives integration target names from source filenames; it
 cannot project a changed suite module onto an explicit `[[test]]` target.
-Run the returned workspace test command or the suite commands above.
+Run the returned package test command or the suite commands above. Core
+integration-suite edits and edits to `crates/no-mistakes/Cargo.toml` select
+`cargo test --locked -p no-mistakes --all-features --lib --bins --tests`.
+The thin consumer contracts have their own routes. The root `Cargo.toml`,
+`Cargo.lock`, check configuration, and quality fixtures shared with N-API
+select the workspace command.
 Changes under `crates/no-mistakes-lockfile/` select the crate's own tests and
 one CLI and N-API contract test. Run the parser and diff suite with
 `cargo test --locked -p no-mistakes-lockfile`. Run

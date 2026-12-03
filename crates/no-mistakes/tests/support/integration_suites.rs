@@ -55,77 +55,68 @@ fn every_integration_source_is_registered_once() {
 }
 
 #[test]
-fn changed_suite_modules_select_the_configured_workspace_test_command() {
-    let repo_root = Path::new(env!("CARGO_MANIFEST_DIR"))
+fn core_suite_modules_and_root_cargo_inputs_select_their_own_scopes() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/impacted-checks/rust-integration-validation");
-    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
-        .args([
-            "impacted-checks",
-            "crates/no-mistakes/tests/cli_test_plan_dotnet.rs",
-            "crates/no-mistakes/tests/postgres_catalog_real/bounded.rs",
-            // This production directory is named tests but holds planner implementation.
-            "crates/no-mistakes/src/tests/plan/framework.rs",
-            ".no-mistakes.yml",
-            "Cargo.toml",
-            "Cargo.lock",
-            "crates/no-mistakes/Cargo.toml",
-            "--root",
-        ])
-        .arg(repo_root)
-        .args(["--format", "json"])
-        .output()
-        .unwrap();
-    assert!(output.status.success(), "{output:?}");
-    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-    let check = report["checks"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|check| check["name"] == "rust-integration-validation")
-        .expect("changed suite modules must select executable Cargo validation");
-    // Filename-derived --test stems no longer identify these integration modules.
-    assert_eq!(
-        check["command"],
-        serde_json::json!([
-            "cargo",
-            "test",
-            "--locked",
-            "--workspace",
-            "--all-features",
-            "--lib",
-            "--bins",
-            "--tests"
-        ])
-    );
-    assert_eq!(
-        check["files"],
-        serde_json::json!([
-            ".no-mistakes.yml",
-            "Cargo.lock",
-            "Cargo.toml",
-            "crates/no-mistakes/Cargo.toml",
-            "crates/no-mistakes/tests/cli_test_plan_dotnet.rs",
-            "crates/no-mistakes/tests/postgres_catalog_real/bounded.rs"
-        ])
-    );
+    let modules = [
+        "crates/no-mistakes/Cargo.toml",
+        "crates/no-mistakes/tests/cli_test_plan_dotnet.rs",
+        "crates/no-mistakes/tests/postgres_catalog_real/bounded.rs",
+    ];
+    let shared = [".no-mistakes.yml", "Cargo.lock", "Cargo.toml"];
+    for (name, files, package_flags) in [
+        (
+            "rust-integration-validation",
+            modules,
+            &["-p", "no-mistakes"][..],
+        ),
+        ("rust-workspace-validation", shared, &["--workspace"][..]),
+    ] {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .arg("impacted-checks")
+            .args(files)
+            .arg("crates/no-mistakes/src/tests/plan/framework.rs")
+            .arg("--root")
+            .arg(&fixture)
+            .args(["--generic-only", "--format", "json"])
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        let mut command = vec!["cargo", "test", "--locked"];
+        command.extend_from_slice(package_flags);
+        command.extend(["--all-features", "--lib", "--bins", "--tests"]);
+        assert_eq!(report["fallback_triggered"], false);
+        assert_eq!(
+            report["checks"],
+            serde_json::json!([{"name": name, "kind": "generic", "command": command, "files": files}])
+        );
+    }
 }
 
 #[test]
-fn repository_config_keeps_the_workspace_integration_command() {
+fn fixture_config_mirrors_the_integration_validation_routes() {
     let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let configured = |root: &Path| -> serde_yaml::Value {
+    let configured = |root: &Path| -> Vec<serde_yaml::Value> {
         let text = std::fs::read_to_string(root.join(".no-mistakes.yml")).unwrap();
         let config: serde_yaml::Value = serde_yaml::from_str(&text).unwrap();
         config["checks"]["commands"]
             .as_sequence()
             .unwrap()
             .iter()
-            .find(|check| check["name"] == "rust-integration-validation")
-            .expect("rust-integration-validation must stay configured")
-            .clone()
+            .filter(|check| {
+                matches!(
+                    check["name"].as_str(),
+                    Some("rust-integration-validation" | "rust-workspace-validation")
+                )
+            })
+            .cloned()
+            .collect()
     };
     let fixture = repo_root.join("test-cases/impacted-checks/rust-integration-validation");
-    assert_eq!(configured(&repo_root), configured(&fixture));
+    let expected = configured(&repo_root);
+    assert_eq!(expected.len(), 2);
+    assert_eq!(configured(&fixture), expected);
 }
 
 fn repository_routes(paths: &[&str]) -> serde_json::Value {
@@ -140,6 +131,22 @@ fn repository_routes(paths: &[&str]) -> serde_json::Value {
         .unwrap();
     assert!(output.status.success(), "{output:?}");
     serde_json::from_slice(&output.stdout).unwrap()
+}
+
+#[test]
+fn shared_fixture_helper_selects_both_consumer_packages() {
+    let report = repository_routes(&["crates/no-mistakes/tests/common/saved_fixture.rs"]);
+    assert_eq!(report["fallback_triggered"], false);
+    let checks: Vec<_> = report["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|check| check["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        checks,
+        ["rust-integration-validation", "rust-invocation-validation"]
+    );
 }
 
 #[test]

@@ -24,5 +24,4 @@ impl super::SourceStore {
             })
             .clone()
     }
-
 }

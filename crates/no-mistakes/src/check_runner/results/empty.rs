@@ -61,7 +61,7 @@ pub fn empty_results(warnings: [Option<String>; 1]) -> CheckResults {
 
 impl CheckResults {
     pub fn empty_with_config(config: &no_mistakes::config::v2::NoMistakesConfig) -> Self {
-        let mut empty = super::empty_results([None]);
+        let mut empty = crate::check_runner::empty_results([None]);
         empty.warnings.clone_from(&config.analysis_warnings);
         empty.analysis_warning_count = empty.warnings.len();
         empty

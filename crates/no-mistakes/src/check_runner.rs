@@ -6,9 +6,7 @@ pub mod prepared;
 pub mod results;
 mod run_all;
 
-#[cfg(test)]
-pub use results::empty_results;
-pub use results::{json_value, CheckResults};
+pub use results::{empty_results, json_value, CheckResults};
 pub use run_all::{run_all_with_evidence, run_all_with_options, AnalysisOptions};
 pub use run_all::{run_all_with_sql_verdicts, write_baseline};
 

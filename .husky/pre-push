@@ -22,9 +22,10 @@ branch_seen=0
 main_pushed=0
 rust_inputs='(\.rs$|(^|/)Cargo\.(toml|lock)$|^rust-toolchain|(^|/)\.?clippy\.toml$|^\.cargo/)'
 
-while read -r local_ref local_sha _
+while read -r local_ref local_sha remote_ref _
 do
-  case "$local_ref" in
+  # Select by destination: local_ref is a bare object id for `git push <sha>:<ref>`.
+  case "$remote_ref" in
     refs/heads/*) ;;
     *) continue ;;
   esac
@@ -33,7 +34,7 @@ do
   if [ "$local_sha" = "0000000000000000000000000000000000000000" ]; then
     continue
   fi
-  if [ "$local_ref" = "refs/heads/main" ]; then
+  if [ "$remote_ref" = "refs/heads/main" ]; then
     main_pushed=1
     continue
   fi
@@ -41,7 +42,7 @@ do
   # Check if the branch being pushed is behind the push destination's main.
   if ! git merge-base --is-ancestor "$base" "$local_sha"; then
     behind_count=$(git rev-list --count "$local_sha..$base") || exit 1
-    echo "Error: Branch '${local_ref#refs/heads/}' is behind $remote main by $behind_count commit(s)."
+    echo "Error: Branch '${remote_ref#refs/heads/}' is behind $remote main by $behind_count commit(s)."
     echo "Please rebase onto the push destination's main before pushing."
     exit 1
   fi

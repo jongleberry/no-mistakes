@@ -18,7 +18,6 @@ mod suppressed_budget;
 mod workflow;
 
 pub(in crate::codebase::rules) use options::validate_rule;
-use options::Options;
 
 pub const RULE_ID: &str = "container-image-policy";
 
@@ -38,7 +37,7 @@ pub fn diagnostics_with_files_and_sources(
 ) -> Result<AnalysisDiagnostics> {
     let mut output = AnalysisDiagnostics::default();
     for rule in config.rule_applications(RULE_ID) {
-        let raw: Options = rule.strict_rule_options()?;
+        let raw: options::Options = rule.strict_rule_options()?;
         let opts = options::compile(raw)?;
         let selected = selected_rule_files(root, config, rule, files)?;
         let unanalyzable = config.effective_rule_analysis(rule)?.unanalyzable;
@@ -78,7 +77,9 @@ pub fn diagnostics_with_files_and_sources(
         }
         if let Some(message) = &rule.message {
             for item in app.findings.iter_mut().chain(&mut app.advisories) {
-                item.message.clone_from(message);
+                if item.message != suppressed_budget::SUPPRESSION_AUDIT_MESSAGE {
+                    item.message.clone_from(message);
+                }
             }
         }
         output.append(app);

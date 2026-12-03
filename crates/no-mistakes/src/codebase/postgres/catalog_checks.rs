@@ -92,29 +92,20 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         if !options.uses_catalog(&rule.rule, live.is_some()) {
             continue;
         }
-        let migrations = migration_scope(config, rule, &options);
-        let path = options.schema_catalog_path.trim().to_owned();
-        if live.is_none() && migrations.is_empty() && !path.is_empty() {
+        let Some(scope) = projection_scope(root, config, rule, &options, live.is_some())? else {
             continue;
-        }
-        if live.is_none()
-            && !path.is_empty()
-            && !scope::selects_saved_catalog(root, config, rule, &path)?
-        {
-            continue;
-        }
+        };
         changed = true;
-        if live.is_none() && path.is_empty() && requires_database(&rule.rule) {
+        if live.is_none() && scope.path.is_empty() && requires_database(&rule.rule) {
             effective.rules[index].enabled = false;
             reports.skipped(&rule.rule);
             continue;
         }
         scope::warn_missing_function_inventory(
             rule,
-            live.is_none() && path.is_empty() && !migrations.is_empty(),
+            live.is_none() && scope.path.is_empty() && !scope.migrations.is_empty(),
             &mut reports,
         );
-        let scope = Scope { migrations, path };
         let selected = projections.prepare(scope, project_input, facts, &mut reports)?;
         let primary_key = selected
             .as_ref()
@@ -167,6 +158,24 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         warnings,
         errors,
     }))
+}
+
+fn projection_scope(
+    root: &Path,
+    config: &NoMistakesConfig,
+    rule: &RuleDef,
+    options: &RuleInput,
+    live: bool,
+) -> Result<Option<Scope>> {
+    let migrations = migration_scope(config, rule, options);
+    let path = options.schema_catalog_path.trim().to_owned();
+    if !live
+        && !path.is_empty()
+        && (migrations.is_empty() || !scope::selects_saved_catalog(root, config, rule, &path)?)
+    {
+        return Ok(None);
+    }
+    Ok(Some(Scope { migrations, path }))
 }
 
 fn bind_catalog(rule: &mut RuleDef, key: &str) {

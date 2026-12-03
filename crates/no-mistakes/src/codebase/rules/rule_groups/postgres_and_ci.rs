@@ -71,6 +71,7 @@ pub(super) const GITHUB_ACTIONS_RULES: &[&str] = &[
     "github-actions-pr-diff-range",
     "github-actions-reusable-workflow-permissions",
     "github-actions-run-command-policy",
+    "github-actions-runner-policy",
     "github-actions-script-expressions",
     "github-actions-step-timeouts",
     "github-actions-test-timeout-literals",

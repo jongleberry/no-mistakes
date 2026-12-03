@@ -78,3 +78,60 @@ test("reports an expired navigation when an awaited operand throws", async ({ pa
   }
   await Promise.all([Promise.resolve(await navigateThenThrow())]);
 });
+
+test("reports the unchecked destination before a second matched awaited click", async ({
+  page,
+}) => {
+  await Promise.all([
+    page.waitForURL("/orders"),
+    await page.getByRole("link", { name: "Orders" }).click(),
+    page.waitForURL("/settings"),
+    await page.getByRole("link", { name: "Settings" }).click(),
+  ]);
+  await expect(page.getByRole("heading")).toHaveText("Settings");
+});
+
+test("accepts an intervening assertion between matched awaited clicks", async ({ page }) => {
+  await Promise.all([
+    page.waitForURL("/orders"),
+    await page.getByRole("link", { name: "Orders" }).click(),
+    await expect(page.getByRole("heading")).toHaveText("Orders"),
+    page.waitForURL("/settings"),
+    await page.getByRole("link", { name: "Settings" }).click(),
+  ]);
+  await expect(page.getByRole("heading")).toHaveText("Settings");
+});
+
+test("reports an intermediate destination when a helper assertion can be skipped", async ({
+  page,
+}) => {
+  async function maybeCheckOrders() {
+    if (process.env.CHECK_ORDERS) {
+      await expect(page.getByRole("heading")).toHaveText("Orders");
+    }
+  }
+
+  await Promise.all([
+    page.waitForURL("/orders"),
+    await page.getByRole("link", { name: "Orders" }).click(),
+    await maybeCheckOrders(),
+    page.waitForURL("/settings"),
+    await page.getByRole("link", { name: "Settings" }).click(),
+  ]);
+  await expect(page.getByRole("heading")).toHaveText("Settings");
+});
+
+test("accepts an awaited helper that clicks and asserts before returning", async ({ page }) => {
+  async function clickAndCheckOrders() {
+    await page.getByRole("link", { name: "Orders" }).click();
+    await expect(page.getByRole("heading")).toHaveText("Orders");
+  }
+
+  await Promise.all([
+    page.waitForURL("/orders"),
+    await clickAndCheckOrders(),
+    page.waitForURL("/settings"),
+    await page.getByRole("link", { name: "Settings" }).click(),
+  ]);
+  await expect(page.getByRole("heading")).toHaveText("Settings");
+});

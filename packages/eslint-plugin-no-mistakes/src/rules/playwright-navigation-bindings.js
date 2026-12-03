@@ -120,7 +120,9 @@ function valueOf(node, context, bindings, seen = new Set()) {
   if (node?.type === "CallExpression" && !node.optional && !node.callee.optional) {
     const receiver = valueOf(node.callee.object, context, bindings, seen);
     const method = receiver?.page ? navigationMemberName(node.callee, context) : null;
-    if (LOCATORS.has(method)) return { kind: "locator", page: receiver.page };
+    if (LOCATORS.has(method) || (method === "describe" && receiver?.kind === "locator")) {
+      return { kind: "locator", page: receiver.page };
+    }
   }
   return null;
 }

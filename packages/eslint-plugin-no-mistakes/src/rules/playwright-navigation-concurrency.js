@@ -2,7 +2,11 @@
 
 const { unwrapExpression } = require("./async-ast");
 const { isPromiseMethodCall } = require("./async-disposition-bindings");
-const { matchConfirmations, settleTraces } = require("./playwright-navigation-confirmations");
+const {
+  matchConfirmations,
+  orderedConfirmations,
+  settleTraces,
+} = require("./playwright-navigation-confirmations");
 const {
   awaitedOperand,
   copyFlow,
@@ -62,12 +66,12 @@ function filterPending(pendingSet, confirmPending) {
   return next;
 }
 
-function evaluateMember(entries, baselineFlows, evaluate, isAwaited) {
+function evaluateMember(entries, baselineFlows, evaluate, isAwaited, advance) {
   const trace = { expired: new Set(), confirmations: new Map(), actionStarts: new Map() };
   const baseline = summarizeFlows(baselineFlows);
   const paths = evaluate(baselineFlows.map(copyFlow), trace);
   const after = paths.length ? summarizeFlows(paths) : baseline;
-  entries.push({
+  const entry = {
     index: entries.length,
     trace,
     baseline,
@@ -75,7 +79,9 @@ function evaluateMember(entries, baselineFlows, evaluate, isAwaited) {
     actions: paths.length ? memberActions(baseline, after, trace.actionStarts) : new Set(),
     consumed: new Set(),
     isAwaited,
-  });
+  };
+  entries.push(entry);
+  advance(entry, paths);
   return paths;
 }
 
@@ -90,7 +96,7 @@ function* nestedMembers(members, context) {
   }
 }
 
-function collectMembers(members, before, evaluate, entries, context) {
+function collectMembers(members, before, evaluate, entries, advance, context) {
   let sequential = [copyFlow(before)];
   let rejected = false;
   for (const member of nestedMembers(members, context)) {
@@ -100,6 +106,7 @@ function collectMembers(members, before, evaluate, entries, context) {
         sequential,
         (flows, trace) => evaluate(member, flows, true, trace),
         true,
+        (entry, flows) => advance(entry, flows, unwrapExpression(member.argument)),
       );
       if (sequential.length === 0) return [];
       continue;
@@ -109,6 +116,7 @@ function collectMembers(members, before, evaluate, entries, context) {
       sequential,
       (flows, trace) => awaitedOperand(member, flows, trace, evaluate),
       true,
+      advance,
     );
     if (sequential.length === 0) return [];
     const paths = evaluateMember(
@@ -116,13 +124,14 @@ function collectMembers(members, before, evaluate, entries, context) {
       sequential,
       (flows, trace) => evaluate(member, flows, true, trace, true),
       false,
+      advance,
     );
     rejected ||= paths.length === 0;
   }
   return rejected ? [] : sequential;
 }
 
-function mergeMembers(sequential, entries) {
+function mergeMembers(sequential, entries, earlyMatches) {
   const complete = summarizeFlows(sequential);
   const rows = entries.filter((entry) => !entry.isAwaited);
   const latestAwaitedActions = new Map();
@@ -142,7 +151,9 @@ function mergeMembers(sequential, entries) {
   }
   for (const { baseline, after } of rows) {
     for (const pending of after.pending) {
-      if (!baseline.pending.has(pending)) complete.pending.add(pending);
+      if (!baseline.pending.has(pending) && !earlyMatches.has(pending.concurrent)) {
+        complete.pending.add(pending);
+      }
     }
   }
   return complete;
@@ -150,8 +161,10 @@ function mergeMembers(sequential, entries) {
 
 function completeMembers(members, before, evaluate, report, parent, context) {
   const entries = [];
-  const sequential = collectMembers(members, before, evaluate, entries, context);
-  const matched = matchConfirmations(entries);
+  const earlyMatches = new Map();
+  const advance = orderedConfirmations(earlyMatches);
+  const sequential = collectMembers(members, before, evaluate, entries, advance, context);
+  const matched = matchConfirmations(entries, earlyMatches);
   function confirmPending(pending) {
     if (!pending.concurrent) return pending;
     if (matched.has(pending.concurrent)) return { ...pending, concurrent: undefined };
@@ -163,7 +176,7 @@ function completeMembers(members, before, evaluate, report, parent, context) {
     settleTraces(entries, matched, confirmPending, report, parent);
     return sequential;
   }
-  const complete = mergeMembers(sequential, entries);
+  const complete = mergeMembers(sequential, entries, earlyMatches);
   settleTraces(entries, matched, confirmPending, report, parent, complete);
   complete.pending = filterPending(complete.pending, confirmPending);
   return [complete];

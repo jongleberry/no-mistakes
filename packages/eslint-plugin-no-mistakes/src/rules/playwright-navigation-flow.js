@@ -24,7 +24,8 @@ function copyFlow({ pending, actions, possibleActions }) {
 function applyEvents(flows, event, site, report, member) {
   const confirmation = { page: event.page };
   if (member && event.kind === "action") {
-    member.actionStarts.set(event.page, new Set(flows.flatMap((flow) => [...flow.pending])));
+    const pending = new Set(flows.flatMap((flow) => [...flow.pending]));
+    member.actionStarts.set(event.page, { site, pending });
   }
   for (const flow of flows) applyEvent(flow, event, site, report, member, confirmation);
 }

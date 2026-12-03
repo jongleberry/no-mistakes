@@ -25,6 +25,12 @@
       "options": null
     },
     {
+      "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/described-locator.spec.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": null
+    },
+    {
       "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/direct.spec.ts",
       "findings": [
         {

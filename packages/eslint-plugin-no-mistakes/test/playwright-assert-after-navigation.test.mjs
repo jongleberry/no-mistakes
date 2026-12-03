@@ -25,6 +25,7 @@ it("snapshots missing web-first assertions after navigation", async () => {
             spec("suppressed-file"),
             spec("external-valid"),
             spec("multitab-asserted"),
+            spec("described-locator"),
           ],
           invalid: [
             spec("direct"),

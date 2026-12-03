@@ -10,11 +10,12 @@ test("requires a destination assertion after the second awaited click", async ({
   await page.waitForURL("/two");
 });
 
-test("settles both awaited clicks when the group has two URL checks", async ({ page }) => {
+test("settles both awaited clicks when each destination is asserted", async ({ page }) => {
   await Promise.all([
     page.waitForURL("/one"),
     page.waitForURL("/two"),
     await page.getByRole("link", { name: "One" }).click(),
+    await expect(page.getByRole("heading")).toBeVisible(),
     await page.getByRole("link", { name: "Two" }).click(),
   ]);
   await expect(page.getByRole("heading")).toBeVisible();

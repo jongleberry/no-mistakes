@@ -8,7 +8,44 @@ function eligibleSibling(member, candidate) {
   return candidate !== member;
 }
 
-function matchConfirmations(entries) {
+function orderedConfirmations(matched) {
+  const waiting = new Map();
+  const concurrentActions = new Set();
+
+  return function advance(entry, flows, awaitedCall) {
+    if (!entry.isAwaited) {
+      for (const page of entry.actions) concurrentActions.add(page);
+      for (const confirmation of entry.trace.confirmations.keys()) {
+        const queue = waiting.get(confirmation.page) ?? { waits: [], next: 0 };
+        queue.waits.push({ confirmation, entry });
+        waiting.set(confirmation.page, queue);
+      }
+      return;
+    }
+
+    if (!awaitedCall) return;
+    for (const page of entry.actions) {
+      if (entry.trace.actionStarts.get(page)?.site !== awaitedCall || concurrentActions.has(page))
+        continue;
+      const queue = waiting.get(page);
+      if (!queue || queue.next === queue.waits.length) continue;
+      const wait = queue.waits[queue.next++];
+      matched.set(wait.confirmation, entry);
+      entry.consumed.add(page);
+      const obligations = [...wait.entry.after.pending].filter(
+        (pending) => pending.concurrent === wait.confirmation,
+      );
+      for (const flow of flows) {
+        for (const pending of flow.pending) entry.trace.expired.add(pending);
+        flow.pending.clear();
+        flow.actions.delete(page);
+        for (const pending of obligations) flow.pending.add(pending);
+      }
+    }
+  };
+}
+
+function matchConfirmations(entries, earlyMatches) {
   const actionsByPage = new Map();
   for (const entry of entries) {
     for (const page of entry.actions) {
@@ -17,11 +54,12 @@ function matchConfirmations(entries) {
       actionsByPage.set(page, candidates);
     }
   }
-  const matched = new Map();
+  const matched = new Map(earlyMatches);
   const awaited = entries.filter((entry) => entry.isAwaited);
   const concurrent = entries.filter((entry) => !entry.isAwaited);
   for (const member of [...awaited, ...concurrent]) {
     for (const confirmation of member.trace.confirmations.keys()) {
+      if (matched.has(confirmation)) continue;
       const { page } = confirmation;
       const candidates = actionsByPage
         .get(page)
@@ -52,7 +90,7 @@ function settleTraces(entries, matched, confirmPending, report, parent, complete
         continue;
       }
       if (!action.after.actions.has(page)) continue;
-      const outstanding = action.trace.actionStarts.get(page) ?? action.baseline.pending;
+      const outstanding = action.trace.actionStarts.get(page)?.pending ?? action.baseline.pending;
       for (const pending of earlier) {
         if (action.isAwaited && !outstanding.has(pending)) continue;
         const obligation = confirmPending(pending);
@@ -63,4 +101,4 @@ function settleTraces(entries, matched, confirmPending, report, parent, complete
   }
 }
 
-module.exports = { matchConfirmations, settleTraces };
+module.exports = { matchConfirmations, orderedConfirmations, settleTraces };

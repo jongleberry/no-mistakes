@@ -133,7 +133,9 @@ fn unwrap_ts_node<'a>(words: &'a [Word], mut index: usize) -> Option<ScriptArg<'
         }
         if directory_flag(text, false) {
             let separate = !text.contains('=');
-            if separate && words.get(index + 1).is_some_and(|arg| arg.expansion_may_split) {
+            if word.expansion_may_split
+                || (separate && words.get(index + 1).is_some_and(|arg| arg.expansion_may_split))
+            {
                 return Some(ScriptArg::DirectoryFlag(word));
             }
             dir_flag = Some(word);

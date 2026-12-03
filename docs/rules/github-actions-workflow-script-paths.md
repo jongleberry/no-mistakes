@@ -43,7 +43,10 @@ configured `scriptDirs`:
   keeps Bash subshell changes local to that subshell.
   It reports an uncertain directory when Bash handles a possible `pushd`
   failure, when a dynamic `dirs` argument can clear the stack, or when it
-  cannot prove the target of a stack removal or rotation. Substitutions used
+  cannot prove the target of a stack removal or rotation. In Bash,
+  `cd scripts || :` can continue from either directory and produce an advisory.
+  With `cd scripts || exit 1`, later commands can run only from `scripts`,
+  so the check uses that directory. Substitutions used
   as directory operands run in the directory in effect before the change.
 - Script interpreter and runner invocations (`bash`, `sh`, `zsh`, `dash`, `ash`,
   `ksh`, `source`, `.`, `node`, `tsx`, `ts-node`, `bun`, `deno`, `python`,

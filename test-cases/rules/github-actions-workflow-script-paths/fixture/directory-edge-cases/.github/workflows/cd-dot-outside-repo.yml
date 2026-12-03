@@ -27,3 +27,18 @@ jobs:
       - run: |
           true && cd /dev/null || :
           ./scripts/build.sh
+      - run: |
+          cd scripts || { echo 'cd failed' >&2; exit 1; }
+          ./build.sh
+      - run: |
+          cd scripts || cd /tmp
+          ./build.sh
+      - run: |
+          command cd /dev/null || :
+          ./scripts/build.sh
+      - run: |
+          cd scripts || { printf '%s\n' 'cd failed' >&2; exit 1 & }
+          ./scripts/after-background-exit.sh
+      - run: |
+          cd scripts || { return 1; exit 1; }
+          ./scripts/after-nonlogging-handler.sh

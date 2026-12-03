@@ -161,6 +161,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": ".github/workflows/cd-dot-outside-repo.yml",
+          "line": 35,
+          "message": ".github/workflows/cd-dot-outside-repo.yml:35: job `outside` step 8 runs `./build.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./build.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/cd-dot-outside-repo.yml",
+          "line": 38,
+          "message": ".github/workflows/cd-dot-outside-repo.yml:38: job `outside` step 9 runs `./scripts/build.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/build.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/cd-dot-outside-repo.yml",
+          "line": 41,
+          "message": ".github/workflows/cd-dot-outside-repo.yml:41: job `outside` step 10 runs `./scripts/after-background-exit.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/after-background-exit.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/cd-dot-outside-repo.yml",
+          "line": 44,
+          "message": ".github/workflows/cd-dot-outside-repo.yml:44: job `outside` step 11 runs `./scripts/after-nonlogging-handler.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/after-nonlogging-handler.sh",
+          "target": "unanalyzable"
+        },
+        {
           "file": ".github/workflows/nested-bash-monitor-order.yml",
           "line": 10,
           "message": ".github/workflows/nested-bash-monitor-order.yml:10: job `monitor` step 3 invokes Bash with unresolved options or job control, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
@@ -322,6 +354,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/ts-node-cwd.yml",
+          "line": 31,
+          "message": ".github/workflows/ts-node-cwd.yml:31: job `ts-node` step 20 runs `ts-node` with `--cwd=$args`, which changes the working directory, so the script path cannot be proven against workflow path filters. Invoke the script from the repository root or a literal working-directory.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "ts-node --cwd=$args",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/ts-node-cwd.yml",
           "line": 8,
           "message": ".github/workflows/ts-node-cwd.yml:8: job `ts-node` step 1 runs `ts-node` with `--cwd=scripts`, which changes the working directory, so the script path cannot be proven against workflow path filters. Invoke the script from the repository root or a literal working-directory.",
           "rule": "github-actions-workflow-script-paths",
@@ -346,6 +386,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": ".github/workflows/cd-dot-outside-repo.yml",
           "line": 26,
           "message": ".github/workflows/cd-dot-outside-repo.yml:26: job `outside` step 5 runs repository script `scripts/build.sh`, which is not covered by on.push.paths. Add `scripts/build.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./build.sh",
+          "target": "scripts/build.sh"
+        },
+        {
+          "file": ".github/workflows/cd-dot-outside-repo.yml",
+          "line": 32,
+          "message": ".github/workflows/cd-dot-outside-repo.yml:32: job `outside` step 7 runs repository script `scripts/build.sh`, which is not covered by on.push.paths. Add `scripts/build.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "./build.sh",
           "target": "scripts/build.sh"
@@ -469,6 +517,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "./scripts/after-sh-case.sh",
           "target": "scripts/after-sh-case.sh"
+        },
+        {
+          "file": ".github/workflows/piped-if-cd.yml",
+          "line": 75,
+          "message": ".github/workflows/piped-if-cd.yml:75: job `piped` step 16 runs repository script `scripts/after-case-alternatives.sh`, which is not covered by on.push.paths. Add `scripts/after-case-alternatives.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/after-case-alternatives.sh",
+          "target": "scripts/after-case-alternatives.sh"
         },
         {
           "file": ".github/workflows/pushd-no-operand.yml",

@@ -69,3 +69,7 @@ jobs:
         run: |
           : | case a in a) cd scripts; ./build.sh ;; esac
           ./after-zsh-case.sh
+      - run: |
+          pattern=x
+          : | case x in "$pattern"|if) cd scripts ;; esac
+          ./scripts/after-case-alternatives.sh

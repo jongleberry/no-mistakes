@@ -4,7 +4,7 @@ use std::collections::VecDeque;
 use tree_sitter::{Node, Parser};
 
 mod locations;
-use locations::{case_pattern, guarded_directory};
+use locations::{case_pattern, case_substitutions, guarded_directory};
 
 #[derive(Default)]
 pub(in super::super) struct BashScope {
@@ -12,6 +12,7 @@ pub(in super::super) struct BashScope {
     plain_offsets: Vec<usize>,
     guarded_directories: Vec<usize>,
     pub(in super::super) case_patterns: Vec<(usize, usize)>,
+    pub(in super::super) case_substitutions: Vec<(usize, usize)>,
     uncertain: VecDeque<(usize, PipelineUncertainty, bool)>,
 }
 
@@ -52,8 +53,11 @@ impl BashScope {
                     .subshells
                     .push((char_offset(node.start_byte()), char_offset(node.end_byte())));
             }
-            if let Some((start, end)) = case_pattern(script, node) {
+            if let Some((start, end)) = case_pattern(node) {
                 scope.case_patterns.push((char_offset(start), char_offset(end)));
+                case_substitutions(node, end, |start, end| {
+                    scope.case_substitutions.push((char_offset(start), char_offset(end)));
+                });
             }
             if bash && node.kind() == "command" {
                 if let Some(byte) = guarded_directory(script, node) {

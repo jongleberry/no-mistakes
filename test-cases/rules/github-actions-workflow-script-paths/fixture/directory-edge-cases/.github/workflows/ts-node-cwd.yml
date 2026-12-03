@@ -26,3 +26,6 @@ jobs:
       - run: |
           args='scripts ./build.ts'
           ts-node --cwd $args
+      - run: |
+          args='scripts ./build.ts'
+          ts-node --cwd=$args

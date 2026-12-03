@@ -1,30 +1,43 @@
 use tree_sitter::Node;
 
-pub(super) fn case_pattern(script: &str, node: Node<'_>) -> Option<(usize, usize)> {
+pub(super) fn case_pattern(node: Node<'_>) -> Option<(usize, usize)> {
     if node.kind() != "case_item" || node.has_error() {
         return None;
     }
     let mut cursor = node.walk();
     let close = node.children(&mut cursor).find(|child| child.kind() == ")")?;
-    let start = node.start_byte();
-    let end = close.end_byte();
-    let mask_start = if script[start..end].contains(['$', '`']) {
-        end - 1
-    } else {
-        start
-    };
-    Some((mask_start, end))
+    Some((node.start_byte(), close.end_byte()))
+}
+
+pub(super) fn case_substitutions(node: Node<'_>, end: usize, mut record: impl FnMut(usize, usize)) {
+    let mut pending = vec![node];
+    while let Some(node) = pending.pop() {
+        if node.kind() == "command_substitution" {
+            record(node.start_byte(), node.end_byte());
+            continue;
+        }
+        let mut cursor = node.walk();
+        let start = pending.len();
+        pending.extend(node.named_children(&mut cursor).take_while(|child| child.end_byte() < end));
+        pending[start..].reverse();
+    }
 }
 
 pub(super) fn guarded_directory(script: &str, mut node: Node<'_>) -> Option<usize> {
     let name = node.child_by_field_name("name")?;
     let start = name.start_byte();
-    match &script[name.byte_range()] {
+    let directory_command = match &script[name.byte_range()] {
+        "command" => node.child_by_field_name("argument")?,
+        _ => name,
+    };
+    match &script[directory_command.byte_range()] {
         "pushd" => node.parent().is_some_and(|parent| parent.kind() == "list").then_some(start),
         "cd" => {
             while let Some(parent) = node.parent().filter(|parent| parent.kind() == "list") {
-                if parent.child(1).is_some_and(|op| op.kind() == "||" && node.end_byte() <= op.start_byte())
-                    && parent.child(2).is_some_and(|fallback| !exits_shell(script, fallback))
+                if parent.child(1).is_some_and(|op| op.kind() == "||")
+                    && parent.child(2).is_some_and(|fallback| {
+                        node.start_byte() >= fallback.start_byte() || !exits_shell(script, fallback)
+                    })
                 {
                     return Some(start);
                 }
@@ -37,6 +50,22 @@ pub(super) fn guarded_directory(script: &str, mut node: Node<'_>) -> Option<usiz
 }
 
 fn exits_shell(script: &str, node: Node<'_>) -> bool {
+    if node.kind() == "compound_statement" {
+        let mut cursor = node.walk();
+        let mut commands = node.named_children(&mut cursor).filter(|child| child.kind() != "comment").peekable();
+        while let Some(command) = commands.next() {
+            if command.next_sibling().is_some_and(|next| next.kind() == "&") {
+                return false;
+            }
+            if commands.peek().is_none() {
+                return exits_shell(script, command);
+            }
+            if !is_logging_command(script, command) {
+                return false;
+            }
+        }
+        return false;
+    }
     let Some(name) = node.child_by_field_name("name") else {
         return false;
     };
@@ -46,4 +75,12 @@ fn exits_shell(script: &str, node: Node<'_>) -> bool {
     let mut cursor = node.walk();
     let mut args = node.children_by_field_name("argument", &mut cursor);
     args.next().is_none_or(|arg| script[arg.byte_range()].parse::<i64>().is_ok()) && args.next().is_none()
+}
+
+fn is_logging_command(script: &str, node: Node<'_>) -> bool {
+    let command = node.child_by_field_name("body").unwrap_or(node);
+    command.kind() == "command"
+        && command.child_by_field_name("name").is_some_and(|name| {
+            matches!(&script[name.byte_range()], "echo" | "printf" | ":")
+        })
 }

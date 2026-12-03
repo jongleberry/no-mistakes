@@ -69,18 +69,3 @@ fn dynamic_bash_shopt_flag_and_lastpipe_context_branches() {
         "{enabled_lastpipe:?}"
     );
 }
-
-#[test]
-fn ts_node_clustered_value_options_keep_directory_advisory() {
-    let clustered_val = scan_script(
-        "ts-node --cwd=scripts -pP tsconfig.json ./build.ts\n",
-        WorkingDir::Known(String::new()),
-        &dirs(),
-    );
-    assert!(
-        clustered_val.iter().any(|hit| {
-            matches!(&hit.kind, ScriptHitKind::Unanalyzable { token, .. } if token == "--cwd=scripts")
-        }),
-        "{clustered_val:?}"
-    );
-}

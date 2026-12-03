@@ -19,7 +19,7 @@ pub(super) fn scan_nested(
     } else {
         syntax::BashScope::default()
     };
-    let source = syntax::mask_shell_delimiters(script, &bash_scope.subshells, &bash_scope.case_patterns);
+    let source = syntax::mask_shell_delimiters(script, &bash_scope.subshells, &bash_scope.case_patterns, &bash_scope.case_substitutions);
     let parsed = words::parse_with_quoted_variadics(&source);
     if let Some(reason) = syntax_abstention(&parsed) {
         hits.push(unanalyzable(

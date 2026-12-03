@@ -20,13 +20,15 @@ impl Audit {
             visit_action_values(statement, |value| {
                 super::embedding::projection_functions(value, &mut self.projection_calls);
             });
-            let returning_has_unmatched_rows = matches!(statement, Statement::Merge(merge)
+            // BY SOURCE actions have no source row to embed.
+            let returning_has_unmatched_source = matches!(statement, Statement::Merge(merge)
             if merge.clauses.iter().any(|clause| {
-                clause.clause_kind != MergeClauseKind::Matched
+                matches!(clause.clause_kind, MergeClauseKind::NotMatched | MergeClauseKind::NotMatchedByTarget)
                     && !matches!(clause.action, MergeAction::DoNothing { .. })
             }));
+
             for item in returning {
-                if !returning_has_unmatched_rows
+                if !returning_has_unmatched_source
                     || !matches!(
                         item,
                         SelectItem::UnnamedExpr(_) | SelectItem::ExprWithAlias { .. }
@@ -95,12 +97,13 @@ fn visit_action_values(statement: &Statement, mut visit: impl FnMut(&Expr)) {
         Statement::Update(update) => visit_assignment_values(&update.assignments, &mut visit),
         Statement::Merge(merge) => {
             for clause in &merge.clauses {
-                if clause.clause_kind == MergeClauseKind::Matched {
-                    if let MergeAction::Update(update) = &clause.action {
-                        if let MergeUpdateKind::Set(values) = &update.kind {
-                            visit_assignment_values(values, &mut visit);
-                        }
-                    }
+                let (MergeClauseKind::Matched, MergeAction::Update(update)) =
+                    (&clause.clause_kind, &clause.action)
+                else {
+                    continue;
+                };
+                if let MergeUpdateKind::Set(values) = &update.kind {
+                    visit_assignment_values(values, &mut visit);
                 }
             }
         }

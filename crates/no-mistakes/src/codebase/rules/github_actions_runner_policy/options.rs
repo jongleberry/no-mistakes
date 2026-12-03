@@ -127,7 +127,7 @@ pub(in crate::codebase::rules::github_actions_runner_policy) fn label_identity(l
     label.chars().map(ordinal_uppercase).collect()
 }
 
-fn ordinal_uppercase(value: char) -> char {
+pub(super) fn ordinal_uppercase(value: char) -> char {
     // UnicodeData simple uppercase for Greek iota-subscript letters differs from full uppercase.
     match value {
         '\u{1f80}'..='\u{1f87}' | '\u{1f90}'..='\u{1f97}' | '\u{1fa0}'..='\u{1fa7}' => {

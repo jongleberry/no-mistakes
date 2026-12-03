@@ -2,8 +2,8 @@ use super::super::locations::WorkflowLocations;
 use super::super::options::{compile, Options, RestrictedLabelPolicy, WorkflowJob};
 use super::super::scan::WorkflowScan;
 use super::{
-    check_allowed_labels, check_required_jobs, check_restricted_labels,
-    RestrictedActionBudget, RestrictedJobCtx,
+    check_allowed_labels, check_required_jobs, check_restricted_labels, RestrictedActionBudget,
+    RestrictedJobCtx,
 };
 use crate::codebase::yaml_document::Document;
 use crate::config::v2::Unanalyzable;
@@ -51,7 +51,12 @@ fn restricted_services_and_action_prefixes_respect_empty_and_case_boundaries() {
             unanalyzable: Unanalyzable::Report,
         };
         let mut diag = AnalysisDiagnostics::default();
-        check_restricted_labels(&ctx, &BTreeSet::from(["FLEET".into(), "fleet".into()]), &opts, &mut diag);
+        check_restricted_labels(
+            &ctx,
+            &BTreeSet::from(["FLEET".into(), "fleet".into()]),
+            &opts,
+            &mut diag,
+        );
         assert_eq!(diag.findings.len(), expected, "{name}");
     }
 }
@@ -157,7 +162,12 @@ fn restricted_action_prefixes_match_case_and_ignore_nonmatching_values() {
         crate::test_support::rule_fixture_root(super::super::RULE_ID).join("services/actions.yml");
     let doc = Document::parse_with_scalars(&std::fs::read_to_string(path).unwrap()).unwrap();
     let locations = WorkflowLocations::collect("");
-    for (name, expected) in [("mixed_case", 2), ("unicode", 1), ("long_unicode", 1), ("no_steps", 0)] {
+    for (name, expected) in [
+        ("mixed_case", 2),
+        ("unicode", 1),
+        ("long_unicode", 1),
+        ("no_steps", 0),
+    ] {
         let ctx = RestrictedJobCtx {
             rel: ".github/workflows/ci.yml",
             job_id: "build",
@@ -223,14 +233,18 @@ fn restricted_action_budget_is_shared_across_aliased_jobs_and_preserves_findings
             Unanalyzable::Report,
             RestrictedActionBudget::with_limits(usize::MAX, 1),
         );
-        assert!(scan.unresolved_jobs.is_empty(), "known runner labels stay resolved: {name}");
+        assert!(
+            scan.unresolved_jobs.is_empty(),
+            "known runner labels stay resolved: {name}"
+        );
         let expected_actions = usize::from(name.contains("step-suppression"));
         let expected_overflow = usize::from(name.contains("step-suppression"));
         assert_eq!(
             scan.diagnostics
                 .findings
                 .iter()
-                .filter(|finding| finding.line == 0 && finding.target.as_deref() == Some("unanalyzable"))
+                .filter(|finding| finding.line == 0
+                    && finding.target.as_deref() == Some("unanalyzable"))
                 .count(),
             expected_overflow,
             "one workflow-scoped budget diagnostic: {name}"
@@ -256,8 +270,15 @@ fn restricted_action_budget_is_shared_across_aliased_jobs_and_preserves_findings
             &sources,
         );
         if name.contains("step-suppression") {
-            assert_eq!(findings.len(), 2, "visible action and workflow blocker remain");
-            assert_eq!(findings.iter().filter(|finding| finding.line == 0).count(), 1);
+            assert_eq!(
+                findings.len(),
+                2,
+                "visible action and workflow blocker remain"
+            );
+            assert_eq!(
+                findings.iter().filter(|finding| finding.line == 0).count(),
+                1
+            );
         } else {
             assert!(findings.is_empty(), "file suppression still applies");
         }
@@ -294,8 +315,16 @@ fn restricted_action_budget_is_shared_across_aliased_jobs_and_preserves_findings
             &mut findings,
             &sources,
         );
-        assert_eq!(findings.iter().filter(|finding| finding.line == 0).count(), 1, "line-zero blocker remains under {name}");
-        assert_eq!(findings.len(), 2, "visible action remains alongside blocker under {name}");
+        assert_eq!(
+            findings.iter().filter(|finding| finding.line == 0).count(),
+            1,
+            "line-zero blocker remains under {name}"
+        );
+        assert_eq!(
+            findings.len(),
+            2,
+            "visible action remains alongside blocker under {name}"
+        );
     }
 }
 
@@ -308,4 +337,86 @@ fn displayed_label_summaries_stay_bounded_at_unicode_boundaries() {
     let summary = super::label_summary(&labels);
     assert!(summary.ends_with("label-15, …"));
     assert!(!summary.contains("label-16"));
+}
+
+#[test]
+fn suppressed_audit_cap_does_not_hide_later_unicode_action_violation() {
+    use crate::codebase::rules::github_actions_runner_policy::scan::scan_workflow;
+    use crate::codebase::ts_source::{FileInventory, SourceStore};
+    use std::sync::Arc;
+
+    let root = crate::test_support::rule_fixture_root(super::super::RULE_ID).join("action-budget");
+    let names = ["audit-cap.yml", "audit-only.yml"];
+    let paths = names.map(|name| root.join(".github/workflows").join(name));
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&paths)));
+    let opts = compile(Options {
+        restricted_labels: BTreeMap::from([(
+            "fleet".into(),
+            RestrictedLabelPolicy {
+                disallow_services: false,
+                disallowed_action_prefixes: vec![
+                    "fixture-owner/".into(),
+                    "./.github/actions/équipe".into(),
+                ],
+            },
+        )]),
+        ..Options::default()
+    })
+    .unwrap();
+    for mode in [
+        Unanalyzable::Report,
+        Unanalyzable::Advise,
+        Unanalyzable::Ignore,
+    ] {
+        for name in names {
+            let rel = format!(".github/workflows/{name}");
+            let scan = scan_workflow(&root, &root.join(&rel), &rel, &sources, &opts, mode);
+            let expected = usize::from(name == "audit-cap.yml");
+            assert_eq!(scan.diagnostics.findings.len(), expected, "{name} {mode:?}");
+            assert!(scan.diagnostics.advisories.is_empty(), "{name} {mode:?}");
+            assert_eq!(scan.diagnostics.suppressed.len(), 128, "{name} {mode:?}");
+            if expected == 1 {
+                let finding = &scan.diagnostics.findings[0];
+                assert_eq!(finding.line, 136);
+                assert!(finding.message.contains("./.github/actions/Équipe/run"));
+            }
+        }
+    }
+}
+
+#[test]
+fn action_prefix_case_matching_does_not_split_unicode_scalars() {
+    use crate::codebase::rules::github_actions_runner_policy::scan::scan_workflow;
+    use crate::codebase::ts_source::{FileInventory, SourceStore};
+    use std::sync::Arc;
+
+    let root = crate::test_support::rule_fixture_root(super::super::RULE_ID).join("action-budget");
+    let rel = ".github/workflows/unicode-prefix.yml";
+    let path = root.join(rel);
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(std::slice::from_ref(
+        &path,
+    ))));
+    let opts = compile(Options {
+        restricted_labels: BTreeMap::from([(
+            "fleet".into(),
+            RestrictedLabelPolicy {
+                disallow_services: false,
+                disallowed_action_prefixes: vec![
+                    "./.github/actions/équipe".into(),
+                    "./.github/actions/i".into(),
+                ],
+            },
+        )]),
+        ..Options::default()
+    })
+    .unwrap();
+    let scan = scan_workflow(&root, &path, rel, &sources, &opts, Unanalyzable::Report);
+    assert_eq!(
+        scan.diagnostics.findings.len(),
+        1,
+        "{:?}",
+        scan.diagnostics.findings
+    );
+    assert_eq!(scan.diagnostics.findings[0].line, 6);
+    assert!(scan.diagnostics.findings[0].message.contains("Équipe"));
 }

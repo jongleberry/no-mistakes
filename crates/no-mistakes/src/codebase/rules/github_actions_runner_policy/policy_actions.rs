@@ -1,5 +1,7 @@
 use super::super::locations::WorkflowLocations;
-use super::super::options::{label_identity, CompiledOptions, RestrictedLabelPolicy};
+use super::super::options::{
+    label_identity, ordinal_uppercase, CompiledOptions, RestrictedLabelPolicy,
+};
 use super::super::scan::{classify_suppression, finding};
 use super::RestrictedJobCtx;
 use crate::codebase::ts_source::SourceStore;
@@ -30,7 +32,14 @@ pub(in crate::codebase::rules::github_actions_runner_policy) fn check_restricted
     root: &Path,
     sources: &SourceStore,
 ) {
-    check_restricted_labels_inner(ctx, labels, opts, budget, diagnostics, Some((root, sources)));
+    check_restricted_labels_inner(
+        ctx,
+        labels,
+        opts,
+        budget,
+        diagnostics,
+        Some((root, sources)),
+    );
 }
 
 fn check_restricted_labels_inner(
@@ -105,9 +114,11 @@ fn check_restricted_label(
                 if !budget.examine(prefix.len().saturating_add(1)) {
                     return budget.exhaust();
                 }
-                if uses
-                    .get(..prefix.len())
-                    .is_some_and(|start| start.eq_ignore_ascii_case(prefix))
+                let mut folded_uses = uses.chars().map(ordinal_uppercase);
+                if prefix
+                    .chars()
+                    .map(ordinal_uppercase)
+                    .all(|expected| folded_uses.next() == Some(expected))
                 {
                     matched = Some(prefix);
                     break;
@@ -126,11 +137,12 @@ fn check_restricted_label(
                         "job `{shown_job}` runs on restricted runner label `{shown_label}` and uses disallowed action `{shown_action}` (matches prefix `{shown_prefix}`). Move the job to an unrestricted runner or replace the action."
                     ),
                 );
-                if let Some(record) = suppression.and_then(|(root, sources)| classify_suppression(root, sources, &candidate)) {
-                    if !budget.record_suppressed() {
-                        return budget.exhaust();
+                if let Some(record) = suppression
+                    .and_then(|(root, sources)| classify_suppression(root, sources, &candidate))
+                {
+                    if budget.record_suppressed() {
+                        diagnostics.suppressed.push(record);
                     }
-                    diagnostics.suppressed.push(record);
                     continue;
                 }
                 if !budget.record_finding() {

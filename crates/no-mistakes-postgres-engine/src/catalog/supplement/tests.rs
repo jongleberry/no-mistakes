@@ -43,6 +43,7 @@ fn fills_unknown_categories_and_keeps_index_operational_flags() {
             .enabled
     );
     assert!(result.has_database_index_state("public.accounts"));
+    assert!(result.has_complete_database_index_state());
     assert_eq!(archive.triggers[0].name, "archive_audit");
 }
 
@@ -197,4 +198,189 @@ fn reports_structural_disagreements_and_preserves_proven_objects() {
         .indexes
         .iter()
         .any(|index| index.name == "entries_id_idx"));
+}
+
+fn projection_fixture() -> super::CatalogSupplement {
+    let root = fixture_root();
+    let name = "projection-conflicts.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+    supplement_from_file(&state, None, &root, "projection-conflicts.json", &FsSources).unwrap()
+}
+
+#[test]
+fn relation_kind_conflicts_follow_the_selected_projection() {
+    let result = projection_fixture();
+    let sql = result.project(CatalogTreatment::Sql).unwrap();
+    let db = result.project(CatalogTreatment::Database).unwrap();
+    let skip = result.project(CatalogTreatment::Skip).unwrap();
+    for (name, expected_kind) in [
+        ("current_entries", "view"),
+        ("cached_entries", "materialized view"),
+    ] {
+        let conflict = result
+            .conflicts
+            .iter()
+            .find(|conflict| conflict.object == format!("table:public.{name}"))
+            .unwrap();
+        assert_eq!(conflict.field, "relationKind");
+        assert_eq!(conflict.migration_value, "table");
+        assert_eq!(conflict.catalog_value, expected_kind);
+        assert!(sql.table(name).is_some());
+        assert!(db.table(name).is_none());
+        assert_eq!(
+            db.view_relation(name).unwrap().materialized,
+            expected_kind == "materialized view"
+        );
+        assert!(skip.table(name).is_none());
+        assert!(skip.view_relation(name).is_none());
+    }
+}
+
+#[test]
+fn column_and_trigger_conflicts_keep_sql_values_and_catalog_evidence() {
+    let result = projection_fixture();
+    for (object, field, sql, db) in [
+        (
+            "table:public.entries",
+            "comment",
+            serde_json::json!("migration table"),
+            serde_json::json!("database table"),
+        ),
+        (
+            "column:public.entries.id",
+            "identity",
+            serde_json::json!("a"),
+            serde_json::json!("d"),
+        ),
+        (
+            "column:public.entries.amount",
+            "nullable",
+            serde_json::json!(false),
+            serde_json::json!(true),
+        ),
+        (
+            "column:public.entries.amount",
+            "comment",
+            serde_json::json!("migration column"),
+            serde_json::json!("database column"),
+        ),
+        (
+            "column:public.entries.amount",
+            "defaultExpression",
+            serde_json::json!("1"),
+            serde_json::json!("2"),
+        ),
+        (
+            "column:public.entries.doubled",
+            "generated",
+            serde_json::json!("stored"),
+            serde_json::json!("virtual"),
+        ),
+        (
+            "column:public.entries.doubled",
+            "generatedExpression",
+            serde_json::json!("amount * 2"),
+            serde_json::json!("amount * 3"),
+        ),
+        (
+            "column:public.entries.doubled",
+            "ordinalPosition",
+            serde_json::json!(3),
+            serde_json::json!(2),
+        ),
+        (
+            "column:public.entries.legacy",
+            "presence",
+            serde_json::json!(true),
+            serde_json::json!(false),
+        ),
+        (
+            "column:public.entries.added",
+            "presence",
+            serde_json::json!(false),
+            serde_json::json!(true),
+        ),
+    ] {
+        let conflict = result
+            .conflicts
+            .iter()
+            .find(|conflict| conflict.object == object && conflict.field == field)
+            .unwrap_or_else(|| panic!("missing {field} conflict on {object}"));
+        assert_eq!(conflict.migration_value, sql, "{object}.{field}");
+        assert_eq!(conflict.catalog_value, db, "{object}.{field}");
+    }
+    let trigger = result
+        .conflicts
+        .iter()
+        .find(|conflict| conflict.object == "trigger:public.entries.entries_audit")
+        .unwrap();
+    assert_eq!(trigger.field, "definition");
+    assert_eq!(trigger.category, Some(SchemaCoverageCategory::Triggers));
+    assert!(trigger.migration_value.is_null());
+    let sql = result.project(CatalogTreatment::Sql).unwrap();
+    let db = result.project(CatalogTreatment::Database).unwrap();
+    let sql_entries = sql.table("entries").unwrap();
+    let db_entries = db.table("entries").unwrap();
+    assert!(sql_entries.triggers.is_empty());
+    assert_eq!(db_entries.triggers[0].name, "entries_audit");
+    assert_eq!(sql_entries.comment.as_deref(), Some("migration table"));
+    assert_eq!(db_entries.comment.as_deref(), Some("database table"));
+}
+
+#[test]
+fn catalog_supplies_partition_facts_and_ctas_index_state() {
+    let result = projection_fixture();
+    let sql = result.project(CatalogTreatment::Sql).unwrap();
+    let events = sql.table("events").unwrap();
+    assert_eq!(sql.has_descendants("events"), Some(true));
+    assert_eq!(sql.has_descendants("detached_events"), Some(false));
+    assert_eq!(events.omitted_partition_leaves, Some(1));
+    assert_eq!(
+        events.partition_key.as_ref().unwrap().default_only,
+        Some(false)
+    );
+    assert!(sql.table("detached_events").unwrap().partition_of.is_none());
+    assert_eq!(
+        sql.table("future_events").unwrap().partition_of.as_deref(),
+        Some("events")
+    );
+    assert!(!result.conflicts.iter().any(|conflict| {
+        conflict.relation == "public.future_events" || conflict.relation == "public.copied_entries"
+    }));
+    let copied = sql.table("copied_entries").unwrap();
+    assert_eq!(copied.columns[0].name, "id");
+    assert!(copied.indexes[0].valid);
+    assert!(result.has_database_index_state("copied_entries"));
+    assert!(!result.has_complete_database_index_state());
+    assert!(sql.table("database_only").is_some());
+    assert!(sql.relation_row_security("database_only").is_none());
+    assert!(!result.has_database_index_state("audit.entries"));
+}
+
+#[test]
+fn static_index_information_has_no_observed_operational_state() {
+    let (_, state) = fixture();
+    let catalog = super::static_projection(&state, Some("public")).unwrap();
+    let index = &catalog.table("accounts").unwrap().indexes[0];
+    assert_eq!(index.name, "accounts_email_idx");
+    assert!(!index.valid);
+    assert!(!index.ready);
+    assert!(!index.live);
+}
+
+#[test]
+fn invalid_supplied_table_fails_before_conflict_treatment() {
+    let (root, state) = fixture();
+    let result = supplement_from_file(&state, None, &root, "projection-invalid.json", &FsSources);
+    let error = result
+        .err()
+        .expect("invalid table kind should fail validation");
+    assert!(error
+        .to_string()
+        .contains("table accounts has unsupported relation kind sequence"));
+    let old =
+        serde_json::from_str(&std::fs::read_to_string(root.join("old-catalog.json")).unwrap())
+            .unwrap();
+    assert!(supplement_from_value(&state, None, old).is_err());
 }

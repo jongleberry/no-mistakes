@@ -55,5 +55,5 @@ rules:
       partitionKeys: require
       relations:
         - table: case_records
-          requireColumns: [KEY, '"Key"']
+          requireColumns: [key, '"Key"']
       unanalyzableSql: advise

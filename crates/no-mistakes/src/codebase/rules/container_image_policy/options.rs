@@ -1,8 +1,9 @@
 use super::RULE_ID;
+use crate::codebase::rules::file_matching::repository_glob;
 use crate::codebase::rules::validate_options::checks::{invalid, nonblank, option};
 use crate::config::v2::schema::RuleDef;
 use anyhow::Result;
-use globset::{Glob, GlobSet, GlobSetBuilder};
+use globset::{GlobSet, GlobSetBuilder};
 use serde::Deserialize;
 use std::collections::BTreeSet;
 
@@ -90,7 +91,7 @@ fn compile_globs(field: &str, patterns: &[String]) -> Result<GlobSet> {
     let mut builder = GlobSetBuilder::new();
     for (index, pattern) in patterns.iter().enumerate() {
         nonblank(RULE_ID, option(field).index(index), pattern)?;
-        let glob = Glob::new(pattern)
+        let glob = repository_glob(pattern)
             .map_err(|error| invalid(RULE_ID, option(field).index(index), error))?;
         builder.add(glob);
     }

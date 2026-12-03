@@ -32,6 +32,15 @@ pub(super) fn compiled(registries: &[&str], require_digest: bool) -> options::Co
 
 #[test]
 fn options_validation_accepts_valid_and_rejects_invalid_inputs() {
+    let mut opts = Options::default();
+    opts.allowed_registries.push("ghcr.io".to_owned());
+    opts.dockerfile_globs = vec!["./docker/Dockerfile".to_owned()];
+    opts.exclude_paths = vec!["./docker/vendor/**".to_owned()];
+    let opts = compile(opts).unwrap();
+    assert!(opts.dockerfile_globs.is_match("docker/Dockerfile"));
+    assert!(!opts.dockerfile_globs.is_match("nested/docker/Dockerfile"));
+    assert!(opts.exclude_paths.is_match("docker/vendor/Dockerfile"));
+
     assert!(validate_rule(&rule_def(serde_json::json!({
         "allowedRegistries": ["ghcr.io/acme/"],
         "requireDigest": true,

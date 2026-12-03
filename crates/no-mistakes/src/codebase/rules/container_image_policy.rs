@@ -13,6 +13,7 @@ mod dockerfile_param;
 mod dockerfile_walk;
 mod options;
 mod policy;
+mod suppressed_budget;
 mod workflow;
 
 pub(in crate::codebase::rules) use options::validate_rule;

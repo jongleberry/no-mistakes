@@ -1,0 +1,2 @@
+RAISE NOTICE E'ok'
+'\xFF';

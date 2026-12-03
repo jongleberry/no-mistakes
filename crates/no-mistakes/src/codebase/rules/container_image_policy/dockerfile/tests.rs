@@ -173,13 +173,14 @@ fn inactive_and_malformed_frontend_headers_do_not_select_an_image() {
         "# metadata=release\n# escape=`\nFROM scratch\n",
         "# syntax=   \n# syntax=registry.example/frontend:1\nFROM scratch\n",
         "# syntax=\n# syntax=registry.example/frontend:1\nFROM scratch\n",
+        "# check=\x0c\n# syntax=ghcr.io/acme/frontend:1\nFROM scratch\n",
     ];
     for (index, source) in cases.into_iter().enumerate() {
         let mut diagnostics = AnalysisDiagnostics::default();
         scan_dockerfile_source("Dockerfile", source, &opts, Unanalyzable::Advise, &mut diagnostics);
         assert!(diagnostics.findings.is_empty(), "{source}: {:?}", diagnostics.findings);
         let frontend = diagnostics.advisories.iter().any(|item| item.message.contains("external frontend"));
-        assert_eq!(frontend, matches!(index, 4 | 7), "{source}: {:?}", diagnostics.advisories);
+        assert_eq!(frontend, matches!(index, 4 | 7 | 9), "{source}: {:?}", diagnostics.advisories);
         if index == 7 {
             assert!(diagnostics.advisories.iter().any(|item| item.line == 1 && item.message.contains("image reference is empty")));
         }

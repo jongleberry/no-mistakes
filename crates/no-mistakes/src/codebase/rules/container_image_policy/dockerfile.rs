@@ -117,20 +117,10 @@ fn collect_literal_stage_names(root: Node<'_>, source: &str) -> crate::fx::FxHas
     names
 }
 
-fn first_error_line(root: Node<'_>) -> Option<usize> {
-    let mut cursor = root.walk();
-    loop {
-        let node = cursor.node();
-        if node.is_error() || node.is_missing() {
-            return Some(node.start_position().row + 1);
-        }
-        if node.has_error() && cursor.goto_first_child() {
-            continue;
-        }
-        while !cursor.goto_next_sibling() {
-            if !cursor.goto_parent() {
-                return None;
-            }
-        }
+fn first_error_line(mut node: Node<'_>) -> Option<usize> {
+    while !node.is_error() && !node.is_missing() {
+        let mut cursor = node.walk();
+        node = node.children(&mut cursor).find(|child| child.is_missing() || child.has_error())?;
     }
+    Some(node.start_position().row + 1)
 }

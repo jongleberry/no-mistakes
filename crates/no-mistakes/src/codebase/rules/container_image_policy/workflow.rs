@@ -174,5 +174,4 @@ fn evaluate_workflow_image(
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-#[path = "workflow_tests.rs"]
 mod tests;

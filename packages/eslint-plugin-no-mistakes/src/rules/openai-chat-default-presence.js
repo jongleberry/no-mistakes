@@ -24,9 +24,20 @@ function defaultPresence(node, context, seen = new Set(), depth = 0) {
   if (depth >= MAX_DEPTH) return "uncertain";
   if (DEFINED_TYPES.has(node.type)) return "defined";
   if (node.type === "UnaryExpression" && node.operator !== "void") return "defined";
-  if (node.type === "ConditionalExpression") {
-    const left = defaultPresence(node.consequent, context, seen, depth + 1);
-    const right = defaultPresence(node.alternate, context, seen, depth + 1);
+  if (node.type === "ConditionalExpression" || node.type === "LogicalExpression") {
+    const conditional = node.type === "ConditionalExpression";
+    const left = defaultPresence(
+      conditional ? node.consequent : node.left,
+      context,
+      seen,
+      depth + 1,
+    );
+    const right = defaultPresence(
+      conditional ? node.alternate : node.right,
+      context,
+      seen,
+      depth + 1,
+    );
     return left === right ? left : "uncertain";
   }
   if (node.type !== "Identifier") return "unknown";

@@ -305,6 +305,7 @@ const cases = [
       `15:${violation}`,
       `16:${violation}`,
       `21:${violation}`,
+      `27:${violation}`,
     ],
   ],
   ["logical-assign.mjs", [`4:${unknown}`, `5:${unknown}`, `6:${unknown}`, `9:${violation}`]],
@@ -317,7 +318,7 @@ const cases = [
     [
       `4:${violation}`,
       `6:${violation}`,
-      `11:${unknown}`,
+      `11:${violation}`,
       `13:${violation}`,
       `17:${unknown}`,
       `23:${unknown}`,
@@ -435,7 +436,7 @@ const cases = [
   ["super-factory.mjs", [`9:${unknown}`, `17:${unknown}`, `26:${unknown}`, `32:${unknown}`]],
   ["suppression-file.mjs", []],
   ["write-alias-review.ts", [`11:${unknown}`, `15:${unknown}`, `22:${unknown}`, `28:${unknown}`]],
-  ["getter-default.mjs", [`5:${unknown}`, `8:${violation}`]],
+  ["getter-default.mjs", [`5:${unknown}`, `8:${violation}`, `17:${violation}`]],
   ["suppressions.mjs", [`7:${violation}`]],
 ];
 

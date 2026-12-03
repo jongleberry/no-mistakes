@@ -19,3 +19,9 @@ const booleanLocal = { [true]: localClient };
 booleanLocal[true].chat.completions.create();
 const booleanSdk = { [false]: new OpenAI() };
 booleanSdk[false].chat.completions.create();
+
+const localKey = "client";
+const constantLocal = { [localKey]: localClient };
+constantLocal.client.chat.completions.create();
+const constantSdk = { [localKey]: new OpenAI() };
+constantSdk.client.chat.completions.create();

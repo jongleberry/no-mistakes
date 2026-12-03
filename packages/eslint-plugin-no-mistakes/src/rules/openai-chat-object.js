@@ -9,6 +9,7 @@ const {
   OTHER,
   SDK,
   UNKNOWN,
+  constString,
   sdk,
   other,
   unknown,
@@ -33,7 +34,7 @@ function objectExpression(node, context, seen, variables = [], base = [], depth 
   return objectExpression(def.node.init, context, next, variables.concat(resolved), [], depth + 1);
 }
 
-function staticKey(prop) {
+function staticKey(prop, context) {
   const key = prop.computed ? unwrap(prop.key) : prop.key;
   if (!prop.computed && key.type === "Identifier") return key.name;
   if (
@@ -45,7 +46,8 @@ function staticKey(prop) {
   ) {
     return String(key.value);
   }
-  return prop.computed ? (literalString(key) ?? undefined) : undefined;
+  if (!prop.computed) return undefined;
+  return (key.type === "Identifier" ? constString(key, context) : literalString(key)) ?? undefined;
 }
 
 // A later data property wins. A spread, `__proto__`, getter, write, or unknown key does not.
@@ -60,7 +62,7 @@ function lookup(found, name, context) {
       blocked = true;
       continue;
     }
-    const key = staticKey(prop);
+    const key = staticKey(prop, context);
     if (key === undefined || (!prop.computed && !prop.method && key === "__proto__")) {
       blocked = true;
       continue;

@@ -2881,6 +2881,17 @@
         "messageId": "chatCompletions",
         "ruleId": "no-mistakes/openai-no-chat-completions",
         "severity": 2
+      },
+      {
+        "column": 27,
+        "endColumn": 53,
+        "endLine": 17,
+        "file": "getter-default.mjs",
+        "line": 17,
+        "message": "Use the Responses API (responses.create) instead of chat.completions.",
+        "messageId": "chatCompletions",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
       }
     ],
     "name": "getter-default.mjs",
@@ -3272,8 +3283,8 @@
         "endLine": 11,
         "file": "object-member.mjs",
         "line": 11,
-        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
-        "messageId": "unanalyzable",
+        "message": "Use the Responses API (responses.create) instead of chat.completions.",
+        "messageId": "chatCompletions",
         "ruleId": "no-mistakes/openai-no-chat-completions",
         "severity": 2
       },
@@ -3987,6 +3998,17 @@
         "endLine": 21,
         "file": "object-numeric-keys.mjs",
         "line": 21,
+        "message": "Use the Responses API (responses.create) instead of chat.completions.",
+        "messageId": "chatCompletions",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 45,
+        "endLine": 27,
+        "file": "object-numeric-keys.mjs",
+        "line": 27,
         "message": "Use the Responses API (responses.create) instead of chat.completions.",
         "messageId": "chatCompletions",
         "ruleId": "no-mistakes/openai-no-chat-completions",

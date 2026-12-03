@@ -36,18 +36,18 @@ strings, so no repository is named in the source. An empty or malformed
 variable, or a repository that is not public, fails the workflow instead of
 passing with fewer consumers.
 
-It builds the CLI once with the `consumer-check` Cargo profile, which the
-build step defines through `CARGO_PROFILE_CONSUMER_CHECK_*` environment
-variables: release settings with thin LTO and 16 code generation units. The unoptimized `dev`
-profile made the largest consumer's check exceed its step timeout, and the
-release profile's fat LTO did not finish in the build job's bound on a cold
-cache. The dependency cache (`consumer-check-v1`) is saved only by `main`
-pushes. Because the profile lives in the workflow, not `Cargo.toml`, any
-`source_ref` builds with it. It checks every consumer in parallel, and reports
-one summary status. Each run logs the consumer commit it checked. Pushes to
-`main` share one concurrency group with `cancel-in-progress: false`: a started
-run finishes, GitHub keeps only the newest pending run, and a burst of merges
-checks the latest `main` tip instead of building every intermediate commit.
+The build restores the Linux runtime dependency cache that Test CI saves on
+`main`. The restore step mirrors Test CI's environment because the cache
+action hashes variables such as the Rust coverage thresholds. The build uses
+Cargo's `dev` profile and optimizes the workspace library packages at level 1.
+The CLI package and third-party dependencies use level 0 so Cargo can reuse
+Test CI's compiled dependencies and keep the CLI build short. The workflow
+checks every consumer in parallel and reports one summary status. Each run logs
+the consumer commit it checked.
+Pushes to `main` share one concurrency group with `cancel-in-progress: false`.
+A started run finishes, GitHub keeps only the newest pending run, and a burst
+of merges checks the latest `main` tip instead of building every intermediate
+commit.
 Manual dispatches use their own concurrency group so a dispatch never replaces a
 pending push run. See the workflow file for the job layout.
 

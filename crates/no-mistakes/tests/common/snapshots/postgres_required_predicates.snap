@@ -2041,6 +2041,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "unprojected_procedural_sql": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/001.sql",
+          "line": 12,
+          "message": "sql/001.sql:12: SQL could not be analyzed for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "EXECUTE format('SELECT * FROM %I', current_setting('app.table'));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 2,
+          "message": "sql/001.sql:2: SQL could not be analyzed for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "FOR item IN SELECT * FROM topics LOOP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 8,
+          "message": "sql/001.sql:8: SQL could not be analyzed for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "topic_id := (SELECT id FROM topics LIMIT 1);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "untrusted_imported_tag": {
     "exitCode": 1,
     "report": {

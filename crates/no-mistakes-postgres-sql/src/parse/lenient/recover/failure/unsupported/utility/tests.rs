@@ -89,7 +89,7 @@ fn escaped_and_unicode_string_continuations_preserve_decoding_and_boundaries() {
         .map(str::trim)
         .filter(|s| !s.is_empty())
     {
-        let tokens = crate::parse::unicode::tokenize_with_location(sql, false);
+        let tokens = crate::parse::unicode::tokenize_escape_continuations(sql, false);
         assert!(super::valid(&tokens), "expected valid utility: {sql}");
         if sql.starts_with("VACUUM") {
             assert!(super::quiet(&tokens), "expected quiet utility: {sql}");
@@ -115,7 +115,7 @@ fn escaped_and_unicode_string_continuations_preserve_decoding_and_boundaries() {
         .map(str::trim)
         .filter(|s| !s.is_empty())
     {
-        let tokens = crate::parse::unicode::tokenize_with_location(sql, false);
+        let tokens = crate::parse::unicode::tokenize_escape_continuations(sql, false);
         assert!(!super::valid(&tokens), "expected invalid utility: {sql}");
         assert!(!super::quiet(&tokens), "expected non-quiet utility: {sql}");
     }

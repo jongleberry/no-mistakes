@@ -34,15 +34,6 @@ pub(super) fn keyword_statement(
     let assert = word(first, "ASSERT");
     let is_exit = word(first, "EXIT");
     let is_loop_control = is_exit || word(first, "CONTINUE");
-    if (raise || assert || is_loop_control)
-        && matches!(
-            code.get(1),
-            Some(Token::Assignment | Token::Eq | Token::Period | Token::LBracket)
-        )
-        && assignment::matches(code)
-    {
-        return Some(true);
-    }
     if raise {
         return Some(super::raise::matches(&code[1..]));
     }
@@ -56,7 +47,9 @@ pub(super) fn keyword_statement(
     }
     word(first, "RETURN").then(|| match &code[1..] {
         [] => true,
-        [next, expression @ ..] if word(next, "NEXT") => assignment::expression(expression),
+        [next, expression @ ..] if word(next, "NEXT") => {
+            expression.is_empty() || assignment::expression(expression)
+        }
         expression => assignment::expression(expression),
     })
 }

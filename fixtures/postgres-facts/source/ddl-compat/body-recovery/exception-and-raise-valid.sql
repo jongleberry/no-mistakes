@@ -25,3 +25,4 @@ DO $$ BEGIN RAISE EXCEPTION "sqlstate" '22012'; END; $$;
 DO $$ BEGIN RAISE NOTICE '%', 1 ISNULL; END; $$;
 DO $$ BEGIN RAISE NOTICE '%', COLLATION FOR ('value'::text); END; $$;
 DO $$ DECLARE exit boolean; continue boolean; BEGIN exit := true; continue := exit; END; $$;
+DO $$ DECLARE work boolean; BEGIN work := true; END; $$;

@@ -26,6 +26,11 @@ fn postgres_required_predicates_check_json_snapshot() {
         case("dynamic_ignored", "fail-dynamic", "dynamic-ignore.yml"),
         case("unparseable_sql", "fail", "unparseable.yml"),
         case("procedural_read_fails_closed", "procedural-read", "procedural-read.yml"),
+        case(
+            "unprojected_procedural_sql",
+            "procedural-uncertainty",
+            "procedural-uncertainty.yml",
+        ),
         // The archived_by_id equality hint must mention `archived_by_id IS NULL` and requireColumns.
         case(
             "equality_is_null_hint",

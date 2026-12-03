@@ -33,3 +33,19 @@ fn same_inventory_preserves_postgres_operators_and_non_unicode_u_operands() {
     assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
     assert_eq!(report.statements.len(), 1);
 }
+
+#[test]
+fn shared_inventory_combines_unicode_fragments_before_decoding() {
+    let sql = include_str!(
+        "../../../../../fixtures/postgres-facts/source/regress-utilities/unicode-recovery-edges.sql"
+    );
+    let prepared = prepare_postgres_tokens(sql);
+    let unicode = prepared
+        .tokens
+        .iter()
+        .find(|token| matches!(token.token, Token::UnicodeStringLiteral(_)))
+        .unwrap();
+    assert_eq!(unicode.token, Token::UnicodeStringLiteral("AB".into()));
+    assert_eq!(unicode.span.end.line, 2);
+    assert_eq!(unicode.span.end.column, 6);
+}

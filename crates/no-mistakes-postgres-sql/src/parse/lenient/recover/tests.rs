@@ -366,6 +366,14 @@ fn prepared_and_recovered_vacuum_reject_unsupported_grammar() {
             crate::extract_sql_statement_facts(statement).parse_failed,
             "{statement}"
         );
+        let schema = crate::extract_migration_facts(statement);
+        assert!(
+            schema
+                .unanalyzable_statements
+                .iter()
+                .any(|failure| !failure.valid_unsupported),
+            "{statement}: {schema:#?}"
+        );
     }
 }
 
@@ -390,11 +398,12 @@ fn prepared_vacuum_validates_original_command_words() {
         "/../../fixtures/postgres-facts/source/regress-utilities/vacuum-prepared-valid.sql"
     ));
     for statement in sql.lines() {
+        let parsed = crate::parse::PreparedSql::new(statement)
+            .parse_policy()
+            .unwrap();
         assert!(
-            crate::parse::PreparedSql::new(statement)
-                .parse_policy()
-                .is_ok(),
-            "{statement}"
+            matches!(parsed.first(), Some(sqlparser::ast::Statement::Vacuum(_))),
+            "{statement}: {parsed:#?}"
         );
     }
 }

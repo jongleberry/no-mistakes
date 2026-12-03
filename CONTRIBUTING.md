@@ -234,9 +234,12 @@ integration-suite edits and edits to `crates/no-mistakes/Cargo.toml` select
 `cargo test --locked -p no-mistakes --all-features --lib --bins --tests`.
 The thin consumer contracts have their own routes. The root `Cargo.toml`,
 `Cargo.lock`, check configuration, and quality fixtures shared with N-API
-select the workspace command. It uses `.cargo/workspace-validation.toml` so native
-invocation tests locate the current workspace's CLI in Cargo's target directory
-even when the shell also supplies an override.
+select the workspace command, as do edits to `.cargo/workspace-validation.toml`.
+Edits to the shared invocation smoke harness select the focused CLI integration
+tests. Both commands use the Cargo config to run the shared smoke cases in the
+core suite with the executable path Cargo supplies for that build. The
+standalone macOS runner still exercises its private CLI build.
+
 Changes under `crates/no-mistakes-rules-actions/` select
 `cargo test --locked -p no-mistakes-rules-actions` and
 `node --test crates/no-mistakes/tests/actions-rules-contract.cjs`.

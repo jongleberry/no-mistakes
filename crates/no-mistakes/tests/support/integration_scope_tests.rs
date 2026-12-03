@@ -23,6 +23,11 @@ fn core_suite_modules_and_root_cargo_inputs_select_their_own_scopes() {
         ),
         (
             "rust-workspace-validation",
+            &[".cargo/workspace-validation.toml"][..],
+            &["--workspace"][..],
+        ),
+        (
+            "rust-workspace-validation",
             &["Cargo.lock", modules[1]][..],
             &["--workspace"][..],
         ),
@@ -67,6 +72,7 @@ fn fixture_config_mirrors_the_integration_validation_routes() {
                     check["name"].as_str(),
                     Some(
                         "rust-integration-validation"
+                            | "rust-invocation-cli-validation"
                             | "rust-invocation-macos-smoke"
                             | "rust-workspace-validation"
                     )
@@ -77,7 +83,7 @@ fn fixture_config_mirrors_the_integration_validation_routes() {
     };
     let fixture = repo_root.join("test-cases/impacted-checks/rust-integration-validation");
     let expected = configured(&repo_root);
-    assert_eq!(expected.len(), 3);
+    assert_eq!(expected.len(), 4);
     assert_eq!(configured(&fixture), expected);
 }
 
@@ -193,4 +199,30 @@ fn superseding_command_merges_framework_files_without_reclassifying_the_test() {
             "files": ["lint-config", "lint-setup", "src/foo.test.ts"]
         }])
     );
+}
+
+#[test]
+fn resolver_only_edits_select_the_shared_cli_harness() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/impacted-checks/rust-integration-validation");
+    let path = "crates/no-mistakes-invocation/tests/cli_invocation/workspace_cli.rs";
+    let report = routes(&fixture, &[path]);
+    assert_eq!(report["fallback_triggered"], false);
+    assert_eq!(
+        report["checks"],
+        serde_json::json!([{
+            "name": "rust-invocation-cli-validation",
+            "kind": "generic",
+            "command": [
+                "cargo", "test", "--locked", "-p", "no-mistakes", "--test", "suite_cli_queries",
+                "--config", ".cargo/workspace-validation.toml", "cli_invocation::"
+            ],
+            "files": [path],
+        }])
+    );
+    let report = routes(&fixture, &["Cargo.lock", path]);
+    let checks = report["checks"].as_array().unwrap();
+    assert_eq!(checks.len(), 1);
+    assert_eq!(checks[0]["name"], "rust-workspace-validation");
+    assert_eq!(checks[0]["files"], serde_json::json!(["Cargo.lock", path]));
 }

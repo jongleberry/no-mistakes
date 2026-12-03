@@ -63,7 +63,10 @@ test("local macOS smoke isolates the executable and reuses Cargo intermediates",
   const target = mkdtempSync(path.join(os.tmpdir(), "smoke-test-"));
   context.after(() => rmSync(target, { recursive: true, force: true }));
   const buildDir = path.join(target, "intermediates");
-  const staleEnv = { NO_MISTAKES_CLI_BIN: path.join(target, "debug", "no-mistakes") };
+  const staleEnv = {
+    NO_MISTAKES_CLI_BIN: path.join(target, "debug", "no-mistakes"),
+    NO_MISTAKES_WORKSPACE_VALIDATION: "1",
+  };
   const saved = read("test-cases/native-test-artifacts/messages.jsonl");
   let isolatedTarget;
   function cargoOutput(args, executable) {
@@ -86,7 +89,12 @@ test("local macOS smoke isolates the executable and reuses Cargo intermediates",
       return cargoOutput(args, (dir) => path.join(dir, "debug", "no-mistakes"));
     }
     assert.deepEqual(args, cliCargoCommand("macos"));
-    assert.equal(env.NO_MISTAKES_CLI_BIN, path.join(isolatedTarget, "debug", "no-mistakes"));
+    assert.equal(env.NO_MISTAKES_LOCAL_SMOKE, "1");
+    assert.equal(
+      env.NO_MISTAKES_LOCAL_SMOKE_CLI_BIN,
+      path.join(isolatedTarget, "debug", "no-mistakes"),
+    );
+    assert.equal(env.NO_MISTAKES_CLI_BIN, staleEnv.NO_MISTAKES_CLI_BIN);
     assert.equal(expected, cliCases.macos.length);
     assertCargoTestsRan(args, "test result: ok. 0 passed; 0 failed;", expected);
   }

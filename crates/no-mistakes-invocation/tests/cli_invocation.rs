@@ -1,3 +1,4 @@
+use std::ffi::OsString;
 #[cfg(unix)]
 use std::io::Read;
 use std::path::PathBuf;
@@ -11,24 +12,52 @@ use wait_timeout::ChildExt;
 #[path = "cli_invocation/fsmonitor.rs"]
 mod fsmonitor;
 
-#[path = "cli_invocation/workspace_cli.rs"]
-mod workspace_cli;
-
 #[cfg(unix)]
 #[test]
 fn hung_fsmonitor_times_out_and_releases_the_invocation_lock() {
     fsmonitor::run();
 }
 
+fn selected_cli(
+    cargo_bin: Option<&str>,
+    workspace: bool,
+    private_smoke_cli: Option<OsString>,
+    cli_override: Option<OsString>,
+) -> Option<PathBuf> {
+    cargo_bin
+        .filter(|_| workspace)
+        .map(PathBuf::from)
+        .or_else(|| private_smoke_cli.map(PathBuf::from))
+        .or_else(|| cli_override.map(PathBuf::from))
+        .or_else(|| cargo_bin.map(PathBuf::from))
+}
+
+#[test]
+fn smoke_cli_selection_uses_the_expected_build() {
+    let private = || Some(OsString::from("private-cli"));
+    let inherited = || Some(OsString::from("stale-cli"));
+    assert_eq!(
+        selected_cli(Some("workspace-cli"), true, private(), inherited()),
+        Some(PathBuf::from("workspace-cli"))
+    );
+    assert_eq!(
+        selected_cli(None, true, private(), inherited()),
+        Some(PathBuf::from("private-cli"))
+    );
+    assert_eq!(
+        selected_cli(Some("workspace-cli"), false, None, inherited()),
+        Some(PathBuf::from("stale-cli"))
+    );
+}
+
 fn bin() -> PathBuf {
-    if let Some(path) = workspace_cli::selected() {
+    if let Some(path) = selected_cli(
+        option_env!("CARGO_BIN_EXE_no-mistakes"),
+        std::env::var("NO_MISTAKES_WORKSPACE_VALIDATION").as_deref() == Ok("1"),
+        std::env::var_os("NO_MISTAKES_LOCAL_SMOKE_CLI_BIN"),
+        std::env::var_os("NO_MISTAKES_CLI_BIN"),
+    ) {
         return path;
-    }
-    if let Some(path) = std::env::var_os("NO_MISTAKES_CLI_BIN") {
-        return PathBuf::from(path);
-    }
-    if let Some(path) = option_env!("CARGO_BIN_EXE_no-mistakes") {
-        return PathBuf::from(path);
     }
     if let Some(path) = std::env::var_os("CARGO_BIN_EXE_no-mistakes") {
         return PathBuf::from(path);

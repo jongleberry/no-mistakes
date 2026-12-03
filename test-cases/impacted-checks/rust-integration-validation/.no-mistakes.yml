@@ -1,5 +1,13 @@
 checks:
   commands:
+    - name: rust-invocation-cli-validation
+      include:
+        - crates/no-mistakes-invocation/build.rs
+        - crates/no-mistakes-invocation/tests/cli_smoke.rs
+        - crates/no-mistakes-invocation/tests/cli_invocation.rs
+        - "crates/no-mistakes-invocation/tests/cli_invocation/**"
+      command: [cargo, test, --locked, -p, no-mistakes, --test, suite_cli_queries, --config, .cargo/workspace-validation.toml, "cli_invocation::"]
+      fileArgs: none
     - name: rust-invocation-macos-smoke
       include:
         - crates/no-mistakes/tests/common/saved_fixture.rs
@@ -21,7 +29,7 @@ checks:
       command: [cargo, test, --locked, -p, no-mistakes, --all-features, --lib, --bins, --tests]
       fileArgs: none
     - name: rust-workspace-validation
-      supersedes: [rust-integration-validation, rust-invocation-macos-smoke]
+      supersedes: [rust-integration-validation, rust-invocation-cli-validation, rust-invocation-macos-smoke]
       include:
         - "test-cases/rules/complexity/fixture/**"
         - "test-cases/rules/crap/fixture/**"

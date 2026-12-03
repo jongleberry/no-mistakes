@@ -75,7 +75,8 @@ function localMacCliRust(runCargo = cargo, env = process.env) {
           throw new Error("cargo build reported a CLI executable outside its isolated target");
         return runCargo(cliCargoCommand("macos"), cliCases.macos.length, {
           ...env,
-          NO_MISTAKES_CLI_BIN: artifact.executable,
+          NO_MISTAKES_LOCAL_SMOKE: "1",
+          NO_MISTAKES_LOCAL_SMOKE_CLI_BIN: artifact.executable,
         });
       }
     }

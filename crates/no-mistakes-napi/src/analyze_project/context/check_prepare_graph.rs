@@ -42,12 +42,14 @@ fn prepare_disable_directives(
     root: &Path,
     config: &no_mistakes::config::v2::NoMistakesConfig,
     files: &[PathBuf],
+    audit_candidates: &[PathBuf],
     prepared: &no_mistakes::check_runner::prepared::PreparedCheckInputs,
 ) -> Result<no_mistakes::codebase::rules::disable_directive_audit::PreparedDisableDirectives> {
     no_mistakes::codebase::rules::disable_directive_audit::PreparedDisableDirectives::prepare_with_session(
         root,
         config,
         files,
+        audit_candidates,
         &prepared.visible_paths.source_store_for(root),
         Some(session),
     )

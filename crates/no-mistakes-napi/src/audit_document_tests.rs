@@ -181,3 +181,21 @@ fn mixed_audit_batch_preserves_repository_report_and_work() {
 
 #[path = "audit_document_tests/batch_parity.rs"]
 mod batch_parity;
+
+#[test]
+fn analyze_project_audits_skipped_applications_explicit_includes() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/check-selectors/fixture/reopened-audit");
+    let only = ["file-extension-policy"];
+    let standalone = check_json_impl(json!({"root": root, "only": only})).unwrap();
+    let standalone: serde_json::Value = serde_json::from_str(&standalone).unwrap();
+    assert_eq!(standalone["rules"].as_array().unwrap().len(), 1);
+    assert_eq!(standalone["rules"][0]["rule"], "invalid-disable-directive");
+    let batched = crate::analyze_project::analyze_project_json_impl(json!({
+        "root": root,
+        "reports": [{"type": "check", "only": only}],
+    }))
+    .unwrap();
+    let batched: serde_json::Value = serde_json::from_str(&batched).unwrap();
+    assert_eq!(batched["reports"][0]["result"], standalone);
+}

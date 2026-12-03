@@ -10,6 +10,9 @@ pub struct RuleDef {
     pub resolved_analysis: Option<super::EffectiveRuleAnalysis>,
     #[serde(skip)]
     pub resolved_application_index: Option<usize>,
+    #[serde(skip)]
+    #[doc(hidden)]
+    pub selector_skipped: bool,
     pub name: Option<String>,
     pub rule: String,
     pub message: Option<String>,
@@ -76,6 +79,7 @@ impl From<RawRuleDef> for RuleDef {
         Self {
             resolved_analysis: None,
             resolved_application_index: None,
+            selector_skipped: false,
             name: raw.name,
             rule: raw.rule,
             message: raw.message,
@@ -136,6 +140,7 @@ impl Default for RuleDef {
         Self {
             resolved_analysis: None,
             resolved_application_index: None,
+            selector_skipped: false,
             name: None,
             rule: String::new(),
             message: None,

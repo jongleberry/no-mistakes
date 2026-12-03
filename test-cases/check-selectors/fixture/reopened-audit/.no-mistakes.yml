@@ -1,0 +1,16 @@
+filesystem:
+  skipDirectories: [archived]
+projects:
+  web:
+    root: web/archived
+rules:
+  - rule: no-empty-or-comments-only-files
+    projects: [web]
+    include: [source/**]
+  - rule: file-extension-policy
+    projects: [web]
+    options:
+      scopes:
+        - path: web/archived/source
+          bannedExtensions: [".ts"]
+reportUnusedDisableDirectives: report

@@ -232,3 +232,14 @@ fn check_selectors_missing_catalog_and_all_skipped_and_directive_hygiene() {
 
 #[path = "cli_check_selectors/review.rs"]
 mod review;
+
+#[test]
+fn check_selectors_audit_files_reopened_only_by_a_skipped_application() {
+    let root = fixture_root("reopened-audit");
+    assert_saved_fixture_with_env_and_args(
+        "check_selectors_reopened_audit",
+        &[("reopened_audit", root, PathBuf::new())],
+        &[],
+        &["--skip", "no-empty-or-comments-only-files"],
+    );
+}

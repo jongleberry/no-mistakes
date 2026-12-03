@@ -104,3 +104,19 @@ siblingArrayRow.siblings.unshift(new OpenAI());
 for (const [{ clients: [{ chat: { completions } }] }] of [[siblingArrayRow]]) {}
 
 for (const [{ chat: { completions } } = new OpenAI()] of ["", [local]]) {}
+
+for (const [{ chat: { completions } = {} }] of [[flag ? { chat: new OpenAI().chat } : {}]]) {}
+for (const [{ chat: { completions } = {} }] of [[flag ? { chat: new OpenAI().chat } : { get chat() {} }]]) {}
+for (const [{ chat: { completions } = new OpenAI().chat }] of [[flag ? {} : {}]]) {}
+for (const [{ chat: { completions } = {} }] of [[flag ? {} : { chat: new OpenAI().chat }]]) {}
+for (const [{ chat: { completions } = {} }] of [[flag ? { chat: local.chat } : {}]]) {}
+
+const prefixRows = [[{ service: local.chat }]];
+prefixRows[0][0].service = new OpenAI().chat;
+for (const [{ service: { completions } }] of prefixRows) {}
+const replacedPrefixRows = [[{ service: new OpenAI().chat }]];
+replacedPrefixRows[0][0].service = local.chat;
+for (const [{ service: { completions } }] of replacedPrefixRows) {}
+const siblingPrefixRows = [[{ service: local.chat }]];
+siblingPrefixRows[0][0].label = "safe";
+for (const [{ service: { completions } }] of siblingPrefixRows) {}

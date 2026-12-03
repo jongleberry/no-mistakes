@@ -5069,6 +5069,28 @@
     }
   },
   {
+    "file": "indexed-module-depth.mjs",
+    "findings": [
+      {
+        "column": 1,
+        "endColumn": 38,
+        "endLine": 31,
+        "file": "indexed-module-depth.mjs",
+        "line": 31,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      }
+    ],
+    "name": "indexed-module-depth.mjs",
+    "options": {
+      "modules": [
+        "openai"
+      ]
+    }
+  },
+  {
     "file": "iterable-alias-depth.mjs",
     "findings": [
       {
@@ -5747,6 +5769,72 @@
         "endLine": 106,
         "file": "nested-iterable-review.mjs",
         "line": 106,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 23,
+        "endColumn": 34,
+        "endLine": 108,
+        "file": "nested-iterable-review.mjs",
+        "line": 108,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 23,
+        "endColumn": 34,
+        "endLine": 109,
+        "file": "nested-iterable-review.mjs",
+        "line": 109,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 23,
+        "endColumn": 34,
+        "endLine": 110,
+        "file": "nested-iterable-review.mjs",
+        "line": 110,
+        "message": "Use the Responses API (responses.create) instead of chat.completions.",
+        "messageId": "chatCompletions",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 23,
+        "endColumn": 34,
+        "endLine": 111,
+        "file": "nested-iterable-review.mjs",
+        "line": 111,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 26,
+        "endColumn": 37,
+        "endLine": 116,
+        "file": "nested-iterable-review.mjs",
+        "line": 116,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 26,
+        "endColumn": 37,
+        "endLine": 119,
+        "file": "nested-iterable-review.mjs",
+        "line": 119,
         "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
         "messageId": "unanalyzable",
         "ruleId": "no-mistakes/openai-no-chat-completions",

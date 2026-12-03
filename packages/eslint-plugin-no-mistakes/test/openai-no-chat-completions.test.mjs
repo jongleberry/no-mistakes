@@ -323,6 +323,7 @@ const cases = [
     ],
   ],
   ["import-equals.ts", [`4:${violation}`, `5:${violation}`, `6:${violation}`]],
+  ["indexed-module-depth.mjs", [`31:${unknown}`]],
   ["local-module.mjs", []],
   ["local-object.mjs", [`6:${unknown}`]],
   ["imported-iterables.mjs", [`11:${unknown}`, `17:${unknown}`]],
@@ -566,24 +567,6 @@ describe(id, () => {
     assert.throws(() => check("responses.mjs", { modules: [] }), Error);
     assert.throws(() => check("responses.mjs", { modules: ["openai "] }), Error);
     assert.throws(() => check("responses.mjs", { modules: ["openai"], message: "   " }), Error);
-  });
-
-  it("bounds indexed module lookup through a deep alias chain", () => {
-    const aliases = Array.from(
-      { length: 9000 },
-      (_, index) => `const alias${index + 1} = alias${index};`,
-    );
-    const source = [
-      'import * as alias0 from "./unavailable-array.mjs";',
-      ...aliases,
-      "const rows = alias9000.rows;",
-      "rows[0].chat.completions.create();",
-    ].join("\n");
-    const messages = lint(source, { [`no-mistakes/${id}`]: ["error", modules] });
-    assert.deepEqual(
-      messages.map(({ messageId }) => messageId),
-      [unknown],
-    );
   });
 
   it("pins fixture diagnostics", async () => {

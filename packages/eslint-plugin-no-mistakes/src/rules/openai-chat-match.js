@@ -40,6 +40,10 @@ function missingHead(segments, chain) {
   return false;
 }
 
+function missingHeadInPath(segments, chain) {
+  return segments.some((_, index) => missingHead(segments.slice(index), chain));
+}
+
 function matchesUncertainChain(value, chain) {
   return (
     missingHead(value.segments, chain) ||
@@ -62,7 +66,7 @@ function objectReadPaths(pattern, { context, chain }, prefix = [], paths = [], d
       pattern?.type === "ArrayPattern" ||
       prefix.includes(null) ||
       matchKind(prefix, chain) !== "none" ||
-      missingHead(prefix, chain)
+      missingHeadInPath(prefix, chain)
     ) {
       paths.push(prefix);
     }
@@ -169,6 +173,7 @@ module.exports = {
   isConstructedRow,
   matchKind,
   missingHead,
+  missingHeadInPath,
   matchesUncertainChain,
   objectReadPaths,
   objectArrayPaths,

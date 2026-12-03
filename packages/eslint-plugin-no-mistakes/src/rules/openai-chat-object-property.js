@@ -10,7 +10,7 @@ const {
 const { arrayIndex, arraySlot, awaitedChoices } = require("./openai-chat-array");
 const { singleInit } = require("./openai-chat-callable");
 const { defaultPresence } = require("./openai-chat-default-presence");
-const { declarationKey, MAX_DEPTH, merge, UNKNOWN } = require("./openai-chat-path");
+const { declarationKey, MAX_DEPTH, merge, other, SDK, unknown, UNKNOWN } = require("./openai-chat-path");
 const { arrayPropertyBlocked, propertyBlocked } = require("./openai-chat-writes");
 
 function branches(node) {
@@ -111,19 +111,28 @@ function conditionalProperty(node, name, tools) {
   if (condition?.type !== "ConditionalExpression") return null;
   const { context, modules, combine } = tools;
   const select = (branch) => {
+    if (branch == null) return branch;
     const object = literalContainer(branch, context, new Set());
-    return object?.object ? lookup(object, name, context) : null;
+    return object?.object ? lookup(object, name, context) : undefined;
   };
   const left = select(condition.consequent);
   const right = select(condition.alternate);
-  if (!left || !right) return null;
-  const origin = merge(combine(left, context, modules), combine(right, context, modules));
-  const leftPresence = defaultPresence(left, context);
-  const rightPresence = defaultPresence(right, context);
+  if ((left === null && right === null) || (left === undefined && right === undefined)) return null;
+  const originOf = (value) =>
+    value === null ? other() : value === undefined ? unknown() : combine(value, context, modules);
+  const leftOrigin = originOf(left);
+  const rightOrigin = originOf(right);
+  const origin = merge(leftOrigin, rightOrigin);
+  if (origin.status === UNKNOWN) {
+    const sdkBranch = [leftOrigin, rightOrigin].find((branch) => branch.status === SDK);
+    if (sdkBranch) origin.segments = sdkBranch.segments;
+  }
+  const leftPresence = left === null ? "missing" : defaultPresence(left, context);
+  const rightPresence = right === null ? "missing" : defaultPresence(right, context);
   return {
     ...origin,
     presence: leftPresence === rightPresence ? leftPresence : "uncertain",
-    source: origin.status === UNKNOWN ? "unresolved" : null,
+    source: { type: "ConditionalExpression", consequent: left, alternate: right },
   };
 }
 

@@ -3,9 +3,8 @@
 const { defaultPresence, recordPropertyDefault } = require("./openai-chat-default-presence");
 const { arrayContainer, arraySlot } = require("./openai-chat-array");
 const { arrayElementOrigin, bindingPattern, patternSegment } = require("./openai-chat-iterable");
-const { isProperPrefix, matchKind, missingHead } = require("./openai-chat-match");
-const { literalContainer, lookup } = require("./openai-chat-object-property");
-const { conditionalProperty } = require("./openai-chat-conditional-property");
+const { isProperPrefix, matchKind, missingHead, missingHeadInPath } = require("./openai-chat-match");
+const { conditionalProperty, literalContainer, lookup } = require("./openai-chat-object-property");
 const { isExternalBinding } = require("./openai-chat-origin");
 const { OTHER, SDK, UNKNOWN } = require("./openai-chat-path");
 const { arrayPropertyBlocked } = require("./openai-chat-writes");
@@ -183,7 +182,13 @@ function walkPattern(pattern, segments, status, source, tools) {
     recordPropertyDefault(prop.value, traced, tools);
     if (!traced) continue;
     const kind = matchKind(traced.segments, tools.chain);
-    if (kind === "none" && traced.status === UNKNOWN && missingHead(traced.segments, tools.chain)) {
+    if (
+      kind === "none" &&
+      traced.status === UNKNOWN &&
+      (tools.selectedPathsChecked
+        ? missingHeadInPath(traced.segments, tools.chain)
+        : missingHead(traced.segments, tools.chain))
+    ) {
       tools.emit(prop, "hole", UNKNOWN);
     } else if (kind !== "none") {
       tools.emit(prop, kind, traced.status);

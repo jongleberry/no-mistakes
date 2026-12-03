@@ -28,6 +28,7 @@ pub(super) fn resolve_runs_on(job: &Mapping, runs_on: &Value) -> RunsOn {
                 Some(Value::Sequence(_)) => return RunsOn::Array,
                 Some(Value::String(raw)) if raw.contains("${{") => match resolve_string(job, raw) {
                     RunsOn::Array => return RunsOn::Array,
+                    mixed @ RunsOn::ArrayWithLabels { .. } => return mixed,
                     RunsOn::Labels(labels) if labels.is_empty() => return RunsOn::Labels(labels),
                     _ => {}
                 },

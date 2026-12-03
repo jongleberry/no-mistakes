@@ -455,22 +455,3 @@ fn restricted_labels_and_matrix_runner_resolution_preserve_case_semantics() {
     let rm_ign_diag = diagnostics_with_files_and_sources(&rm_root, &rm_ign, &rm_ci, &rm_src, false).unwrap();
     assert!(rm_ign_diag.findings.is_empty(), "{:?}", rm_ign_diag.findings);
 }
-
-#[test]
-fn scalar_matrix_restrictions_survive_a_suppressed_array_row() {
-    use crate::codebase::ts_source::FileInventory;
-    use std::sync::Arc;
-
-    let root = crate::test_support::rule_fixture_root(RULE_ID).join("mixed-array-suppressed");
-    let files = vec![root.join(".github/workflows/ci.yml")];
-    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
-    let config = serde_yaml::from_str(&std::fs::read_to_string(root.join("config.yml")).unwrap())
-        .unwrap();
-    let diagnostics =
-        diagnostics_with_files_and_sources(&root, &config, &files, &sources, false).unwrap();
-
-    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
-    let finding = &diagnostics.findings[0];
-    assert_eq!(finding.line, 9);
-    assert!(finding.message.contains("must not declare `services`"));
-}

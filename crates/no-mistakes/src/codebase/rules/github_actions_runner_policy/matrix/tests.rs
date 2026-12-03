@@ -190,6 +190,20 @@ fn uncertain_matches_preserve_only_definite_include_runner_results() {
 }
 
 #[test]
+fn nested_expression_keys_do_not_render_as_missing_runner_properties() {
+    assert!(matches!(
+        resolve_case("nested-dynamic-runner-key"),
+        RunsOn::Unanalyzable(reason) if reason.contains("matrix.target.runner")
+    ));
+    assert!(matches!(
+        resolve_case("nested-mixed-runner-keys"),
+        RunsOn::Partial { labels, reason }
+            if labels == BTreeSet::from(["fleet".to_owned(), "fleet-literal".to_owned()])
+                && reason.contains("matrix.target.runner")
+    ));
+}
+
+#[test]
 fn nested_projection_preserves_known_results_after_uncertain_overlays() {
     assert!(matches!(
         resolve_case("nested-include-equivalent-scalars"),

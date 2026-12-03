@@ -156,3 +156,6 @@ pub(super) fn workflows_needing_runner_document(
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod mixed_array_tests;

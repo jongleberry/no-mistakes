@@ -347,3 +347,19 @@ appended-array-before-later-include:
       include:
         - { gate: other, runner: [self-hosted, linux] }
         - { note: later }
+
+nested-dynamic-runner-key:
+  runs-on: fleet${{ matrix.target.runner }}
+  strategy:
+    matrix:
+      target:
+        - { '${{ vars.RUNNER_FIELD }}': -denied }
+
+nested-mixed-runner-keys:
+  runs-on: fleet${{ matrix.target.runner }}
+  strategy:
+    matrix:
+      target:
+        - { '${{ vars.RUNNER_FIELD }}': -denied, runner: -shadowed }
+        - { RuNnEr: -literal, '${{ vars.RUNNER_FIELD }}': -later }
+        - { unrelated: -unused }

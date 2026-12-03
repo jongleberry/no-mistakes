@@ -289,3 +289,54 @@ fn wrapper_validates_keyword_labels_declare_placement_and_case_expressions() {
         .unwrap();
     assert!(!BodyState::default().control_chunk(&bad_case));
 }
+
+#[test]
+fn exception_conditions_and_raise_statements_validate_grammar() {
+    let valid = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/exception-and-raise-valid.sql"
+    ));
+    for sql in valid.lines().filter(|line| !line.trim().is_empty()) {
+        let parsed = crate::parse::parse_postgres_sql_with_function_sources(sql);
+        assert!(
+            crate::parse::LocatedStatement::is_complete_utility_recovery(&parsed),
+            "expected complete recovery for valid DO: {sql}\n{parsed:#?}"
+        );
+        let facts = crate::extract_migration_facts(sql);
+        assert!(
+            facts.unanalyzable_statements.is_empty(),
+            "unexpected failure for valid DO: {sql}\n{:#?}",
+            facts.unanalyzable_statements
+        );
+    }
+
+    let invalid = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/exception-and-raise-malformed.sql"
+    ));
+    for sql in invalid.lines().filter(|line| !line.trim().is_empty()) {
+        let parsed = crate::parse::parse_postgres_sql_with_function_sources(sql);
+        assert!(
+            !crate::parse::LocatedStatement::is_complete_utility_recovery(&parsed),
+            "malformed DO should not be complete utility recovery: {sql}\n{parsed:#?}"
+        );
+        let facts = crate::extract_migration_facts(sql);
+        assert!(
+            !facts.unanalyzable_statements.is_empty(),
+            "expected failure for malformed DO: {sql}"
+        );
+    }
+
+    for (body, expected) in [
+        (
+            "BEGIN NULL; EXCEPTION WHEN unique_violation OR SQLSTATE '22012' THEN NULL; END;",
+            true,
+        ),
+        ("BEGIN NULL; EXCEPTION WHEN 1 + THEN NULL; END;", false),
+    ] {
+        let tokens = Tokenizer::new(&PostgreSqlDialect {}, body)
+            .tokenize_with_location()
+            .unwrap();
+        assert_eq!(complete_wrapper(&tokens), expected, "{body}");
+    }
+}

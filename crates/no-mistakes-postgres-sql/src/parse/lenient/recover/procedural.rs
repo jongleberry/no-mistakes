@@ -1,20 +1,26 @@
 //! Recognize procedural-only chunks inside an already identified PL/pgSQL body.
 use sqlparser::ast::Statement;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
+use std::borrow::Cow;
 use std::sync::Arc;
 mod assignment;
 pub(super) use assignment::{comma_parts as assignment_parts, target as assignment_target};
+mod blocks;
 mod commands;
 mod declaration;
 mod labels;
 mod lock_values;
 pub(crate) fn procedural_values(sql: &str, declarations: bool) -> Vec<sqlparser::ast::Expr> {
     let tokens = super::super::super::unicode::tokenize_escape_continuations(sql, false);
-    let mut state = BodyState { declarations };
+    let mut state = BodyState {
+        declarations,
+        ..Default::default()
+    };
     super::super::chunks::located_chunks(&tokens)
         .flat_map(|chunk| lock_values::lock_values(chunk, &mut state))
         .collect()
 }
+mod raise;
 mod ranges;
 mod sql;
 mod wrapper;
@@ -24,6 +30,8 @@ pub(super) use wrapper::complete as complete_wrapper;
 #[derive(Default)]
 pub(crate) struct BodyState {
     pub(crate) declarations: bool,
+    pending_label: Option<String>,
+    blocks: Vec<wrapper::Block>,
 }
 
 pub(super) fn filter_body(
@@ -76,17 +84,24 @@ pub(super) fn filter_body(
 impl BodyState {
     pub(crate) fn control_chunk(&mut self, tokens: &[TokenWithSpan]) -> bool {
         let normalized = ranges::normalize(tokens);
-        let code: Vec<_> = normalized
-            .iter()
-            .map(|token| &token.token)
-            .filter(|token| !matches!(token, Token::Whitespace(_) | Token::SemiColon))
-            .collect();
-        self.control(&code)
+        let code = ranges::code_tokens(&normalized);
+        let refs: Vec<_> = code.iter().map(Cow::as_ref).collect();
+        self.control(&refs)
     }
 
     fn control(&mut self, code: &[&Token]) -> bool {
-        let code = labels::unlabeled(code);
-        if code.first().is_some_and(|token| word(token, "DECLARE")) {
+        let (opening, code) = labels::split(code);
+        let Some(first) = code.first() else {
+            return false;
+        };
+        if word(first, "DECLARE") {
+            if self.declarations && opening.is_some() {
+                return false;
+            }
+            let Some(label) = wrapper::merge_label(self.pending_label.take(), opening) else {
+                return false;
+            };
+            self.pending_label = label;
             self.declarations = true;
             let tail = &code[1..];
             return if tail.first().is_some_and(|token| word(token, "BEGIN")) {
@@ -95,55 +110,26 @@ impl BodyState {
                 tail.is_empty() || declaration::matches(tail)
             };
         }
-        if code.first().is_some_and(|token| word(token, "BEGIN")) {
+        if word(first, "BEGIN") {
+            let invalid_declare_label = self.declarations && opening.is_some();
             self.declarations = false;
+            if invalid_declare_label {
+                return false;
+            }
+            let Some(block_label) = wrapper::merge_label(self.pending_label.take(), opening) else {
+                return false;
+            };
+            self.blocks.push(wrapper::Block::Begin(block_label, false));
             return code.len() == 1 || self.control(&code[1..]);
         }
-        if code.first().is_some_and(|token| word(token, "END")) {
-            self.declarations = false;
-            return labels::ending(&code[1..]);
+        if word(first, "END") {
+            return !self.declarations && self.close_block(&code[1..]);
         }
         if self.declarations {
-            return declaration::matches(code);
+            return opening.is_none() && declaration::matches(code);
         }
-        let Some(first) = code.first() else {
-            return false;
-        };
-        if word(first, "ELSE") {
-            return code.len() == 1 || self.control(&code[1..]);
-        }
-        if word(first, "CASE") {
-            return wrapper::case_header(code)
-                .is_some_and(|(at, _)| at + 1 == code.len() || self.control(&code[at + 1..]));
-        }
-        if ["IF", "ELSIF", "ELSEIF", "WHEN"]
-            .iter()
-            .any(|kind| word(first, kind))
-        {
-            return boundary(code, "THEN").is_some_and(|at| {
-                (!word(first, "IF") && !(word(first, "ELSIF") || word(first, "ELSEIF"))
-                    || assignment::expression(&code[1..at]))
-                    && (at + 1 == code.len() || self.control(&code[at + 1..]))
-            });
-        }
-        if ["FOR", "WHILE", "FOREACH"]
-            .iter()
-            .any(|kind| word(first, kind))
-        {
-            return boundary(code, "LOOP").is_some_and(|at| {
-                (if word(first, "FOR") {
-                    commands::for_header(&code[..at])
-                } else if word(first, "WHILE") {
-                    assignment::expression(&code[1..at])
-                } else {
-                    commands::foreach_header(&code[..at])
-                }) && (at + 1 == code.len()
-                    || self.control(&code[at + 1..])
-                    || commands::dml(&code[at + 1..]))
-            });
-        }
-        if word(first, "LOOP") || word(first, "EXCEPTION") {
-            return code.len() == 1 || self.control(&code[1..]);
+        if let Some(matched) = self.control_branch(first, code, opening) {
+            return matched;
         }
         if word(first, "NULL") {
             return code.len() == 1;
@@ -155,12 +141,19 @@ impl BodyState {
         if word(first, "PERFORM") {
             return sql::perform(&code[1..]);
         }
+        if word(first, "RAISE") {
+            return (matches!(
+                code.get(1),
+                Some(Token::Assignment | Token::Eq | Token::Period | Token::LBracket)
+            ) && assignment::matches(code))
+                || raise::matches(&code[1..]);
+        }
         if word(first, "ASSERT") {
             return assignment::comma_parts(&code[1..]).is_some_and(|parts| {
                 matches!(parts.len(), 1 | 2) && parts.into_iter().all(assignment::expression)
             });
         }
-        if ["EXIT", "CONTINUE", "RETURN", "RAISE"]
+        if ["EXIT", "CONTINUE", "RETURN"]
             .iter()
             .any(|kind| word(first, kind))
         {

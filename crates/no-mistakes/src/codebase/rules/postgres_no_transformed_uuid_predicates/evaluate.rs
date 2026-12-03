@@ -2,7 +2,7 @@ use crate::codebase::postgres::statements::SqlTransformedColumnUseFact;
 mod anchored;
 mod expression_indexes;
 #[path = "view_columns.rs"]
-mod view_columns;
+pub(super) mod view_columns;
 use crate::codebase::postgres::{SchemaCatalog, SqlBranchJudgment};
 use std::collections::BTreeMap;
 use view_columns::ColumnUuid;

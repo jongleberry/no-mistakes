@@ -100,6 +100,7 @@ fn required_predicates_preserve_catalog_and_partition_evidence_per_call() {
         SqlVerdictStatus::Abstain,
         Some("unknown-relation-owner"),
     );
+    assert_row(&root, &rows, 6, owner, SqlVerdictStatus::Violation, None);
     assert_row(
         &root,
         &rows,

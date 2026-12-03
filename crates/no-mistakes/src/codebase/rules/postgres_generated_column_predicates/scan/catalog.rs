@@ -1,8 +1,11 @@
 use super::super::{CompiledOptions, ExtraGeneratedColumn, RULE_ID};
-use crate::codebase::postgres::{SqlColumnMetadata, SqlSchemaFileFacts, SqlTableSchemaEvent};
+use crate::codebase::postgres::SqlColumnMetadata;
 use crate::codebase::rules::config_diagnostic::ConfigAnchor;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{BTreeMap, BTreeSet};
+
+mod live;
+pub(super) use live::live_columns;
 
 pub(super) struct Tracked {
     pub(super) table: String,
@@ -12,78 +15,6 @@ pub(super) struct Tracked {
 }
 
 pub(super) type LiveColumns = BTreeMap<String, BTreeMap<String, SqlColumnMetadata>>;
-
-pub(super) fn live_columns(schema: &[&SqlSchemaFileFacts]) -> LiveColumns {
-    let mut live = LiveColumns::new();
-    for file in schema {
-        if !file.table_events_collected {
-            for table in &file.tables {
-                live.insert(table.table_name.clone(), column_map(&table.columns));
-            }
-        }
-        for event in &file.table_events {
-            match event {
-                SqlTableSchemaEvent::Create { table, columns, .. } => {
-                    live.insert(table.clone(), column_map(columns));
-                }
-                SqlTableSchemaEvent::AddColumn {
-                    table,
-                    column,
-                    table_if_exists,
-                    ..
-                } => {
-                    if *table_if_exists && !live.contains_key(table) {
-                        continue;
-                    }
-                    live.entry(table.clone())
-                        .or_default()
-                        .insert(column.name.clone(), column.clone());
-                }
-                SqlTableSchemaEvent::DropColumn {
-                    table,
-                    columns,
-                    cascade,
-                    ..
-                } => {
-                    if let Some(live_table) = live.get_mut(table) {
-                        let dropped_pk = columns.iter().any(|column| {
-                            live_table
-                                .get(column)
-                                .is_some_and(|meta| meta.is_primary_key)
-                        });
-                        for column in columns {
-                            live_table.remove(column);
-                        }
-                        if dropped_pk {
-                            for meta in live_table.values_mut() {
-                                meta.is_primary_key = false;
-                            }
-                        }
-                        if *cascade {
-                            live_table.retain(|_, meta| {
-                                !meta
-                                    .generated_function_arg_columns
-                                    .iter()
-                                    .any(|arg| columns.contains(arg))
-                            });
-                        }
-                    }
-                }
-                SqlTableSchemaEvent::Drop { table, .. } => {
-                    live.remove(table);
-                }
-            }
-        }
-    }
-    live
-}
-
-fn column_map(columns: &[SqlColumnMetadata]) -> BTreeMap<String, SqlColumnMetadata> {
-    columns
-        .iter()
-        .map(|column| (column.name.clone(), column.clone()))
-        .collect()
-}
 
 pub(super) fn tracked_columns(live: &LiveColumns, opts: &CompiledOptions) -> Vec<Tracked> {
     let mut tracked = Vec::new();

@@ -156,12 +156,6 @@ impl SchemaCatalog {
         self.model_tables.values()
     }
 
-    /// Tables are indexed by normalized name, so a quoted key such as `"Order Items"` is found
-    /// by its quoted or unquoted spelling, the way it round-trips from the generator.
-    pub fn table(&self, name: &str) -> Option<&CatalogTable> {
-        self.model_tables.get(&names::normalize_table_name(name))
-    }
-
     /// The table a SQL name refers to: its exact key, or the one table whose bare name it is.
     /// A name that spells a schema reaches a bare-keyed table only when it is this catalog's
     /// schema; `audit.accounts` is not the `accounts` of the catalog for `public`.

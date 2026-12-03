@@ -67,12 +67,7 @@ impl PreparedScopePlan {
                 SharedCheckContext::prepare(
                     &session,
                     &root,
-                    SharedCheckPreparationOptions {
-                        config_path: traversal.config_path(),
-                        tsconfig_path: options.tsconfig.as_deref().map(Path::new),
-                        deadlines: requested_deadline_evidence(options)?,
-                        effort: requested_check_effort(options)?,
-                    },
+                    requested_check_preparation(options, traversal.config_path())?,
                     traversal.visible_paths_arc(),
                     traversal.config(),
                     traversal.tsconfig(),

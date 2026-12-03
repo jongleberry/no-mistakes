@@ -36,6 +36,8 @@ mod docs_coverage_csp_allowed_origins;
 mod docs_coverage_rules;
 #[path = "support/docs_coverage_test_reliability.rs"]
 mod docs_coverage_test_reliability;
+#[path = "support/docs_rule_groups.rs"]
+mod docs_rule_groups;
 #[path = "support/docs_rule_inventory_checks.rs"]
 mod docs_rule_inventory_checks;
 

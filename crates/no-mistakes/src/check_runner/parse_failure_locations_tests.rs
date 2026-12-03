@@ -30,6 +30,7 @@ fn run(name: &str, effort: Effort) -> CheckResults {
             AnalysisOptions {
                 effort: Some(effort),
                 include_sql_verdicts: true,
+                ..Default::default()
             },
         )
         .unwrap(),

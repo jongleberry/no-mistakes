@@ -18,12 +18,14 @@ impl SharedCheckContext {
             tsconfig_path,
             deadlines,
             effort,
+            selection,
         } = options;
         let session = session.scoped_checks();
         session.enable_partial_checks();
         let root = root.to_path_buf();
         let mut config = config.clone();
         config.effort_override = effort;
+        selection.apply_to_config(&mut config);
         let prepared = no_mistakes::check_runner::prepared::prepare_from_shared(
             &root,
             config_path,
@@ -58,7 +60,7 @@ impl SharedCheckContext {
             .as_ref()
             .map(no_mistakes::playwright::rules::PreparedPlaywrightRules::fact_plan);
         let integration_enabled = integration_configured(config);
-        let react_enabled = prepared.react.enabled();
+        let react_enabled = !config.only_rules_selected && prepared.react.enabled();
         let mut plan = fact_plan(EnabledChecks {
             react: react_enabled,
             queue: queues_enabled,

@@ -58,6 +58,31 @@ behavior.
 These are starting points, not presets. The related-rules section on each page
 explains which checks compose well and which one owns an overlapping concern.
 
+## Rule Groups
+
+Every rule declares one group in code for `no-mistakes check --only group:<name>`
+and `--skip group:<name>` selectors (see [`check`](../cli/check.md#selecting-rules-with---only-and---skip)).
+
+| Group | Rules |
+| --- | --- |
+| `csharp` | `csharp-max-lines-per-file`, `csharp-no-async-void-delegate` |
+| `docs` | `agents-md-max-size`, `doc-consistency`, `markdown-child-links`, `markdown-eval-tests`, `markdown-link-display-text`, `markdown-mermaid-validation`, `markdown-reachability`, `markdown-structure-budget`, `required-doc-section`, `required-local-docs` |
+| `github-actions` | `dependabot-cooldown-policy`, `github-actions-action-input-policy`, `github-actions-action-timeout-pair`, `github-actions-cache-key-policy`, `github-actions-cache-setup-policy`, `github-actions-checkout-credentials`, `github-actions-composite-step-schema`, `github-actions-docker-host-ports`, `github-actions-download-integrity`, `github-actions-env-policy`, `github-actions-job-permissions`, `github-actions-job-timeouts`, `github-actions-local-action-checkout`, `github-actions-max-inline-script-lines`, `github-actions-no-insta-snapshot-updates`, `github-actions-no-poll-wait-job`, `github-actions-no-required-pr-path-filters`, `github-actions-pinned-hash`, `github-actions-pr-diff-range`, `github-actions-reusable-workflow-permissions`, `github-actions-run-command-policy`, `github-actions-script-expressions`, `github-actions-step-timeouts`, `github-actions-test-timeout-literals`, `github-actions-vitest-project-selection`, `github-actions-workflow-script-paths`, `no-sparse-checkout`, `workflow-topology-policy` |
+| `http` | `declared-payload-compatibility`, `http-call-static-paths`, `http-route-static-paths`, `route-consistency`, `server-route-client-boundary` |
+| `nextjs` | `nextjs-no-api-routes`, `nextjs-no-caching`, `nextjs-redirect-destinations` |
+| `packages` | `forbidden-workspace-closure`, `lockfile-allowlist`, `no-cross-package-relative-imports`, `package-json-export-target-prefix`, `package-json-nested-workspace-coverage`, `package-json-registry-only`, `package-json-required-fields`, `package-json-workspace-coverage`, `pnpm-overrides-ban`, `pnpm-release-age-policy`, `production-dependency-declarations`, `strict-package-layout`, `vite-optimize-deps-nested-imports`, `workspace-package-cycles` |
+| `playwright` | `playwright-consistent-component-attribute`, `playwright-coverage`, `playwright-no-serial`, `playwright-prefer-test-id-locators`, `playwright-unique-html-ids`, `playwright-unique-test-ids` |
+| `postgres` | `postgres-array-columns`, `postgres-bounded-statements`, `postgres-catalog-counts`, `postgres-column-check-constraints`, `postgres-column-naming`, `postgres-column-requires-trigger`, `postgres-conflict-ordering`, `postgres-constraint-validate`, `postgres-duplicate-function-body`, `postgres-explain-write-rollback`, `postgres-explicit-columns`, `postgres-finite-text-columns`, `postgres-fk-index`, `postgres-generated-column-predicates`, `postgres-grouping-not-aggregation`, `postgres-idempotent-insert`, `postgres-identifier-length`, `postgres-json-relation-ids`, `postgres-key-column-types`, `postgres-lock-inventory`, `postgres-lock-ordering`, `postgres-lock-reason`, `postgres-lock-written-rows-only`, `postgres-materialized-view-shape`, `postgres-no-add-column`, `postgres-no-duplicate-keyed-lookups`, `postgres-no-generated-column-writes`, `postgres-no-mutable-sql-registry`, `postgres-no-offset`, `postgres-no-test-state-mutation`, `postgres-no-transformed-uuid-predicates`, `postgres-no-unbounded-sql-identifier`, `postgres-object-naming`, `postgres-polymorphic-target`, `postgres-redundant-index`, `postgres-relational-storage`, `postgres-require-fk-on-delete`, `postgres-require-named-constraints`, `postgres-require-query-annotation`, `postgres-required-comments`, `postgres-required-predicates`, `postgres-sql-fragment-escape`, `postgres-sql-shape-policy`, `postgres-sql-statement-policy`, `postgres-status-with-lifecycle-timestamps`, `postgres-table-shape` |
+| `queues` | `no-single-enqueue-in-loop`, `queue-dashboard-reachability`, `queue-no-enqueue-in-transaction`, `queue-rate-limit-error-delay` |
+| `react` | `assert-no-fetch`, `react-no-nested-buttons-and-links`, `require-storybook-stories` |
+| `repository` | `ast-grep-ignore-freshness`, `banned-paths`, `banned-renamed-files`, `config-path-references`, `file-extension-policy`, `finite-set-consistency`, `no-empty-or-comments-only-files`, `no-git-identity-mutation`, `no-mistakes-config`, `no-raw-ephemeral-port`, `require-files-in-subdirs`, `structured-config-policy`, `version-pin-consistency` |
+| `rust` | `rust-max-lines-per-file`, `rust-no-inline-allows`, `rust-no-inline-tests` |
+| `shell` | `bash-empty-array-nounset`, `shellcheck-runner`, `zsh-readonly-parameter` |
+| `swift` | `swift-no-raw-print`, `swift-no-unguarded-darwin-import`, `swift-viewmodel-main-actor` |
+| `terraform` | `terraform-iam-no-undocumented-wildcards` |
+| `testing` | `coverage-producer-assertion-owner`, `integration-test-no-mocks`, `no-test-git-sha`, `production-exports-only-used-by-tests`, `require-test-per-subdir`, `test-correspondence`, `test-email-domain-policy`, `test-fixture-size-cap`, `test-no-dependency-pins`, `test-no-live-repository-scan`, `test-no-retries`, `test-no-unmocked-dynamic-imports`, `vitest-ci-path-coverage`, `vitest-default-excludes`, `vitest-project-mapping`, `vitest-project-policy`, `vitest-test-correspondence` |
+| `typescript` | `complexity`, `coverage-patch`, `crap`, `csp-allowed-origins`, `duplication`, `forbidden-calls`, `forbidden-dependencies`, `forbidden-lint-suppressions`, `lint-rule-enforcement`, `no-placeholder-never-type-reexports`, `query-reached-per-item`, `required-companion-imports`, `required-entrypoint-reachability`, `tsconfig-alias-folder-mapping`, `tsconfig-file-coverage`, `tsconfig-gate-coverage`, `unconstructed-error-class`, `unique-exports` |
+
 ## Rule Index
 
 | Rule                                                                          | Purpose                                                                         |

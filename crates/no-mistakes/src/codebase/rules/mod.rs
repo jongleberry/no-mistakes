@@ -26,8 +26,10 @@ mod prepared_facts;
 mod prepared_postgres_scan;
 mod reexports;
 mod rule_context;
+pub mod rule_groups;
 #[doc(hidden)]
 pub mod rule_ids;
+pub mod rule_selectors;
 mod run;
 mod runner_project_catalog;
 mod selected_files;

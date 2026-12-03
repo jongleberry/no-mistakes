@@ -33,6 +33,7 @@ fn run(
         AnalysisOptions {
             effort,
             include_sql_verdicts: false,
+            ..Default::default()
         },
     )
     .unwrap_or_else(|error| panic!("{}: {error}", root.display()))

@@ -21,6 +21,7 @@ fn run(config: &str, effort: Option<Effort>, verdicts: bool) -> super::CheckResu
             AnalysisOptions {
                 effort,
                 include_sql_verdicts: verdicts,
+                ..Default::default()
             },
         )
         .unwrap(),

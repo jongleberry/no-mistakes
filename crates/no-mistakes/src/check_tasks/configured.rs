@@ -1,10 +1,10 @@
 use super::*;
 
 pub fn queues_configured(config: &NoMistakesConfig) -> bool {
-    config
-        .projects
-        .values()
-        .any(|project| !project.queues.enqueues.is_empty() || !project.queues.workers.is_empty())
+    !config.only_rules_selected
+        && config.projects.values().any(|project| {
+            !project.queues.enqueues.is_empty() || !project.queues.workers.is_empty()
+        })
 }
 
 pub fn unique_exports_configured(config: &NoMistakesConfig) -> bool {

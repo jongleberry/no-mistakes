@@ -12,6 +12,7 @@ fn invalid_legacy_sql_alias_keeps_its_original_parser_error_at_max() {
             check_runner::AnalysisOptions {
                 effort,
                 include_sql_verdicts: false,
+                ..Default::default()
             },
         )
         .err()

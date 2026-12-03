@@ -202,11 +202,44 @@ export interface PlaywrightConsistentComponentAttributeOptions {
   unanalyzable?: Unanalyzable;
 }
 
+/** Declared rule family accepted in `group:<name>` check selectors. */
+export type CheckRuleGroup =
+  | "csharp"
+  | "docs"
+  | "github-actions"
+  | "http"
+  | "nextjs"
+  | "packages"
+  | "playwright"
+  | "postgres"
+  | "queues"
+  | "react"
+  | "repository"
+  | "rust"
+  | "shell"
+  | "swift"
+  | "terraform"
+  | "testing"
+  | "typescript";
+
+/** Requirement token accepted in `requires:<requirement>` check selectors. */
+export type CheckRuleRequirement = "schemaCatalogPath";
+
+/** Rule selector for `check`: a registered rule ID, `group:<name>`, or `requires:<requirement>`. */
+export type CheckRuleSelector =
+  | `group:${CheckRuleGroup}`
+  | `requires:${CheckRuleRequirement}`
+  | (string & {});
+
 export interface CheckOptions extends ProjectOptions {
   /** Include ordered phase and rule timings in the check report. */
   timings?: boolean;
   /** Override configured rule effort for this check invocation. Defaults to `max`. */
   effort?: Effort;
+  /** Run only configured rules matching at least one selector (rule ID, `group:<name>`, or `requires:<requirement>`). */
+  only?: CheckRuleSelector[];
+  /** Skip configured rules matching any selector; takes precedence over `only`. */
+  skip?: CheckRuleSelector[];
   /** Add deterministic accounting for findings hidden by no-mistakes directives. */
   includeSuppressed?: boolean;
   /** Add declared config evidence; absent slots never imply SDK defaults. */

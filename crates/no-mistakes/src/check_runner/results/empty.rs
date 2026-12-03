@@ -52,6 +52,7 @@ pub fn empty_results(warnings: [Option<String>; 1]) -> CheckResults {
         unproven_member_query_sql: 0,
         unproven_member_query_sites: Vec::new(),
         accepted_bounds: Vec::new(),
+        skipped_rules: Vec::new(),
         timings: timings([Duration::ZERO; 8]),
     }
 }

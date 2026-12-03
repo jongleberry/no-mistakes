@@ -54,7 +54,7 @@ pub(super) fn build(
         }
     };
     let integration_enabled = integration_configured(config);
-    let react_enabled = prepared.react.enabled();
+    let react_enabled = !config.only_rules_selected && prepared.react.enabled();
     let dynamic_import_rules = enabled.dynamic_import_rules;
     let mut plan = fact_plan(enabled::EnabledChecks {
         react: react_enabled,

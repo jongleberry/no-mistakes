@@ -29,6 +29,7 @@ pub(super) enum DirectiveStatus {
 
 pub(super) fn scan_scopes(
     root: &Path,
+    config: &crate::config::v2::NoMistakesConfig,
     scopes: &BTreeMap<PathBuf, FileCommentScope<'_>>,
     sources: &SourceStore,
     audit_hygiene: bool,
@@ -58,7 +59,9 @@ pub(super) fn scan_scopes(
                         return None;
                     } else if scope.enabled.contains(named.rule.as_str()) {
                         DirectiveStatus::Enabled
-                    } else if scope.skipped.contains(named.rule.as_str()) {
+                    } else if scope.skipped.contains(named.rule.as_str())
+                        || config.is_selector_skipped(&named.rule)
+                    {
                         return None;
                     } else {
                         DirectiveStatus::Disabled

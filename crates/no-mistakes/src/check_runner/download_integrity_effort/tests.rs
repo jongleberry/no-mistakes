@@ -22,6 +22,7 @@ fn run(root: &Path, config: Option<&str>, effort: Option<Effort>) -> super::Chec
             AnalysisOptions {
                 effort,
                 include_sql_verdicts: false,
+                ..Default::default()
             },
         )
         .unwrap(),

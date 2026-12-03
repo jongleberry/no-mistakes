@@ -1,0 +1,11 @@
+rules:
+  - rule: agents-md-max-size
+    scope: repository
+    options:
+      maxLines: 3
+  - rule: postgres-object-naming
+    scope: repository
+    options:
+      schemaCatalogPath: missing-schema.json
+      plural:
+        enabled: true

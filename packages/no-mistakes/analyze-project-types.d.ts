@@ -65,7 +65,7 @@ export type BatchedCheckOptions = Pick<
   CheckOptions,
   "root" | "tsconfig" | "config" | "includeSuppressed" | "effort"
 > &
-  Pick<CheckOptions, "includeRunnerConfigDeadlines" | "includeSqlVerdicts">;
+  Pick<CheckOptions, "includeRunnerConfigDeadlines" | "includeSqlVerdicts" | "only" | "skip">;
 export type BatchedQueryFileOptions<T> = Omit<T, "root" | "tsconfig">;
 export type BatchedRootConfigOptions<T> = Omit<T, "root" | "config">;
 export type BatchedRootTsConfigOptions<T> = T extends unknown

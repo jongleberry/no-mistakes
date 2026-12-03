@@ -19,6 +19,7 @@ fn try_report(config: &str, effort: Option<Effort>) -> Result<check_runner::Chec
         check_runner::AnalysisOptions {
             effort,
             include_sql_verdicts: false,
+            ..Default::default()
         },
     )
 }
@@ -87,6 +88,8 @@ fn cli_effort_override_preserves_policy_exit_status_on_saved_sql() {
                 config: Some(format!("sql-{policy}.yml").into()),
                 tsconfig: None,
                 effort: Some(effort),
+                only: Vec::new(),
+                skip: Vec::new(),
                 format: Format::Json,
                 json: false,
                 include_suppressed: false,

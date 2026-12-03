@@ -11,6 +11,8 @@ use no_mistakes::codebase::symbols::{ExportKindArg, Include, SymbolsMode};
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct ProjectOptions {
     pub(crate) effort: Option<no_mistakes::config::v2::Effort>,
+    pub(crate) only: Vec<String>,
+    pub(crate) skip: Vec<String>,
     pub(crate) root: Option<String>,
     pub(crate) tsconfig: Option<String>,
     pub(crate) config: Option<String>,

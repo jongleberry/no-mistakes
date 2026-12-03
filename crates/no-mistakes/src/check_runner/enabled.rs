@@ -167,19 +167,13 @@ pub fn plan_requests_facts(plan: &CheckFactPlan) -> bool {
 }
 
 pub fn integration_configured(config: &no_mistakes::config::v2::NoMistakesConfig) -> bool {
-    let vitest_configured = config
-        .tests
-        .vitest
-        .projects
-        .values()
-        .any(|project| !project.integration_suites.is_empty());
-    let playwright_configured = config
-        .tests
-        .playwright
-        .projects
-        .values()
-        .any(|project| !project.integration_suites.is_empty());
-    vitest_configured || playwright_configured
+    if config.only_rules_selected {
+        return false;
+    }
+    let has_suites =
+        |p: &no_mistakes::config::v2::schema::TestProjectPolicy| !p.integration_suites.is_empty();
+    config.tests.vitest.projects.values().any(has_suites)
+        || config.tests.playwright.projects.values().any(has_suites)
 }
 
 fn postgres_embedded_sql_configured(config: &no_mistakes::config::v2::NoMistakesConfig) -> bool {

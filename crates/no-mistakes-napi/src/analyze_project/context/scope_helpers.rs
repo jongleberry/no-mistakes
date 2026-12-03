@@ -6,6 +6,8 @@ struct EffectiveScopeKey {
     config: Option<PathBuf>,
     automatic_config: bool,
     effort: Option<no_mistakes::config::v2::Effort>,
+    only: Vec<String>,
+    skip: Vec<String>,
 }
 
 struct EffectiveScope {
@@ -41,6 +43,8 @@ impl EffectiveScope {
             config: self.config.clone(),
             automatic_config: self.automatic_config,
             effort: self.key.effort,
+            only: self.key.only.clone(),
+            skip: self.key.skip.clone(),
         };
         Ok(self)
     }
@@ -66,6 +70,14 @@ fn effective_scope(
         Some(path) => effective_path(&root, Some(path)),
         None => effective_path(&inherited_root, options.config.as_deref()),
     };
+    let (only, skip) = if request.report_type == "check" {
+        let only = string_list_option(request, "only")?;
+        let skip = string_list_option(request, "skip")?;
+        no_mistakes::codebase::rules::rule_selectors::RuleSelection::parse(&only, &skip)?;
+        (only, skip)
+    } else {
+        (Vec::new(), Vec::new())
+    };
     let key = EffectiveScopeKey {
         root: root.clone(),
         tsconfig: tsconfig.clone(),
@@ -79,6 +91,8 @@ fn effective_scope(
         } else {
             None
         },
+        only,
+        skip,
     };
     Ok(EffectiveScope {
         key,
@@ -100,6 +114,14 @@ fn string_option<'a>(request: &'a AnalyzeReportRequest, name: &str) -> Result<Op
                 .with_context(|| format!("{name} must be a string"))
         })
         .transpose()
+}
+
+fn string_list_option(request: &AnalyzeReportRequest, name: &str) -> Result<Vec<String>> {
+    let Some(value) = request.options.get(name) else {
+        return Ok(Vec::new());
+    };
+    serde_json::from_value(value.clone())
+        .with_context(|| format!("{name} must be an array of strings"))
 }
 
 fn effective_path(root: &Path, value: Option<&str>) -> Option<PathBuf> {

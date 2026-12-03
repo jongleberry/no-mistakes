@@ -22,6 +22,7 @@ pub fn json_value(results: &CheckResults) -> serde_json::Value {
         unproven_member_query_sql,
         unproven_member_query_sites,
         accepted_bounds,
+        skipped_rules,
     } = results;
     let _ = timings;
     let mut value = serde_json::json!({
@@ -61,6 +62,10 @@ pub fn json_value(results: &CheckResults) -> serde_json::Value {
     if !accepted_bounds.is_empty() {
         value["acceptedBounds"] = serde_json::to_value(accepted_bounds)
             .expect("accepted statement bounds contain only serializable fields");
+    }
+    if !skipped_rules.is_empty() {
+        value["skippedRules"] = serde_json::to_value(skipped_rules)
+            .expect("skipped rules contain only serializable fields");
     }
     // Dependency feature unification can switch serde_json maps from sorted
     // storage to insertion-ordered storage. Keep the public report stable in

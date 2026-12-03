@@ -1,0 +1,38 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "only_object_naming": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: table:invoice_line: table name must end in a plural word; \"line\" is singular",
+          "rule": "postgres-object-naming",
+          "sourceLine": "{",
+          "target": "table:invoice_line"
+        }
+      ],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "agents-md-max-size",
+          "selector": "postgres-object-naming"
+        },
+        {
+          "reason": "excluded-by-only",
+          "rule": "postgres-column-naming",
+          "selector": "postgres-object-naming"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

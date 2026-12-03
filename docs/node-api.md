@@ -319,6 +319,16 @@ or ignored files and empty glob matches stay silent. The exported
 [check options](node-api/check-verdicts.md) for precedence and fallback
 warnings.
 
+`check({ only, skip })` and `{ type: "check", only, skip }` reports in
+`analyzeProject()` accept the same rule selectors as CLI `--only` and `--skip`:
+registered rule IDs (for example `"postgres-object-naming"`), declared rule
+groups (`"group:<name>"`, see [Rule Groups](rules/README.md#rule-groups)), or
+`"requires:schemaCatalogPath"`, with `skip` taking precedence over `only`.
+Unknown selectors reject early. Every configured, enabled rule skipped by
+selectors is reported under `CheckReport.skippedRules` (`SkippedRule[]`,
+omitted when empty), with exported `CheckRuleGroup`, `CheckRuleRequirement`,
+`CheckRuleSelector`, `SkippedRuleReason`, and `SkippedRule` types.
+
 The configured [`bash-empty-array-nounset`](rules/bash-empty-array-nounset.md)
 and [`zsh-readonly-parameter`](rules/zsh-readonly-parameter.md) rules return
 `RuleFinding` entries through async `check()` and `analyzeProject()` check reports.

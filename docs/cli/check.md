@@ -104,7 +104,40 @@ rules. `check` runs React, queue, integration, filesystem, Playwright, unique
 export, and codebase rules that are enabled in config.
 
 Key options: `--root`, `--config`, `--tsconfig`, `--format` (default `human`),
-`--json`, and `--effort <low|max>`. The default effort is `max`, preserving current analysis.
+`--json`, `--effort <low|max>`, `--only <selector>`, and `--skip <selector>`.
+The default effort is `max`, preserving current analysis.
+
+### Selecting rules with `--only` and `--skip`
+
+Pass repeatable `--only <selector>` and `--skip <selector>` flags to split `check`
+across runs (for example, static checks without a database followed by catalog checks
+after generating a PostgreSQL schema catalog):
+
+```sh
+no-mistakes check --root . --skip requires:schemaCatalogPath --format json
+no-mistakes check --root . --only requires:schemaCatalogPath --format json
+no-mistakes check --root . --skip group:postgres --format json
+```
+
+Each `<selector>` is one of:
+
+- a registered rule ID (for example `postgres-object-naming`)
+- a declared rule group (`group:<name>`, for example `group:postgres`, `group:github-actions`,
+  `group:typescript`, `group:rust`, `group:playwright`; see [Rule Groups](../rules/README.md#rule-groups))
+- a declared rule requirement (`requires:schemaCatalogPath`)
+
+`--skip` wins over `--only`. Combine groups, requirements, and rule IDs by repeating
+flags. When `--only` is given, only matching configured rules run; non-rule domains
+(`react`, `queues`, `integration`) are skipped. Passing an unknown rule ID, unknown
+group, or unknown requirement fails early with exit code 2 and empty stdout so a typo
+cannot silently select nothing.
+
+JSON and YAML output list every configured, enabled rule skipped by selectors under
+`skippedRules` (`{ rule, reason, selector }`, where `reason` is `"matched-skip"` or
+`"excluded-by-only"`), omitted when empty. Human output prints one summary line
+(`skipped <N> rule(s) (<selectors>): <rules>`). Disable directives targeting
+selector-skipped rules stay silent during the partial run.
+
 Invocation effort overrides rule and repository defaults. A rule that requires
 a partner check warns and falls back to `max` when that partner is absent or
 outside its configured scope.

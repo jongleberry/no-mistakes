@@ -175,3 +175,7 @@ fn to_pretty_json<T: serde::Serialize>(value: &T) -> napi::Result<String> {
 #[cfg(test)]
 #[path = "audit_document_tests.rs"]
 mod audit_document_tests;
+
+#[cfg(test)]
+#[path = "cli_parity/check_selectors_tests.rs"]
+mod check_selectors_tests;

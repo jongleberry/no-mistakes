@@ -4,6 +4,7 @@ pub(super) fn prepare_with_session(
     config_path: Option<&Path>,
     tsconfig_path: Option<&Path>,
     effort: Option<no_mistakes::config::v2::Effort>,
+    selection: &no_mistakes::codebase::rules::rule_selectors::RuleSelection,
     deadlines: bool,
 ) -> Result<PreparedCheckInputs> {
     let (visible_paths, _) = no_mistakes::diagnostics::measure_if_enabled(
@@ -12,6 +13,9 @@ pub(super) fn prepare_with_session(
         || session.visible_paths(root),
     );
     let (config, effective_config_path) = session.config_with_path(root, config_path)?;
+    let mut config = config.as_ref().clone();
+    config.effort_override = effort;
+    selection.apply_to_config(&mut config);
     no_mistakes::codebase::rules::validate_rule_options_for_session(
         session,
         root,
@@ -24,8 +28,6 @@ pub(super) fn prepare_with_session(
             .then(|| session.workspace(root)),
         deadlines,
     };
-    let mut config = config.as_ref().clone();
-    config.effort_override = effort;
     let prepared = prepare_from_shared(
         root,
         effective_config_path.as_deref(),

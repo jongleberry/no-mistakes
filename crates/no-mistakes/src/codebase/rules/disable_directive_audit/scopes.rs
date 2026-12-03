@@ -36,6 +36,9 @@ pub(super) fn comment_scopes<'a>(
     let mut scopes: BTreeMap<_, FileCommentScope<'_>> = BTreeMap::new();
     let mut skipped_coverage_patch = Vec::new();
     for rule in &config.rules {
+        if config.is_selector_skipped(&rule.rule) {
+            continue;
+        }
         let mut selected_rule = rule.clone();
         selected_rule.enabled = true;
         let enabled = audit_hygiene

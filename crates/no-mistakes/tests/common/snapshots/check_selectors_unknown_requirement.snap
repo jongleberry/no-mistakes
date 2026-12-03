@@ -1,0 +1,9 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "unknown_requirement": {
+    "exitCode": 2,
+    "stderr": "error: unknown rule requirement `database` in selector `requires:database`; supported requirements: schemaCatalogPath\n"
+  }
+}

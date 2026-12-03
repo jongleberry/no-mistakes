@@ -56,6 +56,12 @@ fn print_check_md(results: &CheckResults) {
     for f in &results.advisories {
         println!("- `{}`:{} {} {}", f.file, f.line, f.rule, f.message);
     }
+    if !results.skipped_rules.is_empty() {
+        println!("## skippedRules");
+        for entry in &results.skipped_rules {
+            println!("- `{}` ({})", entry.rule, entry.selector);
+        }
+    }
 }
 
 fn print_check_paths(results: &CheckResults) {
@@ -85,6 +91,7 @@ fn print_check_human(results: &CheckResults) {
     print_integration_human(&results.integration);
     print_codebase_human(&results.codebase);
     print_advisories_human(&results.advisories);
+    print_skipped_rules_human(&results.skipped_rules);
 }
 
 fn print_queue_human(findings: &[CheckFinding]) {
@@ -128,6 +135,38 @@ fn print_advisories_human(findings: &[RuleFinding]) {
     for f in findings {
         println!("advisory {} {}:{} {}", f.rule, f.file, f.line, f.message);
     }
+}
+
+fn print_skipped_rules_human(
+    skipped: &[no_mistakes::codebase::rules::rule_selectors::SkippedRule],
+) {
+    if skipped.is_empty() {
+        return;
+    }
+    let noun = if skipped.len() == 1 { "rule" } else { "rules" };
+    let mut selectors = Vec::new();
+    for entry in skipped {
+        let kind = match entry.reason {
+            no_mistakes::codebase::rules::rule_selectors::SkippedRuleReason::MatchedSkip => "skip",
+            no_mistakes::codebase::rules::rule_selectors::SkippedRuleReason::ExcludedByOnly => {
+                "only"
+            }
+        };
+        let label = format!("{kind}: {}", entry.selector);
+        if !selectors.contains(&label) {
+            selectors.push(label);
+        }
+    }
+    let rules = skipped
+        .iter()
+        .map(|entry| entry.rule.as_str())
+        .collect::<Vec<_>>()
+        .join(", ");
+    println!(
+        "skipped {} {noun} ({}): {rules}",
+        skipped.len(),
+        selectors.join("; ")
+    );
 }
 
 pub(super) fn print_incomplete(results: &CheckResults) {

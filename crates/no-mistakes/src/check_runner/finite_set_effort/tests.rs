@@ -20,6 +20,7 @@ fn run(root: &Path, config: &str, effort: Option<Effort>) -> super::CheckResults
             AnalysisOptions {
                 effort,
                 include_sql_verdicts: false,
+                ..Default::default()
             },
         )
         .unwrap(),

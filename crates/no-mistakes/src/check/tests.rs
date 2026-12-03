@@ -32,6 +32,8 @@ fn cli_check_surfaces_precise_invalid_rule_option_type() {
         config: None,
         tsconfig: None,
         effort: None,
+        only: Vec::new(),
+        skip: Vec::new(),
         format: Format::Human,
         json: false,
         include_suppressed: false,

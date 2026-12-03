@@ -1,4 +1,4 @@
-use super::{resolve, SchemaCoverageCategory, SchemaProvenance, SchemaState, SqlQualifiedName};
+use super::{resolve, SchemaProvenance, SchemaState, SqlQualifiedName};
 use crate::schema_state::SqlSchemaEventKind as Kind;
 
 pub(in crate::schema_state::replay) fn apply(
@@ -67,10 +67,9 @@ fn drop_sequence(
 ) {
     let removed = sequence_key(state, name).and_then(|key| state.sequences.remove(&key));
     if cascade && (removed.is_some() || !if_exists || !state.opaque_statements.is_empty()) {
-        resolve::poison_all_defined(
+        super::super::dependencies::invalidate_expression_dependencies(
             state,
-            &[SchemaCoverageCategory::Columns],
-            "DROP SEQUENCE CASCADE may drop dependent column defaults",
+            "DROP SEQUENCE CASCADE may remove dependent expressions",
             provenance,
         );
     }

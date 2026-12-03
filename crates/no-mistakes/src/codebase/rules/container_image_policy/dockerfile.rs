@@ -92,11 +92,29 @@ pub(super) fn scan_dockerfile_source(
         policy,
         diagnostics,
     };
-    let mut state = DockerfileState::default();
+    let all_stages = collect_literal_stage_names(root_node, normalized.as_ref());
+    let mut state = DockerfileState::with_all_stages(all_stages);
     let mut cursor = root_node.walk();
     for child in root_node.named_children(&mut cursor) {
         state.visit_instruction(child, &mut ctx);
     }
+}
+
+fn collect_literal_stage_names(root: Node<'_>, source: &str) -> crate::fx::FxHashSet<String> {
+    let mut names = crate::fx::FxHashSet::default();
+    let mut cursor = root.walk();
+    for child in root.named_children(&mut cursor) {
+        if child.kind() != "from_instruction" {
+            continue;
+        }
+        if let Some(alias) = child.child_by_field_name("as") {
+            let text = source[alias.byte_range()].trim();
+            if !text.is_empty() && !text.contains('$') {
+                names.insert(text.to_ascii_lowercase());
+            }
+        }
+    }
+    names
 }
 
 fn first_error_line(node: Node<'_>) -> Option<usize> {

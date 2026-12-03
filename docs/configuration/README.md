@@ -135,7 +135,7 @@ postgresCatalog:
   sqlInclude: [db/migrations/**/*.sql]
   schema: public
   conflicts: warn
-  conflictTreatment: skip
+  conflictTreatment: sql
   allow:
     - object: column:public.accounts.id
       reason: The deployed column type is intentionally different during rollout.
@@ -148,7 +148,7 @@ the live database schema, defaulting to `public`. To supply a connection, pass
 PostgreSQL scope or the rule to supply a saved catalog. [Project PostgreSQL scope](projects.md#postgresql-scope)
 
 `conflicts` accepts `warn` (default) or `error`. `conflictTreatment` accepts
-`skip` (default), `both`, `sql`, or `database`. Explicit CLI or Node
+`sql` (default), `skip`, `both`, or `database`. Explicit CLI or Node
 invocation options override these configured values. [Treatment behavior](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
 
 Each `allow` entry identifies one conflicting object using the existing

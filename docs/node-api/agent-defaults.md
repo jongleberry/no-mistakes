@@ -20,7 +20,7 @@
 For PostgreSQL checks, use `check({ root, connectionEnv: "DATABASE_URL" })` to
 supplement migration facts from a live database without writing a catalog file.
 Use `catalogConflicts: "error"` when conflicts must fail the check; the default is
-`"warn"`. `catalogConflictTreatment` defaults to `"skip"`. Inspect skip warnings
+`"warn"`. `catalogConflictTreatment` defaults to `"sql"`. Inspect skip warnings
 before treating an empty findings list as complete. See
 [schema supplements](postgres-catalog.md#schema-supplements-for-checks).
 

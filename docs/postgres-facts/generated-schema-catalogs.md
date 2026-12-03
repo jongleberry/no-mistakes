@@ -31,9 +31,9 @@ conflicting evidence. `--catalog-conflict-treatment` controls rule evaluation.
 
 | Treatment | Rule behavior for a conflicted object |
 | --- | --- |
-| `skip` (default) | Skip the object and retain the conflict diagnostic. |
+| `skip` | Skip the object and retain the conflict diagnostic. |
 | `both` | Judge each source and tag findings with their source. |
-| `sql` | Judge the migration-derived facts. |
+| `sql` (default) | Keep judging proven migration facts. |
 | `database` | Judge the supplied database or saved catalog facts. |
 
 Known, justified conflicts can use `postgresCatalog.allow` entries with an exact

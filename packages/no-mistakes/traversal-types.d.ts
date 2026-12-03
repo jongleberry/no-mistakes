@@ -238,7 +238,7 @@ export interface CheckOptions extends ProjectOptions {
   connectionEnv?: string;
   /** Severity of catalog conflicts; defaults to warn. */
   catalogConflicts?: CatalogConflicts;
-  /** Fact sources retained for conflicts; defaults to skip. */
+  /** Fact sources retained for conflicts; defaults to sql (proven migration facts). */
   catalogConflictTreatment?: CatalogConflictTreatment;
   /** Include ordered phase and rule timings in the check report. */
   timings?: boolean;

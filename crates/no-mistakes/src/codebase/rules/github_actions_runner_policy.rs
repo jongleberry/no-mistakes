@@ -42,6 +42,21 @@ pub fn diagnostics_with_files_and_sources(
         let raw: Options = rule.strict_rule_options()?;
         let opts = options::compile(raw)?;
         let selected = selected_rule_files(root, config, rule, files)?;
+        let selected_workflows: BTreeSet<String> = selected
+            .iter()
+            .filter_map(|path| {
+                let rel = relative_slash_path(root, path);
+                (gha_kind(&rel) == Some(false)).then_some(rel)
+            })
+            .collect();
+        let out_of_scope_workflows: BTreeSet<String> = files
+            .iter()
+            .filter_map(|path| {
+                let rel = relative_slash_path(root, path);
+                (gha_kind(&rel) == Some(false) && !selected_workflows.contains(&rel))
+                    .then(|| rel.strip_prefix(".github/workflows/").unwrap_or(&rel).to_owned())
+            })
+            .collect();
         let policy = config.effective_rule_analysis(rule)?.unanalyzable;
         let scans: Vec<WorkflowScan> = selected
             .par_iter()
@@ -84,6 +99,7 @@ pub fn diagnostics_with_files_and_sources(
         }
         let unresolved = UnresolvedContext {
             workflows: &unresolved_workflows,
+            excluded_workflows: &out_of_scope_workflows,
             jobs: &unresolved_jobs,
         };
         check_missing_required(&opts, &matched_required, &jobs_lines, &unresolved, &mut app);

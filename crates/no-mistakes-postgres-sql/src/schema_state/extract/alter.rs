@@ -78,6 +78,13 @@ pub(super) fn extract_alter_table(
                 categories,
                 reason,
                 partition,
+                cascade_constraints: matches!(
+                    operation,
+                    AlterTableOperation::DropConstraint {
+                        drop_behavior: Some(sqlparser::ast::DropBehavior::Cascade),
+                        ..
+                    }
+                ),
             };
         }
         out.push(SqlSchemaEvent {

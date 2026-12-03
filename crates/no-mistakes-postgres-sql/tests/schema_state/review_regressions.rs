@@ -108,3 +108,33 @@ fn drop_index_respects_implicit_and_explicit_temporary_schema_order() {
     assert!(indexes.contains_key("implicit_idx"));
     assert!(!indexes.contains_key("explicit_idx"));
 }
+
+#[test]
+fn conditional_and_cascading_constraint_drops_invalidate_affected_relations() {
+    let loaded = load_sql_files(&fixture_dir("edge-cases"), &["conditional_constraint.sql"]);
+    let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
+    use SchemaCoverageCategory as Cat;
+    assert!(!proven(&state, "conditional_key", Cat::Constraints));
+    assert!(!proven(&state, "conditional_key", Cat::Indexes));
+    assert!(!proven(&state, "referencing_key", Cat::Constraints));
+    assert!(proven(&state, "stable_key", Cat::Constraints));
+}
+
+#[test]
+fn search_path_literals_and_cascading_type_drop_have_replay_evidence() {
+    let loaded = load_sql_files(&fixture_dir("edge-cases"), &["schema_type_and_path.sql"]);
+    let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
+    let escaped = state.relation("escaped_path", "escaped_set").unwrap();
+    assert_eq!(escaped.columns[0].data_type, "integer");
+    assert!(!escaped.columns[0].nullable);
+    assert!(state
+        .sequences
+        .contains_key(&("escaped_path".into(), "escaped_set_id_seq".into())));
+    assert!(state.relation("123", "numeric_schema").is_some());
+    assert!(state.relation("a\"b", "quoted_schema").is_some());
+    assert!(!proven(
+        &state,
+        "type_owner",
+        SchemaCoverageCategory::Columns
+    ));
+}

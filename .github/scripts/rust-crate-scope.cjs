@@ -23,6 +23,8 @@ const SHARED_CRATE_PREFIXES = ["crates/no-mistakes/fixtures/"];
 // Cross-crate #[path] includes and crate-owned saved fixture trees (prefix matches end with "/").
 // Any other fixtures/ or test-cases/ path fails open to all crates.
 const EXTRA_PATH_OWNERS = [
+  ["fixtures/postgres/erased-visit/walk.sql", ["no-mistakes-postgres-sql"]],
+  ["fixtures/performance/postgres-annotations/src/entry-00.mts", ["no-mistakes-napi"]],
   ["crates/no-mistakes/tests/common/saved_fixture.rs", ["no-mistakes", "no-mistakes-invocation"]],
   ["fixtures/lockfile/", ["no-mistakes-lockfile"]],
   ["fixtures/rules/pnpm12-issue-1035/", ["no-mistakes-lockfile"]],
@@ -132,16 +134,11 @@ function allJobs(value) {
   return Object.fromEntries(CRATE_JOBS.map(({ output }) => [output, value]));
 }
 
-function selectRustCrates(
-  changes,
-  { triggersRust, repoRoot = REPO_ROOT, graph, includeCratePaths = false } = {},
-) {
+function selectRustCrates(changes, { triggersRust, repoRoot = REPO_ROOT, graph } = {}) {
   if (typeof triggersRust !== "function") throw new Error("Expected triggersRust predicate");
   if (changes.length === 0)
     return { rust: true, all: true, selectedCrates: null, jobs: allJobs(true) };
-  const inputs = includeCratePaths
-    ? changes
-    : changes.filter(({ path: filePath }) => triggersRust(filePath));
+  const inputs = changes.filter(({ path: filePath }) => triggersRust(filePath));
   if (inputs.length === 0) {
     return { rust: false, all: false, selectedCrates: new Set(), jobs: allJobs(false) };
   }
@@ -152,7 +149,7 @@ function selectRustCrates(
       workspaceGraph = loadWorkspaceGraph(repoRoot);
     } catch (error) {
       console.error(
-        `Could not load the Cargo workspace graph; selecting all crates: ${error.message}`,
+        `Could not load the Cargo workspace graph; selecting all crates: ${error.stderr?.trim() || error.message}`,
       );
       return { rust: true, all: true, selectedCrates: null, jobs: allJobs(true) };
     }
@@ -161,14 +158,6 @@ function selectRustCrates(
   const direct = new Set();
   for (const { path: filePath } of inputs) {
     const owners = ownersForPath(filePath, workspaceGraph);
-    if (
-      includeCratePaths &&
-      !owners &&
-      !triggersRust(filePath) &&
-      !SHARED_CRATE_PREFIXES.some((prefix) => filePath.startsWith(prefix))
-    ) {
-      continue;
-    }
     if (
       !owners ||
       owners.length === 0 ||
@@ -182,9 +171,6 @@ function selectRustCrates(
       };
     }
     for (const owner of owners) direct.add(owner);
-  }
-  if (direct.size === 0) {
-    return { rust: false, all: false, selectedCrates: new Set(), jobs: allJobs(false) };
   }
 
   const selectedCrates = expandReverseDeps(direct, workspaceGraph);

@@ -95,6 +95,8 @@ elif [ -z "$clippy_scope" ]; then
 fi
 if [ -n "$clippy_scope" ]; then
   set -f
+  # Split the selector's validated flags with globbing disabled.
+  # shellcheck disable=SC2086
   set -- $clippy_scope
   set +f
   echo "Running Clippy: $*"

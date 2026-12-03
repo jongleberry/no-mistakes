@@ -380,6 +380,7 @@ using the same workspace graph as CI test selection. Any file inside a
 crate counts, including a deleted or renamed asset used by `include_str!`
 or `include_bytes!`. Rust inputs outside a crate include `.rs` files,
 `Cargo.toml`, `Cargo.lock`, `rust-toolchain*`, `clippy.toml`, and `.cargo/`.
+Shared files under `fixtures/` and `test-cases/` can also be Rust inputs.
 Workspace-wide inputs, an unavailable scope, and pushes of `main` or a commit
 other than the checked-out HEAD use workspace-wide Clippy. Changes outside
 the Rust scope skip local Clippy. The hook's other checks always run.

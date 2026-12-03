@@ -3,12 +3,13 @@ const { selectRustCrates } = require("./rust-crate-scope.cjs");
 
 const RUST_INPUT =
   /(\.rs$|(^|\/)Cargo\.(toml|lock)$|^rust-toolchain|(^|\/)\.?clippy\.toml$|^\.cargo\/)/;
+const RUST_TREES = /^(crates|fixtures|test-cases)\//;
 
 function clippyArgs(changes, options) {
+  if (changes.length === 0) return [];
   const selection = selectRustCrates(changes, {
     ...options,
-    triggersRust: (filePath) => RUST_INPUT.test(filePath),
-    includeCratePaths: true,
+    triggersRust: (filePath) => RUST_INPUT.test(filePath) || RUST_TREES.test(filePath),
   });
   if (selection.all) return ["--workspace"];
   return [...selection.selectedCrates].sort().map((name) => {
@@ -29,7 +30,7 @@ if (require.main === module) {
       .split("\0")
       .filter(Boolean)
       .map((filePath) => ({ path: filePath }));
-    process.stdout.write(changes.length ? clippyArgs(changes).join("\n") : "");
+    process.stdout.write(clippyArgs(changes).join("\n"));
   } catch (error) {
     console.error(`Could not determine Clippy scope: ${error.message}`);
     process.exitCode = 1;

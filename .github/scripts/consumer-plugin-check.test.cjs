@@ -50,6 +50,10 @@ test("normalize rejects an oxlint crash before discarding non-plugin diagnostics
     /Oxlint could not lint example\.js: Error running JS plugin/);
 });
 
+test("normalize ignores an uncoded oxlint unused-disable diagnostic", () => {
+  assert.deepEqual(normalize("oxlint", json("oxlint-unused-disable.json"), ""), []);
+});
+
 test("normalize keeps only no-mistakes diagnostics from ESLint output and relativizes paths", () => {
   assert.deepEqual(normalize("eslint", json("eslint-raw.json"), "/work/consumer"), json("eslint-expected.json"));
 });

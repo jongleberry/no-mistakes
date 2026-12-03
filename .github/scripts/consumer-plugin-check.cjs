@@ -64,7 +64,7 @@ function normalize(linter, raw, root) {
   if (linter === "oxlint") {
     if (!Array.isArray(raw?.diagnostics)) throw new Error("oxlint output is missing its diagnostics array");
     for (const item of raw.diagnostics) {
-      if (item.severity === "error" && !item.code) {
+      if (item.severity === "error" && !item.code && item.message.startsWith("Error running JS plugin.")) {
         const file = relativeFile(item.filename ?? "", root);
         throw new Error(`Oxlint could not lint ${file}: ${item.message}`);
       }

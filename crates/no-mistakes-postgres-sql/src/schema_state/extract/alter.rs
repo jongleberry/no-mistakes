@@ -1,5 +1,5 @@
 use super::columns::{extract_column, extract_table_constraint, identity_kind};
-use super::qualified_name;
+use super::{expression_details::opaque_alter, qualified_name};
 use crate::idents::ident_key;
 use crate::schema_state::events::{SqlQualifiedName, SqlSchemaEvent, SqlSchemaEventKind};
 use crate::schema_state::model::SchemaCoverageCategory;
@@ -84,6 +84,7 @@ pub(super) fn extract_alter_table(
                         drop_behavior: Some(sqlparser::ast::DropBehavior::Cascade),
                         ..
                     } | AlterTableOperation::RenameColumn { .. }
+                        | AlterTableOperation::RenameTable { .. }
                         | AlterTableOperation::DropColumn {
                             drop_behavior: Some(sqlparser::ast::DropBehavior::Cascade),
                             ..
@@ -160,10 +161,18 @@ fn unmodeled_alter_operation(
         Op::AttachPartition { .. }
         | Op::AttachPartitionOf { .. }
         | Op::DetachPartitionOf { .. }
-        | Op::Inherit { .. }
         | Op::NoInherit { .. } => (
             vec![Cat::Partitions],
             "unmodeled ALTER TABLE partition mutation",
+        ),
+        Op::Inherit { .. } => (
+            vec![
+                Cat::Partitions,
+                Cat::Columns,
+                Cat::Constraints,
+                Cat::Indexes,
+            ],
+            "unmodeled ALTER TABLE INHERIT",
         ),
         Op::EnableRowLevelSecurity
         | Op::DisableRowLevelSecurity
@@ -182,16 +191,4 @@ fn unmodeled_alter_operation(
         ),
     };
     opaque_alter(table, categories, reason)
-}
-
-fn opaque_alter(
-    table: &SqlQualifiedName,
-    categories: Vec<SchemaCoverageCategory>,
-    reason: &str,
-) -> SqlSchemaEventKind {
-    SqlSchemaEventKind::Opaque {
-        target: Some(table.clone()),
-        categories,
-        reason: reason.to_string(),
-    }
 }

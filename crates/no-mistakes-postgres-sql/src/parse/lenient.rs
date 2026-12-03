@@ -91,7 +91,7 @@ fn parse_with_normalized_sources(
     let recursive_views = super::recursive_view::prepare(&mut located);
     let mut located = super::radix_numbers::repair(&located).unwrap_or(located);
     super::normalize_table_queries(&mut located);
-    let ownership_sources = super::ddl_compat::sequence_sources(&located);
+    let original_sources = super::ddl_compat::original_sources(&located);
     super::ddl_compat::normalize(&mut located);
     let fetch = super::fetch_expression::prepare(&mut located);
     if located.is_empty() {
@@ -110,7 +110,7 @@ fn parse_with_normalized_sources(
     );
     recursive_views.restore_statements(&mut statements);
     for statement in &mut statements {
-        if let Some(tokens) = ownership_sources.get(&statement.policy_start()) {
+        if let Some(tokens) = original_sources.get(&statement.policy_start()) {
             statement.source = Some(Arc::clone(tokens));
         }
     }

@@ -238,3 +238,37 @@ fn cascading_drop_of_potentially_untracked_sequence_invalidates_defaults() {
     assert!(!proven(&state, "uses_untracked_sequence", Cat::Columns));
     assert!(proven(&state, "uses_untracked_sequence", Cat::Constraints));
 }
+
+#[test]
+fn derived_objects_keep_only_proven_catalog_facts() {
+    let loaded = load_sql_files(&fixture_dir("edge-cases"), &["derived_objects.sql"]);
+    let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
+    use SchemaCoverageCategory as Cat;
+    assert!(!proven(&state, "referencing", Cat::Constraints));
+    assert!(!proven(&state, "inherited", Cat::Columns));
+    assert!(!proven(&state, "partitioned", Cat::Indexes));
+    assert!(proven(&state, "partitioned", Cat::Columns));
+    assert!(!proven(&state, "unknown_partition", Cat::Triggers));
+    let formats = state.relation("public", "formats").unwrap();
+    assert_eq!(formats.columns[0].data_type, "bpchar");
+    assert_eq!(formats.columns[1].data_type, "character(2)");
+    assert!(formats.check_constraints.contains_key("formats_check"));
+    assert!(formats.check_constraints.contains_key("formats_a_check"));
+}
+
+#[test]
+fn cascade_invalidates_expression_categories_on_candidate_relations() {
+    let loaded = load_sql_files(
+        &fixture_dir("edge-cases"),
+        &["drop_expression_dependencies.sql"],
+    );
+    let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
+    use SchemaCoverageCategory as Cat;
+    assert!(!proven(&state, "defaults", Cat::Columns));
+    assert!(!proven(&state, "checks", Cat::Constraints));
+    assert!(state
+        .relation("public", "unaffected")
+        .unwrap()
+        .coverage
+        .all_proven());
+}

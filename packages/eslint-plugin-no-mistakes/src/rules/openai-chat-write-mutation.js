@@ -4,10 +4,16 @@ const { unwrapTransparentParent } = require("./async-ast");
 const { ARRAY_METHODS } = require("./no-object-mutation-ast");
 const { arrayIndex } = require("./openai-chat-array");
 
+const ANY_ARRAY_INDEX = Symbol("array index");
+
 function blocksProperty(write, path) {
   const limit = Math.min(write.length, path.length);
   for (let index = 0; index < limit; index += 1) {
-    if (path[index] != null && write[index] != null && write[index] !== path[index]) return false;
+    if (path[index] === ANY_ARRAY_INDEX) {
+      if (write[index] != null && !arrayIndex(write[index])) return false;
+    } else if (path[index] != null && write[index] != null && write[index] !== path[index]) {
+      return false;
+    }
   }
   return true;
 }
@@ -56,4 +62,44 @@ function mutationMatches(
   );
 }
 
-module.exports = { blocksProperty, isNestedRowPath, mutationFact, mutationMatches };
+function hasMovingMutation(variable, base, factsOf, seen = new Set(), budget = { remaining: 64 }) {
+  if (!variable || seen.has(variable) || budget.remaining === 0) return false;
+  budget.remaining -= 1;
+  const next = new Set(seen).add(variable);
+  const { mutations, aliases, holders } = factsOf(variable);
+  return (
+    mutations.some(
+      ({ receiver, method, removalOnly }) =>
+        receiver.length === base.length &&
+        blocksProperty(receiver, base) &&
+        (method === "reverse" ||
+          method === "sort" ||
+          method === "shift" ||
+          (method === "splice" && removalOnly)),
+    ) ||
+    aliases.some(
+      ({ variable: alias, prefix, complete }) =>
+        complete &&
+        prefix.length <= base.length &&
+        blocksProperty(prefix, base) &&
+        hasMovingMutation(alias, base.slice(prefix.length), factsOf, next, budget),
+    ) ||
+    holders.some(({ variable: holder, key }) =>
+      hasMovingMutation(holder, [key, ...base], factsOf, next, budget),
+    )
+  );
+}
+
+function pathAfterArrayMove(path, base, variable, factsOf) {
+  return arrayIndex(path[base.length]) && hasMovingMutation(variable, base, factsOf)
+    ? [...base, ANY_ARRAY_INDEX, ...path.slice(base.length + 1)]
+    : path;
+}
+
+module.exports = {
+  blocksProperty,
+  isNestedRowPath,
+  mutationFact,
+  mutationMatches,
+  pathAfterArrayMove,
+};

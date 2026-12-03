@@ -1,7 +1,12 @@
 "use strict";
 
 const { unwrapTransparentParent } = require("./async-ast");
-const { blocksProperty, mutationFact, mutationMatches } = require("./openai-chat-write-mutation");
+const {
+  blocksProperty,
+  mutationFact,
+  mutationMatches,
+  pathAfterArrayMove,
+} = require("./openai-chat-write-mutation");
 const { segmentName } = require("./openai-chat-path");
 const {
   aliasArrayBase,
@@ -171,6 +176,8 @@ function arrayPropertyBlocked(
     skipRootReorder = false,
   } = {},
 ) {
+  if (skipRootReorder)
+    path = pathAfterArrayMove(path, base, variable, (source) => referenceFacts(source, context));
   if (
     variable &&
     containedArrayWritten(variable, path, context, {

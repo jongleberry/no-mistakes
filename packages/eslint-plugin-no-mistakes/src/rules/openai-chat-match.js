@@ -48,7 +48,9 @@ function matchesUncertainChain(value, chain) {
   return (
     missingHead(value.segments, chain) ||
     Boolean(
-      value.evidence?.some((path) => matchKind(path, chain) !== "none" || missingHead(path, chain)),
+      value.evidence?.some(
+        (path) => matchKind(path, chain) !== "none" || missingHeadInPath(path, chain),
+      ),
     )
   );
 }

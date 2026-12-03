@@ -42,12 +42,9 @@ function isAssigned(node) {
     ) {
       return true;
     }
-    if (
-      parent.type === "UpdateExpression" ||
-      (parent.type === "UnaryExpression" && parent.operator === "delete")
-    ) {
-      return true;
-    }
+    if (parent.type === "UpdateExpression") return true;
+    if (parent.type === "UnaryExpression" && parent.operator === "delete")
+      return current.type !== "SequenceExpression";
     if (
       (parent.type === "ForOfStatement" || parent.type === "ForInStatement") &&
       unwrapTransparentParent(parent.left) === current

@@ -375,3 +375,41 @@ selectedRestClient.chat = { completions: { create() {} } };
 nestedRestRows[0].chat.completions.create();
 nestedRestRows[1].chat.completions.create();
 nestedRestRows[2].chat.completions.create();
+
+const sequenceDelete = [new OpenAI()];
+delete (touchArray(), sequenceDelete[0]);
+sequenceDelete[0]?.chat?.completions?.create?.();
+
+const directDelete = [new OpenAI()];
+delete directDelete[0];
+directDelete[0]?.chat?.completions?.create?.();
+
+const interveningSdkRows = [{ box: new OpenAI().chat }];
+interveningSdkRows[0].box.completions.create();
+
+const overwrittenBoxRows = [{ box: new OpenAI().chat }];
+overwrittenBoxRows[0] = loadRow();
+overwrittenBoxRows[0].box.completions.create();
+
+const interveningLocalRows = [{ box: { completions: { create() {} } } }];
+interveningLocalRows[0].box.completions.create();
+
+import importedRowsWithReorderedWrite from "./external-reordered-write.mjs";
+importedRowsWithReorderedWrite[1] = new OpenAI();
+importedRowsWithReorderedWrite.reverse();
+importedRowsWithReorderedWrite[0].chat.completions.create();
+
+import importedRowsWithDisjointWrite from "./external-disjoint-write.mjs";
+importedRowsWithDisjointWrite[1] = new OpenAI();
+importedRowsWithDisjointWrite[0]?.chat?.completions?.create?.();
+
+import importedRowsWithMetadataReorder from "./external-metadata-reorder.mjs";
+importedRowsWithMetadataReorder.label = "unrelated";
+importedRowsWithMetadataReorder.reverse();
+importedRowsWithMetadataReorder[0]?.chat?.completions?.create?.();
+
+import importedRowsWithAliasedReorder from "./external-aliased-reorder.mjs";
+const reorderAlias = importedRowsWithAliasedReorder;
+importedRowsWithAliasedReorder[1].chat = new OpenAI().chat;
+reorderAlias.reverse();
+importedRowsWithAliasedReorder[0].chat.completions.create();

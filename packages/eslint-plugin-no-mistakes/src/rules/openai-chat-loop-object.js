@@ -2,9 +2,67 @@
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { stableVariable } = require("./async-target-bindings");
+const { bindingPattern, patternSegment } = require("./openai-chat-iterable");
 const { bindingOrigin, singleLiteralObject } = require("./openai-chat-match");
 const { markCommonDefaults, walkPattern } = require("./openai-chat-pattern");
 const { MAX_DEPTH, OTHER, SDK, UNKNOWN } = require("./openai-chat-path");
+
+const CONCRETE_NON_ARRAY = new Set([
+  "Literal",
+  "TemplateLiteral",
+  "BinaryExpression",
+  "UnaryExpression",
+  "UpdateExpression",
+  "ArrowFunctionExpression",
+  "FunctionExpression",
+]);
+
+function isNonIterableLiteral(node) {
+  if (CONCRETE_NON_ARRAY.has(node.type)) return true;
+  if (node.type === "ObjectExpression") {
+    return node.properties.every(
+      (prop) =>
+        prop.type === "Property" &&
+        !prop.computed &&
+        prop.key.name !== "__proto__" &&
+        prop.key.value !== "__proto__",
+    );
+  }
+  return (
+    node.type === "ClassExpression" &&
+    !node.superClass &&
+    node.body.body.every(
+      (member) =>
+        member.type !== "StaticBlock" &&
+        (!member.static ||
+          (!member.computed &&
+            (member.type !== "PropertyDefinition" ||
+              !member.value ||
+              member.value.type === "Literal"))),
+    )
+  );
+}
+
+function objectSelections(pattern, tools, depth = 0) {
+  if (depth >= MAX_DEPTH) return [pattern];
+  return pattern.properties.flatMap((property) => {
+    const child = property.type === "Property" && bindingPattern(property.value);
+    const name = child ? patternSegment(property, tools.context) : null;
+    if (
+      !child ||
+      child.type !== "ObjectPattern" ||
+      child.properties.length === 0 ||
+      property.value.type === "AssignmentPattern" ||
+      name == null ||
+      name === tools.chain.at(-1)
+    )
+      return [{ ...pattern, properties: [property] }];
+    return objectSelections(child, tools, depth + 1).map((nested) => ({
+      ...pattern,
+      properties: [{ ...property, value: nested }],
+    }));
+  });
+}
 
 function rowSource(value, context, depth = 0) {
   if (singleLiteralObject([value], context)) return value;
@@ -65,4 +123,4 @@ function collectObjectBinding(pattern, values, tools, bindings) {
     bindings.push({ pattern, ...origin, source, selectedPathsChecked: true });
 }
 
-module.exports = { collectObjectBinding };
+module.exports = { collectObjectBinding, isNonIterableLiteral, objectSelections };

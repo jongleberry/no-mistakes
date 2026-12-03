@@ -140,15 +140,17 @@ function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
 function objectPath(root, segments, seen, tools, depth = 0) {
   const { context } = tools;
   const found = literalContainer(root, context, seen, true, [], depth);
-  if (!found) {
+  if (!found || found.hitDepth) {
     const receiver = unwrap(root);
     const variable = receiver?.type === "Identifier" ? resolveVariable(receiver, context) : null;
     const firstIndex = segments.findIndex((segment) => segment == null || arrayIndex(segment));
-    const budget = { remaining: MAX_DEPTH - depth };
+    const budget = { remaining: found?.hitDepth ? MAX_DEPTH : MAX_DEPTH - depth };
     const external =
       firstIndex >= 0 && variable && resolveModuleBinding(receiver, context, new Set(), budget);
     if (budget.hitDepth) return unresolved(segments, true, indexedSuffix(segments, firstIndex + 1));
-    const variables = external ? importedAliases(receiver, context, depth) : [variable];
+    const variables = external
+      ? importedAliases(receiver, context, found?.hitDepth ? 0 : depth)
+      : [variable];
     if (
       variable &&
       firstIndex >= 0 &&
@@ -166,15 +168,15 @@ function objectPath(root, segments, seen, tools, depth = 0) {
       )
     )
       return unresolved(segments, false, indexedSuffix(segments, firstIndex + 1));
+    if (found?.hitDepth && !external) {
+      const suffix = arrayIndex(segments[0]) ? indexedSuffix(segments, 0) : undefined;
+      return unresolved(segments, true, suffix);
+    }
     return receiver?.type === "Identifier" &&
       isExternalBinding(receiver, context) &&
       propertyBlocked(resolveVariable(receiver, context), segments, context)
       ? unresolved(segments)
       : null;
-  }
-  if (found.hitDepth) {
-    const suffix = arrayIndex(segments[0]) ? indexedSuffix(segments, 0) : undefined;
-    return unresolved(segments, true, suffix);
   }
   return read(found.object, segments, 0, tools, seen, found.tracks, found.depth);
 }

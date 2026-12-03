@@ -1189,6 +1189,72 @@
         "messageId": "chatCompletions",
         "ruleId": "no-mistakes/openai-no-chat-completions",
         "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 49,
+        "endLine": 381,
+        "file": "array-index-review.mjs",
+        "line": 381,
+        "message": "Use the Responses API (responses.create) instead of chat.completions.",
+        "messageId": "chatCompletions",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 47,
+        "endLine": 385,
+        "file": "array-index-review.mjs",
+        "line": 385,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 47,
+        "endLine": 388,
+        "file": "array-index-review.mjs",
+        "line": 388,
+        "message": "Use the Responses API (responses.create) instead of chat.completions.",
+        "messageId": "chatCompletions",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 47,
+        "endLine": 392,
+        "file": "array-index-review.mjs",
+        "line": 392,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 60,
+        "endLine": 400,
+        "file": "array-index-review.mjs",
+        "line": 400,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 60,
+        "endLine": 415,
+        "file": "array-index-review.mjs",
+        "line": 415,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
       }
     ],
     "name": "array-index-review.mjs",
@@ -5125,6 +5191,17 @@
         "messageId": "unanalyzable",
         "ruleId": "no-mistakes/openai-no-chat-completions",
         "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 38,
+        "endLine": 46,
+        "file": "indexed-module-depth.mjs",
+        "line": 46,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
       }
     ],
     "name": "indexed-module-depth.mjs",
@@ -5380,6 +5457,72 @@
       }
     ],
     "name": "long.mjs",
+    "options": {
+      "modules": [
+        "openai"
+      ]
+    }
+  },
+  {
+    "file": "loop-sibling-writes-review.mjs",
+    "findings": [
+      {
+        "column": 32,
+        "endColumn": 46,
+        "endLine": 10,
+        "file": "loop-sibling-writes-review.mjs",
+        "line": 10,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 70,
+        "endColumn": 84,
+        "endLine": 10,
+        "file": "loop-sibling-writes-review.mjs",
+        "line": 10,
+        "message": "Use the Responses API (responses.create) instead of chat.completions.",
+        "messageId": "chatCompletions",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 43,
+        "endColumn": 57,
+        "endLine": 18,
+        "file": "loop-sibling-writes-review.mjs",
+        "line": 18,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 81,
+        "endColumn": 95,
+        "endLine": 18,
+        "file": "loop-sibling-writes-review.mjs",
+        "line": 18,
+        "message": "Use the Responses API (responses.create) instead of chat.completions.",
+        "messageId": "chatCompletions",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 23,
+        "endColumn": 52,
+        "endLine": 20,
+        "file": "loop-sibling-writes-review.mjs",
+        "line": 20,
+        "message": "Use the Responses API (responses.create) instead of chat.completions.",
+        "messageId": "chatCompletions",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      }
+    ],
+    "name": "loop-sibling-writes-review.mjs",
     "options": {
       "modules": [
         "openai"

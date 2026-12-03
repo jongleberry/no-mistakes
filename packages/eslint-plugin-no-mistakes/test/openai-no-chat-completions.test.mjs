@@ -323,7 +323,7 @@ const cases = [
     ],
   ],
   ["import-equals.ts", [`4:${violation}`, `5:${violation}`, `6:${violation}`]],
-  ["indexed-module-depth.mjs", [`31:${unknown}`]],
+  ["indexed-module-depth.mjs", [`31:${unknown}`, `46:${unknown}`]],
   ["local-module.mjs", []],
   ["local-object.mjs", [`6:${unknown}`]],
   ["imported-iterables.mjs", [`11:${unknown}`, `17:${unknown}`]],
@@ -513,6 +513,7 @@ const snapshotFixtures = [
   "for-of-array-siblings.mjs",
   "iterable-alias-depth.mjs",
   "iterable-boundaries.mjs",
+  "loop-sibling-writes-review.mjs",
   "nested-iterable-review.mjs",
 ];
 

@@ -4,7 +4,11 @@ const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { arrayContainer, arraySlot } = require("./openai-chat-array");
 const { isUndefinedSlot, markSlotDefault } = require("./openai-chat-default-presence");
 const { bindingPattern, iterableWritten, loopElementOrigin } = require("./openai-chat-iterable");
-const { collectObjectBinding } = require("./openai-chat-loop-object");
+const {
+  collectObjectBinding,
+  isNonIterableLiteral,
+  objectSelections,
+} = require("./openai-chat-loop-object");
 const {
   isConstructedRow,
   objectArrayPaths,
@@ -14,42 +18,6 @@ const {
 const { isExternalBinding } = require("./openai-chat-origin");
 const { OTHER, SDK, UNKNOWN, unknown } = require("./openai-chat-path");
 const { arrayPropertyBlocked, propertyBlocked } = require("./openai-chat-writes");
-
-const CONCRETE_NON_ARRAY = new Set([
-  "Literal",
-  "TemplateLiteral",
-  "BinaryExpression",
-  "UnaryExpression",
-  "UpdateExpression",
-  "ArrowFunctionExpression",
-  "FunctionExpression",
-]);
-
-function isNonIterableLiteral(node) {
-  if (CONCRETE_NON_ARRAY.has(node.type)) return true;
-  if (node.type === "ObjectExpression") {
-    return node.properties.every(
-      (prop) =>
-        prop.type === "Property" &&
-        !prop.computed &&
-        prop.key.name !== "__proto__" &&
-        prop.key.value !== "__proto__",
-    );
-  }
-  return (
-    node.type === "ClassExpression" &&
-    !node.superClass &&
-    node.body.body.every(
-      (member) =>
-        member.type !== "StaticBlock" &&
-        (!member.static ||
-          (!member.computed &&
-            (member.type !== "PropertyDefinition" ||
-              !member.value ||
-              member.value.type === "Literal"))),
-    )
-  );
-}
 
 function arrayBlocked(tracks, key, context, shallowOnly = false, minIndex = null) {
   return tracks.some(({ variables, base }) => {
@@ -142,22 +110,24 @@ function collectArrayBindings(pattern, rows, tools, bindings, start = 0) {
       collectArrayBindings(nested, nextRows, tools, bindings);
       continue;
     }
-    const paths = objectReadPaths(nested, tools);
-    const arrayPaths = objectArrayPaths(nested, tools.context);
-    const rowPaths = paths.map((path) => [key, ...path]);
-    const values = rows.map((row) => {
-      if (!row) return row;
-      if (rowPaths.some((path) => arrayBlocked(row.tracks, path, tools.context))) return undefined;
-      const value = valueAt(row);
-      const selected =
-        element.type === "AssignmentPattern" && isUndefinedSlot(value, tools.context)
-          ? element.right
-          : value;
-      return selectedValueWritten(selected, paths, tools.context, 0, arrayPaths)
-        ? undefined
-        : selected;
-    });
-    collectObjectBinding(nested, values, tools, bindings);
+    for (const selection of objectSelections(nested, tools)) {
+      const paths = objectReadPaths(selection, tools);
+      const arrayPaths = objectArrayPaths(selection, tools.context);
+      const rowPaths = paths.map((path) => [key, ...path]);
+      const values = rows.map((row) => {
+        if (!row) return row;
+        if (rowPaths.some((path) => arrayBlocked(row.tracks, path, tools.context))) return undefined;
+        const value = valueAt(row);
+        const selected =
+          element.type === "AssignmentPattern" && isUndefinedSlot(value, tools.context)
+            ? element.right
+            : value;
+        return selectedValueWritten(selected, paths, tools.context, 0, arrayPaths)
+          ? undefined
+          : selected;
+      });
+      collectObjectBinding(selection, values, tools, bindings);
+    }
   }
 }
 

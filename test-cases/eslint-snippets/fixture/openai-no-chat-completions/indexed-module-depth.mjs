@@ -29,3 +29,19 @@ const alias24 = alias23;
 const alias25 = alias24;
 const deepRows = alias25.rows;
 deepRows[0].chat.completions.create();
+
+alias8[0].chat.completions.create();
+alias8.rows[0].chat.completions.create();
+
+import writtenNamespace from "./written-array.mjs";
+const written1 = writtenNamespace;
+const written2 = written1;
+const written3 = written2;
+const written4 = written3;
+const written5 = written4;
+const written6 = written5;
+const written7 = written6;
+const written8 = written7;
+writtenNamespace[0] = new OpenAI();
+written8[0].chat.completions.create();
+written8[1].chat.completions.create();

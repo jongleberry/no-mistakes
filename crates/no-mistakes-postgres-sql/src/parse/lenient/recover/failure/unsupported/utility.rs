@@ -120,16 +120,28 @@ fn number(cursor: &mut Cursor<'_>, signed: bool) -> bool {
 }
 
 fn boolean(cursor: &mut Cursor<'_>) -> bool {
-    ["TRUE", "FALSE", "ON", "OFF"]
+    if ["TRUE", "FALSE", "ON", "OFF"]
         .iter()
         .any(|value| cursor.word(value))
-        || if matches!(cursor.tokens.get(cursor.at), Some(Token::Number(value, false)) if value == "0" || value == "1")
-        {
-            cursor.at += 1;
-            true
-        } else {
-            false
-        }
+    {
+        return true;
+    }
+    let start = cursor.at;
+    let negative = token(cursor, Token::Minus);
+    if !negative {
+        token(cursor, Token::Plus);
+    }
+    if matches!(
+        cursor.tokens.get(cursor.at),
+        Some(Token::Number(value, false))
+            if value == "0" || (!negative && value == "1")
+    ) {
+        cursor.at += 1;
+        true
+    } else {
+        cursor.at = start;
+        false
+    }
 }
 
 fn string(cursor: &mut Cursor<'_>) -> bool {

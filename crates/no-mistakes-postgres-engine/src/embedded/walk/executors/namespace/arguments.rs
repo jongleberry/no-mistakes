@@ -35,6 +35,7 @@ impl ScopeVisitor<'_> {
         &mut self,
         callee: &Expression<'_>,
         arguments: &[Argument<'_>],
+        deferred_transactions: &[usize],
     ) {
         // An exact Function.bind receiver is copied, not handed to an opaque helper.
         if self.valid_query_bind(callee, arguments) {
@@ -42,7 +43,12 @@ impl ScopeVisitor<'_> {
         }
         for (index, argument) in arguments.iter().enumerate() {
             if let Some(expression) = argument.as_expression() {
-                self.revoke_namespace_expression(callee, index, expression);
+                self.revoke_namespace_expression(
+                    callee,
+                    index,
+                    expression,
+                    deferred_transactions.contains(&index),
+                );
             }
         }
     }
@@ -52,8 +58,9 @@ impl ScopeVisitor<'_> {
         callee: &Expression<'_>,
         index: usize,
         expression: &Expression<'_>,
+        defer_transaction: bool,
     ) {
-        if self.executor_options.track_transaction_helpers {
+        if self.executor_options.track_transaction_helpers && !defer_transaction {
             self.mutate_transaction_receiver(expression);
         }
         if self.namespace_argument_mutates(callee, index) {

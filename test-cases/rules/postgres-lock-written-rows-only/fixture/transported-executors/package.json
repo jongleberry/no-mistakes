@@ -1,0 +1,5 @@
+{
+  "name": "transported-executors-fixture",
+  "private": true,
+  "workspaces": ["db"]
+}

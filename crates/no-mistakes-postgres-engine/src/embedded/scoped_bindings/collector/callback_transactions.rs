@@ -72,11 +72,15 @@ impl ScopeCollector {
                 &candidate.factory,
             );
             let span = Span::new(binding_start, scope.end);
+            self.found.transaction_callbacks.insert(binding_start);
             if hit.confirmed {
-                self.found.transactions.entry(name).or_default().push(span);
-            } else {
-                self.record(&name, span, hit);
+                self.found
+                    .transactions
+                    .entry(name.clone())
+                    .or_default()
+                    .push(span);
             }
+            self.record(&name, span, hit);
             self.found
                 .transaction_isolation
                 .insert(binding_start, candidate.isolation);

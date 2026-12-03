@@ -63,7 +63,8 @@ spelling. Executor selection uses the standard PostgreSQL options, including
 `importSpecifier`, `executorNames`, `executorFactoryNames`, `executorTypeNames`,
 `executorOptionProperties`, and `executorOptions`. Rule-level `include` and
 `exclude` select source files; `sqlInclude` selects SQL files.
-Configured `.query()` calls inside transaction callbacks are included.
+Direct executor calls and `.query()` calls inside configured transaction
+callbacks are included.
 Reassigning `.query` leaves an unresolved site instead of a counted lock.
 
 The inventory uses its sole analysis mode at either [effort

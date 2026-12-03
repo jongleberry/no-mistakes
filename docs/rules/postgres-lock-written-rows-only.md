@@ -285,12 +285,14 @@ values leave the finding in place. As with direct `UPDATE` and `DELETE`
 statements, `BEFORE INSERT` triggers that return `NULL` or rewrite `NEW`
 columns (such as `NEW.id`) are not modelled.
 
-A top-level helper with a straight-line body of static executor calls can accept
-an executor parameter. Each invocation through a known transaction substitutes
+A top-level function declaration or a `const` arrow or anonymous function
+with a straight-line body can accept an executor parameter. Each invocation
+through a known transaction substitutes
 its immutable argument bindings before comparing the helper's locked relations
 and keys with the caller's writes. For example, `lockUser(tx.query, userId)`
 requires an update or delete of that same user in `tx`; an update of a membership
 does not satisfy the lock. Diagnostics name the helper and its lock line.
+Calls with a proven SQL-free helper body contribute no locks or writes.
 Straight-line helpers can call other supported local helpers. Their parameterized
 locks and writes are composed at each invocation through a known transaction,
 including a caller that passes its `TransactionQuery` parameter onward.
@@ -520,7 +522,11 @@ project scope, configure `importSpecifier` or explicit `executorNames`.
 empty; factories identify transaction executor bindings declared with `const`,
 `using`, or `await using`. A direct, non-optional call of an imported configured
 factory also recognizes an arrow or function expression in its first argument:
-the callback's first simple identifier parameter is the transaction. Member
+the callback's first simple identifier parameter is the transaction, including
+direct calls such as `q(statement)`. A local `const` initialized with a trusted
+SQL tag carries its stable scalar bind identities into the executor call.
+For example, lock and update statements in two local constants can use the
+same immutable `id` binding for `WHERE id = ${id}`. Member
 callees, shadowed factory names, referenced callbacks, and destructured callback
 parameters do not establish this proof. Reassigning the callback parameter
 invalidates its transaction proof. Case-block shadows apply only after the

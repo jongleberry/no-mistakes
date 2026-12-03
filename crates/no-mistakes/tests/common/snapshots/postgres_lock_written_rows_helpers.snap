@@ -928,38 +928,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/query.ts",
-          "line": 87,
-          "message": "src/query.ts:87: unanalyzable: transaction SQL is unresolved; make every write statically visible before comparing the lock with its write set",
-          "rule": "postgres-lock-written-rows-only",
-          "sourceLine": "await tx.query(`SELECT 1 FROM users WHERE id = $1 FOR UPDATE`, [id]);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/query.ts",
-          "line": 88,
-          "message": "src/query.ts:88: unanalyzable: executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked",
-          "rule": "postgres-lock-written-rows-only",
-          "sourceLine": "await arrowWriter(tx.query, id);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/query.ts",
-          "line": 92,
-          "message": "src/query.ts:92: unanalyzable: transaction SQL is unresolved; make every write statically visible before comparing the lock with its write set",
-          "rule": "postgres-lock-written-rows-only",
-          "sourceLine": "await tx.query(`SELECT 1 FROM users WHERE id = $1 FOR UPDATE`, [id]);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/query.ts",
-          "line": 93,
-          "message": "src/query.ts:93: unanalyzable: executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked",
-          "rule": "postgres-lock-written-rows-only",
-          "sourceLine": "await expressionWriter(tx.query, id);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/query.ts",
           "line": 97,
           "message": "src/query.ts:97: unanalyzable: transaction SQL is unresolved; make every write statically visible before comparing the lock with its write set",
           "rule": "postgres-lock-written-rows-only",

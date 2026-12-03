@@ -38,6 +38,9 @@ pub(super) fn annotate(
         if !super::caller_transactions::annotate(visitor, call, receiver, fact) {
             annotate_receiver(visitor, receiver, call.span.start, fact);
         }
+        if pending_relative_receiver {
+            annotate_pending_receiver(visitor, receiver, fact);
+        }
     }
     super::stable_binds::annotate(visitor, call, fact);
     if routed == Some(false) {
@@ -84,10 +87,6 @@ pub(super) fn annotate(
                     .is_some_and(|identity| stable_parameter_identity(visitor, identity))
             })
             .collect();
-    }
-    if routed.is_none() && pending_relative_receiver {
-        let receiver = member_query_receiver(call).unwrap_or(&call.callee);
-        annotate_pending_receiver(visitor, receiver, fact);
     }
 }
 
@@ -147,7 +146,10 @@ pub(super) fn annotate_receiver(
     if let Expression::Identifier(id) = unwrap_ts_wrappers(receiver) {
         let name = id.name.as_str();
         let transaction = super::transaction_flow::scoped_transaction(visitor, name, position)
-            .filter(|span| !visitor.scoped.transaction_parameters.contains(&span.start));
+            .filter(|span| {
+                visitor.scoped.transaction_callbacks.contains(&span.start)
+                    || !visitor.scoped.transaction_parameters.contains(&span.start)
+            });
         if let Some(span) = transaction {
             fact.transaction_id = Some(span.start);
             fact.transaction_line = Some(byte_offset_to_line(visitor.source, span.start as usize));

@@ -1,0 +1,75 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "callbacks_and_helpers": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "identifiers.mts",
+          "line": 14,
+          "message": "identifiers.mts:14: postgres-no-unbounded-sql-identifier application #0 has unresolved SQL for identifier-provenance: SQL identifier provenance is unanalyzable at effort low; pass a literal SQL string or template directly to the imported executor, or through one local const; keep relation names literal and pass external data as bind values",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "opaque(options);",
+          "target": "identifier-provenance"
+        },
+        {
+          "file": "locks.mts",
+          "line": 33,
+          "message": "locks.mts:33: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await opaque(q);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "locks.mts",
+          "line": 51,
+          "message": "locks.mts:51: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await opaqueExecutor(q);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "locks.mts",
+          "line": 52,
+          "message": "locks.mts:52: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await q('SELECT id FROM items WHERE id = 3 FOR UPDATE');",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "locks.mts",
+          "line": 22,
+          "message": "locks.mts:22: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await q(lock); // distinct keys",
+          "target": "row-lock-unwritten-relation"
+        },
+        {
+          "file": "locks.mts",
+          "line": 35,
+          "message": "locks.mts:35: row-lock-outside-transaction: row lock in autocommit is released immediately; move the lock and write into the same transaction",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query('SELECT id FROM items WHERE id = 1 FOR UPDATE');",
+          "target": "row-lock-outside-transaction"
+        },
+        {
+          "file": "locks.mts",
+          "line": 47,
+          "message": "locks.mts:47: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await q('SELECT id FROM items WHERE id = 2 FOR UPDATE');",
+          "target": "row-lock-unwritten-relation"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

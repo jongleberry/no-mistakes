@@ -103,6 +103,29 @@ static void skip_whitespace(TSLexer *lexer) {
         lexer->advance(lexer, true);
 }
 
+static unsigned encode_utf8(uint32_t ch, char bytes[4]) {
+    if (ch <= 0x7f) {
+        bytes[0] = (char)ch;
+        return 1;
+    }
+    if (ch <= 0x7ff) {
+        bytes[0] = (char)(0xc0 | (ch >> 6));
+        bytes[1] = (char)(0x80 | (ch & 0x3f));
+        return 2;
+    }
+    if (ch <= 0xffff) {
+        bytes[0] = (char)(0xe0 | (ch >> 12));
+        bytes[1] = (char)(0x80 | ((ch >> 6) & 0x3f));
+        bytes[2] = (char)(0x80 | (ch & 0x3f));
+        return 3;
+    }
+    bytes[0] = (char)(0xf0 | (ch >> 18));
+    bytes[1] = (char)(0x80 | ((ch >> 12) & 0x3f));
+    bytes[2] = (char)(0x80 | ((ch >> 6) & 0x3f));
+    bytes[3] = (char)(0x80 | (ch & 0x3f));
+    return 4;
+}
+
 static bool scan_marker(scanner_state *state, TSLexer *lexer) {
     skip_whitespace(lexer);
 
@@ -149,17 +172,16 @@ static bool scan_marker(scanner_state *state, TSLexer *lexer) {
         }
 
         if (del_idx > 0) {
-            delimiter[del_idx++] = lexer->lookahead;
+            char bytes[4];
+            unsigned len = encode_utf8(lexer->lookahead, bytes);
+            if (del_idx + len >= DEL_SPACE - 2) {
+                del_idx = 0;
+            } else {
+                memcpy(&delimiter[del_idx], bytes, len);
+                del_idx += len;
+            }
         }
         lexer->advance(lexer, false);
-
-        // If we run out of space, stop recording the delimiter but keep
-        // advancing the lexer to ensure that we at least parse the marker
-        // correctly. Reserve two bytes: one for the strip indicator and
-        // one for the terminating null byte.
-        if (del_idx >= DEL_SPACE - 2) {
-            del_idx = 0;
-        }
     }
 
     if (quote) {
@@ -203,17 +225,23 @@ static bool scan_content(scanner_state *state, TSLexer *lexer,
     }
 
     if (valid_symbols[HEREDOC_END]) {
-        unsigned delim_idx = 1;
-        // Look for the current heredoc delimiter.
-        while (state->heredocs[0][delim_idx] != '\0' &&
-               lexer->lookahead != '\0' &&
-               lexer->lookahead == state->heredocs[0][delim_idx]) {
+        const char *remaining = &state->heredocs[0][1];
+        size_t left = strlen(remaining);
+        while (left > 0 && lexer->lookahead != '\0' && lexer->lookahead != '\n') {
+            char bytes[4];
+            unsigned len = encode_utf8(lexer->lookahead, bytes);
+            if (len > left || memcmp(remaining, bytes, len) != 0)
+                break;
+            remaining += len;
+            left -= len;
             lexer->advance(lexer, false);
-            delim_idx++;
         }
 
-        // Check if the entire string matched.
-        if (state->heredocs[0][delim_idx] == '\0') {
+        if (left == 0) {
+            while (lexer->lookahead == '\r')
+                lexer->advance(lexer, false);
+        }
+        if (left == 0 && (lexer->lookahead == '\n' || lexer->eof(lexer))) {
             lexer->result_symbol = HEREDOC_END;
 
             state->heredoc_count--;

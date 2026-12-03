@@ -104,10 +104,9 @@ fn vacuum(cursor: &mut Cursor<'_>) -> bool {
             return false;
         }
     } else {
-        while ["FULL", "FREEZE", "VERBOSE", "ANALYZE"]
-            .iter()
-            .any(|name| cursor.word(name))
-        {}
+        for option in ["FULL", "FREEZE", "VERBOSE", "ANALYZE"] {
+            cursor.word(option);
+        }
     }
     if cursor.at == cursor.tokens.len() {
         return true;

@@ -189,8 +189,9 @@ A `yield` expression is the value passed to `next()`, so it is unknown.
 Another file's exports are outside this file's scope, so static imports from
 relative paths, subpath imports, `file:` specifiers, or absolute paths stay
 quiet, including a loop over a property of a static CommonJS import.
-Cross-file tracing belongs in the CLI check. Dynamic or opaque
-import and `require` specifiers still report `unanalyzable`.
+The Rust CLI does not currently enforce Chat Completions calls through clients
+imported from another file. Dynamic or opaque import and `require` specifiers
+still report `unanalyzable`.
 
 ## Fix
 

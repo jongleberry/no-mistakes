@@ -187,10 +187,12 @@ pub(crate) fn plpgsql_label_word(word: &sqlparser::tokenizer::Word) -> bool {
         "from", "if", "in", "into", "loop", "not", "null", "or", "strict", "then", "to", "using",
         "when", "while",
     ];
-    word.quote_style.is_some()
-        || !RESERVED
-            .iter()
-            .any(|reserved| word.value.eq_ignore_ascii_case(reserved))
+    if word.quote_style.is_some() {
+        return !word.value.is_empty();
+    }
+    !RESERVED
+        .iter()
+        .any(|reserved| word.value.eq_ignore_ascii_case(reserved))
 }
 
 pub(super) fn bump(ctx: &mut Ctx<'_>) {

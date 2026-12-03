@@ -100,7 +100,7 @@ impl LocatedStatement {
     pub(super) fn recovered_expression(&self) -> bool {
         self.function_projection
             && self.recovery_failure.is_none()
-            && self.statement.visit_erased(&mut RelationRead).is_continue()
+            && !has_relation(&self.statement)
     }
 
     fn recovered(&self) -> bool {
@@ -135,6 +135,10 @@ impl LocatedStatement {
             ..Self::plain(statement)
         }
     }
+}
+
+pub(super) fn has_relation(value: &impl VisitErased) -> bool {
+    value.visit_erased(&mut RelationRead).is_break()
 }
 
 struct RelationRead;

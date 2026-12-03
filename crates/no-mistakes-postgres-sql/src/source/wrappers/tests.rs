@@ -19,7 +19,6 @@ fn missing_child_tokens_and_projection_depth_fail_closed() {
         &locations,
         &prepared.recursive_views,
         &[],
-        &[],
         child::Markers {
             inserts: &[],
             index_only: Vec::new(),

@@ -1,4 +1,5 @@
-use sqlparser::tokenizer::{Token, TokenWithSpan, Whitespace};
+use crate::source::adjacent_strings::ContinuationGap;
+use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::{iter::Peekable, str::CharIndices};
 
 pub(in crate::parse) enum EscapeClause {
@@ -31,8 +32,19 @@ pub(in crate::parse) fn escape_after(tokens: &[TokenWithSpan], mut at: usize) ->
     ) {
         at += 1;
     }
-    let Some(Token::SingleQuotedString(value)) = tokens.get(at).map(|token| &token.token) else {
+    let Some(token) = tokens.get(at).map(|token| &token.token) else {
         return EscapeClause::Malformed;
+    };
+    let Token::SingleQuotedString(value) = token else {
+        return match token {
+            Token::EscapedStringLiteral(value) => {
+                crate::source::adjacent_strings::escape::decode(value)
+                    .as_deref()
+                    .and_then(escape_char)
+                    .map_or(EscapeClause::Malformed, EscapeClause::Valid)
+            }
+            _ => escape_token(token).map_or(EscapeClause::Malformed, EscapeClause::Valid),
+        };
     };
     let mut value = std::borrow::Cow::Borrowed(value.as_str());
     for (_, next) in continuations(tokens, at + 1) {
@@ -46,18 +58,13 @@ pub(super) fn continuations(
     mut at: usize,
 ) -> impl Iterator<Item = (usize, &str)> + '_ {
     std::iter::from_fn(move || {
-        let mut saw_newline = false;
-        let mut saw_block_comment = false;
+        let mut gap = ContinuationGap::default();
         while let Some(Token::Whitespace(ws)) = tokens.get(at).map(|token| &token.token) {
-            match ws {
-                Whitespace::Newline | Whitespace::SingleLineComment { .. } => saw_newline = true,
-                Whitespace::MultiLineComment(_) => saw_block_comment = true,
-                Whitespace::Space | Whitespace::Tab => {}
-            }
+            gap.push(ws);
             at += 1;
         }
         match tokens.get(at).map(|token| &token.token) {
-            Some(Token::SingleQuotedString(value)) if saw_newline && !saw_block_comment => {
+            Some(Token::SingleQuotedString(value)) if gap.joins() => {
                 let index = at;
                 at += 1;
                 Some((index, value.as_str()))
@@ -65,6 +72,14 @@ pub(super) fn continuations(
             _ => None,
         }
     })
+}
+
+pub(in crate::parse) fn escape_token(token: &Token) -> Option<char> {
+    match token {
+        Token::SingleQuotedString(value) | Token::EscapedStringLiteral(value) => escape_char(value),
+        Token::DollarQuotedString(value) => escape_char(&value.value),
+        _ => None,
+    }
 }
 
 pub(in crate::parse) fn escape_char(value: &str) -> Option<char> {

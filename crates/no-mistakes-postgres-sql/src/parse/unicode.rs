@@ -1,5 +1,5 @@
 use sqlparser::dialect::{Dialect, PostgreSqlDialect};
-use sqlparser::tokenizer::{Token, TokenWithSpan, Tokenizer};
+use sqlparser::tokenizer::{Location, Token, TokenWithSpan, Tokenizer};
 
 #[derive(Debug)]
 struct RawPostgresDialect;
@@ -25,6 +25,7 @@ impl Dialect for RawPostgresDialect {
 struct RawUnicodeLiteral {
     start_line: u64,
     start_column: u64,
+    end: Location,
     content_start: usize,
     content_end: usize,
     content: String,
@@ -83,6 +84,7 @@ pub(super) fn tokenize_with_location(sql: &str, raw_unicode: bool) -> Vec<TokenW
                 return Vec::new();
             };
             token.token = Token::UnicodeStringLiteral(content);
+            token.span.end = literal.end;
         }
     }
     tokens
@@ -118,16 +120,23 @@ fn mask_literals(
             location_offset(sql, literal.span.start.line, literal.span.start.column)? + 1;
         let content_end = location_offset(sql, literal.span.end.line, literal.span.end.column)? - 1;
         let mut content = content.clone();
+        let mut end = literal.span.end;
         if !raw_unicode {
+            let mut gap_start = index + 3;
             for (at, next) in super::unicode_decode::continuations(&tokens, index + 3) {
-                let start = tokens[at].span.start;
                 content.push_str(next);
-                continuations.insert((start.line, start.column));
+                end = tokens[at].span.end;
+                continuations.extend(tokens[gap_start..=at].iter().map(|token| {
+                    let start = token.span.start;
+                    (start.line, start.column)
+                }));
+                gap_start = at + 1;
             }
         }
         literals.push(RawUnicodeLiteral {
             start_line: prefix.span.start.line,
             start_column: prefix.span.start.column,
+            end,
             content_start,
             content_end,
             content,
@@ -154,7 +163,7 @@ fn mask_literals(
 }
 
 fn word(token: &TokenWithSpan, expected: &str) -> bool {
-    matches!(&token.token, Token::Word(word) if word.value.eq_ignore_ascii_case(expected))
+    matches!(&token.token, Token::Word(word) if word.quote_style.is_none() && word.value.eq_ignore_ascii_case(expected))
 }
 
 pub(super) fn location_offset(sql: &str, line: u64, column: u64) -> Option<usize> {

@@ -3,7 +3,6 @@ use super::*;
 use crate::codebase::postgres::parse::{LocatedStatement, PreparedSql};
 use rayon::prelude::*;
 use sqlparser::keywords::Keyword;
-use sqlparser::tokenizer::Token;
 
 pub(super) fn collect(
     root: &Path,
@@ -59,8 +58,7 @@ pub(super) fn collect(
                 let (statements, functions, failures, statement_sources, statement_complete) = match parsed {
                     Ok(statements) => (statements, Vec::new(), Vec::new(), Vec::new(), None),
                     Err(_) if !schema_selected && !dml_selected
-                        && !prepared.tokens().iter().any(|token| matches!(&token.token,
-                            Token::Word(word) if matches!(word.keyword, Keyword::VACUUM | Keyword::SET))) => {
+                        && prepared.statement_head_is_absent(&[Keyword::VACUUM, Keyword::SET]) => {
                         (Vec::new(), Vec::new(), Vec::new(), Vec::new(), None)
                     }
                     Err(_) => {

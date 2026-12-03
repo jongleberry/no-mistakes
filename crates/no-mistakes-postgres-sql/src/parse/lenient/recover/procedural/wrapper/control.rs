@@ -27,12 +27,20 @@ pub(in super::super) fn exception_conditions(tokens: &[&Token]) -> bool {
             .split(|token| word(token, "OR"))
             .all(|part| match part {
                 [Token::Word(name)] => {
-                    crate::source::plpgsql_label_word(name) && !word(part[0], "SQLSTATE")
+                    crate::source::plpgsql_label_word(name)
+                        && !sqlstate_keyword(part[0])
+                        && !(name.quote_style.is_some()
+                            && name.value.eq_ignore_ascii_case("sqlstate"))
                 }
-                [kw, literal @ ..] if word(kw, "SQLSTATE") => string_literal_at(literal)
+                [kw, literal @ ..] if sqlstate_keyword(kw) => string_literal_at(literal)
                     .is_some_and(|(used, value)| used == literal.len() && valid_sqlstate(value)),
                 _ => false,
             })
+}
+
+pub(in super::super) fn sqlstate_keyword(token: &Token) -> bool {
+    word(token, "SQLSTATE")
+        || matches!(token, Token::Word(name) if name.quote_style == Some('"') && name.value == "sqlstate")
 }
 
 pub(in super::super) fn string_literal_at<'a>(tokens: &[&'a Token]) -> Option<(usize, &'a str)> {
@@ -50,6 +58,18 @@ pub(in super::super) fn valid_sqlstate(value: &str) -> bool {
         && value
             .bytes()
             .all(|byte| byte.is_ascii_digit() || byte.is_ascii_uppercase())
+}
+
+pub(in super::super) fn when_condition(tokens: &[&Token], block: Option<&Block>) -> bool {
+    match block {
+        Some(Block::Case {
+            has_else: false,
+            simple,
+        }) => case_arm_valid(tokens, *simple),
+        Some(Block::Begin(_, true)) => exception_conditions(tokens),
+        None => case_arm_valid(tokens, true) || exception_conditions(tokens),
+        _ => false,
+    }
 }
 
 pub(super) fn after_branch<'a>(
@@ -83,17 +103,14 @@ pub(super) fn after_branch<'a>(
         let header = &code[..end];
         let elsif = word(first, "ELSIF") || word(first, "ELSEIF");
         let next = boundary(header, "THEN")
-            .filter(|&at| match (elsif, blocks.last()) {
-                (true, Some(Block::If(false))) => assignment::expression(&header[1..at]),
-                (
-                    false,
-                    Some(Block::Case {
-                        has_else: false,
-                        simple,
-                    }),
-                ) => case_arm_valid(&header[1..at], *simple),
-                (false, Some(Block::Begin(_, true))) => exception_conditions(&header[1..at]),
-                _ => false,
+            .filter(|&at| {
+                let condition = &header[1..at];
+                if elsif {
+                    matches!(blocks.last(), Some(Block::If(false)))
+                        && assignment::expression(condition)
+                } else {
+                    when_condition(condition, blocks.last())
+                }
             })
             .map(|at| &code[at + 1..]);
         return Some(next);

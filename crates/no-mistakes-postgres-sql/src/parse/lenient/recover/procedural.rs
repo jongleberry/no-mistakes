@@ -8,6 +8,7 @@ pub(super) use assignment::{comma_parts as assignment_parts, target as assignmen
 mod blocks;
 mod commands;
 mod declaration;
+mod keywords;
 mod labels;
 mod lock_values;
 pub(crate) fn procedural_values(sql: &str, declarations: bool) -> Vec<sqlparser::ast::Expr> {
@@ -21,6 +22,7 @@ pub(crate) fn procedural_values(sql: &str, declarations: bool) -> Vec<sqlparser:
         .collect()
 }
 mod raise;
+pub(super) use raise::invalid_standalone_raise;
 mod ranges;
 mod sql;
 mod wrapper;
@@ -33,6 +35,7 @@ pub(crate) struct BodyState {
     pending_label: Option<String>,
     blocks: Vec<wrapper::Block>,
     control_depth: u8,
+    unprojected_sql: bool,
 }
 
 pub(super) fn filter_body(
@@ -62,6 +65,13 @@ pub(super) fn filter_body(
                     }
                 }
             }
+            if control && procedural.unprojected_sql {
+                if let Some(failure) = &mut located.recovery_failure {
+                    failure.schema_unanalyzable = false;
+                    failure.procedural_body = true;
+                }
+                return Some(located);
+            }
             if is_begin_or_end(&located.statement)
                 || control
                     && located
@@ -84,6 +94,7 @@ pub(super) fn filter_body(
 
 impl BodyState {
     pub(crate) fn control_chunk(&mut self, tokens: &[TokenWithSpan]) -> bool {
+        self.unprojected_sql = false;
         let normalized = ranges::normalize(tokens);
         let Some(code) = ranges::code_tokens(&normalized) else {
             return false;
@@ -106,7 +117,7 @@ impl BodyState {
             };
             self.pending_label = label;
             self.declarations = true;
-            let tail = &code[1..];
+            let tail = wrapper::after_declares(&code[1..]);
             return if tail.first().is_some_and(|token| word(token, "BEGIN")) {
                 self.control(tail)
             } else {
@@ -116,7 +127,7 @@ impl BodyState {
         if word(first, "BEGIN") {
             let invalid_declare_label = self.declarations && opening.is_some();
             self.declarations = false;
-            if invalid_declare_label {
+            if invalid_declare_label || wrapper::transaction_begin(&code[1..]) {
                 return false;
             }
             let Some(block_label) = wrapper::merge_label(self.pending_label.take(), opening) else {
@@ -149,10 +160,20 @@ impl BodyState {
         if word(first, "PERFORM") {
             return sql::perform(&code[1..]);
         }
-        if let Some(valid) = blocks::keyword_statement(first, code) {
+        if let Some(value) =
+            assignment::target_end(code).and_then(|at| assignment::value(&code[at + 1..]))
+        {
+            self.unprojected_sql |= super::super::source::has_relation(&value);
+            return true;
+        }
+        if let Some(valid) = keywords::keyword_statement(&self.blocks, first, code) {
             return valid;
         }
-        assignment::matches(code) || commands::matches(code) || sql::matches(code)
+        if sql::dynamic_format(code) {
+            self.unprojected_sql = true;
+            return true;
+        }
+        commands::matches(code) || sql::matches(code)
     }
 }
 

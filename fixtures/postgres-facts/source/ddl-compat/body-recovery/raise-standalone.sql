@@ -1,0 +1,2 @@
+DO $$ BEGIN NULL; RAISE '%'; END $$;
+DO $$ BEGIN NULL; RAISE '%', 1; END $$;

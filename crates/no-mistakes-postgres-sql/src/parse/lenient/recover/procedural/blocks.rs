@@ -100,25 +100,16 @@ impl BodyState {
                 return Some(false);
             };
             let action_valid = at + 1 == code.len() || self.control(&code[at + 1..]);
-            return Some(assignment::expression(&code[1..at]) && action_valid);
+            let guard_valid = assignment::value(&code[1..at]).is_some_and(|guard| {
+                self.unprojected_sql |= super::super::super::source::has_relation(&guard);
+                true
+            });
+            return Some(guard_valid && action_valid);
         }
         if word(first, "WHEN") {
             return Some(boundary(code, "THEN").is_some_and(|at| {
-                let valid = match self.blocks.last() {
-                    Some(wrapper::Block::Case {
-                        has_else: false,
-                        simple,
-                    }) => wrapper::case_arm_valid(&code[1..at], *simple),
-                    Some(wrapper::Block::Begin(_, true)) => {
-                        wrapper::exception_conditions(&code[1..at])
-                    }
-                    None => {
-                        wrapper::case_arm_valid(&code[1..at], false)
-                            || wrapper::exception_conditions(&code[1..at])
-                    }
-                    _ => false,
-                };
-                valid && (at + 1 == code.len() || self.control(&code[at + 1..]))
+                wrapper::when_condition(&code[1..at], self.blocks.last())
+                    && (at + 1 == code.len() || self.control(&code[at + 1..]))
             }));
         }
         if ["FOR", "WHILE", "FOREACH"]
@@ -128,7 +119,10 @@ impl BodyState {
             return Some(boundary(code, "LOOP").is_some_and(|at| {
                 self.blocks.push(wrapper::Block::Loop(opening));
                 let header_valid = if word(first, "FOR") {
-                    commands::for_header(&code[..at])
+                    commands::for_header_projection(&code[..at]).is_some_and(|unprojected| {
+                        self.unprojected_sql |= unprojected;
+                        true
+                    })
                 } else if word(first, "WHILE") {
                     assignment::expression(&code[1..at])
                 } else {
@@ -151,41 +145,4 @@ impl BodyState {
             self.control(&code[at..]);
         }
     }
-}
-
-pub(super) fn loop_control(mut tail: &[&Token]) -> bool {
-    if tail
-        .first()
-        .is_some_and(|token| !word(token, "WHEN") && super::label(token))
-    {
-        tail = &tail[1..];
-    }
-    tail.is_empty() || word(tail[0], "WHEN") && assignment::expression(&tail[1..])
-}
-
-pub(super) fn keyword_statement(first: &Token, code: &[&Token]) -> Option<bool> {
-    let raise = word(first, "RAISE");
-    let assert = word(first, "ASSERT");
-    let is_loop_control = word(first, "EXIT") || word(first, "CONTINUE");
-    if (raise || assert || is_loop_control)
-        && matches!(
-            code.get(1),
-            Some(Token::Assignment | Token::Eq | Token::Period | Token::LBracket)
-        )
-        && assignment::matches(code)
-    {
-        return Some(true);
-    }
-    if raise {
-        return Some(super::raise::matches(&code[1..]));
-    }
-    if assert {
-        return Some(assignment::comma_parts(&code[1..]).is_some_and(|parts| {
-            matches!(parts.len(), 1 | 2) && parts.into_iter().all(assignment::expression)
-        }));
-    }
-    if is_loop_control {
-        return Some(loop_control(&code[1..]));
-    }
-    word(first, "RETURN").then_some(true)
 }

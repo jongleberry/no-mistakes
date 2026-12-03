@@ -68,31 +68,15 @@ fn append_alternate(
         Ok(task) => task,
         Err(_) => return,
     };
-    let mut alternate = match alternate {
+    let alternate = match alternate {
         Ok(task) => task,
         Err(error) => {
             *primary = Err(error);
             return;
         }
     };
-    for finding in primary_task
-        .findings
-        .iter_mut()
-        .chain(&mut primary_task.advisories)
-    {
-        if config.rule_configured(&finding.rule) {
-            finding.message.insert_str(0, "[sql] ");
-        }
-    }
-    for finding in alternate
-        .findings
-        .iter_mut()
-        .chain(&mut alternate.advisories)
-    {
-        finding.message.insert_str(0, "[database] ");
-    }
-    primary_task.findings.extend(alternate.findings);
-    primary_task.advisories.extend(alternate.advisories);
+    merge_findings(&mut primary_task.findings, alternate.findings, config);
+    merge_findings(&mut primary_task.advisories, alternate.advisories, config);
     primary_task
         .suppression_sources
         .extend(alternate.suppression_sources);
@@ -111,6 +95,29 @@ fn append_alternate(
                 .join("\n"),
         );
     }
+}
+
+fn merge_findings(
+    primary: &mut Vec<RuleFinding>,
+    mut alternate: Vec<RuleFinding>,
+    config: &NoMistakesConfig,
+) {
+    let observed: std::collections::BTreeSet<_> = alternate.iter().collect();
+    let shared: std::collections::BTreeSet<_> = primary
+        .iter()
+        .filter(|finding| observed.contains(finding))
+        .cloned()
+        .collect();
+    alternate.retain(|finding| !shared.contains(finding));
+    for finding in primary.iter_mut() {
+        if config.rule_configured(&finding.rule) && !shared.contains(finding) {
+            finding.message.insert_str(0, "[sql] ");
+        }
+    }
+    for finding in &mut alternate {
+        finding.message.insert_str(0, "[database] ");
+    }
+    primary.extend(alternate);
 }
 
 #[cfg(test)]

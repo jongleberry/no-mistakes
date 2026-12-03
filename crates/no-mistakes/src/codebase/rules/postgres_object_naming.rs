@@ -61,7 +61,7 @@ pub(crate) fn check_with_files_sources_and_facts(
             "plural.ignorePatterns",
             ignore_patterns.len(),
         );
-        let evaluation = evaluate(catalog, &compiled, catalog_path);
+        let evaluation = evaluate(catalog, &compiled, facts.catalog_report_path(catalog_path));
         audit
             .usage
             .suppress(evaluation.used_plural_ignore_patterns.into_iter());

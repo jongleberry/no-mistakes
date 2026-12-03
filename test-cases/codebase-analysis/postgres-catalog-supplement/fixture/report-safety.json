@@ -1,0 +1,15 @@
+{
+  "allowances": [
+    {
+      "object": "trigger:public.accounts.\"audit\ntrail\"",
+      "reason": "Managed externally\r\nVerified\u001b[2J"
+    },
+    {
+      "object": "column:public.accounts.\"stale\u202eentry\"",
+      "reason": "No longer needed"
+    }
+  ],
+  "migrationFile": "01_account\nchanges.sql",
+  "triggerMigrationValue": "CREATE TRIGGER audit AFTER INSERT ON accounts EXECUTE FUNCTION audit('fixture-only-migration')",
+  "triggerCatalogValue": "CREATE TRIGGER audit AFTER INSERT ON accounts EXECUTE FUNCTION audit('fixture-only-catalog')"
+}

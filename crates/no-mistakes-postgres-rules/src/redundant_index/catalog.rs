@@ -16,9 +16,10 @@ pub struct Diagnostic {
     message: String,
 }
 
-pub fn scan(catalog: &SchemaCatalog) -> anyhow::Result<Vec<Diagnostic>> {
+pub fn scan(catalog: &SchemaCatalog, prepared: bool) -> anyhow::Result<Vec<Diagnostic>> {
     anyhow::ensure!(
-        catalog.coverage() == CatalogCoverage::Complete,
+        catalog.coverage() == CatalogCoverage::Complete
+            || (prepared && catalog.coverage() == CatalogCoverage::Partial),
         "{RULE_ID}: schemaCatalogPath requires a complete catalog; regenerate it with `no-mistakes postgres catalog --coverage complete`"
     );
     let mut diagnostics = Vec::new();

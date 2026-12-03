@@ -1,4 +1,8 @@
 use super::*;
+use no_mistakes_postgres_engine::catalog::supplement::{
+    load_saved_projection, SavedCatalogProjection,
+};
+use no_mistakes_postgres_engine::SchemaCoverageCategory as Category;
 
 pub(super) fn project(
     state: &SchemaState,
@@ -15,21 +19,32 @@ pub(super) fn project(
         treatment,
         severity,
     } = input;
+    if !scope.migrations.is_empty()
+        && state.migration_order.is_empty()
+        && (live.is_some() || !scope.path.is_empty())
+    {
+        reports.warnings.insert(format!(
+            "PostgreSQL sqlInclude matched no migration files: {:?}; the supplement could not be compared with migration evidence",
+            scope.migrations
+        ));
+    }
     let supplement = if let Some(live) = live {
         supplement_from_value(state, Some(live_schema), live.clone())?
     } else if !scope.path.is_empty() {
-        if state.relations.is_empty() && state.opaque_statements.is_empty() {
-            // A query-only SQL scope contributes no migration evidence.
-            return Ok(Some(Projection {
-                source: Arc::new(SchemaCatalog::load(root, &scope.path, sources)?),
-                alternate: None,
-                evidence: Evidence {
-                    columns_complete: false,
-                    database_indexes_complete: true,
-                },
-            }));
+        match load_saved_projection(state, schema, root, &scope.path, sources)? {
+            SavedCatalogProjection::Standalone(catalog) => {
+                return Ok(Some(Projection {
+                    source: Arc::from(catalog),
+                    alternate: None,
+                    evidence: Evidence {
+                        columns_complete: false,
+                        partitions_complete: false,
+                        database_indexes_complete: true,
+                    },
+                }));
+            }
+            SavedCatalogProjection::Supplement(supplement) => *supplement,
         }
-        supplement_from_file(state, schema, root, &scope.path, sources)?
     } else {
         if scope.migrations.is_empty() || state.migration_order.is_empty() {
             return Ok(None);
@@ -40,10 +55,8 @@ pub(super) fn project(
             ),
             alternate: None,
             evidence: Evidence {
-                columns_complete: state
-                    .relations
-                    .values()
-                    .all(|relation| relation.coverage.columns.is_proven()),
+                columns_complete: static_category_complete(state, Category::Columns),
+                partitions_complete: static_category_complete(state, Category::Partitions),
                 database_indexes_complete: false,
             },
         }));
@@ -54,20 +67,38 @@ pub(super) fn project(
         CatalogConflictTreatment::Database => CatalogTreatment::Database,
         CatalogConflictTreatment::Skip => CatalogTreatment::Skip,
     };
+    let evidence = |selected| Evidence {
+        columns_complete: supplement.has_complete_category(Category::Columns),
+        partitions_complete: supplement.has_complete_category(Category::Partitions),
+        database_indexes_complete: if selected == CatalogTreatment::Database {
+            supplement.has_complete_database_projection_index_state()
+        } else {
+            supplement.has_complete_database_index_state()
+        },
+    };
     let alternate = (treatment == CatalogConflictTreatment::Both
         && !supplement.conflicts.is_empty())
-    .then(|| supplement.project(CatalogTreatment::Database).map(Arc::new))
+    .then(|| {
+        let catalog = supplement.project(CatalogTreatment::Database)?;
+        Ok::<_, anyhow::Error>((Arc::new(catalog), evidence(CatalogTreatment::Database)))
+    })
     .transpose()?;
     Ok(Some(Projection {
         source: Arc::new(supplement.project(primary)?),
         alternate,
-        evidence: Evidence {
-            columns_complete: supplement.has_complete_category(
-                no_mistakes_postgres_engine::SchemaCoverageCategory::Columns,
-            ),
-            database_indexes_complete: supplement.has_complete_database_index_state(),
-        },
+        evidence: evidence(primary),
     }))
+}
+
+fn static_category_complete(state: &SchemaState, category: Category) -> bool {
+    state
+        .relations
+        .values()
+        .all(|relation| relation.coverage.category(category).is_proven())
+        && state
+            .opaque_statements
+            .iter()
+            .all(|statement| !statement.categories.contains(&category))
 }
 
 #[derive(Clone, Copy)]

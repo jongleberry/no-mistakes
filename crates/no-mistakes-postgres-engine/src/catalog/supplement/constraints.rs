@@ -1,6 +1,6 @@
 use super::table::Comparison;
 use crate::catalog::normalize_expression;
-use crate::catalog::snapshot::SnapshotTable;
+use crate::catalog::snapshot::{SnapshotForeignKey, SnapshotTable};
 use no_mistakes_postgres_sql::{
     idents::pg_quote_ident, SchemaCoverageCategory as Category, SchemaProvenance, SchemaRelation,
 };
@@ -47,7 +47,7 @@ pub(super) fn merge(
         &relation.foreign_keys,
         |key| &key.provenance,
         &relation.provenance,
-        PartialEq::eq,
+        foreign_key_matches,
         context,
     );
     compare_map(
@@ -115,4 +115,14 @@ fn compare_map<T: Serialize + PartialEq, U>(
 fn check_shape(definition: &str) -> String {
     let definition = definition.strip_suffix(" NOT VALID").unwrap_or(definition);
     normalize_expression(definition.strip_prefix("CHECK ").unwrap_or(definition))
+}
+
+fn foreign_key_matches(left: &SnapshotForeignKey, right: &SnapshotForeignKey) -> bool {
+    left.columns == right.columns
+        && left.referenced_table == right.referenced_table
+        && left.referenced_columns == right.referenced_columns
+        && left.on_delete.eq_ignore_ascii_case(&right.on_delete)
+        && left.on_update.eq_ignore_ascii_case(&right.on_update)
+        && left.validated == right.validated
+        && left.deferrable == right.deferrable
 }

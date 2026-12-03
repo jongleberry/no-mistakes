@@ -1,0 +1,30 @@
+{
+  "formatVersion": 2,
+  "coverage": "ordering",
+  "schema": "public",
+  "tables": {
+    "accounts": {
+      "indexes": {
+        "accounts_id_idx": {
+          "accessMethod": "btree",
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id",
+              "orderingSupported": true,
+              "descending": false,
+              "nullsFirst": false
+            }
+          ],
+          "includedColumns": [],
+          "predicate": null
+        }
+      }
+    }
+  }
+}

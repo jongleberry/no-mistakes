@@ -1,0 +1,12 @@
+postgresCatalog:
+  sqlInclude: [01_accounts.sql]
+  allow:
+    - object: table:public.account_archive
+      reason: A database migration is pending.
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      forbiddenColumnNames:
+        - pattern: "[A-Z]"
+          hint: Use snake case.

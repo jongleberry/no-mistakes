@@ -164,4 +164,5 @@ fn invalid_and_duplicate_catalog_allowances_are_rejected() {
     }
 }
 
+mod ordering_compatibility;
 mod request_errors;

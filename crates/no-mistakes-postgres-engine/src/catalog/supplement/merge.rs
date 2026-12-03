@@ -19,8 +19,10 @@ pub(super) fn merge(
     // Validate the entire supplied projection before a conflict policy can hide any row.
     build::from_snapshot(&reference, source.clone())?;
     let scope = source.schema.clone();
+    let observed_index_tables = source.tables.keys().cloned().collect::<BTreeSet<_>>();
     let mut sql = super::static_snapshot(state, scope.as_deref());
     let mut conflicts = Vec::new();
+    let mut skipped_objects = super::skip::SkippedObjects::default();
     let mut database_conflicts = BTreeMap::new();
     let mut database_views = BTreeMap::new();
     let mut resolved = BTreeMap::new();
@@ -37,6 +39,9 @@ pub(super) fn merge(
         let start = conflicts.len();
         let candidate = source.tables.remove(&key);
         let view = source.views.remove(&key);
+        let omitted_partition_leaf = candidate.is_none()
+            && view.is_none()
+            && super::table::catalog_omits_partition_leaf(relation);
         let available = super::table::merge(
             relation,
             baseline,
@@ -44,7 +49,9 @@ pub(super) fn merge(
             view.as_ref(),
             &mut conflicts,
         );
-        complete_categories.retain(|category| available.contains(category));
+        if !omitted_partition_leaf {
+            complete_categories.retain(|category| available.contains(category));
+        }
         if available.contains(&SchemaCoverageCategory::Indexes)
             && !conflicts[start..]
                 .iter()
@@ -54,6 +61,7 @@ pub(super) fn merge(
         }
         resolved.insert((schema.clone(), name.clone()), available);
         if conflicts.len() != start {
+            skipped_objects.record(&key, &conflicts[start..]);
             database_conflicts.insert(key.clone(), candidate);
             if let Some(view) = view {
                 database_views.insert(key, view);
@@ -77,11 +85,12 @@ pub(super) fn merge(
         reference,
         database_conflicts: sql.clone(),
         sql,
-        conflicted_tables: database_conflicts.keys().cloned().collect(),
+        skipped_objects,
         resolved,
         locations,
         complete_categories,
         database_index_tables,
+        complete_database_projection_index_state: false,
     };
     for (key, candidate) in database_conflicts {
         if let Some(candidate) = candidate {
@@ -91,6 +100,11 @@ pub(super) fn merge(
         }
     }
     result.database_conflicts.views.extend(database_views);
+    result.complete_database_projection_index_state = result
+        .database_conflicts
+        .tables
+        .keys()
+        .all(|key| observed_index_tables.contains(key));
     for statement in &state.opaque_statements {
         if !result.resolves_statement(statement) {
             for category in &statement.categories {

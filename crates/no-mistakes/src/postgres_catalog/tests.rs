@@ -370,19 +370,19 @@ fn the_query_quotes_the_schema_and_never_scans_it_for_placeholders() {
     let query =
         sql::catalog_query_with_search_path("a\"b'c\\d", PostgresCatalogCoverage::Complete, &[]);
     assert!(query.contains("SET LOCAL search_path = pg_catalog, \"a\"\"b'c\\d\";"));
-    assert!(query.contains("nspname = E'a\"b''c\\\\d'"));
+    assert!(query.contains("nspname OPERATOR(pg_catalog.=) E'a\"b''c\\\\d'"));
     let placeholder =
         sql::catalog_query_with_search_path("__COMPLETE__", PostgresCatalogCoverage::Ordering, &[]);
-    assert!(placeholder.contains("nspname = E'__COMPLETE__'"));
+    assert!(placeholder.contains("nspname OPERATOR(pg_catalog.=) E'__COMPLETE__'"));
     assert!(placeholder.contains("'schema', E'__COMPLETE__'"));
-    // `pg_catalog` leads the path so the selected schema cannot shadow a built-in.
+    // The selected schema remains visible to the deparser.
     assert!(placeholder.contains("search_path = pg_catalog, \"__COMPLETE__\";"));
     assert!(
         placeholder.contains("'coverage', 'ordering'") && !placeholder.contains("__COVERAGE__")
     );
     assert!(query.contains("'coverage', 'complete'") && !query.contains("__SCHEMA__"));
-    assert!(query.contains("'currentDatabase', current_database()"));
-    assert!(placeholder.contains("'currentDatabase', current_database()"));
+    assert!(query.contains("'currentDatabase', pg_catalog.current_database()"));
+    assert!(placeholder.contains("'currentDatabase', pg_catalog.current_database()"));
     assert!(query.contains("SET LOCAL statement_timeout = '30s';"));
     assert!(query.starts_with("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;"));
     assert!(query.ends_with("COMMIT;\n"));

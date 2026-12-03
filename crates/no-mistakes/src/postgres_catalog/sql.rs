@@ -12,9 +12,8 @@ fn quote_literal(value: &str) -> String {
 
 /// The whole read-only script for one schema and coverage.
 ///
-/// `pg_catalog` leads `search_path`, so objects in the selected schema cannot shadow the built-ins
-/// this query calls. The selected schema follows, so its types render unqualified, the way the
-/// rules compare them, while types from other schemas stay qualified.
+/// The selected schema stays visible for deparsing, so local types and expressions keep
+/// their established spelling. The query qualifies the catalog names it executes.
 pub(super) fn catalog_query_with_search_path(
     schema: &str,
     coverage: PostgresCatalogCoverage,
@@ -30,12 +29,12 @@ pub(super) fn catalog_query_with_search_path(
             .collect::<Vec<_>>()
             .join(", ");
         format!(
-            " || jsonb_build_object('searchPathEvidence', (\
-             SELECT jsonb_object_agg(requested.name, CASE WHEN n.oid IS NULL OR NOT has_schema_privilege(n.oid, 'USAGE') THEN 'null'::jsonb \
-             ELSE COALESCE((SELECT jsonb_agg(c.relname ORDER BY c.relname) FROM pg_class c \
-             WHERE c.relnamespace = n.oid), '[]'::jsonb) END) \
+            " OPERATOR(pg_catalog.||) pg_catalog.jsonb_build_object('searchPathEvidence', (\
+             SELECT pg_catalog.jsonb_object_agg(requested.name, CASE WHEN n.oid IS NULL OR NOT pg_catalog.has_schema_privilege(n.oid, 'USAGE') THEN 'null'::pg_catalog.jsonb \
+             ELSE COALESCE((SELECT pg_catalog.jsonb_agg(c.relname ORDER BY c.relname) FROM pg_catalog.pg_class c \
+             WHERE c.relnamespace OPERATOR(pg_catalog.=) n.oid), '[]'::pg_catalog.jsonb) END) \
              FROM (VALUES {requested}) requested(name) \
-             LEFT JOIN pg_namespace n ON n.nspname = requested.name))"
+             LEFT JOIN pg_catalog.pg_namespace n ON n.nspname OPERATOR(pg_catalog.=) requested.name))"
         )
     };
     // The schema is substituted last: its text must never be scanned for placeholders.

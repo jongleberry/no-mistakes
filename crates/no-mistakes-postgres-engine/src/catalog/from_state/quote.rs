@@ -14,15 +14,13 @@ pub(super) fn format_relation_key(
 pub(super) fn format_reference(
     ref_schema: &str,
     ref_name: &str,
-    owner_schema: &str,
     selected_schema: Option<&str>,
 ) -> String {
     let bare = pg_quote_ident(ref_name);
-    let same = selected_schema.map_or(ref_schema == owner_schema, |s| ref_schema == s);
-    if same {
-        bare
-    } else {
-        format!("{}.{bare}", pg_quote_ident(ref_schema))
+    match selected_schema {
+        Some(selected) if ref_schema == selected => bare,
+        None if ref_schema == "public" => bare,
+        _ => format!("{}.{bare}", pg_quote_ident(ref_schema)),
     }
 }
 

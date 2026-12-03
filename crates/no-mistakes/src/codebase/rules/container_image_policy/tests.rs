@@ -321,8 +321,10 @@ fn onbuild_parent_alias_global_arg_redecl_and_workflow_normalization() {
         Unanalyzable::Advise,
         &mut ov_diag, None,
     );
-    assert!(ov_diag.findings.is_empty(), "overflowing aliased findings must not be retained: {:?}", ov_diag.findings);
-    assert_eq!(ov_diag.advisories.len(), 1, "{:?}", ov_diag.advisories);
+    assert_eq!(ov_diag.findings.len(), 1, "{:?}", ov_diag.findings);
+    assert_eq!(ov_diag.findings[0].line, 4);
+    assert!(ov_diag.findings[0].message.contains("exceeded their byte budget"));
+    assert!(ov_diag.advisories.is_empty(), "{:?}", ov_diag.advisories);
 }
 
 #[test]

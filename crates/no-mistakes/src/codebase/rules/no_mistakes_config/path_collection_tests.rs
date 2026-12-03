@@ -152,6 +152,10 @@ rules:
   - rule: container-image-policy
     options:
       allowedRegistries: [ghcr.io]
+      dockerfileGlobs: false
+  - rule: container-image-policy
+    options:
+      allowedRegistries: [ghcr.io]
 "#,
     )
     .unwrap();

@@ -26,11 +26,11 @@ pub(super) fn create_table(
     let partition_of = create
         .partition_of
         .as_ref()
-        .map(|parent| resolve::relation_key(state, parent));
+        .and_then(|parent| resolve::relation_key(state, parent));
     let inherited_from = create
         .inherits
         .iter()
-        .map(|parent| resolve::relation_key(state, parent))
+        .filter_map(|parent| resolve::relation_key(state, parent))
         .collect();
     let mut coverage = RelationCoverage::proven();
     if !create.opaque_categories.is_empty() {
@@ -100,16 +100,14 @@ pub(super) fn create_table(
 pub(super) fn add_column(
     state: &mut SchemaState,
     table: &SqlQualifiedName,
-    table_if_exists: bool,
+    _table_if_exists: bool,
     if_not_exists: bool,
     column: &SqlSchemaColumnDef,
     provenance: &SchemaProvenance,
 ) -> bool {
-    let key = resolve::relation_key(state, table);
-    if !state.relations.contains_key(&key) {
-        let _ = table_if_exists;
+    let Some(key) = resolve::relation_key(state, table) else {
         return false;
-    }
+    };
     let (built, seq) = build_column(state, &key.0, &key.1, column, provenance);
     if let Some(rel) = state.relations.get_mut(&key) {
         if rel
@@ -139,8 +137,7 @@ pub(super) fn add_constraint(
     constraint: &SqlSchemaConstraintDef,
     provenance: &SchemaProvenance,
 ) {
-    let key = resolve::relation_key(state, table);
-    if state.relations.contains_key(&key) {
+    if let Some(key) = resolve::relation_key(state, table) {
         apply_constraints::apply_to_key(state, &key, constraint, provenance);
     }
 }
@@ -152,8 +149,7 @@ pub(super) fn drop_table(
     cascade: bool,
     provenance: &SchemaProvenance,
 ) {
-    let key = resolve::relation_key(state, table);
-    if !state.relations.contains_key(&key) {
+    let Some(key) = resolve::relation_key(state, table) else {
         if cascade {
             resolve::apply_opaque(
                 state,
@@ -164,7 +160,7 @@ pub(super) fn drop_table(
             );
         }
         return;
-    }
+    };
     let dropped = if cascade {
         resolve::descendant_closure(state, key)
     } else {

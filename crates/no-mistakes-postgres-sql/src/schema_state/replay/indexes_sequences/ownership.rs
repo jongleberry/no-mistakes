@@ -29,7 +29,7 @@ pub(super) fn resolve_owner(
                     schema: None,
                     name: table.clone(),
                 },
-            );
+            )?;
             Some((schema, table, column.clone()))
         }
         [.., schema, table, column] => Some((schema.clone(), table.clone(), column.clone())),

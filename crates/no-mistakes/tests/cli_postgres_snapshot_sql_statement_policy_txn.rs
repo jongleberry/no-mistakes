@@ -149,7 +149,7 @@ fn single_statement_transactions_check_json_snapshot() {
         lines
     };
     assert_eq!(transaction_lines("enabled"), [2, 6, 44, 45]);
-    assert_eq!(transaction_lines("utility"), [6]);
+    assert_eq!(transaction_lines("utility"), [6, 9]);
     assert_eq!(reports["enabled"]["exitCode"], 0);
     assert!(transaction_lines("disabled").is_empty());
 }

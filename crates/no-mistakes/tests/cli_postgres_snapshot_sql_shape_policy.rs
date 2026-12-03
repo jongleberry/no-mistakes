@@ -8,6 +8,7 @@ fn postgres_sql_shape_policy_utility_and_generated_check_json_snapshot() {
         &[
             ("utility_and_generated", "utility-and-generated"),
             ("vacuum_buffer_limit", "vacuum-buffer-limit"),
+            ("utility_recovery_boundaries", "utility-recovery-boundaries"),
         ]
         .map(|(name, fixture)| {
             (

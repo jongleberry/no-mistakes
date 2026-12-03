@@ -194,7 +194,8 @@ pub(super) fn recover(
         return None;
     }
     let mut located = super::super::LocatedStatement::plain(statement);
-    located.complete = utility;
+    // A validated procedural prefix can belong to the recovered utility action.
+    located.complete = utility && (procedural_body || next_non_ws(tokens, 0) == Some(start));
     located.policy_start = Some(policy_start);
     Some(located)
 }

@@ -3,12 +3,10 @@ checks:
     - name: rust-integration-validation
       include:
         - "crates/no-mistakes/tests/**/*.rs"
-        - "crates/no-mistakes-ts-facts/**/*.rs"
         - "test-cases/rules/complexity/fixture/**"
         - "test-cases/rules/crap/fixture/**"
         - "test-cases/rules/duplication/fixture/**"
         - crates/no-mistakes/Cargo.toml
-        - crates/no-mistakes-ts-facts/Cargo.toml
         - Cargo.toml
         - Cargo.lock
         - .no-mistakes.yml
@@ -20,5 +18,6 @@ checks:
         - crates/no-mistakes/tests/quality_rules_contract.rs
         - crates/no-mistakes/tests/rule_kernel_contract.rs
         - crates/no-mistakes/tests/ts_analysis_contract.rs
+        - crates/no-mistakes/tests/ts_facts_contract.rs
       command: [cargo, test, --locked, --workspace, --all-features, --lib, --bins, --tests]
       fileArgs: none

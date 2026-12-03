@@ -39,7 +39,7 @@ const SHARD_SCOPES = [
     "no-mistakes-ts-analysis",
   ],
   ["-p", "no-mistakes"],
-  ["-p", "no-mistakes", "-p", "no-mistakes-ts-facts", "-p", "no-mistakes-postgres-sql"],
+  ["-p", "no-mistakes", "-p", "no-mistakes-postgres-sql"],
 ];
 
 test("standalone build retains the default-feature library-only scope", () => {

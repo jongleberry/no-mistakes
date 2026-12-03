@@ -296,6 +296,15 @@ route-collection seam. The dedicated `ts-analysis-tests` CI job feeds
 `Tests with coverage`, and instrumented workspace coverage keeps collecting
 `no-mistakes-ts-analysis`.
 
+Changes under `crates/no-mistakes-ts-facts/` (or `test-cases/codebase-analysis/mixed-type-import/fixture/importer.mts`)
+select `cargo test --locked -p no-mistakes-ts-facts --features test-instrumentation`
+plus `cargo test --locked -p no-mistakes --test suite_contracts ts_facts_contract::`,
+which verifies the `DiagnosticsHooks`, request parse cache, `AnalysisSession::with_program`,
+`module_facts`, and `extract` seams; edits to the crate's other saved fixtures select
+only the crate test suite, and edits to `no-mistakes` adapters select the contract.
+The dedicated `ts-facts-tests` CI job feeds `Tests with coverage`, and instrumented
+workspace coverage keeps collecting `no-mistakes-ts-facts`.
+
 Production Rust changes under `crates/no-mistakes/src/` also select
 `cargo test --locked -p no-mistakes --lib architecture` to validate prepared
 analysis ownership and canonical graph reuse, even when only a source file changes.

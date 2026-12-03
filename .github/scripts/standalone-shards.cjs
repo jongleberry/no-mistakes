@@ -72,8 +72,6 @@ function testTargets(shard) {
     "-p",
     "no-mistakes",
     "-p",
-    "no-mistakes-ts-facts",
-    "-p",
     "no-mistakes-postgres-sql",
     "--lib",
   ];

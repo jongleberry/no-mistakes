@@ -298,16 +298,70 @@ checks:
         - "fixtures/gitignore/non-git-discovery/**"
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "ts_analysis_contract::"]
       fileArgs: none
+    - name: rust-ts-facts-validation
+      include:
+        - "crates/no-mistakes-ts-facts/**"
+        - "crates/no-mistakes/fixtures/fixture-reads/**"
+        - "fixtures/ast/js-string-identity/**"
+        - fixtures/codebase/dependencies/extract/assignment-targets.ts
+        - fixtures/codebase/dependencies/nested-callable-aggregates/fixture/src/aggregate-callables.mts
+        - fixtures/metrics/duplication/one-line.ts
+        - fixtures/metrics/duplication/one-line-renamed.ts
+        - fixtures/performance/react-traits/many-components.tsx
+        - "fixtures/typescript-module-facts/**"
+        - "test-cases/ast-snippets/ts-source/fixture/**"
+        - "test-cases/codebase-analysis/closed-sql-identifier-domains/**"
+        - "test-cases/codebase-analysis/foreign-receiver-declaration-order/fixture/**"
+        - "test-cases/codebase-analysis/foreign-receiver-work-budget/fixture/**"
+        - test-cases/codebase-analysis/generated-sql-identifiers/facts.ts
+        - test-cases/codebase-analysis/graph-import-main/fixture/main.ts
+        - "test-cases/codebase-analysis/import-facts/fixture/**"
+        - "test-cases/codebase-analysis/inline-member-precision/fixture/**"
+        - test-cases/codebase-analysis/literal-sql-catalogs.ts
+        - test-cases/codebase-analysis/mixed-type-import/fixture/importer.mts
+        - test-cases/codebase-analysis/qualified-import-equals/fixture/aliases.ts
+        - test-cases/codebase-analysis/receiver-acquisition/assignment-rhs-borrowed-roots.mts
+        - "test-cases/codebase-analysis/test-no-unmocked-dynamic-imports-runner-executions/**"
+        - test-cases/codebase-analysis/text-origin-facts/fixture/shapes.ts
+        - "test-cases/codebase-analysis/value-flow-foreign-parameter-timing/fixture/**"
+        - "test-cases/codebase-analysis/value-flow-forward-receiver-alias/fixture/**"
+        - "test-cases/codebase-analysis/value-flow-guarded-array-replay/fixture/**"
+        - test-cases/codebase-analysis/value-flow-mutation-alias-index/fixture/src/aliases.mts
+        - "test-cases/codebase-analysis/value-flow-receiver-evaluation-order/fixture/**"
+        - "test-cases/codebase-analysis/value-flow-replacement-cold/fixture/**"
+        - "test-cases/integration-tests/parse-errors/fixture/**"
+        - "test-cases/rules/coverage-producer-assertion-owner-builtins/fixture/**"
+        - "test-cases/rules/forbidden-calls/argument-predicates/fixture/**"
+        - "test-cases/rules/forbidden-calls/literal-identity/fixture/**"
+        - "test-cases/rules/postgres-no-unbounded-sql-identifier/fixture/**"
+        - "test-cases/rules/postgres-sql-fragment-escape/fixtures/created-require/**"
+        - "test-cases/rules/query-reached-per-item/provenance-fixture/**"
+        - test-cases/rules/queue-no-enqueue-in-transaction/fixture/review-gaps/src/class-field-edge-cases.ts
+        - "test-cases/rules/queue-rate-limit-error-delay/coverage/fixture/**"
+        - "test-cases/rules/test-no-live-repository-scan/**"
+        - "test-cases/typescript/builtin-receivers/fixture/**"
+      command: [cargo, test, --locked, -p, no-mistakes-ts-facts, --features, test-instrumentation]
+      fileArgs: none
+    - name: rust-ts-facts-contract
+      include:
+        - "crates/no-mistakes-ts-facts/**"
+        - crates/no-mistakes/tests/ts_facts_contract.rs
+        - crates/no-mistakes/src/diagnostics/ts_facts_hooks.rs
+        - crates/no-mistakes/src/ast.rs
+        - crates/no-mistakes/src/codebase/analysis_session/parsing.rs
+        - crates/no-mistakes/src/codebase/dependencies/extract.rs
+        - crates/no-mistakes/src/codebase/ts_source/module_facts.rs
+        - test-cases/codebase-analysis/mixed-type-import/fixture/importer.mts
+      command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "ts_facts_contract::"]
+      fileArgs: none
     # Explicit opt-in: integration sources are modules of shared Cargo suites.
     - name: rust-integration-validation
       include:
         - "crates/no-mistakes/tests/**/*.rs"
-        - "crates/no-mistakes-ts-facts/**/*.rs"
         - "test-cases/rules/complexity/fixture/**"
         - "test-cases/rules/crap/fixture/**"
         - "test-cases/rules/duplication/fixture/**"
         - crates/no-mistakes/Cargo.toml
-        - crates/no-mistakes-ts-facts/Cargo.toml
         - Cargo.toml
         - Cargo.lock
         - .no-mistakes.yml
@@ -319,14 +373,13 @@ checks:
         - crates/no-mistakes/tests/quality_rules_contract.rs
         - crates/no-mistakes/tests/rule_kernel_contract.rs
         - crates/no-mistakes/tests/ts_analysis_contract.rs
+        - crates/no-mistakes/tests/ts_facts_contract.rs
       command: [cargo, test, --locked, --workspace, --all-features, --lib, --bins, --tests]
       fileArgs: none
     - name: rust-architecture-validation
       include:
         - "crates/no-mistakes/src/**/*.rs"
-        - "crates/no-mistakes-ts-facts/**/*.rs"
         - crates/no-mistakes/Cargo.toml
-        - crates/no-mistakes-ts-facts/Cargo.toml
         - Cargo.toml
         - Cargo.lock
         - rust-toolchain.toml

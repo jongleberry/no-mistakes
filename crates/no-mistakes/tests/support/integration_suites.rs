@@ -61,7 +61,6 @@ fn changed_suite_modules_select_the_configured_workspace_test_command() {
     let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args([
             "impacted-checks",
-            "crates/no-mistakes-ts-facts/src/lib.rs",
             "crates/no-mistakes/tests/cli_test_plan_dotnet.rs",
             "crates/no-mistakes/tests/postgres_catalog_real/bounded.rs",
             // This production directory is named tests but holds planner implementation.
@@ -104,7 +103,6 @@ fn changed_suite_modules_select_the_configured_workspace_test_command() {
             ".no-mistakes.yml",
             "Cargo.lock",
             "Cargo.toml",
-            "crates/no-mistakes-ts-facts/src/lib.rs",
             "crates/no-mistakes/Cargo.toml",
             "crates/no-mistakes/tests/cli_test_plan_dotnet.rs",
             "crates/no-mistakes/tests/postgres_catalog_real/bounded.rs"
@@ -392,6 +390,16 @@ fn napi_dedicated_fixtures_are_covered_by_validation_scope() {
     );
 }
 
+fn cargo_checks(report: &serde_json::Value) -> Vec<serde_json::Value> {
+    report["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|check| check["command"][0] == "cargo")
+        .map(|check| check["command"].clone())
+        .collect()
+}
+
 #[test]
 fn ts_analysis_changes_select_only_focused_rust_commands() {
     let crate_suite =
@@ -413,15 +421,8 @@ fn ts_analysis_changes_select_only_focused_rust_commands() {
     ] {
         let report = repository_routes(&[file]);
         assert_eq!(report["fallback_triggered"], false, "{file}");
-        let rust_checks = report["checks"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .filter(|check| check["command"][0] == "cargo")
-            .map(|check| check["command"].clone())
-            .collect::<Vec<_>>();
         assert_eq!(
-            rust_checks,
+            cargo_checks(&report),
             vec![contract.clone(), crate_suite.clone()],
             "{file}"
         );
@@ -429,12 +430,50 @@ fn ts_analysis_changes_select_only_focused_rust_commands() {
 
     let contract_only = repository_routes(&["crates/no-mistakes/tests/ts_analysis_contract.rs"]);
     assert_eq!(contract_only["fallback_triggered"], false);
-    let contract_checks = contract_only["checks"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|check| check["command"][0] == "cargo")
-        .map(|check| check["command"].clone())
-        .collect::<Vec<_>>();
-    assert_eq!(contract_checks, vec![contract]);
+    assert_eq!(cargo_checks(&contract_only), vec![contract]);
+}
+
+#[test]
+fn ts_facts_changes_select_only_focused_rust_commands() {
+    let crate_suite = serde_json::json!([
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "no-mistakes-ts-facts",
+        "--features",
+        "test-instrumentation"
+    ]);
+    let contract = serde_json::json!([
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "no-mistakes",
+        "--test",
+        "suite_contracts",
+        "ts_facts_contract::"
+    ]);
+    for file in [
+        "crates/no-mistakes-ts-facts/src/ast.rs",
+        "crates/no-mistakes-ts-facts/Cargo.toml",
+        "test-cases/codebase-analysis/mixed-type-import/fixture/importer.mts",
+    ] {
+        let report = repository_routes(&[file]);
+        assert_eq!(report["fallback_triggered"], false, "{file}");
+        assert_eq!(
+            cargo_checks(&report),
+            vec![contract.clone(), crate_suite.clone()],
+            "{file}"
+        );
+    }
+
+    let contract_only = repository_routes(&["crates/no-mistakes/tests/ts_facts_contract.rs"]);
+    assert_eq!(contract_only["fallback_triggered"], false);
+    assert_eq!(cargo_checks(&contract_only), vec![contract.clone()]);
+
+    let adapter = repository_routes(&["crates/no-mistakes/src/diagnostics/ts_facts_hooks.rs"]);
+    assert_eq!(adapter["fallback_triggered"], false);
+    let adapter_checks = cargo_checks(&adapter);
+    assert!(adapter_checks.contains(&contract), "{adapter_checks:?}");
 }

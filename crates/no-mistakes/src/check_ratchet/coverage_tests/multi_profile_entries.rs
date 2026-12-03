@@ -74,3 +74,14 @@ fn consume_ranks_exact_then_subset_then_overlap_then_legacy_and_rejects_empty_si
     let entries = recorded.into_entries();
     assert_eq!(entries.len(), 2);
 }
+
+#[test]
+fn matching_one_of_two_occurrences_keeps_the_other_allowance() {
+    let mut index = EntryIndex::default();
+    index.extend(vec![entry("fp-shared", 2, &["a"])]);
+    assert!(index.consume(&site("fp-shared", &["a"])));
+    let remaining = index.into_entries();
+    assert_eq!(remaining.len(), 1);
+    assert_eq!(remaining[0].count, 1);
+    assert_eq!(remaining[0].analysis_profiles, profiles(&["a"]));
+}

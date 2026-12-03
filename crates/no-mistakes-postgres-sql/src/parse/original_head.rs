@@ -74,7 +74,7 @@ fn restore(
             let start = token_lines.offset(token.span.start)?;
             let end = token_lines.offset(token.span.end)?;
             let (source, _) = raw_span(start, end, map, &normalized_lines, &source_lines)?;
-            let original = source_lines.location(source)?;
+            let original = source_lines.location(source);
             let mut head = String::new();
             let mut count = 0;
             let mut at = at;
@@ -166,8 +166,8 @@ fn raw_span(
     source: &SourceLines<'_>,
 ) -> Option<(usize, usize)> {
     let (start, end) = map.source_span(start, end)?;
-    let start = source.offset(normalized.location(start)?)?;
-    let end = source.offset(normalized.location(end)?)?;
+    let start = source.offset(normalized.location(start))?;
+    let end = source.offset(normalized.location(end))?;
     Some((start, end))
 }
 

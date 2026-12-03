@@ -63,3 +63,11 @@ fn unicode_path_preserves_ordinary_string_spelling() {
         from_source("SELECT /* U&'x' */ 'it''s' FROM ;", true)
     );
 }
+
+#[test]
+fn lexer_failure_at_the_first_unicode_literal_retains_the_unlexed_source() {
+    assert_eq!(
+        from_source("U&'unterminated", true),
+        vec!["U&'unterminated"]
+    );
+}

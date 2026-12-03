@@ -45,6 +45,21 @@ fn coverage_checks_incomplete_low_profiles_and_generic_kinds() {
     assert!(!BaselineCoverage::Incomplete.checked(&low_entry));
     assert!(coverage.checked(&low_entry));
 
+    let covered_advisory = BaselineEntry {
+        kind: "advisory:postgres-no-offset".into(),
+        analysis_profiles: BTreeSet::new(),
+        ..low_entry.clone()
+    };
+    assert!(coverage.checked(&covered_advisory));
+    assert!(!coverage.checked(&BaselineEntry {
+        kind: "advisory:postgres-explicit-columns".into(),
+        ..covered_advisory
+    }));
+
+    let mut invalid_config = config.clone();
+    invalid_config.rules[0].exclude = vec!["[".into()];
+    assert!(BaselineCoverage::planned(root, &invalid_config, &plan).is_err());
+
     let unprofiled = BaselineEntry {
         analysis_profiles: BTreeSet::new(),
         ..low_entry.clone()

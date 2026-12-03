@@ -76,20 +76,24 @@ pub(crate) fn canonical(
                     index += 3;
                     return Some(combined);
                 }
-                Token::Number(_, _)
-                    if index + 1 < slice.len()
-                        && token.span.end == slice[index + 1].span.start
-                        && matches!(
-                            &slice[index + 1].token,
-                            Token::Word(word) if word.quote_style.is_none()
-                        ) =>
-                {
-                    let Token::Word(word) = &slice[index + 1].token else {
-                        unreachable!()
-                    };
-                    let combined = format!("{}{}", token.token, word.value.to_ascii_lowercase());
-                    index += 2;
-                    return Some(combined);
+                Token::Number(_, _) => {
+                    index += 1;
+                    if let Some(word) = slice.get(index).and_then(|next| match &next.token {
+                        Token::Word(word)
+                            if word.quote_style.is_none() && token.span.end == next.span.start =>
+                        {
+                            Some(word)
+                        }
+                        _ => None,
+                    }) {
+                        index += 1;
+                        return Some(format!(
+                            "{}{}",
+                            token.token,
+                            word.value.to_ascii_lowercase()
+                        ));
+                    }
+                    return Some(token.token.to_string());
                 }
                 Token::Word(word) if word.quote_style.is_none() => {
                     index += 1;

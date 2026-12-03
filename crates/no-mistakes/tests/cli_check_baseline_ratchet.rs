@@ -265,6 +265,7 @@ fn baseline_ratchet_rejects_invalid_paths_and_documents_before_writing() {
     let root = fixture("errors");
     for (config, error) in [
         ("invalid.yml", "duplicate check baseline entry"),
+        ("malformed.yml", "read check baseline `malformed.json`"),
         (
             "escaping.yml",
             "must be a non-empty repository-relative path",

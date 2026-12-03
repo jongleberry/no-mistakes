@@ -200,3 +200,74 @@ fn empty_raw_sql_keeps_existing_failures() {
         .collect();
     assert_eq!(after, before);
 }
+
+#[test]
+fn empty_or_backwards_recovery_chunk_keeps_the_prior_fingerprint() {
+    let sql = "  SELECT FROM ;";
+    let tokens = Tokenizer::new(&PostgreSqlDialect {}, sql)
+        .tokenize_with_location()
+        .unwrap();
+    let first = tokens
+        .iter()
+        .find(|token| token.token.to_string() == "SELECT")
+        .unwrap();
+    let mut backwards = first.clone();
+    backwards.span.end = Location::new(1, 1);
+    for chunk in [vec![], vec![backwards]] {
+        let mut statements = super::super::parse_postgres_sql_lenient_with_sources(sql, sql);
+        let statement = statements
+            .iter_mut()
+            .find(|item| item.recovery_failure.is_some())
+            .unwrap();
+        let original = statement.recovery_failure.as_mut().unwrap();
+        original.ratchet_text = "retained evidence".into();
+        let before = original.clone();
+        statement.chunk_tokens = Some(chunk.into());
+        OriginalHeads::capture(&tokens).restore(
+            sql,
+            sql,
+            sql,
+            &HeadSourceMap::default(),
+            &mut statements,
+        );
+        assert_eq!(statements[0].recovery_failure.as_ref(), Some(&before));
+    }
+}
+
+#[test]
+fn normalized_range_cannot_map_to_a_missing_source_line() {
+    let normalized = SourceLines::new("SELECT\nFROM ;");
+    let source = SourceLines::new("SELECT");
+    let map = HeadSourceMap::default();
+    assert_eq!(raw_span(0, 6, &map, &normalized, &source), Some((0, 6)));
+    assert_eq!(raw_span(7, 11, &map, &normalized, &source), None);
+    assert_eq!(raw_span(0, 11, &map, &normalized, &source), None);
+}
+
+#[test]
+fn recovery_head_rejects_backwards_token_ranges() {
+    let sql = "  SELECT FROM ;";
+    let mut tokens = Tokenizer::new(&PostgreSqlDialect {}, sql)
+        .tokenize_with_location()
+        .unwrap();
+    tokens
+        .iter_mut()
+        .find(|token| token.token.to_string() == "SELECT")
+        .unwrap()
+        .span
+        .end = Location::new(1, 1);
+    let mut statements = super::super::parse_postgres_sql_lenient_with_sources(sql, sql);
+    let failure = statements[0].recovery_failure.as_mut().unwrap();
+    failure.head = "original failure head".into();
+    let before = failure.clone();
+
+    OriginalHeads::capture(&tokens).restore(
+        sql,
+        sql,
+        sql,
+        &HeadSourceMap::default(),
+        &mut statements,
+    );
+
+    assert_eq!(statements[0].recovery_failure.as_ref(), Some(&before));
+}

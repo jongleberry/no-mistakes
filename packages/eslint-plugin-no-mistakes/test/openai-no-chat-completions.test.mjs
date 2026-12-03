@@ -3,14 +3,15 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { indexWrites, writesMatchingPrefix } from "../src/rules/openai-chat-write-mutation.js";
 import {
   oxlintFindings,
   pluginFindings,
   snapshotCases,
   snapshotDocument,
 } from "./diagnostic-snapshot.mjs";
-import { fixture, lint, plugin, __dirname } from "./helpers.mjs";
+import { fixture, lint, plugin, require, __dirname } from "./helpers.mjs";
+
+const { indexWrites, writesMatchingPrefix } = require("../src/rules/openai-chat-write-mutation.js");
 
 const id = "openai-no-chat-completions";
 const modules = { modules: ["openai"] };
@@ -533,6 +534,13 @@ describe(id, () => {
         row,
       ]);
     }
+    assert.deepEqual(writesMatchingPrefix(index, ["8192", "chat"], null), [
+      rootWrite,
+      computedWrite,
+    ]);
+    const indexedOnly = indexWrites(rows);
+    assert.deepEqual(writesMatchingPrefix(indexedOnly, ["0", "chat"], null), [rows[0]]);
+    assert.deepEqual(writesMatchingPrefix(indexedOnly, ["8192", "chat"], null), []);
     assert.equal(writesMatchingPrefix(index, [null, "chat"], null).length, rows.length + 2);
     assert.equal(writesMatchingPrefix(index, ["length"], rows.length).length, rows.length + 2);
   });

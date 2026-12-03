@@ -1,5 +1,25 @@
 use super::{fixture_dir, load_sql_files, SchemaState};
 
+#[test]
+fn conflicting_local_check_withholds_only_the_childs_constraint_evidence() {
+    let state = replay(&["11_conflicting_inherited_check.sql"]);
+    let child = state.relation("public", "conflicting_check_child").unwrap();
+    assert!(!child.coverage.constraints.is_proven());
+    assert_eq!(
+        child.check_constraints["positive"].definition,
+        "CHECK (id > 0)"
+    );
+    assert!(!child.check_constraints["positive"].local);
+    let control = state
+        .relation("public", "conflicting_check_control")
+        .unwrap();
+    assert!(control.coverage.constraints.is_proven());
+    assert_eq!(
+        control.check_constraints["positive"].definition,
+        "CHECK (id > 0)"
+    );
+}
+
 fn replay(files: &[&str]) -> SchemaState {
     let loaded = load_sql_files(&fixture_dir("ddl-5414-resumed-alter"), files);
     let named: Vec<_> = loaded

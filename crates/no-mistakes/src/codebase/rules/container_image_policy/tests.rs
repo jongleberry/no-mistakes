@@ -1,5 +1,5 @@
 use super::dockerfile::scan_dockerfile_source;
-use super::dockerfile_expand::{eval_var_expr, ArgScope};
+use super::dockerfile_expand::{eval_var_expr, ArgScope, ArgValue};
 use super::dockerfile_param::expand_param_value;
 use super::options::{compile, validate_rule, Options};
 use super::policy::{evaluate_image, registry_allowed};
@@ -108,10 +108,10 @@ fn policy_registry_prefix_boundaries_and_digest_pinning() {
 #[test]
 fn dockerfile_parsing_handles_args_expansions_multistage_copy_onbuild_and_errors() {
     let mut primary = ArgScope::default();
-    primary.insert("EMPTY".into(), Some(String::new()));
-    primary.insert("SET".into(), Some("v1".into()));
+    primary.insert("EMPTY".into(), ArgValue::Known(String::new()));
+    primary.insert("SET".into(), ArgValue::Known("v1".into()));
     let mut fallback = ArgScope::default();
-    fallback.insert("GLOBAL".into(), Some("g1".into()));
+    fallback.insert("GLOBAL".into(), ArgValue::Known("g1".into()));
     assert_eq!(eval_var_expr("EMPTY:-def", &primary, None).unwrap(), "def");
     assert_eq!(eval_var_expr("SET:-def", &primary, None).unwrap(), "v1");
     assert_eq!(eval_var_expr("EMPTY-def", &primary, None).unwrap(), "");
@@ -225,7 +225,7 @@ fn fixture_and_workflow_checks_cover_advise_custom_message_and_channels() {
 #[test]
 fn dockerfile_handles_operator_in_word_quoted_from_forward_stage_and_arg_budget() {
     let mut scope = ArgScope::default();
-    scope.insert("ENABLED".into(), Some("1".into()));
+    scope.insert("ENABLED".into(), ArgValue::Known("1".into()));
     assert_eq!(
         eval_var_expr("ENABLED+ghcr.io/acme/build-tool", &scope, None).unwrap(),
         "ghcr.io/acme/build-tool"
@@ -423,10 +423,12 @@ fn modifier_expansion_crlf_dockerhub_cache_and_error_paths() {
     assert!(registry_allowed("index.docker.io/alpine:3.20", &["docker.io/library/".into()]));
     assert!(registry_allowed("alpine:3.20", &["index.docker.io".into()]));
     assert!(registry_allowed("localhost:5000/app:1", &["localhost:5000".into()]));
+    assert!(!registry_allowed("REGISTRY/acme/tool:1", &["docker.io".into()]));
+    assert!(registry_allowed("REGISTRY/acme/tool:1", &["registry/acme/".into()]));
 
     let mut scope = ArgScope::default();
-    scope.insert("BASE".into(), Some(format!("ghcr.io/acme/app:1@sha256:{DIGEST}")));
-    scope.insert("BIG".into(), Some("a".repeat(40_000)));
+    scope.insert("BASE".into(), ArgValue::Known(format!("ghcr.io/acme/app:1@sha256:{DIGEST}")));
+    scope.insert("BIG".into(), ArgValue::Known("a".repeat(40_000)));
     assert!(eval_var_expr("MISSING:-$BASE", &scope, None).unwrap().starts_with("ghcr.io/acme/"));
     assert!(eval_var_expr("MISSING:-${BASE}", &scope, None).unwrap().starts_with("ghcr.io/acme/"));
     assert!(eval_var_expr("MISSING:-$UNSET", &scope, None).is_err());
@@ -448,13 +450,10 @@ fn modifier_expansion_crlf_dockerhub_cache_and_error_paths() {
 
     let no_digest = compiled(&["ghcr.io/acme/"], false);
     let mut quoted_diag = AnalysisDiagnostics::default();
-    scan_dockerfile_source(
-        "Dockerfile.quoted",
-        "FROM \"ghcr.io/acme/app:1\"\nFROM 'ghcr.io/acme/app:1'\nFROM ghcr.io/acme/app:1\n",
-        &no_digest,
-        Unanalyzable::Advise,
-        &mut quoted_diag,
-    );
+    scan_dockerfile_source("Dockerfile.quoted", "FROM \"ghcr.io/acme/app:1\"\nFROM 'ghcr.io/acme/app:1'\nFROM ghcr.io/acme/app:1\n", &no_digest, Unanalyzable::Advise, &mut quoted_diag);
+    let mut unres_diag = AnalysisDiagnostics::default();
+    scan_dockerfile_source("Dockerfile.unres", "ARG RAW=evil.io/tool:1\nARG IMAGE=${RAW#unused}\nFROM ${IMAGE:-ghcr.io/acme/safe:1}\n", &no_digest, Unanalyzable::Advise, &mut unres_diag);
+    assert_eq!(unres_diag.advisories.len(), 1, "{:?}", unres_diag.advisories);
     assert!(quoted_diag.findings.is_empty() && quoted_diag.advisories.is_empty(), "{:?} {:?}", quoted_diag.findings, quoted_diag.advisories);
 
     let big_str = "x".repeat(60_000);

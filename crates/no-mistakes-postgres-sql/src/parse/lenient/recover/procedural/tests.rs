@@ -371,3 +371,18 @@ fn body_state_rejects_mismatched_end_and_recovers_after_failed_headers() {
         assert_eq!(outcomes, expected, "{chunks:?}");
     }
 }
+
+#[test]
+fn detached_procedural_chunks_validate_their_own_headers() {
+    for (fixture, expected) in [
+        (include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/chunk-recovery-valid.sql")), true),
+        (include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/chunk-recovery-invalid.sql")), false),
+    ] {
+        for chunk in fixture.lines() {
+            let tokens = Tokenizer::new(&PostgreSqlDialect {}, chunk)
+                .tokenize_with_location()
+                .unwrap();
+            assert_eq!(BodyState::default().control_chunk(&tokens), expected, "{chunk}");
+        }
+    }
+}

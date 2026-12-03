@@ -153,3 +153,25 @@ test("preparation stops before tagging when the workflow changes during rebase",
   assert.match(result.stderr, /release workflow changed/);
   assert.match(result.stderr, /green Consumer check, then start a new Release workflow dispatch from main; do not rerun this run/);
 });
+
+
+test("preparation rejects a stale workflow before versioning or git mutations", () => {
+  const commands = [
+    'pnpm() { echo pnpm >&3; }',
+    'cargo() { echo cargo >&3; }',
+    'node() { echo node >&3; }',
+    'git() { printf "%s\\n" "$1" >&3; if [[ "$1" == diff ]]; then return 1; fi; }',
+    'export -f git',
+    step.run.replace("${{ inputs.bump }}", "patch"),
+  ].join("\n");
+  const result = spawnSync("bash", ["-e", "-o", "pipefail", "-c", commands], {
+    cwd: root,
+    encoding: "utf8",
+    env: { ...process.env, RESUME_VERSION: "", RELEASE_WORKFLOW_SHA: "workflow-sha" },
+    stdio: ["ignore", "pipe", "pipe", "pipe"],
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 1, result.stderr);
+  assert.equal(result.output[3], "diff\n");
+  assert.match(result.stderr, /release workflow changed/);
+});

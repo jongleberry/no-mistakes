@@ -1,4 +1,4 @@
-use super::matrix_expand::{expand_matrix_for_paths, literal_matrix_survives, unoverwritten_base_rows, Expansion, LiteralSurvival};
+use super::matrix_expand::{expand_matrix_for_paths, literal_matrix_survives, LiteralSurvival};
 use crate::codebase::rules::github_actions_workflow_files::interpolated_expression_end;
 use serde_yaml::{Mapping, Value};
 use std::collections::BTreeSet;
@@ -65,15 +65,7 @@ fn resolve_string(job: &Mapping, raw: &str) -> RunsOn {
     }).collect();
     let expanded = match expand_matrix_for_paths(job, &paths) {
         Ok(expanded) => expanded,
-        Err(reason) => {
-            let Some(rows) = unoverwritten_base_rows(job, &paths) else {
-                return RunsOn::Unanalyzable(reason);
-            };
-            if render::has_array_value(&rows, &segments).unwrap_or(false) {
-                return RunsOn::Array;
-            }
-            Expansion { rows, reason: Some(reason) }
-        }
+        Err(reason) => return RunsOn::Unanalyzable(reason),
     };
     render::render_rows(expanded, &segments)
 }

@@ -1,4 +1,3 @@
-use super::super::Segment;
 use crate::codebase::rules::github_actions_runner_policy::matrix_expand::Row;
 use serde_yaml::Value;
 
@@ -80,22 +79,4 @@ fn lookup_nested<'a>(
         current = value;
     }
     Ok(Some(current))
-}
-
-pub(in crate::codebase::rules::github_actions_runner_policy) fn has_array_value(
-    rows: &[Row<'_>],
-    segments: &[Segment<'_>],
-) -> Result<bool, LookupError> {
-    let [Segment::MatrixPath(path)] = segments else {
-        return Ok(false);
-    };
-    let mut budget = LookupBudget::with_limit(MAX_LOOKUP_WORK);
-    for row in rows {
-        match lookup_path(row, path, &mut budget) {
-            Ok(Some(Value::Sequence(_))) => return Ok(true),
-            Err(LookupError::BudgetExceeded) => return Err(LookupError::BudgetExceeded),
-            Ok(_) | Err(LookupError::Unresolved) => {}
-        }
-    }
-    Ok(false)
 }

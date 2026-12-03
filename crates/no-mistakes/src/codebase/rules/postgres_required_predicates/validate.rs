@@ -32,12 +32,21 @@ pub(super) fn compile_relations(relations: &[RelationOption]) -> Result<Vec<Comp
                     .require_columns
                     .iter()
                     .map(|configured| {
-                        if configured.trim().is_empty() {
+                        let trimmed = configured.trim();
+                        if trimmed.is_empty() {
                             bail!("{RULE_ID} option requireColumns: empty column name");
                         }
                         let key = parse_relation_identity(configured)
                             .filter(|key| relation_suffix_key(key) == key)
                             .with_context(|| format!("{RULE_ID} option requireColumns: expected a column identifier, got {configured:?}"))?;
+                        if !key.starts_with('"')
+                            && trimmed.chars().any(|character| character.is_ascii_uppercase())
+                        {
+                            bail!(
+                                "{RULE_ID} option requireColumns: unquoted identifier {configured:?} contains uppercase letters; write '\"{trimmed}\"' to match the quoted name or '{}' to match lowercase",
+                                trimmed.to_ascii_lowercase()
+                            );
+                        }
                         Ok(RequiredColumn { configured: configured.clone(), name: relation_suffix_name(&key) })
                     })
                     .collect::<Result<Vec<_>>>()?,

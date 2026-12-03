@@ -48,7 +48,9 @@ fn workflow_scalar(node: &Node) -> Option<Value> {
         return None;
     }
     let text = node.primitive.as_deref()?;
-    if text.eq_ignore_ascii_case("true") {
+    if !node.explicit_tag && text.trim_start_matches(['+', '-']).starts_with("0b") {
+        Some(Value::String(text.to_owned()))
+    } else if text.eq_ignore_ascii_case("true") {
         Some(Value::Bool(true))
     } else if text.eq_ignore_ascii_case("false") {
         Some(Value::Bool(false))

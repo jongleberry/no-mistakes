@@ -85,3 +85,7 @@ literal-invalid-include:
     matrix:
       gate: [stable]
       include: [invalid]
+binary-looking-label:
+  runs-on: fleet-${{ matrix.flavor }}
+  strategy:
+    matrix: {flavor: [0b10, 0o10, 0x10, 010]}

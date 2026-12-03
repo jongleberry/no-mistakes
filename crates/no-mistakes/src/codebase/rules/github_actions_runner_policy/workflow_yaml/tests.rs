@@ -48,6 +48,11 @@ fn runner_projection_handles_mappings_arrays_and_only_relevant_matrix_fields() {
         panic!("expected static runner labels");
     };
     assert_eq!(labels.into_iter().collect::<Vec<_>>(), ["fleet-1.5false", "fleet-1.5true"]);
+    let (job, runner) = project("binary-looking-label").unwrap();
+    let RunsOn::Labels(labels) = resolve_runs_on(&job, &runner) else {
+        panic!("expected static runner labels");
+    };
+    assert_eq!(labels.into_iter().collect::<Vec<_>>(), ["fleet-0b10", "fleet-10", "fleet-16", "fleet-8"]);
     for name in ["duplicate-axis", "linked-cycle"] {
         assert!(project(name).is_err(), "{name}");
     }

@@ -38,10 +38,7 @@ fn directive<'a>(source: &'a str, prefix: &str, wanted: &str) -> Option<(usize, 
         } else {
             line
         };
-        let (key, value) = header
-            .strip_prefix(prefix)?
-            .trim_start_matches(is_directive_whitespace)
-            .split_once('=')?;
+        let (key, value) = header.strip_prefix(prefix)?.trim_start().split_once('=')?;
         let key = key.trim_end_matches(is_directive_whitespace);
         let bit = if key.eq_ignore_ascii_case("syntax") {
             1

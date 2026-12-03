@@ -174,13 +174,14 @@ fn inactive_and_malformed_frontend_headers_do_not_select_an_image() {
         "# syntax=   \n# syntax=registry.example/frontend:1\nFROM scratch\n",
         "# syntax=\n# syntax=registry.example/frontend:1\nFROM scratch\n",
         "# check=\x0c\n# syntax=ghcr.io/acme/frontend:1\nFROM scratch\n",
+        "#\u{00a0}syntax=ghcr.io/acme/frontend:1\nFROM scratch\n",
     ];
     for (index, source) in cases.into_iter().enumerate() {
         let mut diagnostics = AnalysisDiagnostics::default();
         scan_dockerfile_source("Dockerfile", source, &opts, Unanalyzable::Advise, &mut diagnostics);
         assert!(diagnostics.findings.is_empty(), "{source}: {:?}", diagnostics.findings);
         let frontend = diagnostics.advisories.iter().any(|item| item.message.contains("external frontend"));
-        assert_eq!(frontend, matches!(index, 4 | 7 | 9), "{source}: {:?}", diagnostics.advisories);
+        assert_eq!(frontend, matches!(index, 4 | 7 | 9 | 10), "{source}: {:?}", diagnostics.advisories);
         if index == 7 {
             assert!(diagnostics.advisories.iter().any(|item| item.line == 1 && item.message.contains("image reference is empty")));
         }
@@ -208,6 +209,7 @@ fn source_continuations_preserve_inline_hashes_and_skip_continued_comments() {
     assert_eq!(strip_line_continuations(source), "value#suffix-folded");
     assert_eq!(strip_line_continuations("value\\suffix\nunchanged"), "value\\suffix\nunchanged");
     assert_eq!(strip_line_continuations("value\nunchanged"), "value\nunchanged");
+    assert_eq!(strip_line_continuations("value\\\nmore\n"), "valuemore\n");
 }
 
 #[test]
@@ -233,6 +235,110 @@ fn modifier_words_keep_quoted_text_and_report_expansion_limit() {
         expand_param_value(&format!(r#""{}\$""#, &oversized[..MAX_EXPANDED_BYTES]), &scope, None),
         Err(ExpandError::BudgetExceeded)
     );
+}
+
+#[test]
+fn embedded_image_words_distinguish_bad_quotes_and_unresolved_arguments() {
+    use super::super::dockerfile_expand::{ArgScope, ArgValue, ExpandError, MAX_EXPANDED_BYTES};
+    use super::super::dockerfile_param::expand_param_value;
+
+    let mut scope = ArgScope::default();
+    scope.insert("BASE".to_owned(), ArgValue::Known("x".repeat(MAX_EXPANDED_BYTES)));
+    for (source, unknown) in [
+        ("registry.example/'tool", "registry.example/'tool"),
+        ("registry.example/\"tool", "registry.example/\"tool"),
+        ("registry.example/\"$TAG\"", "TAG"),
+    ] {
+        assert_eq!(
+            expand_param_value(source, &scope, None),
+            Err(ExpandError::Unresolved(unknown.to_owned())),
+        );
+    }
+    assert_eq!(
+        expand_param_value("${BASE}$", &scope, None),
+        Err(ExpandError::BudgetExceeded),
+    );
+    assert_eq!(
+        expand_param_value("$BASE$BASE", &scope, None),
+        Err(ExpandError::BudgetExceeded),
+    );
+    assert_eq!(
+        expand_param_value("$BASE${BASE}", &scope, None),
+        Err(ExpandError::BudgetExceeded),
+    );
+}
+
+#[test]
+fn bounds_expansion_of_a_from_word_with_several_valid_arg_defaults() {
+    let segment = "a".repeat(40_000);
+    let source = format!("ARG CHUNK={segment}\nFROM ghcr.io/acme/${{CHUNK}}${{CHUNK}}:1\n");
+    let mut diagnostics = AnalysisDiagnostics::default();
+    scan_dockerfile_source(
+        "Dockerfile",
+        &source,
+        &compiled(&["ghcr.io/acme"], false),
+        Unanalyzable::Advise,
+        &mut diagnostics,
+    );
+    assert!(diagnostics.findings.is_empty());
+    assert_eq!(diagnostics.advisories.len(), 1, "{:?}", diagnostics.advisories);
+    assert_eq!(diagnostics.advisories[0].line, 2);
+    assert!(diagnostics.advisories[0].message.contains("expansion exceeded"));
+}
+
+#[test]
+fn arg_expansion_budget_includes_image_suffixes_and_escaped_characters() {
+    use super::super::dockerfile_expand::MAX_EXPANDED_BYTES;
+
+    let segment = "a".repeat(MAX_EXPANDED_BYTES);
+    for instruction in [
+        "ARG IMAGE=${BASE}suffix",
+        r#"ARG IMAGE="${BASE}\"""#,
+        "FROM ${BASE}:1",
+    ] {
+        let source = format!("ARG BASE={segment}\n{instruction}\nFROM scratch\n");
+        let mut diagnostics = AnalysisDiagnostics::default();
+        scan_dockerfile_source(
+            "Dockerfile",
+            &source,
+            &compiled(&["ghcr.io/acme"], false),
+            Unanalyzable::Advise,
+            &mut diagnostics,
+        );
+        assert!(diagnostics.findings.is_empty(), "{instruction}: {:?}", diagnostics.findings);
+        assert_eq!(diagnostics.advisories.len(), 1, "{instruction}: {:?}", diagnostics.advisories);
+        assert_eq!(diagnostics.advisories[0].line, 2, "{instruction}");
+        assert!(diagnostics.advisories[0].message.contains("expansion exceeded"), "{instruction}");
+    }
+}
+
+#[test]
+fn byte_order_mark_keeps_frontend_and_instruction_line_numbers() {
+    let mut diagnostics = AnalysisDiagnostics::default();
+    scan_dockerfile_source(
+        "Dockerfile",
+        "\u{feff}# syntax=external.example/frontend:1\nFROM external.example/base:1\n",
+        &compiled(&["ghcr.io"], false),
+        Unanalyzable::Advise,
+        &mut diagnostics,
+    );
+    assert_eq!(diagnostics.findings.iter().map(|item| item.line).collect::<Vec<_>>(), [1, 2]);
+    assert_eq!(diagnostics.advisories[0].line, 1);
+}
+
+#[test]
+fn syntax_error_points_to_the_first_broken_instruction_after_valid_lines() {
+    let mut diagnostics = AnalysisDiagnostics::default();
+    scan_dockerfile_source(
+        "Dockerfile",
+        "FROM scratch\nRUN echo ok\nUNKNOWN fail\n",
+        &compiled(&["ghcr.io"], false),
+        Unanalyzable::Advise,
+        &mut diagnostics,
+    );
+    assert_eq!(diagnostics.advisories.len(), 1, "{:?}", diagnostics.advisories);
+    assert_eq!(diagnostics.advisories[0].line, 3);
+    assert!(diagnostics.advisories[0].message.contains("syntax errors"));
 }
 
 #[test]

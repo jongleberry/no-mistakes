@@ -111,4 +111,31 @@ mod tests {
         assert!(!budget.append(failure, &mut output));
         assert!(output.findings[1].message.contains("exceeded their byte budget"));
     }
+
+    #[test]
+    fn budget_preserves_distinct_suppressed_advisories_and_reports_visible_overflow_once() {
+        let source = concat!(
+            "# no-mistakes-disable-next-line container-image-policy: first fixture\n",
+            "FROM ignored\n",
+            "FROM ignored # no-mistakes-disable-line container-image-policy: second fixture\n",
+        );
+        let index = DisableCommentIndex::new(source);
+        let rel = "Dockerfile";
+        let mut budget = DockerfileBudget::new(rel, Some(&index));
+        let mut output = AnalysisDiagnostics::default();
+        let oversized = "x".repeat(MAX_DIAGNOSTIC_BYTES);
+        for (line, detail) in [
+            (2, oversized.clone()),
+            (2, "another finding on the first line".to_owned()),
+            (3, "finding on the second line".to_owned()),
+            (4, oversized),
+            (5, "excess advisory".to_owned()),
+        ] {
+            let mut staged = AnalysisDiagnostics::default();
+            staged.advisories.push(finding(rel, line, "unknown", detail));
+            assert!(budget.append(staged, &mut output));
+        }
+        assert_eq!(output.advisories.iter().map(|item| item.line).collect::<Vec<_>>(), [2, 3, 4]);
+        assert!(output.advisories[2].message.contains("exceeded their byte budget"));
+    }
 }

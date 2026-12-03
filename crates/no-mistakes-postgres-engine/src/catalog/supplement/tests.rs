@@ -4,9 +4,12 @@ use crate::{SchemaProvenance, SchemaState};
 use no_mistakes_postgres_sql::{extract_migration_facts, SchemaCoverageCategory};
 use std::path::PathBuf;
 
+fn fixture_root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/postgres/schema-supplement")
+}
+
 fn fixture() -> (PathBuf, SchemaState) {
-    let root =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/postgres/schema-supplement");
+    let root = fixture_root();
     let name = "01_accounts.sql";
     let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
     (root, SchemaState::from_named_files(&[(name, &facts)]))
@@ -100,4 +103,37 @@ fn missing_opaque_target_stays_unavailable() {
         .unwrap()
         .columns
         .is_empty());
+}
+
+#[test]
+fn catalog_cannot_resolve_unidentified_ddl_targets() {
+    use SchemaCoverageCategory as Category;
+    let root = fixture_root();
+    let files = ["01_accounts.sql", "02_unresolved.sql"].map(|name| {
+        let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+        (name, facts)
+    });
+    let state =
+        SchemaState::from_named_files(&files.each_ref().map(|(name, facts)| (*name, facts)));
+    let result = supplement_from_file(&state, None, &root, "catalog.json", &FsSources).unwrap();
+    let unresolved = state
+        .opaque_statements
+        .iter()
+        .filter(|statement| statement.file == "02_unresolved.sql")
+        .collect::<Vec<_>>();
+    assert_eq!(
+        unresolved
+            .iter()
+            .map(|statement| statement.line)
+            .collect::<Vec<_>>(),
+        [1, 3, 4, 5]
+    );
+    assert_eq!(unresolved[0].categories, [Category::Indexes]);
+    assert!(state
+        .relations
+        .contains_key(&("public".into(), "qualified".into())));
+    assert!(!result.has_complete_category(Category::Indexes));
+    assert!(unresolved
+        .iter()
+        .all(|statement| !result.resolves_statement(statement)));
 }

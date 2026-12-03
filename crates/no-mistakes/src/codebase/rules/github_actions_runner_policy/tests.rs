@@ -440,6 +440,8 @@ steps:
     assert!(matches!(resolve_runs_on(&dyn_base_in, dyn_base_in.get("runs-on").unwrap()), RunsOn::Unanalyzable(_)));
     let arr_with_unrelated_dyn_in = yaml_job("strategy:\n  matrix:\n    runner: [[self-hosted, linux]]\n    include: [{note: \"${{ inputs.note }}\"}]\nruns-on: ${{ matrix.runner }}\n");
     assert!(matches!(resolve_runs_on(&arr_with_unrelated_dyn_in, arr_with_unrelated_dyn_in.get("runs-on").unwrap()), RunsOn::Array));
+    let absent_prop = yaml_job("strategy:\n  matrix:\n    include:\n      - size: small\n      - size: large\n        suffix: -gpu\nruns-on: fleet-${{ matrix.size }}${{ matrix.suffix }}\n");
+    assert!(matches!(resolve_runs_on(&absent_prop, absent_prop.get("runs-on").unwrap()), RunsOn::Labels(l) if l == BTreeSet::from(["fleet-small".into(), "fleet-large-gpu".into()])));
 
     let excluded_opts = compile(Options {
         allowed_labels: None,
@@ -475,4 +477,16 @@ steps:
         &mut excluded_diag,
     );
     assert!(excluded_diag.findings.is_empty(), "{:?}", excluded_diag.findings);
+
+    let root = crate::test_support::rule_fixture_root(RULE_ID).join("main");
+    let ci = vec![root.join(".github/workflows/ci.yml")];
+    let sources = SourceStore::new(std::sync::Arc::new(
+        crate::codebase::ts_source::FileInventory::from_paths(&ci),
+    ));
+    let arr_cfg: NoMistakesConfig = serde_yaml::from_str(
+        "rules:\n  - rule: github-actions-runner-policy\n    scope: repository\n    options:\n      requiredJobs:\n        array-runner: fleet-small\n",
+    )
+    .unwrap();
+    let arr_diag = diagnostics_with_files_and_sources(&root, &arr_cfg, &ci, &sources, false).unwrap();
+    assert!(arr_diag.findings.iter().all(|f| !f.message.contains("was not found")), "{:?}", arr_diag.findings);
 }

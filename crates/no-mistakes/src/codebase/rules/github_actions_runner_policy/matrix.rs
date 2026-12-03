@@ -73,12 +73,7 @@ fn render_rows(rows: &[BTreeMap<String, Value>], segments: &[Segment<'_>]) -> Ru
                             row_unresolved = true;
                         }
                     },
-                    None => {
-                        unresolved.get_or_insert_with(|| {
-                            format!("matrix combination is missing `matrix.{}`", path.join("."))
-                        });
-                        row_unresolved = true;
-                    }
+                    None => {}
                 },
             }
         }

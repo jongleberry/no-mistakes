@@ -75,6 +75,9 @@ fn restore(
             let end = token_lines.offset(token.span.end)?;
             let (source, _) = raw_span(start, end, map, &normalized_lines, &source_lines)?;
             let original = source_lines.location(source)?;
+            if failure.head == "DO" {
+                return Some((original, failure.head.clone()));
+            }
             let mut head = String::new();
             let mut count = 0;
             let mut at = at;

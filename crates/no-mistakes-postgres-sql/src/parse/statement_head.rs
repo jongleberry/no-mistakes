@@ -11,6 +11,9 @@ pub(super) fn head(tokens: &[TokenWithSpan]) -> Option<(Location, String)> {
     // Anchor a failure to that action, retaining the opener alone for its own marker.
     let at = action_start(&significant);
     let location = significant.get(at)?.span.start;
+    if word(&significant, at, "DO") {
+        return Some((location, "DO".to_owned()));
+    }
     let head = significant[at..]
         .iter()
         .take(8)

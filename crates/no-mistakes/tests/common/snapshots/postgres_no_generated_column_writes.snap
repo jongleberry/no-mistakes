@@ -512,10 +512,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "execution.sql",
           "line": 50,
-          "message": "execution.sql:50: SQL statement `DO $$ END; $$` could not be analyzed for postgres-no-generated-column-writes (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-no-generated-column-writes: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "execution.sql:50: SQL statement `DO` could not be analyzed for postgres-no-generated-column-writes (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-no-generated-column-writes: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "DO $$ END; $$;",
-          "target": "DO $$ END; $$"
+          "target": "DO"
         }
       ],
       "codebase": [],

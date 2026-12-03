@@ -1,0 +1,78 @@
+const MAX_ACTION_WORK: usize = 1024 * 1024;
+const MAX_ACTION_FINDINGS: usize = 128;
+
+pub(in crate::codebase::rules::github_actions_runner_policy) struct RestrictedActionBudget {
+    remaining_work: usize,
+    findings: usize,
+    max_findings: usize,
+    exhausted: bool,
+    incomplete_reported: bool,
+    dropped_known_action: bool,
+}
+
+impl Default for RestrictedActionBudget {
+    fn default() -> Self {
+        Self::with_limits(MAX_ACTION_WORK, MAX_ACTION_FINDINGS)
+    }
+}
+
+impl RestrictedActionBudget {
+    pub(in crate::codebase::rules::github_actions_runner_policy) fn with_limits(
+        work: usize,
+        findings: usize,
+    ) -> Self {
+        Self {
+            remaining_work: work,
+            findings: 0,
+            max_findings: findings,
+            exhausted: false,
+            incomplete_reported: false,
+            dropped_known_action: false,
+        }
+    }
+
+    pub(in crate::codebase::rules::github_actions_runner_policy) fn exhausted(&self) -> bool {
+        self.exhausted
+    }
+
+    pub(in crate::codebase::rules::github_actions_runner_policy) fn mark_incomplete_reported(
+        &mut self,
+    ) -> bool {
+        if self.incomplete_reported {
+            return false;
+        }
+        self.incomplete_reported = true;
+        true
+    }
+
+    pub(in crate::codebase::rules::github_actions_runner_policy) fn dropped_known_action(
+        &self,
+    ) -> bool {
+        self.dropped_known_action
+    }
+
+    pub(super) fn drop_known_action(&mut self) {
+        self.dropped_known_action = true;
+    }
+
+    pub(super) fn record_finding(&mut self) -> bool {
+        if self.findings >= self.max_findings {
+            return false;
+        }
+        self.findings += 1;
+        true
+    }
+
+    pub(super) fn examine(&mut self, work: usize) -> bool {
+        let Some(remaining) = self.remaining_work.checked_sub(work) else {
+            self.exhausted = true;
+            return false;
+        };
+        self.remaining_work = remaining;
+        true
+    }
+
+    pub(super) fn exhaust(&mut self) {
+        self.exhausted = true;
+    }
+}

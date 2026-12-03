@@ -70,8 +70,8 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   their numeric representation. Actions treats binary-looking values such as
   `0b10` as text. Matrices that exceed the static analysis
   limits follow the same `unanalyzable` policy. Restricted-action checks also
-  use a workflow-wide work limit across reused jobs and step lists. When the
-  workflow diagnostic size limit drops a known violation, the workflow-level
+  use workflow-wide work and finding limits across reused jobs and step lists.
+  When either finding cap drops a known violation, the workflow-level
   overflow report remains a finding even with `unanalyzable: advise` or
   `unanalyzable: ignore`.
 - Reusable workflow caller jobs (`uses:` with no `runs-on:`) are skipped; called

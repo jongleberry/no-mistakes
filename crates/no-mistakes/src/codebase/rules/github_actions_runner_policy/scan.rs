@@ -148,15 +148,17 @@ impl WorkflowScan {
         {
             return;
         }
-        self.diagnostics.unanalyzable(
-            policy,
-            finding(
-                rel,
-                0,
-                "unanalyzable",
-                "restricted action checks reached their per-workflow work or diagnostic limit; remaining actions were not checked.".into(),
-            ),
-        );
+        let detail = if self.restricted_action_budget.dropped_known_action() {
+            "a known disallowed action was omitted after the per-workflow diagnostic limit; remaining actions were not checked."
+        } else {
+            "restricted action checks reached their per-workflow work or diagnostic limit; remaining actions were not checked."
+        };
+        let finding = finding(rel, 0, "unanalyzable", detail.into());
+        if self.restricted_action_budget.dropped_known_action() {
+            self.diagnostics.findings.push(finding);
+        } else {
+            self.diagnostics.unanalyzable(policy, finding);
+        }
     }
 
     fn report_workflow(&mut self, rel: &str, line: usize, detail: &str, policy: Unanalyzable) {

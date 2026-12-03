@@ -267,7 +267,7 @@ fn global_check_reports_integration_suite_findings() {
 
     let markdown = run(&["check", "--root", root.to_str().unwrap(), "--format", "md"]);
     assert_eq!(markdown.status.code(), Some(1));
-    assert!(stdout(&markdown).contains("vitest suite unit.unit allows only integration=aws"));
+    assert!(stdout(&markdown).contains(r"vitest suite unit\.unit allows only integration=aws"));
 }
 
 #[test]

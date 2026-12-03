@@ -2,63 +2,11 @@ use super::super::locations::WorkflowLocations;
 use super::super::options::{CompiledOptions, RestrictedLabelPolicy};
 use super::super::scan::finding;
 use super::RestrictedJobCtx;
+#[path = "policy_action_budget.rs"]
+mod action_budget;
+pub(in crate::codebase::rules::github_actions_runner_policy) use action_budget::RestrictedActionBudget;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::collections::BTreeSet;
-
-const MAX_ACTION_WORK: usize = 1024 * 1024;
-const MAX_ACTION_FINDINGS: usize = 128;
-
-pub(in crate::codebase::rules::github_actions_runner_policy) struct RestrictedActionBudget {
-    remaining_work: usize,
-    findings: usize,
-    max_findings: usize,
-    exhausted: bool,
-    incomplete_reported: bool,
-}
-
-impl Default for RestrictedActionBudget {
-    fn default() -> Self {
-        Self::with_limits(MAX_ACTION_WORK, MAX_ACTION_FINDINGS)
-    }
-}
-
-impl RestrictedActionBudget {
-    pub(in crate::codebase::rules::github_actions_runner_policy) fn with_limits(
-        work: usize,
-        findings: usize,
-    ) -> Self {
-        Self {
-            remaining_work: work,
-            findings: 0,
-            max_findings: findings,
-            exhausted: false,
-            incomplete_reported: false,
-        }
-    }
-
-    pub(in crate::codebase::rules::github_actions_runner_policy) fn exhausted(&self) -> bool {
-        self.exhausted
-    }
-
-    pub(in crate::codebase::rules::github_actions_runner_policy) fn mark_incomplete_reported(
-        &mut self,
-    ) -> bool {
-        if self.incomplete_reported {
-            return false;
-        }
-        self.incomplete_reported = true;
-        true
-    }
-
-    fn examine(&mut self, work: usize) -> bool {
-        let Some(remaining) = self.remaining_work.checked_sub(work) else {
-            self.exhausted = true;
-            return false;
-        };
-        self.remaining_work = remaining;
-        true
-    }
-}
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 pub(in crate::codebase::rules::github_actions_runner_policy) fn check_restricted_labels(
@@ -83,7 +31,11 @@ pub(in crate::codebase::rules::github_actions_runner_policy) fn check_restricted
         let Some(configured) = opts.restricted_label_index.get(&label.to_ascii_lowercase()) else {
             continue;
         };
-        if let Some(policy) = opts.restricted_labels.get(configured).filter(|_| checked.insert(configured)) {
+        if let Some(policy) = opts
+            .restricted_labels
+            .get(configured)
+            .filter(|_| checked.insert(configured))
+        {
             check_restricted_label(ctx, label, policy, budget, diagnostics);
         }
     }
@@ -107,7 +59,7 @@ fn check_restricted_label(
             ),
         ));
     }
-    if policy.disallowed_action_prefixes.is_empty() || budget.exhausted {
+    if policy.disallowed_action_prefixes.is_empty() || budget.exhausted() {
         return;
     }
     let doc = ctx.doc;
@@ -119,23 +71,23 @@ fn check_restricted_label(
     };
     for (index, &step) in steps.iter().enumerate() {
         if !budget.examine(1) {
-            return exhaust(budget);
+            return budget.exhaust();
         }
         let mapping_width = doc
             .mapping(step)
             .map_or(1, |fields| fields.len().saturating_add(1));
         if !budget.examine(mapping_width) {
-            return exhaust(budget);
+            return budget.exhaust();
         }
         if let Some(raw_uses) = doc.field(step, "uses").and_then(|id| doc.scalar(id)) {
             if !budget.examine(raw_uses.len().saturating_add(1)) {
-                return exhaust(budget);
+                return budget.exhaust();
             }
             let uses = raw_uses.trim();
             let mut matched = None;
             for prefix in &policy.disallowed_action_prefixes {
                 if !budget.examine(prefix.len().saturating_add(1)) {
-                    return exhaust(budget);
+                    return budget.exhaust();
                 }
                 if uses
                     .get(..prefix.len())
@@ -146,10 +98,10 @@ fn check_restricted_label(
                 }
             }
             if let Some(prefix) = matched {
-                if budget.findings >= budget.max_findings {
-                    return exhaust(budget);
+                if !budget.record_finding() {
+                    budget.drop_known_action();
+                    return budget.exhaust();
                 }
-                budget.findings += 1;
                 let shown_job = bounded_text(job_id, 128);
                 let shown_label = bounded_text(label, 128);
                 let shown_action = bounded_text(uses, 256);
@@ -164,10 +116,9 @@ fn check_restricted_label(
                 ));
             }
         } else if doc.field(step, "<<").is_some() {
-            if budget.findings >= budget.max_findings {
-                return exhaust(budget);
+            if !budget.record_finding() {
+                return budget.exhaust();
             }
-            budget.findings += 1;
             let shown_job = bounded_text(job_id, 128);
             diagnostics.unanalyzable(
                 ctx.unanalyzable,
@@ -184,10 +135,6 @@ fn check_restricted_label(
             );
         }
     }
-}
-
-fn exhaust(budget: &mut RestrictedActionBudget) {
-    budget.exhausted = true;
 }
 
 fn bounded_text(value: &str, max_bytes: usize) -> String {

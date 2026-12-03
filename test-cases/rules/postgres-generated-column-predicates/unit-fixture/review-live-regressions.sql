@@ -15,3 +15,4 @@ DROP TABLE IF EXISTS audit.qualified;
 ALTER TABLE public.qualified ADD COLUMN another text;
 
 SELECT * FROM public.qualified WHERE g = 'x';
+SELECT * FROM qualified WHERE g = 'x';

@@ -27,6 +27,7 @@ fn a_same_named_column_on_another_table_is_clear() {
             candidate_tables: None,
             clause: SqlColumnClause::Where,
             line: 3,
+            position_column: 1,
         }],
         ..Default::default()
     };

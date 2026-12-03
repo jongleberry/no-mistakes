@@ -293,6 +293,17 @@ fn decoded_literal_sql_does_not_certify_utility_recovery() {
         "decoded literal must fail whole-file utility certification"
     );
 
+    let quoted_vacuum = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/quoted-vacuum.sql"
+    ));
+    let parsed = crate::parse::parse_postgres_sql_with_function_sources(quoted_vacuum);
+    assert!(parsed
+        .iter()
+        .any(|item| item.function_projection && item.decoded_literal));
+    assert!(!crate::parse::LocatedStatement::is_complete_utility_recovery(&parsed));
+    assert!(crate::extract_sql_statement_facts(quoted_vacuum).parse_failed);
+
     let vacuum_only =
         crate::parse::parse_postgres_sql_with_function_sources("VACUUM (VERBOSE) events;");
     assert!(

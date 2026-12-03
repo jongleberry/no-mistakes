@@ -38,21 +38,10 @@ pub(in super::super) fn exception_conditions(tokens: &[&Token]) -> bool {
 pub(in super::super) fn string_literal_at<'a>(tokens: &[&'a Token]) -> Option<(usize, &'a str)> {
     let first = *tokens.first()?;
     let value = match first {
-        Token::SingleQuotedString(value)
-        | Token::EscapedStringLiteral(value)
-        | Token::UnicodeStringLiteral(value) => value.as_str(),
+        Token::SingleQuotedString(value) | Token::EscapedStringLiteral(value) => value.as_str(),
         Token::DollarQuotedString(value) => value.value.as_str(),
         _ => return None,
     };
-    if matches!(first, Token::UnicodeStringLiteral(_))
-        && tokens.get(1).is_some_and(|token| word(token, "UESCAPE"))
-    {
-        let Some(Token::SingleQuotedString(escape)) = tokens.get(2) else {
-            return None;
-        };
-        crate::parse::unicode_decode::escape_char(escape)?;
-        return Some((3, value));
-    }
     Some((1, value))
 }
 

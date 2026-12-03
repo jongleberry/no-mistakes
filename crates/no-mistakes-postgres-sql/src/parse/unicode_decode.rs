@@ -8,28 +8,14 @@ pub(in crate::parse) enum EscapeClause {
 }
 
 pub(in crate::parse) fn escape_after(tokens: &[TokenWithSpan], mut at: usize) -> EscapeClause {
-    loop {
-        let mut saw_newline = false;
-        let mut saw_block_comment = false;
-        while let Some(Token::Whitespace(ws)) = tokens.get(at).map(|token| &token.token) {
-            match ws {
-                Whitespace::Newline | Whitespace::SingleLineComment { .. } => saw_newline = true,
-                Whitespace::MultiLineComment(_) => saw_block_comment = true,
-                Whitespace::Space | Whitespace::Tab => {}
-            }
-            at += 1;
-        }
-        if saw_newline
-            && !saw_block_comment
-            && matches!(
-                tokens.get(at).map(|token| &token.token),
-                Some(Token::SingleQuotedString(_))
-            )
-        {
-            at += 1;
-            continue;
-        }
-        break;
+    at = continuations(tokens, at)
+        .last()
+        .map_or(at, |(index, _)| index + 1);
+    while matches!(
+        tokens.get(at).map(|token| &token.token),
+        Some(Token::Whitespace(_))
+    ) {
+        at += 1;
     }
     let Some(token) = tokens.get(at) else {
         return EscapeClause::Absent;
@@ -48,7 +34,37 @@ pub(in crate::parse) fn escape_after(tokens: &[TokenWithSpan], mut at: usize) ->
     let Some(Token::SingleQuotedString(value)) = tokens.get(at).map(|token| &token.token) else {
         return EscapeClause::Malformed;
     };
-    escape_char(value).map_or(EscapeClause::Malformed, EscapeClause::Valid)
+    let mut value = std::borrow::Cow::Borrowed(value.as_str());
+    for (_, next) in continuations(tokens, at + 1) {
+        value.to_mut().push_str(next);
+    }
+    escape_char(&value).map_or(EscapeClause::Malformed, EscapeClause::Valid)
+}
+
+pub(super) fn continuations(
+    tokens: &[TokenWithSpan],
+    mut at: usize,
+) -> impl Iterator<Item = (usize, &str)> + '_ {
+    std::iter::from_fn(move || {
+        let mut saw_newline = false;
+        let mut saw_block_comment = false;
+        while let Some(Token::Whitespace(ws)) = tokens.get(at).map(|token| &token.token) {
+            match ws {
+                Whitespace::Newline | Whitespace::SingleLineComment { .. } => saw_newline = true,
+                Whitespace::MultiLineComment(_) => saw_block_comment = true,
+                Whitespace::Space | Whitespace::Tab => {}
+            }
+            at += 1;
+        }
+        match tokens.get(at).map(|token| &token.token) {
+            Some(Token::SingleQuotedString(value)) if saw_newline && !saw_block_comment => {
+                let index = at;
+                at += 1;
+                Some((index, value.as_str()))
+            }
+            _ => None,
+        }
+    })
 }
 
 pub(in crate::parse) fn escape_char(value: &str) -> Option<char> {

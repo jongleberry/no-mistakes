@@ -1,3 +1,4 @@
+use super::super::suppression_accounting::SuppressionAccounting;
 use super::{classify_suppression, finding};
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::Unanalyzable;
@@ -17,40 +18,83 @@ pub(super) struct DiagnosticBudget<'a> {
     retained_suppressed: usize,
     dropped_findings: bool,
     dropped_diagnostics: bool,
+    suppression: SuppressionAccounting,
 }
 
 impl Default for DiagnosticBudget<'_> {
     fn default() -> Self {
-        Self { root: None, sources: None, message_override: None, remaining: Some(MAX_WORKFLOW_DIAGNOSTIC_BYTES), remaining_suppressed: MAX_WORKFLOW_DIAGNOSTIC_BYTES, retained_findings: 0, retained_advisories: 0, retained_suppressed: 0, dropped_findings: false, dropped_diagnostics: false }
+        Self {
+            root: None,
+            sources: None,
+            message_override: None,
+            remaining: Some(MAX_WORKFLOW_DIAGNOSTIC_BYTES),
+            remaining_suppressed: MAX_WORKFLOW_DIAGNOSTIC_BYTES,
+            retained_findings: 0,
+            retained_advisories: 0,
+            retained_suppressed: 0,
+            dropped_findings: false,
+            dropped_diagnostics: false,
+            suppression: SuppressionAccounting::default(),
+        }
     }
 }
 
 impl<'a> DiagnosticBudget<'a> {
-    pub(super) fn new(root: &'a Path, sources: &'a SourceStore, message_override: Option<&'a str>) -> Self {
-        Self { root: Some(root), sources: Some(sources), message_override, ..Self::default() }
+    pub(super) fn new(
+        root: &'a Path,
+        sources: &'a SourceStore,
+        message_override: Option<&'a str>,
+    ) -> Self {
+        Self {
+            root: Some(root),
+            sources: Some(sources),
+            message_override,
+            ..Self::default()
+        }
     }
 
     pub(super) fn retain_new(&mut self, diagnostics: &mut AnalysisDiagnostics) {
         let first_finding = self.retained_findings;
-        self.retain(&mut diagnostics.findings, &mut diagnostics.suppressed, first_finding, true);
+        self.retain(
+            &mut diagnostics.findings,
+            &mut diagnostics.suppressed,
+            first_finding,
+            true,
+        );
         self.retained_findings = diagnostics.findings.len();
         let first_advisory = self.retained_advisories;
-        self.retain(&mut diagnostics.advisories, &mut diagnostics.suppressed, first_advisory, false);
+        self.retain(
+            &mut diagnostics.advisories,
+            &mut diagnostics.suppressed,
+            first_advisory,
+            false,
+        );
         self.retained_advisories = diagnostics.advisories.len();
         self.retain_suppressed(&mut diagnostics.suppressed);
     }
 
-    fn retain(&mut self, findings: &mut Vec<RuleFinding>, suppressed: &mut Vec<no_mistakes_rule_kernel::suppression::SuppressedFinding>, first: usize, blocking: bool) {
+    fn retain(
+        &mut self,
+        findings: &mut Vec<RuleFinding>,
+        suppressed: &mut Vec<no_mistakes_rule_kernel::suppression::SuppressedFinding>,
+        first: usize,
+        blocking: bool,
+    ) {
         let mut kept = first;
         let mut index = first;
         while index < findings.len() {
             let bytes = self.finding_bytes(&findings[index]);
             if self.remaining.is_some_and(|left| left >= bytes) {
                 self.remaining = self.remaining.and_then(|left| left.checked_sub(bytes));
-                if kept != index { findings.swap(kept, index); }
+                if kept != index {
+                    findings.swap(kept, index);
+                }
                 kept += 1;
-            } else if let Some(record) = self.root.zip(self.sources)
-                .and_then(|(root, sources)| classify_suppression(root, sources, &findings[index])) {
+            } else if let Some(record) = self
+                .root
+                .zip(self.sources)
+                .and_then(|(root, sources)| classify_suppression(root, sources, &findings[index]))
+            {
                 suppressed.push(record);
             } else {
                 self.remaining = None;
@@ -62,22 +106,34 @@ impl<'a> DiagnosticBudget<'a> {
         findings.truncate(kept);
     }
 
-    fn retain_suppressed(&mut self, suppressed: &mut Vec<no_mistakes_rule_kernel::suppression::SuppressedFinding>) {
+    fn retain_suppressed(
+        &mut self,
+        suppressed: &mut Vec<no_mistakes_rule_kernel::suppression::SuppressedFinding>,
+    ) {
         let mut kept = self.retained_suppressed;
         let mut index = kept;
         while index < suppressed.len() {
             let record = &suppressed[index];
-            let bytes = std::mem::size_of::<no_mistakes_rule_kernel::suppression::SuppressedFinding>()
-                + record.domain.len() + record.rule.len() + record.file.len()
-                + record.source_file.len()
-                + self.message_bytes(record.line.unwrap_or(0), &record.reason)
-                + 64;
-            if let Some(left) = self.remaining_suppressed.checked_sub(bytes) {
-                self.remaining_suppressed = left;
-                if kept != index { suppressed.swap(kept, index); }
+            let bytes =
+                std::mem::size_of::<no_mistakes_rule_kernel::suppression::SuppressedFinding>()
+                    + record.domain.len()
+                    + record.rule.len()
+                    + record.file.len()
+                    + record.source_file.len()
+                    + self.message_bytes(record.line.unwrap_or(0), &record.reason)
+                    + 64;
+            let remaining = self.remaining_suppressed.checked_sub(bytes);
+            if self
+                .suppression
+                .retain(&mut suppressed[index], remaining.is_some())
+            {
+                if let Some(left) = remaining {
+                    self.remaining_suppressed = left;
+                }
+                if kept != index {
+                    suppressed.swap(kept, index);
+                }
                 kept += 1;
-            } else {
-                self.dropped_diagnostics = true;
             }
             index += 1;
         }
@@ -86,13 +142,19 @@ impl<'a> DiagnosticBudget<'a> {
     }
 
     fn finding_bytes(&self, finding: &RuleFinding) -> usize {
-        std::mem::size_of::<RuleFinding>() + finding.file.len() + finding.rule.len()
+        std::mem::size_of::<RuleFinding>()
+            + finding.file.len()
+            + finding.rule.len()
             + self.message_bytes(finding.line, &finding.message)
             + finding.target.as_ref().map_or(0, String::len)
     }
 
     fn message_bytes(&self, line: usize, message: &str) -> usize {
-        if line == 0 { message.len() } else { self.message_override.map_or(message.len(), str::len) }
+        if line == 0 {
+            message.len()
+        } else {
+            self.message_override.map_or(message.len(), str::len)
+        }
     }
 
     pub(super) fn report_overflow(
@@ -104,7 +166,12 @@ impl<'a> DiagnosticBudget<'a> {
         if !self.dropped_diagnostics {
             return;
         }
-        let finding = finding(rel, 0, "unanalyzable", "runner policy reached the workflow diagnostic size limit.".into());
+        let finding = finding(
+            rel,
+            0,
+            "unanalyzable",
+            "runner policy reached the workflow diagnostic size limit.".into(),
+        );
         if self.dropped_findings {
             diagnostics.findings.push(finding);
         } else {

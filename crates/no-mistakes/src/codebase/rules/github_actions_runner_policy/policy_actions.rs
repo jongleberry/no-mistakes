@@ -137,10 +137,10 @@ fn check_restricted_label(
                         "job `{shown_job}` runs on restricted runner label `{shown_label}` and uses disallowed action `{shown_action}` (matches prefix `{shown_prefix}`). Move the job to an unrestricted runner or replace the action."
                     ),
                 );
-                if let Some(record) = suppression
+                if let Some(mut record) = suppression
                     .and_then(|(root, sources)| classify_suppression(root, sources, &candidate))
                 {
-                    if budget.record_suppressed() {
+                    if budget.record_suppressed(&mut record) {
                         diagnostics.suppressed.push(record);
                     }
                     continue;

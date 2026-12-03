@@ -166,6 +166,8 @@ Use `no-mistakes-disable-file github-actions-runner-policy` for a workflow
 file, or `no-mistakes-disable-line` / `no-mistakes-disable-next-line` on the
 offending `runs-on:`, `services:`, or `uses:` line. For a finding on a
 reused job, step, or step list, place the directive at the alias occurrence.
+When suppressed detail reaches its per-workflow budget, `--include-suppressed`
+retains a compact record for each newly consumed directive.
 
 ```yaml
 jobs:

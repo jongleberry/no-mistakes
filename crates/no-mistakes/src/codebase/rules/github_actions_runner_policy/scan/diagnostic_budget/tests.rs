@@ -111,7 +111,7 @@ fn configured_text_is_charged_for_retained_diagnostics() {
 }
 
 #[test]
-fn suppressed_audit_overflow_uses_the_workflow_policy() {
+fn suppressed_audit_overflow_preserves_directive_without_blocking() {
     use crate::codebase::ts_source::{FileInventory, SourceStore};
     use std::sync::Arc;
 
@@ -127,16 +127,18 @@ fn suppressed_audit_overflow_uses_the_workflow_policy() {
     let mut diagnostics = AnalysisDiagnostics::default();
     diagnostics.suppressed.push(record);
     budget.retain_new(&mut diagnostics);
-    assert!(diagnostics.suppressed.is_empty());
+    assert_eq!(diagnostics.suppressed.len(), 1);
+    assert!(diagnostics.suppressed[0]
+        .reason
+        .contains("detail budget was exhausted"));
     budget.report_overflow(rel, Unanalyzable::Report, &mut diagnostics);
-    assert_eq!(diagnostics.findings.len(), 1);
-    assert_eq!(diagnostics.findings[0].line, 0);
+    assert!(diagnostics.findings.is_empty());
 }
 
 #[test]
 fn oversized_configured_message_keeps_the_overflow_marker_bounded() {
     use crate::codebase::rules::github_actions_runner_policy::{
-        RULE_ID, diagnostics_with_files_and_sources,
+        diagnostics_with_files_and_sources, RULE_ID,
     };
     use crate::codebase::ts_source::FileInventory;
     use crate::config::v2::NoMistakesConfig;

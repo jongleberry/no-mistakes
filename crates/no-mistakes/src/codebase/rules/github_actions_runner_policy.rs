@@ -15,6 +15,7 @@ mod options;
 mod policy;
 mod scan;
 mod summary;
+mod suppression_accounting;
 mod workflow_yaml;
 
 pub(in crate::codebase::rules) use options::validate_rule;
@@ -107,7 +108,7 @@ pub fn diagnostics_with_files_and_sources(
                 }
             }
             for item in &mut app.suppressed {
-                if item.line != Some(0) {
+                if item.line != Some(0) && item.reason != suppression_accounting::COMPACT_REASON {
                     item.reason.clone_from(message);
                 }
             }

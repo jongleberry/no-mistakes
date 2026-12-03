@@ -42,3 +42,45 @@ fn runner_policy_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn directive_audit_retains_uses_after_suppression_detail_cap() {
+    let root = rules_path(RULE, "fixture", "audit-end");
+    for config in ["config.yml", "config-byte.yml"] {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args([
+                "check",
+                "--format",
+                "json",
+                "--include-suppressed",
+                "--root",
+            ])
+            .arg(&root)
+            .arg("--config")
+            .arg(root.join(config))
+            .output()
+            .unwrap();
+        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert!(output.status.success(), "{config} {report}");
+        assert!(
+            report["rules"].as_array().unwrap().is_empty(),
+            "{config} {report}"
+        );
+        let suppressed = report["suppressed"].as_array().unwrap();
+        assert_eq!(suppressed.len(), 130, "{config}");
+        let compact = suppressed
+            .iter()
+            .filter(|item| {
+                item["reason"]
+                    .as_str()
+                    .unwrap()
+                    .contains("detail budget was exhausted")
+            })
+            .count();
+        if config == "config.yml" {
+            assert_eq!(compact, 2);
+        } else {
+            assert!(compact > 2, "{compact}");
+        }
+    }
+}

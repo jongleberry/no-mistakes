@@ -137,3 +137,64 @@ fn catalog_cannot_resolve_unidentified_ddl_targets() {
         .iter()
         .all(|statement| !result.resolves_statement(statement)));
 }
+
+#[test]
+fn reports_structural_disagreements_and_preserves_proven_objects() {
+    use crate::catalog::from_state::snapshot_from_state;
+
+    let root = fixture_root();
+    let load = |name: &str| {
+        let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+        SchemaState::from_named_files(&[(name, &facts)])
+    };
+    let migration = load("structures-migration.sql");
+    let database = load("structures-database.sql");
+    let snapshot = snapshot_from_state(&database, Some("public"));
+    let result = super::merge::merge(
+        &migration,
+        Some("public"),
+        "structures-database.sql".to_string(),
+        snapshot,
+        Default::default(),
+    )
+    .unwrap();
+    let structures = result
+        .conflicts
+        .iter()
+        .map(|conflict| conflict.object.as_str())
+        .collect::<Vec<_>>();
+    for object in [
+        "constraint:public.entries.entries_parent_fk",
+        "constraint:public.entries.entries_other_fk",
+        "constraint:public.entries.entries_email_key",
+        "constraint:public.entries.entries_parent_key",
+        "constraint:public.entries.entries_check",
+        "index:public.entries.entries_parent_idx",
+        "index:public.entries.entries_field_idx",
+        "index:public.entries.entries_id_idx",
+        "table:public.events",
+    ] {
+        assert!(structures.contains(&object), "{structures:?}");
+    }
+    for object in [
+        "index:public.entries.entries_email_expr_idx",
+        "constraint:public.entries.entries_same_fk",
+        "constraint:public.entries.entries_same_key",
+    ] {
+        assert!(!structures.contains(&object), "{structures:?}");
+    }
+    let sql = result.project(CatalogTreatment::Sql).unwrap();
+    let db = result.project(CatalogTreatment::Database).unwrap();
+    assert!(sql
+        .table("entries")
+        .unwrap()
+        .indexes
+        .iter()
+        .any(|index| index.name == "entries_parent_idx"));
+    assert!(db
+        .table("entries")
+        .unwrap()
+        .indexes
+        .iter()
+        .any(|index| index.name == "entries_id_idx"));
+}

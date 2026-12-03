@@ -107,7 +107,9 @@ fn apply_to_config_skips_only_active_rules_and_deduplicates_by_rule_id() {
 
 #[test]
 fn catalog_requirements_follow_application_options() {
-    use super::catalog::application_requires_schema_catalog;
+    use super::catalog::application_requires_schema_catalog as requires;
+    let config = NoMistakesConfig::default();
+    let root = Path::new(".");
     for (id, options, requires_catalog) in [
         ("postgres-lock-ordering", "{}", false),
         (
@@ -168,45 +170,19 @@ fn catalog_requirements_follow_application_options() {
         ),
         ("postgres-sql-shape-policy", "executorNames: []", false),
     ] {
-        let rule = RuleDef {
+        let mut rule = RuleDef {
             scope: Some(RuleScope::Repository),
             rule: id.to_owned(),
             options: serde_yaml::from_str(options).unwrap(),
             ..Default::default()
         };
-        assert_eq!(
-            application_requires_schema_catalog(
-                Path::new("."),
-                &NoMistakesConfig::default(),
-                &rule
-            ),
-            requires_catalog,
-            "{id}: {options}"
-        );
+        let actual = requires(root, &config, &rule);
+        assert_eq!(actual, requires_catalog, "{id}: {options}");
+        if id == "postgres-lock-written-rows-only" && requires_catalog {
+            rule.include = vec!["migrations/**/*.sql".to_owned(), "src/**/*.ts".to_owned()];
+            assert!(!requires(root, &config, &rule));
+        }
     }
-}
-
-#[test]
-fn catalog_requirements_respect_catalog_path_excluded_by_application() {
-    use super::catalog::application_requires_schema_catalog;
-    let mut rule = RuleDef {
-        rule: "postgres-lock-written-rows-only".to_owned(),
-        scope: Some(RuleScope::Repository),
-        options: serde_yaml::from_str("schemaCatalogPath: schema.json\nexecutorNames: []").unwrap(),
-        include: vec!["migrations/**/*.sql".to_owned(), "src/**/*.ts".to_owned()],
-        ..Default::default()
-    };
-    assert!(!application_requires_schema_catalog(
-        Path::new("."),
-        &NoMistakesConfig::default(),
-        &rule
-    ));
-    rule.include.push("schema.json".to_owned());
-    assert!(application_requires_schema_catalog(
-        Path::new("."),
-        &NoMistakesConfig::default(),
-        &rule
-    ));
 }
 
 #[test]

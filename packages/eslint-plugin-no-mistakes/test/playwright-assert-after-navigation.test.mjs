@@ -44,6 +44,7 @@ it("snapshots missing web-first assertions after navigation", async () => {
             spec("budget-file"),
             spec("flow"),
             spec("parallel"),
+            spec("ordered-helper-review"),
             spec("branch-group"),
             spec("multitab"),
           ],

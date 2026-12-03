@@ -98,7 +98,7 @@ function settleTraces(entries, matched, confirmPending, report, parent, complete
       if (!action.after.actions.has(page)) continue;
       const outstanding = action.trace.actionStarts.get(page) ?? action.baseline.pending;
       for (const pending of earlier) {
-        if (action.isAwaited && !outstanding.has(pending)) continue;
+        if (!outstanding.has(pending)) continue;
         const obligation = confirmPending(pending);
         if (obligation) report(obligation);
         complete?.pending.delete(pending);

@@ -123,6 +123,7 @@ function collectMembers(members, before, evaluate, entries, advance, context) {
       (flows, trace) => awaitedOperand(member, flows, trace, evaluate),
       true,
       advance,
+      advance.begin,
     );
     if (sequential.length === 0) return [];
     const paths = evaluateMember(

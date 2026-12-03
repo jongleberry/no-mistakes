@@ -7,7 +7,7 @@ pub(super) fn is_serial_type(data_type: &DataType) -> bool {
         data_type,
         DataType::Custom(name, _) if name.0.len() == 1 && name.0[0].as_ident().is_some_and(|ident| {
             let lower = ident_key(ident);
-            ident.quote_style.is_none() && matches!(lower.as_str(), "serial" | "serial4" | "bigserial" | "serial8" | "smallserial" | "serial2")
+            matches!(lower.as_str(), "serial" | "serial4" | "bigserial" | "serial8" | "smallserial" | "serial2")
         })
     )
 }
@@ -98,10 +98,14 @@ fn format_custom(
         .collect::<Vec<_>>()
         .join(",");
     let base = match parts.as_slice() {
-        [ident] if ident.quote_style.is_none() => match ident_key(ident).as_str() {
-            "serial" | "serial4" | "int4" => "integer".to_string(),
-            "bigserial" | "serial8" | "int8" => "bigint".to_string(),
-            "smallserial" | "serial2" | "int2" => "smallint".to_string(),
+        [ident] => match ident_key(ident).as_str() {
+            "serial" | "serial4" => "integer".to_string(),
+            "bigserial" | "serial8" => "bigint".to_string(),
+            "smallserial" | "serial2" => "smallint".to_string(),
+            other if ident.quote_style.is_some() => pg_quote_ident(other),
+            "int4" => "integer".to_string(),
+            "int8" => "bigint".to_string(),
+            "int2" => "smallint".to_string(),
             "timestamptz" => "timestamp with time zone".to_string(),
             "timetz" => "time with time zone".to_string(),
             "bool" => "boolean".to_string(),

@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 mod apply_constraints;
 mod apply_table;
 mod columns;
+mod dependencies;
 mod indexes_sequences;
 mod resolve;
 mod scope;
@@ -93,21 +94,7 @@ fn apply_event<'a>(
         Kind::UnknownSearchPath => {
             tx.unknown_path = true;
         }
-        Kind::OpaqueAlter {
-            table,
-            if_exists,
-            categories,
-            reason,
-            partition,
-        } => scope::opaque_alter(
-            state,
-            table,
-            *if_exists,
-            categories,
-            reason,
-            partition.as_ref(),
-            &provenance,
-        ),
+        Kind::OpaqueAlter { .. } => scope::opaque_alter(state, &event.kind, &provenance),
         Kind::BeginTransaction => tx.begin(),
         Kind::CommitTransaction { chain } => tx.commit(state, *chain),
         Kind::SearchPath {

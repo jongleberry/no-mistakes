@@ -25,13 +25,44 @@ pub(crate) fn record_statement(
         return;
     }
     match statement {
+        Statement::StartTransaction { .. } => out.push(SqlSchemaEvent {
+            line,
+            source_order,
+            kind: SqlSchemaEventKind::BeginTransaction,
+        }),
+        Statement::Commit { chain, .. }
+        | Statement::Rollback {
+            chain,
+            savepoint: None,
+            ..
+        } => out.push(SqlSchemaEvent {
+            line,
+            source_order,
+            kind: SqlSchemaEventKind::CommitTransaction { chain: *chain },
+        }),
         Statement::CreateTable(create) => {
-            if let Some(event) = table::extract_create_table(create, line) {
+            if let Some((event, has_unsupported)) = table::extract_create_table(create, line) {
+                let target = event.table.clone();
                 out.push(SqlSchemaEvent {
                     line,
-                    source_order,
+                    source_order: source_order.clone(),
                     kind: SqlSchemaEventKind::CreateTable(event),
                 });
+                if has_unsupported {
+                    out.push(SqlSchemaEvent {
+                        line,
+                        source_order,
+                        kind: SqlSchemaEventKind::Opaque {
+                            target: Some(target),
+                            categories: vec![
+                                SchemaCoverageCategory::Constraints,
+                                SchemaCoverageCategory::Indexes,
+                            ],
+                            reason: "unsupported table constraint is not statically modeled"
+                                .to_string(),
+                        },
+                    });
+                }
             }
         }
         Statement::AlterTable(alter) => alter::extract_alter_table(alter, line, &source_order, out),
@@ -41,7 +72,7 @@ pub(crate) fn record_statement(
             if_exists,
             cascade,
             ..
-        } => push_drops(names, line, &source_order, out, |table| {
+        } => comment::push_drops(names, line, &source_order, out, |table| {
             SqlSchemaEventKind::DropTable {
                 table,
                 if_exists: *if_exists,
@@ -49,7 +80,7 @@ pub(crate) fn record_statement(
             }
         }),
         Statement::CreateIndex(index) => {
-            if let Some(event) = search_path::extract_create_index(index) {
+            if let Some(event) = table::extract_create_index(index) {
                 out.push(SqlSchemaEvent {
                     line,
                     source_order,
@@ -63,7 +94,7 @@ pub(crate) fn record_statement(
             if_exists,
             cascade,
             ..
-        } => push_drops(names, line, &source_order, out, |name| {
+        } => comment::push_drops(names, line, &source_order, out, |name| {
             SqlSchemaEventKind::DropIndex {
                 name,
                 if_exists: *if_exists,
@@ -78,7 +109,7 @@ pub(crate) fn record_statement(
         } => {
             if let Some(name) = qualified_name(name) {
                 let owned_by = sequence_options.iter().find_map(|opt| match opt {
-                    SequenceOptions::OwnedBy(Some(owner)) => Some(ident_parts(owner)),
+                    SequenceOptions::OwnedBy(owner) => Some(owner.as_ref().map(ident_parts)),
                     _ => None,
                 });
                 out.push(SqlSchemaEvent {
@@ -110,50 +141,20 @@ pub(crate) fn record_statement(
             object_type: ObjectType::Schema,
             cascade: true,
             ..
-        } => push_opaque(
+        } => comment::push_opaque(
             line,
             source_order,
             "DROP SCHEMA CASCADE has schema-wide effects",
             out,
         ),
-        Statement::Execute { .. } => push_opaque(
+        Statement::Execute { .. } => comment::push_opaque(
             line,
             source_order,
             "dynamic EXECUTE cannot be replayed statically",
             out,
         ),
-        _ => {}
+        other => comment::record_unmodeled_ddl(other, line, source_order, out),
     }
-}
-
-fn push_drops(
-    names: &[ObjectName],
-    line: usize,
-    source_order: &[usize],
-    out: &mut Vec<SqlSchemaEvent>,
-    make: impl Fn(SqlQualifiedName) -> SqlSchemaEventKind,
-) {
-    for name in names {
-        if let Some(qualified) = qualified_name(name) {
-            out.push(SqlSchemaEvent {
-                line,
-                source_order: source_order.to_vec(),
-                kind: make(qualified),
-            });
-        }
-    }
-}
-
-fn push_opaque(line: usize, source_order: Vec<usize>, reason: &str, out: &mut Vec<SqlSchemaEvent>) {
-    out.push(SqlSchemaEvent {
-        line,
-        source_order,
-        kind: SqlSchemaEventKind::Opaque {
-            target: None,
-            categories: SchemaCoverageCategory::ALL.to_vec(),
-            reason: reason.to_string(),
-        },
-    });
 }
 
 pub(super) fn ident_parts(name: &ObjectName) -> Vec<String> {

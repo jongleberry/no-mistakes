@@ -1,6 +1,7 @@
 use super::{ident_parts, qualified_name};
 use crate::schema_state::events::{SqlQualifiedName, SqlSchemaEvent, SqlSchemaEventKind};
-use sqlparser::ast::{CommentObject, ObjectName};
+use crate::schema_state::model::SchemaCoverageCategory;
+use sqlparser::ast::{CommentObject, ObjectName, Statement};
 
 pub(super) fn record_comment(
     object_type: CommentObject,
@@ -43,4 +44,84 @@ pub(super) fn record_comment(
         }
         _ => {}
     }
+}
+
+pub(super) fn record_unmodeled_ddl(
+    statement: &Statement,
+    line: usize,
+    source_order: Vec<usize>,
+    out: &mut Vec<SqlSchemaEvent>,
+) {
+    let (target, category, reason) = match statement {
+        Statement::CreatePolicy(policy) => (
+            qualified_name(&policy.table_name),
+            SchemaCoverageCategory::Rls,
+            "CREATE POLICY is not statically modeled",
+        ),
+        Statement::AlterPolicy(policy) => (
+            qualified_name(&policy.table_name),
+            SchemaCoverageCategory::Rls,
+            "ALTER POLICY is not statically modeled",
+        ),
+        Statement::DropPolicy(policy) => (
+            qualified_name(&policy.table_name),
+            SchemaCoverageCategory::Rls,
+            "DROP POLICY is not statically modeled",
+        ),
+        Statement::CreateTrigger(trigger) => (
+            qualified_name(&trigger.table_name),
+            SchemaCoverageCategory::Triggers,
+            "CREATE TRIGGER is not statically modeled",
+        ),
+        Statement::DropTrigger(drop) => (
+            drop.table_name.as_ref().and_then(qualified_name),
+            SchemaCoverageCategory::Triggers,
+            "DROP TRIGGER is not statically modeled",
+        ),
+        _ => return,
+    };
+    out.push(SqlSchemaEvent {
+        line,
+        source_order,
+        kind: SqlSchemaEventKind::Opaque {
+            target,
+            categories: vec![category],
+            reason: reason.to_string(),
+        },
+    });
+}
+
+pub(super) fn push_drops(
+    names: &[ObjectName],
+    line: usize,
+    source_order: &[usize],
+    out: &mut Vec<SqlSchemaEvent>,
+    make: impl Fn(SqlQualifiedName) -> SqlSchemaEventKind,
+) {
+    for name in names {
+        if let Some(qualified) = qualified_name(name) {
+            out.push(SqlSchemaEvent {
+                line,
+                source_order: source_order.to_vec(),
+                kind: make(qualified),
+            });
+        }
+    }
+}
+
+pub(super) fn push_opaque(
+    line: usize,
+    source_order: Vec<usize>,
+    reason: &str,
+    out: &mut Vec<SqlSchemaEvent>,
+) {
+    out.push(SqlSchemaEvent {
+        line,
+        source_order,
+        kind: SqlSchemaEventKind::Opaque {
+            target: None,
+            categories: SchemaCoverageCategory::ALL.to_vec(),
+            reason: reason.to_string(),
+        },
+    });
 }

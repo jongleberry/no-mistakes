@@ -39,6 +39,9 @@ pub(super) fn create_table(
             .as_deref()
             .unwrap_or("table columns are not statically enumerated");
         coverage.mark_unknown(SchemaCoverageCategory::Columns, reason, provenance);
+        if !create.inherits.is_empty() || create.partition_of.is_some() {
+            coverage.mark_unknown(SchemaCoverageCategory::Constraints, reason, provenance);
+        }
     }
     let mut columns = Vec::with_capacity(create.columns.len());
     for col in &create.columns {
@@ -77,7 +80,14 @@ pub(super) fn create_table(
         },
     );
     for constraint in &create.constraints {
-        apply_constraints::apply_to_key(state, &key, constraint, provenance);
+        if !matches!(constraint, SqlSchemaConstraintDef::ForeignKey { .. }) {
+            apply_constraints::apply_to_key(state, &key, constraint, provenance);
+        }
+    }
+    for constraint in &create.constraints {
+        if matches!(constraint, SqlSchemaConstraintDef::ForeignKey { .. }) {
+            apply_constraints::apply_to_key(state, &key, constraint, provenance);
+        }
     }
 }
 
@@ -140,26 +150,38 @@ pub(super) fn drop_table(
     provenance: &SchemaProvenance,
 ) {
     let key = resolve::relation_key(state, table);
-    if state.relations.remove(&key).is_some() {
-        state.sequences.retain(|_, seq| {
-            seq.owned_by
-                .as_ref()
-                .is_none_or(|(s, t, _)| (s, t) != (&key.0, &key.1))
-        });
+    if !state.relations.contains_key(&key) {
         if cascade {
-            for rel in state.relations.values_mut() {
-                rel.foreign_keys.retain(|_, fk| {
-                    (&fk.referenced_schema, &fk.referenced_table) != (&key.0, &key.1)
-                });
-            }
+            resolve::apply_opaque(
+                state,
+                None,
+                &SchemaCoverageCategory::ALL,
+                "DROP TABLE CASCADE on unknown target",
+                provenance,
+            );
         }
-    } else if cascade {
-        resolve::apply_opaque(
-            state,
-            None,
-            &SchemaCoverageCategory::ALL,
-            "DROP TABLE CASCADE on unknown target",
-            provenance,
-        );
+        return;
+    }
+    let dropped = if cascade {
+        resolve::descendant_closure(state, key)
+    } else {
+        vec![key]
+    };
+    for rel_key in &dropped {
+        state.relations.remove(rel_key);
+    }
+    state.sequences.retain(|_, seq| {
+        seq.owned_by
+            .as_ref()
+            .is_none_or(|(s, t, _)| !dropped.iter().any(|(ds, dt)| ds == s && dt == t))
+    });
+    if cascade {
+        for rel in state.relations.values_mut() {
+            rel.foreign_keys.retain(|_, fk| {
+                !dropped
+                    .iter()
+                    .any(|(ds, dt)| ds == &fk.referenced_schema && dt == &fk.referenced_table)
+            });
+        }
     }
 }

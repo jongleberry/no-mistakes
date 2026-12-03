@@ -9,7 +9,7 @@ use crate::codebase::ts_source::SourceStore;
 use crate::codebase::yaml_document::Document;
 use crate::config::v2::Unanalyzable;
 use crate::fx::FxHashSet;
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::{file_diagnostics::AnalysisDiagnostics, finding::RuleFinding};
 use std::path::Path;
 
 pub(super) fn scan_workflow_file(
@@ -28,25 +28,13 @@ pub(super) fn scan_workflow_file(
             return diagnostics;
         }
     };
-    if let Err(error) = sources.parse_yaml_documents_path(path) {
-        diagnostics.unanalyzable(
-            policy,
-            source_access::unanalyzable_source(
-                root,
-                path,
-                RULE_ID,
-                format_args!("cannot parse YAML: {error}"),
-            ),
-        );
-        return diagnostics;
-    }
-    let (doc, incomplete_line) = Document::parse_with_comments(&content);
-    scan_document(&doc, 0, rel, opts, policy, &mut diagnostics);
-    if incomplete_line.is_some() {
-        if let Some(comment_free) = Document::parse_with_scalars(&content) {
+    let positional = sources.positional_yaml(path, &content);
+    scan_document(&positional.document, 0, rel, opts, policy, &mut diagnostics);
+    if positional.incomplete_line.is_some() {
+        if let Some(recovery) = &positional.recovery {
             scan_document(
-                &comment_free,
-                doc.roots().len(),
+                recovery,
+                positional.document.roots().len(),
                 rel,
                 opts,
                 policy,
@@ -76,38 +64,52 @@ pub(super) fn scan_document(
 ) {
     let mut current_root: Option<usize> = None;
     let mut retained_bytes: usize = 0;
+    let mut retained_advisory_bytes: usize = 0;
+    let mut dropped_advisories = FxHashSet::default();
     let mut clean_ids: FxHashSet<usize> = FxHashSet::default();
-    visit_images_from_root(document, start_root, Document::scalar_or_primitive, |event| match event {
+    let action = super::gha_kind(rel) == Some(true);
+    visit_images_from_root(document, start_root, action, |event| match event {
         YamlImageEvent::Image(item) => {
             if current_root != Some(item.root_index) {
                 current_root = Some(item.root_index);
                 retained_bytes = 0;
+                retained_advisory_bytes = 0;
+                dropped_advisories.clear();
             }
-            if item.aliased && clean_ids.contains(&item.resolved_id) {
+            if item.aliased && (clean_ids.contains(&item.resolved_id) || dropped_advisories.contains(&item.resolved_id)) {
                 return ImageVisit::Continue;
             }
             let context = format!("`{}`", item.key);
             if item.aliased {
                 let mut staged = AnalysisDiagnostics::default();
-                evaluate_image(rel, item.line, &context, item.image, opts, policy, &mut staged);
+                evaluate_workflow_image(rel, item.line, &context, item.image, opts, policy, &mut staged);
                 if staged.findings.is_empty() && staged.advisories.is_empty() {
                     clean_ids.insert(item.resolved_id);
                     return ImageVisit::Continue;
                 }
-                let added: usize = staged
-                    .findings
-                    .iter()
-                    .chain(&staged.advisories)
-                    .map(|f| f.message.len() + f.file.len())
-                    .sum();
-                let next = retained_bytes.saturating_add(added);
+                let next = retained_bytes.saturating_add(diagnostic_bytes(&staged.findings));
                 if next > MAX_ALIAS_FINDING_BYTES {
                     return ImageVisit::Limited;
                 }
                 retained_bytes = next;
+
+                let next_advisory = retained_advisory_bytes.saturating_add(diagnostic_bytes(&staged.advisories));
+                if !staged.advisories.is_empty() && next_advisory > MAX_ALIAS_FINDING_BYTES {
+                    if retained_advisory_bytes <= MAX_ALIAS_FINDING_BYTES {
+                        diagnostics.unanalyzable(
+                            policy,
+                            finding(rel, item.line, "unanalyzable", "YAML image advisories exceeded their byte budget; subsequent image checks continued.".to_owned()),
+                        );
+                    }
+                    retained_advisory_bytes = next_advisory;
+                    dropped_advisories.insert(item.resolved_id);
+                    staged.advisories.clear();
+                } else {
+                    retained_advisory_bytes = next_advisory;
+                }
                 diagnostics.append(staged);
             } else {
-                evaluate_image(
+                evaluate_workflow_image(
                     rel,
                     item.line,
                     &context,
@@ -134,3 +136,30 @@ pub(super) fn scan_document(
         }
     });
 }
+
+fn diagnostic_bytes(findings: &[RuleFinding]) -> usize {
+    findings.iter().map(|f| f.message.len() + f.file.len()).sum()
+}
+
+fn evaluate_workflow_image(
+    rel: &str,
+    line: usize,
+    context: &str,
+    image: Option<&str>,
+    opts: &CompiledOptions,
+    policy: Unanalyzable,
+    diagnostics: &mut AnalysisDiagnostics,
+) {
+    if let Some(image) = image {
+        evaluate_image(rel, line, context, image, opts, policy, diagnostics);
+    } else {
+        diagnostics.unanalyzable(
+            policy,
+            finding(rel, line, "unanalyzable", format!("{context} image has an unsupported YAML value; quote the image name so this check can verify it.")),
+        );
+    }
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "workflow_tests.rs"]
+mod tests;

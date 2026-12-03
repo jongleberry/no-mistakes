@@ -4,18 +4,20 @@ pub(in crate::codebase::rules) use super::{
 use crate::codebase::yaml_document::Document;
 use crate::fx::{FxHashMap, FxHashSet};
 
+mod image_value;
+use image_value::normalize_image;
+
 const ALIAS_EXPANSION_ALLOWANCE: usize = 100_000;
 pub(in crate::codebase::rules) const MAX_ALIAS_FINDING_BYTES: usize = 1024 * 1024;
 
 pub(in crate::codebase::rules) fn visit_images_from_root(
     document: &Document,
     start_root: usize,
-    read_scalar: fn(&Document, usize) -> Option<&str>,
+    action: bool,
     mut on_event: impl FnMut(YamlImageEvent<'_>) -> ImageVisit,
 ) {
     let mut walker = ImageWalker {
         document,
-        read_scalar,
         on_event: &mut on_event,
         active: FxHashSet::default(),
         normalized: FxHashMap::default(),
@@ -29,7 +31,7 @@ pub(in crate::codebase::rules) fn visit_images_from_root(
         walker.root_index = index;
         walker.remaining = end.saturating_sub(root).saturating_mul(4).saturating_add(expansion_remaining);
         walker.limited = false;
-        walker.inspect_root(root);
+        walker.inspect_root(root, action);
         expansion_remaining = expansion_remaining.min(walker.remaining);
         if walker.limited {
             let _ = (walker.on_event)(YamlImageEvent::Limited { root_line: document.nodes[root].line });
@@ -39,10 +41,9 @@ pub(in crate::codebase::rules) fn visit_images_from_root(
 
 struct ImageWalker<'a, F> {
     document: &'a Document,
-    read_scalar: fn(&Document, usize) -> Option<&str>,
     on_event: &'a mut F,
     active: FxHashSet<usize>,
-    normalized: FxHashMap<(usize, bool), Option<&'a str>>,
+    normalized: FxHashMap<(usize, bool), Option<Option<&'a str>>>,
     root_index: usize,
     remaining: usize,
     limited: bool,
@@ -53,28 +54,32 @@ fn alias_line_of(doc: &Document, id: usize, parent: Option<usize>) -> Option<usi
 }
 
 impl<'a, F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'a, F> {
-    fn inspect_root(&mut self, root: usize) {
+    fn inspect_root(&mut self, root: usize, action: bool) {
         let doc = self.document;
-        if let Some(jobs_id) = doc.field(root, "jobs") {
-            let jobs_alias = alias_line_of(doc, jobs_id, None);
-            for job in doc.mapping(jobs_id).into_iter().flat_map(|m| m.as_chunks::<2>().0) {
-                if self.limited || !self.charge(1) {
-                    return;
+        if action {
+            if let Some((sid, steps, runs_id)) = doc
+                .field(root, "runs")
+                .and_then(|r| doc.field(r, "steps").and_then(|s| Some((s, doc.sequence(s)?, r))))
+            {
+                self.inspect_steps(steps, alias_line_of(doc, sid, alias_line_of(doc, runs_id, None)));
+            }
+        } else if let Some(jobs_id) = doc.field(root, "jobs") {
+            let alias = alias_line_of(doc, jobs_id, None);
+            if let Some(jobs) = doc.mapping(jobs_id) {
+                for entry in jobs.as_chunks::<2>().0 {
+                    if self.limited || !self.charge(1) {
+                        return;
+                    }
+                    self.inspect_job(entry[1], alias_line_of(doc, entry[1], alias));
                 }
-                self.inspect_job(job[1], alias_line_of(doc, job[1], jobs_alias));
             }
         } else if let Some(steps) = doc.sequence(root) {
             self.inspect_steps(steps, None);
-        } else if let Some((sid, steps, runs_id)) = doc
-            .field(root, "runs")
-            .and_then(|r| doc.field(r, "steps").and_then(|s| Some((s, doc.sequence(s)?, r))))
-        {
-            self.inspect_steps(steps, alias_line_of(doc, sid, alias_line_of(doc, runs_id, None)));
         }
     }
 
     fn map_cost(&self, id: usize) -> usize {
-        self.document.mapping(id).map_or(1, |m| m.len() / 2 + 1)
+        self.document.mapping(id).map_or(1, |mapping| mapping.len() / 2 + 1)
     }
 
     fn inspect_job(&mut self, job: usize, alias_line: Option<usize>) {
@@ -118,8 +123,8 @@ impl<'a, F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'a, F> {
                     self.emit(svc[1], "services", img, item_alias, doc.nodes[svc[0]].line);
                 }
             }
-        } else if let Some(img) = self.normalize_scalar(sid, false).filter(|s| s.contains("${{")) {
-            self.emit_field(job, sid, "services", img, svc_alias);
+        } else if let Some(img) = self.normalize_scalar(sid, false).flatten().filter(|s| s.contains("${{")) {
+            self.emit_field(job, sid, "services", Some(img), svc_alias);
         }
     }
 
@@ -158,19 +163,9 @@ impl<'a, F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'a, F> {
         }
     }
 
-    fn normalize_scalar(&mut self, val: usize, docker_use: bool) -> Option<&'a str> {
+    fn normalize_scalar(&mut self, val: usize, docker_use: bool) -> Option<Option<&'a str>> {
         let key = (self.document.resolved_id(val), docker_use);
-        *self.normalized.entry(key).or_insert_with(|| {
-            let raw = (self.read_scalar)(self.document, val)?;
-            if docker_use {
-                raw.trim().strip_prefix("docker://").map(str::trim)
-            } else {
-                (!raw.is_empty() && raw != "docker://").then(|| {
-                    let t = raw.trim();
-                    t.strip_prefix("docker://").unwrap_or(t).trim()
-                })
-            }
-        })
+        *self.normalized.entry(key).or_insert_with(|| normalize_image(self.document, val, docker_use))
     }
 
     fn inspect_field(&mut self, parent: usize, key: &'static str, alias_line: Option<usize>, docker_use: bool) {
@@ -179,19 +174,19 @@ impl<'a, F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'a, F> {
         }
     }
 
-    fn emit_field(&mut self, parent: usize, val: usize, key: &'static str, image: &'a str, alias_line: Option<usize>) {
+    fn emit_field(&mut self, parent: usize, val: usize, key: &'static str, image: Option<&'a str>, alias_line: Option<usize>) {
         let doc = self.document;
         let alias_line = alias_line_of(doc, parent, alias_line);
         let field_line = doc.field_line(parent, key).unwrap_or(doc.nodes[parent].line);
         self.emit(val, key, image, alias_line, field_line);
     }
 
-    fn emit(&mut self, val: usize, key: &'static str, image: &'a str, alias_line: Option<usize>, field_line: usize) {
+    fn emit(&mut self, val: usize, key: &'static str, image: Option<&'a str>, alias_line: Option<usize>, field_line: usize) {
         if self.limited {
             return;
         }
         let doc = self.document;
-        let line = alias_line.unwrap_or(field_line);
+        let line = alias_line_of(doc, val, alias_line).unwrap_or(field_line);
         let aliased = alias_line.is_some() || doc.is_alias(val);
         let item = YamlImageRef { root_index: self.root_index, resolved_id: doc.resolved_id(val), line, key, image, aliased };
         self.limited = matches!((self.on_event)(YamlImageEvent::Image(item)), ImageVisit::Limited);

@@ -55,21 +55,22 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   action (`.github/actions/**/action.{yml,yaml}`:
   `runs.steps[*].uses: docker://...`) image references outside
   `allowedRegistries` or missing `@sha256:` digests when `requireDigest: true`.
-- Dockerfile `FROM [--platform=...] <image> [AS <stage>]` and
-  `COPY --from=<source>` (including under `ONBUILD`) references parsed with the
-  vendored `tree-sitter` Dockerfile grammar, expanding only static `ARG`
-  defaults declared in each Dockerfile and `${VAR}` expressions. Build-time
-  `--build-arg` overrides are not evaluated, so a passing result does not
-  verify images selected by external build arguments. `FROM scratch`,
-  case-insensitive internal stage aliases (`FROM` against earlier stages,
-  non-`ONBUILD` `COPY --from` against all build stages), and numeric
-  `COPY --from=<index>` stage indices are skipped.
-- Unreadable files, malformed YAML or Dockerfile syntax, YAML alias traversal
-  budget exhaustion, unlisted `${{ ... }}` workflow expressions, and unresolved
-  Dockerfile `$VAR` / `${VAR}` arguments follow `options.unanalyzable`.
-  A Dockerfile escape directive that selects a non-default escape character
-  also follows this policy. The vendored grammar treats parser directives as
-  comments, so the rule checks the initial directive lines before parsing.
+- The vendored Dockerfile grammar checks image references in `FROM` and literal
+  `COPY --from`, including qualified external references under `ONBUILD`. The
+  rule expands static `ARG` defaults in `FROM`. It skips `FROM scratch`,
+  internal stage names, and signed 64-bit stage indices. `FROM` can refer to
+  earlier stages, and regular `COPY --from` can refer to any stage in the file.
+- An active Dockerfile `syntax` directive selects a frontend image that must
+  also satisfy the image policy. The rule checks the initial directives
+  directly because the vendored grammar represents them as comments.
+- `options.unanalyzable` controls diagnostics for unreadable files, malformed
+  syntax, traversal budget exhaustion, unsupported YAML image types, unlisted
+  workflow expressions, and unresolved Dockerfile arguments. It also applies
+  to variable-based `COPY --from`, bare `ONBUILD COPY --from` sources that may
+  be downstream stage names, external frontend semantics, and non-default
+  escape directives. Quote numeric YAML image names to specify their exact
+  spelling. Build arguments and frontend overrides supplied outside the file
+  are outside this static check.
 
 ## Counterexample
 

@@ -150,6 +150,10 @@ fn collect_expanded(
                     out.pop();
                     push_bounded(out, &ctx.source[c_start..c_end])?;
                 } else {
+                    let raw = strip_line_continuations(&ctx.source[c_start..c_end]);
+                    if raw.strip_prefix("${").is_some_and(|inner| inner.contains("${")) {
+                        return Err(ExpandError::Unresolved(raw.into_owned()));
+                    }
                     let expr = strip_line_continuations(expansion_expr(child, ctx.source));
                     let val = eval_var_expr(&expr, ctx.primary, ctx.fallback)?;
                     push_bounded(out, &val)?;

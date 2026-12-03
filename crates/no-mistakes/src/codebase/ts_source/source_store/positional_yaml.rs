@@ -7,6 +7,13 @@ use std::sync::{Arc, OnceLock};
 
 type Outcome = Result<Arc<Document>, usize>;
 pub(super) type Slots = DashMap<PathBuf, Arc<OnceLock<Outcome>>>;
+pub(super) type ImageSlots = DashMap<PathBuf, Arc<OnceLock<Arc<PositionalYaml>>>>;
+
+pub(crate) struct PositionalYaml {
+    pub(crate) document: Document,
+    pub(crate) incomplete_line: Option<usize>,
+    pub(crate) recovery: Option<Document>,
+}
 
 impl SourceStore {
     pub(crate) fn parse_loaded_positional_yaml(&self, path: &Path, source: &str) -> Outcome {
@@ -30,5 +37,21 @@ impl SourceStore {
             self.increment("yaml.cache_hits", 1);
         }
         result.clone()
+    }
+
+    pub(crate) fn positional_yaml(&self, path: &Path, source: &str) -> Arc<PositionalYaml> {
+        let path = normalize_discovery_path(path);
+        let slots = self.image_positional_yaml.get_or_init(DashMap::new);
+        once_lock_slot(slots, path)
+            .get_or_init(|| {
+                let (document, incomplete_line) = Document::parse_with_comments(source);
+                let recovery = incomplete_line.and_then(|_| Document::parse_with_scalars(source));
+                Arc::new(PositionalYaml {
+                    document,
+                    incomplete_line,
+                    recovery,
+                })
+            })
+            .clone()
     }
 }

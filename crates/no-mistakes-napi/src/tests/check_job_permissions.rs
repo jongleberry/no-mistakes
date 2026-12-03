@@ -110,6 +110,19 @@ fn check_json_runner_policy_matches_cli_channels() {
         &check_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
     )
     .unwrap();
+    let rule = "github-actions-runner-policy";
+    for (channel, target) in [("rules", "hosted"), ("advisories", "dynamic-runner")] {
+        assert!(report[channel]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|row| row["rule"] == rule && row["target"] == target));
+    }
+    assert!(!report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|row| row["rule"] == rule && row["target"] == "suppressed-hosted"));
     assert!(report["suppressed"].as_array().unwrap().iter().any(|row| {
         row["rule"] == rule
             && row["file"] == ".github/workflows/ci.yml"
@@ -120,7 +133,7 @@ fn check_json_runner_policy_matches_cli_channels() {
 }
 
 #[test]
-fn check_json_container_image_policy_matches_cli_channels() {
+fn check_json_container_image_policy_reports_all_policy_channels() {
     let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/container-image-policy");
     let options = json!({

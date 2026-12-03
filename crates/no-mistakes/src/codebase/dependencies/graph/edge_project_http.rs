@@ -17,19 +17,20 @@ fn collect_project_http_edges(
     };
     let mut by_method: HashMap<String, ProjectHttpRoutes> = HashMap::new();
     for route in routes {
-        let pattern =
-            crate::server_routes::normalize::normalize_route_for_matching(&route.raw_path);
         let index = by_method
             .entry(route.method.to_ascii_uppercase())
             .or_default();
-        let file = root.join(&route.file);
-        if pattern
-            .split('/')
-            .any(|part| part.starts_with(':') || matches!(part, "*" | "**"))
-        {
-            index.patterns.push((pattern, file));
-        } else {
-            index.exact.entry(pattern).or_default().push(file);
+        for path in route.matching_sources() {
+            let pattern = crate::server_routes::normalize::normalize_route_for_matching(path);
+            let file = root.join(&route.file);
+            if pattern
+                .split('/')
+                .any(|part| part.starts_with(':') || matches!(part, "*" | "**"))
+            {
+                index.patterns.push((pattern, file));
+            } else {
+                index.exact.entry(pattern).or_default().push(file);
+            }
         }
     }
     if by_method.is_empty() {

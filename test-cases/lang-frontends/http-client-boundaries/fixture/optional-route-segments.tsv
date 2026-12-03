@@ -7,3 +7,10 @@ false	//	/:id?
 true	/	/
 false	/	/:id
 false	/	:id?
+true	/api/profiles	/api/:version?/profiles/:id?
+true	/api/profiles/42	/api/:version?/profiles/:id?
+true	/api/v1/profiles/42	/api/:version?/profiles/:id?
+false	/api/profiles/42/orders	/api/:version?/profiles/:id?
+false	/api//profiles	/api/:version?/profiles/:id?
+false	/api/v1/old	/api/:region?/:version?/:format?/profiles/:id?
+true	/api/*	/api/:version?/:id

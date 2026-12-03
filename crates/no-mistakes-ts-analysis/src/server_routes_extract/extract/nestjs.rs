@@ -1,7 +1,7 @@
 use super::{helpers::method_name, ServerRouteVisitor};
 use crate::server_routes_extract::model::Framework;
 use crate::server_routes_extract::model::{Binding, RouteSite};
-use crate::server_routes_extract::normalize::join_paths;
+use crate::server_routes_extract::normalize::join_paths_for_matching;
 use crate::text::line_number;
 use oxc_ast::ast::{
     Argument, CallExpression, Class, ClassElement, Decorator, Expression, MethodDefinition,
@@ -43,7 +43,7 @@ impl ServerRouteVisitor<'_> {
             let Some((http_method, path, start)) = self.nestjs_verb_decorator(decorator) else {
                 continue;
             };
-            let raw_path = join_paths("", &path);
+            let raw_path = join_paths_for_matching("", &path);
             self.facts.routes.push(RouteSite {
                 file: self.path.to_path_buf(),
                 line: line_number(self.source, start),

@@ -1,6 +1,6 @@
 use crate::codebase::ts_resolver::ImportResolution;
 use crate::server_routes::model::{FileFacts, ImportBinding, RouteSite};
-use crate::server_routes::normalize::join_paths;
+use crate::server_routes::route_paths::RoutePaths;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -38,11 +38,11 @@ pub fn resolve_mounts_with_resolver(
     mounts
 }
 
-pub fn prefixes_for(
+pub(super) fn prefixes_for(
     site: &RouteSite,
     facts: &HashMap<PathBuf, FileFacts>,
     mounts: &[ResolvedMount],
-) -> Vec<String> {
+) -> Vec<RoutePaths> {
     let own_prefixes = facts
         .get(&site.file)
         .and_then(|file| file.bindings.get(&site.binding))
@@ -51,14 +51,14 @@ pub fn prefixes_for(
         .unwrap_or_else(|| vec![String::new()]);
     let mount_prefixes = mount_prefixes(&site.file, &site.binding, facts, mounts);
     let mount_prefixes = if mount_prefixes.is_empty() {
-        vec![String::new()]
+        vec![RoutePaths::default()]
     } else {
         mount_prefixes
     };
     let mut prefixes = Vec::new();
     for mount_prefix in &mount_prefixes {
         for own_prefix in &own_prefixes {
-            prefixes.push(join_paths(mount_prefix, own_prefix));
+            prefixes.push(mount_prefix.append(own_prefix));
         }
     }
     prefixes.sort();
@@ -110,50 +110,57 @@ fn mount_prefixes(
     binding: &str,
     facts: &HashMap<PathBuf, FileFacts>,
     mounts: &[ResolvedMount],
-) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut seen = HashSet::new();
-    collect_mount_prefixes(file, binding, "", facts, mounts, &mut seen, &mut out);
-    out
+) -> Vec<RoutePaths> {
+    let mut walk = MountPrefixWalk {
+        facts,
+        mounts,
+        active_bindings: HashSet::new(),
+        seen_states: HashSet::new(),
+        out: Vec::new(),
+    };
+    walk.collect(file, binding, &RoutePaths::default());
+    walk.out
 }
 
-fn collect_mount_prefixes(
-    file: &Path,
-    binding: &str,
-    suffix: &str,
-    facts: &HashMap<PathBuf, FileFacts>,
-    mounts: &[ResolvedMount],
-    seen: &mut HashSet<(PathBuf, String, String)>,
-    out: &mut Vec<String>,
-) {
-    if !seen.insert((file.to_path_buf(), binding.to_string(), suffix.to_string())) {
-        return;
-    }
-    for mount in mounts
-        .iter()
-        .filter(|mount| mount.child_file == file && mount.child == binding)
-    {
-        let prefix = join_paths(&mount.prefix, suffix);
-        out.push(prefix.clone());
-        if let Some(parent) = facts
-            .get(&mount.parent_file)
-            .and_then(|facts| facts.bindings.get(&mount.parent))
+struct MountPrefixWalk<'a> {
+    facts: &'a HashMap<PathBuf, FileFacts>,
+    mounts: &'a [ResolvedMount],
+    active_bindings: HashSet<(PathBuf, String)>,
+    seen_states: HashSet<(PathBuf, String, RoutePaths)>,
+    out: Vec<RoutePaths>,
+}
+
+impl MountPrefixWalk<'_> {
+    fn collect(&mut self, file: &Path, binding: &str, suffix: &RoutePaths) {
+        let binding_key = (file.to_path_buf(), binding.to_string());
+        let state_key = (file.to_path_buf(), binding.to_string(), suffix.clone());
+        if self.seen_states.contains(&state_key)
+            || !self.active_bindings.insert(binding_key.clone())
         {
-            out.extend(
-                parent
-                    .prefixes
-                    .iter()
-                    .map(|parent_prefix| join_paths(parent_prefix, &prefix)),
-            );
+            return;
         }
-        collect_mount_prefixes(
-            &mount.parent_file,
-            &mount.parent,
-            &prefix,
-            facts,
-            mounts,
-            seen,
-            out,
-        );
+        self.seen_states.insert(state_key);
+        for mount in self
+            .mounts
+            .iter()
+            .filter(|mount| mount.child_file == file && mount.child == binding)
+        {
+            let prefix = suffix.prepend(&mount.prefix);
+            self.out.push(prefix.clone());
+            if let Some(parent) = self
+                .facts
+                .get(&mount.parent_file)
+                .and_then(|facts| facts.bindings.get(&mount.parent))
+            {
+                self.out.extend(
+                    parent
+                        .prefixes
+                        .iter()
+                        .map(|parent_prefix| prefix.prepend(parent_prefix)),
+                );
+            }
+            self.collect(&mount.parent_file, &mount.parent, &prefix);
+        }
+        self.active_bindings.remove(&binding_key);
     }
 }

@@ -1,6 +1,6 @@
 struct ClientContractCollector<'a> {
     root: &'a Path,
-    route_report: &'a ProjectReport,
+    patterns: &'a [(&'a ServerRoute, Cow<'a, str>)],
     client_refs: &'a mut Vec<ClientContractRef>,
     mismatches: &'a mut Vec<QueryParamMismatch>,
 }
@@ -11,7 +11,7 @@ impl ClientContractCollector<'_> {
             return;
         };
         let route_path = path_without_query(pattern);
-        let matched = matching_route(self.route_report, &route_path, method);
+        let matched = matching_route(self.patterns, &route_path, method);
         if let Some(route) = matched {
             let missing = missing_query_params(&query_params, &route.query_params);
             if !missing.is_empty() {
@@ -35,13 +35,14 @@ impl ClientContractCollector<'_> {
 }
 
 fn matching_route<'a>(
-    report: &'a ProjectReport,
+    patterns: &[(&'a ServerRoute, Cow<'_, str>)],
     route_path: &str,
     method: Option<&str>,
 ) -> Option<&'a ServerRoute> {
-    report.routes.iter().find(|route| {
-        method.is_none_or(|method| route.method.eq_ignore_ascii_case(method))
-            && matcher::matches(route_path, &route.route)
+    patterns.iter().find_map(|(route, pattern)| {
+        (method.is_none_or(|method| route.method.eq_ignore_ascii_case(method))
+            && matcher::matches(route_path, pattern))
+        .then_some(*route)
     })
 }
 

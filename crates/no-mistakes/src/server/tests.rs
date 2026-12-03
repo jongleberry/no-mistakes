@@ -17,6 +17,7 @@ fn sample_route() -> ServerRoute {
         raw_path: "/users".into(),
         query_params: Vec::new(),
         framework: Framework::Express,
+        matching_paths: Vec::new(),
     }
 }
 

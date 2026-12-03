@@ -1,4 +1,5 @@
 use serde::Serialize;
+use std::borrow::Cow;
 use std::fmt;
 use std::path::PathBuf;
 
@@ -14,6 +15,56 @@ pub struct ServerRoute {
     pub raw_path: String,
     pub query_params: Vec<String>,
     pub framework: Framework,
+    #[doc(hidden)]
+    #[serde(skip)]
+    pub matching_paths: Vec<String>,
+}
+
+impl ServerRoute {
+    pub(crate) fn matching_sources(&self) -> impl Iterator<Item = &str> {
+        let reported = self
+            .matching_paths
+            .is_empty()
+            .then_some(self.raw_path.as_str());
+        self.matching_paths
+            .iter()
+            .map(String::as_str)
+            .chain(reported)
+    }
+
+    pub(super) fn client_matching_patterns(&self) -> impl Iterator<Item = Cow<'_, str>> {
+        self.matching_sources().map(move |path| {
+            if path == self.raw_path {
+                Cow::Borrowed(self.route.as_str())
+            } else {
+                Cow::Owned(super::normalize::normalize_route_for_matching(path))
+            }
+        })
+    }
+
+    pub(super) fn merge_matching_paths(&mut self, other: &mut Self) -> bool {
+        if self.file != other.file
+            || self.line != other.line
+            || self.method != other.method
+            || self.route != other.route
+            || self.raw_path != other.raw_path
+            || self.query_params != other.query_params
+            || self.framework != other.framework
+        {
+            return false;
+        }
+        if self.matching_paths.is_empty() && other.matching_paths.is_empty() {
+            return true;
+        }
+        if self.matching_paths.is_empty() {
+            self.matching_paths.push(self.raw_path.clone());
+        }
+        self.matching_paths
+            .extend(other.matching_sources().map(str::to_string));
+        self.matching_paths.sort_unstable();
+        self.matching_paths.dedup();
+        true
+    }
 }
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize)]

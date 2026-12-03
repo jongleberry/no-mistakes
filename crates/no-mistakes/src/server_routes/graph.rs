@@ -6,7 +6,7 @@ use crate::config::v2::ConfigView;
 use crate::edge_index::{CanonicalEdge, PreparedRelationshipIndex};
 use crate::server_routes::model::{FileFacts, PreparedProjectReport, ProjectReport, RouteSite};
 use crate::server_routes::mounts::{prefixes_for, resolve_mounts_with_resolver};
-use crate::server_routes::normalize::{join_paths, normalize_route};
+use crate::server_routes::normalize::normalize_route;
 use crate::server_routes::source::{discover_source_files_from_visible, relative_string};
 use crate::server_routes::types::{
     Diagnostic, Edge, EdgeKind, RelationshipEdge, RelationshipNode, ServerRoute, Severity, Summary,

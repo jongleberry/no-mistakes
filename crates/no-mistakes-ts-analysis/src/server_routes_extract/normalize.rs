@@ -1,11 +1,19 @@
 pub fn join_paths(prefix: &str, path: &str) -> String {
+    join_paths_with(prefix, path, clean_path)
+}
+
+pub fn join_paths_for_matching(prefix: &str, path: &str) -> String {
+    join_paths_with(prefix, path, clean_path_for_matching)
+}
+
+fn join_paths_with(prefix: &str, path: &str, clean: fn(&str) -> String) -> String {
     if prefix.is_empty() || prefix == "/" {
-        return clean_path(path);
+        return clean(path);
     }
     if path.is_empty() || path == "/" {
-        return clean_path(prefix);
+        return clean(prefix);
     }
-    clean_path(&format!(
+    clean(&format!(
         "{}/{}",
         prefix.trim_end_matches('/'),
         path.trim_start_matches('/')
@@ -21,7 +29,11 @@ pub fn normalize_route_for_matching(path: &str) -> String {
 }
 
 fn normalize_route_inner(path: &str, preserve_params: bool) -> String {
-    let clean = clean_path(path);
+    let clean = if preserve_params {
+        clean_path_for_matching(path)
+    } else {
+        clean_path(path)
+    };
     let mut out = Vec::new();
     let mut in_braced_wildcard = false;
     for segment in clean.trim_start_matches('/').split('/') {
@@ -60,6 +72,24 @@ fn normalize_route_inner(path: &str, preserve_params: bool) -> String {
 
 fn clean_path(path: &str) -> String {
     let path = path.split(['?', '#']).next().unwrap_or(path).trim();
+    normalize_slashes(path)
+}
+
+fn clean_path_for_matching(path: &str) -> String {
+    let path = path.split('#').next().unwrap_or(path).trim();
+    let path = path
+        .match_indices('?')
+        .find_map(|(index, _)| {
+            let segment = path[..index].rsplit('/').next().unwrap_or_default();
+            let at_segment_end = matches!(path.as_bytes().get(index + 1), None | Some(b'/'));
+            (!(at_segment_end && segment.starts_with(':'))).then_some(&path[..index])
+        })
+        .unwrap_or(path)
+        .trim_end();
+    normalize_slashes(path)
+}
+
+fn normalize_slashes(path: &str) -> String {
     let path = if path.starts_with('/') {
         path.to_string()
     } else {

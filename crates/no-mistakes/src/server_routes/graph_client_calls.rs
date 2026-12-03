@@ -5,6 +5,12 @@ fn client_call_relationships(
     inputs: ClientRelationshipInputs<'_>,
     routes: &[ServerRoute],
 ) -> Vec<RelationshipEdge> {
+    let patterns: Vec<_> = routes
+        .iter()
+        .flat_map(|route| {
+            route.client_matching_patterns().map(move |pattern| (&route.route, pattern))
+        })
+        .collect();
     let mut relationships = Vec::new();
     for path in inputs.source_paths {
         let Some(file_facts) = inputs.facts.get(path) else {
@@ -28,14 +34,14 @@ fn client_call_relationships(
             );
         for reference in references {
             relationships.extend(
-                routes
+                patterns
                     .iter()
-                    .filter(|route| {
-                        crate::codebase::ts_routes::matcher::matches(&reference, &route.route)
+                    .filter(|(_, pattern)| {
+                        crate::codebase::ts_routes::matcher::matches(&reference, pattern)
                     })
-                    .map(|route| RelationshipEdge {
+                    .map(|(route, _)| RelationshipEdge {
                         from: RelationshipNode::File(path.clone()),
-                        to: RelationshipNode::Route(route.route.clone()),
+                        to: RelationshipNode::Route((*route).clone()),
                         kind: EdgeKind::ClientCall,
                     }),
             );
@@ -60,7 +66,15 @@ fn stored_client_call_relationships(
     }
     let patterns: Vec<_> = routes
         .iter()
-        .map(|route| (&route.route, normalize_route_pattern(&route.route)))
+        .flat_map(|route| {
+            route.client_matching_patterns().map(move |pattern| {
+                let pattern = match pattern {
+                    std::borrow::Cow::Borrowed(path) => normalize_route_pattern(path),
+                    std::borrow::Cow::Owned(path) => path,
+                };
+                (&route.route, pattern)
+            })
+        })
         .collect();
     let mut relationships = Vec::new();
     for (path, file_facts) in callers {

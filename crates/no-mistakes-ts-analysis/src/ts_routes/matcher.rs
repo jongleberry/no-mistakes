@@ -1,3 +1,5 @@
+use rustc_hash::FxHashSet;
+
 /// Returns `true` if `reference` matches `defined_pattern`.
 ///
 /// Preprocessing for `reference`:
@@ -7,7 +9,9 @@
 /// Segment comparison:
 /// - If `defined_pattern` segment starts with `:` → matches any single non-empty segment
 ///   (including `:param` substituted references)
-/// - Trailing `:param?` segments can be omitted
+/// - `:param?` matches zero or one non-empty segment
+/// - Final `:param*` and `:param+` segments match zero or more and one or more
+///   non-empty segments, respectively
 /// - If `defined_pattern` segment is `*` → matches one non-empty segment, or one or more
 ///   remaining segments when it is the final pattern segment
 /// - If `defined_pattern` segment is `**` → matches zero or more remaining segments
@@ -45,50 +49,78 @@ pub fn matches_any(reference: &str, defined_patterns: &[String]) -> bool {
 }
 
 fn matches_segments(reference: &[&str], defined: &[&str]) -> bool {
-    match (reference, defined) {
-        ([], []) => true,
-        (["**"], []) => true,
-        (_, []) => false,
-        ([], ["**"]) => true,
-        ([], remaining) if can_omit(remaining) => true,
-        ([ref_head, ref_rest @ ..], defined)
-            if (*ref_head == "**" || *ref_head == "*") && ref_rest.is_empty() =>
-        {
-            if *ref_head == "**" {
-                true
-            } else if let [segment] = defined {
-                is_dynamic_definition_segment(segment)
-            } else {
-                false
+    SegmentMatcher::default().matches(reference, defined)
+}
+
+#[derive(Default)]
+struct SegmentMatcher {
+    failed_optional_states: FxHashSet<(usize, usize)>,
+}
+
+impl SegmentMatcher {
+    fn matches(&mut self, reference: &[&str], defined: &[&str]) -> bool {
+        match (reference, defined) {
+            ([], remaining) => can_omit(remaining),
+            (["**"], []) => true,
+            (_, []) => false,
+            (reference, [segment, rest @ ..]) if !rest.is_empty() && is_optional(segment) => {
+                self.matches_optional(reference, rest)
             }
+            ([ref_head, ref_rest @ ..], defined)
+                if (*ref_head == "**" || *ref_head == "*") && ref_rest.is_empty() =>
+            {
+                if *ref_head == "**" {
+                    true
+                } else if let [segment] = defined {
+                    is_dynamic_definition_segment(segment)
+                } else {
+                    false
+                }
+            }
+            (reference, ["**", def_rest @ ..]) => {
+                def_rest.is_empty()
+                    || self.matches(reference, def_rest)
+                    || self.matches(&reference[1..], defined)
+            }
+            (["**", ref_rest @ ..], defined) => {
+                ref_rest.is_empty()
+                    || self.matches(ref_rest, defined)
+                    || self.matches(reference, &defined[1..])
+            }
+            (reference, [segment]) if segment.starts_with(':') && segment.ends_with(['*', '+']) => {
+                reference.iter().all(|part| !part.is_empty())
+            }
+            ([ref_head, ref_rest @ ..], [def_head, def_rest @ ..])
+                if def_head.starts_with(':') && !ref_head.is_empty() =>
+            {
+                self.matches(ref_rest, def_rest)
+            }
+            ([ref_head, ref_rest @ ..], [def_head, def_rest @ ..])
+                if *ref_head == "*" && is_dynamic_definition_segment(def_head) =>
+            {
+                self.matches(ref_rest, def_rest)
+            }
+            ([ref_head, ref_rest @ ..], ["*", def_rest @ ..]) if !ref_head.is_empty() => {
+                def_rest.is_empty() || self.matches(ref_rest, def_rest)
+            }
+            ([ref_head, ref_rest @ ..], [def_head, def_rest @ ..]) if ref_head == def_head => {
+                self.matches(ref_rest, def_rest)
+            }
+            _ => false,
         }
-        (reference, ["**", def_rest @ ..]) => {
-            def_rest.is_empty()
-                || matches_segments(reference, def_rest)
-                || (!reference.is_empty() && matches_segments(&reference[1..], defined))
+    }
+
+    fn matches_optional(&mut self, reference: &[&str], rest: &[&str]) -> bool {
+        let state = (reference.len(), rest.len());
+        if self.failed_optional_states.contains(&state) {
+            return false;
         }
-        (["**", ref_rest @ ..], defined) => {
-            ref_rest.is_empty()
-                || matches_segments(ref_rest, defined)
-                || (!defined.is_empty() && matches_segments(reference, &defined[1..]))
+        let matched = (!reference[0].is_empty() && self.matches(&reference[1..], rest))
+            || self.matches(reference, rest);
+        if !matched {
+            self.failed_optional_states.insert(state);
         }
-        ([ref_head, ref_rest @ ..], [def_head, def_rest @ ..])
-            if def_head.starts_with(':') && !ref_head.is_empty() =>
-        {
-            matches_segments(ref_rest, def_rest)
-        }
-        ([ref_head, ref_rest @ ..], [def_head, def_rest @ ..])
-            if *ref_head == "*" && is_dynamic_definition_segment(def_head) =>
-        {
-            matches_segments(ref_rest, def_rest)
-        }
-        ([ref_head, ref_rest @ ..], ["*", def_rest @ ..]) if !ref_head.is_empty() => {
-            def_rest.is_empty() || matches_segments(ref_rest, def_rest)
-        }
-        ([ref_head, ref_rest @ ..], [def_head, def_rest @ ..]) if ref_head == def_head => {
-            matches_segments(ref_rest, def_rest)
-        }
-        _ => false,
+        matched
     }
 }
 
@@ -97,7 +129,11 @@ fn is_optional(segment: &str) -> bool {
 }
 
 fn can_omit(segments: &[&str]) -> bool {
-    segments.iter().all(|seg| *seg == "**" || is_optional(seg))
+    segments.iter().enumerate().all(|(index, segment)| {
+        *segment == "**"
+            || is_optional(segment)
+            || (index + 1 == segments.len() && segment.starts_with(':') && segment.ends_with('*'))
+    })
 }
 
 fn is_dynamic_definition_segment(segment: &str) -> bool {

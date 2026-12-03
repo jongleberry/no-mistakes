@@ -1,0 +1,155 @@
+---
+source: crates/no-mistakes/tests/cli_server.rs
+expression: "serde_json::to_string_pretty(&result).unwrap()"
+---
+{
+  "routes": [
+    {
+      "file": "backend/mounted.ts",
+      "line": 9,
+      "method": "get",
+      "route": "/api/members/*/profiles",
+      "rawPath": "/api/members/:format/profiles",
+      "queryParams": [
+        "lang"
+      ],
+      "framework": "express"
+    },
+    {
+      "file": "backend/profiles.ts",
+      "line": 5,
+      "method": "get",
+      "route": "/api/team/*",
+      "rawPath": "/api/team/:version",
+      "queryParams": [
+        "limit"
+      ],
+      "framework": "express"
+    },
+    {
+      "file": "backend/profiles.ts",
+      "line": 9,
+      "method": "get",
+      "route": "/api/users/*",
+      "rawPath": "/api/users/:id",
+      "queryParams": [],
+      "framework": "express"
+    }
+  ],
+  "edges": [
+    {
+      "from": "backend/mounted.ts",
+      "to": "/api/members/*/profiles",
+      "kind": "server-route"
+    },
+    {
+      "from": "backend/profiles.ts",
+      "to": "/api/team/*",
+      "kind": "server-route"
+    },
+    {
+      "from": "backend/profiles.ts",
+      "to": "/api/users/*",
+      "kind": "server-route"
+    },
+    {
+      "from": "client.go",
+      "to": "/api/team/*",
+      "kind": "client-call"
+    },
+    {
+      "from": "web/client.ts",
+      "to": "/api/team/*",
+      "kind": "client-call"
+    },
+    {
+      "from": "web/mounted.ts",
+      "to": "/api/members/*/profiles",
+      "kind": "client-call"
+    },
+    {
+      "from": "web/present.ts",
+      "to": "/api/team/*",
+      "kind": "client-call"
+    }
+  ],
+  "contracts": {
+    "routes": [
+      {
+        "file": "backend/mounted.ts",
+        "line": 9,
+        "method": "get",
+        "route": "/api/members/*/profiles",
+        "queryParams": [
+          "lang"
+        ]
+      },
+      {
+        "file": "backend/profiles.ts",
+        "line": 5,
+        "method": "get",
+        "route": "/api/team/*",
+        "queryParams": [
+          "limit"
+        ]
+      },
+      {
+        "file": "backend/profiles.ts",
+        "line": 9,
+        "method": "get",
+        "route": "/api/users/*",
+        "queryParams": []
+      }
+    ],
+    "clientRefs": [
+      {
+        "file": "web/client.ts",
+        "line": 2,
+        "route": "/api/team/profiles",
+        "queryParams": [
+          "include",
+          "limit"
+        ],
+        "matchedRoute": "/api/team/*"
+      },
+      {
+        "file": "web/client.ts",
+        "line": 6,
+        "route": "/api/team/profiles/1/orders",
+        "queryParams": [
+          "include"
+        ],
+        "matchedRoute": null
+      },
+      {
+        "file": "web/mounted.ts",
+        "line": 2,
+        "route": "/api/members/profiles",
+        "queryParams": [
+          "lang"
+        ],
+        "matchedRoute": "/api/members/*/profiles"
+      },
+      {
+        "file": "web/present.ts",
+        "line": 2,
+        "route": "/api/team/v1/profiles/42",
+        "queryParams": [
+          "limit"
+        ],
+        "matchedRoute": "/api/team/*"
+      }
+    ],
+    "mismatches": [
+      {
+        "file": "web/client.ts",
+        "line": 2,
+        "route": "/api/team/profiles",
+        "matchedRoute": "/api/team/*",
+        "missingParams": [
+          "include"
+        ]
+      }
+    ]
+  }
+}

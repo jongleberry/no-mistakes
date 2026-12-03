@@ -7,6 +7,7 @@ use crate::server_routes::source::relative_string;
 use crate::server_routes::types::ServerRoute;
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 use serde::Serialize;
+use std::borrow::Cow;
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -91,9 +92,18 @@ pub fn analyze_contracts_with_prepared(
     let mut client_refs = Vec::new();
     let mut mismatches = Vec::new();
     {
+        let patterns: Vec<_> = route_report
+            .routes
+            .iter()
+            .flat_map(|route| {
+                route
+                    .client_matching_patterns()
+                    .map(move |pattern| (route, pattern))
+            })
+            .collect();
         let mut collector = ClientContractCollector {
             root,
-            route_report,
+            patterns: &patterns,
             client_refs: &mut client_refs,
             mismatches: &mut mismatches,
         };

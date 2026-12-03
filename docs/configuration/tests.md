@@ -547,3 +547,8 @@ unsupported form, a spread precedes the configured argument position, or the
 URL is absolute, protocol-relative, or otherwise lacks a root-relative path.
 Playwright plans report these calls by file, line, and reason when a discovered
 spec reaches the call's file or that file changed.
+
+Matching ignores query strings and fragments on request URLs. A `:name?`
+in a server route accepts zero or one path segment. A final
+`:name*` accepts zero or more segments, and `:name+` accepts one or more.
+A plain `:name` takes exactly one segment.

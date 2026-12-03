@@ -166,3 +166,22 @@ const knownNullishSource = null ?? [{}];
 const awaitedKnownNullishAlias = await knownNullishSource;
 awaitedKnownNullishAlias[0] = new OpenAI();
 knownNullishSource[0]?.chat?.completions?.create?.();
+
+let assignedClients;
+(assignedClients = [new OpenAI()])[0].chat.completions.create();
+(assignedClients = [{}])[0]?.chat?.completions?.create?.();
+
+const partlyKnownAwaited = await (flag ? [new OpenAI().chat] : loadChats());
+partlyKnownAwaited[0]?.completions?.create?.();
+const partlyKnownThenable = await (flag ? [{}] : thenable);
+partlyKnownThenable[0]?.completions?.create?.();
+
+const deepChat0 = [loadChats()];
+const deepChat1 = deepChat0;
+const deepChat2 = deepChat1;
+const deepChat3 = deepChat2;
+const deepChat4 = deepChat3;
+const deepChat5 = deepChat4;
+const deepChat6 = deepChat5;
+const deepChat7 = deepChat6;
+deepChat7[0]?.completions?.create?.();

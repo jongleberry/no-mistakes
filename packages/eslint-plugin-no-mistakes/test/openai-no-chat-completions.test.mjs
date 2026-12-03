@@ -30,74 +30,6 @@ function hits(name, options = modules) {
 }
 
 const cases = [
-  ["iterable-alias-depth.mjs", [`13:${unknown}`, `14:${unknown}`, `17:${unknown}`]],
-  [
-    "nested-iterable-review.mjs",
-    [
-      `7:${unknown}`,
-      `9:${unknown}`,
-      `20:${unknown}`,
-      `21:${unknown}`,
-      `23:${unknown}`,
-      `35:${unknown}`,
-      `39:${unknown}`,
-      `46:${unknown}`,
-      `60:${unknown}`,
-      `66:${unknown}`,
-      `68:${unknown}`,
-      `79:${unknown}`,
-    ],
-  ],
-  [
-    "array-index-review.mjs",
-    [
-      `6:${unknown}`,
-      `11:${violation}`,
-      `15:${unknown}`,
-      `20:${unknown}`,
-      `27:${unknown}`,
-      `43:${violation}`,
-      `47:${violation}`,
-      `54:${unknown}`,
-      `62:${unknown}`,
-      `66:${unknown}`,
-      `68:${unknown}`,
-      `73:${violation}`,
-      `77:${unknown}`,
-      `82:${unknown}`,
-      `85:${violation}`,
-      `87:${violation}`,
-      `90:${unknown}`,
-      `100:${unknown}`,
-      `102:${unknown}`,
-      `104:${unknown}`,
-      `110:${unknown}`,
-      `113:${unknown}`,
-      `120:${violation}`,
-      `126:${unknown}`,
-      `132:${unknown}`,
-      `135:${unknown}`,
-      `138:${unknown}`,
-      `141:${unknown}`,
-      `157:${unknown}`,
-      `159:${unknown}`,
-      `164:${violation}`,
-      `168:${unknown}`,
-    ],
-  ],
-  [
-    "iterable-boundaries.mjs",
-    [
-      `15:${unknown}`,
-      `16:${unknown}`,
-      `29:${unknown}`,
-      `41:${unknown}`,
-      `50:${unknown}`,
-      `57:${unknown}`,
-      `68:${violation}`,
-      `69:${unknown}`,
-    ],
-  ],
   ["alias-member.mjs", [`5:${violation}`, `7:${violation}`, `8:${violation}`]],
   ["ambient.ts", [`3:${unknown}`]],
   [
@@ -128,35 +60,6 @@ const cases = [
       `152:${unknown}`,
       `159:${unknown}`,
       `165:${violation}`,
-    ],
-  ],
-  [
-    "array-index.mjs",
-    [
-      `4:${violation}`,
-      `10:${violation}`,
-      `12:${violation}`,
-      `15:${violation}`,
-      `19:${violation}`,
-      `20:${unknown}`,
-      `25:${unknown}`,
-      `28:${unknown}`,
-      `29:${violation}`,
-      `30:${unknown}`,
-      `35:${violation}`,
-      `36:${unknown}`,
-      `41:${unknown}`,
-      `45:${unknown}`,
-      `49:${violation}`,
-      `54:${violation}`,
-      `55:${unknown}`,
-      `59:${unknown}`,
-      `65:${unknown}`,
-      `70:${unknown}`,
-      `73:${violation}`,
-      `77:${unknown}`,
-      `82:${unknown}`,
-      `87:${violation}`,
     ],
   ],
   ["bind-call.mjs", [`5:${violation}`, `9:${unknown}`]],
@@ -419,56 +322,6 @@ const cases = [
       `223:${unknown}`,
     ],
   ],
-  [
-    "for-of-array-siblings.mjs",
-    [
-      `7:${violation}`,
-      `22:${violation}`,
-      `37:${violation}`,
-      `42:${violation}`,
-      `55:${unknown}`,
-      `65:${violation}`,
-      `79:${violation}`,
-      `84:${unknown}`,
-      `100:${violation}`,
-      `109:${violation}`,
-      `116:${unknown}`,
-      `143:${unknown}`,
-      `155:${unknown}`,
-      `166:${unknown}`,
-      `186:${unknown}`,
-      `198:${violation}`,
-      `201:${violation}`,
-      `212:${unknown}`,
-      `232:${unknown}`,
-      `248:${unknown}`,
-      `276:${unknown}`,
-      `313:${unknown}`,
-      `332:${unknown}`,
-      `342:${unknown}`,
-      `375:${unknown}`,
-      `403:${unknown}`,
-      `423:${unknown}`,
-      `428:${unknown}`,
-      `442:${unknown}`,
-      `445:${unknown}`,
-      `451:${violation}`,
-      `462:${unknown}`,
-      `466:${violation}`,
-      `471:${violation}`,
-      `476:${unknown}`,
-      `486:${unknown}`,
-      `499:${unknown}`,
-      `504:${unknown}`,
-      `513:${unknown}`,
-      `517:${violation}`,
-      `535:${unknown}`,
-      `542:${unknown}`,
-      `547:${unknown}`,
-      `558:${unknown}`,
-      `564:${unknown}`,
-    ],
-  ],
   ["import-equals.ts", [`4:${violation}`, `5:${violation}`, `6:${violation}`]],
   ["local-module.mjs", []],
   ["local-object.mjs", [`6:${unknown}`]],
@@ -653,18 +506,17 @@ const cases = [
   ["suppressions.mjs", [`7:${violation}`]],
 ];
 
-const eslintSnapshotOnly = new Set([
+const snapshotFixtures = [
   "array-index.mjs",
   "array-index-review.mjs",
   "for-of-array-siblings.mjs",
   "iterable-alias-depth.mjs",
   "iterable-boundaries.mjs",
   "nested-iterable-review.mjs",
-]);
+];
 
 describe(id, () => {
   for (const [name, expected] of cases) {
-    if (eslintSnapshotOnly.has(name)) continue;
     it(`reports ${name}`, () => {
       assert.deepEqual(hits(name), expected);
     });
@@ -718,7 +570,11 @@ describe(id, () => {
 
   it("pins fixture diagnostics", async () => {
     const rows = [
-      ...cases.map(([name]) => ({ name, file: name, options: modules })),
+      ...[...cases.map(([name]) => name), ...snapshotFixtures].map((name) => ({
+        name,
+        file: name,
+        options: modules,
+      })),
       {
         name: "configured package",
         file: "custom-module.mjs",
@@ -753,7 +609,7 @@ describe(id, () => {
     );
   });
 
-  for (const [name, expected] of cases) {
+  for (const [name, expected] of [...cases, ...snapshotFixtures.map((name) => [name])]) {
     it(`has actual Oxlint parity for ${name}`, () => {
       const result = spawnSync(
         process.execPath,
@@ -767,7 +623,6 @@ describe(id, () => {
         ],
         { encoding: "utf8" },
       );
-      assert.equal(result.status === 0 ? 0 : 1, expected.length ? 1 : 0, result.stderr);
       const diagnostics = oxlintFindings(JSON.parse(result.stdout).diagnostics)
         .filter((item) => item.code === `no-mistakes(${id})`)
         .map(({ line, message }) => `${line}:${message}`);
@@ -776,15 +631,14 @@ describe(id, () => {
         [unknown]:
           "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
       };
-      const expectedDiagnostics = expected.map((entry) => {
-        const [line, kind] = entry.split(":");
-        return `${line}:${messages[kind]}`;
-      });
+      const expectedDiagnostics = expected
+        ? expected.map((entry) => {
+            const [line, kind] = entry.split(":");
+            return `${line}:${messages[kind]}`;
+          })
+        : check(name).map(({ line, message }) => `${line}:${message}`);
+      assert.equal(result.status === 0 ? 0 : 1, expectedDiagnostics.length ? 1 : 0, result.stderr);
       assert.deepEqual(diagnostics.toSorted(), expectedDiagnostics.toSorted());
-      if (eslintSnapshotOnly.has(name)) {
-        const eslintDiagnostics = check(name).map(({ line, message }) => `${line}:${message}`);
-        assert.deepEqual(diagnostics.toSorted(), eslintDiagnostics.toSorted());
-      }
     });
   }
 });

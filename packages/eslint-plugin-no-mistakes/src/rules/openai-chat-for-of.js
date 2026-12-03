@@ -5,10 +5,10 @@ const { stableVariable } = require("./async-target-bindings");
 const { arrayContainer, arraySlot } = require("./openai-chat-array");
 const { isUndefinedSlot, markSlotDefault } = require("./openai-chat-default-presence");
 const { bindingPattern, iterableWritten, loopElementOrigin } = require("./openai-chat-iterable");
-const { collectObjectReadPaths } = require("./openai-chat-match");
+const { bindingOrigin, objectReadPaths, selectedValueWritten } = require("./openai-chat-match");
 const { isExternalBinding } = require("./openai-chat-origin");
 const { markCommonDefaults } = require("./openai-chat-pattern");
-const { MAX_DEPTH, OTHER, SDK, UNKNOWN, merge, other, unknown } = require("./openai-chat-path");
+const { MAX_DEPTH, OTHER, SDK, UNKNOWN, unknown } = require("./openai-chat-path");
 const { arrayPropertyBlocked, propertyBlocked } = require("./openai-chat-writes");
 
 const CONCRETE_NON_ARRAY = new Set([
@@ -45,17 +45,6 @@ function isNonIterableLiteral(node) {
               member.value.type === "Literal"))),
     )
   );
-}
-
-function bindingOrigin(values, { context, modules, classify }) {
-  let acc = null;
-  for (const value of values) {
-    if (value === undefined) return unknown();
-    const origin = value ? classify(value, context, modules) : other();
-    acc = acc ? merge(acc, origin) : origin;
-    if (acc.status === UNKNOWN) return acc;
-  }
-  return acc ?? other();
 }
 
 function arrayBlocked(tracks, key, context, shallowOnly = false, minIndex = null) {
@@ -153,12 +142,13 @@ function collectArrayBindings(pattern, rows, tools, bindings, start = 0) {
       collectArrayBindings(nested, nextRows, tools, bindings);
       continue;
     }
-    const readPaths = [];
-    collectObjectReadPaths(nested, tools.context, [key], readPaths);
+    const paths = objectReadPaths(nested, tools);
+    const rowPaths = paths.map((path) => [key, ...path]);
     const values = rows.map((row) => {
       if (!row) return row;
-      if (readPaths.some((path) => arrayBlocked(row.tracks, path, tools.context))) return undefined;
+      if (rowPaths.some((path) => arrayBlocked(row.tracks, path, tools.context))) return undefined;
       const value = valueAt(row);
+      if (selectedValueWritten(value, paths, tools.context)) return undefined;
       return element.type === "AssignmentPattern" && isUndefinedSlot(value, tools.context)
         ? element.right
         : value;
@@ -169,7 +159,7 @@ function collectArrayBindings(pattern, rows, tools, bindings, start = 0) {
   }
 }
 
-function forOfBindings(statement, context, modules, classify, defaultStates) {
+function forOfBindings(statement, context, modules, classify, defaultStates, chain) {
   const left = statement.left;
   const pattern = bindingPattern(
     left?.type === "VariableDeclaration" ? left.declarations[0]?.id : left,
@@ -178,7 +168,7 @@ function forOfBindings(statement, context, modules, classify, defaultStates) {
   if (pattern.type === "ArrayPattern") {
     const container = arrayContainer(statement.right, context);
     if (container) {
-      const tools = { context, modules, classify, defaultStates };
+      const tools = { context, modules, classify, defaultStates, chain };
       const rootTracks = container.variables.length
         ? [{ variables: container.variables, base: [] }]
         : [];
@@ -198,10 +188,17 @@ function forOfBindings(statement, context, modules, classify, defaultStates) {
   const origin = loopElementOrigin(statement.right, context, modules, classify);
   if (pattern.type !== "ArrayPattern")
     return origin.status === OTHER ? [] : [{ pattern, ...origin }];
-  if (!pattern.elements.some((element) => bindingPattern(element)?.type === "ArrayPattern"))
+  const nested = pattern.elements.some(
+    (element) => bindingPattern(element)?.type === "ArrayPattern",
+  );
+  if (origin.status !== OTHER) {
+    if (nested) return [{ pattern, ...unknown() }];
     return origin.status === UNKNOWN ? [{ pattern, ...origin }] : [];
-  return origin.status !== OTHER ||
-    iterableWritten(statement.right, context, { includeNestedRows: true, skipRootReorder: true })
+  }
+  return iterableWritten(statement.right, context, {
+    includeNestedRows: true,
+    skipRootReorder: true,
+  })
     ? [{ pattern, ...unknown() }]
     : [];
 }

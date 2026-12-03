@@ -2,8 +2,14 @@
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { resolveVariable, stableVariable } = require("./async-target-bindings");
-const { arrayIndex, arraySlot, isKnownLiteralArray } = require("./openai-chat-array");
-const { defaultPresence, nullishOperands } = require("./openai-chat-default-presence");
+const {
+  arrayIndex,
+  arrayOperands,
+  arraySlot,
+  awaitedChoices,
+  isKnownLiteralArray,
+} = require("./openai-chat-array");
+const { defaultPresence } = require("./openai-chat-default-presence");
 const { lookup, tracksBlocked } = require("./openai-chat-object-property");
 const { propertyBlocked } = require("./openai-chat-writes");
 const { isExternalBinding } = require("./openai-chat-external-binding");
@@ -35,9 +41,14 @@ function literalContainer(node, context, seen, includeArray = false, variables =
   node = unwrap(node);
   if (!node) return null;
   if (depth > MAX_DEPTH) return { hitDepth: true };
+  if (includeArray && node.type === "AssignmentExpression" && node.operator === "=")
+    return literalContainer(node.right, context, seen, includeArray, variables, depth + 1);
   if (
     node.type === "ObjectExpression" ||
-    (includeArray && (node.type === "ArrayExpression" || branches(node)))
+    (includeArray &&
+      (node.type === "ArrayExpression" ||
+        branches(node) ||
+        (node.type === "AwaitExpression" && awaitedChoices(node, context, depth).some(Boolean))))
   ) {
     return {
       object: node,
@@ -46,12 +57,6 @@ function literalContainer(node, context, seen, includeArray = false, variables =
     };
   }
   if (seen.has(node)) return null;
-  if (
-    includeArray &&
-    node.type === "AwaitExpression" &&
-    isKnownLiteralArray(node.argument, context, depth + 1)
-  )
-    return literalContainer(node.argument, context, seen, includeArray, variables, depth + 1);
   if (node.type !== "Identifier") return null;
   if (depth >= MAX_DEPTH) return { hitDepth: true };
   const resolved = stableVariable(node, context);
@@ -100,7 +105,8 @@ function indexedSuffix(segments, index) {
 function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
   const { context, modules, classify, observeDepth } = tools;
   observeDepth?.(depth);
-  if (depth > MAX_DEPTH) return unresolved(segments, true);
+  const tailEvidence = tools.fromArraySlot ? indexedSuffix(segments, index) : undefined;
+  if (depth > MAX_DEPTH) return unresolved(segments, true, tailEvidence);
   if (index >= segments.length) {
     if (tracksBlocked(tracks, [], context)) return unresolved(segments);
     const origin = classify(node, context, modules, seen, depth + 1);
@@ -108,22 +114,32 @@ function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
     if (origin.status === UNKNOWN) return unresolved(segments);
     return other();
   }
-  if (branches(node)) {
+  if (branches(node) || node.type === "AwaitExpression") {
     const choices =
-      node.type === "ConditionalExpression"
-        ? [node.consequent, node.alternate]
-        : nullishOperands(node, context);
+      node.type === "AwaitExpression"
+        ? awaitedChoices(node, context, depth)
+        : arrayOperands(node, context);
     const fromArraySlot =
       tools.fromArraySlot ||
       (arrayIndex(segments[index]) &&
         choices.some((choice) => isKnownLiteralArray(choice, context, depth + 1)));
     const [left, right] = choices.map((choice) =>
-      read(unwrap(choice), segments, index, { ...tools, fromArraySlot }, seen, tracks, depth + 1),
+      choice
+        ? read(
+            unwrap(choice),
+            segments,
+            index,
+            { ...tools, fromArraySlot },
+            seen,
+            tracks,
+            depth + 1,
+          )
+        : unresolved(segments, false, fromArraySlot ? indexedSuffix(segments, index) : undefined),
     );
     return combineReadBranches(left, right, segments);
   }
   const inner = literalContainer(node, context, seen, true, [], depth);
-  if (inner?.hitDepth) return unresolved(segments, true);
+  if (inner?.hitDepth) return unresolved(segments, true, tailEvidence);
   if (inner) observeDepth?.(inner.depth);
   if (!inner) {
     const origin = classify(node, context, modules, seen, depth + 1);
@@ -138,7 +154,7 @@ function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
     return other();
   }
   const found = { ...inner, tracks: tracks.concat(inner.tracks) };
-  if (branches(found.object))
+  if (branches(found.object) || found.object.type === "AwaitExpression")
     return read(found.object, segments, index, tools, seen, found.tracks, found.depth);
   if (seen.has(found.object)) return unresolved(segments);
   const next = new Set(seen).add(found.object);

@@ -54,6 +54,19 @@ function isKnownLiteralArray(node, context, depth = 0) {
   return isKnownLiteralArray(init, context, depth + 1);
 }
 
+function arrayOperands(node, context) {
+  if (node.type === "ConditionalExpression") return [node.consequent, node.alternate];
+  return node.type === "LogicalExpression" && node.operator === "??"
+    ? nullishOperands(node, context)
+    : [node];
+}
+
+function awaitedChoices(node, context, depth) {
+  return arrayOperands(unwrapSequence(unwrapExpression(node.argument)), context).map((choice) =>
+    isKnownLiteralArray(choice, context, depth + 1) ? choice : null,
+  );
+}
+
 function arraySlot(array, index) {
   let firstSpread = firstSpreadByArray.get(array);
   if (firstSpread === undefined) {
@@ -64,4 +77,11 @@ function arraySlot(array, index) {
   return array.elements[index] ?? null;
 }
 
-module.exports = { arrayContainer, arrayIndex, arraySlot, isKnownLiteralArray };
+module.exports = {
+  arrayContainer,
+  arrayIndex,
+  arrayOperands,
+  arraySlot,
+  awaitedChoices,
+  isKnownLiteralArray,
+};

@@ -1,8 +1,10 @@
 "use strict";
 
 const { unwrapExpression } = require("./async-ast");
+const { resolveVariable, stableVariable } = require("./async-target-bindings");
 const { patternSegment } = require("./openai-chat-iterable");
-const { MAX_DEPTH } = require("./openai-chat-path");
+const { MAX_DEPTH, UNKNOWN, merge, other, pathOf, unknown } = require("./openai-chat-path");
+const { propertyBlocked } = require("./openai-chat-writes");
 
 function matchKind(segments, chain) {
   if (segments.length < chain.length) return "none";
@@ -52,18 +54,49 @@ function unwrapPattern(node) {
   return current;
 }
 
-function collectObjectReadPaths(pattern, context, prefix, paths, depth = 0) {
+function objectReadPaths(pattern, { context, chain }, prefix = [], paths = [], depth = 0) {
   if (pattern?.type !== "ObjectPattern" || depth >= MAX_DEPTH) {
-    paths.push(prefix);
-    return;
+    if (
+      depth >= MAX_DEPTH ||
+      pattern?.type === "ArrayPattern" ||
+      prefix.includes(null) ||
+      matchKind(prefix, chain) !== "none" ||
+      missingHead(prefix, chain)
+    ) {
+      paths.push(prefix);
+    }
+    return paths;
   }
   for (const prop of pattern.properties) {
     if (prop.type === "RestElement") paths.push(prefix);
     else {
       const path = prefix.concat(patternSegment(prop, context));
-      collectObjectReadPaths(unwrapPattern(prop.value), context, path, paths, depth + 1);
+      objectReadPaths(unwrapPattern(prop.value), { context, chain }, path, paths, depth + 1);
     }
   }
+  return paths;
+}
+
+function selectedValueWritten(value, paths, context, depth = 0) {
+  if (!value || paths.length === 0 || depth > MAX_DEPTH) return false;
+  const { root, segments } = pathOf(value, context, false);
+  if (root?.type !== "Identifier") return false;
+  const variable = resolveVariable(root, context);
+  const selected = segments.length ? paths.map((path) => segments.concat(path)) : paths;
+  if (selected.some((path) => propertyBlocked(variable, path, context))) return true;
+  const init = stableVariable(root, context)?.defs[0].node.init;
+  return selectedValueWritten(init, selected, context, depth + 1);
+}
+
+function bindingOrigin(values, { context, modules, classify }) {
+  let acc = null;
+  for (const value of values) {
+    if (value === undefined) return unknown();
+    const origin = value ? classify(value, context, modules) : other();
+    acc = acc ? merge(acc, origin) : origin;
+    if (acc.status === UNKNOWN) return acc;
+  }
+  return acc ?? other();
 }
 
 function segmentsMayMatch(segments, chain) {
@@ -94,11 +127,13 @@ function isProperPrefix(segments, chain) {
 }
 
 module.exports = {
+  bindingOrigin,
   matchKind,
   missingHead,
   matchesUncertainChain,
-  collectObjectReadPaths,
+  objectReadPaths,
   isProperPrefix,
   patternMayMatch,
+  selectedValueWritten,
   segmentsMayMatch,
 };

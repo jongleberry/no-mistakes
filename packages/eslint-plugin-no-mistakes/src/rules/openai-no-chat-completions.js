@@ -190,7 +190,8 @@ module.exports = {
         );
         if (!leftPattern || !patternMayMatch(leftPattern, chain)) return;
         markForOfDefaults(leftPattern, node.right, context, defaultStates);
-        for (const binding of forOfBindings(node, context, modules, classify, defaultStates)) {
+        const bindings = forOfBindings(node, context, modules, classify, defaultStates, chain);
+        for (const binding of bindings) {
           walk(binding.pattern, binding.segments, binding.status);
         }
       },

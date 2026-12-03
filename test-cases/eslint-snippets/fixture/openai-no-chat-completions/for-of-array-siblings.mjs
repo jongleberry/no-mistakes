@@ -549,8 +549,8 @@ awaitedConditionalLocal[0]?.chat?.completions?.create?.();
 const siblingMetadataRows = [[[{}], [{ chat: { completions: {} } }]]];
 siblingMetadataRows[0][1][0].label = 1;
 siblingMetadataRows[0][1][0].chat.label = 2;
-for (const [[ignored], [{ chat: { completions } }]] of siblingMetadataRows) {
-  void [ignored, completions];
+for (const [[ignored], [{ label, chat: { completions } }]] of siblingMetadataRows) {
+  void [ignored, label, completions];
 }
 
 const siblingChatRows = [[[{}], [{ chat: { completions: {} } }]]];
@@ -563,3 +563,32 @@ import replacedExternalRows from "./local-replaced-rows.mjs";
 replacedExternalRows[0] = new OpenAI();
 const [{ chat: { completions: replacedAtIndex } }] = replacedExternalRows;
 void replacedAtIndex;
+
+import insertedOneLevelRows from "./local-inserted-one-level-rows.mjs";
+import untouchedOneLevelRows from "./local-untouched-one-level-rows.mjs";
+insertedOneLevelRows[0].unshift(new OpenAI());
+for (const [{ chat: { completions } }] of insertedOneLevelRows) {
+  void completions;
+}
+for (const [{ chat: { completions } }] of untouchedOneLevelRows) {
+  void completions;
+}
+for (const [{ chat: { completions } }] of reorderedExternalRows) {
+  void completions;
+}
+
+import makeLocalClient from "./local-client-factory.mjs";
+const changedSelectedClient = makeLocalClient();
+changedSelectedClient.chat = new OpenAI().chat;
+for (const [[{ chat: { completions } }]] of [[[changedSelectedClient]]]) {
+  void completions;
+}
+const untouchedSelectedClient = makeLocalClient();
+for (const [[{ chat: { completions } }]] of [[[untouchedSelectedClient]]]) {
+  void completions;
+}
+const labeledSelectedClient = makeLocalClient();
+labeledSelectedClient.label = "other";
+for (const [[{ label, chat: { completions } }]] of [[[labeledSelectedClient]]]) {
+  void [label, completions];
+}

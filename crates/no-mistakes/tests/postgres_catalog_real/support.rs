@@ -6,6 +6,7 @@ use std::process::{Command, Output};
 use std::sync::{Arc, Mutex};
 
 static CREATE_DATABASE: Mutex<()> = Mutex::new(());
+const SCRATCH_DATABASE_PREFIX: &str = "nm_test_";
 
 pub fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/postgres/catalog-generation")
@@ -27,35 +28,20 @@ impl Database {
             );
             return None;
         };
-        let prefix = std::env::var("NO_MISTAKES_TEST_POSTGRES_DB_PREFIX")
-            .unwrap_or_else(|_| "nm_catalog".to_string());
-        let name = format!("{prefix}_{}_{label}", std::process::id());
-        assert!(
-            name.len() <= 63
-                && name.bytes().next().is_some_and(|first| first.is_ascii_lowercase())
-                && name.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_'),
-            "temporary database name must start with a lowercase letter and contain at most 63 lowercase letters, digits, or underscores"
-        );
+        let prefix = std::env::var_os("NO_MISTAKES_TEST_POSTGRES_DB_PREFIX").map(|prefix| {
+            prefix
+                .into_string()
+                .expect("NO_MISTAKES_TEST_POSTGRES_DB_PREFIX must be valid UTF-8")
+        });
+        let name = scratch_database_name(prefix.as_deref(), label);
         let mut url = url::Url::parse(&admin).unwrap();
         url.set_path(&format!("/{name}"));
-        let database = Self {
-            admin,
-            name,
-            url: url.into(),
-        };
         // CREATE DATABASE from one template cannot run concurrently; template0 is never connected to.
         let _guard = CREATE_DATABASE
             .lock()
             .unwrap_or_else(|error| error.into_inner());
-        database.admin_sql(&format!(
-            "DROP DATABASE IF EXISTS {} WITH (FORCE)",
-            database.name
-        ));
-        database.admin_sql(&format!(
-            "CREATE DATABASE {} TEMPLATE template0",
-            database.name
-        ));
-        Some(database)
+        run_psql(&admin, &["-c", &format!("CREATE DATABASE {name} TEMPLATE template0")]);
+        Some(Self { admin, name, url: url.into() })
     }
 
     pub fn url(&self) -> &str {
@@ -117,6 +103,47 @@ impl Database {
     pub fn catalog(&self, schema: &str, coverage: Option<&str>) -> serde_json::Value {
         serde_json::from_slice(&self.catalog_bytes(schema, coverage)).unwrap()
     }
+}
+
+fn scratch_database_name(prefix: Option<&str>, label: &str) -> String {
+    let prefix = prefix.unwrap_or(SCRATCH_DATABASE_PREFIX);
+    assert!(
+        prefix.starts_with(SCRATCH_DATABASE_PREFIX),
+        "NO_MISTAKES_TEST_POSTGRES_DB_PREFIX must start with nm_test_"
+    );
+    let separator = if prefix.ends_with('_') { "" } else { "_" };
+    let name = format!("{prefix}{separator}{}_{label}", std::process::id());
+    assert!(
+        name.len() <= 63
+            && name.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_'),
+        "temporary database names must contain up to 63 lowercase letters, digits, or underscores"
+    );
+    name
+}
+
+#[test]
+fn scratch_database_names_use_the_reserved_namespace() {
+    let pid = std::process::id();
+    assert_eq!(scratch_database_name(None, "sample"), format!("nm_test_{pid}_sample"));
+    assert_eq!(
+        scratch_database_name(Some("nm_test_ci"), "sample"),
+        format!("nm_test_ci_{pid}_sample")
+    );
+}
+
+#[test]
+#[should_panic(expected = "NO_MISTAKES_TEST_POSTGRES_DB_PREFIX must start with nm_test_")]
+fn scratch_database_names_reject_other_namespaces() {
+    scratch_database_name(Some("production"), "sample");
+}
+
+#[test]
+fn scratch_database_collision_keeps_the_existing_database() {
+    let Some(database) = Database::create("scratch_collision") else {
+        return;
+    };
+    assert!(std::panic::catch_unwind(|| Database::create("scratch_collision")).is_err());
+    assert_eq!(database.query("SELECT current_database()"), format!("{}\n", database.name));
 }
 
 impl Drop for Database {

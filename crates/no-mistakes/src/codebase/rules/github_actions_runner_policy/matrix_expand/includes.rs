@@ -8,6 +8,14 @@ mod projection;
 
 use self::projection::{changes_referenced_path, complete_projection, last_referenced_overlay};
 
+pub(super) fn may_overwrite_runner(include: Option<&Value>, paths: &[&[&str]]) -> bool {
+    include.is_some_and(|include| {
+        let Some(items) = include.as_sequence() else { return true };
+        let mut lookups = LookupBudget::with_limit(MAX_LOOKUP_WORK);
+        !matches!(last_referenced_overlay(items, paths, &mut lookups), Ok(None))
+    })
+}
+
 pub(super) fn apply_includes<'a>(
     expanded: &mut Expansion<'a>,
     possible: &[Row<'a>],

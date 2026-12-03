@@ -107,6 +107,7 @@ fn literal_runner_membership_depends_on_matrix_survival() {
         ("literal-matrix-uncertain", "exclude"),
         ("literal-strategy-merge", "YAML merge key"),
     ] {
-        assert!(matches!(resolve(name), RunsOn::Unanalyzable(reason) if reason.contains(expected)), "{name}");
+        assert!(matches!(resolve(name), RunsOn::LiteralWithUnknownMembership { label, reason }
+            if label == "fleet-small" && reason.contains(expected)), "{name}");
     }
 }

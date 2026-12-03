@@ -9,6 +9,7 @@ const MAX_MATRIX_AXES: usize = 256;
 #[derive(Debug, Default)]
 pub(super) struct BaseRows<'a> {
     pub(super) had_product: bool,
+    pub(super) comparison_exhausted: bool,
     pub(super) definite: Expansion<'a>,
     pub(super) possible: Vec<Row<'a>>,
 }
@@ -105,10 +106,18 @@ impl<'a> Traversal<'a, '_> {
                 break;
             }
             consume_work(&mut self.work, exclusion.pairs.len().max(1))?;
-            match self.comparisons.entry(assigned, &exclusion.pairs, false)? {
-                Match::Yes => return Ok(()),
-                Match::No => {}
-                Match::Uncertain(reason) => { uncertain.get_or_insert(reason); }
+            match self.comparisons.entry(assigned, &exclusion.pairs, false) {
+                Ok(Match::Yes) => return Ok(()),
+                Ok(Match::No) => {}
+                Ok(Match::Uncertain(reason)) => { uncertain.get_or_insert(reason); }
+                Err(reason) => {
+                    self.base.comparison_exhausted = true;
+                    self.base.definite.reason = Some(match self.base.definite.reason.take() {
+                        Some(previous) => format!("{previous}; {reason}"),
+                        None => reason,
+                    });
+                    return Ok(());
+                }
             }
             first_pending += 1;
         }
@@ -131,6 +140,9 @@ impl<'a> Traversal<'a, '_> {
         for choice in choices {
             assigned.insert(Arc::clone(&key), choice);
             self.collect(depth + 1, first_pending, uncertain, assigned)?;
+            if self.base.comparison_exhausted {
+                break;
+            }
         }
         if let Some(previous) = previous {
             assigned.insert(key, previous);

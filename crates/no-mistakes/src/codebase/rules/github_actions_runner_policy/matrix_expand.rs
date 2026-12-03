@@ -3,7 +3,7 @@ use std::{collections::BTreeMap, sync::Arc};
 
 use self::comparison::ComparisonBudget;
 use self::enumeration::base_matrix_rows;
-use self::includes::apply_includes;
+use self::includes::{apply_includes, may_overwrite_runner};
 
 mod comparison;
 mod enumeration;
@@ -57,6 +57,12 @@ pub(super) fn expand_matrix_for_paths<'a>(
     let mut comparisons = ComparisonBudget::default();
     let base = base_matrix_rows(matrix, &mut budget, &mut comparisons)?;
     let mut expanded = base.definite;
+    if base.comparison_exhausted {
+        if may_overwrite_runner(matrix.get("include"), referenced_paths) {
+            expanded.rows.clear();
+        }
+        return Ok(expanded);
+    }
     if let Err(reason) = apply_includes(&mut expanded, &base.possible, matrix.get("include"), referenced_paths, &mut budget, &mut comparisons) {
         expanded.reason = Some(match expanded.reason {
             Some(previous) => format!("{previous}; {reason}"),
@@ -86,13 +92,17 @@ pub(super) fn literal_matrix_survives(job: &Mapping) -> Result<LiteralSurvival, 
     let mut budget = RowBudget(MAX_ROW_BYTES);
     let base = base_matrix_rows(matrix, &mut budget, &mut ComparisonBudget::default())?;
     let survives = !base.definite.rows.is_empty();
-    match literal_has_include(matrix.get("include"), &mut budget) {
-        Ok(true) => return Ok(LiteralSurvival::Exists),
-        Ok(false) => {}
+    let includes_create_row = match literal_has_include(matrix.get("include"), &mut budget) {
+        Ok(has_include) => has_include,
         Err(reason) if survives => return Ok(LiteralSurvival::ExistsWithUncertainty(reason)),
         Err(reason) => return Err(reason),
-    }
-    if survives {
+    };
+    if survives || includes_create_row {
+        if base.comparison_exhausted {
+            if let Some(reason) = base.definite.reason {
+                return Ok(LiteralSurvival::ExistsWithUncertainty(reason));
+            }
+        }
         return Ok(LiteralSurvival::Exists);
     }
     if let Some(reason) = base.definite.reason {

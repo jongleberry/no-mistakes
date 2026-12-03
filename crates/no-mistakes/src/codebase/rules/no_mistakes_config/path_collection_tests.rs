@@ -134,3 +134,32 @@ rules:
     assert_eq!(refs[2].field, "rules[0].options.excludeRoots[1]");
     assert_eq!(refs[2].value, "guides/*.md");
 }
+
+#[test]
+fn container_image_paths_collect_only_explicit_dockerfile_globs() {
+    let config: NoMistakesConfig = serde_yaml::from_str(
+        r#"
+rules:
+  - rule: container-image-policy
+    options:
+      allowedRegistries: [ghcr.io]
+      dockerfileGlobs: ["src/**/Dockerfile", "docker/*.Dockerfile"]
+  - rule: container-image-policy
+    options:
+      allowedRegistries: [ghcr.io]
+      dockerfileGlobs: []
+  - rule: container-image-policy
+    options:
+      allowedRegistries: [ghcr.io]
+"#,
+    )
+    .unwrap();
+    let refs = super::paths::references(&config);
+    assert_eq!(refs.len(), 2);
+    assert_eq!(refs[0].field, "rules[0].options.dockerfileGlobs[0]");
+    assert!(refs[0].kind == super::paths::Kind::Glob);
+    assert_eq!(refs[0].value, "src/**/Dockerfile");
+    assert_eq!(refs[1].field, "rules[0].options.dockerfileGlobs[1]");
+    assert!(refs[1].kind == super::paths::Kind::Glob);
+    assert_eq!(refs[1].value, "docker/*.Dockerfile");
+}

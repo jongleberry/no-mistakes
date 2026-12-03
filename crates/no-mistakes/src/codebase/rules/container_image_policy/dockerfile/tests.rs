@@ -357,7 +357,21 @@ fn oversized_literal_copy_source_reports_a_single_uncertainty() {
     assert!(diagnostics.findings.is_empty());
     assert_eq!(diagnostics.advisories.len(), 1, "{:?}", diagnostics.advisories);
     assert_eq!(diagnostics.advisories[0].line, 2);
-    assert!(diagnostics.advisories[0].message.contains("expansion exceeded"));
+    assert!(diagnostics.advisories[0].message.contains("image decoding exceeded"));
+}
+
+#[test]
+fn oversized_literal_from_keeps_later_copy_findings() {
+    use super::super::dockerfile_expand::MAX_EXPANDED_BYTES;
+
+    let image = "a".repeat(MAX_EXPANDED_BYTES);
+    let source = format!("FROM external.example/{image}:1\nCOPY --from=external.example/tool:1 /tool /tool\n");
+    let mut diagnostics = AnalysisDiagnostics::default();
+    scan_dockerfile_source("Dockerfile", &source, &compiled(&["ghcr.io"], false), Unanalyzable::Advise, &mut diagnostics);
+    assert_eq!(diagnostics.advisories.len(), 1, "{:?}", diagnostics.advisories);
+    assert!(diagnostics.advisories[0].message.contains("`FROM` image expansion exceeded"));
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(diagnostics.findings[0].target.as_deref(), Some("external.example/tool:1"));
 }
 
 #[test]
@@ -452,4 +466,23 @@ fn overlapping_rule_applications_share_the_dockerfile_parse() {
     let work = observer.snapshot().work;
     assert_eq!(work["dockerfile.requests"], 2);
     assert_eq!(work["dockerfile.parses"], 1);
+}
+
+#[test]
+fn exhausted_arg_budget_still_checks_later_literal_images() {
+    let diagnostics = scan_fixture("Dockerfile.arg-budget", &["ghcr.io/acme"], false);
+    let findings: Vec<_> = diagnostics
+        .findings
+        .iter()
+        .map(|finding| (finding.line, finding.target.as_deref()))
+        .collect();
+    assert_eq!(
+        findings,
+        [
+            (17, Some("external.example/base:1")),
+            (18, Some("external.example/tool:1")),
+        ]
+    );
+    let advisories: Vec<_> = diagnostics.advisories.iter().map(|item| item.line).collect();
+    assert_eq!(advisories, [14, 16], "{:?}", diagnostics.advisories);
 }

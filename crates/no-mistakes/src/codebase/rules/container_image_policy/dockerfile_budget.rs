@@ -136,6 +136,8 @@ mod tests {
             assert!(budget.append(staged, &mut output));
         }
         assert_eq!(output.advisories.iter().map(|item| item.line).collect::<Vec<_>>(), [2, 3, 4]);
+        assert!(diagnostic_bytes(&output.advisories) < 1024);
+        assert!(output.advisories[0].message.contains("matched this directive"));
         assert!(output.advisories[2].message.contains("exceeded their byte budget"));
     }
 }

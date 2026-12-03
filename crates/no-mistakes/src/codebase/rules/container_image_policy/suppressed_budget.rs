@@ -1,7 +1,11 @@
 use super::policy::diagnostic_bytes;
 use crate::fx::FxHashSet;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::suppression::DisableDirective;
+
+pub(super) const SUPPRESSION_AUDIT_MESSAGE: &str =
+    "A container image diagnostic matched this directive after the suppression audit detail budget was exhausted.";
 
 #[derive(Default)]
 pub(super) struct SuppressedBudget {
@@ -28,14 +32,19 @@ impl SuppressedBudget {
         if self.bytes <= budget {
             diagnostics.append(staged);
         } else if first_use {
-            // Keep one suppressed finding for the unused-directive audit (docs/rules/container-image-policy.md).
             if let Some(finding) = staged.findings.pop() {
-                diagnostics.findings.push(finding);
+                diagnostics.findings.push(audit_match(finding));
             } else if let Some(advisory) = staged.advisories.pop() {
-                diagnostics.advisories.push(advisory);
+                diagnostics.advisories.push(audit_match(advisory));
             }
         }
     }
+}
+
+fn audit_match(mut finding: RuleFinding) -> RuleFinding {
+    finding.message = SUPPRESSION_AUDIT_MESSAGE.to_owned();
+    finding.target = None;
+    finding
 }
 
 fn directive_key(directive: DisableDirective) -> (std::mem::Discriminant<DisableDirective>, u32) {

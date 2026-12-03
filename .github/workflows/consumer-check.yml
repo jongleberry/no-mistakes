@@ -37,6 +37,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       repos: ${{ steps.repos.outputs.repos }}
+      sha: ${{ steps.source.outputs.sha }}
     steps:
       - name: Validate CONSUMER_REPOS
         id: repos
@@ -67,8 +68,34 @@ jobs:
           done < <(jq -r '.[]' <<<"$CONSUMER_REPOS")
           echo "repos=$(jq -c . <<<"$CONSUMER_REPOS")" >> "$GITHUB_OUTPUT"
 
+      - name: Resolve the requested source ref
+        if: ${{ inputs.source_ref != '' }}
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.source_ref }}
+          sparse-checkout: .github/workflows/consumer-check.yml
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Pin the source commit for all jobs
+        id: source
+        timeout-minutes: 1
+        shell: bash
+        env:
+          SOURCE_REF: ${{ inputs.source_ref }}
+          EVENT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          sha="$EVENT_SHA"
+          if [[ -n "$SOURCE_REF" ]]; then
+            sha=$(git rev-parse HEAD)
+          fi
+          echo "no-mistakes: $sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
   build:
     name: Build no-mistakes
+    needs: setup
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
@@ -78,7 +105,7 @@ jobs:
         timeout-minutes: 5
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.source_ref || github.sha }}
+          ref: ${{ needs.setup.outputs.sha }}
           persist-credentials: false
       - name: Record no-mistakes commit
         id: source
@@ -168,10 +195,211 @@ jobs:
           cd consumer
           "$RUNNER_TEMP/cli/no-mistakes" --timeout 0 --lock-timeout 0 check --root .
 
+  plugin:
+    name: ESLint plugin (${{ matrix.repo }})
+    needs: setup
+    cache-mode: none
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        repo: ${{ fromJSON(needs.setup.outputs.repos) }}
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+      CHECK_SCRIPT: ${{ github.workspace }}/no-mistakes/.github/scripts/consumer-plugin-check.cjs
+    steps:
+      - name: Checkout no-mistakes
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.setup.outputs.sha }}
+          path: no-mistakes
+          persist-credentials: false
+      - name: Checkout consumer default branch
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ matrix.repo }}
+          path: consumer
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Install Node.js
+        timeout-minutes: 5
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        with:
+          node-version: 24
+      - name: Find the lint config that loads the plugin
+        id: detect
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -f "$CHECK_SCRIPT" ]]; then
+            echo "::notice::Skipping the plugin check: this source_ref predates .github/scripts/consumer-plugin-check.cjs."
+            echo "linter=none" >> "$GITHUB_OUTPUT"
+          else
+            node "$CHECK_SCRIPT" detect consumer
+          fi
+      - name: Resolve Yarn major version
+        id: yarn
+        if: ${{ steps.detect.outputs.linter != 'none' && steps.detect.outputs.package_manager == 'yarn' }}
+        timeout-minutes: 2
+        shell: bash
+        working-directory: consumer
+        run: |
+          set -euo pipefail
+          version=$(corepack yarn --version)
+          major=${version%%.*}
+          if [[ ! "$major" =~ ^[0-9]+$ ]]; then
+            echo "::error::Could not determine the consumer's Yarn major version."
+            exit 1
+          fi
+          echo "major=$major" >> "$GITHUB_OUTPUT"
+          if [[ "$major" == 2 ]]; then
+            echo "::notice::Skipping the plugin check: Yarn 2 cannot swap the plugin with builds disabled."
+          fi
+      # The plugin is plain JavaScript, so packing needs no build step.
+      - name: Pack the plugin from this commit
+        if: ${{ steps.detect.outputs.linter != 'none' && steps.yarn.outputs.major != '2' }}
+        timeout-minutes: 5
+        shell: bash
+        working-directory: no-mistakes
+        run: |
+          set -euo pipefail
+          corepack pnpm --dir packages/eslint-plugin-no-mistakes pack --pack-destination "$RUNNER_TEMP/plugin"
+          ls "$RUNNER_TEMP/plugin"
+      - name: Install consumer dependencies
+        if: ${{ steps.detect.outputs.linter != 'none' && steps.yarn.outputs.major != '2' }}
+        timeout-minutes: 10
+        shell: bash
+        working-directory: consumer
+        env:
+          PACKAGE_MANAGER: ${{ steps.detect.outputs.package_manager }}
+          YARN_ENABLE_SCRIPTS: "false"
+          YARN_MAJOR: ${{ steps.yarn.outputs.major }}
+        run: |
+          set -euo pipefail
+          case "$PACKAGE_MANAGER" in
+            pnpm) corepack pnpm install --frozen-lockfile --ignore-scripts ;;
+            npm) npm ci --ignore-scripts ;;
+            yarn)
+              if [[ "$YARN_MAJOR" == 1 ]]; then
+                corepack yarn install --frozen-lockfile --ignore-scripts
+              else
+                corepack yarn install --immutable --mode=skip-build
+              fi ;;
+          esac
+      - name: Lint with the consumer's released plugin
+        if: ${{ steps.detect.outputs.linter != 'none' && steps.yarn.outputs.major != '2' }}
+        timeout-minutes: 10
+        shell: bash
+        working-directory: consumer
+        env:
+          LINTER: ${{ steps.detect.outputs.linter }}
+          CONFIG: ${{ steps.detect.outputs.config }}
+          PACKAGE_MANAGER: ${{ steps.detect.outputs.package_manager }}
+          YARN_MAJOR: ${{ steps.yarn.outputs.major }}
+          RUN_LABEL: baseline
+        run: |
+          set -euo pipefail
+          raw="$RUNNER_TEMP/raw-$RUN_LABEL.json"
+          if [[ "$LINTER" == oxlint ]]; then
+            lint=(oxlint)
+          else
+            lint=(eslint --config "$CONFIG")
+          fi
+          case "$PACKAGE_MANAGER" in
+            pnpm) runner=(corepack pnpm exec) ;;
+            yarn)
+              if [[ "$YARN_MAJOR" == 1 ]]; then
+                runner=(corepack yarn --silent exec --)
+              else
+                lint[0]=$(corepack yarn bin "$LINTER")
+                runner=(corepack yarn node)
+              fi ;;
+            npm) runner=(npm exec --no --) ;;
+          esac
+          status=0
+          "${runner[@]}" "${lint[@]}" --format json . > "$raw" || status=$?
+          if (( status > 1 )); then
+            echo "::error::Linter failed with exit status $status."
+            exit "$status"
+          fi
+          node "$CHECK_SCRIPT" normalize "$LINTER" "$raw" "$RUNNER_TEMP/$RUN_LABEL.json" "$PWD"
+      - name: Swap in the plugin from this commit
+        if: ${{ steps.detect.outputs.linter != 'none' && steps.yarn.outputs.major != '2' }}
+        timeout-minutes: 10
+        shell: bash
+        working-directory: consumer
+        env:
+          PACKAGE_MANAGER: ${{ steps.detect.outputs.package_manager }}
+          YARN_ENABLE_IMMUTABLE_INSTALLS: "false"
+          YARN_ENABLE_SCRIPTS: "false"
+          YARN_MAJOR: ${{ steps.yarn.outputs.major }}
+        run: |
+          set -euo pipefail
+          tarball=$(ls "$RUNNER_TEMP"/plugin/*.tgz)
+          case "$PACKAGE_MANAGER" in
+            pnpm)
+              args=(-D --ignore-scripts)
+              if [[ -f pnpm-workspace.yaml ]]; then args+=(-w); fi
+              corepack pnpm add "${args[@]}" "$tarball" ;;
+            npm) npm install --no-save --ignore-scripts "$tarball" ;;
+            yarn)
+              if [[ "$YARN_MAJOR" == 1 ]]; then
+                corepack yarn add -D -W --ignore-scripts "file:$tarball"
+              else
+                corepack yarn add --prefer-dev --mode=skip-build "eslint-plugin-no-mistakes@file:$tarball"
+              fi ;;
+          esac
+      - name: Lint with the plugin from this commit
+        if: ${{ steps.detect.outputs.linter != 'none' && steps.yarn.outputs.major != '2' }}
+        timeout-minutes: 10
+        shell: bash
+        working-directory: consumer
+        env:
+          LINTER: ${{ steps.detect.outputs.linter }}
+          CONFIG: ${{ steps.detect.outputs.config }}
+          PACKAGE_MANAGER: ${{ steps.detect.outputs.package_manager }}
+          YARN_MAJOR: ${{ steps.yarn.outputs.major }}
+          RUN_LABEL: candidate
+        run: |
+          set -euo pipefail
+          raw="$RUNNER_TEMP/raw-$RUN_LABEL.json"
+          if [[ "$LINTER" == oxlint ]]; then
+            lint=(oxlint)
+          else
+            lint=(eslint --config "$CONFIG")
+          fi
+          case "$PACKAGE_MANAGER" in
+            pnpm) runner=(corepack pnpm exec) ;;
+            yarn)
+              if [[ "$YARN_MAJOR" == 1 ]]; then
+                runner=(corepack yarn --silent exec --)
+              else
+                lint[0]=$(corepack yarn bin "$LINTER")
+                runner=(corepack yarn node)
+              fi ;;
+            npm) runner=(npm exec --no --) ;;
+          esac
+          status=0
+          "${runner[@]}" "${lint[@]}" --format json . > "$raw" || status=$?
+          if (( status > 1 )); then
+            echo "::error::Linter failed with exit status $status."
+            exit "$status"
+          fi
+          node "$CHECK_SCRIPT" normalize "$LINTER" "$raw" "$RUNNER_TEMP/$RUN_LABEL.json" "$PWD"
+      - name: Fail on new plugin diagnostics
+        if: ${{ steps.detect.outputs.linter != 'none' && steps.yarn.outputs.major != '2' }}
+        timeout-minutes: 2
+        shell: bash
+        run: node "$CHECK_SCRIPT" compare "$RUNNER_TEMP/baseline.json" "$RUNNER_TEMP/candidate.json"
+
   summary:
     name: Consumer check summary
     if: ${{ always() }}
-    needs: [setup, build, check]
+    needs: [setup, build, check, plugin]
     runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
@@ -182,10 +410,11 @@ jobs:
           SETUP_RESULT: ${{ needs.setup.result }}
           BUILD_RESULT: ${{ needs.build.result }}
           CHECK_RESULT: ${{ needs.check.result }}
+          PLUGIN_RESULT: ${{ needs.plugin.result }}
         run: |
           set -euo pipefail
-          echo "setup=$SETUP_RESULT build=$BUILD_RESULT check=$CHECK_RESULT"
-          if [[ "$SETUP_RESULT" != success || "$BUILD_RESULT" != success || "$CHECK_RESULT" != success ]]; then
-            echo "::error::A consumer repository failed no-mistakes check with this commit, or setup or the build failed. This is a release blocker; see the failed job above."
+          echo "setup=$SETUP_RESULT build=$BUILD_RESULT check=$CHECK_RESULT plugin=$PLUGIN_RESULT"
+          if [[ "$SETUP_RESULT" != success || "$BUILD_RESULT" != success || "$CHECK_RESULT" != success || "$PLUGIN_RESULT" != success ]]; then
+            echo "::error::A consumer repository failed no-mistakes check or the ESLint plugin check with this commit, or setup or the build failed. This is a release blocker; see the failed job above."
             exit 1
           fi

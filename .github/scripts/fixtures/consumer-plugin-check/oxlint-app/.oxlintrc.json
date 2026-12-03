@@ -1,0 +1,4 @@
+{
+  "jsPlugins": ["eslint-plugin-no-mistakes"],
+  "rules": { "no-mistakes/example-rule": "error" }
+}

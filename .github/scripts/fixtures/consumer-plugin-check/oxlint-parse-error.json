@@ -1,0 +1,11 @@
+{
+  "diagnostics": [
+    {
+      "message": "Unexpected token",
+      "severity": "error",
+      "filename": "/work/consumer/malformed.js",
+      "labels": [{ "span": { "offset": 18, "length": 1, "line": 1, "column": 19 } }]
+    }
+  ],
+  "number_of_files": 1
+}

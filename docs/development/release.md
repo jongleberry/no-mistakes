@@ -51,6 +51,30 @@ checks the latest `main` tip instead of building every intermediate commit.
 Manual dispatches use their own concurrency group so a dispatch never replaces a
 pending push run. See the workflow file for the job layout.
 
+A second job per consumer, `ESLint plugin`, checks `eslint-plugin-no-mistakes`
+from the same commit. Setup resolves any requested source ref once so the CLI
+and plugin jobs use the same SHA and run in parallel. Each plugin job checks out
+the consumer's default branch and looks for
+a regular lint configuration at the repository root that names
+`eslint-plugin-no-mistakes` directly. Detection reads the root file; delegated
+configurations must name the plugin in that file to qualify.
+It checks Oxlint (`.oxlintrc.json`, `.oxlintrc.jsonc`, `oxlint.config.ts`, or
+`oxlint.config.mts`) first, then an ESLint flat
+configuration (`eslint.config.*`). Oxlint discovers nested configurations in
+both passes. The job skips with a notice if a qualifying
+configuration or supported lockfile is missing.
+It packs the plugin from this commit, installs the consumer's dependencies with
+its package manager and frozen lockfile (pnpm, npm, or Yarn), and runs the linter
+with the consumer's released plugin. It then replaces the plugin with the
+tarball and runs the same linter again. Both runs filter the linter's JSON to
+`no-mistakes/*` diagnostics. The job fails if linter execution fails or the
+candidate adds diagnostics by rule, file, and line. Diagnostics only in the
+baseline appear as information. The comparison lives in
+`.github/scripts/consumer-plugin-check.cjs`. Install scripts and Actions cache access are disabled for the plugin job. A
+Yarn 2 consumer is skipped because its package swap cannot disable builds. A
+`source_ref` that predates that script also skips the plugin check, so a green
+run for an older tag does not cover plugin diagnostics.
+
 The consumers require `no-mistakes check` to pass before merging, so a red leg
 means `main` has a regression a consumer would hit. The workflow is advisory:
 it is not a required check and does not run on pull requests. A red run blocks

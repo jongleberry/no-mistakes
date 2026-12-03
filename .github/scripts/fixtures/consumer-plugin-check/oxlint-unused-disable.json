@@ -1,0 +1,9 @@
+{
+  "diagnostics": [
+    {
+      "message": "Unused eslint-disable directive (no problems were reported).",
+      "severity": "error",
+      "filename": "web/components/shared/markdown-content-enhancer.tsx"
+    }
+  ]
+}

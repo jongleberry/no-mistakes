@@ -1,0 +1,1 @@
+../eslint-app/eslint.config.mjs

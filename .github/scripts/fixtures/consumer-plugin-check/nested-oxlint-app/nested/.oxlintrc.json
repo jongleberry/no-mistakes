@@ -1,0 +1,4 @@
+{
+  "jsPlugins": ["../eslint-plugin-no-mistakes.mjs"],
+  "rules": { "no-mistakes/nested-rule": "error" }
+}

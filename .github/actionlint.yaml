@@ -3,3 +3,9 @@
 self-hosted-runner:
   labels:
     - ubuntu-slim
+
+paths:
+  .github/workflows/consumer-check.yml:
+    # GitHub enforces cache-mode. Remove this exception when actionlint supports the job key.
+    ignore:
+      - '^unexpected key "cache-mode" for "job" section\.'

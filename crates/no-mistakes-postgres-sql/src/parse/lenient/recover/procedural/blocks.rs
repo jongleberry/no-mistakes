@@ -6,16 +6,17 @@ impl BodyState {
         let Some(end) = wrapper::ending(rest) else {
             return false;
         };
-        if let Some(open) = self.blocks.last().cloned() {
-            if same_kind(&open, &end) {
-                let matched = wrapper::matches_end(open, end);
-                if matched {
-                    self.blocks.pop();
-                }
-                return matched;
-            }
+        let Some(open) = self.blocks.last().cloned() else {
+            return true;
+        };
+        if !same_kind(&open, &end) {
+            return false;
         }
-        true
+        let matched = wrapper::matches_end(open, end);
+        if matched {
+            self.blocks.pop();
+        }
+        matched
     }
 
     pub(super) fn control_branch(
@@ -59,13 +60,20 @@ impl BodyState {
             }));
         }
         if word(first, "CASE") {
-            return Some(wrapper::case_header(code).is_some_and(|(at, simple)| {
+            let header = wrapper::case_header(code);
+            if let Some(simple) = header.map(|(_, simple)| simple).or_else(|| {
+                boundary(code, "WHEN")
+                    .filter(|&when| boundary(&code[when..], "THEN").is_some())
+                    .map(|when| when > 1)
+            }) {
                 self.blocks.push(wrapper::Block::Case {
                     has_else: false,
                     simple,
                 });
-                at + 1 == code.len() || self.control(&code[at + 1..])
-            }));
+            }
+            return Some(
+                header.is_some_and(|(at, _)| at + 1 == code.len() || self.control(&code[at + 1..])),
+            );
         }
         if word(first, "IF") || word(first, "ELSIF") || word(first, "ELSEIF") {
             let is_if = word(first, "IF");
@@ -76,12 +84,11 @@ impl BodyState {
                 return Some(false);
             }
             return Some(boundary(code, "THEN").is_some_and(|at| {
-                assignment::expression(&code[1..at]) && {
-                    if is_if {
-                        self.blocks.push(wrapper::Block::If(false));
-                    }
-                    at + 1 == code.len() || self.control(&code[at + 1..])
+                if is_if {
+                    self.blocks.push(wrapper::Block::If(false));
                 }
+                assignment::expression(&code[1..at])
+                    && (at + 1 == code.len() || self.control(&code[at + 1..]))
             }));
         }
         if word(first, "WHEN") {
@@ -108,18 +115,16 @@ impl BodyState {
             .any(|kind| word(first, kind))
         {
             return Some(boundary(code, "LOOP").is_some_and(|at| {
+                self.blocks.push(wrapper::Block::Loop(opening));
                 (if word(first, "FOR") {
                     commands::for_header(&code[..at])
                 } else if word(first, "WHILE") {
                     assignment::expression(&code[1..at])
                 } else {
                     commands::foreach_header(&code[..at])
-                }) && {
-                    self.blocks.push(wrapper::Block::Loop(opening));
-                    at + 1 == code.len()
-                        || self.control(&code[at + 1..])
-                        || commands::dml(&code[at + 1..])
-                }
+                }) && (at + 1 == code.len()
+                    || self.control(&code[at + 1..])
+                    || commands::dml(&code[at + 1..]))
             }));
         }
         if word(first, "LOOP") {

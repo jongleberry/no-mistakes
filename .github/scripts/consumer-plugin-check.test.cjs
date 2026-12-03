@@ -177,6 +177,17 @@ test("the plugin check installs frozen dependencies and swaps only the plugin ta
   assert.doesNotMatch(steps["Swap in the plugin from this commit"], /install --frozen|update|upgrade/);
 });
 
+test("both lint runs select the Yarn binary and keep Classic output quiet", () => {
+  const steps = workflow.jobs.plugin.steps.filter((step) => step.name.startsWith("Lint with"));
+  assert.equal(steps.length, 2);
+  for (const step of steps) {
+    assert.equal(step.env.YARN_MAJOR, "${{ steps.yarn.outputs.major }}");
+    assert.match(step.run, /corepack yarn --silent exec --/);
+    assert.match(step.run, /corepack yarn bin "\$LINTER"/);
+    assert.match(step.run, /runner=\(corepack yarn node\)/);
+  }
+});
+
 test("the summary requires every job", () => {
   const summary = workflow.jobs.summary;
   assert.deepEqual(summary.needs, Object.keys(workflow.jobs).filter((name) => name !== "summary"));

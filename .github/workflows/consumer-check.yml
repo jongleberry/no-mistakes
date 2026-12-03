@@ -271,20 +271,27 @@ jobs:
           LINTER: ${{ steps.detect.outputs.linter }}
           CONFIG: ${{ steps.detect.outputs.config }}
           PACKAGE_MANAGER: ${{ steps.detect.outputs.package_manager }}
+          YARN_MAJOR: ${{ steps.yarn.outputs.major }}
           RUN_LABEL: baseline
         run: |
           set -euo pipefail
-          case "$PACKAGE_MANAGER" in
-            pnpm) runner=(corepack pnpm exec) ;;
-            yarn) runner=(corepack yarn) ;;
-            npm) runner=(npm exec --no --) ;;
-          esac
           raw="$RUNNER_TEMP/raw-$RUN_LABEL.json"
           if [[ "$LINTER" == oxlint ]]; then
             lint=(oxlint -c "$CONFIG")
           else
             lint=(eslint --config "$CONFIG")
           fi
+          case "$PACKAGE_MANAGER" in
+            pnpm) runner=(corepack pnpm exec) ;;
+            yarn)
+              if [[ "$YARN_MAJOR" == 1 ]]; then
+                runner=(corepack yarn --silent exec --)
+              else
+                lint[0]=$(corepack yarn bin "$LINTER")
+                runner=(corepack yarn node)
+              fi ;;
+            npm) runner=(npm exec --no --) ;;
+          esac
           status=0
           "${runner[@]}" "${lint[@]}" --format json . > "$raw" || status=$?
           if (( status > 1 )); then
@@ -327,20 +334,27 @@ jobs:
           LINTER: ${{ steps.detect.outputs.linter }}
           CONFIG: ${{ steps.detect.outputs.config }}
           PACKAGE_MANAGER: ${{ steps.detect.outputs.package_manager }}
+          YARN_MAJOR: ${{ steps.yarn.outputs.major }}
           RUN_LABEL: candidate
         run: |
           set -euo pipefail
-          case "$PACKAGE_MANAGER" in
-            pnpm) runner=(corepack pnpm exec) ;;
-            yarn) runner=(corepack yarn) ;;
-            npm) runner=(npm exec --no --) ;;
-          esac
           raw="$RUNNER_TEMP/raw-$RUN_LABEL.json"
           if [[ "$LINTER" == oxlint ]]; then
             lint=(oxlint -c "$CONFIG")
           else
             lint=(eslint --config "$CONFIG")
           fi
+          case "$PACKAGE_MANAGER" in
+            pnpm) runner=(corepack pnpm exec) ;;
+            yarn)
+              if [[ "$YARN_MAJOR" == 1 ]]; then
+                runner=(corepack yarn --silent exec --)
+              else
+                lint[0]=$(corepack yarn bin "$LINTER")
+                runner=(corepack yarn node)
+              fi ;;
+            npm) runner=(npm exec --no --) ;;
+          esac
           status=0
           "${runner[@]}" "${lint[@]}" --format json . > "$raw" || status=$?
           if (( status > 1 )); then

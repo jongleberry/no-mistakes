@@ -56,8 +56,7 @@ pub(super) fn scan_workflow_with_message(
         sources,
         opts,
         policy,
-        RestrictedActionBudget::default(),
-        message_override,
+        (RestrictedActionBudget::default(), message_override),
     )
 }
 
@@ -78,8 +77,7 @@ pub(super) fn scan_workflow_with_budget(
         sources,
         opts,
         policy,
-        restricted_action_budget,
-        None,
+        (restricted_action_budget, None),
     )
 }
 
@@ -90,8 +88,7 @@ fn scan_workflow_with_budget_and_message(
     sources: &SourceStore,
     opts: &CompiledOptions,
     policy: Unanalyzable,
-    restricted_action_budget: RestrictedActionBudget,
-    message_override: Option<&str>,
+    (restricted_action_budget, message_override): (RestrictedActionBudget, Option<&str>),
 ) -> WorkflowScan {
     let workflow = rel
         .strip_prefix(".github/workflows/")

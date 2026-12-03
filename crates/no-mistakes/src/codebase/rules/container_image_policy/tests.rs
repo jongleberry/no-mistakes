@@ -175,7 +175,6 @@ fn fixture_and_workflow_checks_cover_advise_custom_message_and_channels() {
         "excluded and file-disabled files must not report: {:?}",
         findings
     );
-
     default_cfg.rules[0].message = Some("custom image policy error".into());
     let custom = check(&root, &default_cfg).unwrap();
     assert!(!custom.is_empty() && custom.iter().all(|f| f.message == "custom image policy error"));
@@ -300,7 +299,7 @@ fn onbuild_parent_alias_global_arg_redecl_and_workflow_normalization() {
         ".github/workflows/ci.yml",
         &opts,
         Unanalyzable::Advise,
-        &mut wf_diag,
+        &mut wf_diag, None,
     );
     assert!(wf_diag.advisories.is_empty(), "{:?}", wf_diag.advisories);
     assert_eq!(wf_diag.findings.len(), 2, "{:?}", wf_diag.findings);
@@ -320,7 +319,7 @@ fn onbuild_parent_alias_global_arg_redecl_and_workflow_normalization() {
         ".github/workflows/overflow.yml",
         &opts,
         Unanalyzable::Advise,
-        &mut ov_diag,
+        &mut ov_diag, None,
     );
     assert!(ov_diag.findings.is_empty(), "overflowing aliased findings must not be retained: {:?}", ov_diag.findings);
     assert_eq!(ov_diag.advisories.len(), 1, "{:?}", ov_diag.advisories);
@@ -484,16 +483,16 @@ fn modifier_expansion_crlf_dockerhub_cache_and_error_paths() {
     let clean_wf = format!("x-img: &ok \"ghcr.io/acme/ci:1@sha256:{DIGEST}   \"\njobs:\n  a:\n    container: *ok\n  b:\n    container: *ok\n  c:\n    container: \"\"\n  d:\n    container:\n      image: \"docker://\"\n");
     let (cdoc, _) = crate::codebase::yaml_document::Document::parse_with_comments(&clean_wf);
     let mut cdiag = AnalysisDiagnostics::default();
-    super::workflow::scan_document(&cdoc, 0, ".github/workflows/clean.yml", &opts, Unanalyzable::Advise, &mut cdiag);
+    super::workflow::scan_document(&cdoc, 0, ".github/workflows/clean.yml", &opts, Unanalyzable::Advise, &mut cdiag, None);
     assert!(cdiag.findings.is_empty() && cdiag.advisories.is_empty(), "{:?} {:?}", cdiag.findings, cdiag.advisories);
     let edge_wf = "x-e: &e ${{ matrix.unlisted }}\njobs:\n  a:\n    services: ${{ matrix.svcs }}\n  b:\n    services:\n      cache: redis:7\n  c:\n    container: *e\n  d:\n    container: *e\n  e:\n    container: 123\n  f:\n    container:\n      image: true\n  g:\n    container: null\n";
     let (edoc, _) = crate::codebase::yaml_document::Document::parse_with_comments(edge_wf);
     let mut ediag = AnalysisDiagnostics::default();
-    super::workflow::scan_document(&edoc, 0, ".github/workflows/edge.yml", &opts, Unanalyzable::Advise, &mut ediag);
+    super::workflow::scan_document(&edoc, 0, ".github/workflows/edge.yml", &opts, Unanalyzable::Advise, &mut ediag, None);
     assert_eq!(ediag.findings.iter().map(|finding| finding.line).collect::<Vec<_>>(), [7, 7, 16, 16]);
     assert_eq!(ediag.advisories.len(), 4, "{:?}", ediag.advisories);
     let mut idiag = AnalysisDiagnostics::default();
-    super::workflow::scan_document(&edoc, 0, ".github/workflows/edge.yml", &opts, Unanalyzable::Ignore, &mut idiag);
+    super::workflow::scan_document(&edoc, 0, ".github/workflows/edge.yml", &opts, Unanalyzable::Ignore, &mut idiag, None);
     assert_eq!(idiag.findings, ediag.findings);
     assert!(idiag.advisories.is_empty(), "{:?}", idiag.advisories);
 }

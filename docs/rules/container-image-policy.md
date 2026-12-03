@@ -70,7 +70,9 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   be downstream stage names, external frontend semantics, and non-default
   escape directives. Quote numeric YAML image names to specify their exact
   spelling. Build arguments and frontend overrides supplied outside the file
-  are outside this static check.
+  are outside this static check. The rule caps retained diagnostics for aliased
+  YAML images and repeated Dockerfile image references, including suppressed
+  rows collected for auditing.
 
 ## Counterexample
 

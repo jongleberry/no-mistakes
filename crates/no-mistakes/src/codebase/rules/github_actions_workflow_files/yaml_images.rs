@@ -88,7 +88,7 @@ impl<'a, F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'a, F> {
     }
 
     fn emit(&mut self, val: usize, key: &'static str, image: Option<&'a str>, alias_line: Option<usize>, field_line: usize) {
-        if self.limited {
+        if self.limited && self.traversal.tracks_occurrences() {
             return;
         }
         let doc = self.document;
@@ -99,6 +99,6 @@ impl<'a, F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'a, F> {
         }.unwrap_or(field_line);
         let aliased = alias_line.is_some() || doc.is_alias(val);
         let item = YamlImageRef { root_index: self.root_index, resolved_id: doc.resolved_id(val), line, key, image, aliased };
-        self.limited = matches!((self.on_event)(YamlImageEvent::Image(item)), ImageVisit::Limited);
+        self.limited |= matches!((self.on_event)(YamlImageEvent::Image(item)), ImageVisit::Limited);
     }
 }

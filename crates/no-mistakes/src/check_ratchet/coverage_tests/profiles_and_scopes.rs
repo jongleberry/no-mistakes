@@ -144,13 +144,14 @@ fn profile_ids_retired_profiles_helper_lines_and_policy_validation() {
         .unwrap()
         .contains("helper lines [10, 20]"));
 
-    // Non-string unanalyzableSql fails delegate_sql_gaps_to_baseline.
-    let bad_rule: RuleDef = serde_yaml::from_str(
-        "rule: postgres-no-offset\nscope: repository\noptions:\n  unanalyzableSql: 123\n",
-    )
-    .unwrap();
-    config.rules = vec![bad_rule];
-    assert!(config.delegate_sql_gaps_to_baseline().is_err());
+    for invalid in ["123", "invalid-mode"] {
+        let bad_rule: RuleDef = serde_yaml::from_str(&format!(
+            "rule: postgres-no-offset\nscope: repository\noptions:\n  unanalyzableSql: {invalid}\n"
+        ))
+        .unwrap();
+        config.rules = vec![bad_rule];
+        assert!(config.delegate_sql_gaps_to_baseline().is_err());
+    }
 
     // write_patterns native SQL ratchet scopes cover sqlInclude, include fallback, and invalid globs.
     let write_cfg: NoMistakesConfig = serde_yaml::from_str(

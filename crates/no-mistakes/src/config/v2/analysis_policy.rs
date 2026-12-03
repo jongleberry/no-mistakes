@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 mod legacy;
 pub(super) use legacy::validate_inventory_policy;
 pub(crate) use legacy::validate_low_alias;
-use legacy::{default_unanalyzable, legacy_policy, validate_sql_policy_type};
+use legacy::{default_unanalyzable, legacy_policy};
 pub(super) use legacy::{legacy_sql_options, project_sql_policy, sql_policy_rule};
 mod fallback;
 pub use fallback::AnalysisFallback;
@@ -107,13 +107,13 @@ impl NoMistakesConfig {
                     || crate::codebase::rules::postgres_unanalyzable_schema::RULE_IDS
                         .contains(&rule.rule.as_str()))
         }) {
-            if let Some(policy) = &mut rule.resolved_analysis {
-                policy.unanalyzable = Unanalyzable::Ignore;
-            }
             if sql_policy_rule(&rule.rule) && (rule.options.is_null() || rule.options.is_mapping())
             {
-                validate_sql_policy_type(rule)?;
+                validate_low_alias(rule)?;
                 rule.options["unanalyzableSql"] = "ignore".into();
+            }
+            if let Some(policy) = &mut rule.resolved_analysis {
+                policy.unanalyzable = Unanalyzable::Ignore;
             }
         }
         Ok(())

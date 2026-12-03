@@ -250,3 +250,40 @@ fn literal_execute_loop_headers_require_complete_commands() {
         assert!(!BodyState::default().control_chunk(&tokens), "{line}");
     }
 }
+
+#[test]
+fn wrapper_validates_keyword_labels_declare_placement_and_case_expressions() {
+    let valid = [
+        "<<work>> BEGIN NULL; END work;",
+        "<<\"Work\">> BEGIN NULL; END \"Work\";",
+        "<<block_a>> DECLARE n int; BEGIN NULL; END block_a;",
+        "BEGIN CASE x WHEN 1, 2 THEN NULL; WHEN 3 THEN NULL; ELSE NULL; END CASE; END;",
+        "BEGIN CASE WHEN x > 0 THEN NULL; WHEN y > 0 THEN NULL; END CASE; END;",
+        "BEGIN NULL; EXCEPTION WHEN sqlstate '23505' THEN NULL; END;",
+    ];
+    for body in valid {
+        let tokens = Tokenizer::new(&PostgreSqlDialect {}, body)
+            .tokenize_with_location()
+            .unwrap();
+        assert!(complete_wrapper(&tokens), "should accept: {body}");
+    }
+    let invalid = [
+        "<<work>> BEGIN NULL; END other;",
+        "<<\"Work\">> BEGIN NULL; END work;",
+        "DECLARE n int; <<block_a>> BEGIN NULL; END block_a;",
+        "BEGIN CASE WHEN 1 + THEN NULL; END CASE; END;",
+        "BEGIN CASE WHEN x > 0 THEN NULL; WHEN 1 + THEN NULL; END CASE; END;",
+        "BEGIN CASE 1 + WHEN 1 THEN NULL; END CASE; END;",
+        "BEGIN CASE WHEN a, b THEN NULL; END CASE; END;",
+    ];
+    for body in invalid {
+        let tokens = Tokenizer::new(&PostgreSqlDialect {}, body)
+            .tokenize_with_location()
+            .unwrap();
+        assert!(!complete_wrapper(&tokens), "should reject: {body}");
+    }
+    let bad_case = Tokenizer::new(&PostgreSqlDialect {}, "CASE WHEN 1 + THEN NULL")
+        .tokenize_with_location()
+        .unwrap();
+    assert!(!BodyState::default().control_chunk(&bad_case));
+}

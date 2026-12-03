@@ -178,7 +178,7 @@ fn label_id(token: &Token) -> Option<LabelId> {
     }
 }
 
-fn plpgsql_label_word(word: &sqlparser::tokenizer::Word) -> bool {
+pub(crate) fn plpgsql_label_word(word: &sqlparser::tokenizer::Word) -> bool {
     // PL/pgSQL reserves a smaller, different vocabulary than SQL column names.
     // PostgreSQL src/pl/plpgsql/src/pl_reserved_kwlist.h is the source of truth.
     const RESERVED: &[&str] = &[

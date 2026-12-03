@@ -13,7 +13,7 @@ const commands = [
   "pnpm() { :; }",
   "cargo() { :; }",
   'node() { if [[ "$1" == -p ]]; then echo 1.2.3; fi; }',
-  'git() { case "$1" in rev-parse) echo release-sha ;; push) printf "%s\\n" "$*" >&3; printf "%s\\n" "$TEST_PUSH_OUTPUT" >&2; return "$TEST_PUSH_STATUS" ;; esac; }',
+  'git() { case "$1" in diff) [[ "$*" == "diff --quiet workflow-sha HEAD -- .github/workflows/release.yml" ]] ;; rev-parse) echo release-sha ;; push) printf "%s\\n" "$*" >&3; printf "%s\\n" "$TEST_PUSH_OUTPUT" >&2; return "$TEST_PUSH_STATUS" ;; esac; }',
   "export -f git",
   step.run.replace("${{ inputs.bump }}", "patch"),
 ].join("\n");
@@ -85,6 +85,7 @@ for (const [name, status, output, diagnosis] of [
       env: {
         ...process.env,
         RESUME_VERSION: "",
+        RELEASE_WORKFLOW_SHA: "workflow-sha",
         GITHUB_OUTPUT: githubOutput,
         TEST_PUSH_STATUS: String(status),
         TEST_PUSH_OUTPUT: output,

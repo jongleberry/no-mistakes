@@ -94,7 +94,7 @@ impl<'a> ScopeVisitor<'a> {
             }
             let mut fact = EmbeddedSqlCall::default();
             let owners = specialize::annotate(self, call, &query, &mut fact).to_vec();
-            let from_transaction = fact.transaction_id.is_some() && enabled.is_some();
+            let from_transaction_caller = fact.transaction_id.is_some() && enabled.is_some();
             if let Some(identity) = fact
                 .transaction_id
                 .and_then(super::transaction::source_identity)
@@ -153,7 +153,7 @@ impl<'a> ScopeVisitor<'a> {
             self.lock_helper_applications
                 .entry(query.span)
                 .or_default()
-                .push((self.calls.len(), from_transaction));
+                .push((self.calls.len(), from_transaction_caller));
             self.calls.push(fact);
             self.call_spans.push((call.span.start, call.span.end));
             if self.track_order {

@@ -43,15 +43,54 @@ pub(super) fn clear_unproven_transactions<'a>(
 
 pub(super) fn mark_proven_helper_definitions(
     facts: &mut EmbeddedSqlFileFacts,
-    promoted: &[(super::PendingRelativeCall, (u32, u32))],
+    promoted: &mut [(super::PendingRelativeCall, (u32, u32))],
 ) {
     let definitions: crate::fx::FxHashSet<_> = promoted
         .iter()
         .filter_map(|(pending, _)| pending.call.local_lock_helper_offset)
         .collect();
-    if !definitions.is_empty() {
-        for (call, (start, _)) in facts.calls.iter_mut().zip(&facts.call_spans) {
-            call.helper_definition |= definitions.contains(start);
-        }
+    if definitions.is_empty() {
+        return;
+    }
+    let confirmed = facts.calls.iter_mut().zip(&facts.call_spans);
+    let pending = promoted
+        .iter_mut()
+        .map(|(pending, span)| (&mut pending.call, &*span));
+    for (call, (start, _)) in confirmed.chain(pending) {
+        call.helper_definition |= definitions.contains(start);
+    }
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn promoted_invocation_marks_promoted_definition() {
+        let mut facts = EmbeddedSqlFileFacts::default();
+        let mut promoted = [
+            (
+                super::super::PendingRelativeCall {
+                    seq: 0,
+                    owners: vec![0],
+                    call: EmbeddedSqlCall::default(),
+                },
+                (10, 20),
+            ),
+            (
+                super::super::PendingRelativeCall {
+                    seq: 1,
+                    owners: vec![0],
+                    call: EmbeddedSqlCall {
+                        local_lock_helper_offset: Some(10),
+                        ..EmbeddedSqlCall::default()
+                    },
+                },
+                (30, 40),
+            ),
+        ];
+        mark_proven_helper_definitions(&mut facts, &mut promoted);
+        assert!(promoted[0].0.call.helper_definition);
+        assert!(!promoted[1].0.call.helper_definition);
     }
 }

@@ -95,7 +95,7 @@ pub fn project_relative_scoped_facts(
         &pending.spans,
         &kept,
     );
-    let promoted = pending
+    let mut promoted = pending
         .calls
         .into_iter()
         .filter(|call| kept_owner(&kept, &call.owners))
@@ -120,7 +120,7 @@ pub fn project_relative_scoped_facts(
     if promoted.is_empty() {
         return;
     }
-    transactions::mark_proven_helper_definitions(facts, &promoted);
+    transactions::mark_proven_helper_definitions(facts, &mut promoted);
     (facts.calls, facts.call_spans) = merge_calls(
         std::mem::take(&mut facts.calls)
             .into_iter()

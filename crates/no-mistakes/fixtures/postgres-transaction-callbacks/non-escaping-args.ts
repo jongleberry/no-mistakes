@@ -265,3 +265,14 @@ export async function destructuredDefaultEscape() {
     await tx.query('SELECT id FROM destructured_default');
   });
 }
+
+
+export async function declarationDefaultEscape() {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => {
+      const { executor = tx } = {};
+      return executor;
+    });
+    await tx.query('SELECT id FROM declaration_default');
+  });
+}

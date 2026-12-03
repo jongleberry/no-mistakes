@@ -134,6 +134,7 @@ pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>
                 if let Some(init) = &declarator.init {
                     self.visit_expression(init);
                 }
+                self.visit_binding_pattern(&declarator.id);
                 let frame = if decl.kind.is_var() {
                     self.function_frames
                         .last()

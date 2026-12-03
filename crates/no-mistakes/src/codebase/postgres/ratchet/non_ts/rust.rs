@@ -22,6 +22,7 @@ enum RustComma {
 fn rust_call_tokens(source: &str) -> Vec<&str> {
     let mut open: Vec<(RustDelim, RustComma)> = Vec::new();
     let mut out = Vec::new();
+    let mut prev_kind = None;
     for (token, span) in rust_tokens(source) {
         if matches!(
             token,
@@ -37,7 +38,7 @@ fn rust_call_tokens(source: &str) -> Vec<&str> {
                 RustDelim::Paren,
                 if in_macro {
                     RustComma::Keep
-                } else if is_rust_callee(prev) {
+                } else if is_rust_callee(prev_kind.zip(prev)) {
                     RustComma::Drop
                 } else {
                     RustComma::Tuple {
@@ -91,6 +92,7 @@ fn rust_call_tokens(source: &str) -> Vec<&str> {
             _ => {}
         }
         out.push(lexeme);
+        prev_kind = Some(token);
     }
     out
 }
@@ -109,14 +111,15 @@ fn drop_tuple_trailing_comma(slice: &str, commas: usize) -> bool {
     commas > 1
 }
 
-fn is_rust_callee(prev: Option<&str>) -> bool {
+fn is_rust_callee(prev: Option<(ra_ap_rustc_lexer::TokenKind, &str)>) -> bool {
+    use ra_ap_rustc_lexer::TokenKind;
     const KEYWORDS: &[&str] = &[
         "return", "in", "if", "match", "else", "while", "for", "let", "loop", "break", "yield",
         "as", "where", "mut", "ref", "type", "dyn",
     ];
-    prev.is_some_and(|token| {
-        let first = token.as_bytes()[0];
-        ((first.is_ascii_alphabetic() || first == b'_') && !KEYWORDS.contains(&token))
+    prev.is_some_and(|(kind, token)| {
+        matches!(kind, TokenKind::RawIdent)
+            || (matches!(kind, TokenKind::Ident) && !KEYWORDS.contains(&token))
             || matches!(token, ")" | "]" | ">")
     })
 }

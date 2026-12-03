@@ -81,3 +81,22 @@ fn a_recovered_statement_without_prepared_facts_is_an_error() {
         "{error}"
     );
 }
+
+#[test]
+fn findings_for_prepared_call_reports_unparseable_when_variant_locations_are_missing() {
+    let opts = compiled();
+    let call = call("SELECT id FROM orders WHERE id = $1 FOR UPDATE");
+    let source = "execute('SELECT id FROM orders WHERE id = $1 FOR UPDATE');";
+    let prepared = crate::codebase::postgres::SqlStatementFileFacts::default();
+    let findings = super::super::scan::findings_for_prepared_call(
+        "src/lock.ts",
+        source,
+        &call,
+        &opts,
+        None,
+        Some(&prepared),
+        None,
+    );
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].target.as_deref(), Some("unparseable"));
+}

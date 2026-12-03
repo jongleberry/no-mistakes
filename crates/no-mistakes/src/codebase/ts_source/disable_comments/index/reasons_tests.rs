@@ -119,4 +119,5 @@ fn directive_reason_extracts_file_inline_next_line_and_rejects_mismatches() {
         None
     );
     assert_eq!(rule_reason("rule-a", "rule-a"), None);
+    assert_eq!(rule_reason("other", "rule-a"), None);
 }

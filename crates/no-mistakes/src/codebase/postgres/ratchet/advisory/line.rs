@@ -68,3 +68,6 @@ pub(crate) fn line_digest(
 pub(super) fn overlaps(left: super::super::Span, right: super::super::Span) -> bool {
     left.0 < right.1 && left.1 > right.0
 }
+
+#[cfg(test)]
+mod tests;

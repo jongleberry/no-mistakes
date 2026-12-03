@@ -27,7 +27,8 @@ configuration and analysis effort as CI.
 
 Each entry records a kind, a repository-relative file, a fingerprint, and an
 occurrence count. Embedded SQL entries can include opaque `analysisProfiles`
-identifiers so refresh can preserve debt outside the active SQL scans.
+identifiers so refresh can preserve debt outside the active SQL scans. Identical
+fingerprints with different profile sets have separate occurrence counts.
 Kinds are `unanalyzable`, `unproven-query`, and `advisory:<rule>`. An extra
 identical occurrence uses an additional slot.
 SQL fingerprints omit physical source locations. Editing the SQL or moving it

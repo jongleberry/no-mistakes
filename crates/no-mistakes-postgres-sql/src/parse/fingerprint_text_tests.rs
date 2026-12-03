@@ -47,3 +47,11 @@ fn prefixed_literals_do_not_continue_a_previous_string() {
         from_source("SELECT 'a' E'b', 'unterminated", true)
     );
 }
+
+#[test]
+fn hexadecimal_literal_backslashes_are_preserved() {
+    assert_ne!(
+        from_source(r"SELECT X'\1', 'unterminated", true),
+        from_source("SELECT X'1', 'unterminated", true)
+    );
+}

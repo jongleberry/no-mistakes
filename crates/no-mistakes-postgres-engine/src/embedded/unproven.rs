@@ -124,3 +124,6 @@ pub fn retain_unproven_spans(facts: &mut EmbeddedSqlFileFacts, source: &str) {
         .unproven_member_queries
         .retain(|site| !site.ratchet_only && keep_unproven_span(source, site.span, &rule_ids));
 }
+
+#[cfg(test)]
+mod tests;

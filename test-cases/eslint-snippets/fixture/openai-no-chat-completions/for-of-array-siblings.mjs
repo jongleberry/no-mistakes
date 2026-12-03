@@ -418,3 +418,17 @@ for (const [
 ] of labeledRows) {
   void completions;
 }
+
+const editedRowsAlias = editedStore.rows;
+for (const [[{ chat: { completions } }]] of [editedRowsAlias]) {
+  void completions;
+}
+import mutatedStore from "mutated-store";
+mutatedStore.rows.unshift(new OpenAI());
+for (const [[{ chat: { completions } }]] of [mutatedStore.rows]) {
+  void completions;
+}
+const untouchedRowsAlias = untouchedStore.rows;
+for (const [[{ chat: { completions } }]] of [untouchedRowsAlias]) {
+  void completions;
+}

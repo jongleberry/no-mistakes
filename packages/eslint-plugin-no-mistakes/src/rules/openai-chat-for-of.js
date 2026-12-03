@@ -3,7 +3,7 @@
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { resolveVariable, stableVariable } = require("./async-target-bindings");
 const { arrayContainer, arraySlot } = require("./openai-chat-array");
-const { bindingPattern, elementOrigin, memberIterableWritten } = require("./openai-chat-iterable");
+const { bindingPattern, elementOrigin, iterableWritten } = require("./openai-chat-iterable");
 const { isExternalBinding } = require("./openai-chat-origin");
 const { MAX_DEPTH, OTHER, SDK, UNKNOWN, merge, other, unknown } = require("./openai-chat-path");
 const { arrayPropertyBlocked, propertyBlocked } = require("./openai-chat-writes");
@@ -109,9 +109,11 @@ function arrayRow(entry, { context, modules, classify }) {
     )
   )
     return undefined;
-  if (node.type === "Identifier" && propertyBlocked(resolveVariable(node, context), [], context))
+  if (
+    (node.type === "Identifier" || node.type === "MemberExpression") &&
+    iterableWritten(node, context)
+  )
     return undefined;
-  if (node.type === "MemberExpression" && memberIterableWritten(node, context)) return undefined;
   const origin = classify(value, context, modules);
   if (origin.status === SDK) return isConstructedRow(node, context) ? null : undefined;
   if (isNonIterableLiteral(node) || (origin.status === OTHER && isExternalBinding(node, context))) {

@@ -30,17 +30,30 @@ function nestedObjectPatterns(pattern, found = []) {
   return found;
 }
 
-function memberIterableWritten(node, context, path = pathOf(node, context, false)) {
+function iterableWritten(node, context, path = pathOf(node, context, false), depth = 0) {
   const root = unwrap(path.root);
-  return (
-    root?.type === "Identifier" &&
-    propertyBlocked(resolveVariable(root, context), path.segments, context)
+  if (root?.type !== "Identifier") return false;
+  const variable = resolveVariable(root, context);
+  const { segments } = path;
+  if (arrayPropertyBlocked(variable, segments, context, { base: segments })) return true;
+  const init = unwrap(singleInit(root, context));
+  if (init?.type !== "Identifier" && init?.type !== "MemberExpression") return false;
+  if (depth >= MAX_DEPTH) return true;
+  const source = pathOf(init, context, false);
+  return iterableWritten(
+    init,
+    context,
+    {
+      root: source.root,
+      segments: source.segments.concat(segments),
+    },
+    depth + 1,
   );
 }
 
 function memberIterableOrigin(node, context, modules, seen, classify, depth = 0) {
   const path = pathOf(node, context, false);
-  if (memberIterableWritten(node, context, path)) return unknown();
+  if (iterableWritten(node, context, path)) return unknown();
   const root = unwrap(path.root);
   const target =
     root?.type === "NewExpression" || root?.type === "CallExpression" ? unwrap(root.callee) : root;
@@ -144,7 +157,7 @@ module.exports = {
   arrayElementOrigin,
   bindingPattern,
   elementOrigin,
-  memberIterableWritten,
+  iterableWritten,
   nestedObjectPatterns,
   patternSegment,
 };

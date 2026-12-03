@@ -415,6 +415,8 @@ const cases = [
       `342:${unknown}`,
       `375:${unknown}`,
       `403:${unknown}`,
+      `423:${unknown}`,
+      `428:${unknown}`,
     ],
   ],
   ["import-equals.ts", [`4:${violation}`, `5:${violation}`, `6:${violation}`]],

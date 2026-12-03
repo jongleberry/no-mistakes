@@ -1,5 +1,5 @@
 use super::super::BaseDir;
-use super::types::{is_optional_glob, Extracted};
+use super::types::{is_optional_glob, Extracted, PathMatch};
 use serde_yaml::Value;
 
 pub(super) fn extract(value: &Value) -> Vec<Extracted> {
@@ -24,7 +24,7 @@ fn plugins(value: &Value, extracted: &mut Vec<Extracted>) {
         extracted.push(Extracted {
             field: format!("jsPlugins[{index}].specifier"),
             value: specifier.to_string(),
-            allow_globs: false,
+            matching: PathMatch::Path,
             base_dir: BaseDir::ConfigFile,
         });
     }
@@ -48,7 +48,7 @@ fn overrides(value: &Value, extracted: &mut Vec<Extracted>) {
             extracted.push(Extracted {
                 field: format!("overrides[{override_index}].files[{file_index}]"),
                 value: path.to_string(),
-                allow_globs: false,
+                matching: PathMatch::Path,
                 base_dir: BaseDir::ConfigFile,
             });
         }
@@ -83,7 +83,7 @@ fn baselines(value: &Value, extracted: &mut Vec<Extracted>) {
             extracted.push(Extracted {
                 field: format!("rules.{name}.baseline[{index}][0]"),
                 value: path.to_string(),
-                allow_globs: false,
+                matching: PathMatch::Path,
                 base_dir: BaseDir::Root,
             });
         }

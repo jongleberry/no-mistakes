@@ -1,7 +1,7 @@
 use super::super::BaseDir;
 use super::oxlint;
 use super::types::is_optional_glob;
-use super::types::Extracted;
+use super::types::{Extracted, PathMatch};
 use serde_yaml::Value;
 
 pub(crate) fn matches_preset(preset: &str, filename: &str, rel: &str) -> bool {
@@ -86,7 +86,7 @@ fn strings_at(
         .map(|(index, path)| Extracted {
             field: format!("{field}[{index}]"),
             value: path,
-            allow_globs,
+            matching: PathMatch::from(allow_globs),
             base_dir,
         })
         .collect()
@@ -104,7 +104,7 @@ fn dependabot(value: &Value) -> Vec<Extracted> {
             Some(Extracted {
                 field: format!("updates[{index}].directory"),
                 value: normalize_root_directory(directory),
-                allow_globs: false,
+                matching: PathMatch::Path,
                 base_dir: BaseDir::Root,
             })
         })
@@ -135,7 +135,7 @@ fn coverage_rules(value: &Value) -> Vec<Extracted> {
             Some(Extracted {
                 field: format!("rules[{index}].paths"),
                 value: paths.to_string(),
-                allow_globs: true,
+                matching: PathMatch::PathOrGlob,
                 base_dir: BaseDir::Root,
             })
         })
@@ -174,7 +174,7 @@ fn knip_workspace(extracted: &mut Vec<Extracted>, workspace: &str, config: &Valu
             extracted.push(Extracted {
                 field: format!("workspaces.{workspace}.{key}[{index}]"),
                 value: format!("{prefix}{path}"),
-                allow_globs: true,
+                matching: PathMatch::PathOrGlob,
                 base_dir: BaseDir::Root,
             });
         }

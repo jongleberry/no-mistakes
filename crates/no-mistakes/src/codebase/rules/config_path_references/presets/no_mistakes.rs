@@ -1,5 +1,5 @@
 use super::super::BaseDir;
-use super::types::Extracted;
+use super::types::{Extracted, PathMatch};
 use crate::codebase::rules::no_mistakes_config::paths::{self, Kind};
 use crate::config::v2::NoMistakesConfig;
 use std::path::Path;
@@ -28,7 +28,11 @@ pub(crate) fn extract(config: &NoMistakesConfig, source: &Path) -> Vec<Extracted
         .map(|reference| Extracted {
             field: reference.field,
             value: reference.value,
-            allow_globs: reference.kind == Kind::Glob,
+            matching: match reference.kind {
+                Kind::Glob => PathMatch::PathOrGlob,
+                Kind::RepositoryFileGlob => PathMatch::RepositoryFileGlob,
+                _ => PathMatch::Path,
+            },
             base_dir: BaseDir::Root,
         })
         .collect()

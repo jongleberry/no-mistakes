@@ -1,4 +1,4 @@
-use super::{Field, Kind, Ref, path_kind, push};
+use super::{Field, Kind, Ref, path_kind, push, string_values};
 use crate::config::v2::NoMistakesConfig;
 use serde_yaml::Value;
 
@@ -117,7 +117,7 @@ fn dockerfile_globs_at(value: &Value, field: &Field, refs: &mut Vec<Ref>) {
             field: field.label,
             origin: field.origin,
             rule_index: field.rule_index,
-            kind: Kind::Glob,
+            kind: Kind::RepositoryFileGlob,
             value: pattern.to_owned(),
         });
     }
@@ -193,16 +193,4 @@ fn push_path(refs: &mut Vec<Ref>, field: Field, kind: Kind, value: &str) {
         kind
     };
     push(refs, field, kind, value);
-}
-
-fn string_values(value: &Value) -> Vec<(usize, &str)> {
-    match value {
-        Value::String(value) => vec![(0, value)],
-        Value::Sequence(values) => values
-            .iter()
-            .enumerate()
-            .filter_map(|(index, value)| value.as_str().map(|value| (index, value)))
-            .collect(),
-        _ => Vec::new(),
-    }
 }

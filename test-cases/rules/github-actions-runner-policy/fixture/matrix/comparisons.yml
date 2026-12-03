@@ -73,6 +73,14 @@ exclude-static-nested-match:
       gate: [{ flags: [1, false, null] }]
       exclude: [{ runner: fleet-large, gate: { flags: [1.0, false, null] } }]
 
+exclude-static-nested-subset:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      runner: [fleet-small, fleet-large]
+      gate: [{ platform: [{ os: linux, architecture: arm64 }], note: extra }]
+      exclude: [{ runner: fleet-large, gate: { platform: [{ os: linux }] } }]
+
 exclude-static-nested-mismatch:
   runs-on: ${{ matrix.runner }}
   strategy:

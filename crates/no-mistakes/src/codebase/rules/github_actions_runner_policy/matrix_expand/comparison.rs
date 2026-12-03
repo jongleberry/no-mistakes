@@ -50,7 +50,7 @@ impl ComparisonBudget {
                     let left = self.metadata(existing)?;
                     let right = self.metadata(candidate)?;
                     self.charge(left.size.saturating_add(right.size))?;
-                    match self.compare_values(existing, candidate) {
+                    match self.compare_values(existing, candidate, !allow_missing) {
                         Match::Yes => {}
                         Match::No => return Ok(Match::No),
                         Match::Uncertain(reason) => { uncertain.get_or_insert(reason); }

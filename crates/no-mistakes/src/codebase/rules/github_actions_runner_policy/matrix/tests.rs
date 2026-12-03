@@ -49,6 +49,7 @@ fn a_static_mismatch_overrides_an_unrelated_comparison_uncertainty() {
 fn static_matrix_comparisons_preserve_nested_shapes_and_original_rows() {
     for (case, expected) in [
         ("nested-missing-properties", vec!["fleet--fixed"]),
+        ("nested-scalar-property-keys", vec!["fleet-bool-number"]),
         ("scalar-rendering-with-suffix", vec!["fleet-999999999999999", "fleet-999999999999998", "fleet-false"]),
         ("exclude-static-nested-match", vec!["fleet-small"]),
         ("exclude-static-nested-mismatch", vec!["fleet-large", "fleet-small"]),

@@ -69,9 +69,8 @@ fn lookup_nested<'a>(
         if map.contains_key("<<") { return Err(LookupError::Unresolved); }
         let mut found = None;
         for (candidate, value) in map {
-            let name = candidate.as_str();
-            budget.examine(name.map_or(1, |name| name.len().saturating_add(1)))?;
-            let Some(name) = name else { continue };
+            let name = super::scalar_string(candidate).ok_or(LookupError::Unresolved)?;
+            budget.examine(name.len().saturating_add(1))?;
             if name.contains("${{") {
                 return Err(LookupError::Unresolved);
             }

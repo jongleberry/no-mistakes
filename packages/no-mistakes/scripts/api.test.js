@@ -490,6 +490,21 @@ test("per-item query configuration exports optional capped cursor exemption", ()
   );
 });
 
+test("container image policy exports its configuration options", () => {
+  const declarations = readFileSync(join(packageRoot, "container-image-policy-types.d.ts"), "utf8");
+  assert.match(declarations, /export interface ContainerImagePolicyOptions \{/);
+  assert.match(declarations, /allowedRegistries: string\[\];/);
+  assert.match(declarations, /requireDigest\?: boolean;/);
+  assert.match(declarations, /allowedExpressions\?: string\[\];/);
+  assert.match(declarations, /dockerfileGlobs\?: string\[\];/);
+  assert.match(declarations, /excludePaths\?: string\[\];/);
+  assert.match(declarations, /unanalyzable\?: Unanalyzable;/);
+  assert.match(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
+    /export type \* from "\.\/container-image-policy-types";/,
+  );
+});
+
 test("declared config exports its unused allow-entry policy", () => {
   const declarations = readFileSync(join(packageRoot, "resolve-config-types.d.ts"), "utf8");
   assert.match(

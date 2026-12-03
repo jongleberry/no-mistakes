@@ -78,3 +78,11 @@ const indexedHolders = [indexedClients];
 indexedHolders[0][0] = new OpenAI();
 indexedClients[0].chat.completions.create();
 indexedClients[1].chat.completions.create();
+
+const metadataRow = { chat: { completions: {} } };
+metadataRow.chat.label = "local";
+for (const [{ chat: { completions } }] of [[metadataRow]]) {}
+
+const changedRow = { chat: { completions: {} } };
+changedRow.chat.completions = new OpenAI();
+for (const [{ chat: { completions } }] of [[changedRow]]) {}

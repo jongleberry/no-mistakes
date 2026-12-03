@@ -48,10 +48,11 @@ function emitLiteralRows(pattern, values, tools) {
 
 function collectObjectBinding(pattern, values, tools, bindings) {
   markCommonDefaults(pattern, values, tools.context, tools.defaultStates);
-  if (emitLiteralRows(pattern, values, tools)) return;
+  if (emitLiteralRows(pattern, values, { ...tools, selectedPathsChecked: true })) return;
   const origin = bindingOrigin(values, tools);
   const source = singleLiteralObject(values, tools.context);
-  if (origin.status !== OTHER || source) bindings.push({ pattern, ...origin, source });
+  if (origin.status !== OTHER || source)
+    bindings.push({ pattern, ...origin, source, selectedPathsChecked: true });
 }
 
 module.exports = { collectObjectBinding };

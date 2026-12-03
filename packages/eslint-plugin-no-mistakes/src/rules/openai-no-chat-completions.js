@@ -192,7 +192,10 @@ module.exports = {
         markForOfDefaults(leftPattern, node.right, context, defaultStates);
         const bindings = forOfBindings(node, tools);
         for (const binding of bindings) {
-          walk(binding.pattern, binding.segments, binding.status, binding.source);
+          walkPattern(binding.pattern, binding.segments, binding.status, binding.source, {
+            ...tools,
+            selectedPathsChecked: binding.selectedPathsChecked,
+          });
         }
       },
       AssignmentExpression(node) {

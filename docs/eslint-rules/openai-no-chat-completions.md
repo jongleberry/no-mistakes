@@ -168,7 +168,8 @@ A static index selects its element from a literal array, so
 the SDK chain. An assignment, `delete`, `++`/`--` update, `.length` write, or
 in-place mutator call (`reverse`, `sort`, `splice`, `shift`, `unshift`, `fill`,
 `copyWithin`, `push`, `pop`) on the array or selected element (or a dynamic index)
-makes the origin unknown.
+makes the origin unknown when the write can be traced to that array. Writes
+through an object property that holds the array can escape this tracking.
 A write to a different index leaves the selected origin intact, and selecting a
 local element stays quiet. A spread at or before the selected index makes the
 origin unknown because it can shift the elements that follow it.

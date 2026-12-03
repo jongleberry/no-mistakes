@@ -278,3 +278,37 @@ directHolder[0][0].chat = new OpenAI().chat;
 directHolder[0][1].label = "unrelated";
 directlyHeldClients[0].chat.completions.create();
 directlyHeldClients[1].chat.completions.create();
+
+const nullableSourceRows = [{}, new OpenAI()];
+const nullableRowsChoice = flag ? nullableSourceRows : null;
+const nullableRowsAlias = nullableRowsChoice ?? [];
+nullableRowsAlias[0] = new OpenAI();
+nullableSourceRows[0]?.chat?.completions?.create?.();
+nullableSourceRows[1].chat.completions.create();
+
+const opaqueSourceRows = [new OpenAI(), {}];
+const opaqueRowsChoice = flag ? opaqueSourceRows : loadRows();
+const opaqueRowsAlias = opaqueRowsChoice ?? [];
+opaqueRowsAlias[0] = {};
+opaqueSourceRows[0]?.chat?.completions?.create?.();
+opaqueSourceRows[1]?.chat?.completions?.create?.();
+
+import importedAliasSource from "./aliased-array.mjs";
+const importedAliasRead = importedAliasSource;
+importedAliasSource[0] = new OpenAI();
+importedAliasRead[0]?.chat?.completions?.create?.();
+importedAliasRead[index]?.chat?.completions?.create?.();
+importedAliasRead[1]?.chat?.completions?.create?.();
+
+import standaloneImportedRows from "./standalone-imported-rows.mjs";
+const standaloneImportedAlias = standaloneImportedRows;
+standaloneImportedAlias.unshift(new OpenAI());
+const [{ chat: { completions: standaloneCompletions } }] = standaloneImportedRows;
+standaloneCompletions.create();
+
+const deletedLocalChat = { chat: new OpenAI().chat };
+delete deletedLocalChat.chat;
+deletedLocalChat.chat?.completions.create();
+
+const sequenceRead = { client: new OpenAI() };
+sequenceRead[(recordKey(), "client")].chat.completions.create();

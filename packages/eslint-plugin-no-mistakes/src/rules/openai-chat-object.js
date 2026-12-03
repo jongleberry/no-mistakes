@@ -1,7 +1,7 @@
 "use strict";
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
-const { resolveVariable } = require("./async-target-bindings");
+const { resolveVariable, stableVariable } = require("./async-target-bindings");
 const { resolveModuleBinding } = require("./module-binding");
 const { arrayPropertyBlocked, propertyBlocked } = require("./openai-chat-writes");
 const {
@@ -147,6 +147,18 @@ function readArraySlot(found, segment, context) {
   return indexed ? arraySlot(found.object, Number(segment)) : null;
 }
 
+function importedAliases(receiver, context, depth) {
+  const variables = [];
+  while (receiver?.type === "Identifier" && depth <= MAX_DEPTH) {
+    variables.push(resolveVariable(receiver, context));
+    const alias = stableVariable(receiver, context);
+    if (!alias) break;
+    receiver = unwrap(alias.defs[0].node.init);
+    depth += 1;
+  }
+  return variables;
+}
+
 function objectPath(root, segments, seen, tools, depth = 0) {
   const { context } = tools;
   const found = literalContainer(root, context, seen, true, [], depth);
@@ -154,7 +166,11 @@ function objectPath(root, segments, seen, tools, depth = 0) {
     const receiver = unwrap(root);
     const variable = receiver?.type === "Identifier" ? resolveVariable(receiver, context) : null;
     const firstIndex = segments.findIndex((segment) => segment == null || arrayIndex(segment));
-    const external = firstIndex >= 0 && variable && resolveModuleBinding(receiver, context);
+    const budget = { remaining: MAX_DEPTH - depth };
+    const external =
+      firstIndex >= 0 && variable && resolveModuleBinding(receiver, context, new Set(), budget);
+    if (budget.hitDepth) return unresolved(segments, true, indexedSuffix(segments, firstIndex + 1));
+    const variables = external ? importedAliases(receiver, context, depth) : [variable];
     if (
       variable &&
       firstIndex >= 0 &&
@@ -163,10 +179,12 @@ function objectPath(root, segments, seen, tools, depth = 0) {
         (segment, index) =>
           index >= firstIndex &&
           (segment == null || arrayIndex(segment)) &&
-          arrayPropertyBlocked(variable, segments, context, {
-            base: segments.slice(0, index),
-            skipRootReorder: Boolean(external) && index === firstIndex,
-          }),
+          variables.some((source) =>
+            arrayPropertyBlocked(source, segments, context, {
+              base: segments.slice(0, index),
+              skipRootReorder: Boolean(external) && index === firstIndex,
+            }),
+          ),
       )
     )
       return unresolved(segments, false, indexedSuffix(segments, firstIndex + 1));

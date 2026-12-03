@@ -31,27 +31,28 @@ function arrayIndex(name) {
   return Number.isInteger(index) && index >= 0 && index < 0xffffffff && String(index) === name;
 }
 
-function isKnownLiteralArray(node, context, depth = 0) {
+function literalArrayProof(node, context, depth, requireEveryChoice) {
   node = unwrapSequence(unwrapExpression(node));
   if (!node || depth > MAX_DEPTH) return false;
   if (node.type === "ArrayExpression") return true;
   if (depth >= MAX_DEPTH) return false;
   if (node.type === "AwaitExpression")
-    return isKnownLiteralArray(node.argument, context, depth + 1);
-  if (node.type === "ConditionalExpression") {
-    return (
-      isKnownLiteralArray(node.consequent, context, depth + 1) &&
-      isKnownLiteralArray(node.alternate, context, depth + 1)
-    );
-  }
-  if (node.type === "LogicalExpression" && node.operator === "??") {
-    return nullishOperands(node, context).every((choice) =>
-      isKnownLiteralArray(choice, context, depth + 1),
-    );
+    return literalArrayProof(node.argument, context, depth + 1, requireEveryChoice);
+  if (
+    node.type === "ConditionalExpression" ||
+    (node.type === "LogicalExpression" && node.operator === "??")
+  ) {
+    const choices = arrayOperands(node, context);
+    const matches = (choice) => literalArrayProof(choice, context, depth + 1, requireEveryChoice);
+    return requireEveryChoice ? choices.every(matches) : choices.some(matches);
   }
   if (node.type !== "Identifier") return false;
   const init = stableVariable(node, context)?.defs[0].node.init;
-  return isKnownLiteralArray(init, context, depth + 1);
+  return literalArrayProof(init, context, depth + 1, requireEveryChoice);
+}
+
+function isKnownLiteralArray(node, context, depth = 0) {
+  return literalArrayProof(node, context, depth, true);
 }
 
 function arrayOperands(node, context) {
@@ -107,18 +108,18 @@ function awaitedChoices(node, context, depth) {
 
 function knownArrayAliasParent(node, context, depth) {
   const parent = node.parent;
-  if (parent?.type === "AwaitExpression" && isKnownLiteralArray(parent, context, depth))
+  if (parent?.type === "AwaitExpression" && literalArrayProof(parent, context, depth, false))
     return parent;
   if (
     parent?.type === "ConditionalExpression" &&
     (parent.consequent === node || parent.alternate === node) &&
-    isKnownLiteralArray(parent, context, depth)
+    literalArrayProof(node, context, depth + 1, false)
   ) {
     return parent;
   }
   if (parent?.type !== "LogicalExpression" || parent.operator !== "??") return null;
   const choices = nullishOperands(parent, context);
-  return choices.includes(node) && isKnownLiteralArray(node, context, depth) ? parent : null;
+  return choices.includes(node) && literalArrayProof(node, context, depth, false) ? parent : null;
 }
 
 function arraySlot(array, index) {

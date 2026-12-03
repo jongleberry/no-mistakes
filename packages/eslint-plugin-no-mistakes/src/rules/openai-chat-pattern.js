@@ -18,13 +18,13 @@ function arrayElementNode(source, index, context) {
   return arraySlot(container.array, index);
 }
 
-function propertyValue(root, name, context) {
+function propertyValue(root, name, context, shallowOnly = false) {
   if (root === "unresolved") return root;
   if (!root || typeof name !== "string") return null;
   const found = literalContainer(root, context, new Set());
   if (!found) return null;
   if (found.hitDepth) return "unresolved";
-  const value = lookup(found, name, context);
+  const value = lookup(found, name, context, shallowOnly);
   if (value === undefined) return "unresolved";
   return value || "missing";
 }
@@ -104,7 +104,7 @@ function tracedProperty(source, name, segments, status, tools) {
   const conditional = conditionalProperty(source, name, tools);
   if (conditional) return conditional;
   const next = segments.concat(name);
-  const property = propertyValue(source, name, tools.context);
+  const property = propertyValue(source, name, tools.context, tools.selectedPathsChecked);
   if (property === "missing") return null;
   if (property === "unresolved") return { segments: next, status: UNKNOWN, source: property };
   if (!property) {

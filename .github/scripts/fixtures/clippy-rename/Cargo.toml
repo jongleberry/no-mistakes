@@ -1,0 +1,8 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/asset-source",
+  "crates/asset-target",
+  "crates/source-consumer",
+  "crates/target-consumer",
+]

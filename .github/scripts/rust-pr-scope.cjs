@@ -1,13 +1,12 @@
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { readChangedFiles } = require("./pr-diff-scope.cjs");
-const { allJobs, formatScopeOutputs, selectRustCrates } = require("./rust-crate-scope.cjs");
-
-const INDEPENDENT_PREFIXES = [
-  "packages/eslint-plugin-no-mistakes/",
-  "test-cases/eslint-snippets/",
-  "plugins/no-mistakes-rules/",
-];
+const {
+  allJobs,
+  formatScopeOutputs,
+  isRustIndependentPath,
+  selectRustCrates,
+} = require("./rust-crate-scope.cjs");
 
 const RUST_MARKDOWN_PREFIXES = readFileSync(join(__dirname, "rust-markdown-inputs.txt"), "utf8")
   .trim()
@@ -30,7 +29,7 @@ function triggersRust(path) {
     /(^|\/)(?:Cargo\.(?:toml|lock)|rust-toolchain(?:\.toml)?)$/.test(path)
   )
     return true;
-  return MARKDOWN.test(path) || !INDEPENDENT_PREFIXES.some((prefix) => path.startsWith(prefix));
+  return MARKDOWN.test(path) || !isRustIndependentPath(path);
 }
 
 function rustRequired(changes) {

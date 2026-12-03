@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
-const { mkdtempSync, readFileSync, rmSync } = require("node:fs");
+const { cpSync, mkdtempSync, readFileSync, rmSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
 const { test } = require("node:test");
@@ -158,9 +158,43 @@ test("Clippy scopes non-Rust crate inputs and shared compile-time fixtures", () 
   assert.deepEqual(clippyArgs([{ path: "Cargo.lock" }], { graph }), ["--workspace"]);
 });
 
+test("Clippy skips independent lint fixtures and includes external Rust inputs", () => {
+  assert.deepEqual(
+    clippyArgs([{ path: "test-cases/eslint-snippets/fixture/no-object-mutation-ts-wrappers.ts" }], {
+      graph,
+    }),
+    [],
+  );
+  const expected = ["--package=no-mistakes", "--package=no-mistakes-napi"];
+  assert.deepEqual(
+    clippyArgs(
+      [{ path: "test-cases/eslint-snippets/fixture/executor-append-chain/fragments.ts" }],
+      {
+        graph,
+      },
+    ),
+    expected,
+  );
+  for (const filePath of [
+    ".github/scripts/standalone-shards.cjs",
+    ".github/scripts/rust-markdown-inputs.txt",
+    "docs/cli/diagnostics.md",
+  ]) {
+    assert.deepEqual(
+      clippyArgs(
+        [{ path: "crates/no-mistakes-napi/src/lib.rs" }, { status: "D", path: filePath }],
+        { graph },
+      ),
+      expected,
+      filePath,
+    );
+  }
+});
+
 test("Clippy scope CLI selects both sides of a Git rename", (t) => {
   const cwd = mkdtempSync(path.join(tmpdir(), "clippy-scope-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  cpSync(path.join(__dirname, "fixtures/clippy-rename"), cwd, { recursive: true });
   const git = (args, input) => {
     const result = spawnSync(
       "git",
@@ -173,8 +207,8 @@ test("Clippy scope CLI selects both sides of a Git rename", (t) => {
   git(["init", "--template="]);
   git(["config", "diff.renames", "true"]);
   const blob = git(["hash-object", "-w", "--stdin"], "embedded bytes");
-  const source = "crates/no-mistakes-lockfile/embedded.json";
-  const target = "crates/no-mistakes-coverage/embedded.json";
+  const source = "crates/asset-source/embedded.json";
+  const target = "crates/asset-target/embedded.json";
   git(["update-index", "--add", "--cacheinfo", `100644,${blob},${source}`]);
   const before = git(["commit-tree", git(["write-tree"]), "-m", "Before"]);
   git(["update-index", "--force-remove", source]);
@@ -188,11 +222,10 @@ test("Clippy scope CLI selects both sides of a Git rename", (t) => {
   );
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(result.stdout.split("\n"), [
-    "--package=no-mistakes",
-    "--package=no-mistakes-coverage",
-    "--package=no-mistakes-lockfile",
-    "--package=no-mistakes-napi",
-    "--package=no-mistakes-rules-quality",
+    "--package=asset-source",
+    "--package=asset-target",
+    "--package=source-consumer",
+    "--package=target-consumer",
   ]);
 });
 

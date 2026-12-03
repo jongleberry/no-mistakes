@@ -1,0 +1,149 @@
+use crate::schema_state::events::SqlQualifiedName;
+use crate::schema_state::model::{OpaqueSchemaStatement, SchemaCoverageCategory, SchemaProvenance};
+use crate::schema_state::objects::{SchemaColumn, SchemaRelation};
+use crate::schema_state::SchemaState;
+use crate::types::SqlUnanalyzableStatement;
+
+pub(super) fn apply_unanalyzable(
+    state: &mut SchemaState,
+    file: &str,
+    stmt: &SqlUnanalyzableStatement,
+) {
+    let Some(categories) = unanalyzable_categories(stmt) else {
+        return;
+    };
+    let provenance = SchemaProvenance::new(file, stmt.line);
+    let reason = format!("unanalyzable SQL statement `{}`", stmt.head);
+    poison_all_defined(state, &categories, &reason, &provenance);
+}
+
+fn unanalyzable_categories(stmt: &SqlUnanalyzableStatement) -> Option<Vec<SchemaCoverageCategory>> {
+    use SchemaCoverageCategory as Cat;
+    if !stmt.valid_unsupported {
+        return Some(Cat::ALL.to_vec());
+    }
+    let mut words = stmt.head.split_whitespace();
+    let first = words.next()?.to_ascii_uppercase();
+    let second = words.next().map(str::to_ascii_uppercase);
+    let third = words.next().map(str::to_ascii_uppercase);
+    match (first.as_str(), second.as_deref(), third.as_deref()) {
+        ("ALTER", Some("TABLE"), _)
+        | ("CREATE", Some("TABLE"), _)
+        | ("CREATE", Some("UNLOGGED" | "TEMP" | "TEMPORARY"), Some("TABLE"))
+        | ("DROP", Some("TABLE"), _) => Some(Cat::ALL.to_vec()),
+        ("CREATE", Some("INDEX"), _)
+        | ("CREATE", Some("UNIQUE"), Some("INDEX"))
+        | ("ALTER", Some("INDEX"), _)
+        | ("DROP", Some("INDEX"), _) => Some(vec![Cat::Indexes]),
+        ("CREATE", Some("TRIGGER"), _)
+        | ("CREATE", Some("CONSTRAINT"), Some("TRIGGER"))
+        | ("ALTER", Some("TRIGGER"), _)
+        | ("DROP", Some("TRIGGER"), _) => Some(vec![Cat::Triggers]),
+        ("CREATE", Some("POLICY"), _)
+        | ("ALTER", Some("POLICY"), _)
+        | ("DROP", Some("POLICY"), _) => Some(vec![Cat::Rls]),
+        _ => None,
+    }
+}
+
+pub(super) fn apply_opaque(
+    state: &mut SchemaState,
+    target: Option<&SqlQualifiedName>,
+    categories: &[SchemaCoverageCategory],
+    reason: &str,
+    provenance: &SchemaProvenance,
+) {
+    if let Some(target) = target {
+        let key = relation_key(state, target);
+        if let Some(rel) = state.relations.get_mut(&key) {
+            for category in categories {
+                rel.coverage.mark_unknown(*category, reason, provenance);
+            }
+            state.opaque_statements.push(OpaqueSchemaStatement {
+                file: provenance.file.clone(),
+                line: provenance.line,
+                reason: reason.to_string(),
+                target: Some(key),
+                categories: categories.to_vec(),
+            });
+            return;
+        }
+    }
+    poison_all_defined(state, categories, reason, provenance);
+}
+
+pub(super) fn poison_all_defined(
+    state: &mut SchemaState,
+    categories: &[SchemaCoverageCategory],
+    reason: &str,
+    provenance: &SchemaProvenance,
+) {
+    for rel in state.relations.values_mut() {
+        for category in categories {
+            rel.coverage.mark_unknown(*category, reason, provenance);
+        }
+    }
+    state.opaque_statements.push(OpaqueSchemaStatement {
+        file: provenance.file.clone(),
+        line: provenance.line,
+        reason: reason.to_string(),
+        target: None,
+        categories: categories.to_vec(),
+    });
+}
+
+pub(super) fn creation_schema(state: &SchemaState, explicit: Option<&str>) -> String {
+    if let Some(schema) = explicit {
+        return schema.to_string();
+    }
+    state
+        .search_path
+        .iter()
+        .find(|schema| !matches!(schema.as_str(), "pg_catalog" | "$user"))
+        .cloned()
+        .unwrap_or_else(|| "public".to_string())
+}
+
+pub(super) fn relation_key(state: &SchemaState, name: &SqlQualifiedName) -> (String, String) {
+    if let Some(schema) = &name.schema {
+        return (schema.clone(), name.name.clone());
+    }
+    let temp = ("pg_temp".to_string(), name.name.clone());
+    if state.relations.contains_key(&temp) {
+        return temp;
+    }
+    for schema in &state.search_path {
+        let candidate = (schema.clone(), name.name.clone());
+        if state.relations.contains_key(&candidate) {
+            return candidate;
+        }
+    }
+    let matches: Vec<_> = state
+        .relations
+        .keys()
+        .filter(|(_, rel_name)| rel_name == &name.name)
+        .collect();
+    if matches.len() == 1 {
+        return matches[0].clone();
+    }
+    (creation_schema(state, None), name.name.clone())
+}
+
+pub(super) fn existing_mut<'a>(
+    state: &'a mut SchemaState,
+    name: &SqlQualifiedName,
+) -> Option<&'a mut SchemaRelation> {
+    let key = relation_key(state, name);
+    state.relations.get_mut(&key)
+}
+
+pub(super) fn column_mut<'a>(
+    state: &'a mut SchemaState,
+    table: &SqlQualifiedName,
+    column: &str,
+) -> Option<&'a mut SchemaColumn> {
+    existing_mut(state, table)?
+        .columns
+        .iter_mut()
+        .find(|col| col.name == column)
+}

@@ -57,7 +57,9 @@ test("the release workflow stages and uploads the notice when the grammar is pre
         env: { ...process.env, PATH: `${join(__dirname, "fixtures/release-notice/bin")}${delimiter}${process.env.PATH}`, TEST_GH_ARGS: argsFile, TEST_GH_VIEW_STATUS: viewStatus },
       });
       assert.equal(readFileSync(join(temp, "dist/LICENSE-tree-sitter-dockerfile"), "utf8"), notice);
-      assert.ok(readFileSync(argsFile, "utf8").split("\n").includes("dist/LICENSE-tree-sitter-dockerfile"));
+      const args = readFileSync(argsFile, "utf8").trimEnd().split("\n");
+      assert.deepEqual(args.slice(0, 3), ["release", viewStatus === "0" ? "upload" : "create", "v1.2.3"]);
+      assert.ok(args.includes("dist/LICENSE-tree-sitter-dockerfile"));
     }
     rmSync(join(temp, "crates/no-mistakes-tree-sitter-dockerfile"), { recursive: true });
     rmSync(join(temp, "dist/LICENSE-tree-sitter-dockerfile"));

@@ -105,3 +105,50 @@ for (const [name, status, output, diagnosis] of [
     else assert.equal(existsSync(githubOutput), false);
   });
 }
+
+
+test("release push rejects legacy and mismatched workflows before pushing", () => {
+  for (const [sha, diffStatus] of [[undefined, 0], ["workflow-sha", 1]]) {
+    const env = { ...process.env, TEST_DIFF_STATUS: String(diffStatus) };
+    delete env.RELEASE_WORKFLOW_SHA;
+    if (sha) env.RELEASE_WORKFLOW_SHA = sha;
+    const result = spawnSync("bash", ["-c", `
+      git() { case "$1" in diff) [[ "$*" == "diff --quiet workflow-sha HEAD -- .github/workflows/release.yml" ]] || return 42; return "$TEST_DIFF_STATUS" ;; push) echo pushed >&3 ;; esac; }
+      export -f git
+      bash .github/scripts/release-push.sh 1.2.3
+    `], { cwd: root, encoding: "utf8", env, stdio: ["ignore", "pipe", "pipe", "pipe"] });
+    assert.ifError(result.error);
+    assert.equal(result.status, 1, result.stderr);
+    assert.equal(result.output[3], "");
+    assert.match(result.stderr, sha ? /release workflow changed/ : /release workflow revision is missing/);
+    assert.match(result.stderr, /Re-run the release workflow from current main/);
+  }
+});
+
+test("preparation stops before tagging when the workflow changes during rebase", () => {
+  const commands = [
+    "pnpm() { :; }",
+    "cargo() { :; }",
+    'node() { if [[ "$1" == -p ]]; then echo 1.2.3; fi; }',
+    `git() {
+      case "$1" in
+        diff) printf 'diff\n' >&3; [[ "\${REBASED:-0}" == 0 ]] ;;
+        pull) printf 'pull\n' >&3; REBASED=1 ;;
+        tag|push) printf '%s\n' "$1" >&3 ;;
+        rev-parse) echo release-sha ;;
+      esac
+    }`,
+    "export -f git",
+    step.run.replace("${{ inputs.bump }}", "patch"),
+  ].join("\n");
+  const result = spawnSync("bash", ["-e", "-o", "pipefail", "-c", commands], {
+    cwd: root,
+    encoding: "utf8",
+    env: { ...process.env, RESUME_VERSION: "", RELEASE_WORKFLOW_SHA: "workflow-sha" },
+    stdio: ["ignore", "pipe", "pipe", "pipe"],
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 1, result.stderr);
+  assert.equal(result.output[3], "diff\npull\ndiff\n");
+  assert.match(result.stderr, /release workflow changed/);
+});

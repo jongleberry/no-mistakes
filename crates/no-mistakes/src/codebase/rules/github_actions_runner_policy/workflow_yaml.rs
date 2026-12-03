@@ -12,13 +12,10 @@ pub(super) fn load(
     path: &Path,
     sources: &SourceStore,
 ) -> Result<Arc<Document>, Box<RuleFinding>> {
-    let canonical_root = root
-        .canonicalize()
+    let inside = sources
+        .workflow_in_root(root, path)
         .map_err(|error| Box::new(source_access::read_failure(root, path, RULE_ID, &error)))?;
-    let canonical_path = path
-        .canonicalize()
-        .map_err(|error| Box::new(source_access::read_failure(root, path, RULE_ID, &error)))?;
-    if !canonical_path.starts_with(&canonical_root) {
+    if !inside {
         return Err(Box::new(source_access::unanalyzable_source(
             root,
             path,
@@ -27,7 +24,7 @@ pub(super) fn load(
         )));
     }
     let source = sources
-        .read_source_path(&canonical_path)
+        .read_source_path(path)
         .map_err(|error| Box::new(source_access::read_failure(root, path, RULE_ID, &error)))?;
     sources
         .parse_loaded_positional_yaml(path, &source)

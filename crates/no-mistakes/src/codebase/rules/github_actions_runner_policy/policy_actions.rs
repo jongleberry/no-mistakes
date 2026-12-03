@@ -8,6 +8,9 @@ use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::Unanalyzable;
 #[path = "policy_action_budget.rs"]
 mod action_budget;
+#[path = "policy_action_reference.rs"]
+mod action_reference;
+use action_reference::normalized_repository_action;
 pub(in crate::codebase::rules::github_actions_runner_policy) use action_budget::RestrictedActionBudget;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::collections::BTreeSet;
@@ -110,19 +113,22 @@ fn check_restricted_label(
                 return budget.exhaust();
             }
             let uses = raw_uses.trim();
+            let normalized = normalized_repository_action(uses);
             let mut matched = None;
-            for prefix in &policy.disallowed_action_prefixes {
-                if !budget.examine(prefix.len().saturating_add(1)) {
-                    return budget.exhaust();
-                }
-                let mut folded_uses = uses.chars().map(ordinal_uppercase);
-                if prefix
-                    .chars()
-                    .map(ordinal_uppercase)
-                    .all(|expected| folded_uses.next() == Some(expected))
-                {
-                    matched = Some(prefix);
-                    break;
+            'prefixes: for prefix in &policy.disallowed_action_prefixes {
+                for reference in std::iter::once(uses).chain(normalized.as_deref()) {
+                    if !budget.examine(prefix.len().saturating_add(1)) {
+                        return budget.exhaust();
+                    }
+                    let mut folded_uses = reference.chars().map(ordinal_uppercase);
+                    if prefix
+                        .chars()
+                        .map(ordinal_uppercase)
+                        .all(|expected| folded_uses.next() == Some(expected))
+                    {
+                        matched = Some(prefix);
+                        break 'prefixes;
+                    }
                 }
             }
             if let Some(prefix) = matched {

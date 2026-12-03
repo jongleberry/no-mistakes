@@ -91,3 +91,35 @@ fn crap_json_matches_snapshot() {
     }));
     assert_ne!(findings[0]["message"], findings[1]["message"]);
 }
+
+#[cfg(unix)]
+#[test]
+fn crap_accepts_inventory_visible_outside_lcov_symlink_with_another_shard() {
+    let root = rules_path("crap", "fixture", "symlink-lcov/project");
+    for jobs in ["1", "2"] {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["--jobs", jobs, "check", "--root"])
+            .arg(&root)
+            .arg("--config")
+            .arg(root.join(".no-mistakes.yml"))
+            .args(["--format", "json"])
+            .output()
+            .unwrap();
+        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(output.status.code(), Some(0), "{report}");
+        assert_eq!(report["rules"].as_array().unwrap().len(), 0, "{report}");
+        let control = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["--jobs", jobs, "check", "--root"])
+            .arg(&root)
+            .arg("--config")
+            .arg(root.join("one-shard.yml"))
+            .args(["--format", "json"])
+            .output()
+            .unwrap();
+        let control_report: serde_json::Value = serde_json::from_slice(&control.stdout).unwrap();
+        assert_eq!(control.status.code(), Some(1), "{control_report}");
+        let findings = control_report["rules"].as_array().unwrap();
+        assert_eq!(findings.len(), 1, "{control_report}");
+        assert_eq!(findings[0]["target"], "price");
+    }
+}

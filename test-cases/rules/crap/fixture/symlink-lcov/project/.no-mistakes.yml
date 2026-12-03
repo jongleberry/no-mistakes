@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: crap
+    scope: repository
+    include: [src/**]
+    options:
+      unanalyzable: report
+      max: 2
+      lcovFiles: [outside.lcov, inside.lcov]

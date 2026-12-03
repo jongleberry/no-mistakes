@@ -30,6 +30,11 @@ impl SuppressionSources for SourceStore {
     type Index = SharedDisableComments;
 
     fn load_index(&self, root: &Path, candidate: &Path, is_absolute: bool) -> Option<Self::Index> {
+        if Self::is_workflow_path(root, candidate)
+            && !self.workflow_in_root(root, candidate).unwrap_or(false)
+        {
+            return None;
+        }
         let path = if is_absolute {
             self.trusted_regular_path(candidate)
         } else {

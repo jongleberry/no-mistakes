@@ -13,7 +13,9 @@ use std::{
 };
 
 mod grants;
+mod workflow_source;
 use grants::{effective, missing_scopes, requests};
+use workflow_source::read_permissions_workflow;
 
 pub const RULE_ID: &str = "github-actions-reusable-workflow-permissions";
 
@@ -57,7 +59,9 @@ pub fn diagnostics_with_files_and_sources(
         })
         .collect();
 
-    let runner_paths = super::github_actions_runner_policy::workflows_needing_runner_document(root, config, files)?;
+    let runner_paths = super::github_actions_runner_policy::workflows_needing_runner_document(
+        root, config, files,
+    )?;
     let mut output = AnalysisDiagnostics::default();
     for rule in config.rule_applications(RULE_ID) {
         let _: Options = rule.try_rule_options()?;
@@ -67,8 +71,17 @@ pub fn diagnostics_with_files_and_sources(
             .par_iter()
             .filter_map(|path| {
                 let rel = relative_slash_path(root, path);
-                (gha_kind(&rel) == Some(false))
-                    .then(|| scan(root, path, &rel, sources, &workflows, policy, runner_paths.contains(path)))
+                (gha_kind(&rel) == Some(false)).then(|| {
+                    scan(
+                        root,
+                        path,
+                        &rel,
+                        sources,
+                        &workflows,
+                        policy,
+                        (!runner_paths.is_empty(), runner_paths.contains(path)),
+                    )
+                })
             })
             .collect();
         for mut result in results {
@@ -96,12 +109,13 @@ fn scan(
     sources: &SourceStore,
     workflows: &BTreeMap<String, &PathBuf>,
     policy: Unanalyzable,
-    share_runner_document: bool,
+    (enforce_containment, share_runner_document): (bool, bool),
 ) -> AnalysisDiagnostics {
     let mut result = AnalysisDiagnostics::default();
-    let loaded = read_workflow_source(root, path, sources, RULE_ID).and_then(|source| {
-        parse_yaml(root, path, sources, &source, RULE_ID, true).map(|value| (source, value))
-    });
+    let loaded =
+        read_permissions_workflow(root, path, sources, enforce_containment).and_then(|source| {
+            parse_yaml(root, path, sources, &source, RULE_ID, true).map(|value| (source, value))
+        });
     let (source, caller) = match loaded {
         Ok(loaded) => loaded,
         Err(finding) => {
@@ -131,7 +145,7 @@ fn scan(
             continue;
         }
         let line = locations.line(name);
-        match compare(root, target, sources, workflows, &caller, job) {
+        match compare(root, target, sources, workflows, &caller, job, enforce_containment) {
             Ok(missing) if !missing.is_empty() => result.findings.push(finding(rel, line, name, format!(
                 "job `{name}` calls `{target}` without granting {}. Grant only the required scopes on the calling job or reduce the called workflow's request.",
                 missing.join(", ")
@@ -152,11 +166,12 @@ fn compare(
     workflows: &BTreeMap<String, &PathBuf>,
     caller: &Value,
     job: &Value,
+    enforce_containment: bool,
 ) -> Result<Vec<String>, &'static str> {
     let path = workflows
         .get(target)
         .ok_or("local workflow was not found")?;
-    let source = read_workflow_source(root, path, sources, RULE_ID)
+    let source = read_permissions_workflow(root, path, sources, enforce_containment)
         .map_err(|_| "local workflow could not be read")?;
     let callee = parse_yaml(root, path, sources, &source, RULE_ID, true)
         .map_err(|_| "local workflow YAML could not be parsed")?;

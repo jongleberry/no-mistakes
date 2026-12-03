@@ -456,3 +456,32 @@ fn oversized_custom_message_does_not_expand_compact_suppression_records() {
         .iter()
         .all(|record| record.reason.len() < 256));
 }
+
+#[test]
+fn restricted_actions_match_raw_and_normalized_repository_references() {
+    use crate::codebase::rules::github_actions_runner_policy::scan::scan_workflow;
+    use crate::codebase::ts_source::{FileInventory, SourceStore};
+    use std::sync::Arc;
+
+    let root = crate::test_support::rule_fixture_root(super::super::RULE_ID).join("action-budget");
+    let rel = ".github/workflows/canonical-action-reference.yml";
+    let path = root.join(rel);
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(std::slice::from_ref(&path))));
+    let opts = compile(Options {
+        restricted_labels: BTreeMap::from([(
+            "fleet".into(),
+            RestrictedLabelPolicy {
+                disallow_services: false,
+                disallowed_action_prefixes: vec![
+                    "fixture-owner/fixture-action/tools@01234567".into(),
+                    "fixture-owner//fixture-action\\other".into(),
+                ],
+            },
+        )]),
+        ..Options::default()
+    }).unwrap();
+
+    let scan = scan_workflow(&root, &path, rel, &sources, &opts, Unanalyzable::Report);
+    let lines: Vec<_> = scan.diagnostics.findings.iter().map(|finding| finding.line).collect();
+    assert_eq!(lines, [5, 6, 7]);
+}

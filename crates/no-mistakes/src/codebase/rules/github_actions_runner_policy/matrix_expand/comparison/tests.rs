@@ -1,4 +1,5 @@
 use super::*;
+use crate::codebase::rules::github_actions_runner_policy::matrix::{LookupBudget, LookupError};
 
 #[test]
 fn comparison_work_accounts_for_repeated_data_without_reclassifying_it() {

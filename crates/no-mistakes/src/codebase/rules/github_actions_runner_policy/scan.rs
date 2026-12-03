@@ -1,5 +1,6 @@
 use super::locations::WorkflowLocations;
 use super::options::{CompiledOptions, RequiredJobKey, WorkflowJob};
+use super::policy::RestrictedActionBudget;
 use super::{workflow_yaml, RULE_ID};
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::Unanalyzable;
@@ -18,6 +19,7 @@ pub(super) struct WorkflowScan {
     pub(super) matched_required: BTreeSet<RequiredJobKey>,
     pub(super) unresolved_workflow: bool,
     pub(super) unresolved_jobs: BTreeSet<WorkflowJob>,
+    pub(super) restricted_action_budget: RestrictedActionBudget,
     pub(super) diagnostics: AnalysisDiagnostics,
 }
 
@@ -41,6 +43,7 @@ pub(super) fn scan_workflow(
         matched_required: BTreeSet::new(),
         unresolved_workflow: false,
         unresolved_jobs: BTreeSet::new(),
+        restricted_action_budget: RestrictedActionBudget::default(),
         diagnostics: AnalysisDiagnostics::default(),
     };
     let doc = match workflow_yaml::load(root, path, sources) {

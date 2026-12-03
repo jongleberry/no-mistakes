@@ -49,6 +49,12 @@ fn runner_projection_handles_mappings_arrays_and_only_relevant_matrix_fields() {
     };
     assert_eq!(labels.into_iter().collect::<Vec<_>>(), ["fleet-1.5false", "fleet-1.5true"]);
     for name in ["duplicate-axis", "linked-cycle"] {
-        assert!(project(name).is_none(), "{name}");
+        assert!(project(name).is_err(), "{name}");
+    }
+    for (name, reason) in [
+        ("repeated-matrix-field", "`strategy` repeats the `matrix` key"),
+        ("repeated-labels-field", "`runs-on` repeats the `labels` key"),
+    ] {
+        assert_eq!(project(name).unwrap_err(), reason);
     }
 }

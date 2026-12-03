@@ -20,17 +20,18 @@ fn compared_yaml_merges_make_matrix_resolution_unanalyzable() {
             if labels == BTreeSet::from(["fleet-small".to_owned()])
                 && reason.contains("exclude") && reason.contains("YAML merge key")
     ));
-    for (case, entry) in [
-        ("include-nested-base-merge", "include"),
-        ("exclude-compared-merge", "exclude"),
-        ("include-tagged-merge", "include"),
-    ] {
+    for case in ["include-nested-base-merge", "include-tagged-merge"] {
         assert!(
-            matches!(resolve_case(case), RunsOn::Unanalyzable(reason)
-                if reason.contains(entry) && reason.contains("YAML merge key")),
+            matches!(resolve_case(case), RunsOn::Partial { labels, reason }
+                if labels == BTreeSet::from(["fleet-small".to_owned()])
+                    && reason.contains("include") && reason.contains("YAML merge key")),
             "{case}"
         );
     }
+    assert!(matches!(
+        resolve_case("exclude-compared-merge"),
+        RunsOn::Unanalyzable(reason) if reason.contains("exclude") && reason.contains("YAML merge key")
+    ));
 }
 #[test]
 fn a_static_mismatch_overrides_an_unrelated_comparison_uncertainty() {
@@ -203,8 +204,14 @@ fn nested_projection_preserves_known_results_after_uncertain_overlays() {
     assert!(matches!(resolve_case("nested-include-unchanged-array"), RunsOn::Array));
     assert!(matches!(
         resolve_case("nested-include-changed-label"),
-        RunsOn::Unanalyzable(reason) if reason.contains("include")
+        RunsOn::Labels(labels) if labels == BTreeSet::from(["fleet-large".to_owned(), "fleet-small".to_owned()])
     ));
+    for case in ["nested-exclude-dynamic-original", "nested-exclude-dynamic-candidate"] {
+        assert!(matches!(
+            resolve_case(case),
+            RunsOn::Labels(labels) if labels == BTreeSet::from(["fleet-large".to_owned()])
+        ), "{case}");
+    }
 }
 
 #[test]
@@ -231,6 +238,11 @@ fn final_include_with_complete_projection_is_definite_in_either_outcome() {
         ), "{case}");
     }
     assert!(matches!(resolve_case("possible-original-final-array"), RunsOn::Array));
+    assert!(matches!(
+        resolve_case("uncertain-final-include-without-exclusion"),
+        RunsOn::Partial { labels, reason }
+            if labels == BTreeSet::from(["fleet-large".to_owned()]) && reason.contains("include")
+    ));
     assert!(matches!(
         resolve_case("possible-original-incomplete-projection"),
         RunsOn::Unanalyzable(reason) if reason.contains("exclude")

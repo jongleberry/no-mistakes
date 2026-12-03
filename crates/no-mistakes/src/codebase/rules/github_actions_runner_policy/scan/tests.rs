@@ -138,3 +138,33 @@ rules:
     assert_eq!(work["yaml.parses"], 1);
 
 }
+
+#[test]
+fn only_overlapping_workflow_paths_use_the_rich_positional_document() {
+    use crate::codebase::rules::github_actions_reusable_workflow_permissions;
+    use crate::config::v2::NoMistakesConfig;
+    use crate::diagnostics::InvocationObserver;
+
+    let root = crate::test_support::rule_fixture_root(RULE_ID).join("main").canonicalize().unwrap();
+    let files = ["ci.yml", "excluded.yml"].map(|name| root.join(".github/workflows").join(name));
+    for (excluded, expected) in [("excluded.yml", 1), ("ci.yml", 0)] {
+        let observer = InvocationObserver::new(true);
+        let inventory = Arc::new(FileInventory::from_paths(&files));
+        let sources = SourceStore::new_observed(inventory, Some(Arc::clone(&observer)));
+        let config: NoMistakesConfig = serde_yaml::from_str(&format!("
+rules:
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      excludePaths: [ .github/workflows/{excluded} ]
+  - rule: github-actions-reusable-workflow-permissions
+    scope: repository
+    include: [ .github/workflows/ci.yml ]
+")).unwrap();
+        github_actions_reusable_workflow_permissions::diagnostics_with_files_and_sources(
+            &root, &config, &files, &sources, true,
+        ).unwrap();
+        let work = observer.verbose_snapshot().unwrap().work;
+        assert_eq!(work.get("yaml.positional_parses").copied().unwrap_or_default(), expected, "{excluded}");
+    }
+}

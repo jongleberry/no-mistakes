@@ -3,6 +3,8 @@ use serde_yaml::Value;
 use std::{collections::BTreeMap, sync::Arc};
 
 const MAX_COMPARISON_WORK: usize = 16 * 1024 * 1024;
+mod nested;
+
 const LIMIT: &str = "`strategy.matrix` exceeds static comparison work limit";
 
 #[derive(Copy, Clone)]
@@ -46,13 +48,11 @@ impl ComparisonBudget {
                 Some(existing) => {
                     let left = self.metadata(existing)?;
                     let right = self.metadata(candidate)?;
-                    if let Some(reason) = left.uncertain.or(right.uncertain) {
-                        uncertain.get_or_insert(reason);
-                    } else {
-                        self.charge(left.size.saturating_add(right.size))?;
-                        if !values_equal(existing, candidate) {
-                            return Ok(Match::No);
-                        }
+                    self.charge(left.size.saturating_add(right.size))?;
+                    match self.compare_values(existing, candidate) {
+                        Match::Yes => {}
+                        Match::No => return Ok(Match::No),
+                        Match::Uncertain(reason) => { uncertain.get_or_insert(reason); }
                     }
                 }
             }

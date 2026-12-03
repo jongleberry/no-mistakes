@@ -177,6 +177,10 @@ entries, `applicationIndex` gives the one-based position among configured
 applications of that rule. Text formats identify the application as `rule#N`. Disable directives targeting
 selector-skipped rules stay silent during the partial run.
 
+Human and Markdown diagnostics display line breaks, control characters, and
+GitHub Actions command markers as visible escapes. JSON and YAML preserve the
+original diagnostic values.
+
 Invocation effort overrides rule and repository defaults. A rule that requires
 a partner check warns and falls back to `max` when that partner is absent or
 outside its configured scope.

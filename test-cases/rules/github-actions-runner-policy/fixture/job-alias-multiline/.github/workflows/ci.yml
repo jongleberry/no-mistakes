@@ -1,0 +1,12 @@
+name: multi-line job alias
+jobs:
+  anchor: &job
+    runs-on: fleet-old # no-mistakes-disable-line github-actions-runner-policy -- fixture
+    services: # no-mistakes-disable-line github-actions-runner-policy -- fixture
+      db: {image: registry.invalid/demo@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+    steps:
+      - uses: fixture-owner/fixture-action@0123456789abcdef0123456789abcdef01234567 # no-mistakes-disable-line github-actions-runner-policy -- fixture
+  visible:
+    *job
+  suppressed:
+    *job # no-mistakes-disable-line github-actions-runner-policy -- fixture

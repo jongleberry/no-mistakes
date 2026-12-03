@@ -46,7 +46,12 @@ impl WorkflowLocations {
                 continue;
             };
             let mut loc = JobLocation {
-                job_line: document.nodes[pair[0]].line,
+                job_line: document.nodes[if document.is_alias(pair[1]) {
+                    pair[1]
+                } else {
+                    pair[0]
+                }]
+                .line,
                 ..JobLocation::default()
             };
             if !document.is_alias(pair[1]) {

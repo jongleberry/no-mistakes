@@ -112,6 +112,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "fully_excluded_required_job": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 3,
+          "message": ".github/workflows/ci.yml:3: required job `ci.yml:verify` (expected on `fleet-small`) was not found with a static `runs-on` label.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "jobs:",
+          "target": "verify"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "matrix_merge_advisory": {
     "exitCode": 0,
     "report": {

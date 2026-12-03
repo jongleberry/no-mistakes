@@ -67,3 +67,25 @@ rules:
     let lines: Vec<_> = findings.iter().map(|finding| finding.line).collect();
     assert_eq!(lines, [9, 9, 9, 11, 12, 15], "{findings:?}");
 }
+
+#[test]
+fn multiline_job_alias_findings_use_the_alias_line() {
+    let root = crate::test_support::rule_fixture_root(RULE_ID).join("job-alias-multiline");
+    let config: NoMistakesConfig = serde_yaml::from_str(
+        r#"
+rules:
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      allowedLabels: [fleet]
+      restrictedLabels:
+        fleet-old:
+          disallowServices: true
+          disallowedActionPrefixes: ["fixture-owner/"]
+"#,
+    )
+    .unwrap();
+    let findings = check(&root, &config).unwrap();
+    let lines: Vec<_> = findings.iter().map(|finding| finding.line).collect();
+    assert_eq!(lines, [10, 10, 10], "{findings:?}");
+}

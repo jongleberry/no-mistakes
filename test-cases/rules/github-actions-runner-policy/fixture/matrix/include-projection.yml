@@ -1,0 +1,5 @@
+known: {target: {runner: fleet-large}}
+missing-property: {target: {unrelated: fleet-large}}
+dynamic-label: {target: {runner: '${{ inputs.runner }}'}}
+dynamic-parent: {target: '${{ inputs.runner }}'}
+non-scalar-label: {target: {runner: {label: fleet-large}}}

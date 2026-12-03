@@ -2,7 +2,7 @@ use super::{finding, CompiledOptions, Unanalyzable, WorkflowJob, WorkflowLocatio
 use crate::codebase::rules::github_actions_runner_policy::{
     matrix::{resolve_runs_on, RunsOn},
     workflow_yaml,
-    policy::{check_allowed_labels, check_required_jobs, check_restricted_labels, RestrictedJobCtx},
+    policy::{check_allowed_labels, check_required_jobs, check_restricted_labels_with_budget, RestrictedJobCtx},
 };
 use crate::codebase::yaml_document::Document;
 use std::collections::BTreeSet;
@@ -85,7 +85,7 @@ pub(super) fn check_job(
         return;
     };
     let resolved = workflow_yaml::runner_values(doc, job, runner).map_or_else(
-        || RunsOn::Unanalyzable("runner YAML exceeds the projection limit or contains an unsupported value".into()),
+        |reason| RunsOn::Unanalyzable(reason.into()),
         |(job, runs_on)| resolve_runs_on(&job, &runs_on),
     );
     let (labels, uncertainty) = match resolved {
@@ -116,15 +116,27 @@ pub(super) fn check_job(
     let Some(labels) = labels else {
         return;
     };
-    for configured in opts.exact_label_jobs.keys() {
-        if labels.iter().any(|label| label.eq_ignore_ascii_case(configured)) {
+    for label in &labels {
+        if let Some(configured) = opts.exact_label_index.get(&label.to_ascii_lowercase()) {
             out.label_jobs.push((configured.clone(), wj.clone(), runs_on_line));
         }
     }
     check_allowed_labels(rel, job_id, runs_on_line, &labels, opts, &mut out.diagnostics);
     check_required_jobs(rel, &wj, runs_on_line, &labels, opts, out);
     let rctx = RestrictedJobCtx { rel, job_id, doc, job, locations, unanalyzable: policy };
-    check_restricted_labels(&rctx, &labels, opts, &mut out.diagnostics);
+    check_restricted_labels_with_budget(
+        &rctx,
+        &labels,
+        opts,
+        &mut out.restricted_action_budget,
+        &mut out.diagnostics,
+    );
+    let restricted = labels
+        .iter()
+        .any(|label| opts.restricted_label_index.contains_key(&label.to_ascii_lowercase()));
+    if restricted && out.restricted_action_budget.exhausted() {
+        out.unresolved_jobs.insert(wj);
+    }
 }
 
 fn reusable_reference(value: &str) -> bool {

@@ -34,6 +34,11 @@ fn runner_policy_check_json_snapshot() {
                 rules_path(RULE, "fixture", "matrix-scalars"),
                 rules_path(RULE, "configs", "matrix-scalars.yml"),
             ),
+            (
+                "fully_excluded_required_job",
+                rules_path(RULE, "fixture", "matrix-required"),
+                rules_path(RULE, "configs", "matrix-required.yml"),
+            ),
         ],
     );
 }

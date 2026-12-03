@@ -13,9 +13,9 @@ fn option_compilation_trims_values_and_rejects_normalized_conflicts() {
     let opts = compile(Options {
         allowed_labels: Some(vec![" fleet ".into()]),
         required_jobs: BTreeMap::from([(" ./ci.yml:build ".into(), " fleet ".into())]),
-        exact_label_jobs: BTreeMap::from([(" gpu ".into(), vec![" ./ci.yml:build ".into()])]),
+        exact_label_jobs: BTreeMap::from([(" GpU ".into(), vec![" ./ci.yml:build ".into()])]),
         restricted_labels: BTreeMap::from([(
-            " fleet ".into(),
+            " FlEeT ".into(),
             RestrictedLabelPolicy {
                 disallow_services: true,
                 disallowed_action_prefixes: vec![" docker:// ".into()],
@@ -30,13 +30,15 @@ fn option_compilation_trims_values_and_rejects_normalized_conflicts() {
     );
     assert_eq!(opts.required_jobs.values().next().unwrap(), "fleet");
     assert_eq!(
-        opts.exact_label_jobs["gpu"],
+        opts.exact_label_jobs["GpU"],
         BTreeSet::from([job("ci.yml", "build")])
     );
+    assert_eq!(opts.exact_label_index["gpu"], "GpU");
     assert_eq!(
-        opts.restricted_labels["fleet"].disallowed_action_prefixes,
+        opts.restricted_labels["FlEeT"].disallowed_action_prefixes,
         ["docker://"]
     );
+    assert_eq!(opts.restricted_label_index["fleet"], "FlEeT");
     assert!(opts.exclude_paths.is_match(".github/workflows/skip-ci.yml"));
 
     for raw in [

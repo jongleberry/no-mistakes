@@ -328,3 +328,11 @@ uncertain-final-include-without-exclusion:
     matrix:
       os: ["${{ inputs.os }}"]
       include: [{ os: linux, target: { runner: fleet-large } }]
+
+possible-original-later-unrelated-include:
+  runs-on: ${{ matrix.runner }}${{ matrix.suffix }}
+  strategy:
+    matrix:
+      size: ["${{ inputs.size }}"]
+      exclude: [{ size: small }]
+      include: [{ runner: fleet-large, suffix: "" }, { note: metadata }]

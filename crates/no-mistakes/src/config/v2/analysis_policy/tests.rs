@@ -245,11 +245,19 @@ fn shared_error_policy_resolves_and_advise_maps_to_report_for_schema() {
         Unanalyzable::Error
     );
     assert_eq!(
+        config.rules[1].options["unanalyzableSql"].as_str(),
+        Some("report")
+    );
+    assert_eq!(
         config
             .requested_rule_analysis(&config.rules[2])
             .unwrap()
             .unanalyzable,
         Unanalyzable::Error
+    );
+    assert_eq!(
+        config.rules[2].options["unanalyzableSql"].as_str(),
+        Some("fail")
     );
     assert_eq!(
         config

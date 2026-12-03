@@ -42,6 +42,7 @@ pub(super) fn extract_alter_table(
                 None => opaque_alter(
                     &table,
                     vec![
+                        SchemaCoverageCategory::Columns,
                         SchemaCoverageCategory::Constraints,
                         SchemaCoverageCategory::Indexes,
                     ],

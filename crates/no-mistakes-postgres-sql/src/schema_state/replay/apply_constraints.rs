@@ -43,10 +43,10 @@ pub(super) fn apply_to_key(
             line,
         } => {
             let prov = SchemaProvenance::new(fallback.file.clone(), *line);
-            let cname = name
-                .clone()
-                .unwrap_or_else(|| format!("{}_{}_key", key.1, columns.join("_")));
             if let Some(rel) = state.relations.get_mut(key) {
+                let cname = name.clone().unwrap_or_else(|| {
+                    unique_constraint_name(rel, &format!("{}_{}_key", key.1, columns.join("_")))
+                });
                 rel.unique_constraints.insert(
                     cname.clone(),
                     SchemaUniqueConstraint {
@@ -80,10 +80,10 @@ pub(super) fn apply_to_key(
             } else {
                 referenced_columns.clone()
             };
-            let cname = name
-                .clone()
-                .unwrap_or_else(|| format!("{}_{}_fkey", key.1, columns.join("_")));
             if let Some(rel) = state.relations.get_mut(key) {
+                let cname = name.clone().unwrap_or_else(|| {
+                    unique_constraint_name(rel, &format!("{}_{}_fkey", key.1, columns.join("_")))
+                });
                 rel.foreign_keys.insert(
                     cname.clone(),
                     SchemaForeignKey {

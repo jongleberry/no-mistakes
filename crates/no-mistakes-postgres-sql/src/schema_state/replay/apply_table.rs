@@ -42,6 +42,13 @@ pub(super) fn create_table(
             coverage.mark_unknown(*category, reason, provenance);
         }
     }
+    if let Some(parent_key) = &partition_of {
+        if let Some(parent) = state.relations.get(parent_key) {
+            if !parent.coverage.triggers.is_proven() {
+                coverage.triggers = parent.coverage.triggers.clone();
+            }
+        }
+    }
     let mut columns = Vec::with_capacity(create.columns.len());
     for col in &create.columns {
         let (built, seq) = build_column(state, &schema, &create.table.name, col, provenance);

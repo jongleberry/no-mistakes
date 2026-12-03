@@ -116,7 +116,20 @@ fn extract_set_config_search_path(query: &sqlparser::ast::Query) -> Option<SqlSc
         });
     }
     let value = string_arg(list.args.get(1)?)?;
-    let local = list.args.get(2).and_then(bool_arg).unwrap_or(false);
+    let local = match list.args.get(2) {
+        None => false,
+        Some(arg) => match bool_arg(arg) {
+            Some(flag) => flag,
+            None => {
+                return Some(SqlSchemaEventKind::Opaque {
+                    target: None,
+                    categories: SchemaCoverageCategory::ALL.to_vec(),
+                    reason: "non-literal set_config('search_path', ...) scope cannot be evaluated statically"
+                        .to_string(),
+                });
+            }
+        },
+    };
     Some(SqlSchemaEventKind::SearchPath {
         schemas: parse_search_path_list(&value),
         default: false,

@@ -148,3 +148,75 @@ fn adapter_marks_catalog_partial_when_schema_state_has_unknown_coverage() {
         .unwrap();
     assert!(!defer_idx.immediate);
 }
+
+#[test]
+fn round3_regressions_desc_nulls_fks_partitions_cascade_and_pg_temp() {
+    use no_mistakes_postgres_sql::SchemaCoverageCategory as Cat;
+    let state = load_state("edge-cases", &["07_review_round3.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+
+    // 1. DESC index defaults nulls_first to true; explicit NULLS LAST stays false.
+    let sort_rel = state.relation("public", "sort_tbl").unwrap();
+    let desc_key = &sort_rel.indexes["sort_tbl_desc_idx"].keys[0];
+    assert!(desc_key.descending && desc_key.nulls_first);
+    let desc_last_key = &sort_rel.indexes["sort_tbl_desc_last_idx"].keys[0];
+    assert!(desc_last_key.descending && !desc_last_key.nulls_first);
+    let no_mistakes_postgres_engine::ResolvedArbiter::Exact(resolved_desc) =
+        catalog.resolve_columns("sort_tbl", &["created_at".to_string()], None)
+    else {
+        panic!("expected exact canonical index for sort_tbl.created_at");
+    };
+    assert!(!resolved_desc.keys[0].ascending && resolved_desc.keys[0].nulls_first);
+    let no_mistakes_postgres_engine::ResolvedArbiter::Exact(resolved_last) =
+        catalog.resolve_columns("sort_tbl", &["updated_at".to_string()], None)
+    else {
+        panic!("expected exact canonical index for sort_tbl.updated_at");
+    };
+    assert!(!resolved_last.keys[0].ascending && !resolved_last.keys[0].nulls_first);
+
+    // 2. Unnamed foreign keys on the same column get distinct names.
+    let fk_multi = state.relation("public", "fk_multi").unwrap();
+    assert_eq!(fk_multi.foreign_keys.len(), 2);
+    assert!(fk_multi.foreign_keys.contains_key("fk_multi_pid_fkey"));
+    assert!(fk_multi.foreign_keys.contains_key("fk_multi_pid_fkey1"));
+
+    // 3. Partition inherits parent's unknown Triggers coverage; ordinary INHERITS does not.
+    assert!(!state
+        .coverage("public", "trig_part_child", Cat::Triggers)
+        .unwrap()
+        .is_proven());
+    assert!(state
+        .coverage("public", "trig_inh_child", Cat::Triggers)
+        .unwrap()
+        .is_proven());
+
+    // 4. DROP INDEX CASCADE marks referencing table's Constraints unknown.
+    assert!(!state
+        .coverage("public", "drop_idx_child", Cat::Constraints)
+        .unwrap()
+        .is_proven());
+
+    // 5. Explicit search_path (public, pg_temp) drops public.shadow_tbl, not temp.
+    assert!(state.relation("public", "shadow_tbl").is_none());
+
+    // 6. PRIMARY KEY USING INDEX marks Columns unknown.
+    assert!(!state
+        .coverage("public", "pk_using_idx", Cat::Columns)
+        .unwrap()
+        .is_proven());
+
+    // 7 & 8. Non-literal set_config scope and DROP SEQUENCE CASCADE mark coverage unknown.
+    let opaque = load_state("edge-cases", &["08_review_round3_opaque.sql"]);
+    assert!(opaque.relation("public", "after_nonlit_cfg").is_some());
+    assert!(opaque
+        .relation("wrong_nonlit", "after_nonlit_cfg")
+        .is_none());
+    assert!(!opaque
+        .coverage("public", "before_nonlit_cfg", Cat::Columns)
+        .unwrap()
+        .is_proven());
+    assert!(!opaque
+        .coverage("public", "seq_drop_tbl", Cat::Columns)
+        .unwrap()
+        .is_proven());
+}

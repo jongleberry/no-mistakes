@@ -104,16 +104,22 @@ pub(super) fn creation_schema(state: &SchemaState, explicit: Option<&str>) -> St
         .unwrap_or_else(|| "public".to_string())
 }
 
+pub(super) fn effective_search_path(state: &SchemaState) -> Vec<String> {
+    if state.search_path.iter().any(|schema| schema == "pg_temp") {
+        state.search_path.clone()
+    } else {
+        std::iter::once("pg_temp".to_string())
+            .chain(state.search_path.iter().cloned())
+            .collect()
+    }
+}
+
 pub(super) fn relation_key(state: &SchemaState, name: &SqlQualifiedName) -> (String, String) {
     if let Some(schema) = &name.schema {
         return (schema.clone(), name.name.clone());
     }
-    let temp = ("pg_temp".to_string(), name.name.clone());
-    if state.relations.contains_key(&temp) {
-        return temp;
-    }
-    for schema in &state.search_path {
-        let candidate = (schema.clone(), name.name.clone());
+    for schema in effective_search_path(state) {
+        let candidate = (schema, name.name.clone());
         if state.relations.contains_key(&candidate) {
             return candidate;
         }

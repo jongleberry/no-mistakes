@@ -59,28 +59,30 @@ pub(super) fn create_index(
     );
 }
 
-pub(super) fn drop_index(state: &mut SchemaState, name: &SqlQualifiedName) {
-    if let Some(schema) = &name.schema {
-        for ((rel_schema, _), rel) in &mut state.relations {
-            if rel_schema == schema {
-                rel.indexes.remove(&name.name);
-            }
-        }
-        return;
-    }
-    for schema in std::iter::once("pg_temp")
-        .chain(state.search_path.iter().map(String::as_str))
-        .collect::<Vec<_>>()
-    {
-        let mut removed = false;
-        for ((rel_schema, _), rel) in &mut state.relations {
+pub(super) fn drop_index(
+    state: &mut SchemaState,
+    name: &SqlQualifiedName,
+    cascade: bool,
+    provenance: &SchemaProvenance,
+) {
+    let schemas = match &name.schema {
+        Some(schema) => vec![schema.clone()],
+        None => resolve::effective_search_path(state),
+    };
+    let mut dropped_owner = None;
+    for schema in &schemas {
+        for ((rel_schema, rel_name), rel) in &mut state.relations {
             if rel_schema == schema && rel.indexes.remove(&name.name).is_some() {
-                removed = true;
+                dropped_owner = Some((rel_schema.clone(), rel_name.clone()));
+                break;
             }
         }
-        if removed {
-            return;
+        if dropped_owner.is_some() {
+            break;
         }
+    }
+    if cascade {
+        super::columns::invalidate_dropped_index_cascade(state, dropped_owner, provenance);
     }
 }
 
@@ -144,11 +146,9 @@ pub(super) fn opaque_index(
     reason: &str,
     provenance: &SchemaProvenance,
 ) {
-    let schemas: Vec<String> = match &name.schema {
+    let schemas = match &name.schema {
         Some(schema) => vec![schema.clone()],
-        None => std::iter::once("pg_temp".to_string())
-            .chain(state.search_path.iter().cloned())
-            .collect(),
+        None => resolve::effective_search_path(state),
     };
     let owner = schemas.iter().find_map(|schema| {
         state

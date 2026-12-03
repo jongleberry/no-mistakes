@@ -10,3 +10,10 @@ VACUUM (VERBOSE U&'!0074'
 '!0072!0075!0065' UESCAPE '!') events;
 COMMENT ON CONSTRAINT c ON events IS U&'!0041'
 '!0042' /* trailing comment */ UESCAPE '!';
+VACUUM (VERBOSE U&'true' UESCAPE '!'
+'') events;
+VACUUM (VERBOSE U&'tr'
+'\00'
+'75e') events;
+VACUUM (VERBOSE U&'tr\00'
+'75e') events;

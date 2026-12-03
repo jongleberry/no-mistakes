@@ -93,12 +93,14 @@ impl LocatedStatement {
     }
 
     fn recovered(&self) -> bool {
+        if self.decoded_literal {
+            return false;
+        }
         if self.function_projection {
             return self.recovered_expression();
         }
         let start = super::recover::locations::chunk_start(self.chunk_tokens.as_deref());
         self.complete
-            && !self.decoded_literal
             && self.recovery_failure.is_none()
             && start.is_some()
             && self.policy_start == start

@@ -50,10 +50,14 @@ pub(super) fn runner_values(
     let mut remaining = 1024 * 1024;
     let key = Value::String("labels".into());
     let labels = unique_field(document, runner, "labels").map_err(|()| "`runs-on` repeats the `labels` key")?;
-    let runs_on = if document.mapping(runner).is_some() {
+    let runs_on = if let Some(entries) = document.mapping(runner) {
         let mut map = Mapping::new();
         if let Some(labels) = labels {
             map.insert(key, runner_value(document, labels, &mut remaining).map_err(|_| PROJECTION_LIMIT)?);
+            if entries.len() > 2 {
+                // The resolver only needs to know that another field is present.
+                map.insert(Value::Null, Value::Null);
+            }
         }
         Value::Mapping(map)
     } else {

@@ -369,3 +369,9 @@ dynamic-axis-name:
   strategy:
     matrix:
       "${{ vars.AXIS }}": [-denied]
+
+nested-scalar-property-keys:
+  runs-on: fleet-${{ matrix.target.true }}-${{ matrix.target.7 }}
+  strategy:
+    matrix:
+      target: [{true: bool, 7: number}]

@@ -18,6 +18,7 @@ pub(super) struct Tracked {
 pub(super) struct LiveTable {
     display: String,
     columns: BTreeMap<String, SqlColumnMetadata>,
+    created_unqualified: bool,
 }
 
 impl std::ops::Deref for LiveTable {
@@ -85,10 +86,44 @@ pub(super) fn tracked_columns(live: &LiveColumns, opts: &CompiledOptions) -> Vec
     tracked
 }
 
-pub(super) fn column_index(live: &LiveColumns) -> BTreeMap<String, BTreeSet<String>> {
-    live.iter()
-        .map(|(table, columns)| (table.clone(), columns.columns.keys().cloned().collect()))
-        .collect()
+#[derive(Default)]
+pub(super) struct ColumnIndex {
+    pub(super) columns: BTreeMap<String, BTreeSet<String>>,
+    bare_aliases: BTreeMap<String, String>,
+}
+
+impl ColumnIndex {
+    pub(super) fn resolve<'a>(&'a self, table: &'a str) -> &'a str {
+        self.bare_aliases.get(table).map_or(table, String::as_str)
+    }
+}
+
+pub(super) fn column_index(live: &LiveColumns) -> ColumnIndex {
+    use crate::codebase::postgres::idents::{relation_suffix_key, relation_suffix_name};
+    let mut counts = BTreeMap::new();
+    for identity in live.keys() {
+        *counts.entry(relation_suffix_key(identity)).or_insert(0) += 1;
+    }
+    ColumnIndex {
+        columns: live
+            .iter()
+            .map(|(table, columns)| (table.clone(), columns.columns.keys().cloned().collect()))
+            .collect(),
+        bare_aliases: live
+            .iter()
+            .filter_map(|(identity, table)| {
+                let suffix = relation_suffix_key(identity);
+                let quoted_bare = suffix == identity && suffix.starts_with('"');
+                if quoted_bare || (table.created_unqualified && counts[suffix] == 1) {
+                    // Predicate facts carry decoded names, so a dotted bare name is ambiguous.
+                    let base = relation_suffix_name(identity);
+                    (!base.contains('.')).then(|| (base, identity.clone()))
+                } else {
+                    None
+                }
+            })
+            .collect(),
+    }
 }
 
 pub(super) fn stale_extras(

@@ -1,15 +1,14 @@
 use super::{CompiledOptions, RULE_ID};
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::statements::{SqlColumnClause, SqlColumnUseFact, SqlFactSite};
 use crate::codebase::rules::config_diagnostic::ConfigAnchor;
 use crate::codebase::ts_source::relative_slash_path;
-use std::collections::{BTreeMap, BTreeSet};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 mod catalog;
 mod messages;
 mod verdicts;
-use catalog::Tracked;
+use catalog::{ColumnIndex, Tracked};
 use messages::sql_finding;
 
 pub(super) fn scan(
@@ -74,7 +73,8 @@ pub(super) fn scan(
         .filter(|file| queries.contains(&file.path))
     {
         let rel = relative_slash_path(root, &file.path);
-        let source = no_mistakes_rule_kernel::source_access::read_language_source(sources, &file.path);
+        let source =
+            no_mistakes_rule_kernel::source_access::read_language_source(sources, &file.path);
         if opts.fail_unanalyzable && file.parse_failed {
             for (site, line) in file.parse_failure_sites() {
                 dedup.push(
@@ -129,7 +129,7 @@ fn column_findings(
     uses: &[SqlColumnUseFact],
     opts: &CompiledOptions,
     tracked: &[Tracked],
-    columns: &BTreeMap<String, BTreeSet<String>>,
+    columns: &ColumnIndex,
 ) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
     for use_ in uses {
@@ -155,16 +155,16 @@ fn column_findings(
     findings
 }
 
-fn owner(use_: &SqlColumnUseFact, columns: &BTreeMap<String, BTreeSet<String>>) -> Option<String> {
+fn owner(use_: &SqlColumnUseFact, columns: &ColumnIndex) -> Option<String> {
     if !use_.table.is_empty() {
-        return Some(use_.table.clone());
+        return Some(columns.resolve(&use_.table).to_owned());
     }
     let mut hits = Vec::new();
     for table in use_.candidate_tables.as_ref()? {
-        let key = table.clone();
-        let cols = columns.get(&key)?;
+        let key = columns.resolve(table);
+        let cols = columns.columns.get(key)?;
         if cols.contains(&use_.column) {
-            hits.push(key);
+            hits.push(key.to_owned());
         }
     }
     if hits.len() == 1 {

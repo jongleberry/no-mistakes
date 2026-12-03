@@ -18,7 +18,11 @@ pub(super) fn resolve_runs_on(job: &Mapping, runs_on: &Value) -> RunsOn {
     match runs_on {
         Value::Sequence(_) => RunsOn::Array,
         Value::Mapping(map) => {
-            if map.get("labels").is_some_and(Value::is_sequence) {
+            if map.get("labels").is_some_and(Value::is_sequence)
+                || map.get("labels").and_then(Value::as_str).is_some_and(|raw| {
+                    raw.contains("${{") && matches!(resolve_string(job, raw), RunsOn::Array)
+                })
+            {
                 RunsOn::Array
             } else {
                 RunsOn::Unanalyzable(
@@ -157,7 +161,11 @@ fn lookup_path<'a>(
         if map.contains_key("<<") {
             return Err(());
         }
-        let Some(next) = map.get(*key) else {
+        let Some(next) = map
+            .iter()
+            .find(|(k, _)| k.as_str().is_some_and(|name| name.eq_ignore_ascii_case(key)))
+            .map(|(_, v)| v)
+        else {
             return Ok(None);
         };
         current = next;

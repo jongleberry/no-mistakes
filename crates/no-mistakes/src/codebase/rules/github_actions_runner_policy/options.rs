@@ -123,15 +123,24 @@ fn validate_options(options: &Options) -> Result<()> {
             nonblank(RULE_ID, option("allowedLabels").index(index), label)?;
         }
     }
+    let mut seen_required: BTreeMap<RequiredJobKey, &str> = BTreeMap::new();
     for (key, label) in &options.required_jobs {
-        if parse_required_job_key(key).is_none() {
+        let Some(parsed) = parse_required_job_key(key) else {
             return Err(invalid(
                 RULE_ID,
                 option("requiredJobs").key(key),
                 "must be a non-empty job ID or `<workflow-file>:<job-id>` (such as `ci.yml:test`)",
             ));
-        }
+        };
         nonblank(RULE_ID, option("requiredJobs").key(key), label)?;
+        let trimmed = label.trim();
+        if let Some(prev) = seen_required.insert(parsed, trimmed).filter(|p| *p != trimmed) {
+            return Err(invalid(
+                RULE_ID,
+                option("requiredJobs").key(key),
+                format!("conflicts with another selector for the same job (`{prev}` vs `{trimmed}`)"),
+            ));
+        }
     }
     for (label, entries) in &options.exact_label_jobs {
         nonblank(RULE_ID, option("exactLabelJobs"), label)?;
@@ -168,17 +177,11 @@ fn validate_options(options: &Options) -> Result<()> {
 pub(super) fn parse_workflow_job(raw: &str) -> Option<WorkflowJob> {
     let trimmed = raw.trim();
     let (wf, job) = trimmed.split_once(':')?;
-    let wf = wf
-        .trim()
-        .strip_prefix("./")
-        .unwrap_or(wf.trim())
-        .strip_prefix(".github/workflows/")
-        .unwrap_or(wf.trim());
+    let wf = wf.trim();
+    let wf = wf.strip_prefix("./").unwrap_or(wf);
+    let wf = wf.strip_prefix(".github/workflows/").unwrap_or(wf);
     let job = job.trim();
-    if wf.is_empty() || wf.contains('/') || job.is_empty() {
-        return None;
-    }
-    Some(WorkflowJob {
+    (!wf.is_empty() && !wf.contains('/') && !job.is_empty()).then(|| WorkflowJob {
         workflow: wf.to_string(),
         job: job.to_string(),
     })
@@ -187,9 +190,8 @@ pub(super) fn parse_workflow_job(raw: &str) -> Option<WorkflowJob> {
 fn parse_required_job_key(raw: &str) -> Option<RequiredJobKey> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
-        return None;
-    }
-    if trimmed.contains(':') {
+        None
+    } else if trimmed.contains(':') {
         parse_workflow_job(trimmed).map(RequiredJobKey::WorkflowJob)
     } else {
         Some(RequiredJobKey::AnyWorkflow(trimmed.to_string()))

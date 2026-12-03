@@ -449,39 +449,25 @@ steps:
     let float_num = yaml_job("strategy:\n  matrix:\n    n: [1.0, -0.0, 2.5]\nruns-on: fleet-${{ matrix.n }}\n");
     assert!(matches!(resolve_runs_on(&float_num, float_num.get("runs-on").unwrap()), RunsOn::Labels(l) if l == BTreeSet::from(["fleet-1".into(), "fleet-0".into(), "fleet-2.5".into()])));
 
+    let map_lbl = yaml_job("strategy:\n  matrix:\n    runner: [[self-hosted, linux]]\nruns-on:\n  labels: ${{ matrix.runner }}\n");
+    assert!(matches!(resolve_runs_on(&map_lbl, map_lbl.get("runs-on").unwrap()), RunsOn::Array));
+    let nested_ci = yaml_job("strategy:\n  matrix:\n    cfg: [{ Runner: fleet-small }]\nruns-on: ${{ matrix.cfg.runner }}\n");
+    assert!(matches!(resolve_runs_on(&nested_ci, nested_ci.get("runs-on").unwrap()), RunsOn::Labels(l) if l == BTreeSet::from(["fleet-small".into()])));
+    assert!(validate_rule(&rule_def(serde_json::json!({ "requiredJobs": { ".github/workflows/ci.yml:build": "fleet-large", "ci.yml:build": "fleet-small" } }))).is_err());
+    assert!(validate_rule(&rule_def(serde_json::json!({ "requiredJobs": { ".github/workflows/ci.yml:build": "fleet-small", "ci.yml:build": "fleet-small" } }))).is_ok());
+
     let excluded_opts = compile(Options {
         allowed_labels: None,
-        required_jobs: BTreeMap::from([
-            ("excluded.yml:legacy".into(), "fleet-small".into()),
-            ("legacy".into(), "fleet-small".into()),
-        ]),
+        required_jobs: BTreeMap::from([("excluded.yml:legacy".into(), "fleet-small".into()), ("legacy".into(), "fleet-small".into())]),
         exact_label_jobs: BTreeMap::from([("fleet-small".into(), vec!["excluded.yml:legacy".into()])]),
         restricted_labels: BTreeMap::new(),
         exclude_paths: vec![".github/workflows/excluded.yml".into()],
-    })
-    .unwrap();
+    }).unwrap();
     let mut excluded_diag = AnalysisDiagnostics::default();
     let excluded_set = BTreeSet::from(["excluded.yml".to_string()]);
-    let unresolved = UnresolvedContext {
-        workflows: &empty_wf,
-        excluded_workflows: &excluded_set,
-        jobs: &empty_jobs,
-    };
-    summary::check_missing_required(
-        &excluded_opts,
-        &BTreeSet::new(),
-        &BTreeMap::new(),
-        &unresolved,
-        &mut excluded_diag,
-    );
-    summary::check_exact_label_jobs(
-        &excluded_opts,
-        &BTreeMap::new(),
-        &BTreeMap::new(),
-        &BTreeMap::new(),
-        &unresolved,
-        &mut excluded_diag,
-    );
+    let unresolved = UnresolvedContext { workflows: &empty_wf, excluded_workflows: &excluded_set, jobs: &empty_jobs };
+    summary::check_missing_required(&excluded_opts, &BTreeSet::new(), &BTreeMap::new(), &unresolved, &mut excluded_diag);
+    summary::check_exact_label_jobs(&excluded_opts, &BTreeMap::new(), &BTreeMap::new(), &BTreeMap::new(), &unresolved, &mut excluded_diag);
     assert!(excluded_diag.findings.is_empty(), "{:?}", excluded_diag.findings);
 
     let root = crate::test_support::rule_fixture_root(RULE_ID).join("main");

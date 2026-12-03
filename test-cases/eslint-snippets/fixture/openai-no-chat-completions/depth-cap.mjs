@@ -87,3 +87,13 @@ const object8 = (0, object7);
 const object9 = (0, object8);
 const wrapper = { nested: object9 };
 wrapper.nested.client.chat.completions.create();
+
+const shallowFirst = () => new sdk5();
+const throughShallowFirst = () => shallowFirst();
+shallowFirst().chat.completions.create();
+throughShallowFirst().chat.completions.create();
+
+const deepFirst = () => new sdk5();
+const throughDeepFirst = () => deepFirst();
+throughDeepFirst().chat.completions.create();
+deepFirst().chat.completions.create();

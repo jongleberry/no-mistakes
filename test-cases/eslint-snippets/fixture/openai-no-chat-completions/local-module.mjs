@@ -1,9 +1,18 @@
-import { client } from "./client.mjs";
+import { client, make } from "./client.mjs";
 import clients from "./client.mjs";
 import { client as subpathClient } from "#sdk-client";
 
 client.chat.completions.create();
 subpathClient.chat.completions.create();
+make().chat.completions.create();
+clients.make().chat.completions.create();
+const makeFromDefault = clients.make;
+makeFromDefault().chat.completions.create();
+
+const required = require("./client.mjs");
+required.chat.completions.create();
+const imported = await import("./client.mjs");
+imported.chat.completions.create();
 
 export function select(key) {
   const selected = clients[key];

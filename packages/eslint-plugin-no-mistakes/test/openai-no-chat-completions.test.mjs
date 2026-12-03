@@ -140,6 +140,10 @@ const cases = [
       `73:${unknown}`,
       `76:${unknown}`,
       `89:${unknown}`,
+      `93:${violation}`,
+      `94:${unknown}`,
+      `98:${unknown}`,
+      `99:${violation}`,
     ],
   ],
   [
@@ -404,6 +408,10 @@ describe(id, () => {
 
   it("reads the package and the chain from options", () => {
     assert.deepEqual(hits("custom-module.mjs", { modules: ["@acme/openai"] }), [`4:${violation}`]);
+    assert.deepEqual(
+      hits("local-module.mjs", { modules: ["openai", "./client.mjs", "#sdk-client"] }),
+      [],
+    );
     assert.deepEqual(
       hits("responses.mjs", { modules: ["openai"], chain: ["responses", "create"] }),
       [`4:${violation}`],

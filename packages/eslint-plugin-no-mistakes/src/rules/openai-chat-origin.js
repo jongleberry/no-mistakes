@@ -80,21 +80,16 @@ function functionResult(fn, context, modules, seen, depth) {
   });
 }
 
-function isExternalBinding(node, context, seen = new Set(), depth = 0) {
+function isExternalBinding(node, context, depth = 0) {
   node = unwrapSequence(unwrapExpression(node));
-  if (!node || seen.has(node) || depth > MAX_DEPTH) return false;
-  if (node.type === "AwaitExpression") {
-    return isExternalBinding(node.argument, context, seen, depth + 1);
-  }
-  if (
-    node.type === "ImportExpression" ||
-    resolveModuleBinding(node, context, new Set(), MAX_DEPTH - depth)
-  ) {
+  if (!node || depth > MAX_DEPTH) return false;
+  if (node.type === "AwaitExpression") return isExternalBinding(node.argument, context, depth + 1);
+  const budget = { remaining: MAX_DEPTH - depth };
+  if (node.type === "ImportExpression" || resolveModuleBinding(node, context, new Set(), budget))
     return true;
-  }
+  if (node.type === "MemberExpression") return isExternalBinding(node.object, context, depth + 1);
   if (node.type !== "Identifier") return false;
-  const init = singleInit(node, context);
-  return init ? isExternalBinding(init, context, new Set(seen).add(node), depth + 1) : false;
+  return isExternalBinding(singleInit(node, context), context, depth + 1);
 }
 
 function classifyNew(callee, context, modules, seen, depth) {
@@ -121,6 +116,7 @@ function classifyCall(node, context, modules, seen, depth) {
     return step(functionResult(local.node, context, modules, seen, depth + 1));
   if (local?.kind === "class") return leaf(unknown());
   const res = step(trace(callee, context, modules, seen, depth + 1));
+  if (res.origin.status === OTHER && isExternalBinding(callee, context, depth + 1)) return res;
   return {
     ...res,
     origin: res.origin.status === SDK && res.origin.segments.length === 0 ? sdk() : unknown(),
@@ -140,8 +136,10 @@ function classifyIdentifier(node, context, modules, seen, depth) {
   const def = variable.defs[0];
   if (def.type === "ClassName") return leaf(unknown());
   if (def.type === "FunctionName") return leaf(hasLaterWrite(node, context) ? unknown() : other());
-  const fact = resolveModuleBinding(node, context, new Set(), MAX_DEPTH - depth);
-  if (fact) return leaf(moduleOrigin(fact, modules));
+  const remaining = MAX_DEPTH - depth;
+  const budget = { remaining };
+  const fact = resolveModuleBinding(node, context, new Set(), budget);
+  if (fact) return { ...leaf(moduleOrigin(fact, modules)), hops: remaining - budget.remaining - 1 };
   const init = singleInit(node, context, variable);
   if (!init) return leaf(unknown());
   return memoized(modules, variable, depth, MAX_DEPTH, () =>

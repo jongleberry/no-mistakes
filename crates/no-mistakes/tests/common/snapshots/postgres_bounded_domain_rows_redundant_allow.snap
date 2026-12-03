@@ -14,14 +14,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "redundant-quoted.yml",
           "line": 12,
-          "message": "stale postgres-bounded-statements allow entry: table:finite_codes",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "- object: table:finite_codes",
-          "target": "table:finite_codes"
-        },
-        {
-          "file": "redundant-quoted.yml",
-          "line": 14,
           "message": "stale postgres-bounded-statements allow entry: table:\"finite_codes\"",
           "rule": "postgres-bounded-statements",
           "sourceLine": "- object: 'table:\"finite_codes\"'",

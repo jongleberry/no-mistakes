@@ -343,14 +343,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: column:orders.coupon_ids: allow entry column:orders.coupon_ids cannot excuse a uuid[] column",
-          "rule": "postgres-array-columns",
-          "sourceLine": "{",
-          "target": "column:orders.coupon_ids"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
           "message": "schema.json: column:orders.coupon_ids: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
           "rule": "postgres-array-columns",
           "sourceLine": "{",

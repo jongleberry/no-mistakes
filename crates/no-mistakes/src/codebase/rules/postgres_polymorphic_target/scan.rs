@@ -14,11 +14,10 @@ pub(super) fn scan(
 ) -> Vec<RuleFinding> {
     compiled.allow = compiled.allow.bind_catalog_columns(catalog);
     let tables: Vec<_> = catalog.logical_tables().collect();
-    let allow_objects: Vec<&str> = compiled.allow.entry_keys().map(|(_, key)| key).collect();
-    let used = AllowUsage::new(allow_objects.len());
+    let used = AllowUsage::new(compiled.allow.entry_objects().count());
     let mut findings: Vec<RuleFinding> = tables
         .par_iter()
-        .flat_map_iter(|table| table_findings(&compiled, catalog, table, path, &allow_objects, &used))
+        .flat_map_iter(|table| table_findings(&compiled, catalog, table, path, &used))
         .collect();
     let normalized_path = path.replace('\\', "/");
     let configured: Vec<&str> = compiled.allow.entry_objects().map(|(_, raw)| raw).collect();
@@ -43,7 +42,6 @@ fn table_findings(
     catalog: &SchemaCatalog,
     table: &CatalogTable,
     path: &str,
-    allow_objects: &[&str],
     used: &AllowUsage,
 ) -> Vec<RuleFinding> {
     let column_names: BTreeSet<&str> = table

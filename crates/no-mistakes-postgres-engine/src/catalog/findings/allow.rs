@@ -1,4 +1,4 @@
-use super::{slash_normalize, table_key, AllowList, CatalogObjectRef, RuleFinding, TableKey};
+use super::{slash_normalize, table_key, AllowList, CatalogObjectRef, RuleFinding};
 
 impl AllowList {
     pub fn valid_column_selector(selector: &str) -> bool {
@@ -71,23 +71,21 @@ impl AllowList {
         &'a self,
         objects: [&'a CatalogObjectRef; N],
     ) -> impl Iterator<Item = bool> + 'a {
-        let rendered = objects.map(ToString::to_string);
-        let keys = objects.map(TableKey::from_object);
+        let targets = objects.map(|object| canonical_key(&object.to_string()));
         self.entries
             .iter()
-            .zip(self.table_keys.iter().zip(&self.ambiguous_columns))
+            .zip(self.keys.iter().zip(&self.ambiguous_columns))
             .map(move |(entry, (key, ambiguous))| {
                 !ambiguous
-                    && objects.iter().zip(rendered.iter().zip(&keys)).any(
-                        |(object, (target, target_key))| {
-                            entry.object == *target
-                                || key
-                                    .as_ref()
-                                    .is_some_and(|key| target_key.as_ref() == Some(key))
-                                || matches!(object, CatalogObjectRef::Column { table, column }
-                        if table_key::matches_column(&entry.object, table, column))
-                        },
-                    )
+                    && objects
+                        .iter()
+                        .zip(&targets)
+                        .any(|(object, target)| match object {
+                            CatalogObjectRef::Column { table, column } => {
+                                table_key::matches_column(&entry.object, table, column)
+                            }
+                            _ => key == target,
+                        })
             })
     }
 
@@ -141,4 +139,32 @@ fn mark_used(used: &mut [bool], matches: impl Iterator<Item = bool>) -> bool {
         }
     }
     matched
+}
+
+pub fn canonical_key(object: &str) -> String {
+    use super::super::names::normalize_table_name as table_key;
+    let Ok(parsed) = object.parse::<CatalogObjectRef>() else {
+        return object.to_string();
+    };
+    match parsed {
+        CatalogObjectRef::Table(table) => CatalogObjectRef::Table(table_key(&table)),
+        CatalogObjectRef::Column { table, column } => CatalogObjectRef::Column {
+            table: table_key(&table),
+            column,
+        },
+        CatalogObjectRef::Index { table, index } => CatalogObjectRef::Index {
+            table: table_key(&table),
+            index,
+        },
+        CatalogObjectRef::Trigger { table, trigger } => CatalogObjectRef::Trigger {
+            table: table_key(&table),
+            trigger,
+        },
+        CatalogObjectRef::Constraint { table, name } => CatalogObjectRef::Constraint {
+            table: table_key(&table),
+            name,
+        },
+        other => other,
+    }
+    .to_string()
 }

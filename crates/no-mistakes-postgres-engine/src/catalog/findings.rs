@@ -1,4 +1,5 @@
 mod allow;
+pub use allow::canonical_key;
 mod table_key;
 use anyhow::{bail, Result};
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -6,7 +7,6 @@ use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::fmt;
 use std::str::FromStr;
-use table_key::TableKey;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CatalogObjectRef {
@@ -118,7 +118,7 @@ pub struct AllowEntry {
 pub struct AllowList {
     rule_id: String,
     entries: Vec<AllowEntry>,
-    table_keys: Vec<Option<TableKey>>,
+    keys: Vec<String>,
     ambiguous_columns: Vec<bool>,
 }
 
@@ -131,19 +131,15 @@ impl AllowList {
         &'a self,
         objects: [&'a str; N],
     ) -> impl Iterator<Item = bool> + 'a {
-        let keys = objects.map(TableKey::parse);
-        self.entries
+        let targets = objects.map(canonical_key);
+        self.keys
             .iter()
-            .zip(self.table_keys.iter().zip(&self.ambiguous_columns))
-            .map(move |(entry, (key, ambiguous))| {
-                !ambiguous
-                    && objects.iter().zip(&keys).any(|(object, target_key)| {
-                        entry.object == *object
-                            || key
-                                .as_ref()
-                                .is_some_and(|key| target_key.as_ref() == Some(key))
-                    })
-            })
+            .zip(&self.ambiguous_columns)
+            .map(move |(key, ambiguous)| !ambiguous && targets.contains(key))
+    }
+
+    pub fn entry_keys(&self) -> impl Iterator<Item = (usize, &str)> + '_ {
+        self.keys.iter().map(String::as_str).enumerate()
     }
 
     pub fn entry_objects(&self) -> impl Iterator<Item = (usize, &str)> + '_ {
@@ -155,7 +151,7 @@ impl AllowList {
 
     pub fn compile(rule_id: &str, entries: Vec<AllowEntry>) -> Result<Self> {
         let mut seen = BTreeSet::new();
-        let mut table_keys = Vec::with_capacity(entries.len());
+        let mut keys = Vec::with_capacity(entries.len());
         for entry in &entries {
             if entry.reason.trim().is_empty() {
                 bail!(
@@ -163,29 +159,26 @@ impl AllowList {
                     entry.object
                 );
             }
-            let table_key = match entry.object.parse() {
-                Ok(object) => TableKey::from_object(&object),
-                Err(())
-                    if entry
-                        .object
-                        .strip_prefix("column:")
-                        .is_some_and(Self::valid_column_selector) =>
-                {
-                    None
-                }
-                Err(()) => bail!(
+            if entry.object.parse::<CatalogObjectRef>().is_err()
+                && !entry
+                    .object
+                    .strip_prefix("column:")
+                    .is_some_and(Self::valid_column_selector)
+            {
+                bail!(
                     "{rule_id} option allow: invalid object ref {}",
                     entry.object
-                ),
-            };
-            table_keys.push(table_key);
-            if !seen.insert(entry.object.clone()) {
+                );
+            }
+            let key = canonical_key(&entry.object);
+            if !seen.insert(key.clone()) {
                 bail!("{rule_id} option allow: duplicate entry {}", entry.object);
             }
+            keys.push(key);
         }
         Ok(Self {
             ambiguous_columns: vec![false; entries.len()],
-            table_keys,
+            keys,
             rule_id: rule_id.to_string(),
             entries,
         })

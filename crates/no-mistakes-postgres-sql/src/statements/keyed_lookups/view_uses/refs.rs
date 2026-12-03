@@ -37,7 +37,10 @@ impl Audit {
             match embedding::whole_row(function) {
                 Some(RowArgument::Bare(row, alias)) => {
                     let name = ident_key(alias);
-                    if let Some(index) = self.candidate(&relation_part_key(&name)) {
+                    if let Some(index) = self
+                        .candidate(&relation_part_key(&name))
+                        .filter(|index| !self.unmatched.blocks(*index))
+                    {
                         let read = bare_read(&self.selects, index, name.clone());
                         self.candidates[index].row_arguments.push(read);
                         names::record_peer_reads(
@@ -54,6 +57,7 @@ impl Audit {
                         &mut self.candidates,
                         self.selects.iter().rev(),
                         &local_relation_key(name),
+                        &self.unmatched,
                     ) =>
                 {
                     embedded_wildcard = Some(std::ptr::from_ref(name));

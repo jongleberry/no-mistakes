@@ -9,6 +9,7 @@ use sqlparser::ast::{
 
 impl Audit {
     pub(super) fn enter_statement(&mut self, statement: &Statement) {
+        let first_candidate = self.candidates.len();
         let scope = collect(
             statement,
             &self.queries,
@@ -20,22 +21,12 @@ impl Audit {
             visit_action_values(statement, |value| {
                 super::embedding::projection_functions(value, &mut self.projection_calls);
             });
-            // BY SOURCE actions have no source row to embed.
-            let returning_has_unmatched_source = matches!(statement, Statement::Merge(merge)
-            if merge.clauses.iter().any(|clause| {
-                matches!(clause.clause_kind, MergeClauseKind::NotMatched | MergeClauseKind::NotMatchedByTarget)
-                    && !matches!(clause.action, MergeAction::DoNothing { .. })
-            }));
-
+            if let Statement::Merge(merge) = statement {
+                self.unmatched
+                    .register(merge, returning, first_candidate..self.candidates.len());
+            }
             for item in returning {
-                if !returning_has_unmatched_source
-                    || !matches!(
-                        item,
-                        SelectItem::UnnamedExpr(_) | SelectItem::ExprWithAlias { .. }
-                    )
-                {
-                    self.inspect_projection(item, &scope);
-                }
+                self.inspect_projection(item, &scope);
             }
             self.selects.push(scope);
         }

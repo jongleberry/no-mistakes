@@ -139,3 +139,30 @@ fn lateral_distinct_and_wildcard_dependencies_follow_the_root_select() {
     let keys: Vec<_> = views.iter().map(|view| view.proven_id).collect();
     assert_eq!(keys, [false, false, true, false, false, true]);
 }
+
+#[test]
+fn merge_nested_embeddings_use_only_their_action_keys() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-aggregate-demand/merge-nested-actions.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let proofs: Vec<Vec<_>> = statements
+        .iter()
+        .map(|statement| {
+            let mut views = Vec::new();
+            super::collect(statement, &mut views);
+            views.into_iter().map(|view| view.whole_row_on_id).collect()
+        })
+        .collect();
+    assert_eq!(
+        proofs,
+        [
+            vec![true],
+            vec![false],
+            vec![false],
+            vec![true],
+            vec![true, true],
+        ]
+    );
+}

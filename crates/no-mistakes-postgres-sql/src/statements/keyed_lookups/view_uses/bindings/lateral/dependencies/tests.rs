@@ -476,3 +476,5 @@ fn named_lateral_arguments_preserve_value_dependencies() {
         .collect();
     assert_eq!(proofs, [true, false, true, false]);
 }
+
+mod natural_full_work;

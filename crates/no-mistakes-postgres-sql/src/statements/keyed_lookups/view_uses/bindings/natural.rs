@@ -87,14 +87,14 @@ impl<'a> Bindings<'a> {
                 if let (Some(JoinConstraint::Natural), Some(left), Some(right)) =
                     (constraint, left.as_ref(), right.as_ref())
                 {
-                    let operands = self
-                        .candidates
-                        .iter()
-                        .enumerate()
-                        .take(right_end)
-                        .skip(first_candidate);
-                    match_dependencies
-                        .extend(lateral_columns::catalog_matches(left, right, operands));
+                    let operands = (first_candidate..right_end)
+                        .zip(&self.candidates[first_candidate..right_end]);
+                    match_dependencies = lateral_columns::with_catalog_matches(
+                        match_dependencies,
+                        left,
+                        right,
+                        operands,
+                    );
                 }
                 extension.apply(&mut self.scope, &mut right_operand, &match_dependencies);
             }

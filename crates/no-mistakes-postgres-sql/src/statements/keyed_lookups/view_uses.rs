@@ -9,6 +9,7 @@ mod mutation;
 mod query_frame;
 mod refs;
 mod scalar_table;
+mod unmatched;
 
 use crate::fx::FxHashSet;
 use crate::idents::{ident_key, relation_part_key};
@@ -39,6 +40,7 @@ struct Audit {
     projection_calls: FxHashSet<*const Expr>,
     row_refs: FxHashSet<*const Expr>,
     statement_scopes: Vec<bool>,
+    unmatched: unmatched::Unmatched,
 }
 
 struct QueryFrame {
@@ -178,6 +180,7 @@ impl Visitor for Audit {
     }
 
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+        self.unmatched.enter(expr);
         self.enter_predicate(expr);
         self.inspect_expr(expr);
         ControlFlow::Continue(())
@@ -185,6 +188,7 @@ impl Visitor for Audit {
 
     fn post_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
         self.leave_predicate(expr);
+        self.unmatched.leave(expr);
         ControlFlow::Continue(())
     }
 }

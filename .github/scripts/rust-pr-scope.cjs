@@ -3,6 +3,7 @@ const { join } = require("node:path");
 const { readChangedFiles } = require("./pr-diff-scope.cjs");
 const {
   allJobs,
+  extraOwnersForPath,
   formatScopeOutputs,
   isRustIndependentPath,
   selectRustCrates,
@@ -22,6 +23,7 @@ function isNonRustDocumentation(path) {
 }
 
 function triggersRust(path) {
+  if (extraOwnersForPath(path).length > 0) return true;
   if (isNonRustDocumentation(path)) return false;
   if (
     /(^|\/)\.cargo\//.test(path) ||

@@ -159,22 +159,13 @@ test("Clippy scopes non-Rust crate inputs and shared compile-time fixtures", () 
 });
 
 test("Clippy skips independent lint fixtures and includes external Rust inputs", () => {
-  assert.deepEqual(
-    clippyArgs([{ path: "test-cases/eslint-snippets/fixture/no-object-mutation-ts-wrappers.ts" }], {
-      graph,
-    }),
-    [],
-  );
+  const independent = "test-cases/eslint-snippets/fixture/no-object-mutation-ts-wrappers.ts";
+  const rustFixture = "test-cases/eslint-snippets/fixture/executor-append-chain/fragments.ts";
+  assert.equal(select([independent]).rust, false);
+  assert.equal(select([rustFixture]).rust, true);
+  assert.deepEqual(clippyArgs([{ path: independent }], { graph }), []);
   const expected = ["--package=no-mistakes", "--package=no-mistakes-napi"];
-  assert.deepEqual(
-    clippyArgs(
-      [{ path: "test-cases/eslint-snippets/fixture/executor-append-chain/fragments.ts" }],
-      {
-        graph,
-      },
-    ),
-    expected,
-  );
+  assert.deepEqual(clippyArgs([{ path: rustFixture }], { graph }), expected);
   for (const filePath of [
     ".github/scripts/standalone-shards.cjs",
     ".github/scripts/rust-markdown-inputs.txt",

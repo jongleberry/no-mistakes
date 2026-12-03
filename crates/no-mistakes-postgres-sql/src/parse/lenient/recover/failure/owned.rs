@@ -9,7 +9,8 @@ use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::ops::ControlFlow;
 
 pub(super) fn reject(statement: &Statement, original: Option<&[TokenWithSpan]>) -> bool {
-    grammar(statement)
+    !super::super::super::pg_ast::valid_vacuum(statement)
+        || grammar(statement)
         || matches!(statement, Statement::Vacuum(_))
             && original.is_some_and(|tokens| !super::unsupported::quiet(tokens))
         || reserved_name(statement)

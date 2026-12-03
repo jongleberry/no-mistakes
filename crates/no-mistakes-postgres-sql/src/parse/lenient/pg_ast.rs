@@ -14,6 +14,19 @@ pub(super) fn valid(value: &impl Visit) -> bool {
         .is_continue()
 }
 
+pub(in crate::parse) fn valid_vacuum(statement: &Statement) -> bool {
+    let Statement::Vacuum(vacuum) = statement else {
+        return true;
+    };
+    !vacuum.sort_only
+        && !vacuum.delete_only
+        && !vacuum.reindex
+        && !vacuum.recluster
+        && vacuum.threshold.is_none()
+        && !vacuum.boost
+        && vacuum.table_name.as_ref().is_none_or(valid_name)
+}
+
 struct QueryIdentifiers {
     array_parents: Vec<bool>,
 }

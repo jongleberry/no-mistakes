@@ -355,6 +355,20 @@ nested-dynamic-runner-key:
       target:
         - { '${{ vars.RUNNER_FIELD }}': -denied }
 
+nested-dynamic-key-before-literal:
+  runs-on: ${{ matrix.target.runner }}
+  strategy:
+    matrix:
+      target:
+        - { '${{ vars.RUNNER_FIELD }}': fleet-denied, runner: fleet-allowed }
+
+nested-dynamic-key-after-literal:
+  runs-on: ${{ matrix.target.runner }}
+  strategy:
+    matrix:
+      target:
+        - { runner: fleet-allowed, '${{ vars.RUNNER_FIELD }}': fleet-denied }
+
 nested-mixed-runner-keys:
   runs-on: fleet${{ matrix.target.runner }}
   strategy:

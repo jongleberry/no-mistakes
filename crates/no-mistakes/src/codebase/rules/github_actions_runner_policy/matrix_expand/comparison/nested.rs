@@ -22,7 +22,13 @@ impl ComparisonBudget {
 
     fn compare_mappings(&self, left: &Mapping, right: &Mapping) -> Match {
         if left.keys().chain(right.keys()).any(|key| self.uncertainty(key).is_some()) {
-            return Match::Uncertain("a dynamic matrix key");
+            let shared = left.iter().filter_map(|(key, value)| {
+                if key.as_str() == Some("<<") || self.uncertainty(key).is_some() {
+                    return None;
+                }
+                right.get(key).map(|other| self.compare_values(value, other))
+            });
+            return compare_all(shared, Some("a dynamic matrix key"));
         }
         let left_merges = left.contains_key("<<");
         let right_merges = right.contains_key("<<");

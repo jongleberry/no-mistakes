@@ -74,9 +74,8 @@ fn lookup_nested<'a>(
             if name.contains("${{") {
                 return Err(LookupError::Unresolved);
             }
-            if name.eq_ignore_ascii_case(key) {
+            if found.is_none() && name.eq_ignore_ascii_case(key) {
                 found = Some(value);
-                break;
             }
         }
         let Some(value) = found else { return Ok(None) };

@@ -13,10 +13,10 @@ jobs:
     strategy:
       matrix:
         runner: [fleet-denied]
-        gate: [{ nested: { "${{ vars.FIELD }}": skip }, fixed: keep }]
+        gate: [{ fixed: keep, "${{ vars.FIELD }}": skip }]
         exclude:
           - runner: fleet-denied
-            gate: { nested: { mode: skip }, fixed: different }
+            gate: { mode: skip, fixed: different }
   dynamic-exclusion-key:
     runs-on: ${{ matrix.runner }}
     strategy:

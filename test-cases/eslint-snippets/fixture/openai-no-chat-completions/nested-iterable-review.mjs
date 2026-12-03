@@ -26,3 +26,16 @@ for (const [[{ chat: { completions } }]] of [[class {
   });
 }]]) {}
 for (const [[{ chat: { completions } }]] of [[class { static kind = "safe"; }]]) {}
+
+const wrappedClients = [local];
+({ value: wrappedClients[0] }).value = {};
+wrappedClients[0].chat.completions.create();
+const assignedClients = [local];
+({ value: assignedClients[0] } = { value: new OpenAI() });
+assignedClients[0].chat.completions.create();
+
+const sparseRows = [,];
+sparseRows[0] = [[new OpenAI()]];
+for (const [[{ chat: { completions } }]] of sparseRows) {}
+const untouchedSparseRows = [,];
+for (const [[{ chat: { completions } }]] of untouchedSparseRows) {}

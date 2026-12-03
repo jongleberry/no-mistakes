@@ -32,7 +32,11 @@ function isAssigned(node) {
       current = parent;
       continue;
     }
-    if (parent.type === "Property" && unwrapTransparentParent(parent.value) === current) {
+    if (
+      parent.type === "Property" &&
+      parent.parent.type === "ObjectPattern" &&
+      unwrapTransparentParent(parent.value) === current
+    ) {
       current = parent.parent;
       continue;
     }

@@ -86,7 +86,13 @@ function isConstructedRow(node, context, depth = 0) {
 
 function arrayRow(entry, { context, modules, classify }) {
   const { value, tracks } = entry;
-  if (!value) return value;
+  if (!value) {
+    return tracks.some(({ variables, base }) =>
+      variables.some((variable) => propertyBlocked(variable, base, context)),
+    )
+      ? undefined
+      : value;
+  }
   const container = arrayContainer(value, context);
   if (container) {
     const nextTracks = container.variables.length

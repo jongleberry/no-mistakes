@@ -3,12 +3,13 @@
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { stableVariable } = require("./async-target-bindings");
 const { MAX_DEPTH } = require("./openai-chat-path");
+const firstSpreadByArray = new WeakMap();
 
 function arrayContainer(node, context, seen = new Set(), variables = [], depth = 0) {
   node = unwrapSequence(unwrapExpression(node));
-  if (!node || seen.has(node) || depth >= MAX_DEPTH) return null;
+  if (!node || seen.has(node) || depth > MAX_DEPTH) return null;
   if (node.type === "ArrayExpression") return { array: node, variables };
-  if (node.type !== "Identifier") return null;
+  if (node.type !== "Identifier" || depth >= MAX_DEPTH) return null;
   const variable = stableVariable(node, context);
   if (!variable) return null;
   return arrayContainer(
@@ -26,12 +27,13 @@ function arrayIndex(name) {
 }
 
 function arraySlot(array, index) {
-  for (const [offset, element] of array.elements.entries()) {
-    // The spread can shift this and every later index.
-    if (element?.type === "SpreadElement") return undefined;
-    if (offset === index) return element;
+  let firstSpread = firstSpreadByArray.get(array);
+  if (firstSpread === undefined) {
+    firstSpread = array.elements.findIndex((element) => element?.type === "SpreadElement");
+    firstSpreadByArray.set(array, firstSpread);
   }
-  return null;
+  if (firstSpread >= 0 && index >= firstSpread) return undefined;
+  return array.elements[index] ?? null;
 }
 
 module.exports = { arrayContainer, arrayIndex, arraySlot };

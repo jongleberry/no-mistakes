@@ -33,11 +33,32 @@ const cases = [
   ["iterable-alias-depth.mjs", [`13:${unknown}`, `14:${unknown}`, `17:${unknown}`]],
   [
     "nested-iterable-review.mjs",
-    [`7:${unknown}`, `9:${unknown}`, `20:${unknown}`, `21:${unknown}`, `23:${unknown}`],
+    [
+      `7:${unknown}`,
+      `9:${unknown}`,
+      `20:${unknown}`,
+      `21:${unknown}`,
+      `23:${unknown}`,
+      `35:${unknown}`,
+      `39:${unknown}`,
+    ],
   ],
   [
     "array-index-review.mjs",
     [`6:${unknown}`, `11:${violation}`, `15:${unknown}`, `20:${unknown}`, `27:${unknown}`],
+  ],
+  [
+    "iterable-boundaries.mjs",
+    [
+      `15:${unknown}`,
+      `16:${unknown}`,
+      `29:${unknown}`,
+      `41:${unknown}`,
+      `50:${unknown}`,
+      `57:${unknown}`,
+      `68:${violation}`,
+      `69:${unknown}`,
+    ],
   ],
   ["alias-member.mjs", [`5:${violation}`, `7:${violation}`, `8:${violation}`]],
   ["ambient.ts", [`3:${unknown}`]],
@@ -577,6 +598,7 @@ const eslintSnapshotOnly = new Set([
   "array-index-review.mjs",
   "for-of-array-siblings.mjs",
   "iterable-alias-depth.mjs",
+  "iterable-boundaries.mjs",
   "nested-iterable-review.mjs",
 ]);
 
@@ -632,84 +654,6 @@ describe(id, () => {
     assert.throws(() => check("responses.mjs", { modules: [] }), Error);
     assert.throws(() => check("responses.mjs", { modules: ["openai "] }), Error);
     assert.throws(() => check("responses.mjs", { modules: ["openai"], message: "   " }), Error);
-  });
-
-  it("bounds alias helpers, handles shadowed undefined, and keeps imported iterables quiet", () => {
-    const source = [
-      'import OpenAI from "openai";',
-      'import batches from "./batches.js";',
-      "const obj0 = { chat: { completions: { create() {} } } };",
-      "const obj1 = obj0;",
-      "const obj2 = obj1;",
-      "const obj3 = obj2;",
-      "const obj4 = obj3;",
-      "const obj5 = obj4;",
-      "const obj6 = obj5;",
-      "const obj7 = obj6;",
-      "const obj8 = obj7;",
-      "const obj9 = obj8;",
-      "const obj10 = obj9;",
-      "const holder = { client: obj10 };",
-      "holder.client.chat.completions.create({});",
-      "const { client: { chat: { completions: fromHolder } } = new OpenAI() } = { client: obj10 };",
-      "void fromHolder;",
-      "const cls0 = class extends OpenAI {};",
-      "const cls1 = cls0;",
-      "const cls2 = cls1;",
-      "const cls3 = cls2;",
-      "const cls4 = cls3;",
-      "const cls5 = cls4;",
-      "const cls6 = cls5;",
-      "const cls7 = cls6;",
-      "const cls8 = cls7;",
-      "const cls9 = cls8;",
-      "const cls10 = cls9;",
-      "new cls10().chat.completions.create({});",
-      "const arr0 = [new OpenAI()];",
-      "const arr1 = arr0;",
-      "const arr2 = arr1;",
-      "const arr3 = arr2;",
-      "const arr4 = arr3;",
-      "const arr5 = arr4;",
-      "const arr6 = arr5;",
-      "const arr7 = arr6;",
-      "const arr8 = arr7;",
-      "const arr9 = arr8;",
-      "const arr10 = arr9;",
-      "const [{ chat: { completions: deepArr } } = new OpenAI()] = arr10;",
-      "void deepArr;",
-      "function withShadowedUndefined() {",
-      "  const undefined = { chat: { completions: { create() {} } } };",
-      "  for (const [{ chat: { completions: s } } = new OpenAI()] of [[undefined]]) {",
-      "    s.create({});",
-      "  }",
-      "}",
-      "for (const [[{ chat: { completions: ext } }]] of batches) { ext.create({}); }",
-      "for (const { chat: { completions: sdkIter } } of OpenAI) { sdkIter.create({}); }",
-      "const local = { chat: { completions: { create() {} } } };",
-      "const grown = [[local]];",
-      "const grownAlias = grown;",
-      "const lenAlias = grown.length;",
-      "void lenAlias;",
-      "grownAlias[1] = [new OpenAI()];",
-      "for (const [{ chat: { completions: g } }] of grown) { g.create({}); }",
-    ].join("\n");
-    const bounded = lint(
-      source,
-      { [`no-mistakes/${id}`]: ["error", modules] },
-      resolve(root, "client.mjs"),
-    );
-    assert.deepEqual(
-      bounded.map((m) => `${m.line}:${m.messageId}`),
-      [
-        `15:${unknown}`,
-        `16:${unknown}`,
-        `29:${unknown}`,
-        `41:${unknown}`,
-        `50:${unknown}`,
-        `57:${unknown}`,
-      ],
-    );
   });
 
   it("pins fixture diagnostics", async () => {

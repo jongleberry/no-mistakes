@@ -115,3 +115,19 @@ fn inventories_complete_alternatives_and_reports_sampled_and_opaque_sql() {
         ]
     );
 }
+
+#[test]
+fn native_parse_failure_without_occurrences_uses_statement_origin() {
+    let facts = crate::statements::SqlStatementFileFacts {
+        parse_failed: true,
+        no_complete_statements: true,
+        origin_line: 4,
+        ..Default::default()
+    };
+    let mut row = FileInventory::default();
+    let helpers = LockHelperNames::new(Default::default());
+    record_sql_statement(&mut row, &facts, &helpers);
+    assert!(row.native_scan_failed);
+    assert_eq!(row.parse_failure_lines.into_iter().collect::<Vec<_>>(), [4]);
+    assert_eq!(row.gaps, [(4, PARSE_GAP)]);
+}

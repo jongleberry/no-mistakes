@@ -23,6 +23,11 @@ fn yaml_job(yaml: &str) -> Mapping {
         .clone()
 }
 
+fn resolve(yaml: &str) -> RunsOn {
+    let job = yaml_job(yaml);
+    resolve_runs_on(&job, job.get("runs-on").unwrap())
+}
+
 #[test]
 fn options_validation_accepts_valid_and_rejects_invalid_inputs() {
     assert!(validate_rule(&rule_def(serde_json::json!({}))).is_ok());
@@ -86,29 +91,8 @@ runs-on: ${{ matrix.runner }}
         _ => panic!("expected static matrix labels"),
     }
 
-    let array_mapping = yaml_job(
-        r#"
-runs-on:
-  group: default
-  labels: [self-hosted, linux]
-"#,
-    );
-    assert!(matches!(
-        resolve_runs_on(&array_mapping, array_mapping.get("runs-on").unwrap()),
-        RunsOn::Array
-    ));
-
-    let group_mapping = yaml_job(
-        r#"
-runs-on:
-  group: default
-  labels: fleet-small
-"#,
-    );
-    assert!(matches!(
-        resolve_runs_on(&group_mapping, group_mapping.get("runs-on").unwrap()),
-        RunsOn::Unanalyzable(_)
-    ));
+    assert!(matches!(resolve("runs-on:\n  group: default\n  labels: [self-hosted, linux]\n"), RunsOn::Array));
+    assert!(matches!(resolve("runs-on:\n  group: default\n  labels: fleet-small\n"), RunsOn::Unanalyzable(_)));
 
     for bad_job in [
         "runs-on: 42\n",
@@ -130,41 +114,17 @@ runs-on:
         "strategy:\n  matrix:\n    os: [\"${{ inputs.x }}\"]\nruns-on: ${{ matrix.os }}\n",
     ] {
         let yaml = bad_job.replace("*base", "{ a: 1 }");
-        let parsed = yaml_job(&yaml);
-        assert!(
-            matches!(
-                resolve_runs_on(&parsed, parsed.get("runs-on").unwrap()),
-                RunsOn::Unanalyzable(_)
-            ),
-            "expected unanalyzable for:\n{yaml}"
-        );
+        assert!(matches!(resolve(&yaml), RunsOn::Unanalyzable(_)), "expected unanalyzable for:\n{yaml}");
     }
 
-    let numeric_matrix = yaml_job(
-        r#"
-strategy:
-  matrix:
-    v: [1, true]
-runs-on: fleet-${{ matrix.v }}
-"#,
-    );
-    match resolve_runs_on(&numeric_matrix, numeric_matrix.get("runs-on").unwrap()) {
-        RunsOn::Labels(labels) => {
-            assert_eq!(
-                labels,
-                BTreeSet::from(["fleet-1".to_string(), "fleet-true".to_string()])
-            );
-        }
-        _ => panic!("expected scalar string conversion"),
-    }
-
-    let huge = yaml_job(&format!(
-        "strategy:\n  matrix:\n    a: [{}]\n    b: [{}]\nruns-on: ${{{{ matrix.a }}}}-${{{{ matrix.b }}}}\n",
-        (0..25).map(|i| i.to_string()).collect::<Vec<_>>().join(", "),
-        (0..25).map(|i| i.to_string()).collect::<Vec<_>>().join(", "),
-    ));
     assert!(matches!(
-        resolve_runs_on(&huge, huge.get("runs-on").unwrap()),
+        resolve("strategy:\n  matrix:\n    v: [1, true]\nruns-on: fleet-${{ matrix.v }}\n"),
+        RunsOn::Labels(l) if l == BTreeSet::from(["fleet-1".into(), "fleet-true".into()])
+    ));
+
+    let nums = (0..25).map(|i| i.to_string()).collect::<Vec<_>>().join(", ");
+    assert!(matches!(
+        resolve(&format!("strategy:\n  matrix:\n    a: [{nums}]\n    b: [{nums}]\nruns-on: ${{{{ matrix.a }}}}-${{{{ matrix.b }}}}\n")),
         RunsOn::Unanalyzable(_)
     ));
 }
@@ -389,16 +349,24 @@ steps:
         "jobs:\n  build:\n    runs-on: FLEET-SMALL\n    services:\n      db:\n        image: postgres:16\n    steps:\n      - uses: docker://alpine:3.20\n",
     );
     let mut diag = AnalysisDiagnostics::default();
-    policy::check_restricted_labels(
-        ".github/workflows/ci.yml",
-        "build",
-        &job,
-        &locs,
-        &BTreeSet::from(["FLEET-SMALL".to_string()]),
-        &compiled,
-        &mut diag,
-    );
+    let rctx = policy::RestrictedJobCtx {
+        rel: ".github/workflows/ci.yml",
+        job_id: "build",
+        job: &job,
+        locations: &locs,
+        unanalyzable: crate::config::v2::Unanalyzable::Report,
+    };
+    policy::check_restricted_labels(&rctx, &BTreeSet::from(["FLEET-SMALL".to_string()]), &compiled, &mut diag);
     assert_eq!(diag.findings.len(), 2, "{:?}", diag.findings);
+    let merge_step = yaml_job("runs-on: fleet-small\nsteps:\n  - \"<<\": { uses: third-party/action@v1 }\n  - \"<<\": { env: { A: '1' } }\n    uses: docker://alpine:3.20\n");
+    let mut step_diag = AnalysisDiagnostics::default();
+    let mctx = policy::RestrictedJobCtx { job: &merge_step, ..rctx };
+    policy::check_restricted_labels(&mctx, &BTreeSet::from(["fleet-small".to_string()]), &compiled, &mut step_diag);
+    assert_eq!(step_diag.findings.len(), 2, "{:?}", step_diag.findings);
+    let mut ign_diag = AnalysisDiagnostics::default();
+    let ictx = policy::RestrictedJobCtx { unanalyzable: crate::config::v2::Unanalyzable::Ignore, ..mctx };
+    policy::check_restricted_labels(&ictx, &BTreeSet::from(["fleet-small".to_string()]), &compiled, &mut ign_diag);
+    assert_eq!(ign_diag.findings.len(), 1, "{:?}", ign_diag.findings);
 
     let mut actual_by_label: BTreeMap<String, BTreeMap<WorkflowJob, usize>> = BTreeMap::new();
     actual_by_label
@@ -428,32 +396,41 @@ steps:
     );
     assert!(exact_diag.findings.is_empty(), "{:?}", exact_diag.findings);
 
-    let case_ex = yaml_job("strategy:\n  matrix:\n    OS: [fleet-small, fleet-large]\n    exclude: [{os: fleet-large}]\nruns-on: ${{ matrix.os }}\n");
-    assert!(matches!(resolve_runs_on(&case_ex, case_ex.get("runs-on").unwrap()), RunsOn::Labels(l) if l == BTreeSet::from(["fleet-small".to_string()])));
-    let dyn_in = yaml_job("strategy:\n  matrix:\n    os: [linux]\n    include: [{os: linux, runner: a}, {os: \"${{ inputs.os }}\", runner: b}]\nruns-on: ${{ matrix.runner }}\n");
-    assert!(matches!(resolve_runs_on(&dyn_in, dyn_in.get("runs-on").unwrap()), RunsOn::Unanalyzable(_)));
-    let dyn_ex = yaml_job("strategy:\n  matrix:\n    runner: [fleet-small, fleet-large]\n    exclude: [{runner: \"${{ inputs.skipRunner }}\"}]\nruns-on: ${{ matrix.runner }}\n");
-    assert!(matches!(resolve_runs_on(&dyn_ex, dyn_ex.get("runs-on").unwrap()), RunsOn::Unanalyzable(_)));
-    let dyn_base_ex = yaml_job("strategy:\n  matrix:\n    runner: [fleet-small, fleet-large]\n    gate: [\"${{ inputs.gate }}\"]\n    exclude: [{runner: fleet-large, gate: skip}]\nruns-on: ${{ matrix.runner }}\n");
-    assert!(matches!(resolve_runs_on(&dyn_base_ex, dyn_base_ex.get("runs-on").unwrap()), RunsOn::Unanalyzable(_)));
-    let dyn_base_in = yaml_job("strategy:\n  matrix:\n    gate: [\"${{ inputs.gate }}\"]\n    include: [{gate: skip, runner: fleet-small}]\nruns-on: ${{ matrix.runner }}\n");
-    assert!(matches!(resolve_runs_on(&dyn_base_in, dyn_base_in.get("runs-on").unwrap()), RunsOn::Unanalyzable(_)));
-    let arr_with_unrelated_dyn_in = yaml_job("strategy:\n  matrix:\n    runner: [[self-hosted, linux]]\n    include: [{note: \"${{ inputs.note }}\"}]\nruns-on: ${{ matrix.runner }}\n");
-    assert!(matches!(resolve_runs_on(&arr_with_unrelated_dyn_in, arr_with_unrelated_dyn_in.get("runs-on").unwrap()), RunsOn::Array));
-    let arr_with_other_axis_dyn_in = yaml_job("strategy:\n  matrix:\n    runner: [[self-hosted, linux]]\n    os: [linux]\n    include: [{os: \"${{ inputs.os }}\", note: example}]\nruns-on: ${{ matrix.runner }}\n");
-    assert!(matches!(resolve_runs_on(&arr_with_other_axis_dyn_in, arr_with_other_axis_dyn_in.get("runs-on").unwrap()), RunsOn::Array));
-    let absent_prop = yaml_job("strategy:\n  matrix:\n    include:\n      - size: small\n      - size: large\n        suffix: -gpu\n      - size: null-case\n        suffix: null\nruns-on: fleet-${{ matrix.size }}${{ matrix.suffix }}\n");
-    assert!(matches!(resolve_runs_on(&absent_prop, absent_prop.get("runs-on").unwrap()), RunsOn::Labels(l) if l == BTreeSet::from(["fleet-small".into(), "fleet-large-gpu".into(), "fleet-null-case".into()])));
-    let merge_obj = yaml_job("strategy:\n  matrix:\n    runner: [{ \"<<\": { suffix: small } }]\nruns-on: fleet-${{ matrix.runner.suffix }}\n");
-    assert!(matches!(resolve_runs_on(&merge_obj, merge_obj.get("runs-on").unwrap()), RunsOn::Unanalyzable(_)));
-    let float_num = yaml_job("strategy:\n  matrix:\n    n: [1.0, -0.0, 2.5]\nruns-on: fleet-${{ matrix.n }}\n");
-    assert!(matches!(resolve_runs_on(&float_num, float_num.get("runs-on").unwrap()), RunsOn::Labels(l) if l == BTreeSet::from(["fleet-1".into(), "fleet-0".into(), "fleet-2.5".into()])));
-
-    let map_lbl = yaml_job("strategy:\n  matrix:\n    runner: [[self-hosted, linux]]\nruns-on:\n  labels: ${{ matrix.runner }}\n");
-    assert!(matches!(resolve_runs_on(&map_lbl, map_lbl.get("runs-on").unwrap()), RunsOn::Array));
-    let nested_ci = yaml_job("strategy:\n  matrix:\n    cfg: [{ Runner: fleet-small }]\nruns-on: ${{ matrix.cfg.runner }}\n");
-    assert!(matches!(resolve_runs_on(&nested_ci, nested_ci.get("runs-on").unwrap()), RunsOn::Labels(l) if l == BTreeSet::from(["fleet-small".into()])));
-    assert!(validate_rule(&rule_def(serde_json::json!({ "requiredJobs": { ".github/workflows/ci.yml:build": "fleet-large", "ci.yml:build": "fleet-small" } }))).is_err());
+    assert!(matches!(resolve("strategy:\n  matrix:\n    OS: [fleet-small, fleet-large]\n    exclude: [{os: fleet-large}]\nruns-on: ${{ matrix.os }}\n"), RunsOn::Labels(l) if l == BTreeSet::from(["fleet-small".into()])));
+    for unanalyzable in [
+        "strategy:\n  matrix:\n    os: [linux]\n    include: [{os: linux, runner: a}, {os: \"${{ inputs.os }}\", runner: b}]\nruns-on: ${{ matrix.runner }}\n",
+        "strategy:\n  matrix:\n    runner: [fleet-small, fleet-large]\n    exclude: [{runner: \"${{ inputs.skipRunner }}\"}]\nruns-on: ${{ matrix.runner }}\n",
+        "strategy:\n  matrix:\n    runner: [fleet-small, fleet-large]\n    gate: [\"${{ inputs.gate }}\"]\n    exclude: [{runner: fleet-large, gate: skip}]\nruns-on: ${{ matrix.runner }}\n",
+        "strategy:\n  matrix:\n    gate: [\"${{ inputs.gate }}\"]\n    include: [{gate: skip, runner: fleet-small}]\nruns-on: ${{ matrix.runner }}\n",
+        "strategy:\n  matrix:\n    runner: [{ \"<<\": { suffix: small } }]\nruns-on: fleet-${{ matrix.runner.suffix }}\n",
+        "strategy:\n  matrix:\n    include: [{ \"<<\": { suffix: -gpu } }]\nruns-on: fleet${{ matrix.suffix }}\n",
+        "strategy:\n  matrix:\n    runner: [fleet-small, fleet-large]\n    exclude: [{ \"<<\": { runner: fleet-large } }]\nruns-on: ${{ matrix.runner }}\n",
+        "strategy:\n  matrix:\n    n: [1000000000000000.0]\nruns-on: fleet-${{ matrix.n }}\n",
+        "strategy:\n  matrix:\n    n: [1000000000000000]\nruns-on: fleet-${{ matrix.n }}\n",
+        "strategy:\n  matrix:\n    n: [0.0000001]\nruns-on: fleet-${{ matrix.n }}\n",
+        "strategy:\n  matrix:\n    n: [1.2345678901234567]\nruns-on: fleet-${{ matrix.n }}\n",
+    ] {
+        assert!(matches!(resolve(unanalyzable), RunsOn::Unanalyzable(_)), "{unanalyzable}");
+    }
+    for array_yaml in [
+        "strategy:\n  matrix:\n    runner: [[self-hosted, linux]]\n    include: [{note: \"${{ inputs.note }}\"}]\nruns-on: ${{ matrix.runner }}\n",
+        "strategy:\n  matrix:\n    runner: [[self-hosted, linux]]\n    os: [linux]\n    include: [{os: \"${{ inputs.os }}\", note: example}]\nruns-on: ${{ matrix.runner }}\n",
+        "strategy:\n  matrix:\n    runner: [[self-hosted, linux]]\nruns-on:\n  labels: ${{ matrix.runner }}\n",
+    ] {
+        assert!(matches!(resolve(array_yaml), RunsOn::Array), "{array_yaml}");
+    }
+    assert!(matches!(resolve("strategy:\n  matrix:\n    include:\n      - size: small\n      - size: large\n        suffix: -gpu\n      - size: null-case\n        suffix: null\nruns-on: fleet-${{ matrix.size }}${{ matrix.suffix }}\n"), RunsOn::Labels(l) if l == BTreeSet::from(["fleet-small".into(), "fleet-large-gpu".into(), "fleet-null-case".into()])));
+    assert!(matches!(resolve("strategy:\n  matrix:\n    n: [1.0, -0.0, 2.5]\nruns-on: fleet-${{ matrix.n }}\n"), RunsOn::Labels(l) if l == BTreeSet::from(["fleet-1".into(), "fleet-0".into(), "fleet-2.5".into()])));
+    assert!(matches!(resolve("strategy:\n  matrix:\n    cfg: [{ Runner: fleet-small }]\nruns-on: ${{ matrix.cfg.runner }}\n"), RunsOn::Labels(l) if l == BTreeSet::from(["fleet-small".into()])));
+    for conflict in [
+        serde_json::json!({ "requiredJobs": { ".github/workflows/ci.yml:build": "fleet-large", "ci.yml:build": "fleet-small" } }),
+        serde_json::json!({ "exactLabelJobs": { " fleet-small": ["ci.yml:build"], "fleet-small": [] } }),
+        serde_json::json!({ "exactLabelJobs": { "FLEET-SMALL": ["ci.yml:build"], "fleet-small": ["ci.yml:build"] } }),
+        serde_json::json!({ "restrictedLabels": { " fleet-small": { "disallowServices": true }, "fleet-small": {} } }),
+        serde_json::json!({ "restrictedLabels": { "FLEET-SMALL": { "disallowServices": true }, "fleet-small": {} } }),
+    ] {
+        assert!(validate_rule(&rule_def(conflict.clone())).is_err(), "{conflict}");
+    }
     assert!(validate_rule(&rule_def(serde_json::json!({ "requiredJobs": { ".github/workflows/ci.yml:build": "fleet-small", "ci.yml:build": "fleet-small" } }))).is_ok());
 
     let excluded_opts = compile(Options {
@@ -472,13 +449,19 @@ steps:
 
     let root = crate::test_support::rule_fixture_root(RULE_ID).join("main");
     let ci = vec![root.join(".github/workflows/ci.yml")];
-    let sources = SourceStore::new(std::sync::Arc::new(
-        crate::codebase::ts_source::FileInventory::from_paths(&ci),
-    ));
-    let arr_cfg: NoMistakesConfig = serde_yaml::from_str(
-        "rules:\n  - rule: github-actions-runner-policy\n    scope: repository\n    options:\n      requiredJobs:\n        array-runner: fleet-small\n",
-    )
-    .unwrap();
+    let sources = SourceStore::new(std::sync::Arc::new(crate::codebase::ts_source::FileInventory::from_paths(&ci)));
+    let arr_cfg: NoMistakesConfig = serde_yaml::from_str("rules:\n  - rule: github-actions-runner-policy\n    scope: repository\n    options:\n      requiredJobs:\n        array-runner: fleet-small\n").unwrap();
     let arr_diag = diagnostics_with_files_and_sources(&root, &arr_cfg, &ci, &sources, false).unwrap();
     assert!(arr_diag.findings.iter().all(|f| !f.message.contains("was not found")), "{:?}", arr_diag.findings);
+
+    let rm_root = crate::test_support::rule_fixture_root(RULE_ID).join("root-merge");
+    let rm_ci = vec![rm_root.join(".github/workflows/ci.yml")];
+    let rm_src = SourceStore::new(std::sync::Arc::new(crate::codebase::ts_source::FileInventory::from_paths(&rm_ci)));
+    let rm_rep: NoMistakesConfig = serde_yaml::from_str("rules:\n  - rule: github-actions-runner-policy\n    scope: repository\n    options:\n      unanalyzable: report\n      requiredJobs:\n        ci.yml:build: fleet-small\n").unwrap();
+    let rm_rep_diag = diagnostics_with_files_and_sources(&rm_root, &rm_rep, &rm_ci, &rm_src, false).unwrap();
+    assert_eq!(rm_rep_diag.findings.len(), 1, "{:?}", rm_rep_diag.findings);
+    assert!(rm_rep_diag.findings[0].message.contains("YAML merge key"), "{:?}", rm_rep_diag.findings);
+    let rm_ign: NoMistakesConfig = serde_yaml::from_str("rules:\n  - rule: github-actions-runner-policy\n    scope: repository\n    options:\n      unanalyzable: ignore\n      requiredJobs:\n        ci.yml:build: fleet-small\n").unwrap();
+    let rm_ign_diag = diagnostics_with_files_and_sources(&rm_root, &rm_ign, &rm_ci, &rm_src, false).unwrap();
+    assert!(rm_ign_diag.findings.is_empty(), "{:?}", rm_ign_diag.findings);
 }

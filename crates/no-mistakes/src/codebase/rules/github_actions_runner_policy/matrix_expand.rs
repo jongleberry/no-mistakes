@@ -38,9 +38,11 @@ pub(super) fn unoverwritten_base_rows(
     if let Some(include) = matrix.get("include") {
         let touches = include.as_sequence()?.iter().any(|item| {
             item.as_mapping().is_none_or(|map| {
-                map.keys().any(|k| {
-                    k.as_str().is_none_or(|n| referenced_roots.iter().any(|r| r.eq_ignore_ascii_case(n)))
-                })
+                map.contains_key("<<")
+                    || map.keys().any(|k| {
+                        k.as_str()
+                            .is_none_or(|n| referenced_roots.iter().any(|r| r.eq_ignore_ascii_case(n)))
+                    })
             })
         });
         if touches {
@@ -86,6 +88,24 @@ fn base_matrix_rows(matrix: &Mapping) -> Result<Vec<BTreeMap<String, Value>>, St
     Ok(rows)
 }
 
+fn matrix_entry_pairs<'a>(item: &'a Value, kind: &str) -> Result<Vec<(String, &'a Value)>, String> {
+    let Some(entry) = item.as_mapping() else {
+        return Err(format!("`strategy.matrix.{kind}` contains a non-mapping entry"));
+    };
+    if entry.contains_key("<<") {
+        return Err(format!("`strategy.matrix.{kind}` uses a YAML merge key"));
+    }
+    entry
+        .iter()
+        .map(|(k, v)| {
+            let key = k
+                .as_str()
+                .ok_or_else(|| format!("`strategy.matrix.{kind}` has a non-string key"))?;
+            Ok((key.to_ascii_lowercase(), v))
+        })
+        .collect()
+}
+
 fn apply_excludes(
     rows: &mut Vec<BTreeMap<String, Value>>,
     exclude: Option<&Value>,
@@ -97,16 +117,7 @@ fn apply_excludes(
         return Err("`strategy.matrix.exclude` is not a static sequence".into());
     };
     for item in items {
-        let Some(entry) = item.as_mapping() else {
-            return Err("`strategy.matrix.exclude` contains a non-mapping entry".into());
-        };
-        let mut pairs = Vec::with_capacity(entry.len());
-        for (k, v) in entry {
-            let Some(key) = k.as_str() else {
-                return Err("`strategy.matrix.exclude` has a non-string key".into());
-            };
-            pairs.push((key.to_ascii_lowercase(), v));
-        }
+        let pairs = matrix_entry_pairs(item, "exclude")?;
         let mut kept = Vec::with_capacity(rows.len());
         for row in rows.drain(..) {
             if !entry_matches_row(&row, &pairs, false)? {
@@ -164,16 +175,7 @@ fn apply_includes(
     let originals = rows.clone();
     let mut appended = Vec::new();
     for item in items {
-        let Some(entry) = item.as_mapping() else {
-            return Err("`strategy.matrix.include` contains a non-mapping entry".into());
-        };
-        let mut pairs = Vec::with_capacity(entry.len());
-        for (k, v) in entry {
-            let Some(key) = k.as_str() else {
-                return Err("`strategy.matrix.include` has a non-string key".into());
-            };
-            pairs.push((key.to_ascii_lowercase(), v));
-        }
+        let pairs = matrix_entry_pairs(item, "include")?;
         let mut matched = false;
         for (orig, row) in originals.iter().zip(rows.iter_mut()) {
             if entry_matches_row(orig, &pairs, true)? {

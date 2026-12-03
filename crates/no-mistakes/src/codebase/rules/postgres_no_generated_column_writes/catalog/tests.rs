@@ -223,3 +223,43 @@ ALTER TABLE ordered_items ADD COLUMN derived integer GENERATED ALWAYS AS (id + 1
         ][..])
     );
 }
+
+#[test]
+fn readd_after_drop_keeps_order_unknown_while_guarded_column_is_pending() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-explicit-columns/fixture/catalog-generated-identity",
+    );
+    let sources = crate::codebase::rules::source_store_for_files(&[root.join("schema.json")]);
+    let catalog =
+        crate::codebase::postgres::SchemaCatalog::load(&root, "schema.json", &sources).unwrap();
+    let pending_guard = "\
+ALTER TABLE ordered_items DROP COLUMN extra;
+ALTER TABLE ordered_items ADD COLUMN extra text;
+ALTER TABLE ordered_items ADD COLUMN IF NOT EXISTS derived integer GENERATED ALWAYS AS (id + 1) STORED;";
+    let facts = crate::codebase::postgres::extract_migration_facts(pending_guard);
+    let baseline = super::snapshot::before_migrations(&catalog, &[&facts]).unwrap();
+    let tables = live_tables(&[&facts], &baseline);
+    let generated = catalog_from_tables(&tables, &[]);
+    assert!(
+        generated.get("ordered_items").unwrap().column_order.is_none(),
+        "re-adding a dropped column while a guarded column is pending leaves relative order unknown"
+    );
+
+    let resolved_guard = "\
+ALTER TABLE ordered_items DROP COLUMN extra;
+ALTER TABLE ordered_items ADD COLUMN IF NOT EXISTS derived integer GENERATED ALWAYS AS (id + 1) STORED;
+ALTER TABLE ordered_items ADD COLUMN extra text;";
+    let facts = crate::codebase::postgres::extract_migration_facts(resolved_guard);
+    let baseline = super::snapshot::before_migrations(&catalog, &[&facts]).unwrap();
+    let tables = live_tables(&[&facts], &baseline);
+    let generated = catalog_from_tables(&tables, &[]);
+    assert_eq!(
+        generated.get("ordered_items").unwrap().column_order.as_deref(),
+        Some(&[
+            "id".to_string(),
+            "derived".to_string(),
+            "note".to_string(),
+            "extra".to_string(),
+        ][..])
+    );
+}

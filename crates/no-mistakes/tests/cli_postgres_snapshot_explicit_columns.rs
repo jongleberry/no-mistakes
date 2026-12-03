@@ -430,7 +430,7 @@ fn postgres_catalog_system_width_uncertainty_snapshot() {
     );
     let summary = &report["width"]["report"];
     assert!(summary["rules"].as_array().unwrap().is_empty(), "{summary}");
-    let widths: Vec<_> = summary["advisories"]
+    let mut widths: Vec<_> = summary["advisories"]
         .as_array()
         .unwrap()
         .iter()
@@ -442,7 +442,8 @@ fn postgres_catalog_system_width_uncertainty_snapshot() {
         })
         .map(|advisory| advisory["line"].as_u64().unwrap())
         .collect();
-    assert!(widths.contains(&3) && widths.contains(&7), "{summary}");
+    widths.sort_unstable();
+    assert_eq!(widths, [3, 7], "{summary}");
     let inheritance = &report["inheritance"]["report"];
     assert!(inheritance["rules"].as_array().unwrap().is_empty());
     let advisories = inheritance["advisories"].as_array().unwrap();

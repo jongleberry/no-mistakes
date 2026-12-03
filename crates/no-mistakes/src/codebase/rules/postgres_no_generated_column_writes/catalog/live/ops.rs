@@ -96,6 +96,9 @@ pub(super) fn add<'a>(
             .unwrap_or(entry.columns.len());
         entry.columns.insert(at, column);
     } else {
+        if !entry.guards_applied() {
+            entry.ordered = false;
+        }
         entry.columns.push(column);
     }
 }

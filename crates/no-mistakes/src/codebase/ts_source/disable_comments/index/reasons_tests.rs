@@ -98,6 +98,17 @@ fn directive_reason_extracts_file_inline_next_line_and_rejects_mismatches() {
     );
     assert_eq!(
         index.directive_reason(
+            "rule-b",
+            &SuppressionDirective {
+                kind: SuppressionDirectiveKind::NextLine,
+                line: usize::MAX,
+            },
+            true,
+        ),
+        None
+    );
+    assert_eq!(
+        index.directive_reason(
             "rule-missing",
             &SuppressionDirective {
                 kind: SuppressionDirectiveKind::Line,

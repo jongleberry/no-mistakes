@@ -101,7 +101,7 @@ pub(super) fn ratchet_call_inits(
     syntax: &Syntax,
     owners: &Owners<'_>,
 ) -> std::collections::BTreeMap<Span, Vec<Span>> {
-    let mut out = std::collections::BTreeMap::new();
+    let mut out: std::collections::BTreeMap<Span, Vec<Span>> = std::collections::BTreeMap::new();
     for (call_span, input) in syntax
         .calls
         .iter()
@@ -131,10 +131,12 @@ pub(super) fn ratchet_call_inits(
             }
         }
         if !inits.is_empty() {
-            inits.sort_unstable();
-            inits.dedup();
-            out.insert(call_span, inits);
+            out.entry(call_span).or_default().extend(inits);
         }
+    }
+    for inits in out.values_mut() {
+        inits.sort_unstable();
+        inits.dedup();
     }
     out
 }

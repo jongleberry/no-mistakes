@@ -215,17 +215,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/client.ts",
+            "fingerprint": "342e7dd861c9ad6da683f964c4fb0fd4",
+            "kind": "unproven-query",
+            "line": 13,
+            "sourceLine": "client.query({ text: chained });"
+          },
+          {
+            "file": "src/client.ts",
             "fingerprint": "681ef0c27bf12ae52077753253a782ab",
             "kind": "unproven-query",
             "line": 4,
             "sourceLine": "client.query(sql);"
-          },
-          {
-            "file": "src/client.ts",
-            "fingerprint": "76cce2ce7a29672c15de57767e34aaef",
-            "kind": "unproven-query",
-            "line": 12,
-            "sourceLine": "client.query(chained);"
           },
           {
             "file": "src/client.ts",
@@ -236,10 +236,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/client.ts",
-            "fingerprint": "98851e6d4bc10f750b39e0abafb297a4",
+            "fingerprint": "a3acb5b5288d8b65ec3775220bb1a1a7",
             "kind": "unproven-query",
-            "line": 13,
-            "sourceLine": "client.query({ text: chained });"
+            "line": 12,
+            "sourceLine": "client.query(chained);"
           },
           {
             "file": "src/client.ts",

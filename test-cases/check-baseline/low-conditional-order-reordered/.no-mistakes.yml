@@ -1,0 +1,10 @@
+baselineRatchet: .no-mistakes-baseline.json
+effort: low
+unanalyzableSql: report
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      include: ['src/*.ts']
+      importSpecifier: '@example/db'
+      executorNames: [execute]

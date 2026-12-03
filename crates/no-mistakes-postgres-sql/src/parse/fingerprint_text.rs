@@ -1,7 +1,19 @@
 use sqlparser::{
     dialect::PostgreSqlDialect,
-    tokenizer::{Span, Token, TokenWithSpan, Tokenizer},
+    tokenizer::{Span, Token, TokenWithSpan, Tokenizer, Whitespace},
 };
+
+fn is_string_literal(token: &Token) -> bool {
+    matches!(
+        token,
+        Token::SingleQuotedString(_)
+            | Token::EscapedStringLiteral(_)
+            | Token::NationalStringLiteral(_)
+            | Token::SingleQuotedByteStringLiteral(_)
+            | Token::HexStringLiteral(_)
+            | Token::UnicodeStringLiteral(_)
+    )
+}
 
 pub(crate) fn canonical(
     tokens: &[TokenWithSpan],
@@ -21,7 +33,33 @@ pub(crate) fn canonical(
         while index < slice.len() {
             let token = &slice[index];
             match &token.token {
-                Token::Whitespace(_) => index += 1,
+                Token::Whitespace(_) => {
+                    let prev = index.checked_sub(1).map(|before| &slice[before].token);
+                    let mut newline = false;
+                    let mut block_comment = false;
+                    while index < slice.len() {
+                        let Token::Whitespace(ws) = &slice[index].token else {
+                            break;
+                        };
+                        if matches!(ws, Whitespace::MultiLineComment(_)) {
+                            block_comment = true;
+                        } else if matches!(ws, Whitespace::Newline)
+                            || slice[index].span.end.line > slice[index].span.start.line
+                        {
+                            newline = true;
+                        }
+                        index += 1;
+                    }
+                    if newline
+                        && !block_comment
+                        && prev.is_some_and(is_string_literal)
+                        && slice
+                            .get(index)
+                            .is_some_and(|next| is_string_literal(&next.token))
+                    {
+                        return Some("\n".to_string());
+                    }
+                }
                 Token::Word(word)
                     if word.quote_style.is_none()
                         && word.value.eq_ignore_ascii_case("u")

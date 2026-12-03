@@ -252,4 +252,12 @@ fn publish_and_staged_deletion_enforce_parent_and_file_invariants() {
     assert!(super::write::publish(root, "nested/sub", &baseline, true).is_err());
     assert!(super::write::publish(root, "missing.json", &baseline, true).is_err());
     assert!(super::write::staged_deletion(root, "baseline.json").is_err());
+
+    let dir_err = run(&PostgresLockInventoryOptions {
+        root: fixture("queries"),
+        config: Some(PathBuf::from("directory-baseline.yml")),
+        write_baseline: true,
+    })
+    .unwrap_err();
+    assert!(!format!("{dir_err:#}").is_empty());
 }

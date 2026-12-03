@@ -58,11 +58,14 @@ pub(crate) fn collect(
                 .map(|(profile, _, _)| profile_id(profile, true))
                 .collect();
             for (span, line, text) in &postgres.sql_identifier_syntax.ratchet_members {
-                if !max_spans.contains(span) {
+                let site = if max_spans.contains(span) {
+                    unproven
+                        .get_mut(span)
+                        .expect("max_spans holds keys present in unproven")
+                } else {
                     record_unproven(&mut unproven, *span, *line, std::slice::from_ref(text))
-                        .analysis_profiles
-                        .extend(low_profiles.iter().cloned());
-                }
+                };
+                site.analysis_profiles.extend(low_profiles.iter().cloned());
             }
             for (profile, rule, index) in &postgres.sql_identifier_syntax.low_applications {
                 if let Ok(projection) = super::sql_identifier_syntax::statement_policy::projection(

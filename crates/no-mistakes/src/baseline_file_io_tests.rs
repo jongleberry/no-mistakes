@@ -33,7 +33,15 @@ fn publish_and_check_path_handle_nested_dirs_updates_and_escapes() {
         false
     )
     .is_err());
+    assert!(publish(
+        &root,
+        ".nested/dir/baseline.json/sub/out.json",
+        &json!({}),
+        false
+    )
+    .is_err());
     assert!(check_path(&root, &nested_path.join("sub.json")).is_err());
+    assert!(check_path(&root, Path::new("")).is_err());
     assert!(staged_deletion(&root, nested).is_err());
 
     #[cfg(unix)]

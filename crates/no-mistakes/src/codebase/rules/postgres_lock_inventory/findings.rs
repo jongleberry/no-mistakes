@@ -1,6 +1,5 @@
 use super::{LockInventoryReport, RULE_ID};
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use std::collections::BTreeMap;
 
 pub(super) fn report_findings(report: LockInventoryReport) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
@@ -16,26 +15,26 @@ pub(super) fn report_findings(report: LockInventoryReport) -> Vec<RuleFinding> {
         ));
     }
     if report.baseline_unanalyzed {
-        let mut first_lines: BTreeMap<(&str, &str), usize> = BTreeMap::new();
-        for gap in &report.unanalyzed {
-            first_lines
-                .entry((gap.file.as_str(), gap.reason.as_str()))
-                .or_insert(gap.line);
-        }
-        for delta in &report.unanalyzed_added {
-            let line = first_lines
-                .get(&(delta.file.as_str(), delta.reason.as_str()))
-                .copied()
-                .unwrap_or(1);
+        for scan in &report.failed_scans {
             findings.push(finding(
-                delta.file.clone(),
-                line,
-                format!(
-                    "unanalyzed PostgreSQL lock inputs grew ({}: {} current, {} baselined). Make the configured SQL or helper call statically analyzable or record the reviewed count in the baseline",
-                    delta.reason, delta.current_count, delta.baseline_count
-                ),
+                scan.file.clone(),
+                scan.line,
+                format!("incomplete PostgreSQL lock inventory ({}). Restore source analysis before rewriting the baseline", scan.reason),
                 "unanalyzable".into(),
             ));
+        }
+        for delta in &report.unanalyzed_added {
+            for &line in &delta.growth_lines {
+                findings.push(finding(
+                    delta.file.clone(),
+                    line,
+                    format!(
+                        "unanalyzed PostgreSQL lock inputs grew ({}: {} current, {} baselined). Make the configured SQL or helper call statically analyzable or record the reviewed count in the baseline",
+                        delta.reason, delta.current_count, delta.baseline_count
+                    ),
+                    "unanalyzable".into(),
+                ));
+            }
         }
     } else {
         for gaps in report.unanalyzed.chunk_by(PartialEq::eq) {

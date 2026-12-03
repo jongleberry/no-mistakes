@@ -54,7 +54,7 @@ names for calls into stored routines.
 configuration discovery reserves that default path for the baseline. Place a
 custom baseline outside the `.no-mistakes/` fragment directory.
 `baselineUnanalyzed` is an opt-in boolean (default `false`) that also baselines
-per-`(file, reason)` counts of unresolved inputs alongside resolved lock-site
+counts of unresolved inputs per source site alongside resolved lock-site
 keys so a count ratchet can begin before every dynamic query is statically
 resolved. Configure helper TypeScript/SQL function names with `helpers`.
 TypeScript matches case exactly. PostgreSQL folds unquoted names to lowercase.
@@ -79,13 +79,20 @@ deferred while any SQL is unresolved, because incomplete inventory cannot
 establish which baseline entries were removed.
 
 When `baselineUnanalyzed: true`, the baseline records both resolved site keys in
-`sites` and per-`(file, reason)` unresolved counts in `unanalyzed`. Any added
-resolved site fails, and any `(file, reason)` whose unresolved count grows above
-the baseline fails. When unresolved counts do not grow, stale-entry diagnostics
-report removed resolved sites and lowered unresolved counts. `--write-baseline`
-succeeds even when unresolved inputs exist, initializing a missing baseline or
-pruning removed sites and lowered unresolved counts while still refusing
-additions or unresolved growth. The structured inventory report groups
+`sites` and unresolved counts per file and line in `unanalyzed`. Added resolved
+sites and growth at an unresolved site fail. A reason change or a lower count
+at an unresolved site passes. Reasons remain available in the baseline and the
+inventory report. Baselines written before entries included a line use each
+file's total unresolved count for those entries until the next baseline write.
+For entries with a line number, moving a gap to a different line selects a
+different allowance. Whole-file scan failures prevent a baseline rewrite. A
+native or embedded SQL parse error also blocks a rewrite when a reviewed lock
+from that file disappears. Fix the parse error and rerun to verify which
+reviewed locks remain.
+When unresolved counts stay within their allowances and `failedScans` is empty,
+stale-entry diagnostics report removed resolved sites. `--write-baseline` can
+record lower counts and updated reasons while unresolved inputs exist. It still refuses additions or
+unresolved growth. The structured inventory report groups
 unresolved inputs in `unanalyzedByReason` and `unanalyzedByDirectory`. Malformed
 baseline contents produce an `invalid-baseline` finding at the baseline path
 during

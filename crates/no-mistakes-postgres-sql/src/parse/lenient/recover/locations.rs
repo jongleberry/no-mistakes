@@ -72,3 +72,28 @@ pub(super) fn chunk_start(original: Option<&[TokenWithSpan]>) -> Option<Location
         .find(|token| !matches!(token.token, Token::Whitespace(_)))
         .map(|token| token.span.start)
 }
+
+pub(super) fn parser_error_line(
+    parsed: &Result<sqlparser::ast::Statement, sqlparser::parser::ParserError>,
+    parser: &sqlparser::parser::Parser<'_>,
+    tokens: Option<&[TokenWithSpan]>,
+) -> Option<usize> {
+    let token = parser.peek_token_ref();
+    if let Err(sqlparser::parser::ParserError::ParserError(message)) = parsed {
+        if let Some((_, location)) = message.rsplit_once(" at Line: ") {
+            return location.split_once(", Column: ")?.0.parse().ok();
+        }
+        return tokens?
+            .iter()
+            .rev()
+            .find(|token| !matches!(token.token, Token::Whitespace(_)))?
+            .span
+            .start
+            .line
+            .try_into()
+            .ok()
+            .filter(|line| *line > 0);
+    }
+    (!matches!(token.token, Token::EOF) && token.span.start.line > 0)
+        .then_some(token.span.start.line as usize)
+}

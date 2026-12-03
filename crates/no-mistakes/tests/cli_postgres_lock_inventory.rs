@@ -223,12 +223,25 @@ fn postgres_lock_inventory_baseline_unanalyzed_check_json_snapshot() {
         "shrunk",
         "shrunk-unanalyzed-only",
         "grew-and-removed",
+        "legacy-suppressed-first",
+        "mixed-legacy-growth",
+        "reclassified-site",
+        "grown-site",
+        "failed-scan-with-growth",
+        "failed-native-scan",
+        "shrunk-site",
     ]
     .map(|name| {
         let root = base.join(name);
         (name, root.clone(), root.join(".no-mistakes.yml"))
     })
     .to_vec();
+    let reclassified = base.join("reclassified-site");
+    cases.push((
+        "legacy-reclassified-site",
+        reclassified.clone(),
+        reclassified.join("legacy.yml"),
+    ));
     let parity = base.join("default-off-parity");
     cases.push((
         "default-omitted",
@@ -251,7 +264,22 @@ fn postgres_lock_inventory_baseline_unanalyzed_check_json_snapshot() {
     assert_eq!(reports["unanalyzed-grew"]["exitCode"], 1);
     assert_eq!(reports["resolved-added"]["exitCode"], 1);
     assert_eq!(reports["shrunk"]["exitCode"], 1);
-    assert_eq!(reports["shrunk-unanalyzed-only"]["exitCode"], 1);
+    assert_eq!(reports["shrunk-unanalyzed-only"]["exitCode"], 0);
+    assert_eq!(
+        reports["legacy-suppressed-first"]["report"]["rules"][0]["line"],
+        6
+    );
+    assert_eq!(reports["mixed-legacy-growth"]["exitCode"], 1);
+    assert_eq!(reports["reclassified-site"]["exitCode"], 0);
+    assert_eq!(reports["legacy-reclassified-site"]["exitCode"], 0);
+    assert_eq!(reports["grown-site"]["exitCode"], 1);
+    let growth = &reports["failed-scan-with-growth"]["report"]["rules"];
+    assert_eq!(growth.as_array().unwrap().len(), 1);
+    assert_eq!(growth[0]["line"], 7);
+    let failed_scan = &reports["failed-native-scan"]["report"]["rules"];
+    assert_eq!(failed_scan.as_array().unwrap().len(), 1);
+    assert_eq!(failed_scan[0]["line"], 6);
+    assert_eq!(reports["shrunk-site"]["exitCode"], 0);
     assert_eq!(reports["grew-and-removed"]["exitCode"], 1);
     assert_eq!(reports["default-false"], reports["default-omitted"]);
 }

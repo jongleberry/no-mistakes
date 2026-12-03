@@ -115,8 +115,9 @@ fn validate(baseline: &LockInventoryBaseline) -> Result<()> {
             entry.file,
             entry.reason
         );
+        ensure!(entry.line != Some(0), "baseline unanalyzed line must be positive");
         ensure!(
-            unanalyzed_keys.insert((entry.file.as_str(), entry.reason.as_str())),
+            unanalyzed_keys.insert((entry.file.as_str(), entry.line, entry.reason.as_str())),
             "duplicate baseline unanalyzed entry {} ({})",
             entry.file,
             entry.reason

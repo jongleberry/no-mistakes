@@ -112,7 +112,7 @@ fn inventory_baseline_unanalyzed_ratchets_both_sites_and_unresolved_inputs() {
         serde_json::from_slice(&std::fs::read(root.join("baseline.json")).unwrap()).unwrap();
     assert_eq!(baseline_v1["version"], 1);
     assert_eq!(baseline_v1["sites"].as_array().unwrap().len(), 2);
-    assert_eq!(baseline_v1["unanalyzed"].as_array().unwrap().len(), 3);
+    assert_eq!(baseline_v1["unanalyzed"].as_array().unwrap().len(), 4);
 
     let clean = inventory(root, false);
     assert!(clean.status.success());
@@ -141,10 +141,9 @@ fn inventory_baseline_unanalyzed_ratchets_both_sites_and_unresolved_inputs() {
 
     std::fs::copy(variants.join("orders-shrunk.ts"), &orders).unwrap();
     let shrunk_read = inventory(root, false);
-    assert_eq!(shrunk_read.status.code(), Some(1));
+    assert!(shrunk_read.status.success());
     let shrunk_json: Value = serde_json::from_slice(&shrunk_read.stdout).unwrap();
-    assert_eq!(shrunk_json["unanalyzedRemoved"][0]["baselineCount"], 2);
-    assert_eq!(shrunk_json["unanalyzedRemoved"][0]["currentCount"], 1);
+    assert_eq!(shrunk_json["unanalyzedRemoved"], serde_json::json!([]));
     assert!(inventory(root, true).status.success());
     assert!(inventory(root, false).status.success());
 
@@ -158,11 +157,277 @@ fn inventory_baseline_unanalyzed_ratchets_both_sites_and_unresolved_inputs() {
     assert!(inventory(root, false).status.success());
 
     std::fs::remove_file(root.join("migrations/broken.sql")).unwrap();
-    assert_eq!(inventory(root, false).status.code(), Some(1));
+    assert!(inventory(root, false).status.success());
     assert!(inventory(root, true).status.success());
     let pruned: Value =
         serde_json::from_slice(&std::fs::read(root.join("baseline.json")).unwrap()).unwrap();
     assert_eq!(pruned["sites"].as_array().unwrap().len(), 1);
     assert_eq!(pruned["unanalyzed"].as_array().unwrap().len(), 2);
     assert!(inventory(root, false).status.success());
+}
+
+#[test]
+fn inventory_failed_scan_cannot_spend_legacy_query_allowance() {
+    let fixture = saved_fixture::materialize_path(
+        &rules_path("postgres-lock-inventory", "fixture", "baseline-unanalyzed").join("clean"),
+    );
+    let root = fixture.path();
+    let orders = root.join("src/orders/repo.ts");
+    let baseline_bytes = std::fs::read(root.join("baseline.json")).unwrap();
+    let variants = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres-lock-inventory/baseline-unanalyzed-variants");
+    std::fs::copy(variants.join("orders-unscannable.ts"), &orders).unwrap();
+    let unscanned = inventory(root, false);
+    assert_eq!(unscanned.status.code(), Some(1));
+    let unscanned: Value = serde_json::from_slice(&unscanned.stdout).unwrap();
+    assert_eq!(unscanned["removed"], serde_json::json!([]));
+    assert_eq!(
+        unscanned["failedScans"][0]["reason"],
+        "TypeScript source could not be analyzed"
+    );
+    let check = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(root)
+        .args(["--config", ".no-mistakes.yml", "--format", "json"])
+        .output()
+        .unwrap();
+    let findings: Value = serde_json::from_slice(&check.stdout).unwrap();
+    assert!(
+        findings["rules"].as_array().unwrap().iter().any(|finding| {
+            finding["file"] == "src/orders/repo.ts"
+                && finding["target"] == "unanalyzable"
+                && finding["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("Restore source analysis")
+        }),
+        "{findings}"
+    );
+    assert_eq!(unscanned["unanalyzedAdded"], serde_json::json!([]));
+    let refused = inventory(root, true);
+    assert!(!refused.status.success());
+    assert!(String::from_utf8_lossy(&refused.stderr)
+        .contains("selected files could not be analyzed: src/orders/repo.ts"));
+    assert_eq!(
+        std::fs::read(root.join("baseline.json")).unwrap(),
+        baseline_bytes
+    );
+}
+
+#[test]
+fn inventory_native_parse_failure_does_not_prune_reviewed_locks() {
+    let fixture = saved_fixture::materialize("postgres-lock-inventory", "native-scan-retention");
+    let root = fixture.path();
+    assert!(inventory(root, false).status.success());
+    let original = std::fs::read(root.join("baseline.json")).unwrap();
+    std::fs::copy(root.join("unparseable.sql"), root.join("locks.sql")).unwrap();
+    let output = inventory(root, false);
+    assert_eq!(output.status.code(), Some(1));
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["removed"], serde_json::json!([]), "{report}");
+    assert_eq!(report["unanalyzedAdded"], serde_json::json!([]), "{report}");
+    assert_eq!(report["failedScans"][0]["file"], "locks.sql", "{report}");
+    let write = inventory(root, true);
+    assert!(!write.status.success());
+    assert!(String::from_utf8_lossy(&write.stderr)
+        .contains("selected files could not be analyzed: locks.sql"));
+    assert_eq!(std::fs::read(root.join("baseline.json")).unwrap(), original);
+}
+
+#[test]
+fn inventory_embedded_parse_failure_reports_the_parser_line_and_retains_locks() {
+    let fixture = saved_fixture::materialize_path(
+        &rules_path("postgres-lock-inventory", "fixture", "baseline-unanalyzed").join("clean"),
+    );
+    let root = fixture.path();
+    let variants = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres-lock-inventory/baseline-unanalyzed-variants");
+    std::fs::copy(
+        variants.join("orders-invalid-sql.ts"),
+        root.join("src/orders/repo.ts"),
+    )
+    .unwrap();
+    assert_parse_failure_preserves_baseline(root, "src/orders/repo.ts", 5);
+}
+
+#[test]
+fn inventory_embedded_parse_diagnostic_survives_suppressed_opening() {
+    let fixture = saved_fixture::materialize_path(
+        &rules_path("postgres-lock-inventory", "fixture", "baseline-unanalyzed").join("clean"),
+    );
+    let root = fixture.path();
+    let variants = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres-lock-inventory/baseline-unanalyzed-variants");
+    std::fs::copy(
+        variants.join("orders-multiline-invalid-sql.ts"),
+        root.join("src/orders/repo.ts"),
+    )
+    .unwrap();
+    assert_parse_failure_preserves_baseline(root, "src/orders/repo.ts", 7);
+    let check = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(root)
+        .args(["--config", ".no-mistakes.yml", "--format", "json"])
+        .output()
+        .unwrap();
+    let report: Value = serde_json::from_slice(&check.stdout).unwrap();
+    assert!(
+        report["rules"].as_array().unwrap().iter().any(|finding| {
+            finding["rule"] == "postgres-lock-inventory" && finding["line"] == 7
+        }),
+        "{report}"
+    );
+}
+
+#[test]
+fn inventory_truncated_executor_alternatives_retain_observed_parse_failure() {
+    let fixture = saved_fixture::materialize_path(
+        &rules_path("postgres-lock-inventory", "fixture", "baseline-unanalyzed").join("clean"),
+    );
+    let root = fixture.path();
+    let variants = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres-lock-inventory/baseline-unanalyzed-variants");
+    std::fs::copy(
+        variants.join("orders-truncated-invalid-sql.ts"),
+        root.join("src/orders/repo.ts"),
+    )
+    .unwrap();
+    assert_parse_failure_preserves_baseline(root, "src/orders/repo.ts", 5);
+}
+
+#[test]
+fn inventory_native_parse_diagnostic_survives_suppression_of_earlier_routine() {
+    let fixture = saved_fixture::materialize("postgres-lock-inventory", "native-scan-retention");
+    let root = fixture.path();
+    std::fs::copy(
+        root.join("routine-before-parse-error.sql"),
+        root.join("locks.sql"),
+    )
+    .unwrap();
+    assert_parse_failure_preserves_baseline(root, "locks.sql", 6);
+    let check = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(root)
+        .args(["--config", ".no-mistakes.yml", "--format", "json"])
+        .output()
+        .unwrap();
+    let report: Value = serde_json::from_slice(&check.stdout).unwrap();
+    let findings: Vec<_> = report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|finding| finding["rule"] == "postgres-lock-inventory")
+        .collect();
+    assert_eq!(findings.len(), 1, "{report}");
+    assert_eq!(findings[0]["line"], 6, "{report}");
+}
+
+#[test]
+fn inventory_wholly_unparseable_native_file_cannot_spend_legacy_allowance() {
+    let fixture = saved_fixture::materialize("postgres-lock-inventory", "native-scan-retention");
+    let root = fixture.path();
+    std::fs::copy(root.join("unparseable-only.sql"), root.join("locks.sql")).unwrap();
+    std::fs::copy(
+        root.join("legacy-debt-only.json"),
+        root.join("baseline.json"),
+    )
+    .unwrap();
+    assert_parse_failure_preserves_baseline(root, "locks.sql", 1);
+}
+
+#[test]
+fn inventory_wholly_unparseable_native_file_cannot_create_baseline() {
+    let fixture = saved_fixture::materialize_path(
+        &rules_path("postgres-lock-inventory", "fixture", "baseline-unanalyzed")
+            .join("failed-native-init"),
+    );
+    let root = fixture.path();
+    let refused = inventory(root, true);
+    assert!(!refused.status.success());
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("locks.sql"));
+    assert!(!root.join("baseline.json").exists());
+}
+
+fn assert_parse_failure_preserves_baseline(root: &Path, file: &str, line: usize) {
+    let original = std::fs::read(root.join("baseline.json")).unwrap();
+    let output = inventory(root, false);
+    assert_eq!(output.status.code(), Some(1));
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["removed"], serde_json::json!([]), "{report}");
+    assert_eq!(report["unanalyzedAdded"], serde_json::json!([]), "{report}");
+    assert_eq!(
+        report["failedScans"],
+        serde_json::json!([{"file": file, "line": line, "reason": "SQL could not be parsed completely"}]),
+        "{report}"
+    );
+    let write = inventory(root, true);
+    assert!(!write.status.success());
+    assert!(String::from_utf8_lossy(&write.stderr).contains(file));
+    assert_eq!(std::fs::read(root.join("baseline.json")).unwrap(), original);
+}
+
+#[test]
+fn inventory_multiline_native_parse_failure_uses_error_line() {
+    let fixture = saved_fixture::materialize("postgres-lock-inventory", "native-scan-retention");
+    let root = fixture.path();
+    std::fs::copy(
+        root.join("multiline-parse-error.sql"),
+        root.join("locks.sql"),
+    )
+    .unwrap();
+    assert_parse_failure_preserves_baseline(root, "locks.sql", 3);
+    let check = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(root)
+        .args(["--config", ".no-mistakes.yml", "--format", "json"])
+        .output()
+        .unwrap();
+    let report: Value = serde_json::from_slice(&check.stdout).unwrap();
+    assert!(
+        report["rules"].as_array().unwrap().iter().any(|finding| {
+            finding["rule"] == "postgres-lock-inventory" && finding["line"] == 3
+        }),
+        "{report}"
+    );
+}
+
+#[test]
+fn inventory_truncated_executor_spends_only_one_legacy_allowance() {
+    let fixture = saved_fixture::materialize_path(
+        &rules_path("postgres-lock-inventory", "fixture", "baseline-unanalyzed").join("clean"),
+    );
+    let root = fixture.path();
+    std::fs::remove_file(root.join("migrations/broken.sql")).unwrap();
+    let variants = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres-lock-inventory/baseline-unanalyzed-variants");
+    std::fs::copy(
+        variants.join("orders-truncated-invalid-sql.ts"),
+        root.join("src/orders/repo.ts"),
+    )
+    .unwrap();
+    std::fs::copy(
+        variants.join("legacy-truncated-debt.json"),
+        root.join("baseline.json"),
+    )
+    .unwrap();
+    let observed = inventory(root, false);
+    assert!(
+        observed.status.success(),
+        "{} {}",
+        String::from_utf8_lossy(&observed.stdout),
+        String::from_utf8_lossy(&observed.stderr)
+    );
+    let report: Value = serde_json::from_slice(&observed.stdout).unwrap();
+    assert_eq!(
+        report["unanalyzed"].as_array().unwrap().len(),
+        1,
+        "{report}"
+    );
+    assert_eq!(report["unanalyzedAdded"], serde_json::json!([]), "{report}");
+    let updated = inventory(root, true);
+    assert!(
+        updated.status.success(),
+        "{}",
+        String::from_utf8_lossy(&updated.stderr)
+    );
 }

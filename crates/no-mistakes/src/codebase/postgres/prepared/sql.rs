@@ -50,6 +50,7 @@ pub(super) fn collect(
                 return (path.clone(), None, None, Some(Ok(Arc::default())));
             }
             let mut statement_locations = Vec::new();
+            let mut no_complete_statements = false;
             let parsed = prepared.map(|(source, prepared)| {
                 let parsed = prepared.parse_policy_with_locations(Some(&mut statement_locations));
                 let failed = parsed.is_err();
@@ -64,6 +65,8 @@ pub(super) fn collect(
                             source,
                             prepared.normalized(),
                         );
+                        no_complete_statements = plan.postgres_lock_inventory
+                            && !recovered.iter().any(|statement| statement.complete_for_inventory());
                         let failures = crate::codebase::postgres::migration::recovery_failures(&recovered);
                         let (mut located, functions) = crate::codebase::postgres::parse::partition_function_sources(recovered);
                         prepared.adopt_recovered_arbiters(&mut located);
@@ -164,6 +167,7 @@ pub(super) fn collect(
                                 ..Default::default()
                             },
                         );
+                        value.no_complete_statements = no_complete_statements;
                         value.parse_failures = failures.iter()
                             .filter(|failure| failure.statement_unanalyzable).cloned().collect();
                         value.path = path.clone();

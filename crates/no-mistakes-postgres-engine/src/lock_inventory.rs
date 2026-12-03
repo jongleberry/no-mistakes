@@ -19,6 +19,9 @@ pub use types::*;
 pub struct FileInventory {
     pub sites: Vec<Occurrence>,
     pub gaps: Vec<Gap>,
+    pub(crate) parse_failure_lines: std::collections::BTreeSet<usize>,
+    pub scan_failure: Option<&'static str>,
+    pub native_scan_failed: bool,
 }
 
 pub type Gap = (usize, &'static str);

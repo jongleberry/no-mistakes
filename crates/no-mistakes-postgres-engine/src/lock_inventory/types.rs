@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -30,6 +30,8 @@ pub struct LockInventoryBaselineSite {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct LockInventoryBaselineUnanalyzed {
     pub file: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line: Option<usize>,
     pub reason: String,
     pub count: usize,
 }
@@ -38,9 +40,13 @@ pub struct LockInventoryBaselineUnanalyzed {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct LockInventoryUnanalyzedDelta {
     pub file: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line: Option<usize>,
     pub reason: String,
     pub baseline_count: usize,
     pub current_count: usize,
+    #[serde(skip)]
+    pub growth_lines: BTreeSet<usize>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -77,6 +83,10 @@ pub struct LockInventoryReport {
     pub unanalyzed_added: Vec<LockInventoryUnanalyzedDelta>,
     pub unanalyzed_removed: Vec<LockInventoryUnanalyzedDelta>,
     pub baseline_updated: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub failed_scans: Vec<UnanalyzedLockSite>,
+    #[serde(skip)]
+    pub(super) observed_parse_failures: Vec<UnanalyzedLockSite>,
 }
 
 impl LockInventoryReport {
@@ -85,7 +95,7 @@ impl LockInventoryReport {
             self.added.is_empty()
                 && self.removed.is_empty()
                 && self.unanalyzed_added.is_empty()
-                && self.unanalyzed_removed.is_empty()
+                && self.failed_scans.is_empty()
         } else {
             self.added.is_empty()
                 && self.removed.is_empty()
@@ -95,19 +105,22 @@ impl LockInventoryReport {
     }
 
     pub fn unanalyzed_baseline_entries(&self) -> Vec<LockInventoryBaselineUnanalyzed> {
-        let mut counts: BTreeMap<(&str, &str), usize> = BTreeMap::new();
+        let mut counts: BTreeMap<(&str, usize, &str), usize> = BTreeMap::new();
         for gap in &self.unanalyzed {
             *counts
-                .entry((gap.file.as_str(), gap.reason.as_str()))
+                .entry((gap.file.as_str(), gap.line, gap.reason.as_str()))
                 .or_insert(0) += 1;
         }
         counts
             .into_iter()
-            .map(|((file, reason), count)| LockInventoryBaselineUnanalyzed {
-                file: file.into(),
-                reason: reason.into(),
-                count,
-            })
+            .map(
+                |((file, line, reason), count)| LockInventoryBaselineUnanalyzed {
+                    line: Some(line),
+                    file: file.into(),
+                    reason: reason.into(),
+                    count,
+                },
+            )
             .collect()
     }
 }

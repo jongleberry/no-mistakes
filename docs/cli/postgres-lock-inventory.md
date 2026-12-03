@@ -16,11 +16,20 @@ and the exit status is 0 for a clean report or a successful baseline rewrite and
 1 when additions, stale entries, or unresolved inputs remain.
 
 When the rule sets `options.baselineUnanalyzed: true`, the baseline also records
-per-`(file, reason)` unresolved counts in `unanalyzed`, and the report tracks
-unresolved growth in `unanalyzedAdded` and shrinkage in `unanalyzedRemoved`.
-The exit status is 0 when resolved sites and unresolved counts match the
-baseline (or after `--write-baseline` succeeds), and 1 when resolved sites are
-added/removed or unresolved counts grow/shrink.
+unresolved counts by file and line, with reasons for reference. The report tracks
+unresolved growth in `unanalyzedAdded`. Reclassified reasons and lower counts
+pass. The exit status is 0 when resolved sites match and unresolved counts stay
+within their allowances, or after `--write-baseline` succeeds. Added or removed
+resolved sites and unresolved growth produce exit status 1. Older baselines
+without line numbers use per-file totals until the next write, so a removed
+gap can offset growth elsewhere in the same file. In this mode
+`unanalyzedRemoved` stays empty. A failed whole-file scan still fails the
+check and prevents a baseline rewrite. A native or embedded SQL parse error
+also blocks a rewrite when a reviewed lock from that file disappears. Restore
+source analysis before retrying. The report lists failed paths, lines, and
+reasons in `failedScans`. `unanalyzedAdded` can summarize multiple reasons for a
+single count increase. Use `unanalyzed` or `unanalyzedByReason` for individual
+reasons.
 
 `--root` selects the project root. `--config` selects its no-mistakes
 configuration. Set the baseline path in the rule's `options.baselineFile` (or
@@ -39,7 +48,10 @@ no-mistakes check --root .
 ```
 
 When the configured baseline does not exist, the explicit option creates the
-initial baseline. A deleted tracked baseline must first be restored; deletion
+initial baseline if every selected file can be scanned. This requirement also
+applies with `baselineUnanalyzed: true`. Upgrade every CLI and Node reader of a shared baseline before
+rewriting it with line numbers. When downgrading a reader, restore the
+pre-rewrite baseline alongside it. A deleted tracked baseline must first be restored; deletion
 cannot reset the ratchet. Add a new file to Git before checking it. For an existing baseline, writing may prune stale removed-site entries (and,
 when `baselineUnanalyzed: true`, lowered unresolved counts), but refuses to
 accept new sites, unresolved growth, or (when `baselineUnanalyzed: false`)

@@ -7,6 +7,15 @@ pub fn record_sql_statement(
     statement: &SqlStatementFileFacts,
     helpers: &LockHelperNames,
 ) {
+    row.native_scan_failed |= statement.parse_failed && statement.no_complete_statements;
+    row.parse_failure_lines
+        .extend(statement.parse_failure_sites().map(|(site, line)| {
+            if let crate::statements::SqlFactSite::ParseFailure(index) = site {
+                statement.parse_failures[index].error_line.unwrap_or(line)
+            } else {
+                line
+            }
+        }));
     record_parse_failures(statement, &mut row.gaps);
     if !statement.parse_failed {
         row.sites.extend(sql_sites(helpers, statement));

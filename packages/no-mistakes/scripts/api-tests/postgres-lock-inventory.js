@@ -32,6 +32,7 @@ test("PostgreSQL lock inventory DTOs and async facade are public", () => {
     "sites: LockInventorySite[];",
     "counts: Record<string, number>;",
     "unanalyzed: UnanalyzedLockSite[];",
+    "failedScans?: UnanalyzedLockSite[];",
     "unanalyzedByReason: Record<string, number>;",
     "unanalyzedByDirectory: Record<string, number>;",
     "baselineFile: string;",
@@ -46,6 +47,10 @@ test("PostgreSQL lock inventory DTOs and async facade are public", () => {
     "baselineUpdated: boolean;",
   ]) {
     assert.ok(declarations.includes(field), `missing public field ${field}`);
+  }
+  for (const name of ["LockInventoryBaselineUnanalyzed", "LockInventoryUnanalyzedDelta"]) {
+    const contract = declarations.match(new RegExp(`export interface ${name} [{]([^}]+)[}]`));
+    assert.match(contract?.[1] ?? "", /^\s*line\?: number;$/m, `missing optional line in ${name}`);
   }
   assert.match(typeExports, /export type \* from "\.\/postgres-lock-inventory-types"/);
   assert.match(

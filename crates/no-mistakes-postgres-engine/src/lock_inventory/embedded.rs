@@ -35,7 +35,7 @@ pub fn record_embedded_calls(
         let mut sites = BTreeMap::new();
         let mut gaps = gaps::AlternativeGaps::default();
         for (variant_index, statement) in versions.iter().enumerate() {
-            if !gaps.record(call, variant_index, statement) {
+            if !gaps.record(call, variant_index, statement, &mut row.parse_failure_lines) {
                 for (site, count) in version_sites(helpers, call, variant_index, statement) {
                     let previous = sites.entry(site).or_insert(0);
                     *previous = (*previous).max(count);

@@ -41,7 +41,7 @@ fn native(
 ) -> Result<FileInventory> {
     let mut row = FileInventory::default();
     let Some(statements) = facts.prepared().postgres_readable_statements(path, None)? else {
-        row.gaps.push((1, "SQL source could not be read"));
+        row.scan_failure = Some("SQL source could not be read");
         return Ok(row);
     };
     for statement in statements {
@@ -62,8 +62,7 @@ fn typescript(
         .get(path)
         .filter(|file| file.parse_error.is_none())
     else {
-        row.gaps
-            .push((1, "TypeScript source could not be analyzed"));
+        row.scan_failure = Some("TypeScript source could not be analyzed");
         return Ok(row);
     };
     if options.has_helpers() {

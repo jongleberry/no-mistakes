@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "sites": [
+    {
+      "key": "36f9d814d224e0d60e29a659956f4ea5#1",
+      "file": "locks.sql",
+      "category": "for-share"
+    }
+  ],
+  "unanalyzed": [
+    {
+      "file": "locks.sql",
+      "reason": "stored routine body could not be resolved",
+      "count": 1
+    }
+  ]
+}

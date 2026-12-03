@@ -111,6 +111,7 @@ pub(in super::super) fn failed_source(
         .unwrap_or(0);
     SqlUnanalyzableStatement {
         line,
+        error_line: None,
         column,
         head: sql[start..]
             .split_whitespace()
@@ -135,6 +136,7 @@ pub(super) fn marker(
     ordinal: usize,
     lexical_wrapper: bool,
     produced: &[LocatedStatement],
+    error_line: Option<usize>,
 ) -> LocatedStatement {
     let mut marker = LocatedStatement::functions(
         Statement::Discard {
@@ -145,6 +147,7 @@ pub(super) fn marker(
     marker.recovery_failure = unrecoverable_chunk(tokens, ordinal);
     if let Some(failure) = &mut marker.recovery_failure {
         failure.procedural_body = lexical_wrapper;
+        failure.error_line = error_line;
     }
     if lexical_wrapper
         && produced

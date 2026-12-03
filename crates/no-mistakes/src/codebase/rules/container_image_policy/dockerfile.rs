@@ -1,7 +1,7 @@
 use super::dockerfile_walk::{DockerfileState, ScanCtx};
 use self::dockerfile_directives::check_directives;
 use super::options::CompiledOptions;
-use super::policy::finding;
+use super::policy::{diagnostic_bytes, finding};
 use super::RULE_ID;
 use crate::codebase::rules::source_access;
 use crate::codebase::ts_source::SourceStore;
@@ -17,6 +17,8 @@ mod dockerfile_directives;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "dockerfile_tests.rs"]
 mod dockerfile_tests;
+
+const MAX_DIAGNOSTIC_BYTES: usize = 1024 * 1024;
 
 pub(super) fn scan_dockerfile(
     root: &Path,
@@ -82,18 +84,33 @@ pub(super) fn scan_dockerfile_source(
         );
     }
 
-    let mut ctx = ScanCtx {
-        source: normalized.as_ref(),
-        rel,
-        opts,
-        policy,
-        diagnostics,
-    };
-    let all_stages = collect_literal_stage_names(root_node, normalized.as_ref());
-    let mut state = DockerfileState::with_all_stages(all_stages);
+    let mut state = DockerfileState::with_all_stages(collect_literal_stage_names(root_node, &normalized));
+    let mut retained_bytes = diagnostic_bytes(&diagnostics.findings)
+        .saturating_add(diagnostic_bytes(&diagnostics.advisories));
     let mut cursor = root_node.walk();
     for child in root_node.named_children(&mut cursor) {
-        state.visit_instruction(child, &mut ctx);
+        let mut staged = AnalysisDiagnostics::default();
+        state.visit_instruction(child, &mut ScanCtx {
+            source: &normalized,
+            rel,
+            opts,
+            policy,
+            diagnostics: &mut staged,
+        });
+        retained_bytes = retained_bytes
+            .saturating_add(diagnostic_bytes(&staged.findings))
+            .saturating_add(diagnostic_bytes(&staged.advisories));
+        if retained_bytes > MAX_DIAGNOSTIC_BYTES {
+            let limit_policy = if staged.has_failures() { Unanalyzable::Report } else { policy };
+            diagnostics.unanalyzable(limit_policy, finding(
+                rel,
+                child.start_position().row + 1,
+                "unanalyzable",
+                "Dockerfile image diagnostics exceeded their byte budget; simplify repeated image references.".to_owned(),
+            ));
+            break;
+        }
+        diagnostics.append(staged);
     }
 }
 

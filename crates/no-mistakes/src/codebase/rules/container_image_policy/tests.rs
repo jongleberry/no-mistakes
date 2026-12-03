@@ -329,7 +329,7 @@ fn onbuild_parent_alias_global_arg_redecl_and_workflow_normalization() {
 #[test]
 fn yaml_images_stops_on_limit_resets_next_root_and_budgets_aliased_services() {
     use crate::codebase::rules::github_actions_workflow_files::yaml_images::{
-        visit_images_from_root, ImageVisit, YamlImageEvent,
+        visit_images_from_root, ImageTraversal, ImageVisit, YamlImageEvent,
     };
     use crate::codebase::yaml_document::Document;
 
@@ -351,7 +351,7 @@ fn yaml_images_stops_on_limit_resets_next_root_and_budgets_aliased_services() {
     let (doc, _) = Document::parse_with_comments(multi_root);
     let mut seen = Vec::new();
     let mut limited_roots = Vec::new();
-    visit_images_from_root(&doc, 0, false, |ev| match ev {
+    visit_images_from_root(&doc, 0, ImageTraversal::ContainerPolicy { action: false }, |ev| match ev {
         YamlImageEvent::Image(item) => {
             seen.push((item.root_index, item.image.unwrap().to_owned()));
             if item.root_index == 0 {
@@ -389,7 +389,7 @@ fn yaml_images_stops_on_limit_resets_next_root_and_budgets_aliased_services() {
     ] {
         let (doc, _) = Document::parse_with_comments(&yaml);
         let mut limited = false;
-        visit_images_from_root(&doc, 0, false, |ev| {
+        visit_images_from_root(&doc, 0, ImageTraversal::ContainerPolicy { action: false }, |ev| {
             limited |= matches!(ev, YamlImageEvent::Limited { .. });
             ImageVisit::Continue
         });

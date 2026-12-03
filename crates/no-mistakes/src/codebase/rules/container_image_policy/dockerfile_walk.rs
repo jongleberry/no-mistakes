@@ -61,9 +61,6 @@ impl DockerfileState {
     }
 
     fn report_budget(&mut self, line: usize, ctx: &mut ScanCtx<'_>) {
-        if self.budget_exceeded {
-            return;
-        }
         self.budget_exceeded = true;
         let msg = "Dockerfile `ARG` expansion exceeded its size budget; simplify nested build arguments so this check can verify the file.";
         ctx.diagnostics
@@ -137,12 +134,9 @@ impl DockerfileState {
             }
         }
         if let Some(alias_node) = node.child_by_field_name("as") {
-            if let Ok(alias) = expand_ast_node(alias_node, ctx.source, &self.global_args, None) {
-                let lower = alias.trim().to_ascii_lowercase();
-                if !lower.is_empty() {
-                    self.defined_stages.insert(lower.clone());
-                    self.all_stages.insert(lower);
-                }
+            let alias = ctx.source[alias_node.byte_range()].trim().to_ascii_lowercase();
+            if self.all_stages.contains(&alias) {
+                self.defined_stages.insert(alias);
             }
         }
         self.in_stage = true;

@@ -1,6 +1,6 @@
 use super::RULE_ID;
 use crate::codebase::rules::github_actions_workflow_files::yaml_images::{
-    is_sha256_pinned, visit_images_from_root, ImageVisit, YamlImageEvent, MAX_ALIAS_FINDING_BYTES,
+    is_sha256_pinned, visit_images_from_root, ImageTraversal, ImageVisit, YamlImageEvent, MAX_ALIAS_FINDING_BYTES,
 };
 use crate::codebase::yaml_document::Document;
 use crate::fx::FxHashMap;
@@ -19,15 +19,16 @@ pub(super) fn append_images_from_root(
     let mut image_state: FxHashMap<usize, (bool, bool)> = FxHashMap::default();
     let mut current_root: Option<usize> = None;
     let mut retained_bytes: usize = 0;
-    visit_images_from_root(document, start_root, Document::scalar, |event| match event {
+    visit_images_from_root(document, start_root, ImageTraversal::PinnedHash, |event| match event {
         YamlImageEvent::Image(item) => {
+            let Some(image) = item.image else { return ImageVisit::Continue };
             if current_root != Some(item.root_index) {
                 current_root = Some(item.root_index);
                 retained_bytes = 0;
             }
             let (expression, is_pinned) = *image_state.entry(item.resolved_id).or_insert_with(|| {
-                let expr = item.image.contains("${{");
-                (expr, !expr && is_sha256_pinned(item.image))
+                let expr = image.contains("${{");
+                (expr, !expr && is_sha256_pinned(image))
             });
             if is_pinned {
                 return ImageVisit::Continue;
@@ -40,7 +41,7 @@ pub(super) fn append_images_from_root(
             } else {
                 format!(
                     "{file}:{}: `{}` image `{}` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest",
-                    item.line, item.key, item.image
+                    item.line, item.key, image
                 )
             };
             if item.aliased {

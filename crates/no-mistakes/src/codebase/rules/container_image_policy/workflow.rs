@@ -1,15 +1,15 @@
 use super::options::CompiledOptions;
-use super::policy::{evaluate_image, finding};
+use super::policy::{diagnostic_bytes, evaluate_image, finding};
 use super::RULE_ID;
 use crate::codebase::rules::github_actions_workflow_files::yaml_images::{
-    visit_images_from_root, ImageVisit, YamlImageEvent, MAX_ALIAS_FINDING_BYTES,
+    visit_images_from_root, ImageTraversal, ImageVisit, YamlImageEvent, MAX_ALIAS_FINDING_BYTES,
 };
 use crate::codebase::rules::source_access;
 use crate::codebase::ts_source::SourceStore;
 use crate::codebase::yaml_document::Document;
 use crate::config::v2::Unanalyzable;
 use crate::fx::FxHashSet;
-use no_mistakes_rule_kernel::{file_diagnostics::AnalysisDiagnostics, finding::RuleFinding};
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::path::Path;
 
 pub(super) fn scan_workflow_file(
@@ -68,7 +68,7 @@ pub(super) fn scan_document(
     let mut dropped_advisories = FxHashSet::default();
     let mut clean_ids: FxHashSet<usize> = FxHashSet::default();
     let action = super::gha_kind(rel) == Some(true);
-    visit_images_from_root(document, start_root, action, |event| match event {
+    visit_images_from_root(document, start_root, ImageTraversal::ContainerPolicy { action }, |event| match event {
         YamlImageEvent::Image(item) => {
             if current_root != Some(item.root_index) {
                 current_root = Some(item.root_index);
@@ -135,10 +135,6 @@ pub(super) fn scan_document(
             ImageVisit::Continue
         }
     });
-}
-
-fn diagnostic_bytes(findings: &[RuleFinding]) -> usize {
-    findings.iter().map(|f| f.message.len() + f.file.len()).sum()
 }
 
 fn evaluate_workflow_image(

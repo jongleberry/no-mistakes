@@ -231,3 +231,52 @@ test("tracks conditional, repeated, and partially confirmed awaited actions in P
   ]);
   await expect(page.getByRole("heading")).toHaveText("Orders");
 });
+
+test("does not count inherited actions for unrelated Promise.all members", async ({ page }) => {
+  await page.getByRole("link", { name: "Orders" }).click();
+  await Promise.all([
+    Promise.resolve(),
+    await page.waitForURL("/orders"),
+    await expect(page.getByRole("heading")).toBeVisible(),
+    page.waitForURL("/orders"),
+  ]);
+});
+
+test("advances sequential flow from awaited operands inside Promise.all members", async ({
+  page,
+}) => {
+  let res;
+  await Promise.all([
+    Boolean(await page.goto("/orders")),
+    await expect(page.getByRole("heading")).toBeVisible(),
+  ]);
+  await Promise.all([
+    (res = await page.goto("/settings")),
+    expect(page.getByRole("heading")).toBeVisible(),
+  ]);
+  await Promise.all([
+    (await page.goto("/billing"), page.title()),
+    await expect(page.getByRole("heading")).toBeVisible(),
+  ]);
+  void res;
+});
+
+test("reports unasserted awaited operand navigation inside Promise.all member", async ({ page }) => {
+  await Promise.all([Boolean(await page.goto("/orders")), page.title()]);
+});
+
+test("stops Promise.all evaluation when an awaited operand throws", async ({ page }) => {
+  async function abort(): Promise<string> {
+    throw new Error("stop");
+  }
+  await page.goto("/orders");
+  await Promise.all([page.title(), Boolean(await abort())]);
+});
+
+test("stops Promise.all evaluation when a direct awaited member throws", async ({ page }) => {
+  async function abort(): Promise<string> {
+    throw new Error("stop");
+  }
+  await page.goto("/orders");
+  await Promise.all([page.title(), await abort()]);
+});

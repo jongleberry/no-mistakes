@@ -2,7 +2,7 @@
 
 const { unwrapExpression } = require("./async-ast");
 const { isPromiseMethodCall } = require("./async-disposition-bindings");
-const { copyFlow, summarizeFlows } = require("./playwright-navigation-flow");
+const { awaitedOperand, copyFlow, summarizeFlows } = require("./playwright-navigation-flow");
 
 function promiseAllMembers(call, context) {
   if (!isPromiseMethodCall(call, context, ["all"])) return null;
@@ -38,15 +38,16 @@ function buildSiblingCheckers(awaited, rows, unawaitedActions, awaitedActions) {
   return checkers;
 }
 
-function recordAwaitedActions(baseline, after, awaitedActions) {
+function memberActions(baseline, after, counts) {
+  const added = new Set();
   for (const page of after.actions) {
-    if (!baseline.actions.has(page)) awaitedActions.set(page, (awaitedActions.get(page) ?? 0) + 1);
+    if (!baseline.actions.has(page)) added.add(page);
   }
   for (const page of after.possibleActions) {
-    if (!baseline.actions.has(page) && !baseline.possibleActions.has(page)) {
-      awaitedActions.set(page, (awaitedActions.get(page) ?? 0) + 1);
-    }
+    if (!baseline.actions.has(page) && !baseline.possibleActions.has(page)) added.add(page);
   }
+  for (const page of added) counts.set(page, (counts.get(page) ?? 0) + 1);
+  return added;
 }
 
 function filterPending(pendingSet, confirmPending) {
@@ -94,26 +95,32 @@ function completeMembers(members, before, evaluate, report, parent) {
 
   for (const member of members) {
     const trace = { expired: new Set(), confirmations: new Set() };
+    if (member?.type === "AwaitExpression") {
+      const baseline = summarizeFlows(sequential);
+      const paths = evaluate(member, sequential.map(copyFlow), true, trace);
+      if (paths.length === 0) return null;
+      awaited.push({ trace, priorActions: new Map(unawaitedActions), isAwaited: true });
+      memberActions(baseline, summarizeFlows(paths), awaitedActions);
+      sequential = paths;
+      continue;
+    }
+    const operandBaseline = summarizeFlows(sequential);
+    sequential = awaitedOperand(member, sequential.map(copyFlow), parent, evaluate);
+    if (sequential.length === 0) return null;
+    memberActions(operandBaseline, summarizeFlows(sequential), awaitedActions);
     const baseline = summarizeFlows(sequential);
-    const paths = evaluate(member, sequential.map(copyFlow), true, trace);
+    const paths = evaluate(member, sequential.map(copyFlow), true, trace, true);
     if (paths.length === 0) return null;
     const after = summarizeFlows(paths);
-    if (member?.type === "AwaitExpression") {
-      awaited.push({ trace, priorActions: new Map(unawaitedActions), isAwaited: true });
-      recordAwaitedActions(baseline, after, awaitedActions);
-      sequential = paths;
-    } else {
-      const actions = new Set([...after.actions, ...after.possibleActions]);
-      for (const page of actions) unawaitedActions.set(page, (unawaitedActions.get(page) ?? 0) + 1);
-      rows.push({
-        trace,
-        baseline,
-        after,
-        actions,
-        priorAwaited: new Map(awaitedActions),
-        isAwaited: false,
-      });
-    }
+    const actions = memberActions(baseline, after, unawaitedActions);
+    rows.push({
+      trace,
+      baseline,
+      after,
+      actions,
+      priorAwaited: new Map(awaitedActions),
+      isAwaited: false,
+    });
   }
 
   const checkers = buildSiblingCheckers(awaited, rows, unawaitedActions, awaitedActions);

@@ -10,8 +10,14 @@ const { createBrowserBindings } = require("./playwright-browser-bindings");
 const { bindArgument, fixtureBindings, valueOf } = require("./playwright-navigation-bindings");
 const { argumentAt } = require("./logical-call");
 const { completePromiseAll, promiseAllMembers } = require("./playwright-navigation-concurrency");
-const { navigationEvent } = require("./playwright-navigation-events");
-const { applyEvent, copyFlow, emptyFlow, joinFlows } = require("./playwright-navigation-flow");
+const { deferredUrlWait, navigationEvent } = require("./playwright-navigation-events");
+const {
+  applyEvent,
+  awaitedCallOperands,
+  copyFlow,
+  emptyFlow,
+  joinFlows,
+} = require("./playwright-navigation-flow");
 
 const RULE_ID = "playwright-assert-after-navigation";
 const MAX_TEST_HELPER_INSPECTIONS = 512;
@@ -55,38 +61,39 @@ module.exports = rule(
       active.add(fn);
       let returned = [];
 
-      function awaitedOperand(node, current, member) {
-        if (node?.type === "ChainExpression" || current.length === 0) return current;
-        node = unwrapExpression(node);
-        if (node?.type === "AwaitExpression") return expression(node, current, true, member);
-        if (node?.type === "MemberExpression" && !node.optional) {
-          current = awaitedOperand(node.object, current, member);
-          return node.computed ? awaitedOperand(node.property, current, member) : current;
-        }
-        if (node?.type === "SpreadElement") return awaitedOperand(node.argument, current, member);
-        return node?.type === "CallExpression" && !node.optional
-          ? awaitedCallOperands(node, current, member)
-          : current;
-      }
-
-      function awaitedCallOperands(node, current, member) {
-        current = awaitedOperand(node.callee, current, member);
-        for (const argument of node.arguments) current = awaitedOperand(argument, current, member);
-        return current;
-      }
-
-      function expression(node, current, waits = false, member = concurrent) {
+      function expression(node, current, waits = false, member = concurrent, skipOperands = false) {
         if (node?.type === "ChainExpression") return current;
         node = unwrapExpression(node);
-        if (node?.type === "AwaitExpression")
-          return expression(node.argument, current, true, member);
-        if (node?.type !== "CallExpression" || node.optional) return current;
-        current = awaitedCallOperands(node, current, member);
-        if (current.length === 0) return current;
-        const event = waits && navigationEvent(node, scope, bindings, imports);
+        if (node?.type === "AwaitExpression") {
+          return skipOperands ? current : expression(node.argument, current, true, member);
+        }
+        if (node?.type === "AssignmentExpression") {
+          return expression(node.right, current, waits, member, skipOperands);
+        }
+        if (node?.type === "SequenceExpression") {
+          const last = node.expressions.length - 1;
+          if (skipOperands) {
+            return expression(node.expressions[last], current, waits, member, true);
+          }
+          for (const [i, item] of node.expressions.entries()) {
+            current = expression(item, current, i === last && waits, member);
+          }
+          return current;
+        }
         const emit = member
           ? (pending) => member.expired.add(pending)
           : (pending) => report(pending.site);
+        if (waits && node?.type === "Identifier") {
+          const event = deferredUrlWait(node, scope, bindings, imports);
+          if (event) {
+            for (const flow of current) applyEvent(flow, event, importSite ?? node, emit, member);
+          }
+          return current;
+        }
+        if (node?.type !== "CallExpression" || node.optional) return current;
+        if (!skipOperands) current = awaitedCallOperands(node, current, member, expression);
+        if (current.length === 0) return current;
+        const event = waits && navigationEvent(node, scope, bindings, imports);
         if (event) {
           for (const flow of current) applyEvent(flow, event, importSite ?? node, emit, member);
           return current;
@@ -177,19 +184,20 @@ module.exports = rule(
       "Program:exit"() {
         for (const call of calls) {
           const target = extractCallTarget(call, { includeHooks: false });
-          if (target?.kind !== "fn") continue;
-          const flows = inspect(
-            target.fn,
-            context,
-            fixtureBindings(target.fn, context),
-            [emptyFlow()],
-            null,
-            true,
-            undefined,
-            { remaining: MAX_TEST_HELPER_INSPECTIONS },
-          );
-          for (const flow of flows) {
-            for (const pending of flow.pending) report(pending.site);
+          if (target?.kind === "fn") {
+            const flows = inspect(
+              target.fn,
+              context,
+              fixtureBindings(target.fn, context),
+              [emptyFlow()],
+              null,
+              true,
+              undefined,
+              { remaining: MAX_TEST_HELPER_INSPECTIONS },
+            );
+            for (const flow of flows) {
+              for (const pending of flow.pending) report(pending.site);
+            }
           }
         }
       },

@@ -69,7 +69,8 @@ assertion detection inside it.
 A diagnostic for a navigation in an imported helper points to the helper call in the
 linted file. For a same-file helper, it points to the navigation itself.
 
-The rule analyzes statement order, awaited call arguments, and explicit `if`
+The rule analyzes statement order, assignments, awaited call arguments, deferred
+`waitForURL()` promises bound to `const` identifiers, and explicit `if`
 branches. Each path
 where an action runs needs a destination assertion after its URL check.
 A branch join keeps a bounded number of action combinations distinct and summarizes any

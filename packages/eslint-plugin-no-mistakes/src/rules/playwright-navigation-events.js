@@ -1,6 +1,7 @@
 "use strict";
 
 const { unwrapExpression } = require("./async-ast");
+const { stableConstInitializer } = require("./async-target-bindings");
 const { memberName } = require("./playwright-static-call");
 const { isExpect, valueOf } = require("./playwright-navigation-bindings");
 
@@ -84,4 +85,12 @@ function navigationEvent(call, context, bindings, imports = { sources: null }) {
   return null;
 }
 
-module.exports = { navigationEvent };
+function deferredUrlWait(node, context, bindings, imports, seen = new Set()) {
+  const init = unwrapExpression(stableConstInitializer(node, context, seen));
+  if (init?.type === "Identifier") return deferredUrlWait(init, context, bindings, imports, seen);
+  if (init?.type !== "CallExpression" || init.optional) return null;
+  const event = navigationEvent(init, context, bindings, imports);
+  return event?.kind === "urlWait" ? event : null;
+}
+
+module.exports = { deferredUrlWait, navigationEvent };

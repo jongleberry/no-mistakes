@@ -117,3 +117,55 @@ pw.test("confirms a conditional navigation action sequentially", async ({ page, 
   await page.waitForURL("/a");
   await pw.expect(page.getByRole("heading")).toBeVisible();
 });
+
+pw.test("reports navigation assigned to an existing variable without assertion", async ({
+  page,
+}) => {
+  let response;
+  response = await page.goto("/settings");
+  void response;
+});
+
+pw.test("tracks assigned navigations, sequence expressions, and deferred waitForURL", async ({
+  page,
+}) => {
+  let response;
+  response = await page.goto("/orders");
+  await pw.expect(page).toHaveURL("/orders");
+  void response;
+
+  let flag = 0;
+  await ((flag = 1), page.goto("/settings"));
+  await pw.expect(page.getByRole("heading")).toBeVisible();
+  void flag;
+
+  const take = async (_x: unknown) => {};
+  let argRes;
+  await take((argRes = await page.goto("/orders")));
+  await pw.expect(page.getByRole("heading")).toBeVisible();
+  void argRes;
+
+  await take((flag, await page.goto("/settings")));
+  await pw.expect(page.getByRole("heading")).toBeVisible();
+
+  const nav = page.waitForURL("/orders");
+  const navAlias = nav;
+  await page.getByRole("link").click();
+  await navAlias;
+  await pw.expect(page.getByRole("heading")).toBeVisible();
+
+  const optionalNav = page.waitForURL?.("/ignored");
+  await optionalNav;
+  const num = 1;
+  await num;
+  const titleCall = page.title();
+  await titleCall;
+  const navGoto = page.goto("/direct");
+  await navGoto;
+});
+
+pw.test("reports deferred waitForURL without a destination assertion", async ({ page }) => {
+  const nav = page.waitForURL("/orders");
+  await page.getByRole("link").click();
+  await nav;
+});

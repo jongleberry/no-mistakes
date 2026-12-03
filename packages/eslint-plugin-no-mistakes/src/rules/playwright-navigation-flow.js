@@ -1,5 +1,7 @@
 "use strict";
 
+const { unwrapExpression } = require("./async-ast");
+
 const MAX_ACTION_STATES = 32;
 
 function emptyFlow() {
@@ -92,4 +94,43 @@ function joinFlows(left, right) {
   return joined;
 }
 
-module.exports = { applyEvent, copyFlow, emptyFlow, joinFlows, summarizeFlows };
+function awaitedOperand(node, current, member, evaluate) {
+  if (node?.type === "ChainExpression" || current.length === 0) return current;
+  node = unwrapExpression(node);
+  if (node?.type === "AwaitExpression") return evaluate(node, current, true, member);
+  if (node?.type === "AssignmentExpression") {
+    return awaitedOperand(node.right, current, member, evaluate);
+  }
+  if (node?.type === "SequenceExpression") {
+    for (const item of node.expressions) current = awaitedOperand(item, current, member, evaluate);
+    return current;
+  }
+  if (node?.type === "MemberExpression" && !node.optional) {
+    current = awaitedOperand(node.object, current, member, evaluate);
+    return node.computed ? awaitedOperand(node.property, current, member, evaluate) : current;
+  }
+  if (node?.type === "SpreadElement") {
+    return awaitedOperand(node.argument, current, member, evaluate);
+  }
+  return node?.type === "CallExpression" && !node.optional
+    ? awaitedCallOperands(node, current, member, evaluate)
+    : current;
+}
+
+function awaitedCallOperands(node, current, member, evaluate) {
+  current = awaitedOperand(node.callee, current, member, evaluate);
+  for (const argument of node.arguments) {
+    current = awaitedOperand(argument, current, member, evaluate);
+  }
+  return current;
+}
+
+module.exports = {
+  applyEvent,
+  awaitedCallOperands,
+  awaitedOperand,
+  copyFlow,
+  emptyFlow,
+  joinFlows,
+  summarizeFlows,
+};

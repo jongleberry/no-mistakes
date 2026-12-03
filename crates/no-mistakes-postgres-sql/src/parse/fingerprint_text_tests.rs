@@ -39,3 +39,11 @@ fn unicode_quoted_identifiers_stay_distinct_from_bitwise_expressions() {
         from_source("SELECT E'a' 'b', 'unterminated", true)
     );
 }
+
+#[test]
+fn prefixed_literals_do_not_continue_a_previous_string() {
+    assert_eq!(
+        from_source("SELECT 'a'\n E'b', 'unterminated", true),
+        from_source("SELECT 'a' E'b', 'unterminated", true)
+    );
+}

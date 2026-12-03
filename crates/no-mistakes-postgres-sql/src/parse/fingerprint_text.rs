@@ -55,7 +55,7 @@ pub(crate) fn canonical(
                         && prev.is_some_and(is_string_literal)
                         && slice
                             .get(index)
-                            .is_some_and(|next| is_string_literal(&next.token))
+                            .is_some_and(|next| matches!(next.token, Token::SingleQuotedString(_)))
                     {
                         return Some("\n".to_string());
                     }

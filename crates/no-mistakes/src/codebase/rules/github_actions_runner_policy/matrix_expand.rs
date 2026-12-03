@@ -45,12 +45,12 @@ impl RowBudget {
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 pub(super) fn expand_matrix(job: &Mapping) -> Result<Expansion<'_>, String> {
-    expand_matrix_for_roots(job, &[])
+    expand_matrix_for_paths(job, &[])
 }
 
-pub(super) fn expand_matrix_for_roots<'a>(
+pub(super) fn expand_matrix_for_paths<'a>(
     job: &'a Mapping,
-    referenced_roots: &[&str],
+    referenced_paths: &[&[&str]],
 ) -> Result<Expansion<'a>, String> {
     let missing = "`strategy.matrix` is missing or not a static mapping";
     let strategy = job.get("strategy").and_then(Value::as_mapping).ok_or(missing)?;
@@ -65,15 +65,15 @@ pub(super) fn expand_matrix_for_roots<'a>(
     let mut comparisons = ComparisonBudget::default();
     let base = base_matrix_rows(matrix, &mut budget, &mut comparisons)?;
     let mut expanded = base.definite;
-    apply_includes(&mut expanded, &base.possible, matrix.get("include"), referenced_roots, &mut budget, &mut comparisons)?;
-    (expanded.reason.is_some() || !expanded.rows.is_empty())
+    apply_includes(&mut expanded, &base.possible, matrix.get("include"), referenced_paths, &mut budget, &mut comparisons)?;
+    (base.had_product || expanded.reason.is_some() || !expanded.rows.is_empty())
         .then_some(expanded)
         .ok_or_else(|| "`strategy.matrix` produces no combinations".into())
 }
 
 pub(super) fn unoverwritten_base_rows<'a>(
     job: &'a Mapping,
-    referenced_roots: &[&str],
+    referenced_paths: &[&[&str]],
 ) -> Option<Vec<Row<'a>>> {
     let strategy = job.get("strategy").and_then(Value::as_mapping)?;
     let matrix = (!strategy.contains_key("<<"))
@@ -87,7 +87,7 @@ pub(super) fn unoverwritten_base_rows<'a>(
                 map.contains_key("<<")
                     || map.keys().any(|k| {
                         k.as_str()
-                            .is_none_or(|n| referenced_roots.iter().any(|r| r.eq_ignore_ascii_case(n)))
+                            .is_none_or(|n| referenced_paths.iter().any(|path| path[0].eq_ignore_ascii_case(n)))
                     })
             })
         });

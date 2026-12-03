@@ -1,7 +1,7 @@
 use serde_yaml::Value;
 use std::borrow::Cow;
 
-pub(super) fn scalar_string(value: &Value) -> Option<Cow<'_, str>> {
+pub(in crate::codebase::rules::github_actions_runner_policy) fn scalar_string(value: &Value) -> Option<Cow<'_, str>> {
     const LIMIT: u64 = 1_000_000_000_000_000;
     match value {
         Value::String(s) => Some(Cow::Borrowed(s)),

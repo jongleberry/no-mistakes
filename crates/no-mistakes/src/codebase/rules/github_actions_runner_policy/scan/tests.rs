@@ -75,7 +75,7 @@ fn ambiguous_jobs_and_invalid_calls_follow_unanalyzable_policy() {
     let root = crate::test_support::rule_fixture_root(RULE_ID).join("scan-edges");
     let cases = [
         ("duplicate-jobs.yml", vec![5], None),
-        ("malformed-job-keys.yml", vec![3, 5, 7, 13, 15, 19, 21, 23, 25, 27, 29, 31], Some(18)),
+        ("malformed-job-keys.yml", vec![3, 5, 7, 13, 15, 19, 21, 23, 25, 27, 29, 31, 35, 39], Some(18)),
         ("unrelated-alias.yml", vec![31], Some(33)),
     ];
     let paths = cases.iter().map(|(name, _, _)| root.join(".github/workflows").join(name)).collect::<Vec<_>>();
@@ -124,4 +124,17 @@ rules:
     assert_eq!(work["yaml.positional_parses"], 1);
     assert_eq!(work["yaml.cache_hits"], 1);
     assert_eq!(work["yaml.parses"], 2);
+    let observer = InvocationObserver::new(true);
+    let inventory = Arc::new(FileInventory::from_paths(&files));
+    let sources = SourceStore::new_observed(inventory, Some(Arc::clone(&observer)));
+    let mut permissions_only = config;
+    permissions_only.rules.remove(0);
+    let lightweight = github_actions_reusable_workflow_permissions::diagnostics_with_files_and_sources(
+        &root, &permissions_only, &files, &sources, true,
+    ).unwrap();
+    assert_eq!(lightweight.findings, report.findings);
+    let work = observer.verbose_snapshot().unwrap().work;
+    assert!(!work.contains_key("yaml.positional_parses"));
+    assert_eq!(work["yaml.parses"], 1);
+
 }

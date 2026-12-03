@@ -176,7 +176,7 @@ fn label_byte_budget_depends_on_payload_size_not_rows_or_nodes() {
 fn uncertain_matches_preserve_only_definite_include_runner_results() {
     for (case, expected, entry) in [
         ("definitely-standalone-include", &["fleet-extra", "fleet-small"][..], "exclude"),
-        ("possibly-matching-include", &["fleet-small"][..], "exclude"),
+        ("possibly-matching-include", &["fleet-large-maybe", "fleet-small"][..], "exclude"),
         ("certain-include-overwrites-uncertainty", &["fleet-final"][..], "include"),
     ] {
         assert!(
@@ -186,4 +186,73 @@ fn uncertain_matches_preserve_only_definite_include_runner_results() {
             "{case}"
         );
     }
+}
+
+#[test]
+fn nested_projection_preserves_known_results_after_uncertain_overlays() {
+    assert!(matches!(
+        resolve_case("nested-include-equivalent-scalars"),
+        RunsOn::Partial { labels, reason }
+            if labels == BTreeSet::from(["fleet-7".to_owned()]) && reason.contains("include")
+    ));
+    assert!(matches!(
+        resolve_case("nested-include-unchanged-label"),
+        RunsOn::Partial { labels, reason }
+            if labels == BTreeSet::from(["fleet-large".to_owned()]) && reason.contains("include")
+    ));
+    assert!(matches!(resolve_case("nested-include-unchanged-array"), RunsOn::Array));
+    assert!(matches!(
+        resolve_case("nested-include-changed-label"),
+        RunsOn::Unanalyzable(reason) if reason.contains("include")
+    ));
+}
+
+#[test]
+fn exclusion_of_every_static_combination_yields_no_labels() {
+    for case in ["fully-excluded", "fully-excluded-label-mapping"] {
+        assert!(matches!(resolve_case(case), RunsOn::Labels(labels) if labels.is_empty()), "{case}");
+    }
+    assert!(matches!(
+        resolve_case("fully-excluded-restored"),
+        RunsOn::Labels(labels) if labels == BTreeSet::from(["fleet-small".to_owned()])
+    ));
+}
+
+#[test]
+fn final_include_with_complete_projection_is_definite_in_either_outcome() {
+    for (case, label) in [
+        ("possible-original-final-include", "fleet-large"),
+        ("possible-original-earlier-include", "fleet-final"),
+    ] {
+        assert!(matches!(
+            resolve_case(case),
+            RunsOn::Partial { labels, reason }
+                if labels == BTreeSet::from([label.to_owned()]) && reason.contains("exclude")
+        ), "{case}");
+    }
+    assert!(matches!(resolve_case("possible-original-final-array"), RunsOn::Array));
+    assert!(matches!(
+        resolve_case("possible-original-incomplete-projection"),
+        RunsOn::Unanalyzable(reason) if reason.contains("exclude")
+    ));
+}
+
+#[test]
+fn a_comparison_limit_does_not_hide_a_definite_array_runner() {
+    let root = crate::test_support::rule_fixture_root(RULE_ID);
+    let source = std::fs::read_to_string(root.join("matrix/comparisons.yml")).unwrap();
+    let mut cases: Value = serde_yaml::from_str(&source).unwrap();
+    let job = &mut cases["comparison-budget-fallback"];
+    let payload = Value::String("a".repeat(64 * 1024));
+    job["strategy"]["matrix"]["gate"][0] = payload.clone();
+    job["strategy"]["matrix"]["include"][0]["gate"] = payload;
+    assert!(matches!(
+        resolve_runs_on(job.as_mapping().unwrap(), &job["runs-on"]),
+        RunsOn::Array
+    ));
+    job["strategy"]["matrix"]["runner"][0] = Value::from("fleet-small");
+    assert!(matches!(
+        resolve_runs_on(job.as_mapping().unwrap(), &job["runs-on"]),
+        RunsOn::Unanalyzable(reason) if reason.contains("comparison work limit")
+    ));
 }

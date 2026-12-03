@@ -8,6 +8,7 @@ const MAX_MATRIX_AXES: usize = 256;
 
 #[derive(Debug, Default)]
 pub(super) struct BaseRows<'a> {
+    pub(super) had_product: bool,
     pub(super) definite: Expansion<'a>,
     pub(super) possible: Vec<Row<'a>>,
 }
@@ -51,7 +52,7 @@ pub(super) fn base_matrix_rows<'a>(
         axes,
         exclusions,
         work,
-        base: BaseRows::default(),
+        base: BaseRows { had_product: true, ..BaseRows::default() },
         budget,
         comparisons,
     };

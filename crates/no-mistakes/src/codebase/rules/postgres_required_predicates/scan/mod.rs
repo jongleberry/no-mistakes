@@ -115,33 +115,19 @@ pub(super) fn scan(
         ) in check::statement_findings(&rel, file, opts, catalog)
         {
             if let Some(subcheck) = uncertain_subcheck {
-                if file_index >= native_statement_count {
+                if file_index >= native_statement_count
+                    || !apply_native_uncertainty(
+                        context,
+                        opts,
+                        &rel,
+                        source.as_deref().unwrap_or_default(),
+                        &native_advice,
+                        &subcheck,
+                        &mut finding,
+                    )
+                {
                     continue;
                 }
-                if opts.advise_unanalyzable {
-                    native_advice
-                        .get_or_init(|| {
-                            crate::codebase::rules::native_sql_advice::NativeSqlAdvice::new(
-                                source.as_deref().unwrap_or_default(),
-                            )
-                        })
-                        .record_subcheck(
-                            context,
-                            RULE_ID,
-                            &opts.embedded,
-                            &rel,
-                            finding.line,
-                            (&subcheck, "unknown-relation-owner"),
-                        );
-                }
-                if !opts.fail_unanalyzable {
-                    continue;
-                }
-                finding.message = format!(
-                    "{rel}:{}: could not prove which relation the predicate constrains for {subcheck} (unknown-relation-owner)",
-                    finding.line,
-                );
-                finding.target = Some("unanalyzable".into());
             }
             dedup.push_merged(&mut findings, file, site, source.as_deref(), finding);
         }
@@ -149,4 +135,37 @@ pub(super) fn scan(
     dedup.record_baseline_owners(&findings, prepared);
     findings.sort();
     Ok(findings)
+}
+
+
+fn apply_native_uncertainty(
+    context: &dyn SqlFactContext,
+    opts: &CompiledOptions,
+    file: &str,
+    source: &str,
+    advice: &std::cell::OnceCell<crate::codebase::rules::native_sql_advice::NativeSqlAdvice>,
+    subcheck: &str,
+    finding: &mut no_mistakes_rule_kernel::finding::RuleFinding,
+) -> bool {
+    if opts.advise_unanalyzable {
+        advice
+            .get_or_init(|| crate::codebase::rules::native_sql_advice::NativeSqlAdvice::new(source))
+            .record_subcheck(
+                context,
+                RULE_ID,
+                &opts.embedded,
+                file,
+                finding.line,
+                (subcheck, "unknown-relation-owner"),
+            );
+    }
+    if !opts.fail_unanalyzable {
+        return false;
+    }
+    finding.message = format!(
+        "{file}:{}: could not prove which relation the predicate constrains for {subcheck} (unknown-relation-owner)",
+        finding.line,
+    );
+    finding.target = Some("unanalyzable".into());
+    true
 }

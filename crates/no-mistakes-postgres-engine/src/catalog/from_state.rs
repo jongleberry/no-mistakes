@@ -17,13 +17,18 @@ mod quote;
 use no_mistakes_postgres_sql::idents::pg_quote_ident;
 use objects::{convert_column, convert_index};
 use partitions::PartitionFacts;
-use quote::{format_reference, format_relation_key};
+use quote::format_reference;
+pub(super) use quote::format_relation_key;
 
 /// Build a `SchemaCatalog` from `SchemaState`, marking coverage `Partial` when any fact is unknown.
 pub(super) fn from_schema_state(
     state: &SchemaState,
     schema: Option<&str>,
 ) -> Result<SchemaCatalog> {
+    build::from_snapshot("<static-schema>", snapshot_from_state(state, schema))
+}
+
+pub(super) fn snapshot_from_state(state: &SchemaState, schema: Option<&str>) -> Snapshot {
     let partitions = PartitionFacts::from_state(state);
     let mut tables = BTreeMap::new();
     let mut views = BTreeMap::new();
@@ -51,7 +56,7 @@ pub(super) fn from_schema_state(
             all_proven = false;
         }
     }
-    let snapshot = Snapshot {
+    Snapshot {
         coverage: if all_proven {
             CatalogCoverage::Complete
         } else {
@@ -63,8 +68,7 @@ pub(super) fn from_schema_state(
         functions,
         enums,
         ..Default::default()
-    };
-    build::from_snapshot("<static-schema>", snapshot)
+    }
 }
 
 fn convert_table(

@@ -119,7 +119,7 @@ fn children(state: &SchemaState) -> InheritanceChildren {
         for parent in relation.partition_of.iter().chain(&relation.inherited_from) {
             children
                 .entry(parent.clone())
-                .or_insert_with(Vec::new)
+                .or_default()
                 .push(key.clone());
         }
     }

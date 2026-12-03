@@ -80,7 +80,7 @@ fn foreign_key_reuse_requires_the_same_initial_deferral_timing() {
 
 #[test]
 fn routine_cascades_account_for_row_types_and_dml_bindings() {
-    use no_mistakes_postgres_sql::{SqlSchemaAuxiliaryEvent, SqlSchemaEventKind};
+    use no_mistakes_postgres_sql::schema_state::{SqlSchemaAuxiliaryEvent, SqlSchemaEventKind};
 
     let loaded = load_sql_files(
         &fixture_dir("edge-cases"),

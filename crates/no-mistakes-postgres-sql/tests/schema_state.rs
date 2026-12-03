@@ -492,14 +492,6 @@ fn review_regressions_replay_and_coverage() {
 #[path = "schema_state/review_regressions.rs"]
 mod review_regressions;
 
-#[path = "schema_state/coverage_dependencies.rs"]
-mod coverage_dependencies;
-
-#[path = "schema_state/coverage_scope.rs"]
-mod coverage_scope;
-
-#[path = "schema_state/coverage_extract.rs"]
-mod coverage_extract;
 #[path = "schema_state/table_copies.rs"]
 mod table_copies;
 

@@ -1,8 +1,19 @@
 use super::{fixture_dir, load_sql_files};
 use no_mistakes_postgres_sql::{SchemaCoverageCategory as Cat, SchemaState};
 
+#[path = "coverage_dependencies.rs"]
+mod coverage_dependencies;
+#[path = "coverage_extract.rs"]
+mod coverage_extract;
+#[path = "coverage_scope.rs"]
+mod coverage_scope;
+#[path = "parser_auxiliary_edges.rs"]
+mod parser_auxiliary_edges;
+
 #[path = "review_cascades.rs"]
 mod review_cascades;
+#[path = "coverage_paths/routine_coverage.rs"]
+mod routine_coverage;
 #[path = "view_renames.rs"]
 mod view_renames;
 

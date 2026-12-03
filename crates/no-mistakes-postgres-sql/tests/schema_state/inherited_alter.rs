@@ -73,3 +73,6 @@ fn only_not_null_preserves_local_constraints_and_tracks_inheritability() {
 
 #[path = "third_alter_review.rs"]
 mod third_alter_review;
+
+#[path = "alter_coverage_matrix.rs"]
+mod alter_coverage_matrix;

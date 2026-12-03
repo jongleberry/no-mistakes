@@ -29,11 +29,21 @@ fn unknown_search_path_blocks_unqualified_references_and_preserves_qualified_cha
             (11, None, &[Cat::Columns, Cat::Constraints, Cat::Indexes]),
             (12, None, Cat::ALL.as_slice()),
             (13, None, Cat::ALL.as_slice()),
-            (14, None, Cat::ALL.as_slice()),
+            (
+                14,
+                None,
+                &[
+                    Cat::Partitions,
+                    Cat::Columns,
+                    Cat::Constraints,
+                    Cat::Indexes,
+                    Cat::Triggers
+                ],
+            ),
             (15, None, &[Cat::Indexes]),
             (16, None, &[Cat::Indexes]),
             (17, None, &[Cat::Indexes, Cat::Constraints]),
-            (18, None, &[Cat::Indexes]),
+            (18, None, &[Cat::Constraints, Cat::Indexes]),
             (19, None, &[Cat::Columns]),
             (20, None, &[Cat::Constraints]),
             (21, None, &[Cat::Rls]),

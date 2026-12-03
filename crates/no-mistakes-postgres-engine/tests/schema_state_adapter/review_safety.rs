@@ -69,3 +69,19 @@ fn a_skipped_column_rename_withholds_the_partition_key() {
     let source = catalog.table("review_partitioned").unwrap();
     assert!(source.partition_key.is_none());
 }
+
+#[test]
+fn unicode_trigger_identifiers_and_postgres_numeric_argument_spelling_survive_projection() {
+    let state = load_state(
+        "ddl-policy-triggers",
+        &["16_unicode_and_numeric_arguments.sql"],
+    );
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    let trigger = &catalog.table("rémunération").unwrap().triggers[0];
+    assert_eq!(trigger.name, "\"évolution\"");
+    assert_eq!(trigger.update_columns, ["état"]);
+    assert_eq!(
+        trigger.arguments,
+        ["42", "00042.0", "002147483648", "00042"]
+    );
+}

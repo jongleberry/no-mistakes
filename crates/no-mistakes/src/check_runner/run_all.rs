@@ -1,6 +1,6 @@
 use super::{fact_collection, finite_set_plan, prepared, results, CheckResults};
 use crate::check_discovery::{discover_check_file_views_from_snapshot, select_graph_files};
-use crate::check_parallel::{run_domain_checks, DomainCheckInputs};
+use crate::check_parallel::{run_domain_checks_with_catalogs, DomainCheckInputs};
 use anyhow::Result;
 use no_mistakes::check_ratchet::BaselineCoverage;
 use no_mistakes::codebase::rules::disable_directive_audit::PreparedDisableDirectives;
@@ -13,8 +13,8 @@ mod playwright;
 mod setup;
 pub(super) use entry::run_all_with_session_options;
 pub use entry::{
-    run_all_with_evidence, run_all_with_options, run_all_with_sql_verdicts, write_baseline,
-    AnalysisOptions,
+    run_all_with_evidence, run_all_with_options, run_all_with_sql_verdicts, write_baseline, AnalysisOptions,
+    CatalogConflictTreatment, CatalogConflicts,
 };
 fn run(
     session: &Arc<no_mistakes::codebase::analysis_session::AnalysisSession>,
@@ -72,7 +72,12 @@ fn run(
         needs_shared_facts,
         check_plan.filesystem_rules_enabled,
         no_mistakes::playwright::rules::configured(config),
-    ) && !config.audits_disable_directives()
+    ) && options.connection_env.is_none()
+        && config.postgres_catalog.allow.is_empty()
+        && no_mistakes::codebase::postgres::SCHEMA_CATALOG_RULE_IDS
+            .iter()
+            .all(|id| !config.rule_configured(id))
+        && !config.audits_disable_directives()
         && disable_directives.is_empty()
     {
         fact_collection::release_extract_programs(&session);
@@ -139,7 +144,7 @@ fn run(
     set_timeout_phase("check.analysis");
     check_timeout()?;
     let domain_checks = no_mistakes::perf_trace::trace("check.analysis", || {
-        run_domain_checks(DomainCheckInputs {
+        run_domain_checks_with_catalogs(DomainCheckInputs {
             session: session.clone(),
             root: &root,
             config_path: &config_path,
@@ -169,8 +174,8 @@ fn run(
             defer_suppression: include_suppressed
                 || config.audits_disable_directives()
                 || baseline.is_some(),
-        })
-    });
+        }, &options)
+    })?;
     check_timeout()?;
     let mut results = results::finalize_domain_checks(results::FinalizeInput {
         root: &root,

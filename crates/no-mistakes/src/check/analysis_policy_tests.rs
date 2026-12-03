@@ -96,6 +96,9 @@ fn cli_effort_override_preserves_policy_exit_status_on_saved_sql() {
                 include_runner_config_deadlines: false,
                 write_baseline: false,
                 include_sql_verdicts: false,
+                connection_env: None,
+                catalog_conflicts: Default::default(),
+                catalog_conflict_treatment: Default::default(),
                 timings: false,
                 verbose_timings: false,
             })

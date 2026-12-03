@@ -4,6 +4,7 @@ pub use analysis_policy::{AnalysisFallback, EffectiveRuleAnalysis, Effort, Unana
 pub mod discover;
 pub mod frontend_apps;
 mod postgres_project_scope;
+pub(crate) use postgres_project_scope::postgres_project_pattern;
 pub mod schema;
 pub mod test_plan;
 pub mod view;

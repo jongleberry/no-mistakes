@@ -1284,6 +1284,12 @@ See [Architecture](architecture.md) for the one-pass session rules,
 [Tests and selectors](configuration/tests.md) for how Swift and .NET
 already require explicit package/project lists.
 
+PostgreSQL `check` accepts an optional live database (`--connection-env`) or saved
+`schemaCatalogPath` supplement. Async Node `check()` exposes the same connection,
+conflict level, and conflict treatment through `connectionEnv`, `catalogConflicts`,
+and `catalogConflictTreatment`; `analyzeProject()` accepts them on each check
+report request. See [schema supplements](postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+
 PostgreSQL schema catalog generation (complete and ordering coverage) has Rust library, CLI and async Node/N-API parity, including opt-in search-path schema evidence; see [`postgres catalog`](cli/postgres.md).
 PostgreSQL source parsing accepts `CREATE [OR REPLACE] RECURSIVE VIEW` with explicit column lists through Rust and async Node ESM/CJS APIs, emitting typed `createView` facts. Strict and lenient statement analysis preserve the implicit recursive CTE scope; see [PostgreSQL source API](postgres-source-api.md).
 

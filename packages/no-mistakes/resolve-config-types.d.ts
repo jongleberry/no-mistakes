@@ -1,4 +1,4 @@
-import type { ProjectOptions } from "./traversal-types";
+import type { CatalogConflicts, CatalogConflictTreatment, ProjectOptions } from "./traversal-types";
 import type { TestPlanFramework } from "./test-types";
 
 export interface ResolvedConfig {
@@ -120,9 +120,23 @@ export interface DeclaredRule extends DeclaredConfigObject {
 /** Repository or rule-application policy for proven stale configured exception entries. */
 export type UnusedAllowEntryPolicy = "advise" | "report" | "ignore";
 
+export interface PostgresCatalogConflictAllowance extends DeclaredConfigObject {
+  object: string;
+  reason: string;
+}
+
+export interface PostgresCatalogCheckConfig extends DeclaredConfigObject {
+  schema?: string;
+  sqlInclude?: string[];
+  conflicts?: CatalogConflicts;
+  conflictTreatment?: CatalogConflictTreatment;
+  allow?: PostgresCatalogConflictAllowance[];
+}
+
 /** Canonical source-level merge, before defaults, expansion, or materialization. */
 export interface DeclaredConfig extends DeclaredConfigObject {
   /** Defaults to `advise`; absent literal file paths also prove staleness. */
   reportUnusedAllowEntries?: UnusedAllowEntryPolicy;
   rules?: DeclaredRule[];
+  postgresCatalog?: PostgresCatalogCheckConfig;
 }

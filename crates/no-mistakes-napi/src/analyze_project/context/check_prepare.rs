@@ -91,6 +91,7 @@ impl SharedCheckContext {
         plan.graph.imports |= !plan.production_import_paths.is_empty();
         configure_scopes((&session, &root), &prepared, config, &mut plan)?;
         (postgres.configure_plan)(&root, config, &mut plan)?;
+        no_mistakes::codebase::postgres::configure_catalog_supplement_plan(config, &mut plan)?;
         let prepare_runner_configs = if deadlines {
             no_mistakes::integration_tests::prepare_runner_configs_with_deadline_evidence
         } else {

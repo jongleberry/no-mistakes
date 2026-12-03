@@ -328,7 +328,7 @@ rules:
         assert!(report.findings.iter().any(|item| item.message.contains("disallowed runner label `fleet-denied`")));
         assert!(report.findings.iter().any(|item| item.message.contains("disallowed runner label `fleet-dynamic`")));
         assert!(report.findings.iter().any(|item| item.message.contains("must not declare `services`")));
-        assert_eq!(report.advisories.len(), usize::from(mode == "advise"));
+        assert_eq!(report.advisories.len(), 2 * usize::from(mode == "advise"));
         if mode == "advise" {
             assert!(report.advisories.iter().any(|item| item.message.contains("static comparison work limit")));
             assert!(report.advisories.iter().any(|item| item.message.contains("missing or not a static mapping")));

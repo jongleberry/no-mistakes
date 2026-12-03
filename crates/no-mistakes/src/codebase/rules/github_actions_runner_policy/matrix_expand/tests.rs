@@ -202,11 +202,10 @@ fn literal_survival_distinguishes_products_empty_axes_and_include_uncertainty() 
         )),
         Ok(LiteralSurvival::Empty)
     ));
-    assert!(
-        literal_matrix_survives(&parse("strategy: {matrix: {runner: []}}"))
-            .unwrap_err()
-            .contains("no combinations")
-    );
+    assert!(matches!(
+        literal_matrix_survives(&parse("strategy: {matrix: {runner: []}}")),
+        Err(reason) if reason.contains("no combinations")
+    ));
 }
 
 #[test]
@@ -216,7 +215,7 @@ fn matrix_expansion_preserves_prior_uncertainty_when_include_analysis_fails() {
     ).unwrap();
     let expanded = expand_matrix_for_paths(&job, &[&["runner"]]).unwrap();
     let reason = expanded.reason.unwrap();
-    assert!(reason.contains("exclude compares"), "{reason}");
+    assert!(reason.contains("exclude` compares a dynamic matrix value"), "{reason}");
     assert!(
         reason.contains("include` is not a static sequence"),
         "{reason}"

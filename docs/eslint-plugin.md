@@ -701,3 +701,9 @@ Both rules are opt-in and support ESLint and Oxlint, custom messages, and file/l
 An opt-in rule for module-level `await`, `for await`, and `await using`.
 `allowInImportMetaMain` defaults to `true` inside a direct main-guard consequent;
 set it to `false` to report those too. `message` customizes the diagnostic. See [options and examples](eslint-rules/no-top-level-await.md).
+
+### Error fields, adjacent awaits, and pagination
+
+- `no-object-assign-error` accepts `constructors` to add names beyond the default `*Error` convention.
+- `no-sequential-independent-awaits` accepts `minRun` to set the minimum number of consecutive awaits to report.
+- `pagination-no-exact-limit-has-next` accepts `names` to replace the default pagination flag names.

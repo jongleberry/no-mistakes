@@ -1,0 +1,23 @@
+[
+  {
+    "code": "no-mistakes(no-object-assign-error)",
+    "column": 1,
+    "file": "eslint-snippets/fixture/no-object-assign-error/invalid.mjs",
+    "line": 1,
+    "message": "Define an Error subclass with explicit typed fields instead of adding properties with Object.assign."
+  },
+  {
+    "code": "no-mistakes(no-object-assign-error)",
+    "column": 1,
+    "file": "eslint-snippets/fixture/no-object-assign-error/invalid.mjs",
+    "line": 2,
+    "message": "Define an Error subclass with explicit typed fields instead of adding properties with Object.assign."
+  },
+  {
+    "code": "no-mistakes(no-object-assign-error)",
+    "column": 1,
+    "file": "eslint-snippets/fixture/no-object-assign-error/invalid.mjs",
+    "line": 4,
+    "message": "Define an Error subclass with explicit typed fields instead of adding properties with Object.assign."
+  }
+]

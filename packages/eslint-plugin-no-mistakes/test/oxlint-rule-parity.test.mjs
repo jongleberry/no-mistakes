@@ -4,9 +4,13 @@ import { resolve } from "node:path";
 import { expect, it } from "vitest";
 import { oxlintFindings, pluginFindings, snapshotDocument } from "./diagnostic-snapshot.mjs";
 import { __dirname } from "./helpers.mjs";
+import { savedRuleFixtureSnapshot } from "./saved-rule-fixture-snapshots.mjs";
 
 // Fixture-relative line from each rule's saved ESLint case (#4189–#4265).
 const expectedLine = {
+  "no-object-assign-error": 1,
+  "no-sequential-independent-awaits": 3,
+  "pagination-no-exact-limit-has-next": 3,
   "async-try-catch-return-await": 13,
   "await-array-methods": 3,
   "forbidden-member-chains": 1,
@@ -151,5 +155,15 @@ it("snapshots saved rule diagnostics from ESLint and Oxlint", async () => {
   expect(oxlint).toHaveLength(findingCount);
   await expect(`${sections.sort().join("\n\n")}\n`).toMatchFileSnapshot(
     "snapshots/oxlint-rule-parity.snap",
+  );
+});
+
+it.each([
+  ["no-object-assign-error", { constructors: ["ServiceFailure"] }],
+  ["no-sequential-independent-awaits", { minRun: 2 }],
+  ["pagination-no-exact-limit-has-next", { names: ["nextPage"] }],
+])("snapshots ESLint diagnostics for %s", async (rule, options) => {
+  await expect(savedRuleFixtureSnapshot(rule, options)).toMatchFileSnapshot(
+    `snapshots/${rule}.snap`,
   );
 });

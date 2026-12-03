@@ -1,0 +1,12 @@
+VACUUM (VERBOSE E'tr' 'ue') events;
+VACUUM (VERBOSE E'tr' /* block */
+'ue') events;
+VACUUM (VERBOSE E'tr'
+'\u12') events;
+VACUUM (VERBOSE U&'!0074' '!0072' UESCAPE '!') events;
+VACUUM (VERBOSE U&'\0074' /* block */
+'\0072') events;
+VACUUM (VERBOSE U&'!0074'
+'!ZZZZ' UESCAPE '!') events;
+VACUUM (VERBOSE U&'!0074'
+'!0072' UESCAPE '0') events;

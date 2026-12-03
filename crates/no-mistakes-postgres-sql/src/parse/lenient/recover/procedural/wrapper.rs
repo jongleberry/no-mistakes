@@ -4,11 +4,13 @@ use super::word;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 mod control;
-pub(super) use control::case_header;
 use control::{after_branch, after_control};
+pub(super) use control::{
+    case_arm_valid, case_header, exception_conditions, string_literal_at, valid_sqlstate,
+};
 
-#[derive(PartialEq, Eq)]
-enum Block {
+#[derive(Clone, PartialEq, Eq)]
+pub(super) enum Block {
     Begin(Option<String>, bool),
     If(bool),
     Loop(Option<String>),
@@ -102,7 +104,10 @@ fn invalid_step(
         || (pending_declare && has_opening)
 }
 
-fn merge_label(pending: Option<String>, opening: Option<String>) -> Option<Option<String>> {
+pub(super) fn merge_label(
+    pending: Option<String>,
+    opening: Option<String>,
+) -> Option<Option<String>> {
     match (pending, opening) {
         (Some(_), Some(_)) => None,
         (declared, opened) => Some(declared.or(opened)),
@@ -122,7 +127,7 @@ fn after_sql_statement<'a>(code: &'a [&'a Token]) -> &'a [&'a Token] {
         .map_or(&[], |at| &code[at + 1..])
 }
 
-fn ending(rest: &[&Token]) -> Option<Block> {
+pub(super) fn ending(rest: &[&Token]) -> Option<Block> {
     match rest {
         [kind] if word(kind, "IF") => Some(Block::If(false)),
         [kind] if word(kind, "CASE") => Some(Block::Case {
@@ -137,7 +142,7 @@ fn ending(rest: &[&Token]) -> Option<Block> {
     }
 }
 
-fn matches_end(open: Block, end: Block) -> bool {
+pub(super) fn matches_end(open: Block, end: Block) -> bool {
     match (open, end) {
         (Block::If(_), Block::If(_)) | (Block::Case { .. }, Block::Case { .. }) => true,
         (Block::Begin(open, _), Block::Begin(end, _)) | (Block::Loop(open), Block::Loop(end)) => {

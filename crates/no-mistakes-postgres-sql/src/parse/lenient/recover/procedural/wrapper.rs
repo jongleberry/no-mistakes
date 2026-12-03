@@ -24,6 +24,7 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
         .filter(|token| !matches!(token, Token::Whitespace(_)))
         .collect();
     let mut pending = code.as_slice();
+    let mut semicolon_suffix = None;
     let mut blocks = Vec::new();
     let mut began = false;
     let mut pending_declare = false;
@@ -78,15 +79,14 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
             pending = after_sql_statement(code);
         } else if !began {
             return false;
-        } else if let Some(next) = after_branch(first, rest, code, &mut blocks)
-            .or_else(|| after_control(code, opening, &mut blocks))
-        {
-            let Some(next) = next else {
+        } else {
+            let end = header_end(code, &mut semicolon_suffix);
+            let next = after_branch(first, rest, code, end, &mut blocks)
+                .or_else(|| after_control(first, rest, code, end, opening, &mut blocks));
+            let Some(next) = next.unwrap_or_else(|| Some(after_sql_statement(code))) else {
                 return false;
             };
             pending = next;
-        } else {
-            pending = after_sql_statement(code);
         }
     }
     began && !pending_declare && blocks.is_empty()
@@ -112,6 +112,14 @@ pub(super) fn merge_label(
         (Some(_), Some(_)) => None,
         (declared, opened) => Some(declared.or(opened)),
     }
+}
+
+fn header_end(code: &[&Token], semicolon_suffix: &mut Option<usize>) -> usize {
+    let suffix = semicolon_suffix
+        .filter(|&suffix| suffix < code.len())
+        .unwrap_or_else(|| code.len() - next_semicolon(code));
+    *semicolon_suffix = Some(suffix);
+    code.len() - suffix
 }
 
 fn next_semicolon(code: &[&Token]) -> usize {

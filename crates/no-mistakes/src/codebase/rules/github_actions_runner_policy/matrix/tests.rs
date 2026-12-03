@@ -386,13 +386,13 @@ rules:
         dynamic-assignment.yml:dynamic: fleet-allowed
         dynamic-assignment.yml:expected: fleet-dynamic
       exactLabelJobs:
-        Fleet-Dynamic: [dynamic-assignment.yml:expected]
+        Fleet-Dynamic: [dynamic-assignment.yml:expected, dynamic-assignment.yml:mismatch]
 ")).unwrap();
         let report = diagnostics_with_files_and_sources(&root, &config, &files, &sources, false).unwrap();
-        assert_eq!(report.findings.len(), 2, "{mode}: {:?}", report.findings);
-        assert!(report.findings.iter().all(|item| item.message.contains("`dynamic")));
+        assert_eq!(report.findings.len(), 3, "{mode}: {:?}", report.findings);
         assert!(report.findings.iter().any(|item| item.message.contains("must run on `fleet-allowed`")));
         assert!(report.findings.iter().any(|item| item.message.contains("restricted by exactLabelJobs")));
-        assert_eq!(report.advisories.len(), 2 * usize::from(mode == "advise"));
+        assert!(report.findings.iter().any(|item| item.message.contains("exactLabelJobs expects `dynamic-assignment.yml:mismatch` to run on `Fleet-Dynamic`")));
+        assert_eq!(report.advisories.len(), 3 * usize::from(mode == "advise"));
     }
 }

@@ -165,9 +165,10 @@ jobs:
 ## Suppression
 
 Use `no-mistakes-disable-file github-actions-runner-policy` for a workflow
-file, or `no-mistakes-disable-line` / `no-mistakes-disable-next-line` on the
-offending `runs-on:`, `services:`, or `uses:` line. For a finding on a
-reused job, step, or step list, place the directive at the alias occurrence.
+file. Place `no-mistakes-disable-line` on the reported line or
+`no-mistakes-disable-next-line` immediately before it. For a missing
+workflow-qualified job in an existing workflow, use the `jobs:` line.
+For a finding on a reused job, step, or step list, use the alias occurrence.
 When suppressed detail reaches its per-workflow budget, `--include-suppressed`
 retains a compact record for each newly consumed directive.
 

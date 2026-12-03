@@ -67,11 +67,13 @@ pub fn diagnostics_with_files_and_sources(
         let mut matched_required: BTreeSet<RequiredJobKey> = BTreeSet::new();
         let mut unresolved_workflows: BTreeSet<String> = BTreeSet::new();
         let mut unresolved_jobs: BTreeSet<WorkflowJob> = BTreeSet::new();
+        let mut fixed_unresolved_labels = BTreeMap::new();
         for scan in scans {
             if scan.unresolved_workflow {
                 unresolved_workflows.insert(scan.workflow.clone());
             }
             unresolved_jobs.extend(scan.unresolved_jobs);
+            fixed_unresolved_labels.extend(scan.fixed_unresolved_labels);
             jobs_lines.insert(scan.workflow.clone(), scan.jobs_line);
             for (job, line) in scan.job_lines {
                 job_lines.insert(
@@ -96,6 +98,7 @@ pub fn diagnostics_with_files_and_sources(
         check_exact_label_jobs(
             &opts,
             &actual_by_label,
+            &fixed_unresolved_labels,
             &job_lines,
             &jobs_lines,
             &unresolved,

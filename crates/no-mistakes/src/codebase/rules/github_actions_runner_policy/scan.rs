@@ -24,6 +24,7 @@ pub(super) struct WorkflowScan {
     pub(super) matched_required: BTreeSet<RequiredJobKey>,
     pub(super) unresolved_workflow: bool,
     pub(super) unresolved_jobs: BTreeSet<WorkflowJob>,
+    pub(super) fixed_unresolved_labels: BTreeMap<WorkflowJob, String>,
     pub(super) restricted_action_budget: RestrictedActionBudget,
     pub(super) diagnostics: AnalysisDiagnostics,
 }
@@ -102,15 +103,32 @@ fn scan_workflow_with_budget_and_message(
         matched_required: BTreeSet::new(),
         unresolved_workflow: false,
         unresolved_jobs: BTreeSet::new(),
+        fixed_unresolved_labels: BTreeMap::new(),
         restricted_action_budget,
         diagnostics: AnalysisDiagnostics::default(),
     };
+    let mut diagnostic_budget = DiagnosticBudget::new(root, sources, message_override);
+    scan_jobs(root, path, rel, sources, opts, policy, (&mut out, &mut diagnostic_budget));
+    diagnostic_budget.retain_new(&mut out.diagnostics);
+    diagnostic_budget.report_overflow(rel, policy, &mut out.diagnostics);
+    out
+}
+
+fn scan_jobs(
+    root: &Path,
+    path: &Path,
+    rel: &str,
+    sources: &SourceStore,
+    opts: &CompiledOptions,
+    policy: Unanalyzable,
+    (out, diagnostic_budget): (&mut WorkflowScan, &mut DiagnosticBudget<'_>),
+) {
     let doc = match workflow_yaml::load(root, path, sources) {
         Ok(doc) => doc,
         Err(finding) => {
             out.unresolved_workflow = true;
             out.diagnostics.unanalyzable(policy, *finding);
-            return out;
+            return;
         }
     };
     let locations = WorkflowLocations::from_document(&doc);
@@ -118,7 +136,7 @@ fn scan_workflow_with_budget_and_message(
     let root_id = doc.roots()[0];
     let Some(root_fields) = doc.mapping(root_id) else {
         out.report_workflow(rel, 1, "workflow root is not a mapping.", policy);
-        return out;
+        return;
     };
     let mut seen = BTreeSet::new();
     for &[key, _] in root_fields.as_chunks::<2>().0 {
@@ -126,7 +144,7 @@ fn scan_workflow_with_budget_and_message(
             if !seen.insert(name) {
                 let detail = format!("workflow root repeats the `{name}` key.");
                 out.report_workflow(rel, doc.nodes[key].line, &detail, policy);
-                return out;
+                return;
             }
         }
     }
@@ -137,7 +155,7 @@ fn scan_workflow_with_budget_and_message(
         if !out.unresolved_workflow {
             out.report_workflow(rel, 1, "workflow does not declare `jobs`.", policy);
         }
-        return out;
+        return;
     };
     let Some(jobs) = doc.mapping(jobs_id) else {
         out.unresolved_workflow = true;
@@ -145,7 +163,7 @@ fn scan_workflow_with_budget_and_message(
             policy,
             finding(rel, locations.jobs_line, "unanalyzable", "`jobs` is not a mapping.".into()),
         );
-        return out;
+        return;
     };
     if doc.field(jobs_id, "<<").is_some() {
         out.unresolved_workflow = true;
@@ -153,7 +171,6 @@ fn scan_workflow_with_budget_and_message(
         out.diagnostics
             .unanalyzable(policy, finding(rel, locations.jobs_line, "unanalyzable", msg));
     }
-    let mut diagnostic_budget = DiagnosticBudget::new(root, sources, message_override);
     let mut seen = BTreeSet::new();
     for &[key, value] in jobs.as_chunks::<2>().0 {
         diagnostic_budget.retain_new(&mut out.diagnostics);
@@ -171,11 +188,8 @@ fn scan_workflow_with_budget_and_message(
         let runs_on_line = locations.runs_on_line(job_id);
         out.job_lines.insert(job_id.to_string(), runs_on_line);
         let input = JobInput { root, sources, rel, job_id, doc: &doc, job: value, locations: &locations };
-        check_job(input, opts, policy, &mut out);
+        check_job(input, opts, policy, out);
     }
-    diagnostic_budget.retain_new(&mut out.diagnostics);
-    diagnostic_budget.report_overflow(rel, policy, &mut out.diagnostics);
-    out
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

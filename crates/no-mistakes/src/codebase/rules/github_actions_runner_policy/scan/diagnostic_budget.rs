@@ -83,23 +83,25 @@ impl<'a> DiagnosticBudget<'a> {
         let mut kept = first;
         let mut index = first;
         while index < findings.len() {
-            let bytes = self.finding_bytes(&findings[index]);
-            if self.remaining.is_some_and(|left| left >= bytes) {
-                self.remaining = self.remaining.and_then(|left| left.checked_sub(bytes));
-                if kept != index {
-                    findings.swap(kept, index);
-                }
-                kept += 1;
-            } else if let Some(record) = self
+            if let Some(record) = self
                 .root
                 .zip(self.sources)
                 .and_then(|(root, sources)| classify_suppression(root, sources, &findings[index]))
             {
                 suppressed.push(record);
             } else {
-                self.remaining = None;
-                self.dropped_diagnostics = true;
-                self.dropped_findings |= blocking;
+                let bytes = self.finding_bytes(&findings[index]);
+                if let Some(remaining) = self.remaining.and_then(|left| left.checked_sub(bytes)) {
+                    self.remaining = Some(remaining);
+                    if kept != index {
+                        findings.swap(kept, index);
+                    }
+                    kept += 1;
+                } else {
+                    self.remaining = None;
+                    self.dropped_diagnostics = true;
+                    self.dropped_findings |= blocking;
+                }
             }
             index += 1;
         }

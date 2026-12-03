@@ -81,13 +81,15 @@ pub(super) fn check_missing_required(
 pub(super) fn check_exact_label_jobs(
     opts: &CompiledOptions,
     actual_by_label: &BTreeMap<String, BTreeMap<WorkflowJob, usize>>,
+    fixed_unresolved_labels: &BTreeMap<WorkflowJob, String>,
     job_lines: &BTreeMap<WorkflowJob, usize>,
     jobs_lines: &BTreeMap<String, usize>,
     unresolved: &UnresolvedContext<'_>,
     app: &mut AnalysisDiagnostics,
 ) {
     for (label, expected) in &opts.exact_label_jobs {
-        let actual = actual_by_label.get(&label_identity(label));
+        let identity = label_identity(label);
+        let actual = actual_by_label.get(&identity);
         let expected_desc = if expected.is_empty() {
             "no jobs".to_string()
         } else {
@@ -114,7 +116,8 @@ pub(super) fn check_exact_label_jobs(
         }
         for wj in expected {
             if actual.is_some_and(|map| map.contains_key(wj))
-                || unresolved.covers_workflow_job(wj)
+                || (unresolved.covers_workflow_job(wj)
+                    && fixed_unresolved_labels.get(wj).is_none_or(|fixed| *fixed == identity))
                 || opts.exclude_paths.is_match(wj.rel_path().as_str())
             {
                 continue;

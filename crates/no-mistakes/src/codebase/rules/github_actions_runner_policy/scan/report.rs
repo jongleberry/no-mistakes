@@ -30,7 +30,7 @@ pub(in crate::codebase::rules::github_actions_runner_policy) fn classify_suppres
     sources: &SourceStore,
     finding: &RuleFinding,
 ) -> Option<SuppressedFinding> {
-    let mut candidate = vec![finding.clone()];
+    let mut candidate = vec![finding];
     let mut suppressed = suppress_domain_findings_with_sources(root, &mut candidate, sources, |item| {
         SuppressionTarget {
             domain: "filesystem",

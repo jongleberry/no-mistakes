@@ -10,7 +10,7 @@ const {
 } = require("./openai-chat-iterable");
 const { isProperPrefix, matchKind, missingHead } = require("./openai-chat-match");
 const { lookup, objectExpression } = require("./openai-chat-object");
-const { OTHER, SDK, UNKNOWN } = require("./openai-chat-path");
+const { MAX_DEPTH, OTHER, SDK, UNKNOWN } = require("./openai-chat-path");
 
 const DEFINED_TYPES = new Set([
   "ArrayExpression",
@@ -25,9 +25,9 @@ const DEFINED_TYPES = new Set([
   "UpdateExpression",
 ]);
 
-function isDefinedValue(node, context, seen = new Set()) {
+function isDefinedValue(node, context, seen = new Set(), depth = 0) {
   node = unwrapSequence(unwrapExpression(node));
-  if (!node || seen.has(node)) return false;
+  if (!node || seen.has(node) || depth >= MAX_DEPTH) return false;
   if (DEFINED_TYPES.has(node.type)) return true;
   if (node.type === "UnaryExpression") return node.operator !== "void";
   if (node.type !== "Identifier") return false;
@@ -35,7 +35,7 @@ function isDefinedValue(node, context, seen = new Set()) {
   if (!variable || variable.defs.length !== 1 || isReassigned(node, context)) return false;
   const def = variable.defs[0];
   if (def.type !== "Variable" || def.node?.id?.type !== "Identifier") return false;
-  return isDefinedValue(def.node.init, context, new Set(seen).add(node));
+  return isDefinedValue(def.node.init, context, new Set(seen).add(node), depth + 1);
 }
 
 function arrayElementNode(source, index, context) {

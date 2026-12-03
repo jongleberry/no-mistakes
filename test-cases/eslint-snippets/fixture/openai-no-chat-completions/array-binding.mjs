@@ -114,3 +114,16 @@ const [
   } = new OpenAI(),
 ] = cleared;
 clearedDefault.create({});
+
+const alias1 = localElement;
+const alias2 = alias1;
+const alias3 = alias2;
+const alias4 = alias3;
+const alias5 = alias4;
+const alias6 = alias5;
+const alias7 = alias6;
+const alias8 = alias7;
+const [{ client: { chat: { completions: cappedDefault } } = new OpenAI() }] = [
+  { client: alias8 },
+];
+cappedDefault.create({});

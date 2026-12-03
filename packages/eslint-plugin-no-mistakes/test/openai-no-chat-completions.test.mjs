@@ -47,6 +47,7 @@ const cases = [
       `94:${unknown}`,
       `98:${unknown}`,
       `113:${unknown}`,
+      `126:${violation}`,
     ],
   ],
   ["bind-call.mjs", [`5:${violation}`, `9:${unknown}`]],

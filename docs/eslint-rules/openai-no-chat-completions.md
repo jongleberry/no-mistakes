@@ -12,8 +12,9 @@ nothing until `modules` names the SDK package.
 The rule resolves the receiver to a configured module. A same-named
 `chat.completions` chain on a local object or on another library stays quiet.
 A receiver this file cannot trace from in-file code, such as a parameter or a
-dynamic import specifier, reports `unanalyzable` instead of passing silently;
-static imports from another module stay quiet.
+dynamic import specifier, reports `unanalyzable`. Static imports from another
+module stay quiet. Calls through array indexes, such as
+`clients[0].chat.completions.create()`, may also pass silently.
 
 ## Disallowed
 

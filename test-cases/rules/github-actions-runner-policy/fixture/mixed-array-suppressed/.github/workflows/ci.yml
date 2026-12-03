@@ -1,0 +1,11 @@
+jobs:
+  build:
+    strategy:
+      matrix:
+        runner:
+          - fleet-small
+          - [self-hosted, linux]
+    runs-on: ${{ matrix.runner }} # no-mistakes-disable-line github-actions-runner-policy: intentional array row
+    services:
+      db:
+        image: postgres:16

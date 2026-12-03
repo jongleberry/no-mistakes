@@ -100,15 +100,19 @@ fn budget_charges_original_and_configured_text_for_retained_diagnostics() {
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[path])));
     let long = "diagnostic".repeat(256);
     for (original, configured) in [("short", long.as_str()), (long.as_str(), "short")] {
-        let mut budget = DiagnosticBudget::new(&root, &sources, Some(configured));
-        budget.remaining = Some(300);
-        let mut diagnostics = AnalysisDiagnostics::default();
-        diagnostics
-            .findings
-            .push(finding(rel, 12, "visible", original.into()));
-        budget.retain_new(&mut diagnostics);
-        assert!(diagnostics.findings.is_empty());
-        assert!(budget.dropped_findings);
+        let candidate = finding(rel, 12, "visible", original.into());
+        let base_bytes = DiagnosticBudget::new(&root, &sources, None).finding_bytes(&candidate)
+            - candidate.message.len();
+        let message_bytes = candidate.message.len().max(configured.len());
+        for (room, retained) in [(message_bytes - 1, false), (message_bytes, true)] {
+            let mut budget = DiagnosticBudget::new(&root, &sources, Some(configured));
+            budget.remaining = Some(base_bytes + room);
+            let mut diagnostics = AnalysisDiagnostics::default();
+            diagnostics.findings.push(candidate.clone());
+            budget.retain_new(&mut diagnostics);
+            assert_eq!(!diagnostics.findings.is_empty(), retained);
+            assert_eq!(budget.dropped_findings, !retained);
+        }
     }
 }
 

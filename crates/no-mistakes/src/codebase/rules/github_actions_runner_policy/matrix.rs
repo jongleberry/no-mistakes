@@ -10,6 +10,7 @@ pub(super) use render::{lookup_value_path, scalar_string, LookupBudget, LookupEr
 pub(super) enum RunsOn {
     Labels(BTreeSet<String>),
     Partial { labels: BTreeSet<String>, reason: String },
+    ArrayWithLabels { labels: BTreeSet<String>, reason: Option<String> },
     LiteralWithUnknownMembership { label: String, reason: String },
     Array,
     Unanalyzable(String),

@@ -3,7 +3,7 @@ use std::{collections::BTreeMap, sync::Arc};
 
 use self::comparison::ComparisonBudget;
 use self::enumeration::base_matrix_rows;
-use self::includes::{apply_includes, may_overwrite_runner, retain_original_runners};
+use self::includes::{apply_includes, retain_after_comparison_limit};
 
 mod comparison;
 mod enumeration;
@@ -59,9 +59,13 @@ pub(super) fn expand_matrix_for_paths<'a>(
     let mut expanded = base.definite;
     let include = matrix.get("include");
     if base.comparison_exhausted {
-        if may_overwrite_runner(include, referenced_paths) {
-            retain_original_runners(&mut expanded, include, referenced_paths);
-        }
+        retain_after_comparison_limit(
+            &mut expanded,
+            include,
+            referenced_paths,
+            &mut budget,
+            &mut comparisons,
+        );
         return Ok(expanded);
     }
     if let Err(reason) = apply_includes(&mut expanded, &base.possible, include, referenced_paths, &mut budget, &mut comparisons) {
@@ -151,7 +155,11 @@ fn matrix_entry_pairs<'a>(item: &'a Value, kind: &str, budget: &mut RowBudget) -
         .iter()
         .map(|(k, v)| {
             let key = k.as_str().ok_or_else(|| format!("`strategy.matrix.{kind}` has a non-string key"))?;
-            Ok((budget.key(key)?, v))
+            let key = budget.key(key)?;
+            if key.contains("${{") {
+                return Err(format!("`strategy.matrix.{kind}` uses a dynamic key"));
+            }
+            Ok((key, v))
         })
         .collect()
 }

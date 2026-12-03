@@ -169,6 +169,8 @@ file. Place `no-mistakes-disable-line` on the reported line or
 `no-mistakes-disable-next-line` immediately before it. For a missing
 workflow-qualified job in an existing workflow, use the `jobs:` line.
 For a finding on a reused job, step, or step list, use the alias occurrence.
+Workflow-level budget reports use line zero. A file-level directive suppresses
+these reports along with the workflow’s other runner-policy findings.
 When suppressed detail reaches its per-workflow budget, `--include-suppressed`
 retains a compact record for each newly consumed directive.
 

@@ -9,16 +9,31 @@ pub(super) use live::live_columns;
 
 pub(super) struct Tracked {
     pub(super) table: String,
+    pub(super) identity: String,
     pub(super) column: String,
     pub(super) source: String,
     pub(super) function: Option<String>,
 }
 
-pub(super) type LiveColumns = BTreeMap<String, BTreeMap<String, SqlColumnMetadata>>;
+pub(super) struct LiveTable {
+    display: String,
+    columns: BTreeMap<String, SqlColumnMetadata>,
+}
+
+impl std::ops::Deref for LiveTable {
+    type Target = BTreeMap<String, SqlColumnMetadata>;
+
+    fn deref(&self) -> &Self::Target {
+        &self.columns
+    }
+}
+
+pub(super) type LiveColumns = BTreeMap<String, LiveTable>;
 
 pub(super) fn tracked_columns(live: &LiveColumns, opts: &CompiledOptions) -> Vec<Tracked> {
     let mut tracked = Vec::new();
-    for (name, columns) in live {
+    for (identity, table) in live {
+        let columns = &table.columns;
         let keys: Vec<_> = columns
             .iter()
             .filter(|(_, column)| column.is_primary_key)
@@ -42,7 +57,8 @@ pub(super) fn tracked_columns(live: &LiveColumns, opts: &CompiledOptions) -> Vec
                 continue;
             }
             tracked.push(Tracked {
-                table: name.clone(),
+                table: table.display.clone(),
+                identity: identity.clone(),
                 column: column_name.clone(),
                 source: source.clone(),
                 function: Some(function.to_string()),
@@ -54,11 +70,12 @@ pub(super) fn tracked_columns(live: &LiveColumns, opts: &CompiledOptions) -> Vec
         let column = extra.column.trim().to_ascii_lowercase();
         if tracked
             .iter()
-            .any(|item| item.table == table && item.column == column)
+            .any(|item| (item.identity == table || item.table == table) && item.column == column)
         {
             continue;
         }
         tracked.push(Tracked {
+            identity: table.clone(),
             table,
             column,
             source: extra.source_column.trim().to_ascii_lowercase(),
@@ -70,7 +87,7 @@ pub(super) fn tracked_columns(live: &LiveColumns, opts: &CompiledOptions) -> Vec
 
 pub(super) fn column_index(live: &LiveColumns) -> BTreeMap<String, BTreeSet<String>> {
     live.iter()
-        .map(|(table, columns)| (table.clone(), columns.keys().cloned().collect()))
+        .map(|(table, columns)| (table.clone(), columns.columns.keys().cloned().collect()))
         .collect()
 }
 
@@ -84,6 +101,10 @@ pub(super) fn stale_extras(
         .enumerate()
         .filter(|(_, extra)| {
             live.get(extra.table.trim())
+                .or_else(|| {
+                    live.values()
+                        .find(|table| table.display == extra.table.trim())
+                })
                 .and_then(|columns| columns.get(extra.column.trim()))
                 .is_some_and(|column| column.is_generated)
         })

@@ -1,4 +1,4 @@
-use super::LiveColumns;
+use super::{LiveColumns, LiveTable};
 use crate::codebase::postgres::idents::{
     parse_relation_identity, relation_part_key, relation_suffix_key, resolve_live_relation_key,
 };
@@ -35,7 +35,15 @@ pub(in super::super) fn live_columns(schema: &[&SqlSchemaFileFacts]) -> LiveColu
     tables
         .into_iter()
         .filter(|(key, _)| !key.starts_with("pg_temp."))
-        .map(|(_, entry)| (entry.display, entry.columns))
+        .map(|(key, entry)| {
+            (
+                key,
+                LiveTable {
+                    display: entry.display,
+                    columns: entry.columns,
+                },
+            )
+        })
         .collect()
 }
 

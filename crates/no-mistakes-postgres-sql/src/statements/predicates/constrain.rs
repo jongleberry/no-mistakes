@@ -11,6 +11,7 @@ use std::collections::BTreeSet;
 pub(super) struct Instance<'a> {
     pub table: String,
     pub alias: Option<String>,
+    pub column_aliases: Vec<String>,
     pub joined: bool,
     pub line: usize,
     pub extra_on: Vec<&'a Expr>,

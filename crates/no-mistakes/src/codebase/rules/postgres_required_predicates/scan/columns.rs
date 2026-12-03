@@ -3,6 +3,10 @@ use crate::codebase::postgres::{SchemaCatalog, SqlRelationPredicateFact, SqlSele
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 
+mod aliases;
+use aliases::{known_columns, Occurrence};
+pub(super) use aliases::{unqualified_candidate, unresolved_alias};
+
 pub(super) struct EffectiveColumns {
     pub(super) present: BTreeSet<String>,
     pub(super) uncertain: BTreeSet<String>,
@@ -14,59 +18,52 @@ pub(super) fn effective_columns(
     catalog: Option<&SchemaCatalog>,
 ) -> EffectiveColumns {
     let relation = &relations[index];
+    let target = Occurrence::new(relation, catalog);
     let mut columns = EffectiveColumns {
-        present: relation.constrained_columns.iter().cloned().collect(),
+        present: relation
+            .constrained_columns
+            .iter()
+            .filter_map(|column| target.physical_name(column).map(str::to_owned))
+            .collect(),
         uncertain: BTreeSet::new(),
     };
     let Some(catalog) = catalog else {
         return columns;
     };
+    if relation.unqualified_columns.is_empty() {
+        return columns;
+    }
+    let peers: Vec<_> = relations
+        .iter()
+        .enumerate()
+        .filter(|(other, _)| *other != index)
+        .map(|(_, peer)| Occurrence::new(peer, Some(catalog)))
+        .collect();
     for column in &relation.unqualified_columns {
+        let Some(physical) = target.physical_name(column) else {
+            continue;
+        };
         let mut version_dependent = false;
-        let blocked = relations.iter().enumerate().any(|(other, peer)| {
-            if other == index {
-                return false;
-            }
-            match relation_has_column(catalog, &peer.table, column) {
+        let blocked = peers
+            .iter()
+            .any(|peer| match peer.has_column(catalog, column) {
                 Some(present) => present,
-                None if catalog.builtin_relation(&peer.table).is_some() => {
+                None if peer.has_version_dependent_columns(catalog) => {
                     version_dependent = true;
                     false
                 }
                 None => true,
-            }
-        });
+            });
         if blocked {
             continue;
         }
         if !version_dependent {
-            columns.present.insert(column.clone());
-        } else if relation_has_column(catalog, &relation.table, column) != Some(false) {
-            columns.uncertain.insert(column.clone());
+            columns.present.insert(physical.to_owned());
+        } else if target.has_column(catalog, column) != Some(false) {
+            columns.uncertain.insert(physical.to_owned());
         }
     }
     columns
-}
-
-pub(super) fn relation_has_column(
-    catalog: &SchemaCatalog,
-    relation: &str,
-    column: &str,
-) -> Option<bool> {
-    if let Some(info) = catalog.relation(relation) {
-        return Some(info.columns.iter().any(|info| info.name == column));
-    }
-    if let Some(names) = catalog.view_column_names(relation) {
-        return Some(names.contains(column));
-    }
-    let builtin = catalog.builtin_relation(relation)?;
-    builtin.column_presence(column)
-}
-
-fn known_columns(catalog: &SchemaCatalog, relation: &str) -> bool {
-    catalog.relation(relation).is_some()
-        || catalog.view_column_names(relation).is_some()
-        || catalog.builtin_relation(relation).is_some()
 }
 
 pub(super) fn known_relation(catalog: &SchemaCatalog, relation: &str) -> bool {
@@ -189,5 +186,5 @@ pub(super) fn unknown_peer(
     relations
         .iter()
         .enumerate()
-        .any(|(other, peer)| other != index && !known_columns(catalog, &peer.table))
+        .any(|(other, peer)| other != index && !known_columns(catalog, peer))
 }

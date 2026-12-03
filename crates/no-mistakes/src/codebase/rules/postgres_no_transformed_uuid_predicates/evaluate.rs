@@ -170,11 +170,12 @@ impl<'a> Columns<'a> {
                 .map(|present| present.then_some(ColumnUuid::direct(false)))
                 .ok_or("unresolved-column-owner");
         }
-        if self.catalog.view_relation(table).is_some_and(|view| {
-            view.columns
-                .as_ref()
-                .is_none_or(|columns| columns.contains_key(column))
-        }) {
+        if self.catalog.view_relation(table).is_some()
+            && self
+                .catalog
+                .view_column_names(table)
+                .is_none_or(|columns| columns.contains(column))
+        {
             return Err("unresolved-column-owner");
         }
         Ok(None)

@@ -13,3 +13,5 @@ CREATE TABLE qualified (id text PRIMARY KEY, g text GENERATED ALWAYS AS (lower(i
 ALTER TABLE public.qualified ADD COLUMN note text;
 DROP TABLE IF EXISTS audit.qualified;
 ALTER TABLE public.qualified ADD COLUMN another text;
+
+SELECT * FROM public.qualified WHERE g = 'x';

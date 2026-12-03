@@ -97,7 +97,7 @@ pub(super) struct Scope {
     pub(super) qualified_tables: Tables,
     /// A relation that is not a base table: a derived table, a function, a CTE.
     pub(super) foreign: bool,
-    pub(super) unresolved_function_suffix: bool,
+    pub(super) unresolved_function_layout: bool,
     /// Known projected columns of derived/CTE/function sources in this level.
     pub(super) columns: Names,
 }
@@ -138,7 +138,7 @@ impl Scope {
     }
 
     pub(super) fn resolve_reads(&self, reads: &mut Vec<SqlBareRead>) {
-        if self.foreign && !self.unresolved_function_suffix {
+        if self.foreign && !self.unresolved_function_layout {
             reads.clear();
             return;
         }

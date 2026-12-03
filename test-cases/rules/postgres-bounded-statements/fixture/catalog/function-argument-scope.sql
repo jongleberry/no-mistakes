@@ -58,3 +58,17 @@ DELETE FROM accounts WHERE id IN (
          CROSS JOIN LATERAL jsonb_to_record(jsonb_build_object('value', id)) AS f(value uuid)
     LIMIT 1
 );
+
+DELETE FROM accounts WHERE id IN (
+    SELECT id FROM pg_catalog.pg_options_to_table(ARRAY['x=y']) AS f LIMIT 1
+);
+
+DELETE FROM accounts WHERE id IN (
+    SELECT id FROM pg_catalog.pg_options_to_table(ARRAY['x=y']) LIMIT 1
+);
+
+DELETE FROM accounts WHERE id IN (
+    SELECT key::uuid
+    FROM jsonb_each('{"00000000-0000-0000-0000-000000000001":true}'::jsonb)
+    LIMIT 1
+);

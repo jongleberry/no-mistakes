@@ -137,12 +137,14 @@ fn function_factor_columns(
     if let Some(columns) = scalar_factor_columns(factor) {
         return Some(columns.into_iter().collect());
     }
-    let definitions = &alias?.columns;
+    let definitions = alias
+        .map(|alias| alias.columns.as_slice())
+        .unwrap_or_default();
     let names = definitions.iter().map(|column| ident_key(&column.name));
     if !definitions.is_empty() && definitions.iter().all(|column| column.data_type.is_some()) {
         return Some(names.collect());
     }
     frame.scope.columns.extend(names);
-    frame.scope.unresolved_function_suffix |= !definitions.is_empty();
+    frame.scope.unresolved_function_layout = true;
     None
 }

@@ -90,7 +90,8 @@ fn known_source_outputs_resolve_bare_columns_before_outer_pins() {
     ));
     let shapes = shape(sql);
     assert!(shapes[..5].iter().all(|shape| shape == "delete: accounts"));
-    assert!(shapes[5..].iter().all(|shape| shape.contains("[id=")));
+    assert!(shapes[5..8].iter().all(|shape| shape.contains("[id=")));
+    assert_eq!(shapes[8], "delete: accounts");
 }
 
 #[test]
@@ -99,7 +100,11 @@ fn projected_source_aliases_set_arms_and_unknown_functions_preserve_ownership() 
         "/../../test-cases/rules/postgres-bounded-statements/fixture/sql/projected-column-variants.sql"));
     let shapes = shape(sql);
     assert_eq!(shapes.len(), 12);
-    assert!(shapes.iter().all(|shape| shape.contains("[id=")));
+    assert!(shapes[..9]
+        .iter()
+        .chain(&shapes[10..])
+        .all(|shape| shape.contains("[id=")));
+    assert_eq!(shapes[9], "delete: accounts");
 }
 
 #[test]
@@ -142,8 +147,8 @@ fn qualified_scalar_functions_and_unknown_record_layouts_preserve_ownership() {
     let shapes = shape(sql);
     assert_eq!(shapes.len(), 7);
     assert_eq!(shapes[0], "delete: accounts");
-    assert!(shapes[1..3].iter().all(|shape| shape.contains("[id=")));
-    assert_eq!(shapes[3..5], ["delete: accounts", "delete: accounts"]);
+    assert!(shapes[1].contains("[id="));
+    assert_eq!(shapes[2..5], ["delete: accounts"; 3]);
     assert!(shapes[5].contains("[id="));
     assert_eq!(shapes[6], "delete: accounts");
 }
@@ -158,7 +163,7 @@ fn qualified_unnest_keeps_scalar_and_composite_layouts_distinct() {
     assert_eq!(shapes.len(), 3);
     assert_eq!(shapes[0], "delete: accounts");
     assert!(shapes[1].contains("[id="), "{shapes:?}");
-    assert_eq!(shapes[2], "delete: accounts[id=(capped other)]");
+    assert_eq!(shapes[2], "delete: accounts");
 }
 
 #[test]
@@ -191,7 +196,7 @@ fn table_function_arguments_resolve_before_the_function_output_is_visible() {
         "/../../test-cases/rules/postgres-bounded-statements/fixture/catalog/function-argument-scope.sql"
     ));
     let shapes = shape(sql);
-    assert_eq!(shapes.len(), 10);
+    assert_eq!(shapes.len(), 13);
     assert_eq!(shapes[..3], ["delete: accounts"; 3], "{shapes:?}");
     assert!(
         shapes[3..5].iter().all(|shape| shape.contains("[id=")),
@@ -202,4 +207,6 @@ fn table_function_arguments_resolve_before_the_function_output_is_visible() {
     assert!(shapes[7].contains("[id="), "{shapes:?}");
     assert_eq!(shapes[8], "delete: accounts", "{shapes:?}");
     assert!(shapes[9].contains("[id="), "{shapes:?}");
+    assert_eq!(shapes[10..12], ["delete: accounts"; 2], "{shapes:?}");
+    assert!(shapes[12].contains("[id="), "{shapes:?}");
 }

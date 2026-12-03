@@ -7014,6 +7014,14 @@ assertion_line: 108
       "rules": [
         {
           "file": "sql/projected-columns.sql",
+          "line": 10,
+          "message": "sql/projected-columns.sql:10: DELETE can remove every row of accounts; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM accounts a WHERE a.id IN (SELECT id FROM unknown_function() f LIMIT 1);",
+          "target": "table:accounts"
+        },
+        {
+          "file": "sql/projected-columns.sql",
           "line": 2,
           "message": "sql/projected-columns.sql:2: DELETE can remove every row of accounts; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
           "rule": "postgres-bounded-statements",
@@ -10113,13 +10121,21 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM accounts a(id,email,ordinality) WHERE id IN (SELECT $1::uuid FROM generate_series(1,3) WITH ORDINALITY g(value,n) WHERE ordinality IS NOT NULL LIMIT 1);",
           "target": "table:accounts"
+        },
+        {
+          "file": "sql/projected-output-regressions.sql",
+          "line": 3,
+          "message": "sql/projected-output-regressions.sql:3: DELETE can remove every row of accounts; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM accounts WHERE id IN (SELECT id FROM pg_catalog.unnest($1::account_row[]) u LIMIT 1);",
+          "target": "table:accounts"
         }
       ],
       "warnings": []
     }
   },
   "projected_source_aliases_set_arms_and_unknown_functions_preserve_ownership_proje": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [
         {
@@ -10335,7 +10351,16 @@ assertion_line: 108
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "sql/projected-column-variants.sql",
+          "line": 11,
+          "message": "sql/projected-column-variants.sql:11: DELETE can remove every row of accounts; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM accounts WHERE id IN (SELECT id FROM app.generate_series(1, 3) c LIMIT 1);",
+          "target": "table:accounts"
+        }
+      ],
       "warnings": []
     }
   },
@@ -10637,6 +10662,14 @@ assertion_line: 108
           "message": "sql/projected-column-coverage.sql:2: DELETE can remove every row of accounts; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM accounts WHERE id IN (SELECT id FROM pg_catalog.generate_series(1, 3) LIMIT 1);",
+          "target": "table:accounts"
+        },
+        {
+          "file": "sql/projected-column-coverage.sql",
+          "line": 5,
+          "message": "sql/projected-column-coverage.sql:5: DELETE can remove every row of accounts; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM accounts WHERE id IN (SELECT id FROM LATERAL unknown_function() AS f LIMIT 1);",
           "target": "table:accounts"
         },
         {

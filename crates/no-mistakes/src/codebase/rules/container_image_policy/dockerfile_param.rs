@@ -33,11 +33,23 @@ pub(super) fn expand_word_depth(
     fallback: Option<&ArgScope>,
     depth: usize,
 ) -> Result<String, ExpandError> {
-    let (mut out, bytes, mut index) = (String::new(), body.as_bytes(), 0);
+    let (mut out, bytes, mut index, mut in_dq) = (String::new(), body.as_bytes(), 0, double_quoted);
     while index < bytes.len() {
-        if double_quoted
+        if !double_quoted && !in_dq && bytes[index] == b'\'' {
+            if let Some(rel_end) = body[index + 1..].find('\'') {
+                push_bounded(&mut out, &body[index + 1..index + 1 + rel_end])?;
+                index += rel_end + 2;
+                continue;
+            }
+        }
+        if !double_quoted && bytes[index] == b'"' {
+            in_dq = !in_dq;
+            index += 1;
+            continue;
+        }
+        if in_dq
             && bytes[index] == b'\\'
-            && matches!(bytes.get(index + 1), Some(b'"' | b'\\'))
+            && matches!(bytes.get(index + 1), Some(b'"' | b'\\' | b'$'))
         {
             push_bounded(&mut out, &body[index + 1..index + 2])?;
             index += 2;

@@ -50,6 +50,7 @@ fn options_validation_accepts_valid_and_rejects_invalid_inputs() {
         serde_json::json!({}),
         serde_json::json!({ "allowedRegistries": [] }),
         serde_json::json!({ "allowedRegistries": ["  "] }),
+        serde_json::json!({ "allowedRegistries": ["https://ghcr.io"] }),
         serde_json::json!({ "allowedRegistries": ["ghcr.io/"], "allowedExpressions": [" "] }),
         serde_json::json!({ "allowedRegistries": ["ghcr.io/"], "dockerfileGlobs": [" "] }),
         serde_json::json!({ "allowedRegistries": ["ghcr.io/"], "dockerfileGlobs": ["[bad"] }),
@@ -454,6 +455,9 @@ fn modifier_expansion_crlf_dockerhub_cache_and_error_paths() {
     let mut unres_diag = AnalysisDiagnostics::default();
     scan_dockerfile_source("Dockerfile.unres", "ARG RAW=evil.io/tool:1\nARG IMAGE=${RAW#unused}\nFROM ${IMAGE:-ghcr.io/acme/safe:1}\n", &no_digest, Unanalyzable::Advise, &mut unres_diag);
     assert_eq!(unres_diag.advisories.len(), 1, "{:?}", unres_diag.advisories);
+    let mut mod_q = AnalysisDiagnostics::default();
+    scan_dockerfile_source("Dockerfile.mq", "ARG FLAG=${UNSET:-''}\nFROM ${FLAG:+ghcr.io/acme/}${FLAG:-evil.io/}tool:1\n", &no_digest, Unanalyzable::Advise, &mut mod_q);
+    assert_eq!(mod_q.findings.len(), 1, "{:?}", mod_q.findings);
     assert!(quoted_diag.findings.is_empty() && quoted_diag.advisories.is_empty(), "{:?} {:?}", quoted_diag.findings, quoted_diag.advisories);
 
     let big_str = "x".repeat(60_000);

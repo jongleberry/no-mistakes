@@ -57,7 +57,15 @@ pub(super) fn compile(options: Options) -> Result<CompiledOptions> {
     let mut allowed_registries = Vec::with_capacity(options.allowed_registries.len());
     for (index, entry) in options.allowed_registries.iter().enumerate() {
         nonblank(RULE_ID, option("allowedRegistries").index(index), entry)?;
-        allowed_registries.push(entry.trim().to_owned());
+        let trimmed = entry.trim();
+        if trimmed.contains("://") {
+            return Err(invalid(
+                RULE_ID,
+                option("allowedRegistries").index(index),
+                "must be a registry host or repository prefix without a URL scheme (omit `https://` or `docker://`)",
+            ));
+        }
+        allowed_registries.push(trimmed.to_owned());
     }
 
     let mut allowed_expressions = BTreeSet::new();

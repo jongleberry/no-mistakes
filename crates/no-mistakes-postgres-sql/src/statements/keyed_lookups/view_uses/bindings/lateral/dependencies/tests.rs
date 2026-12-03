@@ -122,3 +122,47 @@ fn unattributed_lateral_column_guards_other_columns_dependencies_with_physical_a
         }] if peer.relation == "unknown_peer" && column == "id")
     ));
 }
+
+#[test]
+fn lateral_layouts_follow_preceding_bindings_and_natural_left_column_owners() {
+    use crate::statement_facts::SqlViewKeyCondition;
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/review-round-2.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let mut outputs = statements.iter().rev().take(3).map(|statement| {
+        let Statement::Query(query) = statement else {
+            panic!("expected a saved SELECT");
+        };
+        let mut candidates = Vec::new();
+        let scope = collect_bindings(
+            query.body.as_select().unwrap(),
+            false,
+            &(),
+            &[],
+            &mut candidates,
+            &mut FxHashSet::default(),
+        );
+        (scope, candidates)
+    });
+    let (natural, candidates) = outputs.next().unwrap();
+    let view = candidates
+        .iter()
+        .position(|row| row.relation == "view_people")
+        .unwrap();
+    let conditions = natural.lateral_outputs["d"]
+        .independence("lookup", view)
+        .unwrap();
+    assert!(conditions
+        .iter()
+        .any(|alternative| alternative.iter().any(|condition| matches!(
+            condition,
+            SqlViewKeyCondition::Column { peer, column, present: false }
+                if peer.relation == "no_alias_columns" && column == "k"
+        ))));
+    let (opaque, _) = outputs.next().unwrap();
+    assert!(!opaque.derived_columns.contains_key("d"));
+    let (known, _) = outputs.next().unwrap();
+    assert_eq!(known.derived_columns["d"], ["score"]);
+}

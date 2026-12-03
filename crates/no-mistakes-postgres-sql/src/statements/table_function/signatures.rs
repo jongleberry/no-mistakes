@@ -1,4 +1,4 @@
-use crate::idents::{function_arg_expr, unwrap_expr};
+use crate::idents::{function_arg_expr, ident_key, unwrap_expr};
 use sqlparser::ast::{BinaryOperator, DataType, Expr, FunctionArg, Value};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -15,7 +15,20 @@ enum ArgKind {
 }
 
 pub(super) fn compatible_builtin_args(function: &str, args: &[FunctionArg]) -> bool {
+    let json_path = matches!(function, "jsonb_path_query" | "jsonb_path_query_tz");
+    let mut seen = [false; 4];
     args.iter().enumerate().all(|(index, arg)| {
+        let index = if json_path {
+            let Some(index) = json_path_arg_index(arg, index) else {
+                return false;
+            };
+            if std::mem::replace(&mut seen[index], true) {
+                return false;
+            }
+            index
+        } else {
+            index
+        };
         let Some(kind) = function_arg_expr(arg).and_then(expr_kind) else {
             return true;
         };
@@ -51,7 +64,23 @@ pub(super) fn compatible_builtin_args(function: &str, args: &[FunctionArg]) -> b
             ("jsonb_path_query" | "jsonb_path_query_tz", 3) => kind == ArgKind::Bool,
             _ => false,
         }
-    })
+    }) && (!json_path || (seen[0] && seen[1]))
+}
+
+fn json_path_arg_index(arg: &FunctionArg, position: usize) -> Option<usize> {
+    let name = match arg {
+        FunctionArg::Unnamed(_) => return (position < 4).then_some(position),
+        FunctionArg::Named { name, .. } => name,
+        FunctionArg::ExprNamed {
+            name: Expr::Identifier(name),
+            ..
+        } => name,
+        FunctionArg::ExprNamed { .. } => return None,
+    };
+    let name = ident_key(name);
+    ["target", "path", "vars", "silent"]
+        .iter()
+        .position(|parameter| *parameter == name)
 }
 
 fn expr_kind(expr: &Expr) -> Option<ArgKind> {

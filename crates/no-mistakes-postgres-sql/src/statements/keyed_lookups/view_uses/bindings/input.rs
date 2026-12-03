@@ -2,7 +2,9 @@ use super::{lateral, using::UsingSources, Bindings, Candidate, PhysicalInput};
 use crate::fx::FxHashMap;
 use crate::idents::{ident_key, relation_part_key};
 use crate::statements::keyed_lookups::query::outputs::wildcard_owners::local_relation_key;
-use crate::statements::keyed_lookups::table::{derived_columns, factor_alias, factor_qualifier};
+use crate::statements::keyed_lookups::table::{
+    derived_columns, factor_alias, factor_qualifier, query_columns,
+};
 use sqlparser::ast::{Spanned, TableFactor};
 use std::sync::Arc;
 
@@ -69,7 +71,22 @@ impl<'a> Bindings<'a> {
             .and_then(|ident| self.ctes.resolve(&ident_key(ident)));
         let columns = cte_entry
             .and_then(|entry| entry.resolved_columns(alias))
-            .or_else(|| derived_columns(factor));
+            .or_else(|| {
+                let TableFactor::Derived {
+                    subquery,
+                    lateral: true,
+                    ..
+                } = factor
+                else {
+                    return derived_columns(factor);
+                };
+                let prefix = &self.scope.preceding[&std::ptr::from_ref(factor)];
+                let cte = |name: &str| self.ctes.resolve(name)?.single_output.clone();
+                let column = |name: &str| {
+                    prefix.visible_single_column(&self.lateral_ancestors, self.outer, name)
+                };
+                query_columns(subquery, alias, Some(&cte), Some(&column))
+            });
         if let Some(columns) = &columns {
             self.scope.known_inputs += 1;
             self.scope.known_columns.extend(columns.iter().cloned());

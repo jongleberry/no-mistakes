@@ -38,6 +38,22 @@ pub(in super::super) struct Scope {
 }
 
 impl Scope {
+    pub(super) fn visible_single_column(
+        &self,
+        ancestors: &[Self],
+        outer: &[Self],
+        qualifier: &str,
+    ) -> Option<String> {
+        let scope = std::iter::once(self)
+            .chain(ancestors.iter().rev())
+            .chain(outer.iter().rev())
+            .find(|scope| scope.bindings.contains_key(qualifier))?;
+        let [column] = scope.derived_columns.get(qualifier)?.as_slice() else {
+            return None;
+        };
+        Some(column.clone())
+    }
+
     pub(super) fn visible_physical_inputs(&self) -> impl Iterator<Item = &PhysicalInput> {
         self.physical_inputs.iter().chain(
             self.join_outputs

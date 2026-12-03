@@ -83,7 +83,7 @@ impl CteScope {
                     .map_or_else(|| outer.and_then(|f| f(target)), |(_, out)| out.clone())
             };
             let entry = CteEntry {
-                columns: query_columns(&cte.query, Some(&cte.alias), Some(&lookup)),
+                columns: query_columns(&cte.query, Some(&cte.alias), Some(&lookup), None),
                 explicit_aliases: cte
                     .alias
                     .columns

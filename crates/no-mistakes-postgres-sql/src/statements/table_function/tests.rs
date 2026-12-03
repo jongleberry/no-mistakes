@@ -115,6 +115,12 @@ fn table_function_signature_types_cover_supported_and_rejected_forms() {
             names(&["jsonb_path_query"]),
             None,
             None,
+            names(&["jsonb_path_query"]),
+            names(&["jsonb_path_query_tz"]),
+            None,
+            None,
+            None,
+            None,
         ]
     );
 }

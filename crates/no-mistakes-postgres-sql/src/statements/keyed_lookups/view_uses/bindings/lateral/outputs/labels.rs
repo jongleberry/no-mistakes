@@ -57,8 +57,8 @@ impl OutputUses {
                         .map(|item| (std::ptr::from_ref(&item.expr), may_create_group)),
                 );
             }
-            let labels = query_projection_labels_with_ctes(query, outer_ctes)
-                .unwrap_or_else(|| query_select_labels_with_ctes(query, select, outer_ctes));
+            let labels = query_projection_labels_with_ctes(query, outer_ctes, None)
+                .unwrap_or_else(|| query_select_labels_with_ctes(query, select, outer_ctes, None));
             self.add_labels(
                 select,
                 items.iter().map(|item| &item.expr),

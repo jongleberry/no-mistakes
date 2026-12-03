@@ -1,4 +1,4 @@
-use super::output_label;
+use super::{output_label, EnclosingColumnName};
 use crate::idents::{ident_key, unwrap_expr};
 use sqlparser::ast::{Expr, Query, Select, SelectItem, SelectItemQualifiedWildcardKind, SetExpr};
 
@@ -24,8 +24,11 @@ fn single_output(query: &Query, parent: Option<&Ctes<'_>>) -> Option<SingleOutpu
 pub(crate) fn query_projection_labels_with_ctes(
     query: &Query,
     external_ctes: Option<OuterCteOutputs<'_>>,
+    external: Option<EnclosingColumnName<'_>>,
 ) -> Option<Vec<Option<String>>> {
-    projection_labels(&query.body, &query_scope(query, None, external_ctes))
+    let mut visible = query_scope(query, None, external_ctes);
+    visible.external = external;
+    projection_labels(&query.body, &visible)
 }
 
 pub(crate) fn select_projection_labels_with_ctes(
@@ -44,9 +47,11 @@ pub(crate) fn query_select_labels_with_ctes(
     query: &Query,
     select: &Select,
     external_ctes: Option<OuterCteOutputs<'_>>,
+    external: Option<EnclosingColumnName<'_>>,
 ) -> Vec<Option<String>> {
     let mut visible = query_scope(query, None, external_ctes);
     visible.relations = &select.from;
+    visible.external = external;
     select
         .projection
         .iter()

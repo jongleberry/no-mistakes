@@ -42,6 +42,12 @@ pub(in super::super::super) fn merge<'a>(
                         &left_absent,
                     );
                 }
+                extend_guarded(
+                    &mut dependencies,
+                    matches::physical_right_candidates(right, &column, candidates.clone())
+                        .into_iter(),
+                    &left_absent,
+                );
             }
             JoinOperator::Left(_) | JoinOperator::LeftOuter(_) => {}
             JoinOperator::Right(JoinConstraint::Natural)

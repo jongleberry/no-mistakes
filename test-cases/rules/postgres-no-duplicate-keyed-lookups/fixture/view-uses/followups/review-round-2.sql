@@ -127,3 +127,21 @@ CROSS JOIN LATERAL (
     ((SELECT to_jsonb(v.*) AS pick, 1 AS id FROM (VALUES (1)) t LIMIT 1)) ORDER BY pick
 ) d
 WHERE d.id = v.id;
+
+SELECT to_jsonb(v)
+FROM view_people v
+CROSS JOIN (VALUES (1)) p(score)
+CROSS JOIN LATERAL (SELECT (SELECT p.*)) d
+WHERE v.id = 1;
+
+SELECT to_jsonb(v)
+FROM view_people v
+CROSS JOIN (SELECT * FROM no_alias_columns) p
+CROSS JOIN LATERAL (SELECT (SELECT p.*)) d
+WHERE v.id = 1;
+
+SELECT pg_catalog.to_jsonb(v.*)
+FROM no_alias_columns p
+NATURAL LEFT JOIN view_people v(id, k)
+CROSS JOIN LATERAL (SELECT k AS lookup) d
+WHERE v.id = d.lookup;

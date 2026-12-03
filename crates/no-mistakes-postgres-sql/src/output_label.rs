@@ -13,7 +13,7 @@ pub(crate) use scalar::{
 };
 use scalar::{scalar_subquery, Ctes};
 
-type EnclosingColumnName<'a> = &'a dyn Fn(&str) -> Option<String>;
+pub(crate) type EnclosingColumnName<'a> = &'a dyn Fn(&str) -> Option<String>;
 
 pub(super) fn function_label(function: &Function) -> Option<String> {
     let name = super::idents::object_name_ident(&function.name)?;

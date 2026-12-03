@@ -218,7 +218,15 @@ fn nested_joins_ctes_and_using_aliases_resolve_only_proven_output_labels() {
     );
     assert!(cte_single_outputs(query(14), None).is_empty());
     assert_eq!(
-        query_projection_labels_with_ctes(query(15), None),
+        query_projection_labels_with_ctes(query(15), None, None),
         Some(vec![Some("k".into())])
+    );
+    assert_eq!(
+        implicit_label_in_from(expr_at(16), &query(16).body.as_select().unwrap().from),
+        None
+    );
+    assert_eq!(
+        implicit_label_in_from(expr_at(17), &query(17).body.as_select().unwrap().from),
+        None
     );
 }

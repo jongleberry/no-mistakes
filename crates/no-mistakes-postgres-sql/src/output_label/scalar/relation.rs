@@ -166,6 +166,8 @@ fn binds_qualifier(factor: &TableFactor, qualifier: &str) -> bool {
             alias: Some(alias), ..
         } => ident_key(&alias.name) == qualifier,
         TableFactor::UNNEST { alias: None, .. } => qualifier == "unnest",
+        TableFactor::XmlTable { alias: None, .. } => qualifier == "xmltable",
+        TableFactor::JsonTable { alias: None, .. } => qualifier == "json_table",
         TableFactor::Table { name, alias, .. } | TableFactor::Function { name, alias, .. } => {
             let named = alias
                 .as_ref()

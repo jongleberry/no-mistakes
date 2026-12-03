@@ -171,3 +171,12 @@ fn json_each_table_factors_bind_key_and_value_columns_in_correlated_sources() {
     assert!(shapes[len - 2].contains("[value="), "{shapes:?}");
     assert_eq!(shapes[len - 1], "delete: accounts");
 }
+
+#[test]
+fn named_path_arguments_keep_outer_id_correlated_across_a_default() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-bounded-statements/fixture/sql/review-named-json-path.sql"
+    ));
+    assert_eq!(shape(sql), ["delete: accounts"]);
+}

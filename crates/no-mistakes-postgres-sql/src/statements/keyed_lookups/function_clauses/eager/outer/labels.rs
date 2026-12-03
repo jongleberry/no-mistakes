@@ -19,8 +19,8 @@ pub(super) fn query_target_names<'a>(
         }
     });
     let labels = leftmost_output(&query.body).as_select().map(|select| {
-        query_projection_labels_with_ctes(query, outer_ctes)
-            .unwrap_or_else(|| query_select_labels_with_ctes(query, select, outer_ctes))
+        query_projection_labels_with_ctes(query, outer_ctes, None)
+            .unwrap_or_else(|| query_select_labels_with_ctes(query, select, outer_ctes, None))
             .into_iter()
             .flatten()
             .collect()

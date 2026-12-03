@@ -1,6 +1,6 @@
 use super::{OutputUses, RowDependencies};
 use crate::fx::FxHashSet;
-use crate::output_label::query_select_labels_with_ctes;
+use crate::output_label::{query_select_labels_with_ctes, EnclosingColumnName};
 use crate::statements::keyed_lookups::{
     query::{cte_scope::CteResolver, selects_rows},
     select_item_expr,
@@ -26,7 +26,11 @@ fn can_separate_wildcards(factor: &TableFactor, select: &Select) -> bool {
 }
 
 impl OutputUses {
-    pub(in super::super) fn for_factor(factor: &TableFactor, outer_ctes: &dyn CteResolver) -> Self {
+    pub(in super::super) fn for_factor(
+        factor: &TableFactor,
+        outer_ctes: &dyn CteResolver,
+        outer_columns: EnclosingColumnName<'_>,
+    ) -> Self {
         let TableFactor::Derived {
             subquery, alias, ..
         } = factor
@@ -63,22 +67,27 @@ impl OutputUses {
         };
         let (projection, wildcard_columns, root_select) = match query.body.as_ref() {
             SetExpr::Select(select) => {
-                let (names, wildcard_columns) =
-                    match query_columns(subquery, alias.as_ref(), Some(&cte_output)) {
-                        Some(names) => (names, None),
-                        None if !(has_order && limits)
-                            && can_separate_wildcards(factor, select) =>
-                        {
-                            (
-                                query_select_labels_with_ctes(query, select, Some(&cte_output))
-                                    .into_iter()
-                                    .flatten()
-                                    .collect(),
-                                Some(RowDependencies::default()),
-                            )
-                        }
-                        None => return fallback(),
-                    };
+                let (names, wildcard_columns) = match query_columns(
+                    subquery,
+                    alias.as_ref(),
+                    Some(&cte_output),
+                    Some(outer_columns),
+                ) {
+                    Some(names) => (names, None),
+                    None if !(has_order && limits) && can_separate_wildcards(factor, select) => (
+                        query_select_labels_with_ctes(
+                            query,
+                            select,
+                            Some(&cte_output),
+                            Some(outer_columns),
+                        )
+                        .into_iter()
+                        .flatten()
+                        .collect(),
+                        Some(RowDependencies::default()),
+                    ),
+                    None => return fallback(),
+                };
                 if select
                     .projection
                     .iter()
@@ -102,7 +111,12 @@ impl OutputUses {
                 )
             }
             SetExpr::Values(values) if !limits && !has_order => {
-                let Some(names) = query_columns(subquery, alias.as_ref(), Some(&cte_output)) else {
+                let Some(names) = query_columns(
+                    subquery,
+                    alias.as_ref(),
+                    Some(&cte_output),
+                    Some(outer_columns),
+                ) else {
                     return fallback();
                 };
                 if !values.rows.iter().all(|row| row.len() == names.len()) {

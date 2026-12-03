@@ -14,3 +14,7 @@ SELECT (SELECT * FROM ((VALUES (1)) l NATURAL JOIN (VALUES (1)) r));
 SELECT (SELECT x.* FROM ((VALUES (1)) x(id) CROSS JOIN (VALUES (2)) y(k)));
 SELECT 1 FROM (VALUES (1)) t(a);
 WITH a AS (SELECT 1 AS k), b AS (SELECT k FROM a) SELECT (SELECT j.* FROM (b JOIN (SELECT 1 AS k) r USING (k)) j);
+SELECT (SELECT xmltable.* FROM XMLTABLE('/r' PASSING '<r>1</r>'::xml COLUMNS local_score int PATH '.'))
+FROM (VALUES (1)) AS xmltable(score);
+SELECT (SELECT json_table.* FROM JSON_TABLE('[1]'::jsonb, '$[*]' COLUMNS (local_score int PATH '$')))
+FROM (VALUES (1)) AS json_table(score);

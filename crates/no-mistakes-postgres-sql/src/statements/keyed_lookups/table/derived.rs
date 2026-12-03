@@ -1,5 +1,5 @@
 use crate::idents::ident_key;
-use crate::output_label::OuterCteOutputs;
+use crate::output_label::{EnclosingColumnName, OuterCteOutputs};
 use sqlparser::ast::{Query, TableAlias, TableFactor};
 
 pub(in crate::statements::keyed_lookups) fn derived_columns(
@@ -14,13 +14,14 @@ pub(in crate::statements::keyed_lookups) fn derived_columns(
     else {
         return None;
     };
-    query_columns(subquery, alias.as_ref(), None)
+    query_columns(subquery, alias.as_ref(), None, None)
 }
 
 pub(in crate::statements::keyed_lookups) fn query_columns(
     query: &Query,
     alias: Option<&TableAlias>,
     outer_ctes: Option<OuterCteOutputs<'_>>,
+    outer_columns: Option<EnclosingColumnName<'_>>,
 ) -> Option<Vec<String>> {
     if let Some((width, _)) = super::query_values_shape(query, alias) {
         return Some(
@@ -36,7 +37,7 @@ pub(in crate::statements::keyed_lookups) fn query_columns(
                 .collect(),
         );
     }
-    crate::output_label::query_projection_labels_with_ctes(query, outer_ctes)?
+    crate::output_label::query_projection_labels_with_ctes(query, outer_ctes, outer_columns)?
         .into_iter()
         .enumerate()
         .map(|(index, label)| {

@@ -4,6 +4,9 @@ use crate::schema_state::objects::{SchemaColumn, SchemaRelation};
 use crate::schema_state::SchemaState;
 use crate::types::SqlUnanalyzableStatement;
 
+mod unsupported_ddl;
+use unsupported_ddl::unsupported_ddl_categories;
+
 pub(super) fn apply_unanalyzable(
     state: &mut SchemaState,
     file: &str,
@@ -26,24 +29,7 @@ fn unanalyzable_categories(stmt: &SqlUnanalyzableStatement) -> Option<Vec<Schema
     let first = words.next()?.to_ascii_uppercase();
     let second = words.next().map(str::to_ascii_uppercase);
     let third = words.next().map(str::to_ascii_uppercase);
-    match (first.as_str(), second.as_deref(), third.as_deref()) {
-        ("ALTER", Some("TABLE"), _)
-        | ("CREATE", Some("TABLE"), _)
-        | ("CREATE", Some("UNLOGGED" | "TEMP" | "TEMPORARY"), Some("TABLE"))
-        | ("DROP", Some("TABLE"), _) => Some(Cat::ALL.to_vec()),
-        ("CREATE", Some("INDEX"), _)
-        | ("CREATE", Some("UNIQUE"), Some("INDEX"))
-        | ("ALTER", Some("INDEX"), _)
-        | ("DROP", Some("INDEX"), _) => Some(vec![Cat::Indexes]),
-        ("CREATE", Some("TRIGGER"), _)
-        | ("CREATE", Some("CONSTRAINT"), Some("TRIGGER"))
-        | ("ALTER", Some("TRIGGER"), _)
-        | ("DROP", Some("TRIGGER"), _) => Some(vec![Cat::Triggers]),
-        ("CREATE", Some("POLICY"), _)
-        | ("ALTER", Some("POLICY"), _)
-        | ("DROP", Some("POLICY"), _) => Some(vec![Cat::Rls]),
-        _ => None,
-    }
+    unsupported_ddl_categories((first.as_str(), second.as_deref(), third.as_deref()))
 }
 
 pub(super) fn apply_opaque(

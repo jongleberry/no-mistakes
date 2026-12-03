@@ -12,7 +12,6 @@ fn resolve_case(case: &str) -> RunsOn {
     let job = cases[case].as_mapping().unwrap();
     resolve_runs_on(job, &job["runs-on"])
 }
-
 #[test]
 fn compared_yaml_merges_make_matrix_resolution_unanalyzable() {
     assert!(matches!(
@@ -33,7 +32,6 @@ fn compared_yaml_merges_make_matrix_resolution_unanalyzable() {
         );
     }
 }
-
 #[test]
 fn a_static_mismatch_overrides_an_unrelated_comparison_uncertainty() {
     for case in ["merge-mismatch", "dynamic-mismatch", "missing-exclude-key"] {
@@ -49,6 +47,8 @@ fn a_static_mismatch_overrides_an_unrelated_comparison_uncertainty() {
 #[test]
 fn static_matrix_comparisons_preserve_nested_shapes_and_original_rows() {
     for (case, expected) in [
+        ("nested-missing-properties", vec!["fleet--fixed"]),
+        ("scalar-rendering-with-suffix", vec!["fleet-999999999999999", "fleet-999999999999998", "fleet-false"]),
         ("exclude-static-nested-match", vec!["fleet-small"]),
         ("exclude-static-nested-mismatch", vec!["fleet-large", "fleet-small"]),
         ("include-follows-original", vec!["fleet-small-later"]),
@@ -65,6 +65,9 @@ fn static_matrix_comparisons_preserve_nested_shapes_and_original_rows() {
 #[test]
 fn malformed_matrix_axes_and_entries_preserve_the_reason() {
     for (case, fragment) in [
+        ("missing-strategy", "`strategy.matrix` is missing or not a static mapping"),
+        ("scalar-strategy", "`strategy.matrix` is missing or not a static mapping"),
+        ("scalar-matrix", "`strategy.matrix` is missing or not a static mapping"),
         ("strategy-merge", "`strategy` uses a YAML merge key"),
         ("matrix-merge", "`strategy.matrix` uses a YAML merge key"),
         ("non-string-axis", "has a non-string key"),
@@ -89,6 +92,8 @@ fn malformed_paths_and_unverified_scalar_values_are_not_runner_labels() {
         ("missing-template-path", "cannot be resolved statically"),
         ("empty-template-property", "cannot be resolved statically"),
         ("unsupported-template-property", "cannot be resolved statically"),
+        ("unsigned-overflow", "is not a static scalar"),
+        ("nonfinite-number", "is not a static scalar"),
         ("uncertain-large-number", "is not a static scalar"),
         ("uncertain-small-fraction", "is not a static scalar"),
     ] {
@@ -124,16 +129,21 @@ fn upstream_matrix_uncertainty_keeps_definite_policy_violations_under_advise() {
         .join("matrix")
         .canonicalize()
         .unwrap();
-    let files = [root.join(".github/workflows/uncertain-exclude.yml")];
+    let files = [
+        root.join(".github/workflows/uncertain-exclude.yml"),
+        root.join(".github/workflows/uncertain-include.yml"),
+    ];
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
     let config = serde_yaml::from_str(
         "rules:\n  - rule: github-actions-runner-policy\n    scope: repository\n    options: { allowedLabels: [fleet-small], unanalyzable: advise }\n",
     ).unwrap();
     let diagnostics = diagnostics_with_files_and_sources(&root, &config, &files, &sources, true).unwrap();
-    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
-    assert!(diagnostics.findings[0].message.contains("fleet-large"));
-    assert_eq!(diagnostics.advisories.len(), 1, "{:?}", diagnostics.advisories);
-    assert!(diagnostics.advisories[0].message.contains("exclude"));
+    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert!(diagnostics.findings.iter().any(|finding| finding.message.contains("fleet-large")));
+    assert!(diagnostics.findings.iter().any(|finding| finding.message.contains("fleet-medium")));
+    assert_eq!(diagnostics.advisories.len(), 2, "{:?}", diagnostics.advisories);
+    assert!(diagnostics.advisories.iter().any(|item| item.message.contains("`strategy.matrix.exclude`")));
+    assert!(diagnostics.advisories.iter().any(|item| item.message.contains("`strategy.matrix.include`")));
 }
 
 #[test]
@@ -159,5 +169,21 @@ fn label_byte_budget_depends_on_payload_size_not_rows_or_nodes() {
             RunsOn::Unanalyzable(reason) if !fits => assert!(reason.contains("label byte budget")),
             _ => panic!("unexpected resolution for {bytes} bytes"),
         }
+    }
+}
+
+#[test]
+fn uncertain_matches_preserve_only_definite_include_runner_results() {
+    for (case, expected, entry) in [
+        ("definitely-standalone-include", &["fleet-extra", "fleet-small"][..], "exclude"),
+        ("possibly-matching-include", &["fleet-small"][..], "exclude"),
+        ("certain-include-overwrites-uncertainty", &["fleet-final"][..], "include"),
+    ] {
+        assert!(
+            matches!(resolve_case(case), RunsOn::Partial { labels, reason }
+                if labels == expected.iter().map(|value| (*value).to_owned()).collect()
+                    && reason.contains(entry)),
+            "{case}"
+        );
     }
 }

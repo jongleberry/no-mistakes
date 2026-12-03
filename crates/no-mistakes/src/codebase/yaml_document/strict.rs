@@ -1,4 +1,6 @@
-use super::{parse, Document};
+use super::{parse, Document, Kind, Node};
+use granit_parser::ScalarStyle;
+use serde_yaml::Value;
 
 impl Document {
     pub(crate) fn parse_single_with_scalars(source: &str) -> Result<Self, usize> {
@@ -18,17 +20,7 @@ impl Document {
                     .nodes
                     .iter()
                     .enumerate()
-                    .filter_map(|(id, node)| {
-                        let text = node.primitive.as_deref()?;
-                        let value = if text.eq_ignore_ascii_case("true") {
-                            serde_yaml::Value::Bool(true)
-                        } else if text.eq_ignore_ascii_case("false") {
-                            serde_yaml::Value::Bool(false)
-                        } else {
-                            serde_yaml::Value::Number(text.parse().ok()?)
-                        };
-                        Some((id, value))
-                    })
+                    .filter_map(|(id, node)| workflow_scalar(node).map(|value| (id, value)))
                     .collect();
                 Ok(document)
             }
@@ -40,4 +32,32 @@ impl Document {
     pub(crate) fn primitive_value(&self, id: usize) -> Option<&serde_yaml::Value> {
         self.primitive_values.get(&self.resolved_id(id))
     }
+}
+
+fn workflow_scalar(node: &Node) -> Option<Value> {
+    if let Kind::String(text) = &node.kind {
+        if node.scalar_style == Some(ScalarStyle::Plain)
+            && !node.explicit_tag
+            && padded_decimal(text)
+        {
+            return text
+                .parse::<f64>()
+                .ok()
+                .map(|value| Value::Number(value.into()));
+        }
+        return None;
+    }
+    let text = node.primitive.as_deref()?;
+    if text.eq_ignore_ascii_case("true") {
+        Some(Value::Bool(true))
+    } else if text.eq_ignore_ascii_case("false") {
+        Some(Value::Bool(false))
+    } else {
+        text.parse().ok().map(Value::Number)
+    }
+}
+
+fn padded_decimal(text: &str) -> bool {
+    let digits = text.strip_prefix(['+', '-']).unwrap_or(text);
+    digits.len() > 1 && digits.starts_with('0') && digits.bytes().all(|byte| byte.is_ascii_digit())
 }

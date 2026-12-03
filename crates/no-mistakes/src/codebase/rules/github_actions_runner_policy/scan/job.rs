@@ -5,6 +5,9 @@ use crate::codebase::rules::github_actions_runner_policy::{
     policy::{check_allowed_labels, check_required_jobs, check_restricted_labels, RestrictedJobCtx},
 };
 use crate::codebase::yaml_document::Document;
+use crate::codebase::rules::github_actions_workflow_files::reusable_reference::{
+    canonical_local_call_target, canonical_remote_call_target,
+};
 
 pub(super) struct JobInput<'a> {
     pub(super) rel: &'a str,
@@ -97,8 +100,10 @@ pub(super) fn check_job(
     let Some(labels) = labels else {
         return;
     };
-    for label in &labels {
-        out.label_jobs.push((label.clone(), wj.clone(), runs_on_line));
+    for configured in opts.exact_label_jobs.keys() {
+        if labels.iter().any(|label| label.eq_ignore_ascii_case(configured)) {
+            out.label_jobs.push((configured.clone(), wj.clone(), runs_on_line));
+        }
     }
     check_allowed_labels(rel, job_id, runs_on_line, &labels, opts, &mut out.diagnostics);
     check_required_jobs(rel, &wj, runs_on_line, &labels, opts, out);
@@ -108,28 +113,8 @@ pub(super) fn check_job(
 
 fn reusable_reference(value: &str) -> bool {
     let value = value.trim();
-    if value.contains("${{") || value.chars().any(char::is_whitespace) {
-        return false;
-    }
-    let filename = if let Some(filename) = value.strip_prefix("./.github/workflows/") {
-        if filename.contains('@') {
-            return false;
-        }
-        filename
-    } else {
-        let Some((path, reference)) = value.rsplit_once('@') else {
-            return false;
-        };
-        let Some((repository, filename)) = path.split_once("/.github/workflows/") else {
-            return false;
-        };
-        let Some((owner, name)) = repository.split_once('/') else {
-            return false;
-        };
-        if owner.is_empty() || name.is_empty() || name.contains('/') || reference.is_empty() {
-            return false;
-        }
-        filename
-    };
-    !filename.contains('/') && (filename.ends_with(".yml") || filename.ends_with(".yaml"))
+    !value.contains("${{")
+        && !value.chars().any(char::is_whitespace)
+        && (canonical_remote_call_target(value)
+            || (!value.contains('@') && canonical_local_call_target(value)))
 }

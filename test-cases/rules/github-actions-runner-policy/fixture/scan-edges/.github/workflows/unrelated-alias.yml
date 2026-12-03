@@ -24,5 +24,10 @@ jobs:
   yet-another:
     runs-on: fleet-allowed
     steps: *shared
+  unprojectable:
+    strategy:
+      matrix:
+        runner: [&loop {nested: *loop}]
+    runs-on: ${{ matrix.runner }}
   denied:
     runs-on: fleet-denied

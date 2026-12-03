@@ -34,13 +34,17 @@ impl Locations {
 // Supplemental source locations share the already-read workflow text. The primary
 // serde_yaml value remains authoritative for job/timeout semantics.
 pub(crate) fn collect(source: &str) -> Locations {
+    collect_from_document(Document::parse(source).as_ref())
+}
+
+pub(crate) fn collect_from_document(document: Option<&Document>) -> Locations {
     let mut locations = Locations {
         lines: BTreeMap::new(),
         job_permissions: BTreeMap::new(),
         declaration: 1,
         permissions: 1,
     };
-    let Some(document) = Document::parse(source) else {
+    let Some(document) = document else {
         return locations;
     };
     let Some(root) = document.mapping(0) else {

@@ -144,6 +144,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-runner-policy",
           "sourceLine": "runs-on: ${{ matrix.runner }}",
           "target": "verify"
+        },
+        {
+          "file": ".github/workflows/uncertain-include.yml",
+          "line": 9,
+          "message": ".github/workflows/uncertain-include.yml:9: cannot verify runner label for job `verify` (`strategy.matrix.include` compares a dynamic matrix value).",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.runner }}",
+          "target": "verify"
         }
       ],
       "codebase": [],
@@ -155,6 +163,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": ".github/workflows/uncertain-exclude.yml",
           "line": 8,
           "message": ".github/workflows/uncertain-exclude.yml:8: job `verify` runs on disallowed runner label `fleet-large`. Use one of the allowed labels: fleet-small.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.runner }}",
+          "target": "verify"
+        },
+        {
+          "file": ".github/workflows/uncertain-include.yml",
+          "line": 9,
+          "message": ".github/workflows/uncertain-include.yml:9: job `verify` runs on disallowed runner label `fleet-medium`. Use one of the allowed labels: fleet-small.",
           "rule": "github-actions-runner-policy",
           "sourceLine": "runs-on: ${{ matrix.runner }}",
           "target": "verify"
@@ -267,6 +283,281 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-runner-policy",
           "sourceLine": "runs-on: fleet-small",
           "target": "eval"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "workflow_matrix_scalars": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 8,
+          "message": ".github/workflows/ci.yml:8: job `plain` runs on disallowed runner label `fleet--7`. Use one of the allowed labels: fleet-007.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-${{ matrix.id }}",
+          "target": "plain"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 8,
+          "message": ".github/workflows/ci.yml:8: job `plain` runs on disallowed runner label `fleet-7`. Use one of the allowed labels: fleet-007.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-${{ matrix.id }}",
+          "target": "plain"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "workflow_shape_advisories": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/boolean-and-partial.yml",
+          "line": 12,
+          "message": ".github/workflows/boolean-and-partial.yml:12: cannot verify runner label for job `partial` (matrix value for `matrix.config.label` is not a static scalar).",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-${{ matrix.config.label }}",
+          "target": "partial"
+        },
+        {
+          "file": ".github/workflows/broken.yml",
+          "line": 1,
+          "message": "cannot verify github-actions-runner-policy: YAML could not be parsed as a single workflow document; repair source syntax so this check can verify the file",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "jobs: [",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/duplicate-jobs.yml",
+          "line": 5,
+          "message": ".github/workflows/duplicate-jobs.yml:5: workflow root repeats the `jobs` key.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "jobs:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/malformed-job-keys.yml",
+          "line": 13,
+          "message": ".github/workflows/malformed-job-keys.yml:13: job `unpinned-call` has no `runs-on` and its `uses` is not a static workflow reference.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "unpinned-call:",
+          "target": "unpinned-call"
+        },
+        {
+          "file": ".github/workflows/malformed-job-keys.yml",
+          "line": 15,
+          "message": ".github/workflows/malformed-job-keys.yml:15: job `plain-action` has no `runs-on` and its `uses` is not a static workflow reference.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "plain-action:",
+          "target": "plain-action"
+        },
+        {
+          "file": ".github/workflows/malformed-job-keys.yml",
+          "line": 19,
+          "message": ".github/workflows/malformed-job-keys.yml:19: a job key is repeated.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "good:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/malformed-job-keys.yml",
+          "line": 21,
+          "message": ".github/workflows/malformed-job-keys.yml:21: job `expression-call` has no `runs-on` and its `uses` is not a static workflow reference.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "expression-call:",
+          "target": "expression-call"
+        },
+        {
+          "file": ".github/workflows/malformed-job-keys.yml",
+          "line": 23,
+          "message": ".github/workflows/malformed-job-keys.yml:23: job `local-pinned-call` has no `runs-on` and its `uses` is not a static workflow reference.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "local-pinned-call:",
+          "target": "local-pinned-call"
+        },
+        {
+          "file": ".github/workflows/malformed-job-keys.yml",
+          "line": 25,
+          "message": ".github/workflows/malformed-job-keys.yml:25: job `ownerless-call` has no `runs-on` and its `uses` is not a static workflow reference.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "ownerless-call:",
+          "target": "ownerless-call"
+        },
+        {
+          "file": ".github/workflows/malformed-job-keys.yml",
+          "line": 27,
+          "message": ".github/workflows/malformed-job-keys.yml:27: job `empty-ref-call` has no `runs-on` and its `uses` is not a static workflow reference.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "empty-ref-call:",
+          "target": "empty-ref-call"
+        },
+        {
+          "file": ".github/workflows/malformed-job-keys.yml",
+          "line": 29,
+          "message": ".github/workflows/malformed-job-keys.yml:29: job `nested-workflow-call` has no `runs-on` and its `uses` is not a static workflow reference.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "nested-workflow-call:",
+          "target": "nested-workflow-call"
+        },
+        {
+          "file": ".github/workflows/malformed-job-keys.yml",
+          "line": 3,
+          "message": ".github/workflows/malformed-job-keys.yml:3: `jobs` contains an unsupported job key.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "? [invalid]",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/malformed-job-keys.yml",
+          "line": 31,
+          "message": ".github/workflows/malformed-job-keys.yml:31: job `whitespace-call` has no `runs-on` and its `uses` is not a static workflow reference.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "whitespace-call:",
+          "target": "whitespace-call"
+        },
+        {
+          "file": ".github/workflows/malformed-job-keys.yml",
+          "line": 5,
+          "message": ".github/workflows/malformed-job-keys.yml:5: job `null-call` has no `runs-on` and its `uses` is not a static workflow reference.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "null-call:",
+          "target": "null-call"
+        },
+        {
+          "file": ".github/workflows/malformed-job-keys.yml",
+          "line": 7,
+          "message": ".github/workflows/malformed-job-keys.yml:7: job `sequence-call` has no `runs-on` and its `uses` is not a static workflow reference.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "sequence-call:",
+          "target": "sequence-call"
+        },
+        {
+          "file": ".github/workflows/missing-jobs.yml",
+          "line": 1,
+          "message": ".github/workflows/missing-jobs.yml:1: workflow does not declare `jobs`.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "name: Empty fixture",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/mixed.yml",
+          "line": 1,
+          "message": ".github/workflows/mixed.yml:1: `jobs` uses a YAML merge key that may supply additional jobs.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "jobs:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/mixed.yml",
+          "line": 4,
+          "message": ".github/workflows/mixed.yml:4: job `scalar` is not a supported YAML mapping.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "scalar: other",
+          "target": "scalar"
+        },
+        {
+          "file": ".github/workflows/mixed.yml",
+          "line": 5,
+          "message": ".github/workflows/mixed.yml:5: job `merged` uses a YAML merge key that may alter runner policy.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "merged:",
+          "target": "merged"
+        },
+        {
+          "file": ".github/workflows/mixed.yml",
+          "line": 7,
+          "message": ".github/workflows/mixed.yml:7: job `missing` declares neither `runs-on` nor `uses`.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "missing: {}",
+          "target": "missing"
+        },
+        {
+          "file": ".github/workflows/multi-document.yml",
+          "line": 3,
+          "message": "cannot verify github-actions-runner-policy: YAML could not be parsed as a single workflow document; repair source syntax so this check can verify the file",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "jobs: {}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/scalar-jobs.yml",
+          "line": 2,
+          "message": ".github/workflows/scalar-jobs.yml:2: `jobs` is not a mapping.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "jobs: invalid",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/sequence.yml",
+          "line": 1,
+          "message": ".github/workflows/sequence.yml:1: workflow root is not a mapping.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "- scalar",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/unrelated-alias.yml",
+          "line": 31,
+          "message": ".github/workflows/unrelated-alias.yml:31: cannot verify runner label for job `unprojectable` (runner YAML exceeds the projection limit or contains an unsupported value).",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.runner }}",
+          "target": "unprojectable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/boolean-and-partial.yml",
+          "line": 12,
+          "message": ".github/workflows/boolean-and-partial.yml:12: job `partial` runs on disallowed runner label `fleet-denied`. Use one of the allowed labels: fleet-allowed.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-${{ matrix.config.label }}",
+          "target": "partial"
+        },
+        {
+          "file": ".github/workflows/boolean-and-partial.yml",
+          "line": 5,
+          "message": ".github/workflows/boolean-and-partial.yml:5: job `true` runs on disallowed runner label `fleet-denied`. Use one of the allowed labels: fleet-allowed.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-denied",
+          "target": "true"
+        },
+        {
+          "file": ".github/workflows/malformed-job-keys.yml",
+          "line": 18,
+          "message": ".github/workflows/malformed-job-keys.yml:18: job `good` runs on disallowed runner label `fleet-denied`. Use one of the allowed labels: fleet-allowed.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-denied",
+          "target": "good"
+        },
+        {
+          "file": ".github/workflows/mixed.yml",
+          "line": 9,
+          "message": ".github/workflows/mixed.yml:9: job `valid` runs on disallowed runner label `fleet-denied`. Use one of the allowed labels: fleet-allowed.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-denied",
+          "target": "valid"
+        },
+        {
+          "file": ".github/workflows/unrelated-alias.yml",
+          "line": 33,
+          "message": ".github/workflows/unrelated-alias.yml:33: job `denied` runs on disallowed runner label `fleet-denied`. Use one of the allowed labels: fleet-allowed.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-denied",
+          "target": "denied"
         }
       ],
       "warnings": []

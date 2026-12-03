@@ -148,3 +148,57 @@ partial-unresolved-after-label:
 partial-all-unresolved:
   strategy: {matrix: {runner: ["${{ inputs.runner }}"]}}
   runs-on: ${{ matrix.runner }}
+
+missing-strategy:
+  runs-on: ${{ matrix.runner }}
+
+scalar-strategy:
+  strategy: disabled
+  runs-on: ${{ matrix.runner }}
+
+scalar-matrix:
+  strategy: { matrix: disabled }
+  runs-on: ${{ matrix.runner }}
+
+nested-missing-properties:
+  strategy: { matrix: { config: [static-scalar, { extra: unused }] } }
+  runs-on: fleet-${{ matrix.config.runner }}-fixed
+
+scalar-rendering-with-suffix:
+  strategy: { matrix: { suffix: [999999999999999, 999999999999998.0, false] } }
+  runs-on: fleet-${{ matrix.suffix }}
+
+unsigned-overflow:
+  strategy: { matrix: { suffix: [18446744073709551615] } }
+  runs-on: fleet-${{ matrix.suffix }}
+
+nonfinite-number:
+  strategy: { matrix: { suffix: [.inf] } }
+  runs-on: fleet-${{ matrix.suffix }}
+
+definitely-standalone-include:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      runner: [fleet-small, fleet-large]
+      gate: [x]
+      exclude: [{ runner: fleet-large, gate: "${{ inputs.gate }}" }]
+      include: [{ runner: fleet-extra }]
+
+possibly-matching-include:
+  runs-on: ${{ matrix.runner }}${{ matrix.suffix }}
+  strategy:
+    matrix:
+      runner: [fleet-small, fleet-large]
+      gate: [x]
+      exclude: [{ runner: fleet-large, gate: "${{ inputs.gate }}" }]
+      include: [{ runner: fleet-large, suffix: -maybe }]
+
+certain-include-overwrites-uncertainty:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      gate: ["${{ inputs.gate }}"]
+      include:
+        - { gate: x, runner: fleet-maybe }
+        - { runner: fleet-final }

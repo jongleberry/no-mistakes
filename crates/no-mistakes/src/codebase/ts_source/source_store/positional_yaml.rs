@@ -19,6 +19,7 @@ impl SourceStore {
             self.yaml_parse_count
                 .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             self.increment("yaml.parses", 1);
+            self.increment("yaml.positional_parses", 1);
             let result = Document::parse_single_with_scalars(source.trim_start_matches('\u{feff}'));
             if result.is_err() {
                 self.increment("yaml.errors", 1);

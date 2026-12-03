@@ -1,4 +1,4 @@
-use super::matrix_expand::{expand_matrix, unoverwritten_base_rows, Row};
+use super::matrix_expand::{expand_matrix_for_roots, unoverwritten_base_rows};
 use crate::codebase::rules::github_actions_workflow_files::interpolated_expression_end;
 use serde_yaml::{Mapping, Value};
 use std::collections::BTreeSet;
@@ -48,15 +48,15 @@ fn resolve_string(job: &Mapping, raw: &str) -> RunsOn {
         Ok(segments) => segments,
         Err(reason) => return RunsOn::Unanalyzable(reason),
     };
-    let expanded = match expand_matrix(job) {
+    let roots: Vec<&str> = segments.iter().filter_map(|s| match s {
+        Segment::MatrixPath(path) => Some(path[0]),
+        Segment::Literal(_) => None,
+    }).collect();
+    let expanded = match expand_matrix_for_roots(job, &roots) {
         Ok(expanded) => expanded,
         Err(reason) => {
-            let roots: Vec<&str> = segments.iter().filter_map(|s| match s {
-                Segment::MatrixPath(path) => Some(path[0]),
-                Segment::Literal(_) => None,
-            }).collect();
             let has_arr = unoverwritten_base_rows(job, &roots).is_some_and(|base| {
-                base.iter().any(|row| segments.iter().any(|s| matches!(s, Segment::MatrixPath(p) if matches!(lookup_path(row, p), Ok(Some(Value::Sequence(_)))))))
+                render::has_array_value(&base, &segments).unwrap_or(false)
             });
             return if has_arr { RunsOn::Array } else { RunsOn::Unanalyzable(reason) };
         }
@@ -95,32 +95,6 @@ fn parse_matrix_path(expr: &str) -> Option<Vec<&str>> {
     let parts: Vec<&str> = tail.split('.').collect();
     let ok = |p: &&str| !p.is_empty() && p.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-');
     (!parts.is_empty() && parts.iter().all(ok)).then_some(parts)
-}
-
-fn lookup_path<'a>(
-    row: &Row<'a>,
-    path: &[&str],
-) -> Result<Option<&'a Value>, ()> {
-    let Some((_, &value)) = row.iter().find(|(k, _)| k.eq_ignore_ascii_case(path[0])) else {
-        return Ok(None);
-    };
-    let mut current = value;
-    for key in &path[1..] {
-        if current.as_str().is_some_and(|s| s.contains("${{")) {
-            return Err(());
-        }
-        let Some(map) = current.as_mapping() else {
-            return Ok(None);
-        };
-        if map.contains_key("<<") {
-            return Err(());
-        }
-        let Some((_, next)) = map.iter().find(|(k, _)| k.as_str().is_some_and(|n| n.eq_ignore_ascii_case(key))) else {
-            return Ok(None);
-        };
-        current = next;
-    }
-    Ok(Some(current))
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

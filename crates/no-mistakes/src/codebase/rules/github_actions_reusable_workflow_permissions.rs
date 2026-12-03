@@ -110,7 +110,8 @@ fn scan(
     let Some(jobs) = caller.get("jobs").and_then(Value::as_mapping) else {
         return result;
     };
-    let locations = job_lines::collect(&source);
+    let document = sources.parse_loaded_positional_yaml(path, &source).ok();
+    let locations = job_lines::collect_from_document(document.as_deref());
     for (name, job) in jobs {
         let Some(name) = name.as_str() else { continue };
         let Some(target) = job

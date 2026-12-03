@@ -275,6 +275,7 @@ rules:
             );
         } else {
             assert!(diag.advisories.is_empty());
+            assert!(diag.findings.iter().all(|f| f.target.as_deref() != Some("dynamic-runner")));
         }
     }
 }

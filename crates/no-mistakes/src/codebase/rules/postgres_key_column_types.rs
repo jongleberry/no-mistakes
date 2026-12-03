@@ -83,7 +83,7 @@ pub(crate) fn check_with_files_sources_and_facts(
             findings.extend(scan::scan(
                 catalog,
                 &compiled,
-                &options.schema_catalog_path,
+                facts.catalog_report_path(&options.schema_catalog_path),
             )?);
         }
     }

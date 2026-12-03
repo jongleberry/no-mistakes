@@ -1,6 +1,25 @@
-use super::super::{boundary, word};
+use super::super::{assignment, boundary, word};
 use super::{next_semicolon, Block};
 use sqlparser::tokenizer::Token;
+
+pub(in super::super) fn case_header(code: &[&Token]) -> Option<(usize, bool)> {
+    let when = boundary(code, "WHEN")?;
+    let simple = when > 1;
+    if simple && !assignment::expression(&code[1..when]) {
+        return None;
+    }
+    let then = boundary(&code[when..], "THEN")?;
+    case_arm_valid(&code[when + 1..when + then], simple).then_some((when + then, simple))
+}
+
+fn case_arm_valid(tokens: &[&Token], simple: bool) -> bool {
+    if simple {
+        assignment::comma_parts(tokens)
+            .is_some_and(|parts| !parts.is_empty() && parts.into_iter().all(assignment::expression))
+    } else {
+        assignment::expression(tokens)
+    }
+}
 
 pub(super) fn after_branch<'a>(
     first: &Token,
@@ -9,7 +28,7 @@ pub(super) fn after_branch<'a>(
     blocks: &mut [Block],
 ) -> Option<Option<&'a [&'a Token]>> {
     if word(first, "ELSE") {
-        let Some(Block::If(has_else) | Block::Case(has_else)) = blocks.last_mut() else {
+        let Some(Block::If(has_else) | Block::Case { has_else, .. }) = blocks.last_mut() else {
             return Some(None);
         };
         if *has_else {
@@ -29,17 +48,20 @@ pub(super) fn after_branch<'a>(
         return Some(Some(rest));
     }
     if word(first, "ELSIF") || word(first, "WHEN") {
-        let valid_owner = if word(first, "ELSIF") {
-            matches!(blocks.last(), Some(Block::If(false)))
-        } else {
-            matches!(
-                blocks.last(),
-                Some(Block::Case(false) | Block::Begin(_, true))
-            )
-        };
-        let next = valid_owner
-            .then(|| boundary(&code[..next_semicolon(code)], "THEN").filter(|&at| at > 1))
-            .flatten()
+        let header = &code[..next_semicolon(code)];
+        let next = boundary(header, "THEN")
+            .filter(|&at| match (word(first, "ELSIF"), blocks.last()) {
+                (true, Some(Block::If(false))) => assignment::expression(&header[1..at]),
+                (
+                    false,
+                    Some(Block::Case {
+                        has_else: false,
+                        simple,
+                    }),
+                ) => case_arm_valid(&header[1..at], *simple),
+                (false, Some(Block::Begin(_, true))) => at > 1,
+                _ => false,
+            })
             .map(|at| &code[at + 1..]);
         return Some(next);
     }
@@ -58,13 +80,12 @@ pub(super) fn after_control<'a>(
         ("THEN", Some(Block::If(false)))
     } else if word(first, "CASE") {
         let header = &code[..next_semicolon(code)];
-        let next = boundary(header, "WHEN").and_then(|when| {
-            boundary(&header[when..], "THEN")
-                .filter(|&at| at > 1)
-                .map(|then| {
-                    blocks.push(Block::Case(false));
-                    &code[when + then + 1..]
-                })
+        let next = case_header(header).map(|(then, simple)| {
+            blocks.push(Block::Case {
+                has_else: false,
+                simple,
+            });
+            &code[then + 1..]
         });
         return Some(next);
     } else if ["FOR", "FOREACH", "WHILE"]
@@ -79,7 +100,7 @@ pub(super) fn after_control<'a>(
         return None;
     };
     let next = boundary(&code[..next_semicolon(code)], marker)
-        .filter(|&at| !word(first, "IF") || at > 1)
+        .filter(|&at| !word(first, "IF") || assignment::expression(&code[1..at]))
         .map(|at| {
             blocks.extend(block);
             &code[at + 1..]

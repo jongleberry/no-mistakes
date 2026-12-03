@@ -14,6 +14,12 @@ if ! git fetch "$remote_url" main >/dev/null 2>&1; then
 fi
 base=$(git rev-parse --verify "FETCH_HEAD^{commit}") || exit 1
 
+# Clippy is the slow check; run it only when a pushed branch changes Rust
+# inputs, or when no branch ref was inspected (CONTRIBUTING.md#shared-machines-and-memory).
+rust_changed=0
+branch_seen=0
+rust_inputs='(\.rs$|(^|/)Cargo\.(toml|lock)$|^rust-toolchain|(^|/)\.?clippy\.toml$|^\.cargo/)'
+
 while read -r local_ref local_sha _
 do
   case "$local_ref" in
@@ -32,6 +38,11 @@ do
     echo "Error: Branch '${local_ref#refs/heads/}' is behind $remote main by $behind_count commit(s)."
     echo "Please rebase onto the push destination's main before pushing."
     exit 1
+  fi
+
+  branch_seen=1
+  if git diff --name-only "$base" "$local_sha" | grep -Eq "$rust_inputs"; then
+    rust_changed=1
   fi
 done
 
@@ -71,9 +82,14 @@ pid_fixtures=$!
 echo "Running cargo fmt..."
 cargo fmt --all -- --check </dev/null &
 pid_fmt=$!
-echo "Running Clippy..."
-cargo clippy --locked --workspace --all-targets --all-features -- -D warnings </dev/null &
-pid_clippy=$!
+if [ "$rust_changed" = 1 ] || [ "$branch_seen" = 0 ]; then
+  echo "Running Clippy..."
+  cargo clippy --locked --workspace --all-targets --all-features -- -D warnings </dev/null &
+  pid_clippy=$!
+else
+  echo "Skipping Clippy: no Rust, Cargo, or toolchain files changed since main."
+  pid_clippy=
+fi
 
 echo "Running oxfmt check..."
 "$oxfmt" --check packages/ vitest.config.js </dev/null &
@@ -91,7 +107,9 @@ wait "$pid_ast_test" || fail=1
 wait "$pid_ast_scan" || fail=1
 wait "$pid_fixtures" || fail=1
 wait "$pid_fmt" || fail=1
-wait "$pid_clippy" || fail=1
+if [ -n "$pid_clippy" ]; then
+  wait "$pid_clippy" || fail=1
+fi
 wait "$pid_oxfmt" || fail=1
 wait "$pid_oxlint" || fail=1
 wait "$pid_cspell" || fail=1

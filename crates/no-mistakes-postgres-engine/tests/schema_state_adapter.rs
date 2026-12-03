@@ -118,6 +118,28 @@ fn schema_state_adapts_into_schema_catalog() {
 }
 
 #[test]
+fn adapter_preserves_generated_column_storage() {
+    let state = load_state("edge-cases", &["generated_storage.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    let table = catalog.table("generated_storage").unwrap();
+    let generated = table
+        .columns
+        .iter()
+        .map(|column| (column.name.as_str(), column.generated))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        generated,
+        [
+            ("input", None),
+            ("explicit_virtual", Some(GeneratedKind::Virtual)),
+            ("default_virtual", Some(GeneratedKind::Virtual)),
+            ("explicit_stored", Some(GeneratedKind::Stored)),
+            ("added_default", Some(GeneratedKind::Virtual)),
+        ]
+    );
+}
+
+#[test]
 fn adapter_marks_catalog_partial_when_schema_state_has_unknown_coverage() {
     let known = load_state("coverage-poisoning", &["01_known_target.sql"]);
     let known_catalog = SchemaCatalog::from_schema_state(&known, Some("public")).unwrap();

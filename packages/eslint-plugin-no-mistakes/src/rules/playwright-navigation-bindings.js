@@ -61,7 +61,14 @@ function bindArgument(param, value, bindings, context) {
   } else if (param?.type === "ObjectPattern" && value?.kind === "fixtures") {
     for (const property of param.properties) {
       if (property.type === "Property") {
-        bindArgument(property.value, value.fixtures.get(patternKey(property)), bindings, context);
+        const key = property.computed ? staticString(property.key, context) : patternKey(property);
+        const missing = value.exact && key !== null && !value.fixtures.has(key);
+        const target = property.value;
+        const selected =
+          missing && target.type === "AssignmentPattern"
+            ? valueOf(target.right, context, bindings)
+            : value.fixtures.get(key);
+        bindArgument(target, selected, bindings, context);
       }
     }
   }
@@ -73,11 +80,11 @@ function valueOf(node, context, bindings, seen = new Set()) {
     const fixtures = new Map();
     for (const property of node.properties) {
       if (property.type !== "Property" || property.kind !== "init" || property.method) return null;
-      const key = patternKey(property);
+      const key = property.computed ? staticString(property.key, context) : patternKey(property);
       if (key === null) return null;
       fixtures.set(key, valueOf(property.value, context, bindings, new Set(seen)));
     }
-    return { kind: "fixtures", fixtures };
+    return { kind: "fixtures", fixtures, exact: true };
   }
   if (node?.type === "Identifier") {
     const variable = variableFor(node, context);
@@ -137,7 +144,11 @@ function expectOrigin(node, context, seen = new Set()) {
 }
 
 function identityCallback(node, context) {
+  const seen = new Set();
   node = unwrapExpression(node);
+  while (node?.type === "Identifier") {
+    node = unwrapExpression(stableConstInitializer(node, context, seen));
+  }
   if (node?.type !== "CallExpression" || node.optional || node.arguments.length !== 1) return null;
   const callee = unwrapExpression(node.callee);
   const wrapper = isFunction(callee) ? callee : localFunction(callee, context);

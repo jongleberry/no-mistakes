@@ -93,9 +93,10 @@ check consumes one matching action. A later action can match a later check. The
 destination assertion can follow the URL check within that helper or run after
 the group resolves.
 
-The rule skips hooks and the bodies of loops, switch statements, exception
-handlers, and unresolved calls. A navigation found before such a statement still needs an
-assertion in supported flow. For example, put the assertion after a loop
+The rule skips hooks and the bodies of loops, switch statements, and
+unresolved calls. It skips the entire `try` statement, including its `catch`
+and `finally` blocks. A navigation found before such a statement still needs
+an assertion in supported flow. For example, put the assertion after a loop
 that only collects destination details.
 
 ## Suppression

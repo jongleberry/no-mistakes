@@ -34,3 +34,36 @@ test("a concurrent assertion from a literal spread cannot satisfy a concurrent n
 }) => {
   await Promise.all([...[[null], page.goto("/orders"), ...[expect(page).toHaveTitle("Orders")]]]);
 });
+
+test("keeps the second click when a URL wait occurs between the two clicks", async ({ page }) => {
+  await Promise.all([
+    await page.getByRole("link", { name: "One" }).click(),
+    page.waitForURL("/one"),
+    await page.getByRole("link", { name: "Two" }).click(),
+  ]);
+  await expect(page.getByRole("heading")).toBeVisible();
+  await page.waitForURL("/two");
+});
+
+test("requires a web-first assertion after an explicitly awaited spread member", async ({
+  page,
+}) => {
+  await Promise.all([...[await page.goto("/orders")]]);
+});
+
+test("requires an assertion after navigation in a constructor operand", async ({ page }) => {
+  const responses = new Map([["orders", await page.goto("/orders")]]);
+  void responses;
+});
+
+test("accepts an assertion after navigation in a constructor operand", async ({ page }) => {
+  const responses = new Map([["orders", await page.goto("/orders")]]);
+  void responses;
+  await expect(page.getByRole("heading")).toBeVisible();
+});
+
+test("accepts a constant computed web-first matcher", async ({ page }) => {
+  const matcher = "toBeVisible";
+  await page.goto("/orders");
+  await expect(page.getByRole("heading"))[matcher]();
+});

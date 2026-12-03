@@ -2,7 +2,6 @@
 
 const { unwrapExpression } = require("./async-ast");
 const { stableConstInitializer } = require("./async-target-bindings");
-const { memberName } = require("./playwright-static-call");
 const { expectOrigin, navigationMemberName, valueOf } = require("./playwright-navigation-bindings");
 
 const ACTIONS = new Set([
@@ -53,7 +52,7 @@ function navigationEvent(call, context, bindings) {
   const callee = unwrapExpression(call.callee);
   if (callee?.type !== "MemberExpression" || callee.optional) return null;
   const receiver = valueOf(callee.object, context, bindings);
-  const method = receiver?.page ? navigationMemberName(callee, context) : memberName(callee);
+  const method = navigationMemberName(callee, context);
   if (!method) return null;
   if (receiver?.page) {
     if (ACTIONS.has(method)) return { kind: "action", page: receiver.page };
@@ -64,7 +63,7 @@ function navigationEvent(call, context, bindings) {
       return { kind: "urlWait", page: receiver.page };
     }
   }
-  const negated = memberName(callee.object) === "not";
+  const negated = navigationMemberName(callee.object, context) === "not";
   const assertion = unwrapExpression(
     negated ? unwrapExpression(callee.object).object : callee.object,
   );

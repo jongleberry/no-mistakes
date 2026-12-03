@@ -187,7 +187,7 @@ function awaitedOperand(node, current, member, evaluate) {
   }
   if (node?.type === "SpreadElement")
     return awaitedOperand(node.argument, current, member, evaluate);
-  return node?.type === "CallExpression" && !node.optional
+  return (node?.type === "CallExpression" && !node.optional) || node?.type === "NewExpression"
     ? awaitedCallOperands(node, current, member, evaluate)
     : current;
 }

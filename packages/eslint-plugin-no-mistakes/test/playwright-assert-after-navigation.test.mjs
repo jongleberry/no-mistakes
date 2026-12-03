@@ -32,6 +32,7 @@ it("snapshots missing web-first assertions after navigation", async () => {
             spec("external-invalid"),
             spec("actions"),
             spec("helpers"),
+            spec("binding-regressions"),
             spec("fixtures"),
             spec("budget"),
             spec("budget-file"),

@@ -16,10 +16,10 @@ function promiseAllMembers(call, context) {
   return iterable?.type === "ArrayExpression" ? iterable.elements.map(unwrapExpression) : null;
 }
 
-function mergeActions(before, after, complete) {
+function mergeActions(before, after, complete, superseded) {
   for (const key of ["actions", "possibleActions"]) {
     for (const page of before[key]) {
-      if (!after[key].has(page)) complete[key].delete(page);
+      if (!after[key].has(page) && !superseded(page)) complete[key].delete(page);
     }
     for (const page of after[key]) {
       if (!before[key].has(page)) complete[key].add(page);
@@ -119,21 +119,26 @@ function mergeMembers(sequential, entries) {
   const complete = summarizeFlows(sequential);
   const rows = entries.filter((entry) => !entry.isAwaited);
   const latestAwaitedActions = new Map();
-  for (const { actions, consumed } of entries.filter((entry) => entry.isAwaited)) {
-    for (const page of actions) latestAwaitedActions.set(page, consumed.has(page));
+  for (const entry of entries.filter((entry) => entry.isAwaited)) {
+    for (const page of entry.actions) latestAwaitedActions.set(page, entry);
   }
-  for (const [page, consumed] of latestAwaitedActions) {
-    if (!consumed) continue;
+  for (const [page, entry] of latestAwaitedActions) {
+    if (!entry.consumed.has(page)) continue;
     complete.actions.delete(page);
     complete.possibleActions.delete(page);
   }
-  for (const { baseline, after, consumed } of rows) {
+  for (const { baseline, after, consumed, index } of rows) {
     const retained = copyFlow(after);
     for (const page of consumed) {
       retained.actions.delete(page);
       retained.possibleActions.delete(page);
     }
-    mergeActions(baseline, retained, complete);
+    mergeActions(
+      baseline,
+      retained,
+      complete,
+      (page) => (latestAwaitedActions.get(page)?.index ?? -1) > index,
+    );
     for (const pending of baseline.pending) {
       if (!after.pending.has(pending)) complete.pending.delete(pending);
     }

@@ -64,6 +64,10 @@ function normalize(linter, raw, root) {
   if (linter === "oxlint") {
     if (!Array.isArray(raw?.diagnostics)) throw new Error("oxlint output is missing its diagnostics array");
     for (const item of raw.diagnostics) {
+      if (item.severity === "error" && !item.code) {
+        const file = relativeFile(item.filename ?? "", root);
+        throw new Error(`Oxlint could not lint ${file}: ${item.message}`);
+      }
       const rule = ruleOf(item.code);
       if (!rule) continue;
       const line = item.labels?.[0]?.span?.line ?? 0;

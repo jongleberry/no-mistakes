@@ -1,0 +1,14 @@
+{
+  "diagnostics": [
+    {
+      "message": "Error running JS plugin.\nFile path: /work/consumer/example.js\nError: synthetic consumer rule failure\n    at Program (file:///work/consumer/throwing-plugin.mjs:6:36)",
+      "severity": "error",
+      "filename": "/work/consumer/example.js",
+      "labels": []
+    }
+  ],
+  "number_of_files": 1,
+  "number_of_rules": 97,
+  "threads_count": 24,
+  "start_time": 0.05740384
+}

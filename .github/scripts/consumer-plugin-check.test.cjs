@@ -45,6 +45,11 @@ test("normalize keeps only no-mistakes diagnostics from oxlint output", () => {
   ]);
 });
 
+test("normalize rejects an oxlint crash before discarding non-plugin diagnostics", () => {
+  assert.throws(() => normalize("oxlint", json("oxlint-crash.json"), "/work/consumer"),
+    /Oxlint could not lint example\.js: Error running JS plugin/);
+});
+
 test("normalize keeps only no-mistakes diagnostics from ESLint output and relativizes paths", () => {
   assert.deepEqual(normalize("eslint", json("eslint-raw.json"), "/work/consumer"), json("eslint-expected.json"));
 });

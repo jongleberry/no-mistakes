@@ -70,6 +70,7 @@ pub(super) fn scan_document(
 ) {
     let mut current_root: Option<usize> = None;
     let mut retained_bytes: usize = 0;
+    let mut finding_overflow_line = None;
     let mut retained_advisory_bytes: usize = 0;
     let mut suppressed_budget = SuppressedBudget::default();
     let mut dropped_advisories = FxHashSet::default();
@@ -108,6 +109,7 @@ pub(super) fn scan_document(
                 }
                 let next = retained_bytes.saturating_add(diagnostic_bytes(&staged.findings));
                 if next > MAX_ALIAS_FINDING_BYTES {
+                    finding_overflow_line = Some(item.line);
                     return ImageVisit::Limited;
                 }
                 retained_bytes = next;
@@ -142,6 +144,15 @@ pub(super) fn scan_document(
         }
         YamlImageEvent::Limited { root_line } => {
             retained_bytes = 0;
+            if let Some(line) = finding_overflow_line.take() {
+                diagnostics.findings.push(finding(
+                    rel,
+                    line,
+                    "unanalyzable",
+                    "YAML image findings exceeded their byte budget; simplify the registry allowlist or repeated image references.".to_owned(),
+                ));
+                return ImageVisit::Continue;
+            }
             diagnostics.unanalyzable(
                 policy,
                 finding(

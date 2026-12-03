@@ -245,3 +245,34 @@ fn rust_rule_entrypoint_rejects_invalid_application_options() {
         assert!(format!("{error:#}").contains(expected), "{error:#}");
     }
 }
+
+#[test]
+fn oversized_aliased_registry_violation_stays_blocking() {
+    use crate::codebase::rules::container_image_policy::RULE_ID;
+    use crate::codebase::ts_source::DisableCommentIndex;
+    use no_mistakes_rule_kernel::suppression::retain_unsuppressed_with_index;
+
+    let root = crate::test_support::rule_fixture_root(RULE_ID).join("alias-finding-budget");
+    let rel = ".github/workflows/ci.yml";
+    let source = std::fs::read_to_string(root.join(rel)).unwrap();
+    let (doc, incomplete) = Document::parse_with_comments(&source);
+    assert_eq!(incomplete, None);
+    let suppression = DisableCommentIndex::new(&*source);
+    let domain = "r".repeat(45);
+    let allowed: Vec<_> = (0..=MAX_ALIAS_FINDING_BYTES / 64)
+        .map(|index| format!("candidate-{index:05}.{domain}.example"))
+        .collect();
+    let allowed_refs: Vec<_> = allowed.iter().map(String::as_str).collect();
+    let opts = compiled(&allowed_refs, false);
+
+    for policy in [Unanalyzable::Advise, Unanalyzable::Ignore] {
+        let mut diagnostics = AnalysisDiagnostics::default();
+        scan_document(&doc, 0, rel, &opts, policy, &mut diagnostics, Some(&suppression));
+        retain_unsuppressed_with_index(&mut diagnostics.findings, &suppression);
+        assert_eq!(diagnostics.findings.len(), 1);
+        assert_eq!(diagnostics.findings[0].line, 4);
+        assert!(diagnostics.findings[0].message.contains("YAML image findings exceeded their byte budget"));
+        assert!(diagnostics.findings[0].message.len() < 256);
+        assert!(diagnostics.advisories.is_empty());
+    }
+}

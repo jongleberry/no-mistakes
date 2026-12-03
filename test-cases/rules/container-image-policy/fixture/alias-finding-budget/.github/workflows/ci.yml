@@ -1,0 +1,6 @@
+x-image: &image redis:7 # no-mistakes-disable-line container-image-policy: anchor definition
+jobs:
+  test:
+    container: *image
+    steps:
+      - run: echo ok

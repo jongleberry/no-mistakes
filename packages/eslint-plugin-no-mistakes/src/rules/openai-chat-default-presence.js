@@ -73,6 +73,11 @@ function nullishOperand(node, context) {
   return null;
 }
 
+function nullishOperands(node, context) {
+  const selected = nullishOperand(node, context);
+  return selected ? [selected] : [node.left, node.right];
+}
+
 function isUndefinedSlot(value, context) {
   if (value === null) return true;
   const node = value ? unwrapSequence(unwrapExpression(value)) : null;
@@ -99,4 +104,4 @@ function markSlotDefault(element, rows, read, { context, defaultStates }) {
   if (presence) defaultStates.set(element, presence);
 }
 
-module.exports = { defaultPresence, isUndefinedSlot, markSlotDefault, nullishOperand };
+module.exports = { defaultPresence, isUndefinedSlot, markSlotDefault, nullishOperand, nullishOperands };

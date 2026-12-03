@@ -9,7 +9,11 @@ function arrayContainer(node, context, seen = new Set(), variables = [], depth =
   node = unwrapSequence(unwrapExpression(node));
   if (!node || seen.has(node) || depth > MAX_DEPTH) return null;
   if (node.type === "ArrayExpression") return { array: node, variables };
-  if (node.type !== "Identifier" || depth >= MAX_DEPTH) return null;
+  if (depth >= MAX_DEPTH) return null;
+  if (node.type === "AwaitExpression") {
+    return arrayContainer(node.argument, context, seen, variables, depth + 1);
+  }
+  if (node.type !== "Identifier") return null;
   const variable = stableVariable(node, context);
   if (!variable) return null;
   return arrayContainer(

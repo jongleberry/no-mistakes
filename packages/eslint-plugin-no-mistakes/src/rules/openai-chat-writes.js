@@ -2,12 +2,15 @@
 
 const { unwrapTransparentParent } = require("./async-ast");
 const { ARRAY_METHODS } = require("./no-object-mutation-ast");
-const { arrayIndex } = require("./openai-chat-array");
 const { segmentName } = require("./openai-chat-path");
 const {
+  aliasArrayBase,
   arrayHolder,
+  blocksGrowth,
+  blocksProperty,
   collectAliases,
   isAssigned,
+  mutationMatches,
   valueParent,
 } = require("./openai-chat-write-target");
 
@@ -39,20 +42,6 @@ function mutationReceiver(chain) {
     if (method === null || ARRAY_METHODS.has(method)) return names.slice(0, -1);
   }
   return null;
-}
-
-function blocksProperty(write, path) {
-  const limit = Math.min(write.length, path.length);
-  for (let index = 0; index < limit; index += 1) {
-    if (path[index] != null && write[index] != null && write[index] !== path[index]) return false;
-  }
-  return true;
-}
-
-function blocksGrowth(write, minIndex, base) {
-  if (minIndex == null || !base || !blocksProperty(write, base)) return false;
-  const slot = write[base.length];
-  return arrayIndex(slot) && Number(slot) >= minIndex;
 }
 
 function collectAliasReference(chain, context, aliases) {
@@ -100,7 +89,12 @@ function referenceFacts(variable, context) {
   return result;
 }
 
-function containedArrayWritten(variable, path, context, { base, shallowOnly, minIndex }) {
+function containedArrayWritten(
+  variable,
+  path,
+  context,
+  { base, shallowOnly, minIndex, includeNestedRows },
+) {
   return referenceFacts(variable, context).holders.some(({ variable: holder, key }) =>
     propertyBlocked(
       holder,
@@ -113,6 +107,7 @@ function containedArrayWritten(variable, path, context, { base, shallowOnly, min
       minIndex,
       [key, ...base],
       2,
+      includeNestedRows,
     ),
   );
 }
@@ -138,6 +133,7 @@ function propertyBlocked(
   minIndex = null,
   arrayPath = null,
   minWriteDepth = 0,
+  includeNestedRows = false,
 ) {
   if (!variable || seen.has(variable)) return false;
   if (budget.remaining <= 0) return true;
@@ -146,9 +142,7 @@ function propertyBlocked(
   const { writes, aliases, mutations } = referenceFacts(variable, context);
   if (
     arrayPath &&
-    mutations.some(
-      (receiver) => receiver.length === arrayPath.length && blocksProperty(receiver, arrayPath),
-    )
+    mutations.some((receiver) => mutationMatches(receiver, arrayPath, includeNestedRows))
   ) {
     return true;
   }
@@ -176,10 +170,9 @@ function propertyBlocked(
           shallowOnly && complete,
           budget,
           complete ? minIndex : null,
-          complete && arrayPath && prefix.length <= arrayPath.length && blocksProperty(prefix, arrayPath)
-            ? arrayPath.slice(prefix.length)
-            : null,
+          complete ? aliasArrayBase(arrayPath, prefix, includeNestedRows) : null,
           complete ? Math.max(0, minWriteDepth - prefix.length) : 0,
+          includeNestedRows,
         )),
   );
 }
@@ -188,9 +181,17 @@ function arrayPropertyBlocked(
   variable,
   path,
   context,
-  { base = [], shallowOnly = false, minIndex = null } = {},
+  { base = [], shallowOnly = false, minIndex = null, includeNestedRows = false } = {},
 ) {
-  if (variable && containedArrayWritten(variable, path, context, { base, shallowOnly, minIndex }))
+  if (
+    variable &&
+    containedArrayWritten(variable, path, context, {
+      base,
+      shallowOnly,
+      minIndex,
+      includeNestedRows,
+    })
+  )
     return true;
   return propertyBlocked(
     variable,
@@ -202,6 +203,8 @@ function arrayPropertyBlocked(
     { remaining: 64 },
     minIndex,
     base,
+    0,
+    includeNestedRows,
   );
 }
 

@@ -30,30 +30,34 @@ function nestedObjectPatterns(pattern, found = []) {
   return found;
 }
 
-function iterableWritten(node, context, path = pathOf(node, context, false), depth = 0) {
+function iterableWritten(
+  node,
+  context,
+  { path = pathOf(node, context, false), depth = 0, includeNestedRows = false } = {},
+) {
   const root = unwrap(path.root);
   if (root?.type !== "Identifier") return false;
   const variable = resolveVariable(root, context);
   const { segments } = path;
-  if (arrayPropertyBlocked(variable, segments, context, { base: segments })) return true;
+  if (arrayPropertyBlocked(variable, segments, context, { base: segments, includeNestedRows }))
+    return true;
   const init = unwrap(singleInit(root, context));
   if (init?.type !== "Identifier" && init?.type !== "MemberExpression") return false;
   if (depth >= MAX_DEPTH) return true;
   const source = pathOf(init, context, false);
-  return iterableWritten(
-    init,
-    context,
-    {
+  return iterableWritten(init, context, {
+    path: {
       root: source.root,
       segments: source.segments.concat(segments),
     },
-    depth + 1,
-  );
+    depth: depth + 1,
+    includeNestedRows,
+  });
 }
 
 function memberIterableOrigin(node, context, modules, seen, classify, depth = 0) {
   const path = pathOf(node, context, false);
-  if (iterableWritten(node, context, path)) return unknown();
+  if (iterableWritten(node, context, { path })) return unknown();
   const root = unwrap(path.root);
   const budget = { remaining: MAX_DEPTH - depth };
   if (root?.type === "CallExpression") {

@@ -41,12 +41,28 @@ function literalPropertyName(property) {
 }
 
 function computedName(node, context, includeNumericBinding = false) {
-  const property = unwrapExpression(node);
+  const property = unwrapSequence(unwrapExpression(node));
   if (property?.type === "Identifier") {
     const value = stablePropertyValue(property, context);
     return includeNumericBinding ? literalPropertyName(value) : literalString(value);
   }
   return literalPropertyName(property);
+}
+
+function declarationKey(prop, context) {
+  if (prop.computed) return computedName(prop.key, context) ?? undefined;
+  const key = prop.key;
+  if (key.type === "Identifier") return key.name;
+  if (
+    key.type === "Literal" &&
+    (typeof key.value === "string" ||
+      typeof key.value === "number" ||
+      typeof key.value === "boolean" ||
+      typeof key.value === "bigint")
+  ) {
+    return String(key.value);
+  }
+  return undefined;
 }
 
 function segmentName(member, context) {
@@ -179,6 +195,7 @@ module.exports = {
   other,
   unknown,
   computedName,
+  declarationKey,
   segmentName,
   pathOf,
   moduleDefault,

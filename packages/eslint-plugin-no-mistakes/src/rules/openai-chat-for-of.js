@@ -170,11 +170,7 @@ function forOfBindings(statement, context, modules, classify, defaultStates) {
   );
   if (!pattern) return [];
   if (pattern.type === "ArrayPattern") {
-    const right = unwrapSequence(unwrapExpression(statement.right));
-    const container = arrayContainer(
-      right.type === "AwaitExpression" ? right.argument : right,
-      context,
-    );
+    const container = arrayContainer(statement.right, context);
     if (container) {
       const tools = { context, modules, classify, defaultStates };
       const rootTracks = container.variables.length
@@ -194,15 +190,17 @@ function forOfBindings(statement, context, modules, classify, defaultStates) {
     }
   }
   const origin = elementOrigin(statement.right, context, modules, new Set(), classify);
-  if (origin.status === OTHER) return [];
   if (pattern.type === "ArrayPattern") {
     if (pattern.elements.some((element) => bindingPattern(element)?.type === "ArrayPattern")) {
-      return [{ pattern, ...unknown() }];
+      return origin.status !== OTHER ||
+        iterableWritten(statement.right, context, { includeNestedRows: true })
+        ? [{ pattern, ...unknown() }]
+        : [];
     }
     // An array pattern on a known client does not read that client.
     if (origin.status !== UNKNOWN) return [];
   }
-  return [{ pattern, ...origin }];
+  return origin.status === OTHER ? [] : [{ pattern, ...origin }];
 }
 
 module.exports = { forOfBindings };

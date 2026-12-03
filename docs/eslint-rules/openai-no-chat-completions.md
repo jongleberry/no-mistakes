@@ -95,7 +95,8 @@ client.chat.completions.create();
 
 - `modules` lists exact package specifiers whose default export, named
   exports, or namespace construct a client. Relative, subpath, `file:`, and
-  absolute specifiers are never treated as that package and stay quiet. When
+  absolute specifiers are never treated as that package. Imports stay quiet
+  unless an in-file write invalidates their iterable provenance. When
   options are given, `modules` must list at least one package. An options
   object without `modules`, or with an empty array, is a configuration error.
   Setting only the severity (`"error"`) is valid and reports nothing.

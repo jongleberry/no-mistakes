@@ -2,10 +2,44 @@
 
 const { resolveVariable } = require("./async-target-bindings");
 const { propertyName } = require("./ast-property-name");
+const { arrayIndex } = require("./openai-chat-array");
 const { MAX_DEPTH, computedName } = require("./openai-chat-path");
 
 const { unwrapExpression, unwrapSequence, unwrapTransparentParent } = require("./async-ast");
 const indicesByArray = new WeakMap();
+
+function blocksProperty(write, path) {
+  const limit = Math.min(write.length, path.length);
+  for (let index = 0; index < limit; index += 1) {
+    if (path[index] != null && write[index] != null && write[index] !== path[index]) return false;
+  }
+  return true;
+}
+
+function blocksGrowth(write, minIndex, base) {
+  if (minIndex == null || !base || !blocksProperty(write, base)) return false;
+  const slot = write[base.length];
+  return arrayIndex(slot) && Number(slot) >= minIndex;
+}
+
+function isNestedRowPath(path, base) {
+  return path.slice(base.length).every((key) => key === null || arrayIndex(key));
+}
+
+function mutationMatches(receiver, base, includeNestedRows) {
+  return (
+    blocksProperty(receiver, base) &&
+    (receiver.length === base.length ||
+      (includeNestedRows && receiver.length > base.length && isNestedRowPath(receiver, base)))
+  );
+}
+
+function aliasArrayBase(base, prefix, includeNestedRows) {
+  if (!base || !blocksProperty(prefix, base)) return null;
+  return prefix.length <= base.length || (includeNestedRows && isNestedRowPath(prefix, base))
+    ? base.slice(prefix.length)
+    : null;
+}
 
 function isAssigned(node) {
   let current = unwrapTransparentParent(node);
@@ -88,9 +122,16 @@ function collectAliases(target, prefix, context, aliases, depth = 0, complete = 
     if (variable) aliases.push({ variable, prefix, complete });
     return;
   }
-  if (target?.type !== "ObjectPattern") return;
+  if (target?.type !== "ObjectPattern" && target?.type !== "ArrayPattern") return;
   if (depth >= MAX_DEPTH) {
     aliases.push({ prefix, complete: false });
+    return;
+  }
+  if (target?.type === "ArrayPattern") {
+    for (const [index, element] of target.elements.entries()) {
+      const value = element?.type === "AssignmentPattern" ? element.left : element;
+      collectAliases(value, complete ? prefix.concat(String(index)) : prefix, context, aliases, depth + 1, complete);
+    }
     return;
   }
   for (const prop of target.properties) {
@@ -113,4 +154,13 @@ function valueParent(node) {
   return current;
 }
 
-module.exports = { arrayHolder, collectAliases, isAssigned, valueParent };
+module.exports = {
+  aliasArrayBase,
+  arrayHolder,
+  blocksGrowth,
+  blocksProperty,
+  collectAliases,
+  isAssigned,
+  mutationMatches,
+  valueParent,
+};

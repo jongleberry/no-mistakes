@@ -52,3 +52,32 @@ conditionalLocal[0]?.chat?.completions?.create?.();
 const rewrittenConditional = flag ? [{}] : [{}];
 rewrittenConditional[0] = new OpenAI();
 rewrittenConditional[0].chat.completions.create();
+
+const metadataRows = [{}];
+metadataRows[(Date.now(), "metadata")] = true;
+metadataRows[0]?.chat?.completions?.create?.();
+
+const rewrittenRows = [{}];
+rewrittenRows[(Date.now(), 0)] = new OpenAI();
+rewrittenRows[0]?.chat?.completions?.create?.();
+
+const rewrittenChats = [{}];
+rewrittenChats[0] = getChat();
+rewrittenChats[0]?.completions?.create?.();
+const opaqueChats = [getChat()];
+opaqueChats[0]?.completions?.create?.();
+const localChats = [{}];
+localChats[0]?.completions?.create?.();
+
+const nullishRows = null ?? [new OpenAI()];
+nullishRows[0].chat.completions.create();
+const definedRows = [{}] ?? [new OpenAI()];
+definedRows[0]?.chat?.completions?.create?.();
+const maybeRows = getRows() ?? [new OpenAI()];
+maybeRows[0]?.chat?.completions?.create?.();
+
+const destructuredClients = [{}, {}];
+const [writtenClient] = destructuredClients;
+writtenClient.chat = new OpenAI().chat;
+destructuredClients[0]?.chat?.completions?.create?.();
+destructuredClients[1]?.chat?.completions?.create?.();

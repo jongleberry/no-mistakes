@@ -466,3 +466,29 @@ const missingDefaultRows = [[, {}]];
 for (const [{ chat: { completions } } = new OpenAI()] of missingDefaultRows) {
   void completions;
 }
+
+const awaitedSiblingRows = await [[[{}], [new OpenAI()]]];
+for (const [[ignored], [{ chat: { completions } }]] of awaitedSiblingRows) {
+  void [ignored, completions];
+}
+const updatedAwaitedRows = await [[[{}], [{}]]];
+updatedAwaitedRows[0][1][0] = new OpenAI();
+for (const [[ignored], [{ chat: { completions } }]] of updatedAwaitedRows) {
+  void [ignored, completions];
+}
+
+import insertedRows from "inserted-rows";
+import untouchedImportedRows from "untouched-imported-rows";
+import labeledImportedRows from "labeled-imported-rows";
+const insertedRow = insertedRows[0];
+insertedRow.unshift(new OpenAI());
+labeledImportedRows.metadata.sort();
+for (const [[{ chat: { completions } }]] of insertedRows) {
+  void completions;
+}
+for (const [[{ chat: { completions } }]] of untouchedImportedRows) {
+  void completions;
+}
+for (const [[{ chat: { completions } }]] of labeledImportedRows) {
+  void completions;
+}

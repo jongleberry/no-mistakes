@@ -8,7 +8,7 @@ const {
   staticImportSource,
 } = require("./async-target-bindings");
 const { arrayIndex, arraySlot } = require("./openai-chat-array");
-const { defaultPresence } = require("./openai-chat-default-presence");
+const { defaultPresence, nullishOperands } = require("./openai-chat-default-presence");
 const { singleInit } = require("./openai-chat-callable");
 const { arrayPropertyBlocked, propertyBlocked } = require("./openai-chat-writes");
 const { isExternalBinding } = require("./openai-chat-external-binding");
@@ -17,7 +17,7 @@ const {
   OTHER,
   SDK,
   UNKNOWN,
-  computedName,
+  declarationKey,
   sdk,
   other,
   unknown,
@@ -29,13 +29,20 @@ function unwrap(node) {
   return unwrapSequence(unwrapExpression(node));
 }
 
+function branches(node) {
+  return (
+    node.type === "ConditionalExpression" ||
+    (node.type === "LogicalExpression" && node.operator === "??")
+  );
+}
+
 function literalContainer(node, context, seen, includeArray = false, variables = [], depth = 0) {
   node = unwrap(node);
   if (!node) return null;
   if (depth > MAX_DEPTH) return { hitDepth: true };
   if (
     node.type === "ObjectExpression" ||
-    (includeArray && (node.type === "ArrayExpression" || node.type === "ConditionalExpression"))
+    (includeArray && (node.type === "ArrayExpression" || branches(node)))
   ) {
     return {
       object: node,
@@ -71,22 +78,6 @@ function tracksBlocked(tracks, tail, context, checkLength = false) {
   });
 }
 
-function staticKey(prop, context) {
-  if (prop.computed) return computedName(unwrap(prop.key), context) ?? undefined;
-  const key = prop.key;
-  if (key.type === "Identifier") return key.name;
-  if (
-    key.type === "Literal" &&
-    (typeof key.value === "string" ||
-      typeof key.value === "number" ||
-      typeof key.value === "boolean" ||
-      typeof key.value === "bigint")
-  ) {
-    return String(key.value);
-  }
-  return undefined;
-}
-
 // A later data property wins. A spread, `__proto__`, getter, write, or unknown key does not.
 function lookup(found, name, context, tail = [name]) {
   if (tracksBlocked(found.tracks, tail, context)) return undefined;
@@ -98,7 +89,7 @@ function lookup(found, name, context, tail = [name]) {
       blocked = true;
       continue;
     }
-    const key = staticKey(prop, context);
+    const key = declarationKey(prop, context);
     if (key === undefined || (!prop.computed && !prop.method && key === "__proto__")) {
       blocked = true;
       getter ||= prop.kind === "get";
@@ -124,7 +115,7 @@ function externalDestructureHops(node, def, context, modules, remaining) {
   if (prop?.type !== "Property" || prop.parent?.type !== "ObjectPattern" || prop.value !== def.name)
     return null;
   if (def.node?.id !== prop.parent || isReassigned(node, context)) return null;
-  const name = staticKey(prop, context);
+  const name = declarationKey(prop, context);
   let init = unwrap(def.node.init);
   for (let hops = 1; name != null && init?.type === "Identifier" && hops <= remaining; hops += 1) {
     const variable = resolveVariable(init, context);
@@ -132,13 +123,13 @@ function externalDestructureHops(node, def, context, modules, remaining) {
       return null;
     const source = staticImportSource(variable.defs[0]);
     if (source) return modules.has(source) ? null : hops;
-    init = unwrap(singleInit(init, context, variable));
+    init = unwrap(singleInit(init, context));
   }
   return null;
 }
 
-function unresolved(segments, hitDepth = false) {
-  return { status: UNKNOWN, segments, hitDepth };
+function unresolved(segments, hitDepth = false, unresolvedTail) {
+  return { status: UNKNOWN, segments, hitDepth, unresolvedTail };
 }
 
 function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
@@ -151,34 +142,34 @@ function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
     if (origin.status === UNKNOWN) return unresolved(segments);
     return other();
   }
-  if (node.type === "ConditionalExpression") {
+  if (branches(node)) {
     if (tracksBlocked(tracks, segments.slice(index), context, true)) return unresolved(segments);
-    const left = read(unwrap(node.consequent), segments, index, tools, seen, tracks, depth + 1);
-    const right = read(unwrap(node.alternate), segments, index, tools, seen, tracks, depth + 1);
+    const choices =
+      node.type === "ConditionalExpression"
+        ? [node.consequent, node.alternate]
+        : nullishOperands(node, context);
+    const [left, right] = choices.map((choice) =>
+      read(unwrap(choice), segments, index, tools, seen, tracks, depth + 1),
+    );
+    if (!right) return left;
     const origin = merge(left, right);
     return origin.status === UNKNOWN
       ? unresolved(segments, left.hitDepth || right.hitDepth)
       : origin;
   }
-  let found = null;
-  if (node.type === "ObjectExpression" || node.type === "ArrayExpression") {
-    found = { object: node, tracks, depth };
-  } else {
-    const inner = literalContainer(node, context, seen, true, [], depth);
-    if (inner?.hitDepth) return unresolved(segments, true);
-    if (inner) {
-      found = { object: inner.object, tracks: tracks.concat(inner.tracks), depth: inner.depth };
-    }
-  }
-  if (found) observeDepth?.(found.depth);
-  if (!found) {
+  const inner = literalContainer(node, context, seen, true, [], depth);
+  if (inner?.hitDepth) return unresolved(segments, true);
+  if (inner) observeDepth?.(inner.depth);
+  if (!inner) {
     const origin = classify(node, context, modules, seen, depth + 1);
     const rest = segments.slice(index);
     if (origin.status === SDK) return sdk(origin.segments.concat(rest));
-    if (origin.status === UNKNOWN) return unresolved(segments);
+    if (origin.status === UNKNOWN)
+      return unresolved(segments, false, arrayIndex(segments[index - 1]) ? rest : undefined);
     return other();
   }
-  if (found.object.type === "ConditionalExpression")
+  const found = { ...inner, tracks: tracks.concat(inner.tracks) };
+  if (branches(found.object))
     return read(found.object, segments, index, tools, seen, found.tracks, found.depth);
   if (seen.has(found.object)) return unresolved(segments);
   const next = new Set(seen).add(found.object);
@@ -189,7 +180,12 @@ function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
     found.object.type === "ArrayExpression"
       ? readArraySlot(found, segment, tail, context)
       : lookup(found, segment, context, tail);
-  if (value === undefined) return unresolved(segments);
+  if (value === undefined)
+    return unresolved(
+      segments,
+      false,
+      found.object.type === "ArrayExpression" ? tail.slice(1) : undefined,
+    );
   if (value === null) return other();
   const nextTracks = found.tracks.map(({ variables, base }) => ({
     variables,

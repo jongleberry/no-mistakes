@@ -134,7 +134,11 @@ module.exports = {
       if (!segmentsMayMatch(peeled.segments, chain)) return;
       const combined = combine(node, context, modules, peeled);
       const kind = matchKind(combined.segments, chain);
-      if (kind === "none" && combined.status === UNKNOWN && missingHead(combined.segments, chain)) {
+      if (
+        kind === "none" &&
+        combined.status === UNKNOWN &&
+        (missingHead(combined.segments, chain) || missingHead(combined.unresolvedTail ?? [], chain))
+      ) {
         emit(node, "hole", UNKNOWN);
         return;
       }

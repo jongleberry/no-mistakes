@@ -5,6 +5,7 @@ use super::super::options::{
 use super::super::scan::{classify_suppression, finding};
 use super::RestrictedJobCtx;
 use crate::codebase::ts_source::SourceStore;
+use crate::config::v2::Unanalyzable;
 #[path = "policy_action_budget.rs"]
 mod action_budget;
 pub(in crate::codebase::rules::github_actions_runner_policy) use action_budget::RestrictedActionBudget;
@@ -151,10 +152,7 @@ fn check_restricted_label(
                 }
                 diagnostics.findings.push(candidate);
             }
-        } else if doc.field(step, "<<").is_some() {
-            if !budget.record_finding() {
-                return budget.exhaust();
-            }
+        } else if ctx.unanalyzable != Unanalyzable::Ignore && doc.field(step, "<<").is_some() {
             let shown_job = bounded_text(job_id, 128);
             diagnostics.unanalyzable(
                 ctx.unanalyzable,

@@ -1,0 +1,26 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 135,
+          "message": ".github/workflows/ci.yml:135: job `build` runs on restricted runner label `fleet` and uses disallowed action `docker://blocked` (matches prefix `docker://`). Move the job to an unrestricted runner or replace the action.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "- uses: docker://blocked",
+          "target": "build"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

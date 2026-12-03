@@ -117,6 +117,12 @@ pub(super) fn drop_columns(
         entry.columns.retain(|column| column.name != name);
         entry.unreplayed_drops.remove(name.as_str());
     }
+    if let Some(order) = entry.catalog_order.as_mut() {
+        let order = std::sync::Arc::make_mut(order);
+        for name in columns {
+            order.remove(name.as_str());
+        }
+    }
     if cascade {
         entry.complete = false;
         entry.ordered = false;
@@ -128,13 +134,11 @@ pub(super) fn existing_key(
     key: &str,
     unqualified: &str,
 ) -> Option<String> {
-    let base = crate::codebase::postgres::idents::relation_part_key(unqualified);
-    // An unqualified CREATE has unknown search_path; a later qualified ALTER can identify it.
-    if key != base
-        && !tables.contains_key(key)
-        && tables.get(&base).is_some_and(|table| table.can_qualify)
-    {
-        return Some(base);
-    }
-    crate::codebase::postgres::idents::resolve_relation_key(tables.keys().map(String::as_str), key)
+    let keys: Vec<_> = tables.keys().map(String::as_str).collect();
+    crate::codebase::postgres::idents::resolve_live_relation_key(
+        &keys,
+        |base| tables.get(base).is_some_and(|table| table.can_qualify),
+        key,
+        unqualified,
+    )
 }

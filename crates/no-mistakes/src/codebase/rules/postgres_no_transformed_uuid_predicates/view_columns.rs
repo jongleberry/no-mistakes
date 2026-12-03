@@ -10,10 +10,10 @@ use std::collections::{BTreeMap, BTreeSet};
 #[path = "view_columns/owners.rs"]
 mod owners;
 
-#[derive(Clone, Copy)]
-pub(super) struct ColumnUuid {
-    pub(super) uuid: bool,
-    pub(super) probe_key: bool,
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(in super::super) struct ColumnUuid {
+    pub(in super::super) uuid: bool,
+    pub(in super::super) probe_key: bool,
 }
 impl ColumnUuid {
     pub(super) const fn direct(uuid: bool) -> Self {
@@ -24,27 +24,22 @@ impl ColumnUuid {
     }
 }
 
-pub(super) fn mapped(
+pub(in super::super) fn mapped(
     catalog: &SchemaCatalog,
     view: &CatalogView,
     tables: &BTreeMap<&str, BTreeMap<String, ColumnUuid>>,
 ) -> Option<BTreeMap<String, ColumnUuid>> {
     let direct = from_definition(catalog, view, tables);
     let Some(columns) = &view.columns else {
-        return direct.map(|columns| {
-            columns
-                .into_iter()
-                .map(|(name, uuid)| (name, ColumnUuid::direct(uuid)))
-                .collect()
-        });
+        return direct;
     };
     Some(
         columns
             .iter()
             .filter_map(|(name, column)| {
-                let direct_uuid = direct.as_ref().and_then(|map| map.get(name)).copied();
+                let direct_col = direct.as_ref().and_then(|map| map.get(name)).copied();
                 let uuid = if column.data_type.is_empty() {
-                    direct_uuid?
+                    direct_col?.uuid
                 } else {
                     super::is_uuid(&column.data_type)
                 };
@@ -52,7 +47,7 @@ pub(super) fn mapped(
                     name.clone(),
                     ColumnUuid {
                         uuid,
-                        probe_key: uuid && direct_uuid.unwrap_or(false),
+                        probe_key: uuid && direct_col.is_some_and(|col| col.probe_key),
                     },
                 ))
             })
@@ -64,7 +59,7 @@ fn from_definition(
     catalog: &SchemaCatalog,
     view: &CatalogView,
     tables: &BTreeMap<&str, BTreeMap<String, ColumnUuid>>,
-) -> Option<BTreeMap<String, bool>> {
+) -> Option<BTreeMap<String, ColumnUuid>> {
     let query = catalog.view_query(&view.name)?;
     if query.with.is_some() || !query.pipe_operators.is_empty() {
         return None;
@@ -115,7 +110,7 @@ fn project_columns(
     columns: &BTreeMap<String, ColumnUuid>,
     owns: impl Fn(&str) -> bool,
     joined: bool,
-) -> Option<BTreeMap<String, bool>> {
+) -> Option<BTreeMap<String, ColumnUuid>> {
     let mut mapped = BTreeMap::new();
     let mut outputs = BTreeSet::new();
     for item in projection {
@@ -170,7 +165,7 @@ fn project_columns(
         }
         if let Some(column_uuid) = columns.get(column) {
             let output = output.unwrap_or_else(|| column.clone());
-            mapped.insert(output, column_uuid.probe_key);
+            mapped.insert(output, *column_uuid);
         }
     }
     Some(mapped)
@@ -186,7 +181,7 @@ fn plain_star(options: &WildcardAdditionalOptions) -> bool {
 }
 
 fn append_star(
-    mapped: &mut BTreeMap<String, bool>,
+    mapped: &mut BTreeMap<String, ColumnUuid>,
     outputs: &mut BTreeSet<String>,
     columns: &BTreeMap<String, ColumnUuid>,
 ) -> Option<()> {
@@ -194,7 +189,7 @@ fn append_star(
         if !outputs.insert(column.clone()) {
             return None;
         }
-        mapped.insert(column.clone(), column_uuid.probe_key);
+        mapped.insert(column.clone(), *column_uuid);
     }
     Some(())
 }

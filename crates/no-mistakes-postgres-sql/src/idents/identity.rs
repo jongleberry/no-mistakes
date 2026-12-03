@@ -89,3 +89,18 @@ pub fn resolve_relation_key<'a>(keys: impl Iterator<Item = &'a str>, key: &str) 
     }
     Some(key.to_string())
 }
+
+/// Resolve a target relation key against live tables, letting a qualified statement
+/// target an unqualified `CREATE TABLE` whose schema is still open.
+pub fn resolve_live_relation_key(
+    keys: &[&str],
+    can_qualify_unqualified: impl FnOnce(&str) -> bool,
+    key: &str,
+    unqualified: &str,
+) -> Option<String> {
+    let base = relation_part_key(unqualified);
+    if key != base && !keys.contains(&key) && can_qualify_unqualified(&base) {
+        return Some(base);
+    }
+    resolve_relation_key(keys.iter().copied(), key)
+}

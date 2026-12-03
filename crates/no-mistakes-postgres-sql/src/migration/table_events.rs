@@ -54,13 +54,34 @@ pub(super) fn record(
             if !positions.executed(&source_order) {
                 return;
             }
+            // PostgreSQL executes AT_PASS_DROP before AT_PASS_ADD_COL within one ALTER TABLE.
             for operation in &alter.operations {
-                match operation {
-                    AlterTableOperation::AddColumn {
-                        column_def,
-                        if_not_exists,
-                        ..
-                    } => out.push(SqlTableSchemaEvent::AddColumn {
+                if let AlterTableOperation::DropColumn {
+                    column_names,
+                    drop_behavior,
+                    ..
+                } = operation
+                {
+                    out.push(SqlTableSchemaEvent::DropColumn {
+                        cascade: *drop_behavior == Some(DropBehavior::Cascade),
+                        line: positions.line(&source_order),
+                        position_column: positions.column(&source_order),
+                        source_order: source_order.clone(),
+                        table: object_name_key(&alter.name),
+                        relation_key: object_name_identity(&alter.name),
+                        unqualified_table: super::relation(&alter.name),
+                        columns: column_names.iter().map(ident_key).collect(),
+                    });
+                }
+            }
+            for operation in &alter.operations {
+                if let AlterTableOperation::AddColumn {
+                    column_def,
+                    if_not_exists,
+                    ..
+                } = operation
+                {
+                    out.push(SqlTableSchemaEvent::AddColumn {
                         table_if_exists: alter.if_exists,
                         if_not_exists: *if_not_exists,
                         line: positions.line(&source_order),
@@ -70,24 +91,7 @@ pub(super) fn record(
                         relation_key: object_name_identity(&alter.name),
                         unqualified_table: super::relation(&alter.name),
                         column: event_column(column_def),
-                    }),
-                    AlterTableOperation::DropColumn {
-                        column_names,
-                        drop_behavior,
-                        ..
-                    } => {
-                        out.push(SqlTableSchemaEvent::DropColumn {
-                            cascade: *drop_behavior == Some(DropBehavior::Cascade),
-                            line: positions.line(&source_order),
-                            position_column: positions.column(&source_order),
-                            source_order: source_order.clone(),
-                            table: object_name_key(&alter.name),
-                            relation_key: object_name_identity(&alter.name),
-                            unqualified_table: super::relation(&alter.name),
-                            columns: column_names.iter().map(ident_key).collect(),
-                        });
-                    }
-                    _ => {}
+                    });
                 }
             }
         }

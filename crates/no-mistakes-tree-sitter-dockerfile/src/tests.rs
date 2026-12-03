@@ -8,13 +8,7 @@ fn parses_multistage_dockerfile_instructions() {
         .set_language(&LANGUAGE.into())
         .expect("load dockerfile grammar");
 
-    let source = concat!(
-        "ARG BASE_TAG=22-alpine\n",
-        "FROM --platform=$BUILDPLATFORM node:${BASE_TAG} AS builder\n",
-        "COPY --from=ghcr.io/org/tool:1.0 /bin/tool /usr/local/bin/tool\n",
-        "FROM scratch AS runtime\n",
-        "COPY --from=builder /app /app\n",
-    );
+    let source = include_str!("../fixtures/Dockerfile.multistage");
     let tree = parser.parse(source, None).expect("parse dockerfile");
     let root = tree.root_node();
     assert!(

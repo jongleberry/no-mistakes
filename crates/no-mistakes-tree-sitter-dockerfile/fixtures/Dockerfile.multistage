@@ -1,0 +1,5 @@
+ARG BASE_TAG=22-alpine
+FROM --platform=$BUILDPLATFORM node:${BASE_TAG} AS builder
+COPY --from=ghcr.io/org/tool:1.0 /bin/tool /usr/local/bin/tool
+FROM scratch AS runtime
+COPY --from=builder /app /app

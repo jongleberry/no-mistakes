@@ -1129,7 +1129,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -f crates/no-mistakes-tree-sitter-dockerfile/Cargo.toml ]; then
-            node .github/scripts/release-notice.cjs dist
+            cp -- crates/no-mistakes-tree-sitter-dockerfile/LICENSE dist/LICENSE-tree-sitter-dockerfile
           fi
 
       - name: Create release app token

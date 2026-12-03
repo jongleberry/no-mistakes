@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence -- exercises the release workflow and npm package assets
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
 const { mkdtempSync, readFileSync, readdirSync, rmSync } = require("node:fs");
@@ -43,8 +44,6 @@ test("the release workflow stages and uploads the notice when the grammar is pre
       const work = join(temp, name);
       mkdirSync(join(work, "crates"), { recursive: true });
       if (hasGrammar) cpSync(source, join(work, "crates/no-mistakes-tree-sitter-dockerfile"), { recursive: true });
-      mkdirSync(join(work, ".github/scripts"), { recursive: true });
-      cpSync(join(__dirname, "release-notice.cjs"), join(work, ".github/scripts/release-notice.cjs"));
       mkdirSync(join(work, "dist"));
       for (const target of ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "aarch64-apple-darwin", "x86_64-pc-windows-msvc"]) {
         const binary = `no-mistakes-v1.2.3-${target}${target.includes("windows") ? ".exe" : ""}`;

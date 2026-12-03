@@ -1,0 +1,4 @@
+x-image: &image redis:7
+jobs:
+  test:
+    container: *image # no-mistakes-disable-line container-image-policy: fixture

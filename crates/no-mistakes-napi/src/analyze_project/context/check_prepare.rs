@@ -147,9 +147,8 @@ impl SharedCheckContext {
             Some(&session),
             &mut plan,
         )?;
-        let disable_directives = prepare_disable_directives(
-            &session, &root, config, &views.filesystem, &views.graph, &prepared,
-        )?;
+        let disable_directives =
+            prepare_disable_directives(&session, &root, config, &views.filesystem, &prepared)?;
         let needs_shared_facts = fact_demand.needs_shared_facts();
         let (discovered, graph_files) = no_mistakes::check_discovery::select_graph_files(
             views,

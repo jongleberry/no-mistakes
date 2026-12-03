@@ -18,6 +18,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "invalid-disable-directive",
           "sourceLine": "// no-mistakes-disable-next-line no-empty-or-comment-only-files: misspelled rule",
           "target": "no-empty-or-comment-only-files"
+        },
+        {
+          "file": "web/dist/source/notes.ts",
+          "line": 1,
+          "message": "directive names unknown rule `no-empty-or-comment-only-files`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line no-empty-or-comment-only-files: misspelled rule",
+          "target": "no-empty-or-comment-only-files"
         }
       ],
       "skippedRules": [

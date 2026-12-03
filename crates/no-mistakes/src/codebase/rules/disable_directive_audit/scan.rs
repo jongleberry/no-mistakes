@@ -38,7 +38,14 @@ pub(super) fn scan_scopes(
     let per_file: Vec<_> = scopes
         .par_iter()
         .map(|(path, scope)| {
-            let source = match sources.read_source_path(path) {
+            let Some(safe_path) = sources.validated_regular_path(root, path) else {
+                let failure = std::fs::canonicalize(path).err().and_then(|error| {
+                    audit_hygiene
+                        .then(|| read_failure(root, path, UNUSED_DISABLE_DIRECTIVE, &error))
+                });
+                return (Vec::new(), failure);
+            };
+            let source = match sources.read_source_path(&safe_path) {
                 Ok(source) => source,
                 Err(error) => {
                     return (

@@ -1,0 +1,3 @@
+jobs:
+  external_secret_fixture:
+    runs-on: external-secret-label

@@ -193,14 +193,21 @@ fn uncertain_matches_preserve_only_definite_include_runner_results() {
 
 #[test]
 fn nested_expression_keys_do_not_render_as_missing_runner_properties() {
-    assert!(matches!(
-        resolve_case("nested-dynamic-runner-key"),
-        RunsOn::Unanalyzable(reason) if reason.contains("matrix.target.runner")
-    ));
+    for case in [
+        "nested-dynamic-runner-key",
+        "nested-dynamic-key-before-literal",
+        "nested-dynamic-key-after-literal",
+    ] {
+        assert!(
+            matches!(resolve_case(case), RunsOn::Unanalyzable(reason)
+                if reason.contains("matrix.target.runner")),
+            "{case}"
+        );
+    }
     assert!(matches!(
         resolve_case("nested-mixed-runner-keys"),
         RunsOn::Partial { labels, reason }
-            if labels == BTreeSet::from(["fleet".to_owned(), "fleet-literal".to_owned()])
+            if labels == BTreeSet::from(["fleet".to_owned()])
                 && reason.contains("matrix.target.runner")
     ));
 }
@@ -343,16 +350,20 @@ rules:
         fleet-dynamic: {{ disallowServices: true }}
 "#)).unwrap();
         let report = diagnostics_with_files_and_sources(&root, &config, &files, &sources, false).unwrap();
-        assert_eq!(report.findings.len(), 6, "{mode}: {:?}", report.findings);
+        assert_eq!(report.findings.len(), 7, "{mode}: {:?}", report.findings);
         for file in exclusion_cases {
             assert!(report.findings.iter().any(|item| {
                 item.file.rsplit('/').next() == Some(file)
                     && item.message.contains("disallowed runner label `fleet-denied`")
             }), "{mode}: {file}");
         }
+        assert!(report.findings.iter().any(|item| {
+            item.target.as_deref() == Some("verify-object")
+                && item.message.contains("disallowed runner label `fleet-denied`")
+        }), "{mode}: {:?}", report.findings);
         assert!(report.findings.iter().any(|item| item.message.contains("disallowed runner label `fleet-dynamic`")));
         assert!(report.findings.iter().any(|item| item.message.contains("must not declare `services`")));
-        assert_eq!(report.advisories.len(), 3 * usize::from(mode == "advise"));
+        assert_eq!(report.advisories.len(), 4 * usize::from(mode == "advise"));
         if mode == "advise" {
             assert!(report.advisories.iter().any(|item| item.message.contains("static comparison work limit")));
             assert!(report.advisories.iter().any(|item| item.message.contains("missing or not a static mapping")));

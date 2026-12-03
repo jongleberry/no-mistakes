@@ -78,19 +78,19 @@ fn nested_comparison_metadata_charges_each_child_before_inspection() {
 }
 
 #[test]
-fn fallback_scalar_conflicts_use_static_equality_and_charge_lookup_work() {
+fn fallback_axis_conflicts_use_static_equality_and_charge_lookup_work() {
     let allowed = Value::String("fleet-allowed".into());
     let denied = Value::String("fleet-denied".into());
     let dynamic = Value::String("${{ inputs.runner }}".into());
-    let sequence = Value::Sequence(vec![allowed.clone()]);
+    let sequence = Value::Sequence(vec![dynamic.clone()]);
     let mut lookups = LookupBudget::with_limit(128);
 
-    assert!(static_scalar_conflict(&allowed, &denied, &mut lookups).unwrap());
-    assert!(!static_scalar_conflict(&allowed, &dynamic, &mut lookups).unwrap());
-    assert!(!static_scalar_conflict(&sequence, &denied, &mut lookups).unwrap());
-    assert!(!static_scalar_conflict(&Value::from(7), &Value::from(7.0), &mut lookups).unwrap());
+    assert!(static_axis_conflict(&allowed, &denied, &mut lookups).unwrap());
+    assert!(!static_axis_conflict(&allowed, &dynamic, &mut lookups).unwrap());
+    assert!(!static_axis_conflict(&sequence, &denied, &mut lookups).unwrap());
+    assert!(!static_axis_conflict(&Value::from(7), &Value::from(7.0), &mut lookups).unwrap());
     assert!(matches!(
-        static_scalar_conflict(&allowed, &denied, &mut LookupBudget::with_limit(1)),
+        static_axis_conflict(&allowed, &denied, &mut LookupBudget::with_limit(1)),
         Err(LookupError::BudgetExceeded)
     ));
 }
@@ -122,4 +122,31 @@ rules:
         assert_eq!(report.advisories.len(), 2 * usize::from(mode == "advise"));
         assert!(report.advisories.iter().all(|finding| finding.message.contains("dynamic matrix key")));
     }
+}
+
+#[test]
+fn fallback_object_conflicts_stop_at_dynamic_structure_and_work_limits() {
+    let left: Value = serde_yaml::from_str("{ runner: fleet-denied }").unwrap();
+    let right: Value = serde_yaml::from_str("{ runner: fleet-allowed }").unwrap();
+    let mut lookups = LookupBudget::with_limit(512);
+    assert!(static_axis_conflict(&left, &right, &mut lookups).unwrap());
+    assert!(!static_axis_conflict(&left, &left, &mut lookups).unwrap());
+    assert_eq!(
+        static_axis_conflict(&left, &right, &mut LookupBudget::with_limit(1)),
+        Err(LookupError::BudgetExceeded),
+    );
+
+    for uncertain in [
+        "{ runner: '${{ inputs.runner }}' }",
+        "{ '${{ inputs.key }}': fleet-allowed }",
+        "{ '<<': { runner: fleet-allowed } }",
+        "{ 1: fleet-allowed }",
+        "!tag value",
+    ] {
+        let value: Value = serde_yaml::from_str(uncertain).unwrap();
+        assert!(!static_axis_conflict(&left, &value, &mut lookups).unwrap(), "{uncertain}");
+    }
+
+    let deep = (0..128).fold(Value::Null, |child, _| Value::Sequence(vec![child]));
+    assert!(!static_axis_conflict(&left, &deep, &mut lookups).unwrap());
 }

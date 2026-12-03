@@ -123,24 +123,48 @@ impl ValueWork {
     }
 }
 
-pub(super) fn static_scalar_conflict(
+pub(super) fn static_axis_conflict(
     left: &Value,
     right: &Value,
     lookups: &mut LookupBudget,
 ) -> Result<bool, LookupError> {
-    for value in [left, right] {
-        match value {
-            Value::String(text) => {
-                lookups.examine(text.len().saturating_add(1))?;
-                if text.contains("${{") {
+    Ok(charge_static(left, lookups, 0)?
+        && charge_static(right, lookups, 0)?
+        && !values_equal(left, right))
+}
+
+fn charge_static(value: &Value, lookups: &mut LookupBudget, depth: usize) -> Result<bool, LookupError> {
+    if depth >= 128 {
+        return Ok(false);
+    }
+    lookups.examine(1)?;
+    match value {
+        Value::String(text) => {
+            lookups.examine(text.len())?;
+            Ok(!text.contains("${{"))
+        }
+        Value::Sequence(items) => {
+            for item in items {
+                if !charge_static(item, lookups, depth + 1)? {
                     return Ok(false);
                 }
             }
-            Value::Null | Value::Bool(_) | Value::Number(_) => lookups.examine(1)?,
-            _ => return Ok(false),
+            Ok(true)
         }
+        Value::Mapping(map) => {
+            for (key, item) in map {
+                if !matches!(key, Value::String(name) if name != "<<")
+                    || !charge_static(key, lookups, depth + 1)?
+                    || !charge_static(item, lookups, depth + 1)?
+                {
+                    return Ok(false);
+                }
+            }
+            Ok(true)
+        }
+        Value::Tagged(_) => Ok(false),
+        _ => Ok(true),
     }
-    Ok(!values_equal(left, right))
 }
 
 fn values_equal(a: &Value, b: &Value) -> bool {

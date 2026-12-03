@@ -90,6 +90,12 @@ impl RelationCoverage {
         }
     }
 
+    pub fn all_proven(&self) -> bool {
+        SchemaCoverageCategory::ALL
+            .iter()
+            .all(|category| self.category(*category).is_proven())
+    }
+
     pub(crate) fn mark_unknown(
         &mut self,
         category: SchemaCoverageCategory,

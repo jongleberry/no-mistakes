@@ -112,7 +112,11 @@ fn mask_literals(sql: &str) -> Option<(String, Vec<RawUnicodeLiteral>)> {
             content_start,
             content_end,
             content: content.clone(),
-            escape: unicode_escape_after(&tokens, index + 3).unwrap_or('\\'),
+            escape: match super::unicode_decode::escape_after(&tokens, index + 3) {
+                super::unicode_decode::EscapeClause::Valid(escape) => escape,
+                super::unicode_decode::EscapeClause::Absent
+                | super::unicode_decode::EscapeClause::Malformed => '\\',
+            },
         });
     }
     let mut masked = sql.to_owned();
@@ -128,21 +132,6 @@ fn mask_literals(sql: &str) -> Option<(String, Vec<RawUnicodeLiteral>)> {
         masked.replace_range(literal.content_start..literal.content_end, &replacement);
     }
     Some((masked, literals))
-}
-
-fn unicode_escape_after(tokens: &[TokenWithSpan], start: usize) -> Option<char> {
-    let mut tokens = tokens[start..]
-        .iter()
-        .filter(|token| !matches!(token.token, Token::Whitespace(_)));
-    if !word(tokens.next()?, "UESCAPE") {
-        return None;
-    }
-    let Token::SingleQuotedString(value) = &tokens.next()?.token else {
-        return None;
-    };
-    let mut chars = value.chars();
-    let escape = chars.next()?;
-    chars.next().is_none().then_some(escape)
 }
 
 fn word(token: &TokenWithSpan, expected: &str) -> bool {
@@ -165,6 +154,10 @@ pub(super) fn location_offset(sql: &str, line: u64, column: u64) -> Option<usize
 
 pub(crate) fn decode_unicode_string(value: &str, escape: char) -> Option<String> {
     super::unicode_decode::decode(value, escape, true)
+}
+
+pub(super) fn decode_unicode_segment(value: &str, escape: char) -> Option<String> {
+    super::unicode_decode::decode(value, escape, false).filter(|decoded| !decoded.contains('\0'))
 }
 
 pub(crate) fn decode_unicode_escapes(

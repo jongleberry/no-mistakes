@@ -36,15 +36,6 @@ fn normalize(name: &Word) -> String {
     }
 }
 
-pub(super) fn ending(code: &[&Token]) -> bool {
-    match code {
-        [] => true,
-        [kind] => ["IF", "LOOP", "CASE"].iter().any(|name| word(kind, name)) || identifier(kind),
-        [kind, name] => word(kind, "LOOP") && identifier(name),
-        _ => false,
-    }
-}
-
 pub(super) fn identifier(token: &Token) -> bool {
     label(token)
 }

@@ -19,7 +19,6 @@ use sqlparser::ast::Statement;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::sync::Arc;
-
 pub(super) fn parse_chunks_with_function_calls(
     chunks: Vec<Vec<Token>>,
     original: &[TokenWithSpan],
@@ -104,11 +103,15 @@ fn parse_chunk(
     if let Some(body) = peel_do_body(&chunk) {
         let body = locations::align_do_body(&body, original);
         let tokens = super::super::unicode::tokenize_with_location(&body, false);
-        *handled_procedural = Some(procedural::complete_wrapper(&tokens));
-        return procedural::filter_body(
-            super::parse_with_sources(&body, true, false, true),
-            *handled_procedural == Some(false),
+        let lexed = !body.trim().is_empty() && !tokens.is_empty();
+        let produced =
+            procedural::filter_body(super::parse_with_sources(&body, true, false, true), !lexed);
+        *handled_procedural = Some(
+            lexed
+                && (procedural::complete_wrapper(&tokens)
+                    || produced.iter().any(|item| item.recovery_failure.is_some())),
         );
+        return produced;
     }
     let mut parse_tokens = original.map_or_else(
         || chunk.iter().cloned().map(TokenWithSpan::wrap).collect(),

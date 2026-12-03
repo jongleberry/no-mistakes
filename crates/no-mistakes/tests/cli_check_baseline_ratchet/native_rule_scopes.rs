@@ -75,11 +75,11 @@ fn baseline_ratchet_preserves_unresolved_row_proofs() {
     let findings = report["rules"].as_array().unwrap();
     let lines: Vec<_> = findings
         .iter()
-        .filter_map(|finding| {
-            (finding["rule"] == "postgres-lock-written-rows-only"
-                && finding["target"] == "unanalyzable")
-                .then(|| finding["line"].as_u64().unwrap())
+        .filter(|finding| {
+            finding["rule"] == "postgres-lock-written-rows-only"
+                && finding["target"] == "unanalyzable"
         })
+        .map(|finding| finding["line"].as_u64().unwrap())
         .collect();
     assert_eq!(lines, [4, 9], "{report}");
 }

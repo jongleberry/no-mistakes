@@ -256,6 +256,7 @@ test("retention workflow executes only trusted sparse policy with isolated write
     workflow,
     /github\.event\.pull_request\.head\.repo\.full_name == github\.repository/,
   );
+  assert.match(workflow, /github\.actor != 'dependabot\[bot\]'/);
   assert.match(workflow, /persist-credentials: false/);
   assert.match(workflow, /sparse-checkout: \.github\/scripts\/cache-retention.cjs/);
   assert.match(workflow, /actions: write/);

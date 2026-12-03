@@ -455,7 +455,8 @@ fn baseline_ratchet_recovers_text_alternatives_for_unproven_member_calls() {
     let (status, report) = check(&root, &[]);
     assert_eq!(status, 1, "{report}");
     let pending = report["baselineRatchet"]["new"].as_array().unwrap();
-    assert_eq!(pending.len(), 2, "{report}");
+    assert_eq!(pending.len(), 3, "{report}");
+    assert_eq!(pending[2]["line"], 12, "{report}");
     assert!(pending.iter().all(|site| site["kind"] == "unproven-query"));
 }
 

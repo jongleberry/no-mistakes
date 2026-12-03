@@ -69,7 +69,7 @@ fn push_text_branch(
         };
         alternatives.extend(variants.into_iter().map(|variant| variant.sql_text));
     } else {
-        let (sql, _) = classify_init(branch, true, visitor);
+        let (sql, kind) = classify_init(branch, true, visitor);
         if let Some(sql) = sql.or_else(|| {
             visitor
                 .head_calls_only
@@ -79,5 +79,10 @@ fn push_text_branch(
         }) {
             alternatives.push(crate::embedded::placeholders::publish_placeholders(sql));
         }
+        alternatives.extend(
+            executor::variants::argument(visitor, branch, kind)
+                .into_iter()
+                .map(|variant| variant.sql_text),
+        );
     }
 }

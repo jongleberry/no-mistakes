@@ -41,3 +41,36 @@ pub(super) fn invalidate_referencing_constraints(
         ),
     }
 }
+
+pub(super) fn remove_owned_sequences(
+    state: &mut SchemaState,
+    dropped_relations: &[(String, String)],
+) -> bool {
+    let prior_count = state.sequences.len();
+    state.sequences.retain(|_, sequence| {
+        sequence.owned_by.as_ref().is_none_or(|(schema, table, _)| {
+            !dropped_relations
+                .iter()
+                .any(|(s, t)| s == schema && t == table)
+        })
+    });
+    state.sequences.len() != prior_count
+}
+
+pub(super) fn invalidate_partition_triggers(
+    state: &mut SchemaState,
+    root: &(String, String),
+    reason: &str,
+    provenance: &SchemaProvenance,
+) {
+    for key in super::resolve::descendant_closure(state, root.clone(), false)
+        .into_iter()
+        .skip(1)
+    {
+        if let Some(partition) = state.relations.get_mut(&key) {
+            partition
+                .coverage
+                .mark_unknown(SchemaCoverageCategory::Triggers, reason, provenance);
+        }
+    }
+}

@@ -21,6 +21,24 @@ pub(super) fn insert_constraint_index(
             ordering_supported: true,
         })
         .collect();
+    let quote = crate::idents::pg_quote_ident;
+    let quote_columns = |names: &[String]| {
+        names
+            .iter()
+            .map(|name| quote(name))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let mut definition = format!(
+        "CREATE UNIQUE INDEX {} ON {}.{} USING btree ({})",
+        quote(name),
+        quote(&rel.schema),
+        quote(&rel.name),
+        quote_columns(columns),
+    );
+    if !include_columns.is_empty() {
+        definition.push_str(&format!(" INCLUDE ({})", quote_columns(include_columns)));
+    }
     rel.indexes.insert(
         name.to_string(),
         SchemaIndex {
@@ -33,13 +51,7 @@ pub(super) fn insert_constraint_index(
             keys,
             include_columns: include_columns.to_vec(),
             predicate: None,
-            definition: format!(
-                "CREATE UNIQUE INDEX {} ON {}.{} USING btree ({})",
-                name,
-                rel.schema,
-                rel.name,
-                columns.join(", ")
-            ),
+            definition,
             provenance: provenance.clone(),
         },
     );

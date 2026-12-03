@@ -49,7 +49,7 @@ pub(super) fn depends_on_search_path(kind: &Kind) -> bool {
         Kind::BeginTransaction
         | Kind::CommitTransaction { .. }
         | Kind::SearchPath { .. }
-        | Kind::UnknownSearchPath => false,
+        | Kind::UnknownSearchPath { .. } => false,
     }
 }
 

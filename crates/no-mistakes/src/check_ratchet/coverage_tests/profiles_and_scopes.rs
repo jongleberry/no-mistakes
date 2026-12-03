@@ -78,7 +78,19 @@ fn profile_ids_unchecked_memberships_helper_lines_and_policy_validation() {
         count: 1,
         analysis_profiles: profiles.clone(),
     };
-    assert!(coverage.checked(&mixed));
+    assert!(!coverage.checked(&mixed));
+    let (report, unchecked) = super::super::BaselineReport::compare(
+        "b.json".into(),
+        vec![mixed.clone()],
+        vec![],
+        &coverage,
+    );
+    assert!(report.stale.is_empty());
+    let retained = report.document(false, unchecked);
+    assert_eq!(
+        retained.entries[0].analysis_profiles,
+        BTreeSet::from([profile_id(&full, false)])
+    );
     let native_fallback = BaselineEntry {
         kind: "unanalyzable".to_string(),
         file: "db/a.sql".to_string(),

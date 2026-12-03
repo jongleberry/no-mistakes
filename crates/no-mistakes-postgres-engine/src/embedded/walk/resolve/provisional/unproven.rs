@@ -36,6 +36,12 @@ pub(super) fn unproven_site(
                 crate::embedded::query_text_alternatives(text, |branch| {
                     push_text_branch(visitor, branch, &mut alternatives);
                 });
+            } else if visitor.head_calls_only {
+                if let Some((sql, _)) = crate::embedded::first_call_argument(call)
+                    .and_then(|arg| super::super::compose::composed_sql(arg, visitor))
+                {
+                    alternatives.push(crate::embedded::placeholders::publish_placeholders(sql));
+                }
             }
             alternatives
         },
@@ -53,7 +59,6 @@ fn push_text_branch(
         };
         if let Some(sql) = binding.sql {
             alternatives.push(crate::embedded::placeholders::publish_placeholders(sql));
-            return;
         }
         let variants = if binding.kind == EmbeddedSqlKind::Composed
             && !visitor.append_crosses_function(ident.name.as_str())
@@ -63,7 +68,16 @@ fn push_text_branch(
             executor::variants::argument(visitor, branch, binding.kind)
         };
         alternatives.extend(variants.into_iter().map(|variant| variant.sql_text));
-    } else if let (Some(sql), _) = classify_init(branch, true, visitor) {
-        alternatives.push(crate::embedded::placeholders::publish_placeholders(sql));
+    } else {
+        let (sql, _) = classify_init(branch, true, visitor);
+        if let Some(sql) = sql.or_else(|| {
+            visitor
+                .head_calls_only
+                .then(|| super::super::compose::composed_sql(branch, visitor))
+                .flatten()
+                .map(|(sql, _)| sql)
+        }) {
+            alternatives.push(crate::embedded::placeholders::publish_placeholders(sql));
+        }
     }
 }

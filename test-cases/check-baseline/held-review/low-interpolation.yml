@@ -1,0 +1,10 @@
+baselineRatchet: interpolation-baseline.json
+effort: low
+reportUnusedDisableDirectives: ignore
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      include: ['src/low-interpolation.ts']
+      importSpecifier: '@example/db'
+      executorNames: [execute]

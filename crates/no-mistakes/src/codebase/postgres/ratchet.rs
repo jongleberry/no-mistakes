@@ -39,11 +39,18 @@ pub(crate) fn collect(
                 if !postgres.ratchet_profiles.contains(profile) {
                     continue;
                 }
-                let statements = facts
-                    .postgres_statements(path, Some(profile))
-                    .unwrap_or_default();
+                let head_only = postgres.ratchet_head_profiles.contains(profile);
+                let statements = (!head_only).then(|| {
+                    facts
+                        .postgres_statements(path, Some(profile))
+                        .unwrap_or_default()
+                });
                 let profile = profile_id(profile, false);
-                record_queries(embedded, statements, &mut proven, &mut gaps, &profile);
+                if let Some(statements) = statements {
+                    record_queries(embedded, statements, &mut proven, &mut gaps, &profile);
+                } else {
+                    proven.extend(embedded.call_spans.iter().copied());
+                }
                 for site in embedded.ratchet_unproven.iter().flatten() {
                     record_unproven(&mut unproven, site.span, site.line, &site.recovered_sql)
                         .analysis_profiles

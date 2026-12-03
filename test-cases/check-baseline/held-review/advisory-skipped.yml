@@ -1,0 +1,8 @@
+filesystem:
+  skipDirectories: [skipped]
+baselineRatchet: advisory-baseline.json
+rules:
+  - rule: no-empty-or-comments-only-files
+    scope: repository
+    severity: advisory
+    include: ['skipped/*.ts']

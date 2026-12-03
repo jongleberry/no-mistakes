@@ -28,10 +28,8 @@ fn assign(
     plan.embedded_sql = !options.is_empty();
     scans::configure_suppression_audit(&mut ids, config.audits_disable_directives());
     plan.baseline_ratchet = ratchet_root.is_some();
-    if !plan.baseline_ratchet {
-        plan.embedded_sql_head_calls_only =
-            super::head_calls_only_profiles(&options, &annotation, &ids);
-    }
+    plan.embedded_sql_head_calls_only =
+        super::head_calls_only_profiles(&options, &annotation, &ids);
     plan.embedded_sql_options = options;
     plan.embedded_sql_rule_ids = ids;
     Ok(())

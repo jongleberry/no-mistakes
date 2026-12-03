@@ -19,18 +19,31 @@ impl EntryIndex {
         }
     }
 
-    pub(super) fn consume(&mut self, site: &BaselineSite) -> Option<BTreeSet<String>> {
-        let key = (
-            site.kind.clone(),
-            site.file.clone(),
-            site.fingerprint.clone(),
-        );
-        let buckets = self.0.get_mut(&key)?;
-        let profiles = take_best_profile_bucket(buckets, &site.analysis_profiles)?;
-        if buckets.is_empty() {
-            self.0.remove(&key);
+    pub(super) fn match_sites(&mut self, sites: &[BaselineSite]) -> Vec<Option<BTreeSet<String>>> {
+        let mut groups: BTreeMap<_, Vec<_>> = BTreeMap::new();
+        for (index, site) in sites
+            .iter()
+            .enumerate()
+            .filter(|(_, site)| site.exemption.is_none())
+        {
+            groups
+                .entry((
+                    site.kind.clone(),
+                    site.file.clone(),
+                    site.fingerprint.clone(),
+                ))
+                .or_default()
+                .push(index);
         }
-        Some(profiles)
+        let mut matches = vec![None; sites.len()];
+        for (key, mut group) in groups {
+            let Some(counts) = self.0.get_mut(&key) else {
+                continue;
+            };
+            group.sort_by_key(|&site| &sites[site].analysis_profiles);
+            match_group(counts, sites, &group, &mut matches);
+        }
+        matches
     }
 
     pub(super) fn record(&mut self, site: &BaselineSite) {
@@ -64,40 +77,76 @@ impl EntryIndex {
     }
 }
 
-fn take_best_profile_bucket(
-    buckets: &mut ProfileCounts,
-    site_profiles: &BTreeSet<String>,
-) -> Option<BTreeSet<String>> {
-    let mut best = None;
-    for (entry_profiles, count) in buckets.iter() {
-        if *count == 0 {
-            continue;
-        }
-        let rank = if entry_profiles == site_profiles {
-            0
-        } else if !site_profiles.is_empty() && site_profiles.is_subset(entry_profiles) {
-            1
-        } else if entry_profiles.intersection(site_profiles).next().is_some() {
-            2
-        } else if entry_profiles.is_empty() {
-            3
-        } else {
-            continue;
-        };
-        let len = entry_profiles.len();
-        if best
-            .as_ref()
-            .is_none_or(|(best_rank, best_len, _)| (rank, len) < (*best_rank, *best_len))
-        {
-            best = Some((rank, len, entry_profiles));
+fn profile_rank(entry: &BTreeSet<String>, site: &BTreeSet<String>) -> Option<u8> {
+    if entry == site {
+        Some(0)
+    } else if !site.is_empty() && site.is_subset(entry) {
+        Some(1)
+    } else if !entry.is_disjoint(site) {
+        Some(2)
+    } else {
+        entry.is_empty().then_some(3)
+    }
+}
+
+fn match_group(
+    counts: &mut ProfileCounts,
+    sites: &[BaselineSite],
+    group: &[usize],
+    matches: &mut [Option<BTreeSet<String>>],
+) {
+    let mut buckets: Vec<_> = counts.iter_mut().filter(|(_, count)| **count > 0).collect();
+    let mut occupants = vec![Vec::new(); buckets.len()];
+    let mut assignments = vec![None; group.len()];
+    let edges: Vec<Vec<usize>> = group
+        .iter()
+        .map(|&site| {
+            let mut eligible: Vec<_> = buckets
+                .iter()
+                .enumerate()
+                .filter_map(|(id, (profiles, _))| {
+                    profile_rank(profiles, &sites[site].analysis_profiles)
+                        .map(|rank| (rank, profiles.len(), id))
+                })
+                .collect();
+            eligible.sort_unstable();
+            eligible.into_iter().map(|(_, _, id)| id).collect()
+        })
+        .collect();
+    // Reassign previous matches along an augmenting path when a site has fewer choices.
+    for start in 0..group.len() {
+        let mut parents = vec![None; buckets.len()];
+        let mut queue = std::collections::VecDeque::from([start]);
+        while let Some(site) = queue.pop_front() {
+            let mut free = None;
+            for &bucket in &edges[site] {
+                if parents[bucket].is_some() {
+                    continue;
+                }
+                parents[bucket] = Some(site);
+                if occupants[bucket].len() < *buckets[bucket].1 {
+                    free = Some(bucket);
+                    break;
+                }
+                queue.extend(occupants[bucket].iter().copied());
+            }
+            let Some(mut bucket) = free else { continue };
+            loop {
+                let owner = parents[bucket].expect("visited bucket has a parent");
+                occupants[bucket].push(owner);
+                let Some(previous) = assignments[owner].replace(bucket) else {
+                    break;
+                };
+                occupants[previous].retain(|&other| other != owner);
+                bucket = previous;
+            }
+            break;
         }
     }
-    let (_, _, profiles) = best?;
-    let profiles = profiles.clone();
-    let count = buckets.get_mut(&profiles).expect("matched bucket");
-    *count -= 1;
-    if *count == 0 {
-        buckets.remove(&profiles);
+    for (bucket, occupants) in buckets.iter_mut().zip(occupants) {
+        *bucket.1 -= occupants.len();
+        for site in occupants {
+            matches[group[site]] = Some(bucket.0.clone());
+        }
     }
-    Some(profiles)
 }

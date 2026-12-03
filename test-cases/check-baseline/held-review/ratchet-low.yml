@@ -1,0 +1,10 @@
+effort: low
+baselineRatchet: .no-mistakes-baseline.json
+reportUnusedDisableDirectives: ignore
+rules:
+  - rule: postgres-require-query-annotation
+    scope: repository
+    options:
+      include: ['src/member.ts']
+      importSpecifier: '@example/db'
+      executorNames: [execute]

@@ -90,18 +90,19 @@ impl BaselineReport {
         });
         let mut remaining = EntryIndex::default();
         remaining.extend(baseline);
+        let matches = remaining.match_sites(&sites);
         let mut report = Self {
             baseline_file: file,
             ..Self::default()
         };
-        for mut site in sites {
+        for (mut site, matched) in sites.into_iter().zip(matches) {
             let counts = report.counts.entry(site.kind.clone()).or_default();
             if site.exemption.is_some() {
                 counts.exempted += 1;
                 report.exempted.push(site);
                 continue;
             }
-            if let Some(mut matched_profiles) = remaining.consume(&site) {
+            if let Some(mut matched_profiles) = matched {
                 coverage.retain_unchecked_profiles(&site, &mut matched_profiles);
                 site.analysis_profiles.extend(matched_profiles);
                 counts.baselined += 1;
@@ -113,10 +114,13 @@ impl BaselineReport {
         }
         let mut unchecked = Vec::new();
         if let BaselineCoverage::Complete { .. } = coverage {
-            (report.stale, unchecked) = remaining
-                .into_entries()
-                .into_iter()
-                .partition(|entry| coverage.checked(entry));
+            for mut entry in remaining.into_entries() {
+                if coverage.retain_unchecked_entry(&mut entry) {
+                    unchecked.push(entry);
+                } else {
+                    report.stale.push(entry);
+                }
+            }
             for entry in &report.stale {
                 report.counts.entry(entry.kind.clone()).or_default().stale += entry.count;
             }

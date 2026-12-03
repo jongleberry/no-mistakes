@@ -89,6 +89,7 @@ pub(crate) fn collect_program(
         );
         PostgresFileFacts {
             ratchet_profiles,
+            ratchet_head_profiles: plan.embedded_sql_head_calls_only.clone(),
             ratchet_calls,
             embedded_sql,
             query_annotation,
@@ -128,6 +129,7 @@ pub(crate) fn recover_program(input: FileInput<'_, '_>, recovery: RecoveryPath) 
     );
     PostgresFileFacts {
         ratchet_profiles,
+        ratchet_head_profiles: plan.embedded_sql_head_calls_only.clone(),
         ratchet_calls,
         embedded_sql,
         sql_identifier_syntax,

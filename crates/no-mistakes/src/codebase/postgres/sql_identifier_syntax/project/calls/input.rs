@@ -118,7 +118,8 @@ pub(super) fn ratchet_call_inits(
             continue;
         };
         if local_binding_span(owners, reference)
-            .is_some_and(|binding| syntax.constants.contains_key(&binding))
+            .and_then(|binding| syntax.constants.get(&binding))
+            .is_some_and(|input| matches!(input, Input::Sql { holes, .. } if holes.is_empty()))
         {
             continue;
         }

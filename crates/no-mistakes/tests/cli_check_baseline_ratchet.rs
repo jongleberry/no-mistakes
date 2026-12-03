@@ -489,3 +489,6 @@ fn baseline_ratchet_counts_imported_sql_advisory_owner_calls() {
 #[cfg(unix)]
 #[path = "cli_check_baseline_ratchet/paths_output.rs"]
 mod paths_output;
+
+#[path = "cli_check_baseline_ratchet/held_review.rs"]
+mod held_review;

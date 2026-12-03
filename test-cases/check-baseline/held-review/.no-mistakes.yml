@@ -1,0 +1,18 @@
+baselineRatchet: .no-mistakes-baseline.json
+unanalyzable: report
+rules:
+  - rule: postgres-lock-reason
+    scope: repository
+    severity: error
+    options:
+      include: ['db/*.sql', 'src/append.ts']
+      sqlInclude: ['db/*.sql']
+      importSpecifier: '@example/db'
+      executorNames: [execute]
+      unanalyzable: report
+  - rule: postgres-require-query-annotation
+    scope: repository
+    options:
+      include: ['src/append.ts']
+      importSpecifier: '@example/db'
+      executorNames: [execute]

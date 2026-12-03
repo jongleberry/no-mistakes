@@ -38,16 +38,17 @@ pub(super) fn collect(
     };
     let mut transactions = transaction::Isolation::default();
     let mut prepared_calls = Vec::with_capacity(embedded.calls.len());
-    for call in &embedded.calls {
+    for (call, &span) in embedded.calls.iter().zip(&embedded.call_spans) {
         let (versions, remaining) = statements.split_at(variant_count(call));
         statements = remaining;
         let unresolved = is_unresolved_call(call, versions.is_empty());
         let effect = transactions.effect(call, versions, unresolved);
-        prepared_calls.push((call, versions, unresolved, effect));
+        prepared_calls.push((call, versions, unresolved, effect, span));
     }
     // An executor runs after calls evaluated inside its arguments.
     prepared_calls.sort_by_key(|(call, ..)| call.execution_range.1);
-    for (call, versions, unresolved, effect) in prepared_calls {
+    for (call, versions, unresolved, effect, span) in prepared_calls {
+        let prior_gaps = ctx.out.unanalyzable.len();
         let inherited = transactions.record(call, effect);
         if unresolved {
             ctx.out.unanalyzable.push(unanalyzable_finding(
@@ -55,10 +56,19 @@ pub(super) fn collect(
                 call.line as usize,
                 "executor SQL could not be resolved",
             ));
-            continue;
+        } else {
+            for (variant_index, statement) in versions.iter().enumerate() {
+                variant::check_variant(&mut ctx, call, variant_index, statement, inherited);
+            }
         }
-        for (variant_index, statement) in versions.iter().enumerate() {
-            variant::check_variant(&mut ctx, call, variant_index, statement, inherited);
+        if ctx.out.unanalyzable.len() > prior_gaps {
+            facts.prepared().record_baseline_sql_gap(
+                path,
+                span,
+                call.line,
+                (&options.embedded, false),
+                call.sql_text.iter().chain(call.variants.iter().map(|variant| &variant.sql_text)).map(String::as_str),
+            );
         }
     }
     debug_assert!(statements.is_empty());

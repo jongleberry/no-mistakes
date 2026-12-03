@@ -154,11 +154,7 @@ impl Checks<'_> {
             if let Some(digest) = crate::codebase::postgres::ratchet::call_digest(
                 &owner, facts, span, Some((span, call)), None,
             ) {
-                if owner_file == advisory.file {
-                    facts.record_baseline_advisory(advisory, digest);
-                } else {
-                    facts.record_baseline_advisory_owner(advisory, (owner, span), digest);
-                }
+                facts.record_baseline_advisory_owner(advisory, (owner, span), digest);
             }
         }
     }

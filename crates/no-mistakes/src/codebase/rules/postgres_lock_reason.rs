@@ -86,7 +86,7 @@ pub fn diagnostics_with_files_sources_and_facts(
         if rule.delegate_sql_gaps {
             out.unanalyzable.clear();
         }
-        out.unanalyzable.append(&mut out.isolation_gaps);
+        out.unanalyzable.append(&mut out.rule_local_gaps);
         let mut ratchet = ratchet::apply(
             root,
             config,

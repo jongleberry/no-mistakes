@@ -65,7 +65,7 @@ pub(super) fn classify_init(
     }
 }
 
-fn composed_sql(
+pub(super) fn composed_sql(
     expr: &Expression<'_>,
     visitor: &ScopeVisitor<'_>,
 ) -> Option<(String, EmbeddedSqlKind)> {

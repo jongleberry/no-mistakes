@@ -5,7 +5,7 @@ use sqlparser::{
     ast::Statement,
     keywords::Keyword,
     parser::Parser,
-    tokenizer::{Span, Token, TokenWithSpan},
+    tokenizer::{Token, TokenWithSpan},
 };
 mod atomic;
 pub(crate) use atomic::atomic_body_end;
@@ -32,7 +32,6 @@ pub(super) struct Context<'a, 's> {
     pub source: &'s PostgresSqlSource,
     pub locations: &'a Locations<'s>,
     pub fetch: &'a [crate::parse::fetch_expression::Clause],
-    pub generated: &'a [Span],
     pub markers: &'a [sqlparser::tokenizer::Location],
     pub cte_predicates: &'a [super::insert::parsing::CtePredicate],
     pub index_only: Vec<sqlparser::tokenizer::Location>,
@@ -61,10 +60,7 @@ pub(super) fn collect(
             let tokens = (start..parser.index())
                 .map(|index| parser.token_at(index).clone())
                 .collect::<Vec<_>>();
-            match context.restore(
-                &mut statement,
-                parser.token_at(parser.index().saturating_sub(1)).span.end,
-            ) {
+            match context.restore(&mut statement) {
                 Ok(()) => project(&statement, &tokens, context, 0, insert_facts.as_ref())
                     .unwrap_or_else(|| unsupported(kind, "Unsupported wrapper syntax")),
                 Err(error) => unsupported(kind, &error),

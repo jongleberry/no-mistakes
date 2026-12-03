@@ -25,9 +25,10 @@ pub(super) fn perform(code: &[&Token]) -> bool {
 }
 
 pub(super) fn matches(code: &[&Token]) -> bool {
-    if word(code[0], "SELECT") || word(code[0], "WITH") {
-        return commands::query(code);
-    }
+    (word(code[0], "SELECT") || word(code[0], "WITH")) && commands::query(code)
+}
+
+pub(super) fn dynamic_format(code: &[&Token]) -> bool {
     // Literal EXECUTE payloads retain their existing static extraction/failure path.
     // Unknown runtime SQL must remain opaque; only the explicit format form is
     // a recognized procedural command here.

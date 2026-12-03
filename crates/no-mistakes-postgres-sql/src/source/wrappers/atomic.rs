@@ -48,10 +48,7 @@ pub(super) fn collect(
                 Ok((mut statement, insert_facts))
                     if !overrun && parser.peek_token().token == Token::SemiColon =>
                 {
-                    if let Err(error) = context.restore(
-                        &mut statement,
-                        parser.token_at(parser.index().saturating_sub(1)).span.end,
-                    ) {
+                    if let Err(error) = context.restore(&mut statement) {
                         wrapper.diagnostics.push(diagnostic(&error, None));
                         continue;
                     }

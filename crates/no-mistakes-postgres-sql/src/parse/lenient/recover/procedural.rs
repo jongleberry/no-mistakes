@@ -34,6 +34,7 @@ pub(crate) struct BodyState {
     pending_label: Option<String>,
     blocks: Vec<wrapper::Block>,
     control_depth: u8,
+    unprojected_sql: bool,
 }
 
 pub(super) fn filter_body(
@@ -63,6 +64,13 @@ pub(super) fn filter_body(
                     }
                 }
             }
+            if control && procedural.unprojected_sql {
+                if let Some(failure) = &mut located.recovery_failure {
+                    failure.schema_unanalyzable = false;
+                    failure.procedural_body = true;
+                }
+                return Some(located);
+            }
             if is_begin_or_end(&located.statement)
                 || control
                     && located
@@ -85,6 +93,7 @@ pub(super) fn filter_body(
 
 impl BodyState {
     pub(crate) fn control_chunk(&mut self, tokens: &[TokenWithSpan]) -> bool {
+        self.unprojected_sql = false;
         let normalized = ranges::normalize(tokens);
         let Some(code) = ranges::code_tokens(&normalized) else {
             return false;
@@ -153,7 +162,17 @@ impl BodyState {
         if let Some(valid) = keywords::keyword_statement(&self.blocks, first, code) {
             return valid;
         }
-        assignment::matches(code) || commands::matches(code) || sql::matches(code)
+        if let Some(value) =
+            assignment::target_end(code).and_then(|at| assignment::value(&code[at + 1..]))
+        {
+            self.unprojected_sql |= super::super::source::has_relation(&value);
+            return true;
+        }
+        if sql::dynamic_format(code) {
+            self.unprojected_sql = true;
+            return true;
+        }
+        commands::matches(code) || sql::matches(code)
     }
 }
 

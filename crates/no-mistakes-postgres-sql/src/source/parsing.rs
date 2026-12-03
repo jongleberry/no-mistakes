@@ -19,7 +19,6 @@ pub(super) fn collect_program(
     let create_index_only = super::index_only::prepare(&mut prepared.tokens);
     super::wrappers::prepare(&mut prepared.tokens);
     ddl::prepare_trigger_arguments(&mut prepared.tokens);
-    let generated = super::generated::prepare(&mut prepared.tokens);
     let fetch_expressions = crate::parse::fetch_expression::prepare(&mut prepared.tokens);
     // Conditional AST parsing owns its nested statements. Keep that grammar
     // intact; unsupported partial conflict targets in procedural bodies diagnose.
@@ -38,7 +37,6 @@ pub(super) fn collect_program(
         locations,
         &prepared.recursive_views,
         &fetch_expressions,
-        &generated,
         super::wrappers::child::Markers {
             inserts: &conflicts.markers,
             index_only: create_index_only,
@@ -74,11 +72,6 @@ pub(super) fn collect_program(
                         .map_err(|error| error.to_string())?;
                     prepared.recursive_views.restore(&mut statement);
                     crate::parse::fetch_expression::restore(&mut statement, &fetch_expressions);
-                    super::generated::restore(
-                        &mut statement,
-                        &generated,
-                        parser.token_at(parser.index().saturating_sub(1)).span.end,
-                    );
                     if let Statement::CreateFunction(value) = &statement {
                         return Ok(PostgresSqlStatementKind::CreateFunction {
                             function: super::wrappers::function(
@@ -110,7 +103,6 @@ pub(super) fn collect_program(
                             &tokens,
                             source,
                             locations,
-                            &generated,
                             &prepared.recursive_views,
                             &wrapper_context,
                         )

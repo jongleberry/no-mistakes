@@ -91,7 +91,8 @@ impl NoMistakesConfig {
                 .or(self.unanalyzable_sql)
                 .unwrap_or_else(|| default_unanalyzable(&rule.rule))
         };
-        if rule.rule == "postgres-grouping-not-aggregation" && unanalyzable == Unanalyzable::Report
+        if rule.rule == "postgres-grouping-not-aggregation"
+            && matches!(unanalyzable, Unanalyzable::Report | Unanalyzable::Error)
         {
             unanalyzable = Unanalyzable::Advise;
         }
@@ -145,6 +146,9 @@ impl NoMistakesConfig {
                 if self.rules[index].options.is_null() {
                     self.rules[index].options = serde_yaml::Value::Mapping(Default::default());
                 }
+                if policy.unanalyzable == Unanalyzable::Error && shared.is_none() && !has_alias {
+                    self.rules[index].options["unanalyzable"] = "error".into();
+                }
                 self.rules[index].options["unanalyzableSql"] = value.into();
             }
         }
@@ -154,9 +158,17 @@ impl NoMistakesConfig {
 
 pub(super) fn canonical_sql_policy(rule: &str, policy: Unanalyzable) -> &'static str {
     match policy {
-        Unanalyzable::Report if rule == "postgres-grouping-not-aggregation" => "advise",
-        Unanalyzable::Report if rule == "postgres-require-query-annotation" => "report",
-        Unanalyzable::Report => "fail",
+        Unanalyzable::Report | Unanalyzable::Error
+            if rule == "postgres-grouping-not-aggregation" =>
+        {
+            "advise"
+        }
+        Unanalyzable::Report | Unanalyzable::Error
+            if rule == "postgres-require-query-annotation" =>
+        {
+            "report"
+        }
+        Unanalyzable::Report | Unanalyzable::Error => "fail",
         Unanalyzable::Advise => "advise",
         Unanalyzable::Ignore => "ignore",
     }

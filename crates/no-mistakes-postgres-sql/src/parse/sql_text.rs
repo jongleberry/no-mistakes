@@ -16,6 +16,13 @@ fn split_sql(
     let mut code_line = None;
     let mut last_separator = None;
     while index < bytes.len() {
+        if code_line.is_none() && bytes[index] == b'\\' {
+            if let Some(end) = super::copy_data::psql_restrict_end(bytes, index) {
+                data.push((index, end, end));
+                index = end;
+                continue;
+            }
+        }
         if code_line.is_none()
             && !bytes[index].is_ascii_whitespace()
             && !starts_comment(bytes, index)
@@ -143,11 +150,12 @@ pub(crate) fn normalize_copy_data_for_tokens(sql: &str) -> std::borrow::Cow<'_, 
 }
 
 fn normalize_copy(sql: &str) -> std::borrow::Cow<'_, str> {
-    if !sql
-        .as_bytes()
+    let bytes = sql.as_bytes();
+    let has_stdin = bytes
         .windows(5)
-        .any(|word| word.eq_ignore_ascii_case(b"STDIN"))
-    {
+        .any(|word| word.eq_ignore_ascii_case(b"STDIN"));
+    let has_restrict = bytes.contains(&b'\\');
+    if !has_stdin && !has_restrict {
         return std::borrow::Cow::Borrowed(sql);
     }
     let mut ranges = Vec::new();

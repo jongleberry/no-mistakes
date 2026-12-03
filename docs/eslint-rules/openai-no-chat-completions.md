@@ -109,31 +109,23 @@ client.chat.completions.create();
 A static string key, a one-level `const` string key, optional chaining, and
 `new SDK()` through a `const` alias are the same access. Object destructuring
 that reads the path is the same access. A `for...of` object pattern is that
-access when the iterable's elements are the SDK, and a member path on an
-element (`[client.chat]`) stays part of that access. A local generator's
-elements are the values it yields. A function that returns an array uses those
-elements, including when that call is awaited. An awaited value this file
-cannot trace is unknown. `yield*` is unknown. An iterable this file cannot
-trace reports `unanalyzable`. A local array of other objects, or an iterable
-traced to another library, stays quiet. An array pattern reads those elements, including
+access when a literal array's elements are the SDK, and a member path on an
+element (`[client.chat]`) stays part of that access. A local array of other
+objects, or a direct member iterable traced to another external library
+(`new Anthropic().clients`), stays quiet. Deeper iterables that this rule does not
+trace — generators, array-returning helpers, member arrays on local objects
+(`box.clients`), and unknown iterables — report `unanalyzable`. An array pattern
+reads array elements, including
 `const [{ chat: { completions } }] = [new OpenAI()]`. Logical and conditional
 array bindings check both sides' elements, so `null ?? [new OpenAI()]` is
 unknown and `[new OpenAI()] || [new OpenAI()]` is the SDK; local-only
-branches stay quiet. An array pattern inside
-a rest element reads those same elements, as in
-`const [...[{ chat: { completions } }]] = [new OpenAI()]`. An object pattern
-in that rest stays quiet. A `for...of` array pattern on an iterable this file
+branches stay quiet. A `for...of` array pattern on an iterable this file
 cannot trace is unknown. The same pattern on a known client stays quiet,
 because it matches each element and does not read that client's `chat`.
-An array of arrays is one level deeper, so
-`for (const [{ chat }] of [[new OpenAI()]])` reads the inner client. A local
-object in that inner array stays quiet. Another array level does the same, so
-`for (const [[{ chat }]] of [[[new OpenAI()]]])` reads that client. A local
-object at that depth stays quiet. An iterable this file cannot see at that
-depth is unknown. An object property that holds an
-array uses those elements, so
-`const { clients: [{ chat }] } = { clients: [new OpenAI()] }` is the SDK.
-An object pattern nested under an array parameter is unknown. `import OpenAI = require("openai")`,
+`for...of` unwraps one array level, so
+`for (const [{ chat }] of [[new OpenAI()]])` reads the inner client; deeper
+array nesting and an object pattern nested under an array parameter report
+`unanalyzable`. `import OpenAI = require("openai")`,
 `require("openai")`, and `await import("openai")` are the same module when
 the specifier is listed. A named export keeps that name, so
 `import { chat } from "openai"` starts at `chat`. The default export stays
@@ -145,59 +137,43 @@ tail is `completions` (for example `client.completions.create()` when `client`
 is a parameter) also reports `unanalyzable`, because the missing head might
 be `chat`. A dynamic member after that tail (`chat.completions[method]()`)
 is the same report. Destructuring that tail (`const { completions } = chat`)
+or using a computed key in destructuring (`const { [key]: { chat: { completions } } } = source`)
 is the same report. A rest element on a proper prefix of the path, such as
-`const { ...rest } = client.chat`, reports `unanalyzable` for the same reason.
-A rest of a local object stays quiet.
+`const { ...rest } = client.chat`, or reading from a rest binding later
+(`const { ...copied } = obj; copied.chat.completions.create()`) reports `unanalyzable`.
 
 A value traced to a different bare package stays quiet, including a direct
-`require("other-library")` call. A dynamic or shadowed `require` stays
-unknown. A local `chat.completions` implementation stays quiet, including a
-local function that returns one and a class that does not extend the SDK. A
-property of a fresh object is that property's value, so
+`require("other-library")` call or `new` on an external package export. A
+dynamic or shadowed `require` stays unknown. A local `chat.completions`
+implementation stays quiet, including a local function that returns one (called
+without `new`) and a class that does not extend the SDK. A property of a fresh
+object literal is that property's value, so
 `{ client: new OpenAI() }` then `holder.client.chat.completions` is the SDK.
 Nested destructuring reads that property, so
 `const { client: { chat: { completions } } } = { client: new OpenAI() }` is
-the SDK. A nested local object stays quiet. A numeric key is that decimal
-string, so `{ 0: new OpenAI() }` then `const { 0: { chat: { completions } } }`
+the SDK. A nested local object stays quiet. A numeric or BigInt literal key is
+its string form, so `{ 0: new OpenAI() }` then `const { 0: { chat: { completions } } }`
 is the SDK.
-A later assignment to that property, including a destructuring target such as
-`({ client: holder.client } = { client: new OpenAI() })`, a getter, or a later
-spread this file cannot see makes it unknown. A setter does not replace a
-getter, so that read stays unknown. An earlier spread still loses to a later
-own property. A spread of an arrow that returns an object uses that object, so
-`...(() => ({ client: new OpenAI() }))()` is the SDK. Any other call spread,
-and a spread from a value this file cannot see, is unknown.
-`...(flag ? { client: new OpenAI() } : {})` is one of those spreads.
-A primitive spread such as `...1` does not replace an earlier property.
-A constructor that returns an object is that object, so `return new OpenAI()`
-is the SDK. The class binding itself is not that instance.
-`class Factory { constructor() { return new OpenAI(); } static chat = {} }`
-then `new Factory()` is the SDK and `Factory.chat` is the static property.
-A static local object stays quiet. A private static beside it stays quiet,
-because a private name is not a public key. A static field replaces a static
-method of the same name, so the read uses the field. A later write to that
-static, on the class or on an alias of it, is unknown, including a write on a
-superclass this class extends and a class with a `static` block. A static property this file cannot see,
-including one inherited from the SDK, is unknown. A class expression used
-as a value follows the same split. A class that extends a function uses
-the object that function returns, so
-`function Base() { return new OpenAI(); }` then `class Client extends Base`
-is the SDK. A function with no body, such as `declare function getClient()`,
-is unknown. A stable alias of that function or class (`const Alias = Factory`)
-is the same value, including a chain of aliases. Constructing a property of a
-local object or class (such as `new factories.Client()` or `new Holder.Client()`)
-traces the selected function or class property, while external non-configured
-package constructors stay quiet. An alias cycle is unknown.
-A return the rule cannot
-trace, a constructor that only sometimes returns, and a class that extends
-itself are unknown. An object pattern on a function parameter is an unknown
-receiver, with or without a default; the default is not the receiver. An
-array parameter is checked the same way, including an object pattern nested
-in it. A `catch` binding with a destructured path is unknown. A call
-through a parameter is unknown even when the enclosing function returns the
-SDK. A `let` binding that is written again is unknown, including a function
-or class declaration that is assigned later and a rest binding that is
-assigned later. A class that extends a binding written again is unknown.
+Deeper object and class shapes are not traced and report `unanalyzable` when a
+call looks like the configured path (use direct local shapes such as
+`const client = new OpenAI(); client.responses.create(...)` instead):
+a later write to that property (including a destructuring target such as
+`({ client: holder.client } = { client: new OpenAI() })` or a write through a
+sub-object alias such as `const nested = holder.box; nested.client = ...`),
+a getter or setter, an object spread (`{ ...other }`), a class with an explicit
+constructor `return`, a class's own static properties, constructing a non-class
+function or member property with `new` (`new factories.Client()` or
+`new Holder.Client()`), or tracing deeper than 8 local hops.
+A function with no body, such as `declare function getClient()`, is unknown. A
+stable alias of a function or class (`const Alias = Client`) follows the same
+binding, while alias cycles are unknown. An object pattern on a function
+parameter is an unknown receiver, with or without a default; the default is not
+the receiver. An array parameter is checked the same way, including an object
+pattern nested in it. A `catch` binding with a destructured path is unknown. A
+call through a parameter is unknown even when the enclosing function returns the
+SDK. A `let` binding that is written again is unknown, including a function or
+class declaration that is assigned later and a rest binding that is assigned
+later. A class that extends a binding written again is unknown.
 An ordinary assignment (`client = new OpenAI()`) is the right-hand side. A
 logical assignment (`client ||= {}`) can be either side, so it is unknown when
 those differ. Calling the result of the chain

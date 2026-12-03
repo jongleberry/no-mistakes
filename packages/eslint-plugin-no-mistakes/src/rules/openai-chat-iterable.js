@@ -3,10 +3,9 @@
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const { literalString } = require("./ast-property-name");
+const { resolveModuleBinding } = require("./module-binding");
 const { constString } = require("./openai-chat-origin");
-const { objectPath } = require("./openai-chat-object");
 const { OTHER, SDK, UNKNOWN, merge, other, pathOf, unknown } = require("./openai-chat-path");
-const { returnedElements, yieldedOrigin } = require("./openai-chat-yield");
 
 function unwrap(node) {
   return unwrapSequence(unwrapExpression(node));
@@ -21,40 +20,28 @@ function stableInit(node, context) {
 }
 
 function nestedObjectPatterns(pattern, found = []) {
-  let current = pattern;
-  while (current?.type === "AssignmentPattern") current = current.left;
-  if (current?.type === "ObjectPattern") found.push(current);
-  else if (current?.type === "ArrayPattern") {
-    for (const element of current.elements) nestedObjectPatterns(element, found);
-  } else if (current?.type === "RestElement") nestedObjectPatterns(current.argument, found);
+  while (pattern?.type === "AssignmentPattern") pattern = pattern.left;
+  if (pattern?.type === "ObjectPattern") found.push(pattern);
+  else if (pattern?.type === "ArrayPattern") {
+    for (const element of pattern.elements) nestedObjectPatterns(element, found);
+  } else if (pattern?.type === "RestElement") nestedObjectPatterns(pattern.argument, found);
   return found;
 }
 
-function memberElements(node, context, modules, seen, classify) {
-  const next = new Set(seen).add(node);
+function memberIterableOrigin(node, context, modules, seen, classify) {
   const peeled = pathOf(node, context, false);
-  if (
-    classify(peeled.root, context, modules, next).status === OTHER &&
-    peeled.segments.length > 0
-  ) {
-    let fromLeaf = false;
-    const onLeaf = (leaf, ctx, mods, s) => {
-      fromLeaf = true;
-      return elementOrigin(leaf, ctx, mods, s, classify);
-    };
-    const member = objectPath(
-      peeled.root,
-      peeled.segments,
-      context,
-      modules,
-      next,
-      classify,
-      onLeaf,
-    );
-    if (member) return fromLeaf ? member : member.status === OTHER ? other() : unknown();
+  const root = unwrap(peeled.root);
+  const target =
+    root?.type === "NewExpression" || root?.type === "CallExpression" ? unwrap(root.callee) : root;
+  const targetRoot =
+    target?.type === "MemberExpression" ? pathOf(target, context, false).root : target;
+  const binding =
+    targetRoot?.type === "Identifier" ? resolveModuleBinding(targetRoot, context) : null;
+  if (binding) {
+    const origin = classify(node, context, modules, seen);
+    return origin.status === OTHER ? other() : unknown();
   }
-  const resolved = classify(node, context, modules, next);
-  return resolved.status === OTHER ? resolved : unknown();
+  return unknown();
 }
 
 function elementOrigin(node, context, modules, seen, classify) {
@@ -67,15 +54,8 @@ function elementOrigin(node, context, modules, seen, classify) {
   if (node.type === "AwaitExpression") {
     return elementOrigin(node.argument, context, modules, seen, classify);
   }
-  if (node.type === "CallExpression") {
-    const yielded = yieldedOrigin(node, context, modules, seen, classify);
-    if (yielded) return yielded;
-    const returned = returnedElements(node, context, modules, seen, classify, elementOrigin);
-    if (returned) return returned;
-  }
   if (node.type === "ConditionalExpression" || node.type === "LogicalExpression") {
-    const next = new Set(seen);
-    next.add(node);
+    const next = new Set(seen).add(node);
     const left = node.type === "ConditionalExpression" ? node.consequent : node.left;
     const right = node.type === "ConditionalExpression" ? node.alternate : node.right;
     return merge(
@@ -83,16 +63,11 @@ function elementOrigin(node, context, modules, seen, classify) {
       elementOrigin(right, context, modules, next, classify),
     );
   }
-  if (node.type === "MemberExpression") {
-    return memberElements(node, context, modules, seen, classify);
-  }
-  if (node.type !== "ArrayExpression") {
-    const origin = classify(node, context, modules, seen);
-    return origin.status === OTHER ? origin : unknown();
-  }
+  if (node.type === "MemberExpression")
+    return memberIterableOrigin(node, context, modules, seen, classify);
+  if (node.type !== "ArrayExpression") return unknown();
   if (node.elements.length === 0) return other();
-  const next = new Set(seen);
-  next.add(node);
+  const next = new Set(seen).add(node);
   let acc = null;
   for (const element of node.elements) {
     if (!element || element.type === "SpreadElement") return unknown();
@@ -108,23 +83,20 @@ function bindingPattern(node) {
   return node?.type === "ObjectPattern" || node?.type === "ArrayPattern" ? node : null;
 }
 
-function literalPrimitive(node) {
-  return node?.type === "Literal" ? node.value : null;
-}
-
 function patternSegment(prop, context) {
   if (!prop.computed) {
     if (prop.key.type === "Identifier") return prop.key.name;
-    const value = literalPrimitive(prop.key);
-    return typeof value === "string" || typeof value === "number" ? String(value) : undefined;
+    const value = prop.key.type === "Literal" ? prop.key.value : null;
+    return typeof value === "string" || typeof value === "number" || typeof value === "bigint"
+      ? String(value)
+      : null;
   }
   const property = unwrapExpression(prop.key);
   const literal = literalString(property);
   if (literal != null) return literal;
-  const value = literalPrimitive(property);
+  const value = property?.type === "Literal" ? property.value : null;
   if (typeof value === "number" || typeof value === "boolean") return String(value);
-  const resolved = constString(property, context);
-  return resolved == null ? null : resolved;
+  return constString(property, context);
 }
 
 function arrayExpression(node, context, seen) {
@@ -141,41 +113,6 @@ function arrayElementOrigin(node, context, modules, classify) {
   return elementOrigin(array, context, modules, new Set(), classify);
 }
 
-function arrayDepth(pattern) {
-  let depth = 1;
-  for (const element of pattern.elements) {
-    const nested = bindingPattern(element);
-    if (nested?.type === "ArrayPattern") depth = Math.max(depth, 1 + arrayDepth(nested));
-  }
-  return depth;
-}
-
-function patternAtDepth(pattern, depth) {
-  if (depth === 1) return pattern;
-  for (const element of pattern.elements) {
-    const nested = bindingPattern(element);
-    if (nested?.type === "ArrayPattern") return patternAtDepth(nested, depth - 1);
-  }
-  return pattern;
-}
-
-function nestedArrayOrigin(node, depth, context, modules, classify) {
-  const array = arrayExpression(node, context, new Set());
-  if (!array || array.elements.length === 0) return null;
-  let acc = null;
-  for (const element of array.elements) {
-    if (!element || element.type === "SpreadElement") return null;
-    const origin =
-      depth === 1
-        ? arrayElementOrigin(element, context, modules, classify)
-        : nestedArrayOrigin(element, depth - 1, context, modules, classify);
-    if (!origin) return null;
-    acc = acc ? merge(acc, origin) : origin;
-    if (acc.status === UNKNOWN) return acc;
-  }
-  return acc;
-}
-
 function forOfBinding(statement, context, modules, classify) {
   const left = statement.left;
   const pattern = bindingPattern(
@@ -183,18 +120,23 @@ function forOfBinding(statement, context, modules, classify) {
   );
   if (!pattern) return null;
   if (pattern.type === "ArrayPattern") {
-    const depth = arrayDepth(pattern);
-    const nested = nestedArrayOrigin(statement.right, depth, context, modules, classify);
-    if (nested) {
-      const walked = depth === 1 ? pattern : patternAtDepth(pattern, depth);
-      return { pattern: walked, status: nested.status, segments: nested.segments, peel: depth - 1 };
-    }
-    if (depth > 1 && !arrayExpression(statement.right, context, new Set())) {
+    if (pattern.elements.some((element) => bindingPattern(element)?.type === "ArrayPattern")) {
       return { pattern, status: UNKNOWN, segments: [] };
+    }
+    const outer = arrayExpression(statement.right, context, new Set());
+    if (outer) {
+      if (outer.elements.length === 0) return { pattern, status: OTHER, segments: [] };
+      let acc = null;
+      for (const row of outer.elements) {
+        if (!row || row.type === "SpreadElement") return { pattern, status: UNKNOWN, segments: [] };
+        const origin = arrayElementOrigin(row, context, modules, classify) || unknown();
+        acc = acc ? merge(acc, origin) : origin;
+        if (acc.status === UNKNOWN) return { pattern, status: UNKNOWN, segments: [] };
+      }
+      return { pattern, status: acc.status, segments: acc.segments };
     }
   }
   const origin = elementOrigin(statement.right, context, modules, new Set(), classify);
-  // An array pattern on a known client does not read that client.
   if (pattern.type === "ArrayPattern" && origin.status === SDK) return null;
   return { pattern, status: origin.status, segments: origin.segments };
 }

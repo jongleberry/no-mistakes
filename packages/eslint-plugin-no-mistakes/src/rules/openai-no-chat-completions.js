@@ -8,8 +8,7 @@ const {
   forOfBinding,
   nestedObjectPatterns,
 } = require("./openai-chat-iterable");
-const { markDefinedDefaults, markForOfDefaults } = require("./openai-chat-defaults");
-const { walkPattern } = require("./openai-chat-pattern");
+const { markDefinedDefaults, markForOfDefaults, walkPattern } = require("./openai-chat-pattern");
 const { objectPath } = require("./openai-chat-object");
 const { OTHER, SDK, UNKNOWN, classify, pathOf } = require("./openai-chat-origin");
 const { matchKind, missingHead } = require("./openai-chat-match");
@@ -146,7 +145,7 @@ module.exports = {
       if (!pattern) return;
       if (pattern.type === "ObjectPattern") return checkPattern(pattern, receiver);
       const origin = elementOrigin(receiver, context, modules, new Set(), classify);
-      markDefinedDefaults(pattern, receiver, tools, skippedDefaults);
+      markDefinedDefaults(pattern, receiver, context, skippedDefaults);
       if (origin.status === OTHER) return;
       walk(pattern, origin.segments, origin.status);
     }
@@ -178,7 +177,7 @@ module.exports = {
       ForOfStatement(node) {
         const binding = forOfBinding(node, context, modules, classify);
         if (!binding) return;
-        markForOfDefaults(binding, node.right, tools, skippedDefaults);
+        markForOfDefaults(binding.pattern, node.right, context, skippedDefaults);
         if (binding.status === OTHER) return;
         walk(binding.pattern, binding.segments, binding.status);
       },

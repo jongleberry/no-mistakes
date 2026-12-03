@@ -8,6 +8,3 @@ either.chat.completions.create();
 
 const [{ chat: { completions: memberFromExt } }] = new Anthropic().clients;
 memberFromExt.create({});
-const extBox = { clients: new Anthropic() };
-const [{ chat: { completions: fromExtBox } }] = extBox.clients;
-fromExtBox.create({});

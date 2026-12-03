@@ -66,6 +66,7 @@ fn synthetic_grouping_separators_keep_original_head_lexemes() {
 
 #[test]
 fn radix_literal_heads_join_split_zero_and_suffix_tokens() {
+    use sqlparser::tokenizer::{Location, Span, Token, TokenWithSpan, Word};
     let sql = "SELECT 0x1F FROM ; SELECT 0b101 FROM ; SELECT 0o77 FROM ;";
     let tokens = Tokenizer::new(&PostgreSqlDialect {}, sql)
         .tokenize_with_location()
@@ -85,6 +86,61 @@ fn radix_literal_heads_join_split_zero_and_suffix_tokens() {
     assert!(heads.iter().any(|head| head.contains("0x1F")), "{heads:?}");
     assert!(heads.iter().any(|head| head.contains("0b101")), "{heads:?}");
     assert!(heads.iter().any(|head| head.contains("0o77")), "{heads:?}");
+
+    let split_sql = "SELECT 0x1F FROM ;";
+    let mut split_stmts =
+        super::super::parse_postgres_sql_lenient_with_sources(split_sql, split_sql);
+    let split_tokens = vec![
+        TokenWithSpan::new(
+            Token::Word(Word {
+                value: "SELECT".into(),
+                quote_style: None,
+                keyword: sqlparser::keywords::Keyword::SELECT,
+            }),
+            Span::new(Location::new(1, 1), Location::new(1, 7)),
+        ),
+        TokenWithSpan::new(
+            Token::Number("0".into(), false),
+            Span::new(Location::new(1, 8), Location::new(1, 9)),
+        ),
+        TokenWithSpan::new(
+            Token::Word(Word {
+                value: "x1F".into(),
+                quote_style: None,
+                keyword: sqlparser::keywords::Keyword::NoKeyword,
+            }),
+            Span::new(Location::new(1, 9), Location::new(1, 12)),
+        ),
+    ];
+    OriginalHeads::capture(&split_tokens).restore(
+        split_sql,
+        split_sql,
+        split_sql,
+        &HeadSourceMap::default(),
+        &mut split_stmts,
+    );
+    assert_eq!(
+        split_stmts[0]
+            .recovery_failure
+            .as_ref()
+            .map(|f| f.head.as_str()),
+        Some("SELECT 0x1F")
+    );
+
+    let mut without_chunks = super::super::parse_postgres_sql_lenient_with_sources(sql, sql);
+    for item in &mut without_chunks {
+        item.chunk_tokens = None;
+    }
+    OriginalHeads::capture(&tokens).restore(
+        sql,
+        sql,
+        sql,
+        &HeadSourceMap::default(),
+        &mut without_chunks,
+    );
+    assert!(without_chunks
+        .iter()
+        .all(|item| item.recovery_failure.is_some()));
 }
 
 #[test]

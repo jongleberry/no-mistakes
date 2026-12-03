@@ -122,9 +122,12 @@ pub(crate) fn fingerprints(
             .map(|span| {
                 let mut parts = canonical_span(span);
                 if let Some(inits) = low.and_then(|facts| facts.ratchet_call_inits.get(&span)) {
-                    for &init in inits {
+                    let mut init_parts: Vec<Vec<String>> =
+                        inits.iter().map(|&init| canonical_span(init)).collect();
+                    init_parts.sort();
+                    for init in init_parts {
                         parts.push("=init=".to_string());
-                        parts.extend(canonical_span(init));
+                        parts.extend(init);
                     }
                 }
                 (span, crate::check_ratchet::fingerprint(parts))

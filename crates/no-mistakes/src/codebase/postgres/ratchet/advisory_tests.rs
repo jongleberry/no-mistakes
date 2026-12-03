@@ -147,4 +147,39 @@ fn advisory_digests_cover_native_non_ts_multi_sink_and_overlap_paths() {
     )
     .is_some());
     assert!(call_digest(&ts_path, &facts, (99, 120), None, None).is_none());
+
+    let mut fallback_pg =
+        crate::codebase::postgres::check_analysis::file::PostgresFileFacts::default();
+    fallback_pg.ratchet_profiles.insert(profile.clone());
+    fallback_pg.embedded_sql.push((
+        profile,
+        EmbeddedSqlFileFacts {
+            path: ts_path.clone(),
+            call_spans: vec![(0, 14)],
+            calls: vec![EmbeddedSqlCall {
+                callee: "execute".to_string(),
+                kind: crate::codebase::postgres::EmbeddedSqlKind::Dynamic,
+                line: 1,
+                execution_range: (0, 14),
+                sql_text: None,
+                ..Default::default()
+            }],
+            ..Default::default()
+        },
+    ));
+    let fallback_file = crate::codebase::check_facts::CheckFileFacts {
+        postgres_file: fallback_pg.into_payload(),
+        ..Default::default()
+    };
+    let mut fallback_facts = CheckFactMap::default();
+    fallback_facts.enable_baseline_sql_gaps();
+    let missing = PathBuf::from("/repo/src/missing.ts");
+    fallback_facts.ts.insert(missing, Arc::new(fallback_file));
+    let collected = super::super::collect(
+        &root,
+        &crate::codebase::rules::source_store_for_files(&[]),
+        &fallback_facts,
+    );
+    assert_eq!(collected.len(), 1);
+    assert_eq!(collected[0].file, "src/missing.ts");
 }

@@ -25,4 +25,17 @@ fn unicode_quoted_identifiers_stay_distinct_from_bitwise_expressions() {
     assert_eq!(spaced, multi_spaced);
     assert_ne!(attached, spaced);
     assert_eq!(attached, vec!["select", "123abc", "from"]);
+
+    let newline_concat = from_source("SELECT 'a'\n'b', 'unterminated", true);
+    let multi_newline_concat = from_source("SELECT 'a'\n\n'b', 'unterminated", true);
+    let space_adjacent = from_source("SELECT 'a' 'b', 'unterminated", true);
+    let comment_newline = from_source("SELECT 'a' /* c */\n'b', 'unterminated", true);
+    let comment_space = from_source("SELECT 'a' /* c */ 'b', 'unterminated", true);
+    assert_eq!(newline_concat, multi_newline_concat);
+    assert_ne!(newline_concat, space_adjacent);
+    assert_eq!(comment_newline, comment_space);
+    assert_ne!(
+        from_source("SELECT E'a'\n'b', 'unterminated", true),
+        from_source("SELECT E'a' 'b', 'unterminated", true)
+    );
 }

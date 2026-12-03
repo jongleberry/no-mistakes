@@ -326,3 +326,112 @@ fn baseline_ratchet_preserves_ts_sites_and_exemptions_when_recovering_syntax_err
         "{report}"
     );
 }
+
+#[test]
+fn baseline_ratchet_gates_executor_only_member_queries_without_warning() {
+    let initial = crate::saved_fixture::materialize_path(&fixture("executor-only-member-initial"));
+    let init_out = invoke(initial.path(), "json", &["--write-baseline"]);
+    assert!(
+        init_out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&init_out.stdout)
+    );
+    let init_err = String::from_utf8_lossy(&init_out.stderr);
+    assert!(
+        !init_err.contains(".query calls lack executor proof"),
+        "{init_err}"
+    );
+    let init_report: serde_json::Value = serde_json::from_slice(&init_out.stdout).unwrap();
+    assert!(
+        init_report.get("unprovenMemberQuerySql").is_none(),
+        "{init_report}"
+    );
+    assert_eq!(
+        init_report["baselineRatchet"]["counts"]["unproven-query"],
+        json!({"new": 0, "baselined": 2, "exempted": 0, "stale": 0}),
+        "{init_report}"
+    );
+
+    let changed = crate::saved_fixture::materialize_path(&fixture("executor-only-member-changed"));
+    fs::copy(
+        initial.path().join(".no-mistakes-baseline.json"),
+        changed.path().join(".no-mistakes-baseline.json"),
+    )
+    .unwrap();
+    let (status, report) = check(changed.path(), &[]);
+    assert_eq!(status, 1, "{report}");
+    assert_eq!(
+        report["baselineRatchet"]["counts"]["unproven-query"],
+        json!({"new": 1, "baselined": 1, "exempted": 0, "stale": 1}),
+        "{report}"
+    );
+}
+
+#[test]
+fn baseline_ratchet_retains_low_profile_on_max_and_low_member_overlap() {
+    let root = crate::saved_fixture::materialize_path(&fixture("max-low-member-overlap"));
+    let (status, init_report) = check(root.path(), &["--write-baseline"]);
+    assert_eq!(status, 0, "{init_report}");
+    let baseline: serde_json::Value =
+        serde_json::from_slice(&fs::read(root.path().join(".no-mistakes-baseline.json")).unwrap())
+            .unwrap();
+    let entries = baseline["entries"].as_array().unwrap();
+    assert_eq!(entries.len(), 1, "{baseline}");
+    assert_eq!(entries[0]["kind"], "unproven-query", "{baseline}");
+    assert_eq!(
+        entries[0]["analysisProfiles"].as_array().unwrap().len(),
+        2,
+        "{baseline}"
+    );
+
+    let (status, low_report) = check(root.path(), &["--config", "low-only.yml"]);
+    assert_eq!(status, 0, "{low_report}");
+    assert_eq!(
+        low_report["baselineRatchet"]["stale"],
+        json!([]),
+        "{low_report}"
+    );
+}
+
+#[test]
+fn baseline_ratchet_preserves_conditional_alternatives_and_declaration_order() {
+    let initial = crate::saved_fixture::materialize_path(&fixture("low-conditional-order-initial"));
+    let (status, init_report) = check(initial.path(), &["--write-baseline"]);
+    assert_eq!(status, 0, "{init_report}");
+
+    let reordered =
+        crate::saved_fixture::materialize_path(&fixture("low-conditional-order-reordered"));
+    fs::copy(
+        initial.path().join(".no-mistakes-baseline.json"),
+        reordered.path().join(".no-mistakes-baseline.json"),
+    )
+    .unwrap();
+    let (status, reordered_report) = check(reordered.path(), &[]);
+    assert_eq!(status, 0, "{reordered_report}");
+
+    let changed = crate::saved_fixture::materialize_path(&fixture("low-conditional-order-changed"));
+    fs::copy(
+        initial.path().join(".no-mistakes-baseline.json"),
+        changed.path().join(".no-mistakes-baseline.json"),
+    )
+    .unwrap();
+    let (status, changed_report) = check(changed.path(), &[]);
+    assert_eq!(status, 1, "{changed_report}");
+    assert_eq!(
+        changed_report["baselineRatchet"]["counts"]["unproven-query"],
+        json!({"new": 1, "baselined": 0, "exempted": 0, "stale": 1}),
+        "{changed_report}"
+    );
+}
+
+#[test]
+fn baseline_ratchet_records_native_and_ts_shape_policy_advisories() {
+    let root = crate::saved_fixture::materialize_path(&fixture("shape-policy-advisory"));
+    let (status, report) = check(root.path(), &["--write-baseline"]);
+    assert_eq!(status, 0, "{report}");
+    assert_eq!(
+        report["baselineRatchet"]["counts"]["advisory:postgres-sql-shape-policy"],
+        json!({"new": 0, "baselined": 2, "exempted": 0, "stale": 0}),
+        "{report}"
+    );
+}

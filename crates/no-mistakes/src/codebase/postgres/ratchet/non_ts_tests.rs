@@ -13,6 +13,17 @@ fn python_call_fingerprints_trim_nested_call_commas_but_keep_single_tuples() {
     let grouped_arg = fingerprint_call("cur.execute(sql, (a))", 0, false, None);
     assert_eq!(tuple_arg, tuple_outer_comma);
     assert_ne!(tuple_arg, grouped_arg);
+    let py_pair = fingerprint_call("cur.execute(sql, (a, b))", 0, false, None);
+    let py_pair_comma = fingerprint_call("cur.execute(sql, (a, b,))", 0, false, None);
+    assert_eq!(py_pair, py_pair_comma);
+    assert_ne!(
+        fingerprint_call("cur.execute(sql, ([a, b],))", 0, false, None),
+        fingerprint_call("cur.execute(sql, ([a, b]))", 0, false, None)
+    );
+    assert_ne!(
+        fingerprint_call("cur.execute(sql, (lambda x, y: x + y,))", 0, false, None),
+        fingerprint_call("cur.execute(sql, (lambda x, y: x + y))", 0, false, None)
+    );
 
     let list_plain = fingerprint_call("cur.execute(sql, [a, b])", 0, false, None);
     let list_comma = fingerprint_call("cur.execute(sql, [a, b,])", 0, false, None);
@@ -72,6 +83,67 @@ fn python_call_fingerprints_trim_nested_call_commas_but_keep_single_tuples() {
     let rust_brace_macro = fingerprint_call("sqlx::query!{sql}", 0, true, None);
     let rust_brace_macro_comma = fingerprint_call("sqlx::query!{sql,}", 0, true, None);
     assert_ne!(rust_brace_macro, rust_brace_macro_comma);
+    let rust_nested_macro =
+        fingerprint_call("client.query(&make_sql!([name]), &[])", 0, true, None);
+    let rust_nested_macro_comma =
+        fingerprint_call("client.query(&make_sql!([name,]), &[])", 0, true, None);
+    assert_ne!(rust_nested_macro, rust_nested_macro_comma);
+    let rust_generic_tuple =
+        fingerprint_call("client.query(&sql, &(make::<A, B>,))", 0, true, None);
+    let rust_generic_paren = fingerprint_call("client.query(&sql, &(make::<A, B>))", 0, true, None);
+    assert_ne!(rust_generic_tuple, rust_generic_paren);
+    assert_eq!(
+        fingerprint_call("client.query(&sql, &(make::<A, B>, other))", 0, true, None),
+        fingerprint_call("client.query(&sql, &(make::<A, B>, other,))", 0, true, None)
+    );
+    assert_ne!(
+        fingerprint_call("client.query(&sql, &(|a, b| a + b,))", 0, true, None),
+        fingerprint_call("client.query(&sql, &(|a, b| a + b))", 0, true, None)
+    );
+    assert_ne!(
+        fingerprint_call("client.query(&sql, |(_ ,)| {})", 0, true, None),
+        fingerprint_call("client.query(&sql, |(_ )| {})", 0, true, None)
+    );
+    assert_eq!(
+        fingerprint_call("client.query(&sql, |(_, _,)| {})", 0, true, None),
+        fingerprint_call("client.query(&sql, |(_, _)| {})", 0, true, None)
+    );
+    assert_ne!(
+        fingerprint_call(
+            "client.query(&sql, make::<(&'static str,)>())",
+            0,
+            true,
+            None
+        ),
+        fingerprint_call(
+            "client.query(&sql, make::<(&'static str)>())",
+            0,
+            true,
+            None
+        )
+    );
+    assert_eq!(
+        fingerprint_call(
+            "client.query(&sql, make::<(&'static str, &'static str,)>())",
+            0,
+            true,
+            None
+        ),
+        fingerprint_call(
+            "client.query(&sql, make::<(&'static str, &'static str)>())",
+            0,
+            true,
+            None
+        )
+    );
+    assert_ne!(
+        fingerprint_call("client.query(&sql, &(@,))", 0, true, None),
+        fingerprint_call("client.query(&sql, &(@))", 0, true, None)
+    );
+    assert_eq!(
+        fingerprint_call("client.query(&sql, &(@, @,))", 0, true, None),
+        fingerprint_call("client.query(&sql, &(@, @))", 0, true, None)
+    );
 
     let py_reasons = exemptions(
         "# no-mistakes-unanalyzable: dynamic\ncur.execute(sql)\n",

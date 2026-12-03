@@ -62,21 +62,20 @@ fn close_compound(
     starts: &mut Vec<(CompoundKind, usize, bool)>,
     groups: &mut [Vec<(usize, bool)>],
 ) {
-    if starts
-        .last()
-        .is_some_and(|&(open_kind, _, _)| open_kind == kind)
-    {
-        if let Some((_, start, receives_pipe)) = starts.pop() {
-            if pipes_to_next || receives_pipe {
-                let end = if kind == CompoundKind::Brace {
-                    index
-                } else {
-                    index + 1
-                };
-                groups[start].push((end, !pipes_to_next));
-            }
-        }
+    let Some((_, start, receives_pipe)) =
+        starts.pop_if(|&mut (open_kind, _, _)| open_kind == kind)
+    else {
+        return;
+    };
+    if !pipes_to_next && !receives_pipe {
+        return;
     }
+    let end = if kind == CompoundKind::Brace {
+        index
+    } else {
+        index + 1
+    };
+    groups[start].push((end, !pipes_to_next));
 }
 
 fn scan_command_groups(

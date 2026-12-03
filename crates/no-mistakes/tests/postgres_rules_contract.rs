@@ -138,11 +138,17 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
         cargo_checks("test-cases/rules/postgres-fk-index/fixture/pass/migrations/001.sql"),
         vec!["rust-postgres-rules-validation"]
     );
-    let bounds_fixture =
-        "test-cases/rules/postgres-bounded-statements/issue-3114-exact/fixture/r3-domain-basic.sql";
-    assert!(cargo_checks(bounds_fixture)
-        .iter()
-        .any(|name| name == "rust-postgres-rules-validation"));
+    for bounds_fixture in [
+        "test-cases/rules/postgres-bounded-statements/issue-3114-exact/fixture/r3-domain-basic.sql",
+        "test-cases/rules/postgres-bounded-statements/issue-3151/fixture/schema.json",
+    ] {
+        assert!(
+            cargo_checks(bounds_fixture)
+                .iter()
+                .any(|name| name == "rust-postgres-rules-validation"),
+            "{bounds_fixture}"
+        );
+    }
     assert!(
         cargo_checks("fixtures/postgres/identifier-length/max-bytes.sql")
             .iter()

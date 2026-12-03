@@ -43,6 +43,8 @@ fn prepared_keys_preserve_reversed_chains_and_unseeded_cycles() {
         for kind in ["reversed", "cycle"] {
             let sql = std::fs::read_to_string(root.join(format!("{kind}-{size}.sql"))).unwrap();
             let facts = extract_sql_statement_facts(&sql);
+            assert!(!facts.parse_failed, "{kind}/{size}");
+            assert!(!facts.bounds.is_empty(), "{kind}/{size}");
             let found: Vec<_> = facts
                 .bounds
                 .iter()

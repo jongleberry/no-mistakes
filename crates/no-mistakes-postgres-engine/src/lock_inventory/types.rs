@@ -83,14 +83,19 @@ pub struct LockInventoryReport {
     pub unanalyzed_added: Vec<LockInventoryUnanalyzedDelta>,
     pub unanalyzed_removed: Vec<LockInventoryUnanalyzedDelta>,
     pub baseline_updated: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub failed_scans: Vec<UnanalyzedLockSite>,
     #[serde(skip)]
-    pub scan_failures: BTreeSet<String>,
+    pub native_parse_failures: BTreeSet<String>,
 }
 
 impl LockInventoryReport {
     pub fn is_clean(&self) -> bool {
         if self.baseline_unanalyzed {
-            self.added.is_empty() && self.removed.is_empty() && self.unanalyzed_added.is_empty()
+            self.added.is_empty()
+                && self.removed.is_empty()
+                && self.unanalyzed_added.is_empty()
+                && self.failed_scans.is_empty()
         } else {
             self.added.is_empty()
                 && self.removed.is_empty()

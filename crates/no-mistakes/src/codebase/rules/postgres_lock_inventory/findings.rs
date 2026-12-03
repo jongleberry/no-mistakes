@@ -15,16 +15,15 @@ pub(super) fn report_findings(report: LockInventoryReport) -> Vec<RuleFinding> {
         ));
     }
     if report.baseline_unanalyzed {
+        for scan in &report.failed_scans {
+            findings.push(finding(
+                scan.file.clone(),
+                scan.line,
+                format!("incomplete PostgreSQL lock inventory ({}). Restore source analysis before rewriting the baseline", scan.reason),
+                "unanalyzable".into(),
+            ));
+        }
         for delta in &report.unanalyzed_added {
-            if report.scan_failures.contains(&delta.file) {
-                findings.push(finding(
-                    delta.file.clone(),
-                    1,
-                    format!("incomplete PostgreSQL lock inventory ({}). Restore source analysis before rewriting the baseline", delta.reason),
-                    "unanalyzable".into(),
-                ));
-                continue;
-            }
             for &line in &delta.growth_lines {
                 findings.push(finding(
                     delta.file.clone(),

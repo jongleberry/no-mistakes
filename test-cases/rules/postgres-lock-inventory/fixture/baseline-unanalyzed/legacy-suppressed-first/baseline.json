@@ -4,7 +4,7 @@
   "unanalyzed": [
     {
       "file": "src/repo.ts",
-      "reason": "executor SQL alternatives are incomplete",
+      "reason": "executor SQL could not be resolved",
       "count": 1
     }
   ]

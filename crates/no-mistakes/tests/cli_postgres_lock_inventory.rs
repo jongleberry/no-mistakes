@@ -224,7 +224,7 @@ fn postgres_lock_inventory_baseline_unanalyzed_check_json_snapshot() {
         "shrunk-unanalyzed-only",
         "grew-and-removed",
         "legacy-suppressed-first",
-        "legacy-unscannable",
+        "mixed-legacy-growth",
         "reclassified-site",
         "grown-site",
         "shrunk-site",
@@ -267,7 +267,7 @@ fn postgres_lock_inventory_baseline_unanalyzed_check_json_snapshot() {
         reports["legacy-suppressed-first"]["report"]["rules"][0]["line"],
         6
     );
-    assert_eq!(reports["legacy-unscannable"]["exitCode"], 1);
+    assert_eq!(reports["mixed-legacy-growth"]["exitCode"], 1);
     assert_eq!(reports["reclassified-site"]["exitCode"], 0);
     assert_eq!(reports["legacy-reclassified-site"]["exitCode"], 0);
     assert_eq!(reports["grown-site"]["exitCode"], 1);

@@ -85,6 +85,8 @@ export interface LockInventoryReport {
   sites: LockInventorySite[];
   counts: Record<string, number>;
   unanalyzed: UnanalyzedLockSite[];
+  /** Files whose inventory could not be established. Omitted when every file was scanned. */
+  failedScans?: UnanalyzedLockSite[];
   unanalyzedByReason: Record<string, number>;
   unanalyzedByDirectory: Record<string, number>;
   baselineFile: string;

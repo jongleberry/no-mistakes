@@ -8,7 +8,6 @@ pub fn compare_baseline(
     report: &mut LockInventoryReport,
     baseline: Option<&LockInventoryBaseline>,
 ) {
-    compare_unanalyzed(report, baseline);
     let previous: BTreeMap<_, _> = baseline
         .into_iter()
         .flat_map(|baseline| &baseline.sites)
@@ -26,18 +25,34 @@ pub fn compare_baseline(
         }
         current.insert(entry);
     }
+    let missing: Vec<_> = previous
+        .into_iter()
+        .filter_map(|(key, entry)| (!current.contains(&key)).then_some(entry))
+        .collect();
+    let waiting_on_native_scan: BTreeSet<_> = missing
+        .iter()
+        .filter(|entry| report.native_parse_failures.contains(&entry.file))
+        .map(|entry| entry.file.as_str())
+        .collect();
+    let mut failed: BTreeSet<_> = report
+        .failed_scans
+        .iter()
+        .map(|gap| gap.file.clone())
+        .collect();
+    for gap in &report.unanalyzed {
+        if waiting_on_native_scan.contains(gap.file.as_str()) && failed.insert(gap.file.clone()) {
+            report.failed_scans.push(gap.clone());
+        }
+    }
+    report.failed_scans.sort_unstable();
+    compare_unanalyzed(report, baseline);
     let allow_removals = if report.baseline_unanalyzed {
-        report.unanalyzed_added.is_empty()
+        report.unanalyzed_added.is_empty() && report.failed_scans.is_empty()
     } else {
         report.unanalyzed.is_empty()
     };
     if allow_removals {
-        report.removed.extend(
-            previous
-                .into_iter()
-                .filter(|(key, _)| !current.contains(key))
-                .map(|(_, entry)| entry.clone()),
-        );
+        report.removed.extend(missing.into_iter().cloned());
     }
 }
 
@@ -69,18 +84,15 @@ fn compare_unanalyzed(report: &mut LockInventoryReport, baseline: Option<&LockIn
         *count = count.saturating_add(entry.count);
     }
 
+    let failed: BTreeSet<_> = report
+        .failed_scans
+        .iter()
+        .map(|gap| gap.file.as_str())
+        .collect();
     let mut current = BTreeMap::<_, Vec<_>>::new();
     for gap in &report.unanalyzed {
         let file = gap.file.as_str();
-        if report.scan_failures.contains(file) {
-            report.unanalyzed_added.push(LockInventoryUnanalyzedDelta {
-                file: gap.file.clone(),
-                line: Some(gap.line),
-                reason: gap.reason.clone(),
-                baseline_count: 0,
-                current_count: 1,
-                growth_lines: [gap.line].into(),
-            });
+        if failed.contains(file) {
             continue;
         }
         let site = (file, Some(gap.line));

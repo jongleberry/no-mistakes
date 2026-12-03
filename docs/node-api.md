@@ -1389,7 +1389,8 @@ tracks unresolved input counts by file and line, with reasons for reference.
 Reclassified reasons and lower counts pass. In this mode `unanalyzedRemoved`
 stays empty. Both `--write-baseline` and
 `writeBaseline: true` can initialize and prune downward while unresolved inputs
-exist, still refusing new resolved sites or unresolved growth. The command and
+exist, still refusing new resolved sites or unresolved growth. A failed scan
+appears in `failedScans` and prevents a baseline write. The command and
 this asynchronous API share one prepared analysis. A malformed baseline rejects
 the standalone API call. In `check()` and `analyzeProject()` check reports it
 appears as an `invalid-baseline` finding. See the

@@ -182,16 +182,54 @@ fn inventory_failed_scan_cannot_spend_legacy_query_allowance() {
     let unscanned: Value = serde_json::from_slice(&unscanned.stdout).unwrap();
     assert_eq!(unscanned["removed"], serde_json::json!([]));
     assert_eq!(
-        unscanned["unanalyzedAdded"][0]["reason"],
+        unscanned["failedScans"][0]["reason"],
         "TypeScript source could not be analyzed"
     );
+    let check = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(root)
+        .args(["--config", ".no-mistakes.yml", "--format", "json"])
+        .output()
+        .unwrap();
+    let findings: Value = serde_json::from_slice(&check.stdout).unwrap();
+    assert!(
+        findings["rules"].as_array().unwrap().iter().any(|finding| {
+            finding["file"] == "src/orders/repo.ts"
+                && finding["target"] == "unanalyzable"
+                && finding["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("Restore source analysis")
+        }),
+        "{findings}"
+    );
+    assert_eq!(unscanned["unanalyzedAdded"], serde_json::json!([]));
     let refused = inventory(root, true);
     assert!(!refused.status.success());
-    assert!(
-        String::from_utf8_lossy(&refused.stderr).contains("selected files could not be analyzed")
-    );
+    assert!(String::from_utf8_lossy(&refused.stderr)
+        .contains("selected files could not be analyzed: src/orders/repo.ts"));
     assert_eq!(
         std::fs::read(root.join("baseline.json")).unwrap(),
         baseline_bytes
     );
+}
+
+#[test]
+fn inventory_native_parse_failure_does_not_prune_reviewed_locks() {
+    let fixture = saved_fixture::materialize("postgres-lock-inventory", "native-scan-retention");
+    let root = fixture.path();
+    assert!(inventory(root, false).status.success());
+    let original = std::fs::read(root.join("baseline.json")).unwrap();
+    std::fs::copy(root.join("unparseable.sql"), root.join("locks.sql")).unwrap();
+    let output = inventory(root, false);
+    assert_eq!(output.status.code(), Some(1));
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["removed"], serde_json::json!([]), "{report}");
+    assert_eq!(report["unanalyzedAdded"], serde_json::json!([]), "{report}");
+    assert_eq!(report["failedScans"][0]["file"], "locks.sql", "{report}");
+    let write = inventory(root, true);
+    assert!(!write.status.success());
+    assert!(String::from_utf8_lossy(&write.stderr)
+        .contains("selected files could not be analyzed: locks.sql"));
+    assert_eq!(std::fs::read(root.join("baseline.json")).unwrap(), original);
 }

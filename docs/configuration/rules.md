@@ -221,8 +221,9 @@ valid. Legacy PostgreSQL applications that historically ignored this
 [`postgres-lock-inventory`](../rules/postgres-lock-inventory.md#options) uses
 one analysis mode and by default (`baselineUnanalyzed: false`) reports every
 incomplete SQL input; when `baselineUnanalyzed: true` is configured, it reports
-only growth above the recorded per-site counts. Its rule options
-reject `unanalyzable` and `unanalyzableSql`.
+growth above the recorded per-site counts and whole-file scan failures.
+Legacy entries without lines retain per-file allowances until rewritten. Its
+rule options reject `unanalyzable` and `unanalyzableSql`.
 
 [`postgres-grouping-not-aggregation`](../rules/postgres-grouping-not-aggregation.md)
 also consumes the shared policy, but deliberately stays advisory only: its

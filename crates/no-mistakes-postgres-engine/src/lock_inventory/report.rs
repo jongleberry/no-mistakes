@@ -20,7 +20,8 @@ pub fn build_report(
         unanalyzed_added: Vec::new(),
         unanalyzed_removed: Vec::new(),
         baseline_updated: false,
-        scan_failures: Default::default(),
+        failed_scans: Vec::new(),
+        native_parse_failures: Default::default(),
     };
     for (file, row) in rows {
         append_file(&mut report, &file, row);
@@ -30,8 +31,15 @@ pub fn build_report(
 }
 
 fn append_file(report: &mut LockInventoryReport, file: &str, mut row: FileInventory) {
+    if row.native_parse_failed {
+        report.native_parse_failures.insert(file.into());
+    }
     if let Some(reason) = row.scan_failure {
-        report.scan_failures.insert(file.into());
+        report.failed_scans.push(UnanalyzedLockSite {
+            file: file.into(),
+            line: 1,
+            reason: reason.into(),
+        });
         row.gaps.push((1, reason));
     }
     row.sites.sort_unstable();

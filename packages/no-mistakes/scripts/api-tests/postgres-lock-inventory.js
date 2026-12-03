@@ -32,6 +32,7 @@ test("PostgreSQL lock inventory DTOs and async facade are public", () => {
     "sites: LockInventorySite[];",
     "counts: Record<string, number>;",
     "unanalyzed: UnanalyzedLockSite[];",
+    "failedScans?: UnanalyzedLockSite[];",
     "unanalyzedByReason: Record<string, number>;",
     "unanalyzedByDirectory: Record<string, number>;",
     "baselineFile: string;",

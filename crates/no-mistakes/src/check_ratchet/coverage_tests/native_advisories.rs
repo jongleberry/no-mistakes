@@ -1,0 +1,65 @@
+use super::super::advisories;
+use crate::codebase::rules::RuleFinding;
+use crate::config::v2::NoMistakesConfig;
+use std::path::Path;
+
+#[test]
+fn native_advisory_fingerprint_includes_every_statement_digest() {
+    use crate::codebase::check_facts::CheckFactMap;
+    use crate::config::v2::schema::{RuleDef, RuleSeverity};
+
+    let root = Path::new("/repo");
+    let config = NoMistakesConfig {
+        baseline_ratchet: Some("baseline.json".into()),
+        rules: vec![RuleDef {
+            rule: "postgres-explicit-columns".into(),
+            severity: RuleSeverity::Advisory,
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    let finding = RuleFinding {
+        rule: "postgres-explicit-columns".into(),
+        file: "db/query.sql".into(),
+        line: 1,
+        message: "db/query.sql:1: SELECT * reads all columns".into(),
+        import: None,
+        target: None,
+        causes: Vec::new(),
+    };
+    let findings = [finding];
+    let facts = CheckFactMap {
+        baseline_sql_gaps: Some(Default::default()),
+        ..Default::default()
+    };
+    let sources = crate::codebase::rules::source_store_for_files(&[]);
+    let render = || {
+        let mut sql =
+            advisories::SqlFingerprints::for_rule_findings(root, &facts, &config, &findings);
+        advisories::sites(root, &sources, &facts, &config, &findings, &[], &mut sql)
+            .remove(0)
+            .fingerprint
+    };
+    let without_evidence = render();
+    let finding = &findings[0];
+    let key = (
+        finding.rule.clone(),
+        finding.file.clone(),
+        finding.line,
+        finding.message.clone(),
+    );
+    let sink = facts.baseline_sql_gaps.as_ref().unwrap();
+    sink.native_findings
+        .entry(key.clone())
+        .or_default()
+        .insert("first".into());
+    let with_one_statement = render();
+    sink.native_findings
+        .entry(key)
+        .or_default()
+        .insert("second".into());
+    let with_both_statements = render();
+
+    assert_ne!(without_evidence, with_one_statement);
+    assert_ne!(with_one_statement, with_both_statements);
+}

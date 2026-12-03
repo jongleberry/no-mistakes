@@ -172,7 +172,7 @@ fn failure_marker_partial_chunk_and_guarded_action_handle_empty_and_missing_chun
     let empty_marker = super::marker(&empty_tokens, 0, true, &[]);
     assert!(empty_marker.recovery_failure.is_none());
 
-    let mut child = empty_marker.clone();
+    let mut child = empty_marker;
     child.chunk_tokens = None;
     child.recovery_failure = super::unrecoverable_chunk(&tokens, 0);
     let wrapper_tokens: std::sync::Arc<[sqlparser::tokenizer::TokenWithSpan]> =

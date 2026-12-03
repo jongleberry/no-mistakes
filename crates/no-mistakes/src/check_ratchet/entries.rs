@@ -19,7 +19,7 @@ impl EntryIndex {
         }
     }
 
-    pub(super) fn consume(&mut self, site: &mut BaselineSite) -> bool {
+    pub(super) fn consume(&mut self, site: &BaselineSite) -> bool {
         let key = (
             site.kind.clone(),
             site.file.clone(),
@@ -28,10 +28,9 @@ impl EntryIndex {
         let Some(buckets) = self.0.get_mut(&key) else {
             return false;
         };
-        let Some(profiles) = take_best_profile_bucket(buckets, &site.analysis_profiles) else {
+        if !take_best_profile_bucket(buckets, &site.analysis_profiles) {
             return false;
-        };
-        site.analysis_profiles.extend(profiles);
+        }
         if buckets.is_empty() {
             self.0.remove(&key);
         }
@@ -69,10 +68,7 @@ impl EntryIndex {
     }
 }
 
-fn take_best_profile_bucket(
-    buckets: &mut ProfileCounts,
-    site_profiles: &BTreeSet<String>,
-) -> Option<BTreeSet<String>> {
+fn take_best_profile_bucket(buckets: &mut ProfileCounts, site_profiles: &BTreeSet<String>) -> bool {
     let mut best = None;
     for (entry_profiles, count) in buckets.iter() {
         if *count == 0 {
@@ -97,12 +93,14 @@ fn take_best_profile_bucket(
             best = Some((rank, len, entry_profiles));
         }
     }
-    let (_, _, profiles) = best?;
+    let Some((_, _, profiles)) = best else {
+        return false;
+    };
     let profiles = profiles.clone();
     let count = buckets.get_mut(&profiles).expect("matched bucket");
     *count -= 1;
     if *count == 0 {
         buckets.remove(&profiles);
     }
-    Some(profiles)
+    true
 }

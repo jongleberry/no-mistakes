@@ -93,14 +93,14 @@ impl BaselineReport {
             baseline_file: file,
             ..Self::default()
         };
-        for mut site in sites {
+        for site in sites {
             let counts = report.counts.entry(site.kind.clone()).or_default();
             if site.exemption.is_some() {
                 counts.exempted += 1;
                 report.exempted.push(site);
                 continue;
             }
-            if remaining.consume(&mut site) {
+            if remaining.consume(&site) {
                 counts.baselined += 1;
                 report.baselined.push(site);
             } else {

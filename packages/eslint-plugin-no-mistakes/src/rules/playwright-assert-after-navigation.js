@@ -13,6 +13,7 @@ const {
 const { helperArguments } = require("./playwright-navigation-helper-arguments");
 const { completePromiseAll, promiseAllMembers } = require("./playwright-navigation-concurrency");
 const { deferredUrlWait, navigationEvent } = require("./playwright-navigation-events");
+const { shortCircuitOperator } = require("./playwright-navigation-operand-shapes");
 const {
   applyEvents,
   awaitedCallOperands,
@@ -21,7 +22,6 @@ const {
   emptyFlow,
   joinFlows,
   shortCircuitFlows,
-  shortCircuitOperator,
 } = require("./playwright-navigation-flow");
 
 const RULE_ID = "playwright-assert-after-navigation";
@@ -43,6 +43,7 @@ module.exports = rule(
     const { extractCallTarget, extractStepTarget } = createBrowserBindings(
       context,
       new Set(["@playwright/test"]),
+      { navigation: true },
     );
     const reported = new Set();
     const calls = [];

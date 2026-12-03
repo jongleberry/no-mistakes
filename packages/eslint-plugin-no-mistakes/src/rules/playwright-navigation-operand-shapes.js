@@ -25,6 +25,8 @@ function eagerOperands(node) {
   switch (node?.type) {
     case "BinaryExpression":
       return [node.left, node.right];
+    case "UnaryExpression":
+      return [node.argument];
     case "ArrayExpression":
       return node.elements;
     case "SequenceExpression":

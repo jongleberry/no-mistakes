@@ -308,3 +308,7 @@ pw.test("tracks a right operand of a binary variable initializer", async ({ page
 pw.test("evaluates binary operands left to right", async ({ page }) => {
   console.log((await page.goto("/orders")) === (await pw.expect(page).toHaveTitle("Orders")));
 });
+
+pw.test("tracks an awaited navigation in a unary operand", async ({ page }) => {
+  console.log(void (await page.goto("/orders")));
+});

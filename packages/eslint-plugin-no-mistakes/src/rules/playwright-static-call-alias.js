@@ -2,6 +2,8 @@
 
 const { literalString } = require("../helpers");
 const { unwrapExpression } = require("./async-ast");
+const { stableConstInitializer } = require("./async-target-bindings");
+const { literalString: cookedLiteralString } = require("./ast-property-name");
 
 function patternKey(property) {
   const key = unwrapExpression(property.key);
@@ -59,8 +61,17 @@ function resolveAlias(identifier, context, seen) {
   return { kind: "init", init: def.node.init, declarator: def.node };
 }
 
+function staticString(node, context, seen = new Set()) {
+  node = unwrapExpression(node);
+  const literal = cookedLiteralString(node);
+  if (literal !== null) return literal;
+  const init = stableConstInitializer(node, context, seen);
+  return init ? staticString(init, context, seen) : null;
+}
+
 module.exports = {
   patternKey,
   resolveAlias,
+  staticString,
   variableFor,
 };

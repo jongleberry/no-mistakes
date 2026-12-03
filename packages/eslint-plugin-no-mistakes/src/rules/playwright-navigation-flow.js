@@ -210,6 +210,5 @@ module.exports = {
   joinFlows,
   recordConfirmation,
   shortCircuitFlows,
-  shortCircuitOperator,
   summarizeFlows,
 };

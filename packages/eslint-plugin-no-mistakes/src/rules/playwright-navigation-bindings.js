@@ -1,7 +1,7 @@
 "use strict";
 
 const { isFunction, unwrapExpression } = require("./async-ast");
-const { literalString } = require("./module-mock-helpers");
+const { staticString } = require("./playwright-static-call-alias");
 const { localFunction } = require("./async-consumer-local-proof");
 const { resolveVariable, stableConstInitializer } = require("./async-target-bindings");
 const { resolveModuleBinding } = require("./module-binding");
@@ -32,12 +32,7 @@ function navigationMemberName(node, context) {
   const target = unwrapExpression(node);
   if (target?.type !== "MemberExpression") return null;
   if (!target.computed) return memberName(target);
-  let property = unwrapExpression(target.property);
-  const seen = new Set();
-  while (property?.type === "Identifier") {
-    property = unwrapExpression(stableConstInitializer(property, context, seen));
-  }
-  return literalString(property);
+  return staticString(target.property, context);
 }
 
 function variableFor(node, context) {

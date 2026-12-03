@@ -51,6 +51,9 @@ pub(super) fn scan_scopes(
             let comments = audit_directives_for_path(&source, path)
                 .into_iter()
                 .filter_map(|(named, ineffective)| {
+                    if config.is_selector_skipped(&named.rule) {
+                        return None;
+                    }
                     let status = if audit_hygiene && ineffective {
                         DirectiveStatus::IneffectivePlacement
                     } else if !known_rule(&named.rule) {
@@ -59,9 +62,7 @@ pub(super) fn scan_scopes(
                         return None;
                     } else if scope.enabled.contains(named.rule.as_str()) {
                         DirectiveStatus::Enabled
-                    } else if scope.skipped.contains(named.rule.as_str())
-                        || config.is_selector_skipped(&named.rule)
-                    {
+                    } else if scope.skipped.contains(named.rule.as_str()) {
                         return None;
                     } else {
                         DirectiveStatus::Disabled

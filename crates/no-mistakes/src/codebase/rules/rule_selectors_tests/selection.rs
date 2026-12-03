@@ -134,6 +134,12 @@ fn catalog_requirements_follow_application_options() {
             true,
         ),
         ("postgres-json-relation-ids", "{}", false),
+        ("postgres-no-generated-column-writes", "{}", false),
+        (
+            "postgres-no-generated-column-writes",
+            "schemaCatalogPath: schema.json",
+            true,
+        ),
         (
             "postgres-no-duplicate-keyed-lookups",
             "schemaCatalogPath: '  '",

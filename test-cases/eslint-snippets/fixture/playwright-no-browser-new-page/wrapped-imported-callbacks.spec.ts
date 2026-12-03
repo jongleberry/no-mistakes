@@ -1,0 +1,4 @@
+import { runHook, runTest } from "./imported-callbacks";
+
+(require as typeof require)("@playwright/test").test("wrapped test", runTest);
+(require as typeof require)("@playwright/test").test.beforeEach(runHook);

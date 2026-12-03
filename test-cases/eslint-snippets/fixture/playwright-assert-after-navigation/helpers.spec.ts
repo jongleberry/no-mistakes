@@ -114,3 +114,11 @@ test("ignores reassigned variables, rest fixtures, optional newPage, and non-bro
   await page.goto("/orders");
   await expect(page.getByRole("heading")).toHaveText("Orders");
 });
+
+async function openFromOptions({ page }: { page: any }) {
+  await page.goto("/orders");
+}
+
+test("tracks a page passed through an object argument", async ({ page }) => {
+  await openFromOptions({ page });
+});

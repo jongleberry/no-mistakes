@@ -1,7 +1,7 @@
 "use strict";
 
 const { isFunction, unwrapExpression } = require("./async-ast");
-const { literalString } = require("../helpers");
+const { literalString } = require("./module-mock-helpers");
 const { localFunction } = require("./async-consumer-local-proof");
 const { resolveVariable, stableConstInitializer } = require("./async-target-bindings");
 const { resolveModuleBinding } = require("./module-binding");
@@ -29,10 +29,9 @@ const LOCATORS = new Set([
 ]);
 
 function navigationMemberName(node, context) {
-  const direct = memberName(node);
-  if (direct) return direct;
   const target = unwrapExpression(node);
-  if (target?.type !== "MemberExpression" || !target.computed) return null;
+  if (target?.type !== "MemberExpression") return null;
+  if (!target.computed) return memberName(target);
   let property = unwrapExpression(target.property);
   const seen = new Set();
   while (property?.type === "Identifier") {
@@ -75,6 +74,16 @@ function bindArgument(param, value, bindings, context) {
 
 function valueOf(node, context, bindings, seen = new Set()) {
   node = unwrapExpression(node);
+  if (node?.type === "ObjectExpression") {
+    const fixtures = new Map();
+    for (const property of node.properties) {
+      if (property.type !== "Property" || property.kind !== "init" || property.method) return null;
+      const key = patternKey(property);
+      if (key === null) return null;
+      fixtures.set(key, valueOf(property.value, context, bindings, new Set(seen)));
+    }
+    return { kind: "fixtures", fixtures };
+  }
   if (node?.type === "Identifier") {
     const variable = variableFor(node, context);
     if (bindings.has(variable)) return bindings.get(variable);

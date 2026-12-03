@@ -53,3 +53,8 @@ test("tracks a same-file test.step alias", async ({ page }) => {
     await page.goto("/orders");
   });
 });
+
+test("tracks an escaped constant navigation key", async ({ page }) => {
+  const method = `g\u006fto`;
+  await page[method]("/orders");
+});

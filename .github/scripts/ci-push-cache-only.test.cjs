@@ -268,7 +268,7 @@ test("the release warnings lane lints release-only Rust code", () => {
   assert.ok(release.command.split(" ").includes("--release"));
   const rust = quality.steps.find(({ name }) => name === "Install Rust");
   const components = rust.with.components.match(
-    /startsWith\(matrix\.command, 'cargo clippy '\)\s*&&\s*'([^']*)'/,
+    /^\$\{\{\s*startsWith\(matrix\.command,\s*'cargo clippy '\)\s*&&\s*'([^']*)'\s*\|\|\s*''\s*\}\}$/,
   );
   assert.ok(components, "component list for Clippy commands");
   const selected = components[1].split(",").map((name) => name.trim());

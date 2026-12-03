@@ -2422,11 +2422,20 @@ jobs:
             target/coverage/target/debug
             target/coverage/target/.rustc_info.json
             ${{ runner.temp }}/nm-coverage-cargo-inputs
-      - name: Discard incomplete coverage cache restore
+      - &verify-coverage-cache-inputs
+        name: Restore verified coverage compiler input timestamps
+        id: coverage-cache-inputs
+        if: ${{ steps.coverage-workspace-cache.outcome == 'success' && steps.coverage-workspace-cache.outputs.cache-matched-key }}
+        continue-on-error: true
+        timeout-minutes: 2
+        run: node .github/scripts/cargo-cache-inputs.cjs restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-coverage-cargo-inputs"
+      - &discard-unusable-coverage-cache
+        name: Discard unusable coverage cache restore
         if: >-
           ${{ !cancelled() && steps.coverage-workspace-cache.outcome != 'skipped' &&
               (steps.coverage-workspace-cache.outcome != 'success' ||
-               !steps.coverage-workspace-cache.outputs.cache-matched-key) }}
+               !steps.coverage-workspace-cache.outputs.cache-matched-key ||
+               steps.coverage-cache-inputs.outcome == 'failure') }}
         timeout-minutes: 2
         run: node .github/scripts/discard-coverage-cache.cjs
       - name: Install Rust coverage tools
@@ -2481,9 +2490,6 @@ jobs:
           rustc -vV
           # shellcheck disable=SC1090
           source <(cargo llvm-cov show-env --sh)
-          if [[ "$GITHUB_EVENT_NAME" != pull_request || -n "$CACHE_MATCHED_KEY" ]]; then
-            node .github/scripts/cargo-cache-inputs.cjs restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-coverage-cargo-inputs"
-          fi
           if [[ "$LIBRARY_CACHE_HIT" == true ]]; then
             node .github/scripts/coverage-library-cache.cjs restore "$CARGO_TARGET_DIR" "$RUNNER_TEMP" ||
               echo "::warning::Coverage library executable cache unusable; Cargo will rebuild"
@@ -2607,13 +2613,8 @@ jobs:
         timeout-minutes: 3
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with: *coverage-cache
-      - name: Discard incomplete coverage cache restore
-        if: >-
-          ${{ !cancelled() && steps.coverage-workspace-cache.outcome != 'skipped' &&
-              (steps.coverage-workspace-cache.outcome != 'success' ||
-               !steps.coverage-workspace-cache.outputs.cache-matched-key) }}
-        timeout-minutes: 2
-        run: node .github/scripts/discard-coverage-cache.cjs
+      - *verify-coverage-cache-inputs
+      - *discard-unusable-coverage-cache
       - name: Install Rust coverage tools
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 5
@@ -2637,9 +2638,6 @@ jobs:
           rustc -vV
           # shellcheck disable=SC1090
           source <(cargo llvm-cov show-env --sh)
-          if [[ -n "$CACHE_MATCHED_KEY" ]]; then
-            node .github/scripts/cargo-cache-inputs.cjs restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-coverage-cargo-inputs"
-          fi
           printf 'Instrumented RUSTFLAGS=%s\n' "$RUSTFLAGS"
           bash .github/scripts/with-resource-samples.sh node .github/scripts/rust-coverage-shards.cjs archive target/coverage-bundle
       - name: Upload instrumented Rust tests

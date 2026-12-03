@@ -5,6 +5,7 @@ const { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } = req
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const { test } = require("node:test");
+const { capture, manifestName } = require("./cargo-cache-inputs.cjs");
 const { isCacheExtractor } = require("./discard-coverage-cache.cjs");
 const { readWorkflow, workflowJob } = require("./workflow-contract.cjs");
 const evidence = require("./fixtures/coverage-build-resources.json");
@@ -120,17 +121,21 @@ test("coverage cache restore is bounded and optional in both producers", () => {
     assert.ok(restore >= 0, name);
     assert.equal(steps[restore]["continue-on-error"], true, name);
     assert.equal(steps[restore]["timeout-minutes"], 3, name);
-    assert.match(steps[restore + 1].if, /!cancelled\(\)/);
-    assert.match(steps[restore + 1].if, /outcome != 'skipped'/);
-    assert.match(steps[restore + 1].if, /outcome != 'success' \|\|/);
-    assert.match(
-      steps[restore + 1].if,
-      /!steps\.coverage-workspace-cache\.outputs\.cache-matched-key/,
-    );
-    assert.equal(steps[restore + 1].run, "node .github/scripts/discard-coverage-cache.cjs");
-    assert.equal(steps[restore + 2].name, "Install Rust coverage tools");
+    const verify = steps[restore + 1];
+    assert.equal(verify.id, "coverage-cache-inputs");
+    assert.match(verify.if, /outcome == 'success' && .*outputs\.cache-matched-key/);
+    assert.equal(verify["continue-on-error"], true, name);
+    assert.equal(verify["timeout-minutes"], 2, name);
+    const cleanup = steps[restore + 2];
+    assert.match(cleanup.if, /!cancelled\(\)/);
+    assert.match(cleanup.if, /outcome != 'skipped'/);
+    assert.match(cleanup.if, /outcome != 'success' \|\|/);
+    assert.match(cleanup.if, /!steps\.coverage-workspace-cache\.outputs\.cache-matched-key/);
+    assert.match(cleanup.if, /steps\.coverage-cache-inputs\.outcome == 'failure'/);
+    assert.equal(cleanup.run, "node .github/scripts/discard-coverage-cache.cjs");
+    assert.equal(steps[restore + 3].name, "Install Rust coverage tools");
     const build = steps.find((step) => step.name === "Build and archive instrumented Rust tests");
-    assert.doesNotMatch(build.if, /coverage-workspace-cache/);
+    assert.doesNotMatch(build.if, /coverage-(workspace-cache|cache-inputs)/);
   }
   const steps = jobs["rust-coverage-build"].steps;
   const trim = steps.findIndex((step) => step.id === "trim-coverage-cache");
@@ -158,6 +163,77 @@ test("coverage cache restore is bounded and optional in both producers", () => {
   );
   assert.match(save.if, /save-coverage-workspace.outcome == 'success'/);
 });
+
+test(
+  "a rejected compiler-input manifest discards the extracted coverage cache",
+  {
+    skip: process.platform !== "linux",
+  },
+  () => {
+    const { jobs } = readWorkflow(join(root, ".github/workflows/ci.yml"));
+    const library = jobs["rust-coverage-build"].steps;
+    const integration = jobs["rust-coverage-build-integration"].steps;
+    const verify = library.find((step) => step.id === "coverage-cache-inputs");
+    const cleanup = library.find((step) => step.name === "Discard unusable coverage cache restore");
+    assert.deepEqual(
+      integration.find((step) => step.id === verify.id),
+      verify,
+    );
+    assert.deepEqual(
+      integration.find((step) => step.name === cleanup.name),
+      cleanup,
+    );
+
+    const scratch = mkdtempSync(join(tmpdir(), "coverage-inputs-"));
+    const workspace = join(scratch, "workspace");
+    const runnerTemp = join(scratch, "runner");
+    const target = join(workspace, "target/coverage/target");
+    const sidecar = join(runnerTemp, "nm-coverage-cargo-inputs");
+    try {
+      cpSync(join(root, "test-cases/cargo-cache-inputs/workspace"), workspace, { recursive: true });
+      for (const args of [
+        ["init", "--quiet", "--template="],
+        ["add", "."],
+      ]) {
+        const git = spawnSync("git", ["-C", workspace, ...args], { encoding: "utf8" });
+        assert.equal(git.status, 0, git.stderr);
+      }
+      capture(workspace, sidecar);
+      const changedSource = join(workspace, "src/lib.rs");
+      rmSync(changedSource);
+      mkdirSync(changedSource);
+      cpSync(join(root, "fixtures/rust-drop-test-executables/legacy/target"), target, {
+        recursive: true,
+      });
+
+      const env = {
+        ...process.env,
+        GITHUB_WORKSPACE: workspace,
+        RUNNER_TEMP: runnerTemp,
+        CARGO_TARGET_DIR: target,
+      };
+      const rejected = spawnSync("bash", ["-e", "-c", verify.run], {
+        cwd: root,
+        env,
+        encoding: "utf8",
+      });
+      assert.equal(rejected.status, 1);
+      assert.match(rejected.stderr, /Refusing symlink or nonregular input/);
+      assert.equal(existsSync(join(target, "debug")), true);
+      const discarded = spawnSync("bash", ["-e", "-c", cleanup.run], {
+        cwd: root,
+        env,
+        encoding: "utf8",
+      });
+      assert.equal(discarded.status, 0, discarded.stderr);
+      assert.equal(existsSync(join(target, "debug")), false);
+      assert.equal(existsSync(join(sidecar, manifestName)), false);
+      assert.equal(existsSync(changedSource), true);
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
+    }
+  },
+);
 
 test("only the timed-out workspace cache extractor matches the hosted process arguments", () => {
   const {

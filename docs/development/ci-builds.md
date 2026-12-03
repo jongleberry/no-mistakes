@@ -190,10 +190,10 @@ On pull requests, Rust coverage prefers the exact source key and can fall back
 to a trimmed v3 archive with the same runner platform, compiler, Rust flags,
 manifests, and lockfile. The saved compiler-input hashes let the restore step
 backdate unchanged files while leaving changed files fresh for Cargo to rebuild.
-The three-minute restore deadline bounds download and extraction. If the restore
-fails or times out, the producer removes partial artifacts and builds with the
-registry cache available. Main and manual runs can also fall back across manifest
-changes when the compiler and Rust flags match.
+The three-minute restore deadline bounds download and extraction. A failed
+restore or a rejected compiler-input manifest triggers cleanup of the cached
+target and a build with the registry cache available. Main and manual runs can
+also fall back across manifest changes when the compiler and Rust flags match.
 
 The library producer removes test executables from the workspace archive before
 saving it on main or during an explicit seed dispatch. It can restore the

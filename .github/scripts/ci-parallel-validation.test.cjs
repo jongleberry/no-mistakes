@@ -447,8 +447,6 @@ test("coverage and standalone producers retain content-verified workspace caches
     assert.ok(
       body.includes(`capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-${profile}-cargo-inputs"`),
     );
-    if (name === "rust-coverage-build")
-      assert.ok(body.indexOf("source <(cargo llvm-cov show-env --sh)") < restore);
   }
 });
 

@@ -163,6 +163,7 @@ fn merge_nested_embeddings_use_only_their_action_keys() {
             vec![false],
             vec![true],
             vec![true, true],
+            vec![false],
         ]
     );
 }

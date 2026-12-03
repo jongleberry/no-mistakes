@@ -255,6 +255,7 @@ fn literal_execute_loop_headers_require_complete_commands() {
 fn wrapper_validates_keyword_labels_declare_placement_and_case_expressions() {
     let valid = [
         "<<work>> BEGIN NULL; END work;",
+        "<<\"begin\">> BEGIN NULL; END \"begin\";",
         "<<\"Work\">> BEGIN NULL; END \"Work\";",
         "<<block_a>> DECLARE n int; BEGIN NULL; END block_a;",
         "BEGIN CASE x WHEN 1, 2 THEN NULL; WHEN 3 THEN NULL; ELSE NULL; END CASE; END;",
@@ -269,6 +270,7 @@ fn wrapper_validates_keyword_labels_declare_placement_and_case_expressions() {
     }
     let invalid = [
         "<<work>> BEGIN NULL; END other;",
+        "<<begin>> BEGIN NULL; END;",
         "<<\"Work\">> BEGIN NULL; END work;",
         "DECLARE n int; <<block_a>> BEGIN NULL; END block_a;",
         "BEGIN CASE WHEN 1 + THEN NULL; END CASE; END;",

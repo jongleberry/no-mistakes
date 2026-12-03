@@ -57,3 +57,23 @@ fn malformed_regression_utility_neighbors_are_rejected() {
         assert!(!super::valid(&tokens), "{sql}");
     }
 }
+
+#[test]
+fn vacuum_boolean_options_accept_signed_zero_and_plus_one_only() {
+    for sql in [
+        "VACUUM (VERBOSE +1) events",
+        "VACUUM (VERBOSE +0) events",
+        "VACUUM (VERBOSE -0) events",
+    ] {
+        let tokens = Tokenizer::new(&PostgreSqlDialect {}, sql)
+            .tokenize_with_location()
+            .unwrap();
+        assert!(super::valid(&tokens), "{sql}");
+    }
+    for sql in ["VACUUM (VERBOSE -1) events", "VACUUM (VERBOSE +2) events"] {
+        let tokens = Tokenizer::new(&PostgreSqlDialect {}, sql)
+            .tokenize_with_location()
+            .unwrap();
+        assert!(!super::valid(&tokens), "{sql}");
+    }
+}

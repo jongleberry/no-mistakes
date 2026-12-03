@@ -239,3 +239,23 @@ fn opaque_constraint_drop_cannot_prove_uniqueness() {
     assert!(!catalog.columns_pin_one_row("stale_key", &id));
     assert!(catalog.columns_pin_one_row("proven_key", &id));
 }
+
+#[test]
+fn unknown_partition_edges_do_not_hide_relations_or_prove_descendant_absence() {
+    let state = load_state("edge-cases", &["partition_coverage_edges.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    assert!(catalog
+        .logical_tables()
+        .any(|table| table.name == "detached_child"));
+    assert!(catalog
+        .table("detached_child")
+        .unwrap()
+        .partition_of
+        .is_none());
+    assert_eq!(catalog.has_descendants("partition_parent"), None);
+    assert_eq!(catalog.has_descendants("inheritance_parent"), None);
+
+    let proven_state = load_state("ordered-migrations", &["1_init.sql"]);
+    let proven = SchemaCatalog::from_schema_state(&proven_state, Some("public")).unwrap();
+    assert_eq!(proven.has_descendants("accounts"), Some(false));
+}

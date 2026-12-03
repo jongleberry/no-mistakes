@@ -78,15 +78,16 @@ pub(super) fn extract_alter_table(
                 categories,
                 reason,
                 partition,
-                cascade_constraints: matches!(
+                invalidate_incoming_foreign_keys: matches!(
                     operation,
                     AlterTableOperation::DropConstraint {
                         drop_behavior: Some(sqlparser::ast::DropBehavior::Cascade),
                         ..
-                    } | AlterTableOperation::DropColumn {
-                        drop_behavior: Some(sqlparser::ast::DropBehavior::Cascade),
-                        ..
-                    }
+                    } | AlterTableOperation::RenameColumn { .. }
+                        | AlterTableOperation::DropColumn {
+                            drop_behavior: Some(sqlparser::ast::DropBehavior::Cascade),
+                            ..
+                        }
                 ),
             };
         }

@@ -74,3 +74,34 @@ pub(super) fn invalidate_partition_triggers(
         }
     }
 }
+
+pub(super) fn mark_unknown_reference(
+    state: &mut crate::schema_state::SchemaState,
+    key: &(String, String),
+    provenance: &SchemaProvenance,
+) {
+    if let Some(relation) = state.relations.get_mut(key) {
+        relation.coverage.mark_unknown(
+            crate::schema_state::SchemaCoverageCategory::Constraints,
+            "foreign key target columns cannot be proven",
+            provenance,
+        );
+    }
+}
+
+pub(super) fn reference_columns(
+    state: &SchemaState,
+    name: &SqlQualifiedName,
+    explicit_columns: &[String],
+) -> Option<((String, String), Vec<String>)> {
+    let key = super::resolve::relation_key(state, name)?;
+    if !explicit_columns.is_empty() {
+        return Some((key, explicit_columns.to_vec()));
+    }
+    let relation = state.relations.get(&key)?;
+    if !relation.coverage.columns.is_proven() || !relation.coverage.constraints.is_proven() {
+        return None;
+    }
+    let columns = relation.primary_key.as_ref()?.columns.clone();
+    Some((key, columns))
+}

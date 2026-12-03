@@ -418,8 +418,8 @@ test("repeat cold and warm measurement pushes select all Rust jobs", async (t) =
       encoding: "utf8",
       env: {
         ...process.env,
-        BASE_SHA: "a".repeat(40),
-        HEAD_SHA: (sameCommit ? "a" : "b").repeat(40),
+        BASE_SHA: sameCommit ? artifactFixture.environment.GITHUB_SHA : "a".repeat(40),
+        HEAD_SHA: artifactFixture.environment.GITHUB_SHA,
         GITHUB_EVENT_NAME: "push",
         GITHUB_REF_NAME: ref,
         GITHUB_OUTPUT: output,

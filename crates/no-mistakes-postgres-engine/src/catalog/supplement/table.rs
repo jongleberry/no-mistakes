@@ -25,7 +25,7 @@ pub(super) fn merge(
         conflicts,
     };
     let candidate_kind = candidate
-        .map(|table| table.relation_kind.as_str())
+        .map(|table| effective_kind(&table.relation_kind))
         .or_else(|| {
             view.map(|view| {
                 if view.materialized {
@@ -46,7 +46,7 @@ pub(super) fn merge(
         );
     }
     let Some(candidate) = candidate.filter(|candidate| {
-        candidate.relation_kind == baseline.relation_kind
+        effective_kind(&candidate.relation_kind) == effective_kind(&baseline.relation_kind)
             || !relation.coverage.partitions.is_proven()
     }) else {
         return BTreeSet::new();
@@ -85,10 +85,21 @@ pub(super) fn merge(
     baseline.row_security.clone_from(&candidate.row_security);
 
     let mut available = BTreeSet::from(Category::ALL);
+    if candidate.columns.is_none() {
+        available.remove(&Category::Columns);
+    }
     if baseline.row_security.is_none() {
         available.remove(&Category::Rls);
     }
     available
+}
+
+fn effective_kind(kind: &str) -> &str {
+    if kind.is_empty() {
+        "table"
+    } else {
+        kind
+    }
 }
 
 // The catalog generator retains subpartitioned tables and leaves with local keys.

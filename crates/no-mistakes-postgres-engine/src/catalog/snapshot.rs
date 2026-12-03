@@ -36,7 +36,7 @@ pub(super) struct SnapshotTable {
     pub(super) has_descendants: Option<bool>,
     pub(super) omitted_partition_leaves: Option<u32>,
     pub(super) comment: Option<String>,
-    pub(super) columns: BTreeMap<String, SnapshotColumn>,
+    pub(super) columns: Option<BTreeMap<String, SnapshotColumn>>,
     pub(super) primary_key: Option<SnapshotPrimaryKey>,
     pub(super) foreign_keys: BTreeMap<String, SnapshotForeignKey>,
     pub(super) check_constraints: BTreeMap<String, SnapshotCheck>,

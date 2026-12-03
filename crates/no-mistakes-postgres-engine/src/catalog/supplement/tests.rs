@@ -4,7 +4,7 @@ use crate::{SchemaProvenance, SchemaState};
 use no_mistakes_postgres_sql::{extract_migration_facts, SchemaCoverageCategory};
 use std::path::PathBuf;
 
-fn fixture_root() -> PathBuf {
+pub(super) fn fixture_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/postgres/schema-supplement")
 }
 
@@ -477,4 +477,17 @@ fn index_null_distinctness_must_match_before_reusing_runtime_state() {
     }
 }
 
-mod skip;
+#[test]
+fn public_observation_preserves_other_schemas_and_defaults_relation_kind() {
+    let root = fixture_root();
+    let name = "review-scope.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+    let result =
+        supplement_from_file(&state, None, &root, "review-scope.json", &FsSources).unwrap();
+    assert!(result.conflicts.is_empty(), "{:?}", result.conflicts);
+    let catalog = result.project(CatalogTreatment::Sql).unwrap();
+    assert!(catalog.relation("public.entries").is_some());
+    assert!(catalog.table("audit.entries").is_some());
+    assert!(!result.has_database_index_state("audit.entries"));
+}

@@ -1,0 +1,9 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "entries": { "columns": {} },
+    "copied": { "columns": {} }
+  }
+}

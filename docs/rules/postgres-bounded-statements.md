@@ -21,8 +21,12 @@ A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../configurat
 Require a statement that can match many rows to take a `LIMIT`. A `SELECT` with no
 bound, or an `UPDATE` or `DELETE` that touches every row matching a predicate, does
 work that grows with the table: its time, lock footprint and memory have no ceiling.
-The schema catalog knows every unique key, so the rule can tell a single-row lookup
-from a statement that can match many rows.
+Prepared schema facts record unique keys, so the rule can tell a single-row lookup
+from a statement that can match many rows. Configured migration SQL supplies
+migration-derived facts; `schemaCatalogPath` or a live database can supplement
+unknown facts. See the shared
+[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
+for input selection and skip behavior.
 
 ```yaml
 rules:
@@ -174,9 +178,11 @@ See [proof cases](postgres-bounded-statements-proof.md).
 `include`, `exclude`, `importSpecifier`, `executorNames` and `unanalyzableSql` match
 `postgres-explicit-columns`. `unanalyzableSql` defaults to `fail`. `sqlInclude`
 defaults to `[]`, so `.sql` files are not scanned until you set globs.
-`schemaCatalogPath` has no default, is required, and names a catalog generated with
-[`no-mistakes postgres catalog`](../cli/postgres.md); an ordering-only catalog is
-rejected like it is for every other rule that needs complete facts. `statements`
+`schemaCatalogPath` has no default and optionally names a catalog generated with
+[`no-mistakes postgres catalog`](../cli/postgres.md); it supplements migration
+facts. An ordering-only catalog is rejected like it is for every other rule that
+needs complete facts. Migration SQL is selected through root
+`postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`. `statements`
 defaults to `[select, update, delete]`; an empty list, an unknown kind or a duplicate is
 a configuration error. `allow` defaults to `[]`: each entry is `{object, reason}`
 with an object such as `table:currencies` or `view:public.small_codes`. An empty reason, an object that is not a

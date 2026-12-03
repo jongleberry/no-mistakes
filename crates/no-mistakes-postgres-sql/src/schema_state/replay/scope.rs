@@ -80,7 +80,7 @@ pub(super) fn opaque_alter(
         super::dependencies::invalidate_referencing_constraints(
             state,
             key,
-            "DROP CONSTRAINT CASCADE may drop dependent foreign keys",
+            "cascading ALTER TABLE may drop dependent foreign keys",
             provenance,
         );
     }

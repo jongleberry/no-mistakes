@@ -165,7 +165,11 @@ function identityCallback(node, context) {
 function opaqueArgumentPages(call, context, bindings) {
   if (!resolveModuleBinding(call.callee, context)?.source) return [];
   return call.arguments
-    .map((argument) => valueOf(argument, context, bindings)?.page)
+    .flatMap((argument) => {
+      const value = valueOf(argument, context, bindings);
+      return value?.kind === "fixtures" ? [...value.fixtures.values()] : [value];
+    })
+    .map((value) => value?.page)
     .filter(Boolean);
 }
 

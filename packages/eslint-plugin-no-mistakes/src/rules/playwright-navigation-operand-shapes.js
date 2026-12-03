@@ -21,4 +21,18 @@ function shortCircuitOperator(node) {
   return null;
 }
 
-module.exports = { shortCircuitOperator, unconditionalChainReceiver };
+function eagerOperands(node) {
+  switch (node?.type) {
+    case "BinaryExpression":
+      return [node.left, node.right];
+    case "ArrayExpression":
+      return node.elements;
+    case "SequenceExpression":
+    case "TemplateLiteral":
+      return node.expressions;
+    default:
+      return null;
+  }
+}
+
+module.exports = { eagerOperands, shortCircuitOperator, unconditionalChainReceiver };

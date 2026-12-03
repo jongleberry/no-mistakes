@@ -2,6 +2,7 @@
 
 const { unwrapExpression } = require("./async-ast");
 const {
+  eagerOperands,
   shortCircuitOperator,
   unconditionalChainReceiver,
 } = require("./playwright-navigation-operand-shapes");
@@ -164,10 +165,9 @@ function awaitedOperand(node, current, member, evaluate) {
       (flows) => awaitedOperand(node.alternate, flows, member, evaluate),
     );
   }
-  if (["SequenceExpression", "ArrayExpression", "TemplateLiteral"].includes(node?.type)) {
-    for (const item of node.expressions ?? node.elements) {
-      current = awaitedOperand(item, current, member, evaluate);
-    }
+  const operands = eagerOperands(node);
+  if (operands) {
+    for (const item of operands) current = awaitedOperand(item, current, member, evaluate);
     return current;
   }
   if (node?.type === "MemberExpression" && !node.optional) {

@@ -11,3 +11,7 @@ export async function assertExternal(page: Page) {
 export async function unrelatedExternal() {}
 
 export { expect };
+
+export async function assertExternalOptions({ page }: { page: Page }) {
+  await expect(page.getByRole("heading")).toBeVisible();
+}

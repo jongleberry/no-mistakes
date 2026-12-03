@@ -290,3 +290,21 @@ pw.test("evaluates the unconditional receiver of an optional chain", async ({ pa
 pw.test("evaluates an optional receiver inside a call argument", async ({ page }) => {
   console.log((await page.goto("/orders"))?.status());
 });
+
+pw.test("tracks the optional receiver of a variable initializer", async ({ page }) => {
+  const status = (await page.goto("/orders"))?.status();
+  console.log(status);
+});
+
+pw.test("tracks the left operand of a binary call argument", async ({ page }) => {
+  console.log((await page.goto("/orders")) !== null);
+});
+
+pw.test("tracks a right operand of a binary variable initializer", async ({ page }) => {
+  const loaded = null !== (await page.goto("/orders"));
+  console.log(loaded);
+});
+
+pw.test("evaluates binary operands left to right", async ({ page }) => {
+  console.log((await page.goto("/orders")) === (await pw.expect(page).toHaveTitle("Orders")));
+});

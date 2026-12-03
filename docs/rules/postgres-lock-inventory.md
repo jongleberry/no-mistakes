@@ -89,9 +89,9 @@ different allowance. Whole-file scan failures prevent a baseline rewrite. A
 native or embedded SQL parse error also blocks a rewrite when a reviewed lock
 from that file disappears. Fix the parse error and rerun to verify which
 reviewed locks remain.
-When unresolved counts stay within their allowances, stale-entry diagnostics
-report removed resolved sites. `--write-baseline` can record lower counts and
-updated reasons while unresolved inputs exist. It still refuses additions or
+When unresolved counts stay within their allowances and `failedScans` is empty,
+stale-entry diagnostics report removed resolved sites. `--write-baseline` can
+record lower counts and updated reasons while unresolved inputs exist. It still refuses additions or
 unresolved growth. The structured inventory report groups
 unresolved inputs in `unanalyzedByReason` and `unanalyzedByDirectory`. Malformed
 baseline contents produce an `invalid-baseline` finding at the baseline path

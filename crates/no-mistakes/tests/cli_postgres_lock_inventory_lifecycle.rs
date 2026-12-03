@@ -251,6 +251,22 @@ fn inventory_embedded_parse_failure_reports_the_parser_line_and_retains_locks() 
 }
 
 #[test]
+fn inventory_truncated_executor_alternatives_retain_observed_parse_failure() {
+    let fixture = saved_fixture::materialize_path(
+        &rules_path("postgres-lock-inventory", "fixture", "baseline-unanalyzed").join("clean"),
+    );
+    let root = fixture.path();
+    let variants = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres-lock-inventory/baseline-unanalyzed-variants");
+    std::fs::copy(
+        variants.join("orders-truncated-invalid-sql.ts"),
+        root.join("src/orders/repo.ts"),
+    )
+    .unwrap();
+    assert_parse_failure_preserves_baseline(root, "src/orders/repo.ts", 5);
+}
+
+#[test]
 fn inventory_native_parse_diagnostic_survives_suppression_of_earlier_routine() {
     let fixture = saved_fixture::materialize("postgres-lock-inventory", "native-scan-retention");
     let root = fixture.path();
@@ -288,6 +304,19 @@ fn inventory_wholly_unparseable_native_file_cannot_spend_legacy_allowance() {
     )
     .unwrap();
     assert_parse_failure_preserves_baseline(root, "locks.sql", 1);
+}
+
+#[test]
+fn inventory_wholly_unparseable_native_file_cannot_create_baseline() {
+    let fixture = saved_fixture::materialize_path(
+        &rules_path("postgres-lock-inventory", "fixture", "baseline-unanalyzed")
+            .join("failed-native-init"),
+    );
+    let root = fixture.path();
+    let refused = inventory(root, true);
+    assert!(!refused.status.success());
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("locks.sql"));
+    assert!(!root.join("baseline.json").exists());
 }
 
 fn assert_parse_failure_preserves_baseline(root: &Path, file: &str, line: usize) {

@@ -227,6 +227,8 @@ fn postgres_lock_inventory_baseline_unanalyzed_check_json_snapshot() {
         "mixed-legacy-growth",
         "reclassified-site",
         "grown-site",
+        "failed-scan-with-growth",
+        "failed-native-scan",
         "shrunk-site",
     ]
     .map(|name| {
@@ -271,6 +273,12 @@ fn postgres_lock_inventory_baseline_unanalyzed_check_json_snapshot() {
     assert_eq!(reports["reclassified-site"]["exitCode"], 0);
     assert_eq!(reports["legacy-reclassified-site"]["exitCode"], 0);
     assert_eq!(reports["grown-site"]["exitCode"], 1);
+    let growth = &reports["failed-scan-with-growth"]["report"]["rules"];
+    assert_eq!(growth.as_array().unwrap().len(), 1);
+    assert_eq!(growth[0]["line"], 7);
+    let failed_scan = &reports["failed-native-scan"]["report"]["rules"];
+    assert_eq!(failed_scan.as_array().unwrap().len(), 1);
+    assert_eq!(failed_scan[0]["line"], 6);
     assert_eq!(reports["shrunk-site"]["exitCode"], 0);
     assert_eq!(reports["grew-and-removed"]["exitCode"], 1);
     assert_eq!(reports["default-false"], reports["default-omitted"]);

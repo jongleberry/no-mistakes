@@ -88,6 +88,57 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "failed-native-scan": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "locks.sql",
+          "line": 1,
+          "message": "directive for `postgres-lock-inventory` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-lock-inventory: Existing unresolved routine.",
+          "target": "postgres-lock-inventory"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "locks.sql",
+          "line": 6,
+          "message": "incomplete PostgreSQL lock inventory (SQL could not be parsed completely). Restore source analysis before rewriting the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "SELECT FROM ???;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "failed-scan-with-growth": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/orders/repo.ts",
+          "line": 7,
+          "message": "unanalyzed PostgreSQL lock inputs grew (executor SQL could not be resolved: 2 current, 1 baselined). Make the configured SQL or helper call statically analyzable or record the reviewed count in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(secondSql);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "grew-and-removed": {
     "exitCode": 1,
     "report": {

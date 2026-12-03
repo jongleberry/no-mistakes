@@ -14,11 +14,11 @@ impl AlternativeGaps {
         variant_index: usize,
         statement: &SqlStatementFileFacts,
     ) -> bool {
-        if call
+        let truncated = call
             .variants
             .get(variant_index)
-            .is_some_and(|variant| variant.variants_truncated)
-        {
+            .is_some_and(|variant| variant.variants_truncated);
+        if truncated {
             self.counts.insert(
                 (
                     call.line as usize,
@@ -26,7 +26,6 @@ impl AlternativeGaps {
                 ),
                 1,
             );
-            return true;
         }
         let parse_gaps = statement.parse_failure_sites().map(|(site, line)| {
             let imported = statement
@@ -38,12 +37,16 @@ impl AlternativeGaps {
             (line, PARSE_GAP)
         });
         let mut positions = None;
-        let routine_gaps = statement.lock_inventory_unanalyzed.iter().map(|&line| {
-            let (_, line, _) = positions
-                .get_or_insert_with(|| Positions::new(call, variant_index))
-                .source(line, 1);
-            (line, ROUTINE_GAP)
-        });
+        let routine_gaps = statement
+            .lock_inventory_unanalyzed
+            .iter()
+            .filter(|_| !truncated)
+            .map(|&line| {
+                let (_, line, _) = positions
+                    .get_or_insert_with(|| Positions::new(call, variant_index))
+                    .source(line, 1);
+                (line, ROUTINE_GAP)
+            });
         let mut counts = BTreeMap::new();
         for gap in parse_gaps.chain(routine_gaps) {
             *counts.entry(gap).or_insert(0) += 1;
@@ -53,7 +56,7 @@ impl AlternativeGaps {
             let previous = self.counts.entry(gap).or_default();
             *previous = (*previous).max(count);
         }
-        statement.parse_failed
+        truncated || statement.parse_failed
     }
 
     pub(super) fn append_to(self, gaps: &mut Vec<Gap>) {

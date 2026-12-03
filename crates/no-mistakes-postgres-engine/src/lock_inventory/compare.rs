@@ -80,15 +80,11 @@ fn compare_unanalyzed(report: &mut LockInventoryReport, baseline: Option<&LockIn
         *count = count.saturating_add(entry.count);
     }
 
-    let failed: BTreeSet<_> = report
-        .failed_scans
-        .iter()
-        .map(|gap| gap.file.as_str())
-        .collect();
+    let failed: BTreeSet<_> = report.failed_scans.iter().collect();
     let mut current = BTreeMap::<_, Vec<_>>::new();
     for gap in &report.unanalyzed {
         let file = gap.file.as_str();
-        if failed.contains(file) {
+        if failed.contains(gap) {
             continue;
         }
         let site = (file, Some(gap.line));

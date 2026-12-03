@@ -48,7 +48,8 @@ no-mistakes check --root .
 ```
 
 When the configured baseline does not exist, the explicit option creates the
-initial baseline. Upgrade every CLI and Node reader of a shared baseline before
+initial baseline if every selected file can be scanned. This requirement also
+applies with `baselineUnanalyzed: true`. Upgrade every CLI and Node reader of a shared baseline before
 rewriting it with line numbers. When downgrading a reader, restore the
 pre-rewrite baseline alongside it. A deleted tracked baseline must first be restored; deletion
 cannot reset the ratchet. Add a new file to Git before checking it. For an existing baseline, writing may prune stale removed-site entries (and,

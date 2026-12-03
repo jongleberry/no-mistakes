@@ -1,5 +1,5 @@
 use super::github_actions_workflow_files::gha_kind;
-use super::{selected_rule_files, sort_findings, suppress_rule_findings_with_sources};
+use super::{selected_rule_files_with_sources, sort_findings, suppress_rule_findings_with_sources};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
@@ -40,7 +40,7 @@ pub fn diagnostics_with_files_and_sources(
         let raw: options::Options = rule.strict_rule_options()?;
         let opts = options::compile(raw)?;
         let explicit_dockerfile_globs = rule.options.get("dockerfileGlobs").is_some();
-        let selected = selected_rule_files(root, config, rule, files)?;
+        let selected = selected_rule_files_with_sources(root, config, rule, files, sources)?;
         let unanalyzable = config.effective_rule_analysis(rule)?.unanalyzable;
         let scans: Vec<AnalysisDiagnostics> = selected
             .par_iter()

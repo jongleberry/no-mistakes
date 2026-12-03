@@ -61,7 +61,9 @@ fn column_name(conflict: &CatalogConflict) -> Option<String> {
 }
 
 fn remove_columns(table: &mut SnapshotTable, columns: &BTreeSet<String>) {
-    table.columns.retain(|name, _| !columns.contains(name));
+    if let Some(inventory) = &mut table.columns {
+        inventory.retain(|name, _| !columns.contains(name));
+    }
     table.indexes.retain(|_, index| {
         index.predicate.is_none()
             && index.keys.iter().all(|key| {

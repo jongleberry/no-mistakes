@@ -175,3 +175,6 @@ pub fn supplement_from_value(
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod projection_tests;

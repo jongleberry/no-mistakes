@@ -1,0 +1,12 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "entries": {
+      "columns": {
+        "id": { "dataType": "pg_catalog.int8", "nullable": true, "ordinalPosition": 1 }
+      }
+    }
+  }
+}

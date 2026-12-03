@@ -2,6 +2,7 @@ use crate::codebase::check_facts::CheckFactPlan;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
 use serde::Deserialize;
+use std::path::Path;
 
 #[derive(Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -51,6 +52,38 @@ pub(super) fn applications(config: &NoMistakesConfig) -> impl Iterator<Item = (u
             && rule.enabled
             && config.rule_has_effective_target(rule)
     })
+}
+
+pub(super) fn selects_saved_catalog(
+    root: &Path,
+    config: &NoMistakesConfig,
+    rule: &RuleDef,
+    path: &str,
+) -> Result<bool> {
+    // Query rules may scope the SQL files independently of their catalog evidence.
+    if !matches!(
+        rule.rule.as_str(),
+        "postgres-array-columns"
+            | "postgres-catalog-counts"
+            | "postgres-column-check-constraints"
+            | "postgres-column-naming"
+            | "postgres-column-requires-trigger"
+            | "postgres-duplicate-function-body"
+            | "postgres-finite-text-columns"
+            | "postgres-key-column-types"
+            | "postgres-lock-written-rows-only"
+            | "postgres-materialized-view-shape"
+            | "postgres-object-naming"
+            | "postgres-polymorphic-target"
+            | "postgres-redundant-index"
+            | "postgres-relational-storage"
+            | "postgres-required-comments"
+            | "postgres-status-with-lifecycle-timestamps"
+            | "postgres-table-shape"
+    ) {
+        return Ok(true);
+    }
+    crate::codebase::rules::path_filter::RulePathFilter::matches_path(root, config, rule, path)
 }
 
 pub(super) fn migration_scope(

@@ -153,7 +153,7 @@ fn convert_table(
         has_descendants: partitions.has_descendants(rel),
         omitted_partition_leaves: None,
         comment: rel.comment.clone(),
-        columns,
+        columns: rel.coverage.columns.is_proven().then_some(columns),
         primary_key,
         foreign_keys,
         check_constraints,

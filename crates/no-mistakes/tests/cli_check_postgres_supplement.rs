@@ -44,6 +44,27 @@ fn postgres_supplement_old_catalog_reports_the_regeneration_command() {
 }
 
 #[test]
+fn postgres_supplement_skips_an_excluded_missing_catalog() {
+    let root = fixture();
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_supplement_excluded_catalog",
+        &[(
+            "excluded_catalog",
+            root.clone(),
+            root.join("excluded-catalog.yml"),
+        )],
+        &[],
+        &[],
+    );
+    let result = &reports["excluded_catalog"];
+    assert_eq!(result["exitCode"], 1);
+    let findings = result["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0]["rule"], "postgres-no-offset");
+    assert_eq!(result["report"]["warnings"], serde_json::json!([]));
+}
+
+#[test]
 fn postgres_supplement_check_conflict_treatments_snapshot() {
     let root = fixture();
     let error = super::check_json_snapshot::assert_saved_fixture_report(

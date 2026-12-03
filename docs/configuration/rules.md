@@ -306,8 +306,9 @@ See
 [`postgres-materialized-view-shape`](../rules/postgres-materialized-view-shape.md)
 is a catalog rule with the standard application `severity` (default `error`).
 Set `severity: advisory` on its rule application for a non-failing rollout.
-It requires `schemaCatalogPath`, a concurrent-refresh unique index, and
-`minAdditionalIndexes` other indexes
+It needs complete catalog facts, supplied by `schemaCatalogPath` or a live
+database; without either it skips with an input warning. It checks for a
+concurrent-refresh unique index and `minAdditionalIndexes` other indexes
 (default `1`). `windowFunctions` defaults to `[]`; `allowBaseTables` defaults
 to `[]` and accepts `{table, reason}` entries for bounded-size tables. Every
 other base table needs an indexed range or configured key-window predicate
@@ -1155,16 +1156,32 @@ integer `types`, and `require: non-negative`, plus reasoned `allow` column
 exceptions. Use application-level `severity: advisory` for adoption; the default
 error severity enforces failures.
 
+These schema rules use migration SQL selected by root `postgresCatalog.sqlInclude`
+or project PostgreSQL `sqlInclude`. An optional `schemaCatalogPath` supplies a
+saved supplement, and CLI `--connection-env` / Node `connectionEnv` supplies a
+live one. When a check needs facts neither source establishes, it skips that
+work and warns with the input that enables it. See the shared
+[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+
+[`postgres-column-naming`](../rules/postgres-column-naming.md),
+[`postgres-explicit-columns`](../rules/postgres-explicit-columns.md),
+[`postgres-bounded-statements`](../rules/postgres-bounded-statements.md),
+[`postgres-polymorphic-target`](../rules/postgres-polymorphic-target.md), and
+[`postgres-relational-storage`](../rules/postgres-relational-storage.md) accept
+prepared migration facts, with optional saved or live catalog supplements.
+Rules with no usable schema input skip catalog-dependent work and report the
+missing input as described in the shared guide.
+
 [`postgres-polymorphic-target`](../rules/postgres-polymorphic-target.md)
-requires `schemaCatalogPath` (directly or inherited from `projects.<name>.postgres`),
+uses an optional `schemaCatalogPath` (directly or inherited from `projects.<name>.postgres`),
 defaults `typeSuffix` to `"_type"` and `idSuffix` to `"_id"`, and accepts
 reasoned `allow` entries naming `table.column` exceptions. The table follows
 PostgreSQL identifier quoting rules and the column preserves its full catalog
 spelling, including case and dots.
 
 [`postgres-relational-storage`](../rules/postgres-relational-storage.md)
-requires `schemaCatalogPath` (directly or inherited from `projects.<name>.postgres`)
-and accepts reasoned `allowedTypes`, `encodedIdTypes`, `aliases`, `opaqueIds`,
+accepts an optional `schemaCatalogPath` (directly or inherited from `projects.<name>.postgres`)
+and reasoned `allowedTypes`, `encodedIdTypes`, `aliases`, `opaqueIds`,
 and `opaqueJson` entries. It reports unknown column types, `uuid[]` columns,
 identifiers without a foreign key, `json` / `jsonb` columns that have not been
 reviewed, and stale exceptions.

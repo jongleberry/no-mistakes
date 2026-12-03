@@ -29,21 +29,16 @@ pub(super) fn parse_snapshot(
         .and_then(serde_json::Value::as_u64)
         != Some(2)
     {
-        let hint = if saved {
+        if saved {
             let schema = value
                 .get("schema")
                 .and_then(serde_json::Value::as_str)
                 .unwrap_or("public");
-            let quote = |argument: &str| format!("'{}'", argument.replace('\'', "'\\''"));
-            format!(
-                "regenerate the catalog with `no-mistakes postgres catalog --connection-env DATABASE_URL --schema {} --coverage complete --output {}`",
-                quote(schema),
-                quote(path),
-            )
-        } else {
-            HINT.to_owned()
-        };
-        bail!("schemaCatalogPath {path} must be a no-mistakes schema catalog with formatVersion 2; {hint}");
+            bail!(
+                "schemaCatalogPath {path} must be a no-mistakes schema catalog with formatVersion 2; regenerate the catalog with `no-mistakes postgres catalog --connection-env DATABASE_URL --schema SCHEMA_NAME --coverage complete --output CATALOG_PATH`. Replace SCHEMA_NAME with {schema:?} and CATALOG_PATH with the path shown above"
+            );
+        }
+        bail!("schemaCatalogPath {path} must be a no-mistakes schema catalog with formatVersion 2; {HINT}");
     }
     serde_path_to_error::deserialize(value).map_err(|error| {
         let field = error.path().to_string();

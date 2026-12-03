@@ -12,16 +12,23 @@ pub(super) fn merge(
     candidate: &SnapshotTable,
     context: &mut Comparison<'_>,
 ) {
+    let Some(supplied_columns) = candidate.columns.as_ref() else {
+        return;
+    };
     if !relation.coverage.columns.is_proven() {
         baseline.columns.clone_from(&candidate.columns);
         return;
     }
+    let proven_columns = baseline
+        .columns
+        .as_ref()
+        .expect("proven columns have a static inventory");
     for column in &relation.columns {
         let name = pg_quote_ident(&column.name);
         let name = Some(name.as_str());
         let category = Some(Category::Columns);
-        let proven = &baseline.columns[&column.name];
-        let Some(supplied) = candidate.columns.get(&column.name) else {
+        let proven = &proven_columns[&column.name];
+        let Some(supplied) = supplied_columns.get(&column.name) else {
             context.record(
                 ("column", name),
                 category,
@@ -33,14 +40,17 @@ pub(super) fn merge(
             continue;
         };
         let provenance = &column.provenance;
-        context.record(
-            ("column", name),
-            category,
-            provenance,
-            "dataType",
-            &proven.data_type,
-            &supplied.data_type,
-        );
+        let matching_type = equivalent_type(&proven.data_type, &supplied.data_type);
+        if !matching_type {
+            context.record(
+                ("column", name),
+                category,
+                provenance,
+                "dataType",
+                &proven.data_type,
+                &supplied.data_type,
+            );
+        }
         context.record(
             ("column", name),
             category,
@@ -83,8 +93,7 @@ pub(super) fn merge(
             &supplied.comment,
         );
         let provenance = &column.provenance;
-        let matching_type =
-            (proven.data_type == supplied.data_type).then_some(proven.data_type.as_str());
+        let matching_type = matching_type.then_some(proven.data_type.as_str());
         for (field, known, supplied, data_type) in [
             (
                 "defaultExpression",
@@ -112,10 +121,9 @@ pub(super) fn merge(
             }
         }
     }
-    for name in candidate
-        .columns
+    for name in supplied_columns
         .keys()
-        .filter(|name| !baseline.columns.contains_key(*name))
+        .filter(|name| !proven_columns.contains_key(*name))
     {
         context.record(
             ("column", Some(&pg_quote_ident(name))),
@@ -126,6 +134,12 @@ pub(super) fn merge(
             &true,
         );
     }
+}
+
+fn equivalent_type(left: &str, right: &str) -> bool {
+    left == right
+        || (left == "bigint" && right == "pg_catalog.int8")
+        || (right == "bigint" && left == "pg_catalog.int8")
 }
 
 pub(super) fn expression(value: &Option<String>) -> Option<String> {

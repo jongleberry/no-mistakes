@@ -33,7 +33,7 @@ pub(super) fn scan(
     views.complete_sets =
         super::complete_sets::CompleteSets::compile(&opts.complete_set_writes, catalog)?;
     views.keys = super::column_bounds::ColumnBounds::compile(&opts.column_bounds, catalog)?;
-    super::column_bounds::advise_unverified(root, sources, prepared, opts, anchor);
+    super::column_bound_advice::advise_unverified(root, sources, prepared, opts, anchor);
     views.domain_rows = opts.max_domain_rows;
     let native_statement_count = inputs.native_statement_count;
     let statements = inputs.statements;

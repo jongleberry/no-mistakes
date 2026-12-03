@@ -150,6 +150,21 @@ fn catalog_requirements_follow_application_options() {
             "bannedShapes: [not-in-subquery]\nexecutorNames: []",
             false,
         ),
+        (
+            "postgres-sql-shape-policy",
+            "bannedShapes: [unknown-shape]\nexecutorNames: []",
+            false,
+        ),
+        (
+            "postgres-sql-shape-policy",
+            "bannedShapes: invalid\nexecutorNames: []",
+            false,
+        ),
+        (
+            "postgres-lock-written-rows-only",
+            "schemaCatalogPath: schema.json",
+            false,
+        ),
         ("postgres-sql-shape-policy", "executorNames: []", false),
     ] {
         let rule = RuleDef {
@@ -163,4 +178,29 @@ fn catalog_requirements_follow_application_options() {
             "{id}: {options}"
         );
     }
+}
+
+#[test]
+fn catalog_requirements_keep_mixed_source_includes() {
+    use super::catalog::application_requires_schema_catalog;
+    let rule = RuleDef {
+        rule: "postgres-lock-written-rows-only".to_owned(),
+        options: serde_yaml::from_str("schemaCatalogPath: schema.json\nexecutorNames: []").unwrap(),
+        include: vec!["migrations/**/*.sql".to_owned(), "src/**/*.ts".to_owned()],
+        ..Default::default()
+    };
+    assert!(application_requires_schema_catalog(&rule));
+}
+
+#[test]
+fn selector_skips_legacy_top_level_react_assertion() {
+    let mut config = NoMistakesConfig {
+        assert_no_fetch: Some(true),
+        ..Default::default()
+    };
+    RuleSelection::parse(&[], &["assert-no-fetch".to_owned()])
+        .unwrap()
+        .apply_to_config(&mut config);
+    assert_eq!(config.assert_no_fetch, Some(false));
+    assert_eq!(config.skipped_rules[0].rule, "assert-no-fetch");
 }

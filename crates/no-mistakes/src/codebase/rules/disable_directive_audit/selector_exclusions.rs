@@ -3,13 +3,17 @@ use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default)]
 pub(super) struct SelectorExclusions<'a> {
+    pub(super) omits_integration: bool,
     pub(super) rules: BTreeSet<&'a str>,
     pub(super) applications: BTreeMap<&'a str, BTreeSet<usize>>,
 }
 
 impl<'a> SelectorExclusions<'a> {
     pub(super) fn from_config(config: &'a NoMistakesConfig) -> Self {
-        let mut exclusions = Self::default();
+        let mut exclusions = Self {
+            omits_integration: config.only_rules_selected,
+            ..Self::default()
+        };
         if config.only_rules_selected {
             exclusions.rules.insert("queues-check");
         }
@@ -25,12 +29,12 @@ impl<'a> SelectorExclusions<'a> {
         for entry in &config.skipped_rules {
             if !retained.contains(entry.rule.as_str()) {
                 exclusions.rules.insert(entry.rule.as_str());
-            } else if let Some(index) = entry.application_index {
+            } else {
                 exclusions
                     .applications
                     .entry(entry.rule.as_str())
                     .or_default()
-                    .insert(index);
+                    .extend(entry.application_index);
             }
         }
         exclusions

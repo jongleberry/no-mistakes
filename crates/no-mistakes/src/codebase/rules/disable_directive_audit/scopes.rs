@@ -42,17 +42,18 @@ pub(super) fn comment_scopes<'a>(
     for rule in &config.rules {
         let index = application_indices.entry(rule.rule.as_str()).or_insert(0);
         *index += 1;
-        let selector_skipped = exclusions
-            .applications
-            .get(rule.rule.as_str())
-            .is_some_and(|indices| indices.contains(index));
+        let selector_skipped = exclusions.rules.contains(rule.rule.as_str())
+            || exclusions
+                .applications
+                .get(rule.rule.as_str())
+                .is_some_and(|indices| indices.contains(index));
         let mut selected_rule = rule.clone();
         selected_rule.enabled = true;
         let enabled = audit_hygiene
             && rule.enabled
             && known_rule(&rule.rule)
             && config.rule_configured(&rule.rule);
-        let selected = if rule.rule == super::super::COVERAGE_PATCH {
+        let selected = if rule.rule == super::super::COVERAGE_PATCH && !selector_skipped {
             let (changed, glob_selected) =
                 coverage_patch_comment_files(root, config, rule, &selected_rule, files, session)?;
             if enabled {

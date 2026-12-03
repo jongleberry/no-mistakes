@@ -52,7 +52,11 @@ pub(super) fn scan_scopes(
             let comments = audit_directives_for_path(&source, path)
                 .into_iter()
                 .filter_map(|(named, ineffective)| {
-                    if exclusions.rules.contains(named.rule.as_str())
+                    let omitted_integration = exclusions.omits_integration
+                        && named.rule == "integration-test-no-mocks"
+                        && !scope.enabled.contains(named.rule.as_str());
+                    if omitted_integration
+                        || exclusions.rules.contains(named.rule.as_str())
                         || (scope.selector_skipped.contains(named.rule.as_str())
                             && !scope.enabled.contains(named.rule.as_str()))
                     {

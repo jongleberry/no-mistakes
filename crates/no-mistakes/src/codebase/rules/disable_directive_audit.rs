@@ -60,6 +60,9 @@ impl PreparedDisableDirectives {
     ) -> Result<Self> {
         let audit_hygiene = config.audits_disable_directives() && !config.rules.is_empty();
         let exclusions = selector_exclusions::SelectorExclusions::from_config(config);
+        if let Some(session) = session {
+            session.record_work("check.directive-selector-index-builds", 1);
+        }
         let scopes =
             scopes::comment_scopes(root, config, files, audit_hygiene, session, &exclusions)?;
         let (comments, read_failures) =

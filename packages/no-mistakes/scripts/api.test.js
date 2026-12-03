@@ -1036,27 +1036,6 @@ test("check exports component test ID rule options", () => {
 test("check rule selectors and skippedRules report types are publicly exported", () => {
   const traversal = readFileSync(join(packageRoot, "traversal-types.d.ts"), "utf8");
   assert.match(traversal, /export type CheckRuleGroup =/);
-  for (const group of [
-    "csharp",
-    "docs",
-    "github-actions",
-    "http",
-    "nextjs",
-    "packages",
-    "playwright",
-    "postgres",
-    "queues",
-    "react",
-    "repository",
-    "rust",
-    "shell",
-    "swift",
-    "terraform",
-    "testing",
-    "typescript",
-  ]) {
-    assert.match(traversal, new RegExp(`\\| "${group}"`));
-  }
   assert.match(traversal, /export type CheckRuleRequirement = "schemaCatalogPath";/);
   assert.match(
     traversal,

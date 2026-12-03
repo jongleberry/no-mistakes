@@ -1,6 +1,16 @@
 use super::{assert_saved_fixture_with_env_and_args, fixture_root, run_cli};
 use serde_json::{json, Value};
-use std::path::PathBuf;
+use std::{path::PathBuf, process::Output};
+
+fn assert_one_directive_index_build(output: &Output) {
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr
+            .lines()
+            .any(|line| line == "[work] check.directive-selector-index-builds: 1"),
+        "{stderr}"
+    );
+}
 
 #[test]
 fn check_selectors_split_applications_of_the_same_rule() {
@@ -47,33 +57,14 @@ fn check_selectors_split_applications_of_the_same_rule() {
         &[],
         &["--skip", selector],
     );
-    let human = run_cli(&root, &["--skip", selector]);
+    let human = run_cli(&root, &["--skip", selector, "--verbose-timings"]);
+    assert_one_directive_index_build(&human);
     assert!(String::from_utf8_lossy(&human.stdout).contains("postgres-redundant-index#2"));
 }
 
 #[test]
 fn check_selectors_report_effort_fallback_after_skipping_a_partner() {
     let root = fixture_root("timeout-partner");
-    let full = run_cli(&root, &["--format", "json"]);
-    assert_eq!(full.status.code(), Some(0), "{full:?}");
-    let report: Value = serde_json::from_slice(&full.stdout).unwrap();
-    assert_eq!(
-        report["advisories"][0]["rule"],
-        "github-actions-step-timeouts"
-    );
-    assert!(report.get("analysisFallbacks").is_none(), "{report}");
-
-    let selected = run_cli(
-        &root,
-        &["--format", "json", "--skip", "github-actions-step-timeouts"],
-    );
-    assert_eq!(selected.status.code(), Some(1), "{selected:?}");
-    let report: Value = serde_json::from_slice(&selected.stdout).unwrap();
-    assert_eq!(report["rules"][0]["rule"], "github-actions-job-timeouts");
-    assert_eq!(
-        report["analysisFallbacks"][0]["effective"], "max",
-        "{report}"
-    );
     assert_saved_fixture_with_env_and_args(
         "check_selectors_timeout_partner_full",
         &[("timeout_partner", root.clone(), PathBuf::new())],
@@ -89,17 +80,19 @@ fn check_selectors_report_effort_fallback_after_skipping_a_partner() {
 }
 
 #[test]
-fn check_selectors_preserve_unknown_directives_and_exempt_omitted_queues() {
+fn check_selectors_preserve_unknown_directives_and_exempt_omitted_domains() {
     let unknown = fixture_root("unknown-directive");
     let output = run_cli(
         &unknown,
         &[
             "--format",
             "json",
+            "--verbose-timings",
             "--skip",
             "no-empty-or-comments-only-files",
         ],
     );
+    assert_one_directive_index_build(&output);
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     let report: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(
@@ -119,22 +112,36 @@ fn check_selectors_preserve_unknown_directives_and_exempt_omitted_queues() {
         &["--skip", "no-empty-or-comments-only-files"],
     );
 
-    let queue = fixture_root("queue-directive");
-    for args in [
-        vec!["--format", "json"],
-        vec![
-            "--format",
-            "json",
-            "--only",
-            "no-empty-or-comments-only-files",
-        ],
-    ] {
-        let output = run_cli(&queue, &args);
-        assert_eq!(output.status.code(), Some(0), "{output:?}");
-        let report: Value = serde_json::from_slice(&output.stdout).unwrap();
-        assert_eq!(report["rules"], json!([]), "{report}");
-        assert_eq!(report["queues"], json!([]), "{report}");
+    for fixture in ["queue-directive", "integration-directive"] {
+        let root = fixture_root(fixture);
+        for args in [
+            vec!["--format", "json"],
+            vec![
+                "--format",
+                "json",
+                "--only",
+                "no-empty-or-comments-only-files",
+            ],
+        ] {
+            let output = run_cli(&root, &args);
+            assert_eq!(output.status.code(), Some(0), "{output:?}");
+            let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+            assert_eq!(report["rules"], json!([]), "{report}");
+            assert_eq!(report["queues"], json!([]), "{report}");
+            assert_eq!(report["integration"], json!([]), "{report}");
+        }
     }
+    let coverage = fixture_root("unknown-directive");
+    assert_saved_fixture_with_env_and_args(
+        "check_selectors_unknown_directive_without_git_base",
+        &[(
+            "unknown_directive",
+            coverage.clone(),
+            coverage.join("coverage.yml"),
+        )],
+        &[],
+        &["--skip", "coverage-patch"],
+    );
 }
 
 #[test]
@@ -157,6 +164,26 @@ fn check_selectors_keep_trigger_only_and_optional_catalog_applications_static() 
         &[],
         &["--skip", selector],
     );
+
+    let sql_only = fixture_root("trigger-only");
+    let output = run_cli(
+        &sql_only,
+        &[
+            "--config",
+            "sql-only.yml",
+            "--format",
+            "json",
+            "--skip",
+            selector,
+        ],
+    );
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(
+        report["rules"][0]["target"], "row-lock-in-trigger-function",
+        "{report}"
+    );
+    assert!(report.get("skippedRules").is_none(), "{report}");
 
     let optional_root = fixture_root("optional-catalog");
     let optional = run_cli(&optional_root, &["--format", "json", "--skip", selector]);

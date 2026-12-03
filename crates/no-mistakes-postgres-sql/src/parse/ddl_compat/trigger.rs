@@ -67,7 +67,11 @@ fn argument(expr: Expr) -> Option<String> {
     match expr {
         Expr::Identifier(name) => Some(crate::idents::ident_key(&name)),
         Expr::Value(value) => match value.value {
-            Value::Number(number, _) => Some(number.to_string()),
+            Value::Number(number, _) => Some(
+                number
+                    .parse::<i32>()
+                    .map_or_else(|_| number.to_string(), |integer| integer.to_string()),
+            ),
             Value::Boolean(value) => Some(value.to_string()),
             value => value.into_string(),
         },

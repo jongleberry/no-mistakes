@@ -81,7 +81,7 @@ fn apply_event<'a>(
     let provenance = SchemaProvenance::new(file, event.line);
     if tx.unknown_path && scope::depends_on_search_path(&event.kind) {
         auxiliary::invalidate_enum_values(state, &event.kind);
-        auxiliary::invalidate_skipped_view_mutation(state, &event.kind);
+        auxiliary::invalidate_skipped_view_mutation(state, &event.kind, &provenance);
         auxiliary::invalidate_skipped_function_mutation(state, &event.kind);
         resolve::poison_all_defined(
             state,

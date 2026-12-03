@@ -15,7 +15,9 @@ pub(in crate::schema_state::replay) fn clone_partition_triggers(
         .collect();
     let parent_coverage = state.relations[parent].coverage.triggers.clone();
     if let Some(rel) = state.relations.get_mut(child) {
-        rel.triggers.extend(inherited);
+        for (name, trigger) in inherited {
+            rel.triggers.entry(name).or_insert(trigger);
+        }
         if rel.coverage.triggers.is_proven() {
             rel.coverage.triggers = parent_coverage;
         }

@@ -58,7 +58,7 @@ pub(super) fn apply(
             let targets = mutation_targets(state, key, only);
             columns::rename(state, &targets, old, new, provenance);
         }
-        Mutation::RenameTable { new } => rename_table(state, key, new),
+        Mutation::RenameTable { new } => rename_table(state, key, new, provenance),
         Mutation::DropConstraint {
             name,
             if_exists,
@@ -115,7 +115,12 @@ fn mutation_targets(state: &SchemaState, key: RelationKey, only: bool) -> Vec<Re
     }
 }
 
-fn rename_table(state: &mut SchemaState, old: RelationKey, name: &str) {
+fn rename_table(
+    state: &mut SchemaState,
+    old: RelationKey,
+    name: &str,
+    provenance: &SchemaProvenance,
+) {
     let mut relation = state
         .relations
         .remove(&old)
@@ -126,7 +131,7 @@ fn rename_table(state: &mut SchemaState, old: RelationKey, name: &str) {
         expressions::render_index(index, &new);
     }
     state.relations.insert(new.clone(), relation);
-    super::auxiliary::rename_relation_dependency(state, &old, &new);
+    super::auxiliary::rename_relation_dependency(state, &old, &new, provenance);
 
     for relation in state.relations.values_mut() {
         for parent in relation

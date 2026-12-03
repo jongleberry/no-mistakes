@@ -46,7 +46,7 @@ pub(in crate::schema_state::replay) fn attach_index(
                 .partition_of
                 .as_ref()
                 .is_none_or(|current| current == &link)
-            && parent_is_constraint_backed == index.constraint_backed
+            && (!parent_is_constraint_backed || index.constraint_backed)
         {
             index.partition_of = Some(link);
             return;

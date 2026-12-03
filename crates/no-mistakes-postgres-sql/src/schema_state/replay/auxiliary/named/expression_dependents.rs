@@ -1,15 +1,15 @@
-use crate::erased_visit_fn::visit_expressions;
 use crate::schema_state::replay::alter;
 use crate::schema_state::{
-    SchemaCoverageCategory as Cat, SchemaFunctionKey, SchemaProvenance, SchemaRelation, SchemaState,
+    SchemaCoverageCategory as Cat, SchemaFunctionKey, SchemaProvenance, SchemaState,
+    SqlQualifiedName,
 };
-use sqlparser::ast::Expr;
-use std::collections::{BTreeMap, BTreeSet};
-use std::ops::ControlFlow;
+use std::collections::BTreeSet;
 
 type RelationKey = (String, String);
 mod arguments;
-use arguments::Reference;
+use arguments::DroppedObject;
+mod inspection;
+use inspection::Inspection;
 
 #[derive(Default)]
 struct Dependencies {
@@ -18,20 +18,10 @@ struct Dependencies {
     columns: Vec<(RelationKey, String)>,
 }
 
-#[derive(Clone, Copy)]
-enum DroppedObject<'a> {
-    Function {
-        key: &'a SchemaFunctionKey,
-        overloaded: bool,
-        proven: bool,
-    },
-    Enum(&'a RelationKey),
-}
-
 pub(super) fn drop_function(
     state: &mut SchemaState,
     key: &SchemaFunctionKey,
-    proven: bool,
+    introduced_at: Option<&SchemaProvenance>,
     at: &SchemaProvenance,
 ) {
     let overloaded = state
@@ -43,7 +33,7 @@ pub(super) fn drop_function(
         DroppedObject::Function {
             key,
             overloaded,
-            proven,
+            introduced_at,
         },
         at,
     );
@@ -53,11 +43,24 @@ pub(super) fn drop_enum(state: &mut SchemaState, key: &RelationKey, at: &SchemaP
     drop_expressions(state, DroppedObject::Enum(key), at);
 }
 
+pub(super) fn invalidate_untracked_function(
+    state: &mut SchemaState,
+    name: &SqlQualifiedName,
+    at: &SchemaProvenance,
+) {
+    drop_expressions(state, DroppedObject::UntrackedFunction(name), at);
+}
+
+pub(super) fn invalidate_untracked_type(
+    state: &mut SchemaState,
+    name: &SqlQualifiedName,
+    at: &SchemaProvenance,
+) {
+    drop_expressions(state, DroppedObject::UntrackedType(name), at);
+}
+
 fn drop_expressions(state: &mut SchemaState, object: DroppedObject<'_>, at: &SchemaProvenance) {
-    let reason = match object {
-        DroppedObject::Function { .. } => "expression may reference a dropped function",
-        DroppedObject::Enum(_) => "expression may reference a dropped type",
-    };
+    let reason = object.reason();
     let mut dependencies = Dependencies::default();
     for (key, relation) in &mut state.relations {
         let mut inspect = Inspection {
@@ -94,91 +97,5 @@ fn drop_expressions(state: &mut SchemaState, object: DroppedObject<'_>, at: &Sch
             };
             super::super::super::apply_table::drop_table(state, &target, true, true, at);
         }
-    }
-}
-
-struct Inspection<'a> {
-    object: DroppedObject<'a>,
-    unknown: BTreeSet<Cat>,
-    columns: BTreeMap<String, String>,
-}
-
-impl Inspection<'_> {
-    fn drop_local(
-        &mut self,
-        key: &RelationKey,
-        relation: &mut SchemaRelation,
-        deps: &mut Dependencies,
-    ) {
-        if self.depends_on(
-            relation.partition_key_ast.iter().map(Box::as_ref),
-            Cat::Partitions,
-        ) {
-            deps.tables.push(key.clone());
-            return;
-        }
-        relation.triggers.retain(|_, trigger| {
-            if let DroppedObject::Function { key, proven, .. } = self.object {
-                if key == &trigger.function {
-                    if proven {
-                        return false;
-                    }
-                    self.unknown.insert(Cat::Triggers);
-                }
-            }
-            !self.depends_on(trigger.ast.condition.iter(), Cat::Triggers)
-        });
-        relation.policies.retain(|_, policy| {
-            !self.depends_on(
-                policy
-                    .using_ast
-                    .iter()
-                    .chain(&policy.check_ast)
-                    .map(Box::as_ref),
-                Cat::Rls,
-            )
-        });
-        relation.check_constraints.retain(|_, check| {
-            !self.depends_on(check.expression.iter().map(Box::as_ref), Cat::Constraints)
-        });
-        relation.indexes.retain(|name, index| {
-            let dependent = index.ast.as_ref().is_some_and(|ast| {
-                self.depends_on(
-                    ast.predicate
-                        .iter()
-                        .chain(ast.columns.iter().map(|key| &key.column.expr)),
-                    Cat::Indexes,
-                )
-            });
-            if dependent {
-                deps.indexes.push((key.clone(), name.clone()));
-            }
-            !dependent
-        });
-        for column in &mut relation.columns {
-            if self.depends_on(column.default_ast.iter().map(Box::as_ref), Cat::Columns) {
-                column.default_ast = None;
-                column.default_expression = None;
-            }
-            if self.depends_on(column.generated_ast.iter().map(Box::as_ref), Cat::Columns) {
-                deps.columns.push((key.clone(), column.name.clone()));
-            }
-        }
-    }
-
-    fn depends_on<'a>(&mut self, exprs: impl IntoIterator<Item = &'a Expr>, category: Cat) -> bool {
-        exprs.into_iter().any(|expr| {
-            visit_expressions(expr, |node| {
-                match self.object.reference(node, &self.columns) {
-                    Some(Reference::Bound) => return ControlFlow::Break(()),
-                    Some(Reference::Unresolved) => {
-                        self.unknown.insert(category);
-                    }
-                    None => {}
-                }
-                ControlFlow::Continue(())
-            })
-            .is_break()
-        })
     }
 }

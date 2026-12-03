@@ -1,10 +1,11 @@
 use super::dependents::dependent_view_keys;
 use super::{view_kind, RelationKey};
-use crate::schema_state::{SchemaState, SqlSchemaAuxiliaryEvent as Event};
+use crate::schema_state::{SchemaProvenance, SchemaState, SqlSchemaAuxiliaryEvent as Event};
 
 pub(in crate::schema_state::replay::auxiliary) fn invalidate_view_mutation(
     state: &mut SchemaState,
     event: &Event,
+    at: &SchemaProvenance,
 ) {
     let (name, kind, cascade) = match event {
         Event::DropView {
@@ -32,7 +33,9 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_view_mutation(
         .map(|(key, _)| key.clone())
         .collect();
     let affected = if cascade {
-        dependent_view_keys(state, &targets)
+        let views = dependent_view_keys(state, &targets);
+        super::super::relations::invalidate_policy_relation_references(state, &views, at);
+        views
     } else {
         targets.into_iter().collect()
     };

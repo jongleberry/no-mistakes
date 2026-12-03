@@ -21,6 +21,7 @@ pub(super) fn drop(
                 );
             } else {
                 invalidate_untracked_type_dependents(state, name, at);
+                super::expression_dependents::invalidate_untracked_type(state, name, at);
             }
         }
         return;
@@ -49,7 +50,6 @@ pub(super) fn drop(
         .map(|(key, _)| key.clone())
         .collect();
     for function in routines {
-        state.functions.remove(&function);
         super::cascade_function(state, &function, at);
     }
     super::expression_dependents::drop_enum(state, &key, at);

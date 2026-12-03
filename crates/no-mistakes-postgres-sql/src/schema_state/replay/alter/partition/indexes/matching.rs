@@ -1,5 +1,8 @@
+use crate::erased_visit_mut::VisitMutErased;
 use crate::schema_state::{SchemaIndex, SchemaRelation};
+use sqlparser::ast::{Expr, Value, VisitorMut};
 use std::collections::BTreeSet;
+use std::ops::ControlFlow;
 
 pub(super) enum Candidate {
     Reusable(String),
@@ -40,17 +43,16 @@ pub(super) fn attachment_candidate(
     }
 }
 
-fn same_index_shape(left: &SchemaIndex, right: &SchemaIndex) -> bool {
-    left.unique == right.unique
-        && left.primary == right.primary
-        && left.constraint_backed == right.constraint_backed
-        && left.immediate == right.immediate
-        && left.access_method == right.access_method
-        && left.include_columns == right.include_columns
-        && left.predicate == right.predicate
-        && nulls_distinct(left) == nulls_distinct(right)
-        && left.keys.len() == right.keys.len()
-        && left.keys.iter().zip(&right.keys).all(|(left, right)| {
+fn same_index_shape(child: &SchemaIndex, parent: &SchemaIndex) -> bool {
+    child.unique == parent.unique
+        && (!parent.constraint_backed
+            || (child.constraint_backed && child.primary == parent.primary))
+        && child.access_method == parent.access_method
+        && child.include_columns == parent.include_columns
+        && same_predicate(child, parent)
+        && nulls_distinct(child) == nulls_distinct(parent)
+        && child.keys.len() == parent.keys.len()
+        && child.keys.iter().zip(&parent.keys).all(|(left, right)| {
             left.column == right.column
                 && (left.column.is_some() || left.expression == right.expression)
         })
@@ -62,4 +64,34 @@ fn nulls_distinct(index: &SchemaIndex) -> bool {
         .as_ref()
         .and_then(|ast| ast.nulls_distinct)
         .unwrap_or(true)
+}
+
+fn same_predicate(left: &SchemaIndex, right: &SchemaIndex) -> bool {
+    if left.predicate == right.predicate {
+        return true;
+    }
+    match (
+        left.ast.as_ref().and_then(|ast| ast.predicate.as_ref()),
+        right.ast.as_ref().and_then(|ast| ast.predicate.as_ref()),
+    ) {
+        (Some(left), Some(right)) => without_parentheses(left) == without_parentheses(right),
+        _ => false,
+    }
+}
+
+fn without_parentheses(predicate: &Expr) -> Expr {
+    struct Strip;
+    impl VisitorMut for Strip {
+        type Break = ();
+
+        fn pre_visit_expr(&mut self, expr: &mut Expr) -> ControlFlow<Self::Break> {
+            while let Expr::Nested(inner) = expr {
+                *expr = std::mem::replace(inner.as_mut(), Expr::Value(Value::Null.into()));
+            }
+            ControlFlow::Continue(())
+        }
+    }
+    let mut result = predicate.clone();
+    let _ = result.visit_mut_erased(&mut Strip);
+    result
 }

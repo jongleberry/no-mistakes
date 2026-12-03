@@ -67,6 +67,7 @@ fn builtin_catalog_type(name: &str) -> bool {
             | "jsonb"
             | "xml"
             | "oid"
+            | "pg_lsn"
             | "regclass"
             | "regtype"
             | "inet"
@@ -78,7 +79,7 @@ fn builtin_catalog_type(name: &str) -> bool {
     )
 }
 
-pub(in crate::schema_state::replay::auxiliary) fn type_uses_search_path(data_type: &str) -> bool {
+pub(in crate::schema_state::replay) fn type_uses_search_path(data_type: &str) -> bool {
     let parts = crate::decoded_parts(data_type.strip_suffix("[]").unwrap_or(data_type));
     matches!(parts.as_slice(), [name] if !builtin_catalog_type(name))
 }

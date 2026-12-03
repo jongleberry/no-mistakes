@@ -18,6 +18,8 @@ pub struct SchemaFunction {
     #[serde(default)]
     pub(crate) relation_dependencies: SchemaFunctionRelations,
     #[serde(default)]
+    pub(crate) function_call_candidates: BTreeSet<super::SqlQualifiedName>,
+    #[serde(default)]
     pub(crate) identity_uncertain: bool,
     pub definition: String,
     pub arguments: Vec<SchemaFunctionArgument>,

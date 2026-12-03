@@ -172,10 +172,44 @@ fn unknown_type_search_path_withholds_values_and_column_bindings() {
     let typed = state.relation("public", "typed_values").unwrap();
     assert!(!typed.coverage.columns.is_proven());
     assert!(typed.columns.iter().any(|col| col.name == "value"));
+    assert!(typed.columns.iter().all(|col| col.name != "extra"));
+    assert!(state.relation("public", "unknown_type_table").is_none());
+    assert!(state
+        .relation("public", "qualified_type_table")
+        .unwrap()
+        .coverage
+        .columns
+        .is_proven());
     let native = state.relation("public", "native_values").unwrap();
-    assert_eq!(native.columns.len(), 1);
+    assert_eq!(native.columns.len(), 2);
     assert_eq!(native.columns[0].name, "ordinary");
-    assert!(native.columns[0].enum_type.is_none());
+    assert_eq!(native.columns[1].name, "log_position");
+    assert!(native
+        .columns
+        .iter()
+        .all(|column| column.enum_type.is_none()));
+}
+
+#[test]
+fn conditional_enum_changes_withhold_only_the_selected_values() {
+    let loaded = load_sql_files(&fixture_dir("edge-cases"), &["review_conditional_enum.sql"]);
+    let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    assert!(!state.enums[&("public".into(), "status".into())].has_proven_values());
+    assert!(!state.enums[&("public".into(), "maybe_dropped_status".into())].has_proven_values());
+    assert!(state.enums[&("enum_review".into(), "status".into())].has_proven_values());
+}
+
+#[test]
+fn skipped_view_cascades_withhold_dependent_policy_proof() {
+    let loaded = load_sql_files(
+        &fixture_dir("edge-cases"),
+        &["review_skipped_view_policies.sql"],
+    );
+    let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    let restricted = state.relation("public", "restricted_rows").unwrap();
+    let unrelated = state.relation("public", "unrelated_rows").unwrap();
+    assert!(!restricted.coverage.rls.is_proven());
+    assert!(unrelated.coverage.rls.is_proven());
 }
 
 #[test]
@@ -315,4 +349,92 @@ fn a_proven_view_call_signature_does_not_bind_to_a_different_overload() {
     let external = state.relation(schema, "typed_external").unwrap();
     assert!(!external.view.as_ref().unwrap().has_proven_definition());
     assert!(!external.coverage.indexes.is_proven());
+}
+
+#[test]
+fn optional_untracked_routine_drop_withholds_matching_column_defaults_only() {
+    let loaded = load_sql_files(
+        &fixture_dir("edge-cases"),
+        &["review_optional_routine_cascades.sql"],
+    );
+    let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    let invoices = state.relation("forgotten", "invoices").unwrap();
+    assert!(!invoices.coverage.columns.is_proven());
+    assert!(invoices.coverage.constraints.is_proven());
+    assert!(state
+        .relation("forgotten", "retained")
+        .unwrap()
+        .coverage
+        .all_proven());
+}
+
+#[test]
+fn routine_defaults_bind_exact_calls_and_body_candidates_propagate_uncertainty() {
+    let loaded = load_sql_files(
+        &fixture_dir("edge-cases"),
+        &["review_routine_default_arguments.sql"],
+    );
+    let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    assert!(
+        state.opaque_statements.is_empty(),
+        "{:?}",
+        state.opaque_statements
+    );
+    assert_eq!(
+        state
+            .functions
+            .iter()
+            .map(|(key, function)| (&*key.name, function.has_proven_identity()))
+            .collect::<Vec<_>>(),
+        [("second_caller", false), ("unqualified", false)]
+    );
+    assert!(!state
+        .relation("arguments", "users")
+        .unwrap()
+        .coverage
+        .columns
+        .is_proven());
+    assert!(state
+        .relation("arguments", "retained")
+        .unwrap()
+        .coverage
+        .all_proven());
+}
+
+#[test]
+fn optional_untracked_type_drop_withholds_scalar_and_array_cast_constraints() {
+    let loaded = load_sql_files(
+        &fixture_dir("edge-cases"),
+        &["review_external_type_casts.sql"],
+    );
+    let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    let ledger = state.relation("external_types", "ledger").unwrap();
+    assert!(!ledger.coverage.constraints.is_proven());
+    assert!(ledger.coverage.columns.is_proven());
+    assert_eq!(ledger.check_constraints.len(), 2);
+    assert!(state
+        .relation("external_types", "retained")
+        .unwrap()
+        .coverage
+        .all_proven());
+}
+
+#[test]
+fn a_later_overload_cannot_supply_the_binding_of_an_existing_check() {
+    let loaded = load_sql_files(
+        &fixture_dir("edge-cases"),
+        &["review_check_binding_time.sql"],
+    );
+    let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    let table = state.relation("check_overload", "checks").unwrap();
+    assert!(!table.coverage.constraints.is_proven());
+    assert!(table.coverage.columns.is_proven());
+    assert_eq!(
+        table
+            .check_constraints
+            .keys()
+            .map(String::as_str)
+            .collect::<Vec<_>>(),
+        ["checks_id_check"]
+    );
 }

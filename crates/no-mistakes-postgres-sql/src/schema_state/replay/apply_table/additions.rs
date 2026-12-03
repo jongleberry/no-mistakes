@@ -49,10 +49,12 @@ pub(in crate::schema_state::replay) fn add_constraint(
     let Some(key) = resolve::relation_key(state, table) else {
         return;
     };
+    let merging_check = matches!(constraint, SqlSchemaConstraintDef::Check { name: Some(name), .. }
+        if state.relations[&key].check_constraints.contains_key(name));
     let Some(name) = apply_constraints::apply_to_key(state, &key, constraint, provenance) else {
         return;
     };
-    if only {
+    if only || merging_check {
         return;
     }
     let relation = &state.relations[&key];

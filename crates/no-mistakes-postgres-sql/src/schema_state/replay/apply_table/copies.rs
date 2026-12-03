@@ -148,6 +148,7 @@ fn copy_like_checks(
     for (name, check) in &source.check_constraints {
         let mut check = check.clone();
         check.local = true;
+        check.validated = true;
         check.inheritance_count = 0;
         check.provenance = provenance.clone();
         if let Some(existing) = destination.check_constraints.get(name) {

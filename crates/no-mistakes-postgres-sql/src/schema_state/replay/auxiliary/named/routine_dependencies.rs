@@ -4,7 +4,10 @@ use crate::schema_state::{
     SchemaFunctionKey, SchemaProvenance, SchemaState, SqlQualifiedName, SqlSchemaCreateFunction,
     SqlSchemaFunctionRef,
 };
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
+
+mod callers;
+use callers::{candidate_callers, dependent_functions};
 
 mod effects;
 
@@ -13,11 +16,17 @@ type RelationKey = (String, String);
 pub(super) fn bind(
     state: &SchemaState,
     calls: &[SqlSchemaFunctionRef],
-) -> BTreeSet<SchemaFunctionKey> {
-    calls
-        .iter()
-        .filter_map(|call| bound_function(state, call))
-        .collect()
+) -> (BTreeSet<SchemaFunctionKey>, BTreeSet<SqlQualifiedName>) {
+    let mut exact = BTreeSet::new();
+    let mut candidates = BTreeSet::new();
+    for call in calls {
+        if let Some(key) = bound_function(state, call) {
+            exact.insert(key);
+        } else {
+            candidates.insert(call.name.clone());
+        }
+    }
+    (exact, candidates)
 }
 
 fn bound_function(state: &SchemaState, call: &SqlSchemaFunctionRef) -> Option<SchemaFunctionKey> {
@@ -112,18 +121,8 @@ pub(in crate::schema_state::replay::auxiliary) fn cascade_relations(
             uncertain.push(key.clone());
         }
     }
-    let removed = remove_functions(state, exact);
-    for key in removed {
-        effects::drop_function(state, &key, true, at);
-    }
-    for dependent in dependent_functions(state, uncertain) {
-        if let Some(function) = state.functions.get_mut(&dependent) {
-            if !function.identity_uncertain {
-                function.identity_uncertain = true;
-                effects::drop_function(state, &dependent, false, at);
-            }
-        }
-    }
+    finish_drops(state, exact, at);
+    invalidate_functions(state, uncertain, at);
 }
 
 fn matches_relation(name: &SqlQualifiedName, key: &RelationKey) -> bool {
@@ -135,45 +134,54 @@ pub(in crate::schema_state::replay::auxiliary) fn cascade_function(
     key: &SchemaFunctionKey,
     at: &SchemaProvenance,
 ) {
-    for removed in remove_functions(state, vec![key.clone()]) {
-        effects::drop_function(state, &removed, true, at);
-    }
+    finish_drops(state, vec![key.clone()], at);
 }
 
-fn remove_functions(
+pub(super) fn invalidate_untracked_function(
+    state: &mut SchemaState,
+    name: &SqlQualifiedName,
+    at: &SchemaProvenance,
+) {
+    super::expression_dependents::invalidate_untracked_function(state, name, at);
+    let candidates = candidate_callers(state, std::iter::once(name.clone()));
+    invalidate_functions(state, candidates, at);
+}
+
+fn finish_drops(state: &mut SchemaState, roots: Vec<SchemaFunctionKey>, at: &SchemaProvenance) {
+    let removed: Vec<_> = dependent_functions(state, roots, false)
+        .into_iter()
+        .filter_map(|key| {
+            state
+                .functions
+                .remove(&key)
+                .map(|function| (key, function.provenance))
+        })
+        .collect();
+    for (key, introduced) in &removed {
+        effects::drop_function(state, key, Some(introduced), at);
+    }
+    let candidates = candidate_callers(
+        state,
+        removed.into_iter().map(|(key, _)| SqlQualifiedName {
+            schema: Some(key.schema),
+            name: key.name,
+        }),
+    );
+    invalidate_functions(state, candidates, at);
+}
+
+fn invalidate_functions(
     state: &mut SchemaState,
     roots: Vec<SchemaFunctionKey>,
-) -> BTreeSet<SchemaFunctionKey> {
-    let removed = dependent_functions(state, roots);
-    for key in &removed {
-        state.functions.remove(key);
-    }
-    removed
-}
-
-fn dependent_functions(
-    state: &SchemaState,
-    mut pending: Vec<SchemaFunctionKey>,
-) -> BTreeSet<SchemaFunctionKey> {
-    if pending.is_empty() {
-        return BTreeSet::new();
-    }
-    let mut callers = BTreeMap::<_, Vec<_>>::new();
-    for (key, function) in &state.functions {
-        for dependency in &function.function_dependencies {
-            callers
-                .entry(dependency.clone())
-                .or_default()
-                .push(key.clone());
+    at: &SchemaProvenance,
+) {
+    for dependent in dependent_functions(state, roots, true) {
+        let Some(function) = state.functions.get_mut(&dependent) else {
+            continue;
+        };
+        if !function.identity_uncertain {
+            function.identity_uncertain = true;
+            effects::drop_function(state, &dependent, None, at);
         }
     }
-    let mut visited = BTreeSet::new();
-    while let Some(key) = pending.pop() {
-        if visited.insert(key.clone()) {
-            if let Some(dependents) = callers.remove(&key) {
-                pending.extend(dependents);
-            }
-        }
-    }
-    visited
 }

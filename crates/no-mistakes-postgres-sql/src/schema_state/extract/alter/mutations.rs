@@ -53,11 +53,9 @@ pub(super) fn extract(operation: &AlterTableOperation) -> Option<Mutation> {
                     ..
                 }
             ),
-            deferrable: index
-                .characteristics
-                .as_ref()
-                .and_then(|options| options.deferrable)
-                .unwrap_or(false),
+            deferrable: crate::schema_state::extract::columns::is_deferrable(
+                index.characteristics.as_ref(),
+            ),
         },
         Op::DropConstraint {
             name,

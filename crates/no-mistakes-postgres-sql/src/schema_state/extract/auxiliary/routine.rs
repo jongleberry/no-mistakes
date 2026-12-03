@@ -58,18 +58,31 @@ pub(super) fn body_dependencies(
     tokens: &TableTokenIndex,
 ) -> DdlDependencies {
     use sqlparser::ast::CreateFunctionBody;
-    let Some(body @ (CreateFunctionBody::Return(_) | CreateFunctionBody::BeginAtomic(_))) =
-        function.function_body.as_ref()
-    else {
-        return DdlDependencies {
-            relations: Vec::new(),
-            functions: Vec::new(),
-            complete: true,
-        };
+    let mut dependencies = DdlDependencies {
+        relations: Vec::new(),
+        functions: Vec::new(),
+        complete: true,
     };
-    let arguments: BTreeMap<_, _> = project_arguments(function.args.as_deref().unwrap_or(&[]))
-        .into_iter()
-        .filter_map(|arg| arg.name.map(|name| (name, arg.data_type)))
-        .collect();
-    crate::source::ddl::schema_dependencies(body, tokens, &arguments)
+    if let Some(body @ (CreateFunctionBody::Return(_) | CreateFunctionBody::BeginAtomic(_))) =
+        function.function_body.as_ref()
+    {
+        let arguments: BTreeMap<_, _> = project_arguments(function.args.as_deref().unwrap_or(&[]))
+            .into_iter()
+            .filter_map(|arg| arg.name.map(|name| (name, arg.data_type)))
+            .collect();
+        dependencies = crate::source::ddl::schema_dependencies(body, tokens, &arguments);
+    }
+    if function
+        .args
+        .iter()
+        .flatten()
+        .any(|argument| argument.default_expr.is_some())
+    {
+        let defaults =
+            crate::source::ddl::schema_dependencies(&function.args, tokens, &Default::default());
+        dependencies.relations.extend(defaults.relations);
+        dependencies.functions.extend(defaults.functions);
+        dependencies.complete &= defaults.complete;
+    }
+    dependencies
 }

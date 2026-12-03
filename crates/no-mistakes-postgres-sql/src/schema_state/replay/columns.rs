@@ -165,9 +165,19 @@ pub(super) fn add_identity(
     column: &str,
     identity: crate::schema_state::SchemaIdentityKind,
 ) {
-    if let Some(column) = super::resolve::column_mut(state, table, column) {
-        column.identity = Some(identity);
-        column.nullable = false;
-        column.local_not_null = true;
+    let Some(root) = super::resolve::relation_key(state, table) else {
+        return;
+    };
+    for key in super::resolve::descendant_closure(state, root.clone(), false) {
+        if let Some(column) = state.relations.get_mut(&key).and_then(|relation| {
+            relation
+                .columns
+                .iter_mut()
+                .find(|candidate| candidate.name == column)
+        }) {
+            column.identity = Some(identity);
+            column.nullable = false;
+            column.local_not_null |= key == root;
+        }
     }
 }

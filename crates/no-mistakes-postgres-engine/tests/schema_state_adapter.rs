@@ -300,6 +300,15 @@ fn unknown_enum_mutation_withholds_only_the_affected_value_lists() {
 }
 
 #[test]
+fn conditional_enum_mutations_withhold_selected_enums_from_the_catalog() {
+    let state = load_state("edge-cases", &["review_conditional_enum.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, None).unwrap();
+    assert!(catalog.enum_type("public.status").is_none());
+    assert!(catalog.enum_type("public.maybe_dropped_status").is_none());
+    assert!(catalog.enum_type("enum_review.status").is_some());
+}
+
+#[test]
 fn unknown_argument_type_only_withholds_candidate_routine_signatures() {
     let state = load_state("edge-cases", &["qualified_routine_unknown_path.sql"]);
     let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
@@ -443,4 +452,77 @@ fn cascading_view_drop_withholds_policies_referencing_the_removed_view() {
     assert!(state.relation("public", "policy_source_view").is_none());
     assert!(catalog.table("policy_target").is_some());
     assert!(catalog.relation_row_security("policy_target").is_none());
+}
+
+#[test]
+fn an_unqualified_view_call_cannot_borrow_the_visible_catalogs_function() {
+    let state = load_state("ddl-view-bindings", &["4_routine_bindings.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    assert!(state.relation("public", "unqualified_call").is_some());
+    assert!(catalog.view_query("unqualified_call").is_none());
+    assert!(catalog
+        .try_view_query("qualified_call")
+        .unwrap()
+        .to_string()
+        .contains("routine_archive.different_count(1)"));
+}
+
+#[test]
+fn views_inheriting_temporary_sources_expire_at_the_file_boundary() {
+    let state = load_state("ddl-view-bindings", &["5_inferred_temp_views.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    for name in ["inferred_temporary", "inferred_twice"] {
+        assert!(state.relation("public", name).is_none(), "{name}");
+        assert!(state.relation("pg_temp", name).is_none(), "{name}");
+        assert!(catalog.view_query(name).is_none(), "{name}");
+    }
+    assert!(catalog.view_query("durable_view").is_some());
+    assert_eq!(
+        state.relation("public", "session_source").unwrap().columns[0].name,
+        "persistent_id"
+    );
+}
+
+#[test]
+fn attaching_a_subtree_keeps_trigger_modes_and_clones_new_parent_triggers() {
+    use no_mistakes_postgres_sql::SchemaTriggerMode::{Disabled, Origin, Replica};
+
+    let state = load_state("ddl-policy-triggers", &["14_attach_trigger_subtree.sql"]);
+    let middle = state.relation("public", "attach_middle").unwrap();
+    let leaf = state.relation("public", "attach_leaf").unwrap();
+    assert_eq!(middle.triggers["existing"].mode, Origin);
+    assert_eq!(leaf.triggers["existing"].mode, Replica);
+    for relation in [middle, leaf] {
+        assert_eq!(relation.triggers["outer_only"].mode, Disabled);
+        assert!(relation.coverage.triggers.is_proven());
+    }
+}
+
+#[test]
+fn renaming_a_relation_withholds_an_affected_policy_query() {
+    let state = load_state("ddl-policy-triggers", &["15_policy_relation_rename.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    assert!(catalog.table("policy_source_renamed").is_some());
+    assert!(catalog
+        .relation_row_security("policy_rename_target")
+        .is_none());
+    assert!(catalog
+        .relation_row_security("policy_rename_control")
+        .is_some());
+}
+
+#[test]
+fn unicode_trigger_identifiers_and_postgres_numeric_argument_spelling_survive_projection() {
+    let state = load_state(
+        "ddl-policy-triggers",
+        &["16_unicode_and_numeric_arguments.sql"],
+    );
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    let trigger = &catalog.table("rémunération").unwrap().triggers[0];
+    assert_eq!(trigger.name, "\"évolution\"");
+    assert_eq!(trigger.update_columns, ["état"]);
+    assert_eq!(
+        trigger.arguments,
+        ["42", "00042.0", "002147483648", "00042"]
+    );
 }

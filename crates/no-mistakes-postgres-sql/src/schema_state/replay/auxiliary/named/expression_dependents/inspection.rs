@@ -1,0 +1,115 @@
+use super::{arguments::Reference, Dependencies, DroppedObject, RelationKey};
+use crate::erased_visit_fn::visit_expressions;
+use crate::schema_state::{SchemaCoverageCategory as Cat, SchemaProvenance, SchemaRelation};
+use sqlparser::ast::Expr;
+use std::collections::{BTreeMap, BTreeSet};
+use std::ops::ControlFlow;
+
+pub(super) struct Inspection<'a> {
+    pub(super) object: DroppedObject<'a>,
+    pub(super) unknown: BTreeSet<Cat>,
+    pub(super) columns: BTreeMap<String, String>,
+}
+
+impl Inspection<'_> {
+    pub(super) fn drop_local(
+        &mut self,
+        key: &RelationKey,
+        relation: &mut SchemaRelation,
+        deps: &mut Dependencies,
+    ) {
+        if self.depends_on(
+            relation.partition_key_ast.iter().map(Box::as_ref),
+            Cat::Partitions,
+            None,
+        ) {
+            deps.tables.push(key.clone());
+            return;
+        }
+        relation.triggers.retain(|_, trigger| {
+            if let DroppedObject::Function {
+                key, introduced_at, ..
+            } = self.object
+            {
+                if key == &trigger.function {
+                    if introduced_at.is_some() {
+                        return false;
+                    }
+                    self.unknown.insert(Cat::Triggers);
+                }
+            }
+            !self.depends_on(trigger.ast.condition.iter(), Cat::Triggers, None)
+        });
+        relation.policies.retain(|_, policy| {
+            !self.depends_on(
+                policy
+                    .using_ast
+                    .iter()
+                    .chain(&policy.check_ast)
+                    .map(Box::as_ref),
+                Cat::Rls,
+                None,
+            )
+        });
+        relation.check_constraints.retain(|_, check| {
+            !self.depends_on(
+                check.expression.iter().map(Box::as_ref),
+                Cat::Constraints,
+                Some(&check.provenance),
+            )
+        });
+        relation.indexes.retain(|name, index| {
+            let dependent = index.ast.as_ref().is_some_and(|ast| {
+                self.depends_on(
+                    ast.predicate
+                        .iter()
+                        .chain(ast.columns.iter().map(|key| &key.column.expr)),
+                    Cat::Indexes,
+                    None,
+                )
+            });
+            if dependent {
+                deps.indexes.push((key.clone(), name.clone()));
+            }
+            !dependent
+        });
+        for column in &mut relation.columns {
+            if self.depends_on(
+                column.default_ast.iter().map(Box::as_ref),
+                Cat::Columns,
+                None,
+            ) {
+                column.default_ast = None;
+                column.default_expression = None;
+            }
+            if self.depends_on(
+                column.generated_ast.iter().map(Box::as_ref),
+                Cat::Columns,
+                None,
+            ) {
+                deps.columns.push((key.clone(), column.name.clone()));
+            }
+        }
+    }
+
+    fn depends_on<'a>(
+        &mut self,
+        exprs: impl IntoIterator<Item = &'a Expr>,
+        category: Cat,
+        established: Option<&SchemaProvenance>,
+    ) -> bool {
+        exprs.into_iter().any(|expr| {
+            visit_expressions(expr, |node| {
+                match self.object.reference(node, &self.columns, established) {
+                    Some(Reference::Bound) => return ControlFlow::Break(()),
+                    Some(Reference::Unresolved) => {
+                        self.unknown.insert(category);
+                    }
+                    None => {}
+                }
+                ControlFlow::Continue(())
+            })
+            .is_break()
+        })
+    }
+}

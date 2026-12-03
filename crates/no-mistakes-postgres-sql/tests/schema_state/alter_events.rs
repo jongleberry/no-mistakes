@@ -283,6 +283,7 @@ fn conditional_alter_leaves_only_affected_schema_categories_unproven() {
             "partition_target",
             &[
                 Cat::Partitions,
+                Cat::Columns,
                 Cat::Constraints,
                 Cat::Indexes,
                 Cat::Triggers,

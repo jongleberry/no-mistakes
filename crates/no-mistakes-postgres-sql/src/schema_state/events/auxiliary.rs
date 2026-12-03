@@ -125,6 +125,10 @@ pub enum SqlSchemaAuxiliaryEvent {
         if_exists: bool,
         cascade: bool,
     },
+    ConditionalEnumMutation {
+        name: SqlQualifiedName,
+        may_drop: bool,
+    },
     CreateFunction(SqlSchemaCreateFunction),
     DropFunction {
         target: SqlSchemaFunctionRef,
@@ -150,9 +154,15 @@ impl SqlSchemaAuxiliaryEvent {
         match self {
             Self::Relation { change, .. } => vec![change.coverage_category()],
             Self::CreateView(_) | Self::DropView { .. } => vec![Cat::Columns, Cat::Indexes],
-            Self::CreateEnum { .. } | Self::AddEnumValue { .. } => Vec::new(),
+            Self::CreateEnum { .. }
+            | Self::AddEnumValue { .. }
+            | Self::ConditionalEnumMutation {
+                may_drop: false, ..
+            } => Vec::new(),
             Self::CreateFunction(_) => vec![Cat::Triggers],
-            Self::DropFunction { .. } | Self::DropType { .. } => Cat::ALL.to_vec(),
+            Self::DropFunction { .. }
+            | Self::DropType { .. }
+            | Self::ConditionalEnumMutation { may_drop: true, .. } => Cat::ALL.to_vec(),
             Self::Comment {
                 object_type: CommentObject::Index,
                 ..

@@ -83,8 +83,10 @@ pub(in crate::schema_state::replay) fn rename_relation_dependency(
     state: &mut SchemaState,
     old: &RelationKey,
     new: &RelationKey,
+    at: &SchemaProvenance,
 ) {
     super::named::rename_relation(state, old, new);
+    super::super::relations::invalidate_policy_relation_references(state, [old], at);
     for rel in state.relations.values_mut() {
         if let Some(view) = &mut rel.view {
             if view.dependencies.remove(old) {

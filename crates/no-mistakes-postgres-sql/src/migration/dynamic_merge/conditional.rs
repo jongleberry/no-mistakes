@@ -1,5 +1,6 @@
 use crate::schema_state::{
-    SchemaCoverageCategory as Cat, SqlSchemaEvent, SqlSchemaEventKind as Kind,
+    SchemaCoverageCategory as Cat, SqlSchemaAuxiliaryEvent as Auxiliary, SqlSchemaEvent,
+    SqlSchemaEventKind as Kind,
 };
 
 pub(super) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
@@ -40,6 +41,12 @@ pub(super) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
                 event.kind = Kind::AttachIndex(index);
             }
             kind => {
+                if let Kind::Auxiliary(auxiliary) = kind {
+                    if let Some(conditional) = make_enum_mutation_conditional(auxiliary) {
+                        event.kind = Kind::Auxiliary(Box::new(conditional));
+                        continue;
+                    }
+                }
                 let (target, categories) = conditional_scope(kind);
                 event.kind = Kind::Opaque {
                     target: target.cloned(),
@@ -49,6 +56,19 @@ pub(super) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
             }
         }
     }
+}
+
+fn make_enum_mutation_conditional(event: &Auxiliary) -> Option<Auxiliary> {
+    if let Auxiliary::ConditionalEnumMutation { .. } = event {
+        return Some(event.clone());
+    }
+    let (Auxiliary::AddEnumValue { name, .. } | Auxiliary::DropType { name, .. }) = event else {
+        return None;
+    };
+    Some(Auxiliary::ConditionalEnumMutation {
+        name: name.clone(),
+        may_drop: matches!(event, Auxiliary::DropType { .. }),
+    })
 }
 
 fn conditional_scope(kind: &Kind) -> (Option<&crate::schema_state::SqlQualifiedName>, Vec<Cat>) {

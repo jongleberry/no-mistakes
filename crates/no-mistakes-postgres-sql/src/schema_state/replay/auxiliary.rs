@@ -5,7 +5,7 @@ use crate::schema_state::{
 use sqlparser::ast::CommentObject;
 
 mod named;
-pub(super) use named::enum_reference;
+pub(super) use named::{enum_reference, type_uses_search_path};
 mod relations;
 mod type_references;
 mod views;
@@ -35,6 +35,21 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
             cascade,
         } => {
             views::drop(state, name, *materialized, *if_exists, *cascade, at);
+        }
+        Event::ConditionalEnumMutation { name, .. } => {
+            if let Some(key) = named::enum_key(state, name) {
+                state
+                    .enums
+                    .get_mut(&key)
+                    .expect("resolved enum")
+                    .values_uncertain = true;
+            }
+            resolve::poison_all_defined(
+                state,
+                &event.affected_categories(),
+                "conditional schema statement may execute",
+                at,
+            );
         }
         Event::Relation {
             table,
@@ -93,6 +108,7 @@ pub(super) fn depends_on_search_path(event: &Event) -> bool {
         | Event::CreateEnum { name, .. }
         | Event::AddEnumValue { name, .. }
         | Event::DropType { name, .. }
+        | Event::ConditionalEnumMutation { name, .. }
         | Event::Comment { name, .. } => unqualified(name),
     }
 }
@@ -114,7 +130,10 @@ pub(super) fn invalidate_enum_values(
     let Auxiliary(event) = kind else {
         return;
     };
-    let (Event::AddEnumValue { name, .. } | Event::DropType { name, .. }) = event.as_ref() else {
+    let (Event::AddEnumValue { name, .. }
+    | Event::DropType { name, .. }
+    | Event::ConditionalEnumMutation { name, .. }) = event.as_ref()
+    else {
         return;
     };
     for ((schema, enum_name), item) in &mut state.enums {
@@ -127,9 +146,10 @@ pub(super) fn invalidate_enum_values(
 pub(super) fn invalidate_skipped_view_mutation(
     state: &mut SchemaState,
     kind: &crate::schema_state::SqlSchemaEventKind,
+    at: &SchemaProvenance,
 ) {
     if let crate::schema_state::SqlSchemaEventKind::Auxiliary(event) = kind {
-        views::invalidate_view_mutation(state, event);
+        views::invalidate_view_mutation(state, event, at);
     }
 }
 

@@ -155,8 +155,14 @@ pub(super) fn identity_kind(generated_as: Option<GeneratedAs>) -> SchemaIdentity
     }
 }
 
-fn is_deferrable(characteristics: Option<&sqlparser::ast::ConstraintCharacteristics>) -> bool {
-    characteristics.and_then(|c| c.deferrable).unwrap_or(false)
+pub(in crate::schema_state::extract) fn is_deferrable(
+    characteristics: Option<&sqlparser::ast::ConstraintCharacteristics>,
+) -> bool {
+    characteristics.is_some_and(|options| {
+        options
+            .deferrable
+            .unwrap_or(options.initially == Some(sqlparser::ast::DeferrableInitial::Deferred))
+    })
 }
 
 fn nulls_not_distinct(unique: &sqlparser::ast::UniqueConstraint) -> bool {

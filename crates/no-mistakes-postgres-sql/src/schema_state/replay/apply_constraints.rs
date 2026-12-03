@@ -1,3 +1,4 @@
+mod checks;
 mod index;
 mod names;
 mod validation;
@@ -9,6 +10,7 @@ use crate::schema_state::objects::{
     SchemaUniqueConstraint,
 };
 use crate::schema_state::SchemaState;
+use checks::insert_check;
 use index::{insert_constraint_index, ConstraintIndex};
 pub(super) use names::constraint_name_taken;
 use names::index_backed_name;
@@ -172,8 +174,8 @@ pub(super) fn apply_to_key(
                         |candidate| constraint_name_taken(rel, candidate),
                     )
                 });
-                rel.check_constraints.insert(
-                    cname.clone(),
+                insert_check(
+                    rel,
                     SchemaCheckConstraint {
                         name: cname.clone(),
                         definition: check_definition(expression, *no_inherit),

@@ -9,11 +9,9 @@ mod comment;
 mod expression_dependents;
 mod resolve_names;
 pub(in crate::schema_state::replay::auxiliary) use resolve_names::enum_key;
-pub(in crate::schema_state::replay) use resolve_names::enum_reference;
+pub(in crate::schema_state::replay::auxiliary) use resolve_names::function_keys;
 use resolve_names::{canonical_arguments, known_type_dependencies};
-pub(in crate::schema_state::replay::auxiliary) use resolve_names::{
-    function_keys, type_uses_search_path,
-};
+pub(in crate::schema_state::replay) use resolve_names::{enum_reference, type_uses_search_path};
 mod routine_dependencies;
 pub(super) use routine_dependencies::{
     cascade_function, cascade_relations, rename_relation, view_function_dependencies,
@@ -59,6 +57,8 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
             let previous = state.functions.get(&key);
             if previous.is_none() || create.replace {
                 let comment = previous.and_then(|function| function.comment.clone());
+                let (function_dependencies, function_call_candidates) =
+                    routine_dependencies::bind(state, &create.body_calls);
                 state.functions.insert(
                     key,
                     SchemaFunction {
@@ -66,10 +66,8 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
                             state,
                             create.argument_and_result_types.iter(),
                         ),
-                        function_dependencies: routine_dependencies::bind(
-                            state,
-                            &create.body_calls,
-                        ),
+                        function_dependencies,
+                        function_call_candidates,
                         relation_dependencies: routine_dependencies::bind_relations(state, create),
                         identity_uncertain: false,
                         definition: create.definition.clone(),
@@ -99,12 +97,21 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
             let keys = function_keys(state, &target.name, target.argument_types.as_deref());
             match keys.as_slice() {
                 [key] => {
-                    state.functions.remove(key);
                     if *cascade {
                         cascade_function(state, key, at);
+                    } else {
+                        state.functions.remove(key);
                     }
                 }
-                [] if *if_exists && state.opaque_statements.is_empty() => (),
+                [] if *if_exists && state.opaque_statements.is_empty() => {
+                    if *cascade {
+                        routine_dependencies::invalidate_untracked_function(
+                            state,
+                            &target.name,
+                            at,
+                        );
+                    }
+                }
                 _ if *cascade => resolve::poison_all_defined(
                     state,
                     &Cat::ALL,

@@ -24,7 +24,17 @@ pub(in crate::schema_state::replay) fn create(
     create: &SqlSchemaCreateView,
     at: &SchemaProvenance,
 ) {
-    let schema = if create.temporary {
+    let bindings: Vec<_> = create
+        .relations
+        .iter()
+        .filter_map(|name| resolve::relation_key(state, name).map(|key| (name, key)))
+        .collect();
+    let temporary = create.temporary
+        || (!create.materialized
+            && bindings
+                .iter()
+                .any(|(_, key)| state.relations[key].temporary));
+    let schema = if temporary {
         "pg_temp".to_string()
     } else {
         resolve::creation_schema(state, create.name.schema.as_deref())
@@ -34,15 +44,14 @@ pub(in crate::schema_state::replay) fn create(
     if previous.is_some() && (!create.replace || previous.is_some_and(|rel| rel.view.is_none())) {
         return;
     }
-    let bindings: Vec<_> = create
-        .relations
-        .iter()
-        .filter_map(|name| resolve::relation_key(state, name).map(|key| (name, key)))
-        .collect();
     let dependencies_complete =
         create.dependencies_complete && bindings.len() == create.relations.len();
     let bound = binding::qualify(&create.query, &bindings);
-    let definition_stale = bound.is_none();
+    let definition_stale = bound.is_none()
+        || create
+            .functions
+            .iter()
+            .any(|call| call.name.schema.is_none());
     let definition = definition::render(
         bound.as_deref().unwrap_or(&create.query),
         &create.column_aliases,
@@ -76,7 +85,7 @@ pub(in crate::schema_state::replay) fn create(
             } else {
                 SchemaRelationKind::View
             },
-            temporary: create.temporary,
+            temporary,
             partition_of: None,
             partition_default: false,
             inherited_from: Vec::new(),

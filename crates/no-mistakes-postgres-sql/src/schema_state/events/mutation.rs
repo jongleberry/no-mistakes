@@ -73,6 +73,7 @@ impl SqlSchemaTableMutation {
             Self::AttachPartition { .. } | Self::DetachPartition { .. } => {
                 vec![
                     Cat::Partitions,
+                    Cat::Columns,
                     Cat::Constraints,
                     Cat::Indexes,
                     Cat::Triggers,

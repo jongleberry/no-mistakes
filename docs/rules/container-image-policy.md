@@ -3,7 +3,8 @@
 ## Why and when
 
 Enforces container image registry allowlists and optional `@sha256:<64-hex>`
-digest pinning across GitHub Actions workflows, local composite actions, and
+digest pinning across GitHub Actions workflows under `.github/workflows/`,
+composite actions under `.github/actions/**/action.{yml,yaml}`, and
 configured Dockerfiles. Enable it when repositories must pull container images
 only from approved registries and pin immutable digests across both CI and
 container builds.
@@ -46,10 +47,12 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
 
 ## What it catches
 
-- GitHub Actions workflow (`jobs.<id>.container`, `jobs.<id>.container.image`,
+- GitHub Actions workflow (`.github/workflows/*.{yml,yaml}`:
+  `jobs.<id>.container`, `jobs.<id>.container.image`,
   `jobs.<id>.services.<service>.image`, `jobs.<id>.uses: docker://...`, and
   `steps[*].uses: docker://...`, including `parallel` steps) and composite
-  action (`runs.steps[*].uses: docker://...`) image references outside
+  action (`.github/actions/**/action.{yml,yaml}`:
+  `runs.steps[*].uses: docker://...`) image references outside
   `allowedRegistries` or missing `@sha256:` digests when `requireDigest: true`.
 - Dockerfile `FROM [--platform=...] <image> [AS <stage>]` and
   `COPY --from=<source>` (including under `ONBUILD`) references parsed with the

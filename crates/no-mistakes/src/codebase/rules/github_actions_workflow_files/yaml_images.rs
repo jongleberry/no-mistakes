@@ -46,9 +46,16 @@ pub(in crate::codebase::rules) fn visit_images_from_root<F>(
     };
     let mut expansion_remaining = ALIAS_EXPANSION_ALLOWANCE;
     for (index, &root) in document.roots().iter().enumerate().skip(start_root) {
-        let end = document.roots().get(index + 1).copied().unwrap_or(document.nodes.len());
+        let end = document
+            .roots()
+            .get(index + 1)
+            .copied()
+            .unwrap_or(document.nodes.len());
         walker.root_index = index;
-        walker.remaining = end.saturating_sub(root).saturating_mul(4).saturating_add(expansion_remaining);
+        walker.remaining = end
+            .saturating_sub(root)
+            .saturating_mul(4)
+            .saturating_add(expansion_remaining);
         walker.limited = false;
         walker.inspect_root(root);
         expansion_remaining = expansion_remaining.min(walker.remaining);
@@ -76,29 +83,28 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
             for job in jobs.as_chunks::<2>().0 {
                 self.inspect_job(job[1]);
             }
-        } else if let Some(steps) = doc.sequence(root) {
-            self.inspect_steps(steps, None);
-        } else if let Some(steps) = doc
-            .field(root, "runs")
-            .and_then(|runs| doc.field(runs, "steps"))
-            .and_then(|steps| doc.sequence(steps))
-        {
+        } else if let Some(steps) = doc.sequence(root).or_else(|| {
+            doc.field(root, "runs")
+                .and_then(|runs| doc.field(runs, "steps"))
+                .and_then(|steps| doc.sequence(steps))
+        }) {
             self.inspect_steps(steps, None);
         }
     }
 
     fn inspect_job(&mut self, job: usize) {
         let doc = self.document;
-        if doc.mapping(job).is_none() {
+        if self.limited || doc.mapping(job).is_none() {
             return;
         }
         self.inspect_docker_use(job, None);
         if let Some(container) = doc.field(job, "container") {
-            if doc.mapping(container).is_some() {
-                self.inspect_field(container, "image");
+            let (p, k) = if doc.mapping(container).is_some() {
+                (container, "image")
             } else {
-                self.inspect_field(job, "container");
-            }
+                (job, "container")
+            };
+            self.inspect_field(p, k);
         }
         if let Some(services) = doc.field(job, "services").and_then(|id| doc.mapping(id)) {
             for service in services.as_chunks::<2>().0 {
@@ -121,21 +127,20 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
     }
 
     fn inspect_steps(&mut self, steps: &[usize], alias_line: Option<usize>) {
-        if self.active.len() == 256 || !self.charge(steps.len() + 1) {
+        if self.limited || self.active.len() == 256 || !self.charge(steps.len() + 1) {
             self.limited = true;
             return;
         }
         let doc = self.document;
         for &step in steps {
-            if !self.charge(doc.mapping(step).map_or(1, |m| m.len() / 2 + 1)) {
+            if self.limited || !self.charge(doc.mapping(step).map_or(1, |m| m.len() / 2 + 1)) {
                 return;
             }
-            let step_alias = alias_line.or_else(|| doc.is_alias(step).then(|| doc.nodes[step].line));
+            let step_alias =
+                alias_line.or_else(|| doc.is_alias(step).then(|| doc.nodes[step].line));
             self.inspect_docker_use(step, step_alias);
-            if self.limited {
-                return;
-            }
-            let Some(parallel_id) = doc.field(step, "parallel") else {
+            let Some(parallel_id) = (!self.limited).then(|| doc.field(step, "parallel")).flatten()
+            else {
                 continue;
             };
             let resolved = doc.resolved_id(parallel_id);
@@ -148,43 +153,45 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
                 self.inspect_steps(parallel_steps, parallel_alias);
             }
             self.active.remove(&resolved);
-            if self.limited {
-                return;
-            }
         }
     }
 
     fn inspect_docker_use(&mut self, parent: usize, alias_line: Option<usize>) {
         let doc = self.document;
-        let Some(val) = doc.field(parent, "uses") else { return };
-        if let Some(image) = doc.scalar(val).and_then(|u| u.trim().strip_prefix("docker://")) {
-            self.emit(parent, val, "uses", image, alias_line, alias_line.is_some() || doc.is_alias(val));
+        if let Some(val) = doc.field(parent, "uses") {
+            if let Some(image) = doc.scalar(val).and_then(|u| u.trim().strip_prefix("docker://")) {
+                let aliased = alias_line.is_some() || doc.is_alias(val);
+                self.emit(parent, val, "uses", image, alias_line, aliased);
+            }
         }
     }
 
     fn inspect_field(&mut self, parent: usize, key: &'static str) {
         let doc = self.document;
-        let Some(val) = doc.field(parent, key) else { return };
-        if let Some(image) = doc.scalar(val) {
-            self.emit(parent, val, key, image, None, doc.is_alias(val));
+        if let Some(val) = doc.field(parent, key) {
+            if let Some(image) = doc.scalar(val) {
+                self.emit(parent, val, key, image, None, doc.is_alias(val));
+            }
         }
     }
 
     fn emit(&mut self, parent: usize, val: usize, key: &'static str, image: &str, alias_line: Option<usize>, aliased: bool) {
-        let line = alias_line.unwrap_or_else(|| match self.document.nodes[parent].kind {
-            Kind::Alias(_) => self.document.nodes[parent].line,
-            _ => self.document.field_line(parent, key).unwrap_or(self.document.nodes[parent].line),
+        if self.limited {
+            return;
+        }
+        let doc = self.document;
+        let line = alias_line.unwrap_or_else(|| match doc.nodes[parent].kind {
+            Kind::Alias(_) => doc.nodes[parent].line,
+            _ => doc.field_line(parent, key).unwrap_or(doc.nodes[parent].line),
         });
         let item = YamlImageRef {
             root_index: self.root_index,
-            resolved_id: self.document.resolved_id(val),
+            resolved_id: doc.resolved_id(val),
             line,
             key,
             image: image.trim(),
-            aliased: aliased || self.document.is_alias(parent),
+            aliased: aliased || doc.is_alias(parent),
         };
-        if matches!((self.on_event)(YamlImageEvent::Image(item)), ImageVisit::Limited) {
-            self.limited = true;
-        }
+        self.limited = matches!((self.on_event)(YamlImageEvent::Image(item)), ImageVisit::Limited);
     }
 }

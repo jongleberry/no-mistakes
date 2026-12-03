@@ -1,5 +1,6 @@
 use super::dockerfile::scan_dockerfile_source;
-use super::dockerfile_expand::{eval_var_expr, expand_param_value, ArgScope};
+use super::dockerfile_expand::{eval_var_expr, ArgScope};
+use super::dockerfile_param::expand_param_value;
 use super::options::{compile, validate_rule, Options};
 use super::policy::{evaluate_image, registry_allowed};
 use super::*;
@@ -219,4 +220,56 @@ fn fixture_and_workflow_checks_cover_advise_custom_message_and_channels() {
         "advise mode should route unanalyzable items to advisories: {:?}",
         diag.findings
     );
+}
+
+#[test]
+fn dockerfile_handles_operator_in_word_quoted_from_forward_stage_and_arg_budget() {
+    let mut scope = ArgScope::default();
+    scope.insert("ENABLED".into(), Some("1".into()));
+    assert_eq!(
+        eval_var_expr("ENABLED+ghcr.io/acme/build-tool", &scope, None).unwrap(),
+        "ghcr.io/acme/build-tool"
+    );
+    assert_eq!(
+        expand_param_value("\"ghcr.io/acme/tool:1\"", &scope, None).unwrap(),
+        "ghcr.io/acme/tool:1"
+    );
+    assert_eq!(
+        expand_param_value("'ghcr.io/acme/tool:1'", &scope, None).unwrap(),
+        "ghcr.io/acme/tool:1"
+    );
+
+    let opts = compiled(&["ghcr.io/acme/"], true);
+    let mut diag = AnalysisDiagnostics::default();
+    let source = format!(
+        concat!(
+            "FROM scratch AS first\n",
+            "COPY --from=later_stage /out /out\n",
+            "COPY --from=\"ghcr.io/acme/tool:1@sha256:{d}\" /bin/t /bin/t\n",
+            "COPY --from='ubuntu:24.04' /bin/u /bin/u\n",
+            "FROM ghcr.io/acme/base:1@sha256:{d} AS later_stage\n",
+        ),
+        d = DIGEST
+    );
+    scan_dockerfile_source("Dockerfile", &source, &opts, Unanalyzable::Advise, &mut diag);
+    assert!(diag.advisories.is_empty(), "{:?}", diag.advisories);
+    assert_eq!(diag.findings.len(), 2, "{:?}", diag.findings);
+    assert!(diag.findings.iter().all(|f| f.line == 4));
+
+    let mut bomb = String::from("ARG A=");
+    bomb.push_str(&"x".repeat(1024));
+    bomb.push('\n');
+    for i in 0..10 {
+        let prev = if i == 0 {
+            "A".to_owned()
+        } else {
+            format!("V{}", i - 1)
+        };
+        bomb.push_str(&format!("ARG V{i}=${prev}${prev}\n"));
+    }
+    bomb.push_str("FROM ghcr.io/acme/app:1\n");
+    let mut bomb_diag = AnalysisDiagnostics::default();
+    scan_dockerfile_source("Dockerfile.bomb", &bomb, &opts, Unanalyzable::Advise, &mut bomb_diag);
+    assert_eq!(bomb_diag.advisories.len(), 1, "{:?}", bomb_diag.advisories);
+    assert!(bomb_diag.advisories[0].message.contains("size budget"));
 }

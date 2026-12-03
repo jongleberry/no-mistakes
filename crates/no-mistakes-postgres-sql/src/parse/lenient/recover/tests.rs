@@ -350,13 +350,23 @@ fn malformed_utility_chunks_keep_their_parse_failures() {
 }
 
 #[test]
-fn prepared_and_recovered_vacuum_reject_repeated_options() {
+fn prepared_and_recovered_vacuum_reject_unsupported_grammar() {
     let sql = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../fixtures/postgres-facts/source/regress-utilities/repeated-vacuum-option.sql"
     ));
-    assert!(crate::parse::PreparedSql::new(sql).parse_policy().is_err());
-    assert!(crate::extract_sql_statement_facts(sql).parse_failed);
+    for statement in sql.lines() {
+        assert!(
+            crate::parse::PreparedSql::new(statement)
+                .parse_policy()
+                .is_err(),
+            "{statement}"
+        );
+        assert!(
+            crate::extract_sql_statement_facts(statement).parse_failed,
+            "{statement}"
+        );
+    }
 }
 
 #[test]

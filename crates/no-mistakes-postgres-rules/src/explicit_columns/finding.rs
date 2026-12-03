@@ -97,7 +97,7 @@ pub(super) fn width_straddles_limit(min: usize, max: usize, limit: u32) -> bool 
     limit != 0 && min <= limit && limit < max
 }
 
-pub(super) fn fragment_uncertainty(
+pub fn fragment_uncertainty(
     catalog: &SchemaCatalog,
     relation: &str,
     limit: u32,

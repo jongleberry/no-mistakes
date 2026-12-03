@@ -141,7 +141,7 @@ fn column_findings(
         };
         let Some(column) = tracked
             .iter()
-            .find(|item| item.table == table && item.column == use_.column)
+            .find(|item| item.identity == table && item.column == use_.column)
         else {
             continue;
         };

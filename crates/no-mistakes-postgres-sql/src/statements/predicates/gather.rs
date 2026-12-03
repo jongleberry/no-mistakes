@@ -40,6 +40,10 @@ pub(super) fn walk_relation<'a>(
             gathered.instances.push(Instance {
                 table: projection.relation_name(name, table),
                 alias: alias.as_ref().map(|alias| ident_key(&alias.name)),
+                column_aliases: alias
+                    .iter()
+                    .flat_map(|alias| alias.columns.iter().map(|column| ident_key(&column.name)))
+                    .collect(),
                 line: name.span().start.line as usize,
                 extra_on: Vec::new(),
                 joined,
@@ -47,8 +51,10 @@ pub(super) fn walk_relation<'a>(
             });
         }
         TableFactor::NestedJoin {
-            table_with_joins, ..
+            table_with_joins,
+            alias,
         } => {
+            gathered.all_base &= alias.as_ref().is_none_or(|alias| alias.columns.is_empty());
             walk_relation(
                 &table_with_joins.relation,
                 joined,

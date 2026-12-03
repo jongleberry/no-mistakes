@@ -85,6 +85,8 @@ pub struct SqlStarProjectionFact {
 pub struct SqlRelationPredicateFact {
     pub table: String,
     pub alias: Option<String>,
+    /// Positional names declared at this relation occurrence.
+    pub column_aliases: Vec<String>,
     pub constrained_columns: Vec<String>,
     pub unqualified_columns: Vec<String>,
     pub line: usize,

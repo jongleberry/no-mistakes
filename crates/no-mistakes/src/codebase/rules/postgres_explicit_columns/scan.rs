@@ -1,6 +1,6 @@
 use super::{CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::SqlFactContext;
-use crate::codebase::postgres::statements::SqlFactSite;
+use crate::codebase::postgres::statements::{SqlFactSite, SqlStarProjectionFact};
 use crate::codebase::postgres::SchemaCatalog;
 use crate::codebase::rules::PostgresFindings;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
@@ -8,12 +8,12 @@ use std::path::{Path, PathBuf};
 
 mod fragments;
 mod source;
+mod standalone;
 mod verdicts;
 use no_mistakes_postgres_rules::explicit_columns::{
     executed_unresolved_star, sql_finding, star_findings, ExecutedStarContext,
 };
 use source::physical_source;
-
 pub(super) fn scan(
     root: &Path,
     opts: &CompiledOptions,
@@ -41,34 +41,13 @@ pub(super) fn scan(
     if prepared.wants_sql_verdicts() {
         verdicts::record(root, opts, &embedded, catalog, prepared)?;
     }
-    for file in &embedded {
-        let rel = relative_slash_path(root, &file.path);
-        for call in &file.calls {
-            if opts.fail_unanalyzable && call.is_unanalyzable() {
-                findings.push(sql_finding(
-                    &rel,
-                    call.line.max(1) as usize,
-                    &prepared.sql_unanalyzable_message(
-                        "executed SQL is not statically recoverable for explicit columns",
-                    ),
-                    "unanalyzable",
-                ));
-            }
-        }
-    }
+    standalone::scan_calls(root, opts, &embedded, prepared, &mut findings);
     for (file_index, file) in statements.into_iter().enumerate() {
         let rel = relative_slash_path(root, &file.path);
         let source =
             no_mistakes_rule_kernel::source_access::read_language_source(sources, &file.path);
-        if opts.advise_unanalyzable && file_index < native_statement_count {
-            crate::codebase::rules::native_sql_advice::record_parse_failures(
-                prepared,
-                RULE_ID,
-                &opts.policy.embedded,
-                &rel,
-                source.as_deref().unwrap_or_default(),
-                file,
-            );
+        if file_index < native_statement_count {
+            standalone::parse_advice(prepared, opts, &rel, source.as_deref(), file);
         }
         if opts.fail_unanalyzable && file.parse_failed {
             for (site, line) in file.parse_failure_sites() {
@@ -100,6 +79,25 @@ pub(super) fn scan(
                     &opts.policy,
                     catalog,
                 );
+                if produced.is_empty() && file_index < native_statement_count {
+                    if let Some(finding) = standalone::width_uncertainty(
+                        prepared,
+                        opts,
+                        catalog,
+                        &physical_rel,
+                        physical_source.as_deref(),
+                        star,
+                        false,
+                    ) {
+                        dedup.push(
+                            &mut findings,
+                            file,
+                            site.clone(),
+                            physical_source.as_deref(),
+                            finding,
+                        );
+                    }
+                }
                 if produced.is_empty() && file_index >= native_statement_count {
                     if let Some(advisory) = executed_unresolved_star(
                         &opts.policy,
@@ -148,6 +146,25 @@ pub(super) fn scan(
                     &opts.policy,
                     catalog,
                 );
+                if produced.is_empty() && file_index < native_statement_count {
+                    if let Some(finding) = standalone::width_uncertainty(
+                        prepared,
+                        opts,
+                        catalog,
+                        &physical_rel,
+                        physical_source.as_deref(),
+                        star,
+                        true,
+                    ) {
+                        dedup.push(
+                            &mut findings,
+                            file,
+                            site.clone(),
+                            physical_source.as_deref(),
+                            finding,
+                        );
+                    }
+                }
                 if produced.is_empty() && file_index >= native_statement_count {
                     if let Some(advisory) = executed_unresolved_star(
                         &opts.policy,

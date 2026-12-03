@@ -2431,16 +2431,28 @@ jobs:
         uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with: &coverage-tools
           tool: cargo-llvm-cov@0.9.0,cargo-nextest@0.9.151
-      - name: Restore instrumented library test executable
-        id: coverage-library-executable
+      - name: Identify restored coverage input manifest
+        id: coverage-library-key
         if: >-
           ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' &&
               steps.coverage-workspace-cache.outcome == 'success' && steps.coverage-workspace-cache.outputs.cache-hit == 'true' }}
         continue-on-error: true
+        timeout-minutes: 1
+        env:
+          WORKSPACE_CACHE_KEY: ${{ steps.coverage-workspace-cache.outputs.cache-primary-key }}
+        run: |
+          key=$(node .github/scripts/coverage-library-cache.cjs key "$RUNNER_TEMP" "$WORKSPACE_CACHE_KEY")
+          printf 'key=%s\n' "$key" >> "$GITHUB_OUTPUT"
+      - name: Restore instrumented library test executable
+        id: coverage-library-executable
+        if: >-
+          ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' &&
+              steps.coverage-library-key.outcome == 'success' && steps.coverage-library-key.outputs.key != '' }}
+        continue-on-error: true
         timeout-minutes: 2
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          key: coverage-lib-executable-v1-${{ steps.coverage-workspace-cache.outputs.cache-primary-key }}
+          key: ${{ steps.coverage-library-key.outputs.key }}
           path: ${{ runner.temp }}/nm-coverage-library-executable
       - name: Test Rust coverage sharding
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
@@ -2474,20 +2486,33 @@ jobs:
           fi
           printf 'Instrumented RUSTFLAGS=%s\n' "$RUSTFLAGS"
           bash .github/scripts/with-resource-samples.sh node .github/scripts/rust-coverage-shards.cjs archive target/coverage-bundle
-          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
+          if [[ "$GITHUB_EVENT_NAME" != pull_request && "$CACHE_HIT" != true ]]; then
             node .github/scripts/cargo-cache-inputs.cjs capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-coverage-cargo-inputs"
           fi
       - name: Stage instrumented library test executable
         id: stage-coverage-library
         if: >-
           ${{ success() && env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' &&
-              steps.coverage-workspace-cache.outputs.cache-hit != 'true' &&
+              steps.coverage-library-executable.outputs.cache-hit != 'true' &&
               (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.seed_coverage_cache)) }}
         continue-on-error: true
         timeout-minutes: 2
+        env:
+          WORKSPACE_CACHE_KEY: ${{ steps.coverage-workspace-cache.outputs.cache-primary-key }}
+          WORKSPACE_CACHE_HIT: ${{ steps.coverage-workspace-cache.outputs.cache-hit }}
         run: |
+          if [[ "$WORKSPACE_CACHE_HIT" == true ]]; then
+            current="$RUNNER_TEMP/nm-coverage-current-inputs"
+            node .github/scripts/cargo-cache-inputs.cjs capture "$GITHUB_WORKSPACE" "$current"
+            if ! cmp -s "$current/cargo-cache-inputs.json" "$RUNNER_TEMP/nm-coverage-cargo-inputs/cargo-cache-inputs.json"; then
+              echo 'Coverage inputs differ from the exact workspace cache manifest; skipping companion save'
+              exit 0
+            fi
+          fi
+          key=$(node .github/scripts/coverage-library-cache.cjs key "$RUNNER_TEMP" "$WORKSPACE_CACHE_KEY")
           node .github/scripts/coverage-library-cache.cjs save "$CARGO_TARGET_DIR" "$RUNNER_TEMP" \
             target/coverage-bundle/rust-tests.tar.zst
+          printf 'key=%s\n' "$key" >> "$GITHUB_OUTPUT"
       - name: Trim coverage cache after archiving tests
         if: ${{ success() && env.COLD_BUILD != 'true' && (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.seed_coverage_cache)) && steps.coverage-workspace-cache.outputs.cache-hit != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
         id: trim-coverage-cache
@@ -2510,12 +2535,15 @@ jobs:
             target/coverage/target/.rustc_info.json
             ${{ runner.temp }}/nm-coverage-cargo-inputs
       - name: Save instrumented library test executable
-        if: ${{ steps.stage-coverage-library.outcome == 'success' && steps.save-coverage-workspace.outcome == 'success' }}
+        if: >-
+          ${{ steps.stage-coverage-library.outcome == 'success' && steps.stage-coverage-library.outputs.key != '' &&
+              (steps.coverage-library-key.outputs.key == steps.stage-coverage-library.outputs.key ||
+               steps.save-coverage-workspace.outcome == 'success') }}
         continue-on-error: true
         timeout-minutes: 3
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          key: coverage-lib-executable-v1-${{ steps.coverage-workspace-cache.outputs.cache-primary-key }}
+          key: ${{ steps.stage-coverage-library.outputs.key }}
           path: ${{ runner.temp }}/nm-coverage-library-executable
       - name: Upload instrumented Rust tests
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}

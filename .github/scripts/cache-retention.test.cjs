@@ -48,7 +48,7 @@ test("closed PR records and older main versions are pruned while open PR and unk
 });
 
 test("only the newest main instrumented library executable is retained", () => {
-  const key = "coverage-lib-executable-v1-coverage-workspace-v3-Linux-X64-";
+  const key = "coverage-lib-executable-v2-coverage-workspace-v3-Linux-X64-";
   const current = { ...fixture.versions[1], key: key + "current" };
   const older = {
     ...current,

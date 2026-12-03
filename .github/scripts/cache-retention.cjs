@@ -24,7 +24,7 @@ function coverageWorkspaceV3(key) {
   return /^coverage-workspace-v3-Linux-X64-/.test(key);
 }
 function coverageLibraryExecutable(key) {
-  return key.startsWith("coverage-lib-executable-v1-coverage-workspace-v3-Linux-X64-");
+  return /^coverage-lib-executable-v[12]-coverage-workspace-v3-Linux-X64-/.test(key);
 }
 function nativeRustDependencies(key) {
   return key.match(

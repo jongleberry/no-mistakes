@@ -127,6 +127,7 @@ const ALLOWED_STEPS = {
     "Cache coverage workspace artifacts by source",
     "Discard incomplete coverage cache restore",
     "Install Rust coverage tools",
+    "Identify restored coverage input manifest",
     "Restore instrumented library test executable",
     "Build and archive instrumented Rust tests",
     "Stage instrumented library test executable",

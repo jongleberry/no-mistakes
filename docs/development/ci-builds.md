@@ -192,7 +192,9 @@ registry cache available. The workspace restore has a three-minute deadline.
 If the restore fails or times out, the producer clears partial artifacts before
 compiling. The library producer can restore the instrumented `no-mistakes`
 test executable separately on an exact workspace hit. The executable cache
-is paired with the workspace's input manifest. Cargo validates fingerprints
+key includes the digest of the workspace's input manifest. Main and explicit
+seed runs can fill a missing executable cache when the checkout matches the
+exact restored manifest. Cargo validates fingerprints
 when Nextest archives the tests. Keeping the executable separate avoids
 transferring it to the integration producer and to a different source tree
 on a fallback restore. Main and manual runs can still restore a compatible

@@ -135,12 +135,24 @@ test("coverage cache restore is bounded and optional in both producers", () => {
   assert.equal(steps[trim - 1].name, "Stage instrumented library test executable");
   assert.match(steps[trim].run, /drop-rust-test-executables\.sh.*--include-profile-binaries/);
   assert.match(steps[trim + 1].if, /trim-coverage-cache\.outcome == 'success'/);
+  const key = steps.find((step) => step.id === "coverage-library-key");
+  assert.match(key.if, /coverage-workspace-cache.outputs.cache-hit == 'true'/);
   const library = steps.find((step) => step.id === "coverage-library-executable");
-  assert.match(library.if, /coverage-workspace-cache.outputs.cache-hit == 'true'/);
+  assert.match(library.if, /coverage-library-key.outcome == 'success'/);
   assert.equal(library["continue-on-error"], true);
   assert.equal(library.with["restore-keys"], undefined);
+  const stage = steps.find((step) => step.id === "stage-coverage-library");
+  assert.match(stage.if, /inputs.seed_coverage_cache/);
+  assert.doesNotMatch(stage.if, /workspace-cache.outputs.cache-hit != 'true'/);
+  assert.match(stage.run, /cmp -s/);
   const save = steps.find((step) => step.name === "Save instrumented library test executable");
-  assert.deepEqual(save.with, library.with);
+  assert.equal(save.with.path, library.with.path);
+  assert.match(library.with.key, /coverage-library-key.outputs.key/);
+  assert.match(save.with.key, /stage-coverage-library.outputs.key/);
+  assert.match(
+    save.if,
+    /coverage-library-key.outputs.key == steps.stage-coverage-library.outputs.key/,
+  );
   assert.match(save.if, /save-coverage-workspace.outcome == 'success'/);
 });
 

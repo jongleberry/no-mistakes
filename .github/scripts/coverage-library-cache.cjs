@@ -47,6 +47,12 @@ function inputHash(temp) {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
+function cacheKey(temp, workspaceKey) {
+  if (!workspaceKey?.startsWith("coverage-workspace-v3-") || /[\r\n]/.test(workspaceKey))
+    throw new Error("Unexpected coverage workspace key");
+  return "coverage-lib-executable-v2-" + workspaceKey + "-" + inputHash(regularDirectory(temp));
+}
+
 function save(target, temp, archive) {
   const rootTemp = regularDirectory(temp);
   const inputs = inputHash(rootTemp);
@@ -125,15 +131,15 @@ function restore(target, temp) {
 if (require.main === module) {
   try {
     const [mode, ...args] = process.argv.slice(2);
-    if (mode === "save" && args.length === 3) save(...args);
+    if (mode === "key" && args.length === 2) console.log(cacheKey(...args));
+    else if (mode === "save" && args.length === 3) save(...args);
     else if (mode === "restore" && args.length === 2) restore(...args);
     else
       throw new Error(
-        "Expected save <target> <runner-temp> <archive> or restore <target> <runner-temp>",
+        "Expected key <runner-temp> <workspace-key>, save <target> <runner-temp> <archive>, or restore <target> <runner-temp>",
       );
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
   }
 }
-module.exports = { restore };

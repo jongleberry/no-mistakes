@@ -1,5 +1,6 @@
 -- Direct guard probes: the ordinary parser can admit malformed prefixes.
 EXPLAIN (COSTS OFF) SELECT count(*) FROM date_tbl WHERE f1 BETWEEN SYMMETRIC '1997-01-01';
+EXPLAIN (COSTS OFF) SELECT count(*) FROM date_tbl WHERE f1 BETWEEN SYMMETRIC SYMMETRIC 1 AND 2;
 DECLARE c1 SCROLL CURSOR FOR SELECT * FROM generate_series(1,4) i WHERE i <> ALL (VALUES (2),);
 DECLARE c1 SCROLL CURSOR FOR SELECT * FROM generate_series(1,4) i WHERE i <> ALL (VALUES (SELECT),(3));
 DECLARE c1 SCROLL CURSOR FOR SELECT FROM;

@@ -1,0 +1,2 @@
+DO $$ BEGIN NULL; 'BEGIN'; END $$;
+DO $$ BEGIN NULL; 'END'; END $$;

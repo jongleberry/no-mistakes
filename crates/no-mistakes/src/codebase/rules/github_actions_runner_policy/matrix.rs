@@ -134,24 +134,16 @@ fn parse_template(text: &str) -> Result<Vec<Segment<'_>>, String> {
 }
 
 fn parse_matrix_path(expr: &str) -> Option<Vec<&str>> {
-    let tail = expr.strip_prefix("matrix.")?;
-    let parts: Vec<&str> = tail.split('.').collect();
-    let valid = !parts.is_empty()
-        && parts.iter().all(|part| {
-            !part.is_empty()
-                && part
-                    .bytes()
-                    .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
-        });
-    valid.then_some(parts)
+    let parts: Vec<&str> = expr.strip_prefix("matrix.")?.split('.').collect();
+    let ok = |p: &&str| !p.is_empty() && p.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-');
+    (!parts.is_empty() && parts.iter().all(ok)).then_some(parts)
 }
 
 fn lookup_path<'a>(
     row: &'a BTreeMap<String, Value>,
     path: &[&str],
 ) -> Result<Option<&'a Value>, ()> {
-    let Some((_, mut current)) = row.iter().find(|(key, _)| key.eq_ignore_ascii_case(path[0]))
-    else {
+    let Some((_, mut current)) = row.iter().find(|(k, _)| k.eq_ignore_ascii_case(path[0])) else {
         return Ok(None);
     };
     for key in &path[1..] {
@@ -161,11 +153,7 @@ fn lookup_path<'a>(
         if map.contains_key("<<") {
             return Err(());
         }
-        let Some(next) = map
-            .iter()
-            .find(|(k, _)| k.as_str().is_some_and(|name| name.eq_ignore_ascii_case(key)))
-            .map(|(_, v)| v)
-        else {
+        let Some((_, next)) = map.iter().find(|(k, _)| k.as_str().is_some_and(|n| n.eq_ignore_ascii_case(key))) else {
             return Ok(None);
         };
         current = next;
@@ -174,27 +162,27 @@ fn lookup_path<'a>(
 }
 
 fn scalar_string(value: &Value) -> Option<String> {
+    const LIMIT: u64 = 1_000_000_000_000_000;
     match value {
         Value::String(s) => Some(s.clone()),
-        Value::Number(n) => {
-            if let Some(i) = n.as_i64() {
-                Some(i.to_string())
-            } else if let Some(u) = n.as_u64() {
-                Some(u.to_string())
-            } else {
-                n.as_f64().filter(|f| f.is_finite()).map(|f| {
-                    if f == 0.0 {
-                        "0".to_string()
-                    } else if f.fract() == 0.0 && f.abs() < 1e15 {
-                        format!("{f:.0}")
-                    } else {
-                        n.to_string()
-                    }
-                })
-            }
-        }
         Value::Bool(b) => Some(b.to_string()),
         Value::Null => Some(String::new()),
+        Value::Number(n) if n.is_i64() => n.as_i64().filter(|i| i.unsigned_abs() < LIMIT).map(|i| i.to_string()),
+        Value::Number(n) if n.is_u64() => n.as_u64().filter(|&u| u < LIMIT).map(|u| u.to_string()),
+        Value::Number(n) => {
+            let f = n.as_f64().filter(|f| f.is_finite())?;
+            if f == 0.0 {
+                Some("0".into())
+            } else if f.fract() == 0.0 && f.abs() < 1e15 {
+                Some(format!("{f:.0}"))
+            } else if (1e-4..1e15).contains(&f.abs()) {
+                let s = format!("{f}");
+                let d = s.trim_start_matches(['-', '0', '.']).bytes().filter(u8::is_ascii_digit).count();
+                (!s.contains(['e', 'E']) && d <= 14).then_some(s)
+            } else {
+                None
+            }
+        }
         _ => None,
     }
 }

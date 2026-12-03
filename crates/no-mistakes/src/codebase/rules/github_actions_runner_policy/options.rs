@@ -69,32 +69,27 @@ pub(in crate::codebase::rules) fn validate_rule(rule: &RuleDef) -> Result<()> {
 
 pub(super) fn compile(options: Options) -> Result<CompiledOptions> {
     validate_options(&options)?;
-    let allowed_labels = options
-        .allowed_labels
-        .map(|labels| labels.into_iter().map(|s| s.trim().to_string()).collect());
-    let mut required_jobs = BTreeMap::new();
-    for (raw_key, label) in options.required_jobs {
-        let key = parse_required_job_key(&raw_key).expect("validated requiredJobs key");
-        required_jobs.insert(key, label.trim().to_string());
-    }
-    let mut exact_label_jobs = BTreeMap::new();
-    for (label, entries) in options.exact_label_jobs {
-        let jobs = entries
-            .into_iter()
-            .map(|entry| parse_workflow_job(&entry).expect("validated exactLabelJobs entry"))
-            .collect();
-        exact_label_jobs.insert(label.trim().to_string(), jobs);
-    }
+    let trim = |s: String| s.trim().to_string();
+    let allowed_labels = options.allowed_labels.map(|ls| ls.into_iter().map(trim).collect());
+    let required_jobs = options
+        .required_jobs
+        .into_iter()
+        .map(|(k, l)| (parse_required_job_key(&k).expect("validated requiredJobs key"), trim(l)))
+        .collect();
+    let exact_label_jobs = options
+        .exact_label_jobs
+        .into_iter()
+        .map(|(l, es)| {
+            let jobs = es.into_iter().map(|e| parse_workflow_job(&e).expect("validated")).collect();
+            (trim(l), jobs)
+        })
+        .collect();
     let restricted_labels = options
         .restricted_labels
         .into_iter()
-        .map(|(label, mut policy)| {
-            policy.disallowed_action_prefixes = policy
-                .disallowed_action_prefixes
-                .into_iter()
-                .map(|p| p.trim().to_string())
-                .collect();
-            (label.trim().to_string(), policy)
+        .map(|(l, mut p)| {
+            p.disallowed_action_prefixes = p.disallowed_action_prefixes.into_iter().map(trim).collect();
+            (trim(l), p)
         })
         .collect();
     let mut builder = GlobSetBuilder::new();
@@ -113,11 +108,8 @@ pub(super) fn compile(options: Options) -> Result<CompiledOptions> {
 fn validate_options(options: &Options) -> Result<()> {
     if let Some(labels) = &options.allowed_labels {
         if labels.is_empty() {
-            return Err(invalid(
-                RULE_ID,
-                option("allowedLabels"),
-                "must list at least one runner label when specified",
-            ));
+            let msg = "must list at least one runner label when specified";
+            return Err(invalid(RULE_ID, option("allowedLabels"), msg));
         }
         for (index, label) in labels.iter().enumerate() {
             nonblank(RULE_ID, option("allowedLabels").index(index), label)?;
@@ -126,50 +118,53 @@ fn validate_options(options: &Options) -> Result<()> {
     let mut seen_required: BTreeMap<RequiredJobKey, &str> = BTreeMap::new();
     for (key, label) in &options.required_jobs {
         let Some(parsed) = parse_required_job_key(key) else {
-            return Err(invalid(
-                RULE_ID,
-                option("requiredJobs").key(key),
-                "must be a non-empty job ID or `<workflow-file>:<job-id>` (such as `ci.yml:test`)",
-            ));
+            let msg = "must be a non-empty job ID or `<workflow-file>:<job-id>` (such as `ci.yml:test`)";
+            return Err(invalid(RULE_ID, option("requiredJobs").key(key), msg));
         };
         nonblank(RULE_ID, option("requiredJobs").key(key), label)?;
         let trimmed = label.trim();
         if let Some(prev) = seen_required.insert(parsed, trimmed).filter(|p| *p != trimmed) {
-            return Err(invalid(
-                RULE_ID,
-                option("requiredJobs").key(key),
-                format!("conflicts with another selector for the same job (`{prev}` vs `{trimmed}`)"),
-            ));
+            let msg = format!("conflicts with another selector for the same job (`{prev}` vs `{trimmed}`)");
+            return Err(invalid(RULE_ID, option("requiredJobs").key(key), msg));
         }
     }
+    let mut seen_exact: BTreeMap<String, &str> = BTreeMap::new();
     for (label, entries) in &options.exact_label_jobs {
-        nonblank(RULE_ID, option("exactLabelJobs"), label)?;
+        check_unique_label(&mut seen_exact, "exactLabelJobs", label)?;
         for (index, entry) in entries.iter().enumerate() {
             if parse_workflow_job(entry).is_none() {
-                return Err(invalid(
-                    RULE_ID,
-                    option("exactLabelJobs").key(label).index(index),
-                    "must select a job as `<workflow-file>:<job-id>` (such as `ci.yml:test`)",
-                ));
+                let msg = "must select a job as `<workflow-file>:<job-id>` (such as `ci.yml:test`)";
+                return Err(invalid(RULE_ID, option("exactLabelJobs").key(label).index(index), msg));
             }
         }
     }
+    let mut seen_restricted: BTreeMap<String, &str> = BTreeMap::new();
     for (label, policy) in &options.restricted_labels {
-        nonblank(RULE_ID, option("restrictedLabels"), label)?;
+        check_unique_label(&mut seen_restricted, "restrictedLabels", label)?;
         for (index, prefix) in policy.disallowed_action_prefixes.iter().enumerate() {
-            nonblank(
-                RULE_ID,
-                option("restrictedLabels")
-                    .key(label)
-                    .key("disallowedActionPrefixes")
-                    .index(index),
-                prefix,
-            )?;
+            let path = option("restrictedLabels").key(label).key("disallowedActionPrefixes");
+            nonblank(RULE_ID, path.index(index), prefix)?;
         }
     }
     for (index, pattern) in options.exclude_paths.iter().enumerate() {
         Glob::new(pattern)
             .map_err(|error| invalid(RULE_ID, option("excludePaths").index(index), error))?;
+    }
+    Ok(())
+}
+
+fn check_unique_label<'a>(
+    seen: &mut BTreeMap<String, &'a str>,
+    opt: &str,
+    label: &'a str,
+) -> Result<()> {
+    nonblank(RULE_ID, option(opt), label)?;
+    if let Some(prev) = seen.insert(label.trim().to_ascii_lowercase(), label) {
+        return Err(invalid(
+            RULE_ID,
+            option(opt).key(label),
+            format!("conflicts with `{prev}` (same normalized runner label)"),
+        ));
     }
     Ok(())
 }

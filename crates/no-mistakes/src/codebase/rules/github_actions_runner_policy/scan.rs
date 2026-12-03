@@ -1,7 +1,9 @@
 use super::locations::WorkflowLocations;
 use super::matrix::{resolve_runs_on, RunsOn};
 use super::options::{CompiledOptions, RequiredJobKey, WorkflowJob};
-use super::policy::{check_allowed_labels, check_required_jobs, check_restricted_labels};
+use super::policy::{
+    check_allowed_labels, check_required_jobs, check_restricted_labels, RestrictedJobCtx,
+};
 use super::RULE_ID;
 use crate::codebase::rules::github_actions_workflow_files::{parse_yaml, read_workflow_source};
 use crate::codebase::ts_source::SourceStore;
@@ -178,7 +180,8 @@ fn check_job(
     }
     check_allowed_labels(rel, job_id, runs_on_line, &labels, opts, &mut out.diagnostics);
     check_required_jobs(rel, &wj, runs_on_line, &labels, opts, out);
-    check_restricted_labels(rel, job_id, job, locations, &labels, opts, &mut out.diagnostics);
+    let rctx = RestrictedJobCtx { rel, job_id, job, locations, unanalyzable: policy };
+    check_restricted_labels(&rctx, &labels, opts, &mut out.diagnostics);
 }
 
 pub(super) fn finding(rel: &str, line: usize, target: &str, detail: String) -> RuleFinding {

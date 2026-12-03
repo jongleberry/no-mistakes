@@ -1,6 +1,7 @@
 "use strict";
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
+const { resolveVariable } = require("./async-target-bindings");
 const { arrayContainer, arraySlot } = require("./openai-chat-array");
 const { bindingPattern, elementOrigin } = require("./openai-chat-iterable");
 const { isExternalBinding } = require("./openai-chat-origin");
@@ -8,7 +9,6 @@ const { OTHER, SDK, UNKNOWN, merge, other, unknown } = require("./openai-chat-pa
 const { propertyBlocked } = require("./openai-chat-writes");
 
 const CONCRETE_NON_ARRAY = new Set([
-  "ObjectExpression",
   "Literal",
   "TemplateLiteral",
   "BinaryExpression",
@@ -16,8 +16,31 @@ const CONCRETE_NON_ARRAY = new Set([
   "UpdateExpression",
   "ArrowFunctionExpression",
   "FunctionExpression",
-  "ClassExpression",
 ]);
+
+function isNonIterableLiteral(node) {
+  if (CONCRETE_NON_ARRAY.has(node.type)) return true;
+  if (node.type === "ObjectExpression") {
+    return node.properties.every(
+      (prop) => prop.type === "Property" && !prop.computed && prop.key.name !== "__proto__",
+    );
+  }
+  return (
+    node.type === "ClassExpression" &&
+    !node.superClass &&
+    node.body.body.every((member) => !member.static || !member.computed)
+  );
+}
+
+function isUndefinedSlot(value, context) {
+  if (value === null) return true;
+  const node = value ? unwrapSequence(unwrapExpression(value)) : null;
+  if (!node) return false;
+  if (node.type === "UnaryExpression") return node.operator === "void";
+  if (node.type !== "Identifier" || node.name !== "undefined") return false;
+  const variable = resolveVariable(node, context);
+  return !variable?.defs.some((def) => def.type && def.type !== "ImplicitGlobalVariable");
+}
 
 function bindingOrigin(values, { context, modules, classify }) {
   let acc = null;
@@ -30,14 +53,23 @@ function bindingOrigin(values, { context, modules, classify }) {
   return acc ?? other();
 }
 
-function arrayBlocked(tracks, key, context, shallowOnly = false) {
+function arrayBlocked(tracks, key, context, shallowOnly = false, minIndex = null) {
   return tracks.some(({ variables, base }) => {
     const slotPath = key == null ? base : base.concat(key);
     const lengthPath = base.concat("length");
     return variables.some(
       (v) =>
         propertyBlocked(v, slotPath, context, new Set(), false, shallowOnly) ||
-        propertyBlocked(v, lengthPath, context, new Set(), false, true),
+        propertyBlocked(
+          v,
+          lengthPath,
+          context,
+          new Set(),
+          false,
+          true,
+          { remaining: 64 },
+          minIndex,
+        ),
     );
   });
 }
@@ -57,10 +89,7 @@ function arrayRow(entry, { context, modules, classify }) {
   const node = unwrapSequence(unwrapExpression(value));
   const origin = classify(value, context, modules);
   if (origin.status === SDK) return null;
-  if (
-    CONCRETE_NON_ARRAY.has(node.type) ||
-    (origin.status === OTHER && isExternalBinding(node, context))
-  ) {
+  if (isNonIterableLiteral(node) || (origin.status === OTHER && isExternalBinding(node, context))) {
     return null;
   }
   return undefined;
@@ -78,6 +107,7 @@ function collectArrayBindings(pattern, rows, tools, bindings, start = 0) {
     if (element.type === "RestElement") {
       if (nested.type === "ArrayPattern")
         collectArrayBindings(nested, rows, tools, bindings, offset);
+      else bindings.push({ pattern: nested, ...unknown() });
       continue;
     }
     const key = String(offset);
@@ -86,7 +116,8 @@ function collectArrayBindings(pattern, rows, tools, bindings, start = 0) {
         if (!row) return row;
         if (arrayBlocked(row.tracks, key, tools.context, true)) return undefined;
         const value = arraySlot(row.array, offset);
-        const isDefault = value === null && element.type === "AssignmentPattern";
+        const isDefault =
+          element.type === "AssignmentPattern" && isUndefinedSlot(value, tools.context);
         return arrayRow(
           {
             value: isDefault ? element.right : value,
@@ -102,7 +133,9 @@ function collectArrayBindings(pattern, rows, tools, bindings, start = 0) {
       if (!row) return row;
       if (arrayBlocked(row.tracks, key, tools.context, false)) return undefined;
       const value = arraySlot(row.array, offset);
-      return value === null && element.type === "AssignmentPattern" ? element.right : value;
+      return element.type === "AssignmentPattern" && isUndefinedSlot(value, tools.context)
+        ? element.right
+        : value;
     });
     const origin = bindingOrigin(values, tools);
     if (origin.status !== OTHER) bindings.push({ pattern: nested, ...origin });
@@ -122,7 +155,7 @@ function forOfBindings(statement, context, modules, classify) {
       const rootTracks = container.variables.length
         ? [{ variables: container.variables, base: [] }]
         : [];
-      if (arrayBlocked(rootTracks, "length", context, true)) {
+      if (arrayBlocked(rootTracks, "length", context, true, container.array.elements.length)) {
         return [{ pattern, ...unknown() }];
       }
       const rows = container.array.elements.map((value, index) =>
@@ -134,14 +167,16 @@ function forOfBindings(statement, context, modules, classify) {
       collectArrayBindings(pattern, rows, tools, bindings);
       return bindings;
     }
-    if (pattern.elements.some((element) => bindingPattern(element)?.type === "ArrayPattern")) {
-      return [{ pattern, ...unknown() }];
-    }
   }
   const origin = elementOrigin(statement.right, context, modules, new Set(), classify);
   if (origin.status === OTHER) return [];
-  // An array pattern on a known client does not read that client.
-  if (pattern.type === "ArrayPattern" && origin.status !== UNKNOWN) return [];
+  if (pattern.type === "ArrayPattern") {
+    if (pattern.elements.some((element) => bindingPattern(element)?.type === "ArrayPattern")) {
+      return [{ pattern, ...unknown() }];
+    }
+    // An array pattern on a known client does not read that client.
+    if (origin.status !== UNKNOWN) return [];
+  }
   return [{ pattern, ...origin }];
 }
 

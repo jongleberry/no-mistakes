@@ -2,7 +2,7 @@
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { literalString } = require("./ast-property-name");
-const { stableVariable } = require("./openai-chat-array");
+const { stableVariable } = require("./async-target-bindings");
 
 const SDK = "sdk";
 const OTHER = "other";

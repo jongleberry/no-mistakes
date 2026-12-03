@@ -178,3 +178,129 @@ for (const [
 ] of [[0]]) {
   scalarRow.create({});
 }
+
+const reorderedRow = [local, new OpenAI()];
+for (const [
+  [
+    {
+      chat: { completions: reorderedItem },
+    },
+  ],
+] of [[reorderedRow]]) {
+  reorderedItem.create({});
+}
+reorderedRow.reverse();
+
+for (const [
+  ignoredVoid,
+  [
+    {
+      chat: { completions: voidArrayDefault },
+    },
+  ] = [new OpenAI()],
+  { chat: { completions: undefLeafDefault } } = new OpenAI(),
+] of [[local, void 0, undefined]]) {
+  void ignoredVoid;
+  voidArrayDefault.create({});
+  undefLeafDefault.create({});
+}
+
+const grownRows = [[local]];
+grownRows[1] = [new OpenAI()];
+for (const [
+  {
+    chat: { completions: grown },
+  },
+] of grownRows) {
+  grown.create({});
+}
+
+const untouchedSiblingRows = [[local]];
+for (const [
+  {
+    chat: { completions: untouched },
+  },
+] of untouchedSiblingRows) {
+  untouched.create({});
+}
+
+const updatedRows = [[[local], [local]]];
+updatedRows[0][0] = [new OpenAI()];
+for (const [
+  [
+    {
+      chat: { completions: updatedFirst },
+    },
+  ],
+  [
+    {
+      chat: { completions: untouchedSecond },
+    },
+  ],
+] of updatedRows) {
+  updatedFirst.create({});
+  untouchedSecond.create({});
+}
+
+for (const [
+  [
+    {
+      chat: { completions: iterObj },
+    },
+  ],
+] of [
+  [
+    {
+      *[Symbol.iterator]() {
+        yield new OpenAI();
+      },
+    },
+  ],
+]) {
+  iterObj.create({});
+}
+
+for (const [
+  [
+    {
+      chat: { completions: plainObj },
+    },
+  ],
+] of [[{ label: "safe" }]]) {
+  plainObj.create({});
+}
+
+for (const [
+  [
+    {
+      chat: { completions: iterClass },
+    },
+  ],
+] of [
+  [
+    class {
+      static *[Symbol.iterator]() {
+        yield new OpenAI();
+      }
+    },
+  ],
+]) {
+  iterClass.create({});
+}
+
+for (const [
+  [
+    {
+      chat: { completions: plainClass },
+    },
+  ],
+] of [
+  [
+    class {
+      static kind = "safe";
+      method() {}
+    },
+  ],
+]) {
+  plainClass.create({});
+}

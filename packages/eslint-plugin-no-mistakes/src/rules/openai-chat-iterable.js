@@ -1,10 +1,10 @@
 "use strict";
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
-const { resolveVariable } = require("./async-target-bindings");
+const { resolveVariable, stableVariable } = require("./async-target-bindings");
 const { resolveModuleBinding } = require("./module-binding");
+const { arrayContainer } = require("./openai-chat-array");
 const { isExternalBinding } = require("./openai-chat-origin");
-const { arrayContainer, stableVariable } = require("./openai-chat-array");
 const {
   MAX_DEPTH,
   OTHER,
@@ -53,6 +53,11 @@ function elementOrigin(node, context, modules, seen, classify, depth = 0) {
     return other();
   }
   if (node.type === "Identifier") {
+    const binding = resolveModuleBinding(node, context);
+    if (binding) {
+      const origin = classify(node, context, modules, seen, depth + 1);
+      return origin.status === OTHER ? other() : unknown();
+    }
     const variable = stableVariable(node, context);
     if (variable && propertyBlocked(variable, [], context)) return unknown();
     const init = variable?.defs[0].node.init;

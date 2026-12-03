@@ -6,10 +6,21 @@ const {
   unwrapSequence,
   unwrapTransparentParent,
 } = require("./async-ast");
-const { propertyName } = require("./ast-property-name");
-const { isReassigned, resolveVariable } = require("./async-target-bindings");
-const { ARRAY_METHODS } = require("./no-object-mutation-ast");
-const { MAX_DEPTH, constString, segmentName } = require("./openai-chat-path");
+const { resolveVariable, stableVariable } = require("./async-target-bindings");
+const { arrayIndex } = require("./openai-chat-array");
+const { MAX_DEPTH, segmentName } = require("./openai-chat-path");
+
+const ARRAY_MUTATORS = new Set([
+  "copyWithin",
+  "fill",
+  "pop",
+  "push",
+  "reverse",
+  "shift",
+  "sort",
+  "splice",
+  "unshift",
+]);
 
 function unwrap(node) {
   return unwrapSequence(unwrapExpression(node));
@@ -31,7 +42,10 @@ function isAssigned(node) {
     ) {
       return true;
     }
-    if (parent.type === "ForOfStatement" && unwrapTransparentParent(parent.left) === current) {
+    if (
+      (parent.type === "ForOfStatement" || parent.type === "ForInStatement") &&
+      unwrapTransparentParent(parent.left) === current
+    ) {
       return true;
     }
     if (parent.type === "MemberExpression" && unwrapTransparentParent(parent.object) === current) {
@@ -70,20 +84,19 @@ function memberChain(identifier, context) {
 }
 
 // A write to this name, or to a property under it, means the initializer is stale.
-function writtenPath(identifier, context, array) {
+function writtenPath(identifier, context) {
   const chain = memberChain(identifier, context);
-  if (isAssigned(chain.node))
-    return { path: chain.names, rebinding: chain.complete && chain.names.length === 0 };
-  const parent = chain.node.parent;
+  if (isAssigned(chain.node)) return chain.names;
+  const call = chain.node.parent;
+  const method = chain.names[chain.names.length - 1];
   if (
-    array &&
     chain.complete &&
-    chain.names.length === 1 &&
-    parent?.type === "CallExpression" &&
-    parent.callee === chain.node &&
-    ARRAY_METHODS.has(chain.names[0])
-  )
-    return { path: [], rebinding: false };
+    ARRAY_MUTATORS.has(method) &&
+    call?.type === "CallExpression" &&
+    unwrapTransparentParent(call.callee) === chain.node
+  ) {
+    return chain.names.slice(0, -1);
+  }
   return null;
 }
 
@@ -118,6 +131,10 @@ function someAlias(target, context, path, prefix, visit, depth = 0, complete = t
   });
 }
 
+function blocksGrowth(write, minIndex) {
+  return minIndex != null && arrayIndex(write[0]) && Number(write[0]) >= minIndex;
+}
+
 function someAliasReference(reference, context, path, visit) {
   const chain = memberChain(reference.identifier, context);
   if (!chain.complete) return false;
@@ -147,20 +164,19 @@ function propertyBlocked(
   isAlias = false,
   shallowOnly = false,
   budget = { remaining: 64 },
-  isArrayAlias = false,
+  minIndex = null,
 ) {
   if (!variable || seen.has(variable)) return false;
   if (budget.remaining <= 0) return true;
   budget.remaining -= 1;
   const next = new Set(seen).add(variable);
-  const array = isArrayAlias || unwrap(variable.defs[0]?.node.init)?.type === "ArrayExpression";
   return variable.references.some((reference) => {
-    const written = writtenPath(reference.identifier, context, array);
+    const written = writtenPath(reference.identifier, context);
     if (
-      written &&
-      (!isAlias || !written.rebinding) &&
-      (!shallowOnly || written.path.length <= path.length) &&
-      blocksProperty(written.path, path)
+      written != null &&
+      (!isAlias || written.length > 0) &&
+      (((!shallowOnly || written.length <= path.length) && blocksProperty(written, path)) ||
+        blocksGrowth(written, minIndex))
     ) {
       return true;
     }
@@ -173,7 +189,7 @@ function propertyBlocked(
         true,
         shallowOnly && complete,
         budget,
-        array && prefix.length === 0,
+        complete && prefix.length === 0 ? minIndex : null,
       ),
     );
   });
@@ -185,17 +201,14 @@ function hasLaterWrite(node, context) {
   return variable.references.some((reference) => reference.isWrite() && !reference.init);
 }
 
-function singleInit(node, context, variable = resolveVariable(node, context)) {
-  if (!variable || variable.defs.length !== 1 || isReassigned(node, context)) return null;
-  const def = variable.defs[0];
-  if (def.type !== "Variable" || def.node?.id?.type !== "Identifier") return null;
-  return def.node.init;
+function singleInit(node, context) {
+  return stableVariable(node, context)?.defs[0].node.init ?? null;
 }
 
 function localCallable(node, context, seen = new Set(), depth = 0) {
   node = unwrap(node);
-  if (isFunction(node)) return { kind: "function", node, hops: depth };
-  if (node.type === "ClassExpression") return { kind: "class", node, hops: depth };
+  if (isFunction(node)) return { kind: "function", node, depth };
+  if (node.type === "ClassExpression") return { kind: "class", node, depth };
   if (node.type !== "Identifier" || seen.has(node) || depth >= MAX_DEPTH) return null;
   const variable = resolveVariable(node, context);
   if (!variable || variable.defs.length !== 1) return null;
@@ -206,13 +219,13 @@ function localCallable(node, context, seen = new Set(), depth = 0) {
   ) {
     return null;
   }
-  if (def.type === "FunctionName") return { kind: "function", node: def.node, hops: depth };
-  if (def.type === "ClassName") return { kind: "class", node: def.node, hops: depth };
-  const initNode = singleInit(node, context, variable);
+  if (def.type === "FunctionName") return { kind: "function", node: def.node, depth };
+  if (def.type === "ClassName") return { kind: "class", node: def.node, depth };
+  const initNode = singleInit(node, context);
   if (!initNode) return null;
   const init = unwrap(initNode);
-  if (isFunction(init)) return { kind: "function", node: init, hops: depth };
-  if (init?.type === "ClassExpression") return { kind: "class", node: init, hops: depth };
+  if (isFunction(init)) return { kind: "function", node: init, depth };
+  if (init?.type === "ClassExpression") return { kind: "class", node: init, depth };
   return init?.type === "Identifier"
     ? localCallable(init, context, new Set(seen).add(node), depth + 1)
     : null;

@@ -164,8 +164,10 @@ its string form, so `{ 0: new OpenAI() }` then `const { 0: { chat: { completions
 is the SDK.
 A static index selects its element from a literal array, so
 `const clients = [new OpenAI()]; clients[0].chat.completions.create()` reports
-the SDK chain. An assignment, `delete`, `++`/`--` update, or `.length` write
-on the array or selected element (or a dynamic index) makes the origin unknown.
+the SDK chain. An assignment, `delete`, `++`/`--` update, `.length` write, or
+in-place mutator call (`reverse`, `sort`, `splice`, `shift`, `unshift`, `fill`,
+`copyWithin`, `push`, `pop`) on the array or selected element (or a dynamic index)
+makes the origin unknown.
 A write to a different index leaves the selected origin intact, and selecting a
 local element stays quiet.
 

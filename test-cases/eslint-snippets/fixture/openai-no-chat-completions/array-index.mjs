@@ -57,3 +57,21 @@ nested[0][1].chat.completions.create();
 const truncated = [new OpenAI()];
 truncated.length = 0;
 truncated[0]?.chat.completions.create();
+
+const forInTarget = [new OpenAI()];
+for (forInTarget[0] in { k: 1 }) {
+  // mark slot written via for-in target
+}
+forInTarget[0].chat.completions.create();
+
+const sharedRow = [new OpenAI()];
+const outerRows = [sharedRow];
+outerRows[0].length = 0;
+outerRows[0][0]?.chat.completions.create();
+
+const untouchedRows = [[new OpenAI()]];
+untouchedRows[0][0].chat.completions.create();
+
+const reordered = [{ chat: { completions: { create() {} } } }, new OpenAI()];
+reordered.reverse();
+reordered[0].chat.completions.create();

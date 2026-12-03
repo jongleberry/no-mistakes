@@ -1,18 +1,12 @@
 "use strict";
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
-const { isReassigned, resolveVariable } = require("./async-target-bindings");
+const { stableVariable } = require("./async-target-bindings");
+const { MAX_DEPTH } = require("./openai-chat-path");
 
-function stableVariable(node, context) {
-  const variable = resolveVariable(node, context);
-  if (!variable || variable.defs.length !== 1 || isReassigned(node, context)) return null;
-  const def = variable.defs[0];
-  return def.type === "Variable" && def.node?.id?.type === "Identifier" ? variable : null;
-}
-
-function arrayContainer(node, context, seen = new Set(), variables = []) {
+function arrayContainer(node, context, seen = new Set(), variables = [], depth = 0) {
   node = unwrapSequence(unwrapExpression(node));
-  if (!node || seen.has(node)) return null;
+  if (!node || seen.has(node) || depth >= MAX_DEPTH) return null;
   if (node.type === "ArrayExpression") return { array: node, variables };
   if (node.type !== "Identifier") return null;
   const variable = stableVariable(node, context);
@@ -22,6 +16,7 @@ function arrayContainer(node, context, seen = new Set(), variables = []) {
     context,
     new Set(seen).add(node),
     variables.concat(variable),
+    depth + 1,
   );
 }
 
@@ -39,4 +34,4 @@ function arraySlot(array, index) {
   return null;
 }
 
-module.exports = { arrayContainer, arrayIndex, arraySlot, stableVariable };
+module.exports = { arrayContainer, arrayIndex, arraySlot };

@@ -19,6 +19,13 @@ function findVariable(scope, name) {
   return null;
 }
 
+function stableVariable(node, context) {
+  const variable = resolveVariable(node, context);
+  if (!variable || variable.defs.length !== 1 || isReassigned(node, context)) return null;
+  const def = variable.defs[0];
+  return def.type === "Variable" && def.node?.id?.type === "Identifier" ? variable : null;
+}
+
 function resolveVariable(node, context) {
   return findVariable(context.sourceCode.getScope(node), node.name);
 }
@@ -133,5 +140,6 @@ module.exports = {
   resolveVariable,
   resolveRuntimeVariable,
   stableConstInitializer,
+  stableVariable,
   staticImportSource,
 };

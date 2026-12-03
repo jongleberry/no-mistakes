@@ -1,7 +1,7 @@
 "use strict";
 
 const { defaultPresence } = require("./openai-chat-default-presence");
-const { arrayContainer } = require("./openai-chat-array");
+const { arrayContainer, arraySlot } = require("./openai-chat-array");
 const { arrayElementOrigin, bindingPattern, patternSegment } = require("./openai-chat-iterable");
 const { isProperPrefix, matchKind, missingHead } = require("./openai-chat-match");
 const { lookup, literalContainer } = require("./openai-chat-object");
@@ -16,11 +16,7 @@ function arrayElementNode(source, index, context) {
   if (!container || container.variables.some((v) => propertyBlocked(v, [], context))) {
     return undefined;
   }
-  const { array } = container;
-  for (let i = 0; i <= index && i < array.elements.length; i += 1) {
-    if (array.elements[i]?.type === "SpreadElement") return undefined;
-  }
-  return array.elements[index] ?? null;
+  return arraySlot(container.array, index);
 }
 
 function propertyValue(root, name, context) {

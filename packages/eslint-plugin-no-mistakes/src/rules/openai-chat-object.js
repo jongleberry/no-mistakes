@@ -1,9 +1,14 @@
 "use strict";
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
-const { isReassigned, resolveVariable, staticImportSource } = require("./async-target-bindings");
+const {
+  isReassigned,
+  resolveVariable,
+  stableVariable,
+  staticImportSource,
+} = require("./async-target-bindings");
 const { literalString } = require("./ast-property-name");
-const { arrayIndex, arraySlot, stableVariable } = require("./openai-chat-array");
+const { arrayIndex, arraySlot } = require("./openai-chat-array");
 const { isExternalBinding } = require("./openai-chat-external-binding");
 const { propertyBlocked, singleInit } = require("./openai-chat-writes");
 const {
@@ -27,9 +32,14 @@ function literalContainer(node, context, seen, includeArray = false, variables =
   if (!node) return null;
   if (depth > MAX_DEPTH) return { hitDepth: true };
   if (node.type === "ObjectExpression" || (includeArray && node.type === "ArrayExpression")) {
-    return { object: node, variables, base: [] };
+    return {
+      object: node,
+      tracks: variables.length ? [{ variables, base: [] }] : [],
+      depth,
+    };
   }
   if (seen.has(node) || node.type !== "Identifier") return null;
+  if (depth >= MAX_DEPTH) return { hitDepth: true };
   const resolved = stableVariable(node, context);
   if (!resolved) return null;
   const next = new Set(seen).add(node);
@@ -41,6 +51,18 @@ function literalContainer(node, context, seen, includeArray = false, variables =
     variables.concat(resolved),
     depth + 1,
   );
+}
+
+function tracksBlocked(tracks, tail, context, checkLength = false) {
+  return tracks.some(({ variables, base }) => {
+    const path = base.concat(tail);
+    const lengthPath = base.concat("length");
+    return variables.some(
+      (v) =>
+        propertyBlocked(v, path, context) ||
+        (checkLength && propertyBlocked(v, lengthPath, context)),
+    );
+  });
 }
 
 function staticKey(prop, context) {
@@ -60,9 +82,8 @@ function staticKey(prop, context) {
 }
 
 // A later data property wins. A spread, `__proto__`, getter, write, or unknown key does not.
-function lookup(found, name, context, path = found.base.concat(name)) {
-  if (found.variables.some((variable) => propertyBlocked(variable, path, context)))
-    return undefined;
+function lookup(found, name, context, tail = [name]) {
+  if (tracksBlocked(found.tracks, tail, context)) return undefined;
   let value = null;
   let blocked = false;
   let getter = false;
@@ -114,7 +135,7 @@ function unresolved(segments, hitDepth = false) {
   return { status: UNKNOWN, segments, hitDepth };
 }
 
-function read(node, segments, index, tools, seen, binding, depth = 0) {
+function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
   const { context, modules, classify, observeDepth } = tools;
   observeDepth?.(depth);
   if (depth > MAX_DEPTH) return unresolved(segments, true);
@@ -124,11 +145,17 @@ function read(node, segments, index, tools, seen, binding, depth = 0) {
     if (origin.status === UNKNOWN) return unresolved(segments);
     return other();
   }
-  const found =
-    node.type === "ObjectExpression" || node.type === "ArrayExpression"
-      ? { object: node, variables: binding?.variables ?? [], base: binding?.base ?? [] }
-      : literalContainer(node, context, seen, true);
-  if (found?.hitDepth) return unresolved(segments, true);
+  let found = null;
+  if (node.type === "ObjectExpression" || node.type === "ArrayExpression") {
+    found = { object: node, tracks, depth };
+  } else {
+    const inner = literalContainer(node, context, seen, true, [], depth);
+    if (inner?.hitDepth) return unresolved(segments, true);
+    if (inner) {
+      found = { object: inner.object, tracks: tracks.concat(inner.tracks), depth: inner.depth };
+    }
+  }
+  if (found) observeDepth?.(found.depth);
   if (!found) {
     const origin = classify(node, context, modules, seen, depth + 1);
     const rest = segments.slice(index);
@@ -140,46 +167,28 @@ function read(node, segments, index, tools, seen, binding, depth = 0) {
   const next = new Set(seen).add(found.object);
   const segment = segments[index];
   if (segment == null) return unresolved(segments);
-  const base = found.base.concat(segment);
-  const path = found.base.concat(segments.slice(index));
+  const tail = segments.slice(index);
   const value =
     found.object.type === "ArrayExpression"
-      ? readArraySlot(found, segment, path, context)
-      : lookup(found, segment, context, path);
+      ? readArraySlot(found, segment, tail, context)
+      : lookup(found, segment, context, tail);
   if (value === undefined) return unresolved(segments);
   if (value === null) return other();
-  return read(
-    unwrap(value),
-    segments,
-    index + 1,
-    tools,
-    next,
-    {
-      variables: found.variables,
-      base,
-    },
-    depth + 1,
-  );
+  const nextTracks = found.tracks.map(({ variables, base }) => ({
+    variables,
+    base: base.concat(segment),
+  }));
+  return read(unwrap(value), segments, index + 1, tools, next, nextTracks, found.depth + 1);
 }
 
-function readArraySlot(found, segment, path, context) {
+function readArraySlot(found, segment, tail, context) {
   if (!arrayIndex(segment)) return null;
-  const lengthPath = found.base.concat("length");
-  if (
-    found.variables.some(
-      (v) => propertyBlocked(v, path, context) || propertyBlocked(v, lengthPath, context),
-    )
-  ) {
-    return undefined;
-  }
+  if (tracksBlocked(found.tracks, tail, context, true)) return undefined;
   return arraySlot(found.object, Number(segment));
 }
 
-function objectPath(root, segments, context, modules, seen, classify, depth = 0) {
-  const found = literalContainer(root, context, seen, true);
-  if (!found) return null;
 function objectPath(root, segments, seen, tools, depth = 0) {
-  const found = objectExpression(root, tools.context, seen);
+  const found = literalContainer(root, tools.context, seen, true, [], depth);
   if (!found) {
     const { context } = tools;
     const variable = root?.type === "Identifier" ? resolveVariable(root, context) : null;
@@ -190,7 +199,7 @@ function objectPath(root, segments, seen, tools, depth = 0) {
       : null;
   }
   if (found.hitDepth) return unresolved(segments, true);
-  return read(found.object, segments, 0, tools, seen, found, depth);
+  return read(found.object, segments, 0, tools, seen, found.tracks, found.depth);
 }
 
 function memberOrigin(node, context, modules, seen, classify, depth = 0, observeDepth) {

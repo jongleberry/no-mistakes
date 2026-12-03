@@ -12,8 +12,9 @@ nothing until `modules` names the SDK package.
 The rule resolves the receiver to a configured module. A same-named
 `chat.completions` chain on a local object or on another library stays quiet.
 A receiver this file cannot trace from in-file code, such as a parameter or a
-dynamic import specifier, reports `unanalyzable`. Static imports from another
-module stay quiet.
+dynamic import specifier, reports `unanalyzable`. Untouched static imports from
+another module stay quiet. A write visible in this file can make an imported
+iterable or one of its elements `unanalyzable`.
 
 ## Disallowed
 
@@ -203,10 +204,11 @@ those differ. Calling the result of the chain
 A `yield` expression is the value passed to `next()`, so it is unknown.
 Another file's exports are outside this file's scope, so static imports from
 relative paths, subpath imports, `file:` specifiers, or absolute paths stay
-quiet, including a loop over a property of a static CommonJS import.
-The Rust CLI does not currently enforce Chat Completions calls through clients
-imported from another file. Dynamic or opaque import and `require` specifiers
-still report `unanalyzable`.
+quiet when the file leaves their iterable provenance intact. This includes
+loops over properties of static CommonJS imports. The Rust CLI does not
+currently enforce Chat Completions calls through clients imported from another
+file. Dynamic or opaque import and `require` specifiers still report
+`unanalyzable`.
 
 ## Fix
 

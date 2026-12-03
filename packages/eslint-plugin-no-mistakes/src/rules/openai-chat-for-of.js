@@ -34,12 +34,12 @@ function isNonIterableLiteral(node) {
     !node.superClass &&
     node.body.body.every(
       (member) =>
-        !member.static ||
-        (!member.computed &&
-          member.type !== "StaticBlock" &&
-          (member.type !== "PropertyDefinition" ||
-            !member.value ||
-            member.value.type === "Literal")),
+        member.type !== "StaticBlock" &&
+        (!member.static ||
+          (!member.computed &&
+            (member.type !== "PropertyDefinition" ||
+              !member.value ||
+              member.value.type === "Literal"))),
     )
   );
 }

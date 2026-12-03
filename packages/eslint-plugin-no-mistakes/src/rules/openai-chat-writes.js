@@ -6,20 +6,9 @@ const { propertyName } = require("./ast-property-name");
 const { ARRAY_METHODS } = require("./no-object-mutation-ast");
 const { arrayIndex } = require("./openai-chat-array");
 const { MAX_DEPTH, computedName, segmentName } = require("./openai-chat-path");
-const { arrayHolder, isAssigned } = require("./openai-chat-write-target");
+const { arrayHolder, isAssigned, valueParent } = require("./openai-chat-write-target");
 
 const referenceFactsByContext = new WeakMap();
-
-function valueParent(node) {
-  let current = unwrapTransparentParent(node);
-  while (
-    current.parent?.type === "SequenceExpression" &&
-    current.parent.expressions.at(-1) === current
-  ) {
-    current = unwrapTransparentParent(current.parent);
-  }
-  return current;
-}
 
 function memberChain(identifier, context) {
   const names = [];
@@ -131,20 +120,25 @@ function referenceFacts(variable, context) {
 
 function containedArrayWritten(variable, path, context, { base, shallowOnly, minIndex }) {
   return referenceFacts(variable, context).holders.some(({ variable: holder, key }) => {
-    const { writes, mutations } = referenceFacts(holder, context);
-    const underHolder = (segments) =>
-      segments.length > 1 && (segments[0] === key || segments[0] === null);
+    const { writes } = referenceFacts(holder, context);
     return (
-      writes.some(
-        ({ path: written }) =>
-          underHolder(written) && writeBlocks(written.slice(1), path, shallowOnly, minIndex),
+      propertyBlocked(
+        holder,
+        [key, ...path],
+        context,
+        new Set(),
+        false,
+        shallowOnly,
+        { remaining: 64 },
+        null,
+        [key, ...base],
+        2,
       ) ||
-      mutations.some(
-        (receiver) =>
-          underHolder(receiver) &&
-          receiver.length === base.length + 1 &&
-          blocksProperty(receiver.slice(1), base),
-      )
+      (minIndex != null &&
+        writes.some(
+          ({ path: [head, slot] }) =>
+            (head === key || head === null) && blocksGrowth([slot], minIndex),
+        ))
     );
   });
 }
@@ -166,6 +160,7 @@ function propertyBlocked(
   budget = { remaining: 64 },
   minIndex = null,
   arrayPath = null,
+  minWriteDepth = 0,
 ) {
   if (!variable || seen.has(variable)) return false;
   if (budget.remaining <= 0) return true;
@@ -183,7 +178,9 @@ function propertyBlocked(
   if (
     writes.some(
       ({ path: written, rebinding }) =>
-        (!isAlias || !rebinding) && writeBlocks(written, path, shallowOnly, minIndex),
+        written.length >= minWriteDepth &&
+        (!isAlias || !rebinding) &&
+        writeBlocks(written, path, shallowOnly, minIndex),
     )
   ) {
     return true;
@@ -205,6 +202,7 @@ function propertyBlocked(
           complete && arrayPath && prefix.length <= arrayPath.length && blocksProperty(prefix, arrayPath)
             ? arrayPath.slice(prefix.length)
             : null,
+          complete ? Math.max(0, minWriteDepth - prefix.length) : 0,
         )),
   );
 }

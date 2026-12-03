@@ -80,4 +80,15 @@ function arrayHolder(value, context) {
   return variable ? { variable, key } : null;
 }
 
-module.exports = { arrayHolder, isAssigned };
+function valueParent(node) {
+  let current = unwrapTransparentParent(node);
+  while (
+    current.parent?.type === "SequenceExpression" &&
+    current.parent.expressions.at(-1) === current
+  ) {
+    current = unwrapTransparentParent(current.parent);
+  }
+  return current;
+}
+
+module.exports = { arrayHolder, isAssigned, valueParent };

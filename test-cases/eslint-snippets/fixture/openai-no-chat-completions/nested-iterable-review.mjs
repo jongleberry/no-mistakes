@@ -58,3 +58,23 @@ for (const [{ chat: { completions } }] of [siblingRow]) {}
 const dynamicRows = [[new OpenAI(), local]];
 dynamicRows[index].reverse();
 dynamicRows[0][0].chat.completions.create();
+
+const aliasRow = [{}];
+const aliasHolders = [aliasRow];
+const aliasOfHolder = aliasHolders;
+aliasOfHolder[0][0] = new OpenAI();
+for (const [[{ chat: { completions } }]] of [[aliasRow]]) {}
+
+for (const [[{ chat: { completions } }]] of [[class {
+  static {
+    this[Symbol.iterator] = function* () {
+      yield new OpenAI();
+    };
+  }
+}]]) {}
+
+const indexedClients = [{}, local];
+const indexedHolders = [indexedClients];
+indexedHolders[0][0] = new OpenAI();
+indexedClients[0].chat.completions.create();
+indexedClients[1].chat.completions.create();

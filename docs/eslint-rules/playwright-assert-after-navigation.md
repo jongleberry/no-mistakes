@@ -59,8 +59,9 @@ It is opt-in. This rule has no options.
 The rule follows Playwright test callbacks, awaited `test.step()` callbacks,
 and statically resolved same-file function calls. It tracks the built-in page
 fixture, pages opened through the built-in browser and context fixtures, and
-locators derived from those pages. Static aliases, explicit helper arguments, and
-resolvable parameter defaults preserve the page association.
+locators derived from those pages. Static aliases, explicit helper arguments,
+static object arguments with destructured parameters, and resolvable parameter
+defaults preserve the page association.
 
 The rule does not inspect imported helper bodies or follow re-exports. An
 imported navigation is outside its scope. After a known navigation, an awaited
@@ -71,8 +72,9 @@ not confirm a navigation. An unrelated imported call or an
 imported call without `await` does not clear a known obligation. Use a direct
 same-file assertion when the test needs a definite result.
 
-The rule analyzes statement order, assignments, awaited call arguments, deferred
-`waitForURL()` promises bound to `const` identifiers, and conditional branches.
+The rule analyzes statement order, assignments, awaited call arguments and
+object properties, deferred `waitForURL()` promises bound to `const` identifiers,
+and conditional and short-circuit expressions.
 A stable same-file constant can identify a Playwright method on a tracked page
 or locator. A same-file identity function can pass a test callback through. Each path where an action runs needs a destination assertion after
 its URL check.
@@ -85,8 +87,10 @@ preserving pending navigation obligations.
 In an awaited `Promise.all()` with an inline array, the rule follows each
 member and recognizes an action paired with a URL check, including a check
 inside a resolved same-file helper. Explicitly awaited members run
-sequentially in array order while promise-valued members stay concurrent. The destination assertion
-can follow the URL check within that helper or run after the group resolves.
+sequentially in array order while promise-valued members stay concurrent. A URL
+check consumes one matching action. A later action can match a later check. The
+destination assertion can follow the URL check within that helper or run after
+the group resolves.
 
 The rule skips hooks and the bodies of loops, exception handlers, and
 unresolved calls. A navigation found before such a statement still needs an

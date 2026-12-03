@@ -161,11 +161,9 @@ pub(super) fn drop_table(
         }
         return;
     };
-    let dropped = if cascade {
-        resolve::descendant_closure(state, key, true)
-    } else {
-        vec![key]
-    };
+    // Partitions have an automatic dependency on the parent and are always dropped.
+    // Inheritance children are dropped only with CASCADE.
+    let dropped = resolve::descendant_closure(state, key, cascade);
     for rel_key in &dropped {
         state.relations.remove(rel_key);
     }

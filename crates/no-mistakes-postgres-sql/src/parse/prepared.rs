@@ -92,6 +92,11 @@ impl<'a> PreparedSql<'a> {
         .map_err(PostgresParseError::from)?;
         super::fetch_expression::restore(&mut statements, &fetch);
         for statement in &mut statements {
+            if !super::lenient::pg_ast::valid_vacuum(statement) {
+                return Err(PostgresParseError {
+                    message: "invalid PostgreSQL VACUUM statement".to_owned(),
+                });
+            }
             recursive_views.validate(statement)?;
             recursive_views.restore(statement);
         }

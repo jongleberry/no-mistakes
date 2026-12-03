@@ -7,3 +7,5 @@ DO $$ BEGIN RAISE EXCEPTION USING MESSAGE = 'bad', DETAIL = 'd', ERRCODE := '235
 DO $$ BEGIN RAISE unique_violation USING MESSAGE = 'dup'; END; $$;
 DO $$ BEGIN RAISE EXCEPTION SQLSTATE '23505' USING HINT = 'check'; END; $$;
 DO $$ DECLARE assert boolean; BEGIN assert = true; END; $$;
+DO $$ BEGIN LOOP EXIT WHEN true; END LOOP; END; $$;
+DO $$ BEGIN <<retry_loop>> LOOP CONTINUE retry_loop WHEN false; EXIT retry_loop; END LOOP; END; $$;

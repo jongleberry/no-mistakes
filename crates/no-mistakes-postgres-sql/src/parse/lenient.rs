@@ -10,7 +10,7 @@ pub(crate) use chunks::{last_statement_terminator, next_policy_chunk};
 pub(super) use chunks::{next_non_ws, skip_ws};
 mod create_compat;
 mod fallback;
-mod pg_ast;
+pub(super) mod pg_ast;
 pub(super) mod pg_ident;
 mod query_compat;
 mod recover;

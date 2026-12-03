@@ -40,6 +40,11 @@ impl Cursor<'_> {
     pub(super) fn name(&mut self) -> bool {
         self.identifier() && (!self.period() || self.attribute())
     }
+    pub(super) fn relation(&mut self) -> bool {
+        self.identifier()
+            && (!self.period() || self.attribute() && (!self.period() || self.attribute()))
+    }
+
     fn attribute(&mut self) -> bool {
         if matches!(self.tokens.get(self.at), Some(Token::Word(word))
             if !word.value.is_empty() && (word.quote_style.is_none() || word.quote_style == Some('"')))

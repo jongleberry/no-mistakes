@@ -17,3 +17,4 @@ VACUUM (VERBOSE U&'tr'
 '75e') events;
 VACUUM (VERBOSE U&'tr\00'
 '75e') events;
+VACUUM app.public.events;

@@ -27,8 +27,8 @@ literals, and concatenations of
 those literals (`chr(85)||chr(80)||…`) are recovered as SQL when the chunk is
 otherwise unparseable. `DROP INDEX CONCURRENTLY` is accepted.
 Incomplete statements are still skipped. PostgreSQL 18
-`GENERATED ALWAYS AS (...) VIRTUAL` is accepted (rewritten to `STORED`
-for the parser). Column lists on `ON DELETE SET NULL` and
+`GENERATED ALWAYS AS (...)` accepts explicit `VIRTUAL`, explicit `STORED`,
+and an omitted storage mode. The parser preserves these distinctions in its AST. Column lists on `ON DELETE SET NULL` and
 `ON DELETE SET DEFAULT` are accepted; the recorded action omits the
 column list (`SET NULL`, `SET DEFAULT`) and the constraint name is unchanged.
 `ON UPDATE` column lists are not rewritten, because PostgreSQL accepts a

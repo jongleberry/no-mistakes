@@ -84,3 +84,18 @@ export function spreadSetters(values) {
   };
   return [setterOnly, maybeGetter];
 }
+
+export function nestedConditional(flag) {
+  const { wrapper: { client: { chat: { completions: sdk } } } } = flag
+    ? { wrapper: { client: new OpenAI() } }
+    : { wrapper: { client: new OpenAI() } };
+  const { wrapper: { client: { chat: { completions: local } } = new OpenAI() } } = flag
+    ? { wrapper: { client: localClient } }
+    : { wrapper: { client: { chat: { completions: {} } } } };
+  const { wrapper: { client: { chat: { completions: fallback } } = new OpenAI() } } = flag
+    ? { wrapper: { client: localClient } }
+    : { wrapper: {} };
+  return [sdk, local, fallback];
+}
+
+mutable.client.chat.completions.create({});

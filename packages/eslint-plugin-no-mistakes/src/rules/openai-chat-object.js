@@ -3,7 +3,7 @@
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { isReassigned, resolveVariable, staticImportSource } = require("./async-target-bindings");
 const { literalString } = require("./ast-property-name");
-const { defaultPresence } = require("./openai-chat-default-presence");
+const { isExternalBinding } = require("./openai-chat-external-binding");
 const { propertyBlocked, singleInit } = require("./openai-chat-writes");
 const {
   MAX_DEPTH,
@@ -11,7 +11,6 @@ const {
   SDK,
   UNKNOWN,
   constString,
-  merge,
   sdk,
   other,
   unknown,
@@ -86,27 +85,6 @@ function lookup(found, name, context) {
   return blocked ? undefined : (value ?? null);
 }
 
-function conditionalProperty(node, name, tools) {
-  const condition = unwrap(node);
-  if (condition?.type !== "ConditionalExpression") return null;
-  const { context, modules, combine } = tools;
-  const select = (branch) => {
-    const object = objectExpression(branch, context, new Set());
-    return object?.object ? lookup(object, name, context) : null;
-  };
-  const left = select(condition.consequent);
-  const right = select(condition.alternate);
-  if (!left || !right) return null;
-  const origin = merge(combine(left, context, modules), combine(right, context, modules));
-  const leftPresence = defaultPresence(left, context);
-  const rightPresence = defaultPresence(right, context);
-  return {
-    ...origin,
-    presence: leftPresence === rightPresence ? leftPresence : "uncertain",
-    source: origin.status === UNKNOWN ? "unresolved" : null,
-  };
-}
-
 function externalDestructureHops(node, def, context, modules, remaining) {
   const prop = def.name?.parent;
   if (prop?.type !== "Property" || prop.parent?.type !== "ObjectPattern" || prop.value !== def.name)
@@ -174,7 +152,15 @@ function read(node, segments, index, tools, seen, binding, depth = 0) {
 
 function objectPath(root, segments, seen, tools, depth = 0) {
   const found = objectExpression(root, tools.context, seen);
-  if (!found) return null;
+  if (!found) {
+    const { context } = tools;
+    const variable = root?.type === "Identifier" ? resolveVariable(root, context) : null;
+    return variable &&
+      isExternalBinding(root, context) &&
+      propertyBlocked(variable, segments, context)
+      ? unresolved(segments)
+      : null;
+  }
   if (found.hitDepth) return unresolved(segments, true);
   return read(found.object, segments, 0, tools, seen, found, depth);
 }
@@ -200,7 +186,6 @@ function memberOrigin(node, context, modules, seen, classify, depth = 0, observe
 }
 
 module.exports = {
-  conditionalProperty,
   lookup,
   memberOrigin,
   objectExpression,

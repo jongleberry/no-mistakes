@@ -8,7 +8,8 @@ const {
   patternSegment,
 } = require("./openai-chat-iterable");
 const { isProperPrefix, matchKind, missingHead } = require("./openai-chat-match");
-const { conditionalProperty, lookup, objectExpression } = require("./openai-chat-object");
+const { lookup, objectExpression } = require("./openai-chat-object");
+const { conditionalProperty } = require("./openai-chat-conditional-property");
 const { isExternalBinding } = require("./openai-chat-origin");
 const { OTHER, SDK, UNKNOWN } = require("./openai-chat-path");
 

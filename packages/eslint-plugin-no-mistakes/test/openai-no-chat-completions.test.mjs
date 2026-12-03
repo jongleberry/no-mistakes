@@ -126,7 +126,18 @@ const cases = [
     "client.mjs",
     [`4:${violation}`, `5:${violation}`, `8:${violation}`, `11:${violation}`, `13:${violation}`],
   ],
-  ["conditional.mjs", [`6:${unknown}`, `8:${violation}`, `10:${unknown}`, `12:${violation}`]],
+  [
+    "conditional.mjs",
+    [
+      `6:${unknown}`,
+      `8:${violation}`,
+      `10:${violation}`,
+      `12:${violation}`,
+      `16:${violation}`,
+      `17:${violation}`,
+      `19:${unknown}`,
+    ],
+  ],
   [
     "constructor-alias.mjs",
     [
@@ -312,6 +323,7 @@ const cases = [
       `206:${violation}`,
       `212:${unknown}`,
       `218:${unknown}`,
+      `223:${unknown}`,
     ],
   ],
   ["import-equals.ts", [`4:${violation}`, `5:${violation}`, `6:${violation}`]],
@@ -489,6 +501,9 @@ const cases = [
       `73:${unknown}`,
       `76:${violation}`,
       `80:${unknown}`,
+      `89:${violation}`,
+      `95:${unknown}`,
+      `101:${unknown}`,
     ],
   ],
   ["suppressions.mjs", [`7:${violation}`]],

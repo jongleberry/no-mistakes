@@ -2,6 +2,7 @@
 
 const { isFunction, returnValues, unwrapExpression, unwrapSequence } = require("./async-ast");
 const { resolveVariable } = require("./async-target-bindings");
+const { nullishOperand } = require("./openai-chat-default-presence");
 const { resolveModuleBinding } = require("./module-binding");
 const {
   isExternalBinding,
@@ -45,13 +46,9 @@ function classifyClass(classNode, context, modules, seen, depth) {
     }
     const superRes = step(trace(classNode.superClass, context, modules, next, depth + 1));
     const status = superRes.origin.status;
-    const origin =
-      status === SDK
-        ? sdk()
-        : status === OTHER && isExternalBinding(classNode.superClass, context)
-          ? other()
-          : unknown();
-    return { ...superRes, origin };
+    if (status === SDK) return { ...superRes, origin: sdk() };
+    const external = status === OTHER && isExternalBinding(classNode.superClass, context);
+    return { ...superRes, origin: external ? other() : unknown() };
   });
 }
 
@@ -192,11 +189,13 @@ function trace(node, context, modules, seen = new Set(), depth = 0) {
       : right;
   }
   if (node.type === "ConditionalExpression" || node.type === "LogicalExpression") {
-    const left = node.type === "ConditionalExpression" ? node.consequent : node.left;
-    const right = node.type === "ConditionalExpression" ? node.alternate : node.right;
+    const selected = nullishOperand(node, context);
+    const left = selected ?? node.consequent ?? node.left;
+    const leftTrace = step(trace(left, context, modules, seen, depth + 1));
+    if (selected) return leftTrace;
     return combineTraces(
-      step(trace(left, context, modules, seen, depth + 1)),
-      step(trace(right, context, modules, seen, depth + 1)),
+      leftTrace,
+      step(trace(node.alternate ?? node.right, context, modules, seen, depth + 1)),
     );
   }
   if (node.type === "ImportExpression") return leaf(importOrigin(node, modules));

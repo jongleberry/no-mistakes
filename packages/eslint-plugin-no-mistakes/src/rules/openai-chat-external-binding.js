@@ -44,23 +44,27 @@ function loopIterable(def) {
 
 function externalLoopBinding(iterable, context, modules, remaining) {
   const callHop = Number(iterable?.type === "CallExpression");
-  const binding = callHop ? unwrapExpression(iterable.callee) : iterable;
-  if (binding?.type !== "Identifier" || remaining < callHop) return null;
-  const source = resolveVariable(binding, context);
-  const sourceDef = source?.defs[0];
-  if (sourceDef?.type !== "ImportBinding" && !requireFact(sourceDef?.node?.init, context))
-    return null;
+  let binding = callHop ? unwrapExpression(iterable.callee) : iterable;
   const budget = { remaining: remaining - callHop };
-  const fact = resolveModuleBinding(binding, context, new Set(), budget);
-  if (
-    !fact?.source ||
-    fact.status === "opaque" ||
-    modules.has(fact.source) ||
-    propertyBlocked(source, [], context)
-  ) {
-    return null;
+  while (binding?.type === "Identifier" && budget.remaining >= 0) {
+    const source = resolveVariable(binding, context);
+    const def = source?.defs[0];
+    if (def?.type === "ImportBinding" || requireFact(def?.node?.init, context)) {
+      const fact = resolveModuleBinding(binding, context, new Set(), budget);
+      if (
+        fact?.source &&
+        fact.status !== "opaque" &&
+        !modules.has(fact.source) &&
+        !propertyBlocked(source, [], context)
+      ) {
+        return remaining - budget.remaining;
+      }
+      return null;
+    }
+    binding = unwrapSequence(unwrapExpression(singleInit(binding, context, source)));
+    budget.remaining -= 1;
   }
-  return remaining - budget.remaining;
+  return null;
 }
 
 function loopArray(node, context, depth) {

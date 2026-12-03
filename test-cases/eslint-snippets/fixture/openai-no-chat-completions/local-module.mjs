@@ -48,3 +48,12 @@ import { loadClients } from "./clients.mjs";
 for (const yielded of loadClients()) {
   yielded.chat.completions.create({});
 }
+
+const clientList = namedClients;
+const makeList = loadClients;
+for (const yielded of clientList) {
+  yielded.chat.completions.create({});
+}
+for (const yielded of makeList()) {
+  yielded.chat.completions.create({});
+}

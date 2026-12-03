@@ -217,3 +217,8 @@ import { loadClients } from "openai";
 for (const yielded of loadClients()) {
   yielded.chat.completions.create({});
 }
+
+const alteredList = mutableRows;
+for (const yielded of alteredList) {
+  yielded.chat.completions.create({});
+}

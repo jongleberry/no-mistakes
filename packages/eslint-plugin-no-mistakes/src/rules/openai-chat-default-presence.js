@@ -44,7 +44,9 @@ function valuePresence(node, context, seen, depth) {
       seen,
       depth + 1,
     );
-    if (node.operator === "??") return (possibleValues(left) & NON_NULLISH) | possibleValues(right);
+    if (node.operator === "??") {
+      return (possibleValues(left) & NON_NULLISH) | possibleValues(right);
+    }
     return left === right ? left : possibleValues(left) | possibleValues(right);
   }
   if (node.type !== "Identifier") return UNRESOLVED;
@@ -63,4 +65,12 @@ function defaultPresence(node, context) {
   return (presence & UNDEFINED) === 0 ? "defined" : "uncertain";
 }
 
-module.exports = { defaultPresence };
+function nullishOperand(node, context) {
+  if (node.operator !== "??") return null;
+  const left = valuePresence(node.left, context, new Set(), 0);
+  if (left === NON_NULLISH) return node.left;
+  if (left !== UNRESOLVED && (left & NON_NULLISH) === 0) return node.right;
+  return null;
+}
+
+module.exports = { defaultPresence, nullishOperand };

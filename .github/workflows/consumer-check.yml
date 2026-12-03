@@ -130,7 +130,7 @@ jobs:
           RUST_COVERAGE_FAIL_UNDER_FUNCTIONS: "98"
           RUST_COVERAGE_FAIL_UNDER_REGIONS: "98"
         with:
-          shared-key: linux-runtime-v1
+          shared-key: measure-5407-cold-9263690746
           cache-workspace-crates: false
           cache-on-failure: false
           workspaces: . -> target

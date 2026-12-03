@@ -8,3 +8,6 @@ RAISE EXCEPTION USING HINT = , MESSAGE = 'message'
 RAISE EXCEPTION USING HINT = (1, 2
 <<outer_block>> DECLARE <<inner_block>> BEGIN NULL
 END LOOP label extra
+CASE 2 WHEN 1, THEN NULL
+<<outer_block>> DECLARE <<inner_block>> DECLARE BEGIN NULL
+BEGIN <<outer_block>> DECLARE <<inner_block>> BEGIN NULL

@@ -39,7 +39,7 @@ pub(super) fn valid(original: &[TokenWithSpan]) -> bool {
     })
 }
 
-pub(in super::super::super) fn quiet(original: &[TokenWithSpan]) -> bool {
+pub(in crate::parse::lenient) fn quiet(original: &[TokenWithSpan]) -> bool {
     let Some(Token::Word(head)) = original
         .iter()
         .map(|item| &item.token)

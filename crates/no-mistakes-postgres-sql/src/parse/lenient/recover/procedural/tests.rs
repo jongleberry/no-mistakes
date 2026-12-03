@@ -386,3 +386,29 @@ fn detached_procedural_chunks_validate_their_own_headers() {
         }
     }
 }
+
+#[test]
+fn valid_headers_on_each_side_of_the_recovery_depth_limit() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/deep-procedural-header.sql"
+    ));
+    for (headers, expected) in [(63, true), (64, false)] {
+        let chunk = sql
+            .lines()
+            .map(str::trim)
+            .filter(|line| *line == "IF true THEN")
+            .take(headers)
+            .chain(["NULL"])
+            .collect::<Vec<_>>()
+            .join(" ");
+        let tokens = Tokenizer::new(&PostgreSqlDialect {}, &chunk)
+            .tokenize_with_location()
+            .unwrap();
+        assert_eq!(
+            BodyState::default().control_chunk(&tokens),
+            expected,
+            "{headers} headers"
+        );
+    }
+}

@@ -72,3 +72,57 @@ test("does not apply parameter defaults for an unresolved argument", async ({ pa
   const maybePage = (globalThis as { page?: Page }).page as Page;
   await openOrders(maybePage);
 });
+
+test("stops at recursive helpers and generators and inspects computed and spread operands", async ({
+  page,
+}) => {
+  async function walk(depth: number) {
+    if (depth > 0) await walk(depth - 1);
+  }
+  function* stream() {
+    yield 1;
+  }
+  async function abort(): Promise<string> {
+    throw new Error("stop");
+  }
+  async function take(..._args: string[]) {}
+  const runners = { run: async (_x: number) => {} };
+  await page.goto("/orders");
+  await walk(2);
+  stream();
+  await runners["run"](...[1]);
+  await take(...["a"]);
+  if (process.env.THROW_IN_ARG) {
+    await take(await abort());
+  }
+  if (process.env.THROW_IN_INIT) {
+    const first = await abort(),
+      second = 1;
+    void second;
+  }
+  await expect(page.getByRole("heading")).toHaveText("Orders");
+});
+
+test("ignores reassigned variables, rest fixtures, optional newPage, and non-browser receivers", async ({
+  page,
+  context,
+  ..._rest
+}) => {
+  let mutable = page;
+  mutable = page;
+  await mutable.goto("/reassigned");
+  const optionalPopup = await context?.newPage();
+  if (optionalPopup) {
+    await optionalPopup.goto("/optional-popup");
+  }
+  const custom = {
+    newContext: async () => ({ newPage: async () => ({ goto: async (_url: string) => {} }) }),
+    locator: () => ({ click: async () => {} }),
+  };
+  const customCtx = await custom.newContext();
+  const customPage = await customCtx.newPage();
+  await customPage.goto("/custom");
+  await custom.locator().click();
+  await page.goto("/orders");
+  await expect(page.getByRole("heading")).toHaveText("Orders");
+});

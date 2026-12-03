@@ -85,3 +85,35 @@ pw.test("logs links without making an assertion", async ({ page }) => {
     console.log(await link.textContent());
   }
 });
+
+pw.test("checks non-web-first expect matcher, optional chain, generator, and dead code", async ({
+  page,
+}) => {
+  async function* gen() {
+    await page.goto("/ignored");
+  }
+  await gen().next();
+  await page?.goto("/optional");
+  await page.goto("/orders");
+  await pw.expect(page.getByRole("heading")).toBeDefined();
+  if (process.env.ABORT) {
+    throw new Error("stop");
+    await page.goto("/unreachable");
+  }
+});
+
+pw.test("confirms a conditional navigation action sequentially", async ({ page, context }) => {
+  const p1 = await context.newPage();
+  const p2 = await context.newPage();
+  const p3 = await context.newPage();
+  const p4 = await context.newPage();
+  const p5 = await context.newPage();
+  if (process.env.A) await p1.click("a");
+  if (process.env.F) await page.getByRole("link").click();
+  if (process.env.B) await p2.click("a");
+  if (process.env.C) await p3.click("a");
+  if (process.env.D) await p4.click("a");
+  if (process.env.E) await p5.click("a");
+  await page.waitForURL("/a");
+  await pw.expect(page.getByRole("heading")).toBeVisible();
+});

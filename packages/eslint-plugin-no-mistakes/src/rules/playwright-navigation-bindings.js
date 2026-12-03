@@ -97,9 +97,14 @@ function valueOf(node, context, bindings, seen = new Set()) {
   return null;
 }
 
-function isExpect(node, context, seen = new Set(), imports = null, moduleSeen = new Set()) {
+function isExpect(
+  node,
+  context,
+  seen = new Set(),
+  imports = { sources: null },
+  moduleSeen = new Set(),
+) {
   node = unwrapExpression(node);
-  if (!node) return false;
   const fact = resolveModuleBinding(node, context);
   if (fact?.status === "export") {
     if (fact.source === "@playwright/test") return fact.exported === "expect";

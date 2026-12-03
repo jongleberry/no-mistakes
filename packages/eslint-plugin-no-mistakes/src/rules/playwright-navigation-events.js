@@ -48,7 +48,7 @@ const LOCATOR_MATCHERS = new Set([
   "toMatchAriaSnapshot",
 ]);
 
-function navigationEvent(call, context, bindings, imports = null) {
+function navigationEvent(call, context, bindings, imports = { sources: null }) {
   const callee = unwrapExpression(call.callee);
   const method = memberName(callee);
   if (!method || callee.optional) return null;

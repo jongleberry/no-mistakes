@@ -167,3 +167,18 @@ test("waits concurrently for an already awaited click and checks the destination
   ]);
   await expect(page.getByRole("heading")).toHaveText("Orders");
 });
+
+test("skips non-array Promise.all and handles prior actions and unconfirmed waits", async ({
+  page,
+}) => {
+  async function waitThenGoto() {
+    await page.waitForURL("/orders");
+    await page.goto("/settings");
+  }
+  await Promise.all([waitThenGoto()]);
+  await expect(page.getByRole("heading")).toHaveText("Settings");
+  await page.getByRole("link").click();
+  await Promise.all([page.getByRole("link").click(), page.title()]);
+  const checks = [page.goto("/orders")];
+  await Promise.all(checks);
+});

@@ -13,4 +13,5 @@ export async function openOrders(page: Page, context: BrowserContext) {
   if (process.env.FIFTH) await fifth.getByRole("link").click();
   if (process.env.USE_LINK) await page.getByRole("link").click();
   else await page.goto("/orders");
+  if (process.env.EXTRA) await page.title();
 }

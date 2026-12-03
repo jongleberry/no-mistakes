@@ -141,7 +141,7 @@ module.exports = rule(
           case "VariableDeclaration":
             for (const declaration of node.declarations) {
               current = expression(declaration.init, current);
-              if (current.length === 0) break;
+              if (current.length === 0) return current;
             }
             return current;
           case "IfStatement": {

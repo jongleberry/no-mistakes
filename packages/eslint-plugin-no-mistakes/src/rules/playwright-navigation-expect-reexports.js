@@ -6,19 +6,23 @@ const { resolveModuleBinding } = require("./module-binding");
 const { patternKey } = require("./playwright-static-call");
 
 function exportKey(node) {
-  return node?.name ?? node?.value ?? null;
+  return node.name ?? node.value;
 }
 
 function collectVariableMatches(declaration, exportName, matches) {
   for (const declarator of declaration.declarations) {
-    if (declarator.id?.type === "Identifier" && declarator.id.name === exportName) {
+    if (
+      declarator.id.type === "Identifier" &&
+      declarator.id.name === exportName &&
+      declarator.init
+    ) {
       matches.push({ node: declarator.init, id: declarator.id });
-    } else if (declarator.id?.type === "ObjectPattern") {
+    } else if (declarator.id.type === "ObjectPattern") {
       for (const property of declarator.id.properties) {
         if (property.type !== "Property") continue;
         const target =
-          property.value?.type === "AssignmentPattern" ? property.value.left : property.value;
-        if (target?.type === "Identifier" && target.name === exportName) {
+          property.value.type === "AssignmentPattern" ? property.value.left : property.value;
+        if (target.type === "Identifier" && target.name === exportName) {
           matches.push({ node: declarator.init, id: target, memberKey: patternKey(property) });
         }
       }
@@ -83,7 +87,6 @@ function exportedExpect(filename, exportName, imports, moduleSeen, checkExpect) 
     const match = matches[0];
     if (match.source) {
       const importedName = exportKey(match.local);
-      if (!importedName) return false;
       if (match.source.value === "@playwright/test") return importedName === "expect";
       const target = sources.resolve(match.source.value, filename);
       return target
@@ -96,9 +99,7 @@ function exportedExpect(filename, exportName, imports, moduleSeen, checkExpect) 
     if (match.memberKey) {
       return resolveMemberExport(match, filename, imports, moduleSeen, source.context, checkExpect);
     }
-    return match.node
-      ? checkExpect(match.node, source.context, new Set(), imports, moduleSeen)
-      : false;
+    return checkExpect(match.node, source.context, new Set(), imports, moduleSeen);
   }
 
   return starSources.some((specifier) => {
@@ -109,7 +110,6 @@ function exportedExpect(filename, exportName, imports, moduleSeen, checkExpect) 
 }
 
 function resolveImportedExpect(fact, context, imports, moduleSeen, checkExpect) {
-  if (!imports) return false;
   if (imports.sources === null) imports.sources = createImportedSources(context) || false;
   const target = imports.sources && imports.sources.resolve(fact.source, context.filename);
   return target ? exportedExpect(target, fact.exported, imports, moduleSeen, checkExpect) : false;

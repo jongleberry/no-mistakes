@@ -200,3 +200,40 @@ ALTER TABLE preserved DROP COLUMN a CASCADE;";
         .collect();
     assert_eq!(tracked, vec![("preserved".to_string(), "h".to_string())]);
 }
+
+#[test]
+fn replay_preserves_creation_namespace_cascade_and_bound_qualification() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-generated-column-predicates/unit-fixture/review-live-regressions.sql"
+    ));
+    let facts = crate::codebase::postgres::extract_migration_facts(sql);
+    let live = super::live_columns(&[&facts]);
+    assert!(live["items"]["g"].is_generated);
+    assert!(!live["items"].contains_key("replacement"));
+    assert_eq!(live["cascading"]["g"].generated_function_arg_columns, ["b"]);
+    assert!(live["reverse_case"]["g"].is_generated);
+    assert!(live["audit.reverse_case"]["other"].is_generated);
+    assert!(live["qualified"]["g"].is_generated);
+    assert!(live["qualified"].contains_key("another"));
+    let opts = super::super::super::compile::compile_options(&super::super::super::Options {
+        functions: Some(vec!["lower".to_string()]),
+        require_argument_is_primary_key: Some(true),
+        ..Default::default()
+    })
+    .unwrap();
+    let tracked: Vec<_> = super::tracked_columns(&live, &opts)
+        .into_iter()
+        .map(|item| (item.table, item.column))
+        .collect();
+    assert_eq!(
+        tracked,
+        vec![
+            ("audit.reverse_case".to_string(), "other".to_string()),
+            ("cascading".to_string(), "g".to_string()),
+            ("items".to_string(), "g".to_string()),
+            ("qualified".to_string(), "g".to_string()),
+            ("reverse_case".to_string(), "g".to_string()),
+        ]
+    );
+}

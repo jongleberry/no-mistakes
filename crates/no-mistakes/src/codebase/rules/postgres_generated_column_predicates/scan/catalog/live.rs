@@ -1,11 +1,9 @@
 use super::LiveColumns;
 use crate::codebase::postgres::idents::{
-    parse_relation_identity, relation_part_key, relation_suffix_key, resolve_live_creation_key,
-    resolve_live_relation_key,
+    parse_relation_identity, relation_part_key, relation_suffix_key, resolve_live_relation_key,
 };
 use crate::codebase::postgres::{SqlColumnMetadata, SqlSchemaFileFacts, SqlTableSchemaEvent};
 use std::collections::{BTreeMap, BTreeSet};
-
 struct LiveEntry {
     display: String,
     columns: BTreeMap<String, SqlColumnMetadata>,
@@ -57,16 +55,17 @@ fn apply_event(tables: &mut BTreeMap<String, LiveEntry>, event: &SqlTableSchemaE
             } else {
                 relation_key.clone()
             };
-            if *if_not_exists
-                && resolve_live_creation_key(
-                    tables.keys().map(String::as_str),
-                    |base| tables.get(base).is_some_and(|table| table.can_qualify),
-                    &key,
-                    unqualified_table,
-                )
-                .is_some_and(|existing| tables.contains_key(&existing))
-            {
-                return;
+            if *if_not_exists {
+                let base = relation_part_key(unqualified_table);
+                let existing = if key == base {
+                    tables.contains_key(&key) || tables.contains_key(&format!("public.{key}"))
+                } else {
+                    tables.contains_key(&key)
+                        || (key == format!("public.{base}") && tables.contains_key(&base))
+                };
+                if existing {
+                    return;
+                }
             }
             let can_qualify = relation_suffix_key(&key) == key;
             tables.insert(
@@ -142,7 +141,7 @@ fn drop_columns(
             for (name, meta) in live_table.iter() {
                 if !removed.contains(name)
                     && meta
-                        .generated_function_arg_columns
+                        .generated_source_columns
                         .iter()
                         .any(|arg| removed.contains(arg))
                 {
@@ -170,17 +169,24 @@ fn drop_columns(
 }
 
 fn existing_key(
-    tables: &BTreeMap<String, LiveEntry>,
+    tables: &mut BTreeMap<String, LiveEntry>,
     key: &str,
     unqualified: &str,
 ) -> Option<String> {
     let keys: Vec<_> = tables.keys().map(String::as_str).collect();
-    resolve_live_relation_key(
+    let resolved = resolve_live_relation_key(
         &keys,
         |base| tables.get(base).is_some_and(|table| table.can_qualify),
         key,
         unqualified,
-    )
+    )?;
+    if resolved != key && relation_suffix_key(key) != key {
+        if let Some(entry) = tables.remove(&resolved) {
+            tables.insert(key.to_owned(), entry);
+            return Some(key.to_owned());
+        }
+    }
+    Some(resolved)
 }
 
 fn column_map(columns: &[SqlColumnMetadata]) -> BTreeMap<String, SqlColumnMetadata> {

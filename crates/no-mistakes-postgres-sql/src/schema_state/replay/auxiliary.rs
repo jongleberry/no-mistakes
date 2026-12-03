@@ -8,10 +8,12 @@ mod named;
 pub(super) use named::{enum_reference, type_uses_search_path};
 mod relations;
 mod type_references;
+mod uncertain;
 mod views;
 pub(super) use relations::{
     clone_partition_triggers, detach_partition_triggers, rename_local_column,
 };
+pub(super) use uncertain::invalidate_skipped_mutation;
 pub(super) use views::{
     cascade_relation_dependents, rename_column_dependency, rename_relation_dependency,
 };
@@ -37,14 +39,8 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
         } => {
             views::drop(state, name, *materialized, *if_exists, *cascade, at);
         }
-        Event::ConditionalEnumMutation { name, .. } => {
-            if let Some(key) = named::enum_key(state, name) {
-                state
-                    .enums
-                    .get_mut(&key)
-                    .expect("resolved enum")
-                    .values_uncertain = true;
-            }
+        Event::ConditionalEnumMutation { .. } | Event::ConditionalRoutineMutation { .. } => {
+            uncertain::invalidate_named_mutation(state, event, true, at);
             resolve::poison_all_defined(
                 state,
                 &event.affected_categories(),
@@ -86,6 +82,7 @@ pub(super) fn depends_on_search_path(event: &Event) -> bool {
                 .chain(&view.relations)
                 .any(unqualified)
                 || view.functions.iter().any(routine_depends_on_search_path)
+                || type_references::query_uses_search_path(&view.query)
         }
         Event::CreateFunction(SqlSchemaCreateFunction {
             target,
@@ -101,7 +98,9 @@ pub(super) fn depends_on_search_path(event: &Event) -> bool {
                 || body_relations.iter().any(unqualified)
                 || body_calls.iter().any(routine_depends_on_search_path)
         }
-        Event::DropFunction { target, .. } => routine_depends_on_search_path(target),
+        Event::DropFunction { target, .. } | Event::ConditionalRoutineMutation { target, .. } => {
+            routine_depends_on_search_path(target)
+        }
         Event::Relation { table, change, .. } => std::iter::once(table)
             .chain(change.referenced_relations_and_functions())
             .any(unqualified),
@@ -123,74 +122,4 @@ fn routine_depends_on_search_path(target: &crate::schema_state::SqlSchemaFunctio
             .iter()
             .flatten()
             .any(|ty| named::type_uses_search_path(ty))
-}
-
-pub(super) fn invalidate_enum_values(
-    state: &mut SchemaState,
-    kind: &crate::schema_state::SqlSchemaEventKind,
-) {
-    use crate::schema_state::SqlSchemaEventKind::Auxiliary;
-    let Auxiliary(event) = kind else {
-        return;
-    };
-    let (Event::AddEnumValue { name, .. }
-    | Event::RenameEnumValue { name, .. }
-    | Event::DropType { name, .. }
-    | Event::ConditionalEnumMutation { name, .. }) = event.as_ref()
-    else {
-        return;
-    };
-    for ((schema, enum_name), item) in &mut state.enums {
-        if enum_name == &name.name && name.schema.as_ref().is_none_or(|owner| owner == schema) {
-            item.values_uncertain = true;
-        }
-    }
-}
-
-pub(super) fn invalidate_skipped_view_mutation(
-    state: &mut SchemaState,
-    kind: &crate::schema_state::SqlSchemaEventKind,
-    at: &SchemaProvenance,
-) {
-    if let crate::schema_state::SqlSchemaEventKind::Auxiliary(event) = kind {
-        views::invalidate_view_mutation(state, event, at);
-    }
-}
-
-pub(super) fn invalidate_skipped_function_mutation(
-    state: &mut SchemaState,
-    kind: &crate::schema_state::SqlSchemaEventKind,
-) {
-    let crate::schema_state::SqlSchemaEventKind::Auxiliary(event) = kind else {
-        return;
-    };
-    let (Event::DropFunction { target, .. }
-    | Event::CreateFunction(SqlSchemaCreateFunction {
-        target,
-        replace: true,
-        ..
-    })) = event.as_ref()
-    else {
-        return;
-    };
-    for (key, function) in &mut state.functions {
-        if key.name == target.name.name
-            && target
-                .name
-                .schema
-                .as_ref()
-                .is_none_or(|owner| owner == &key.schema)
-            && target.argument_types.as_ref().is_none_or(|types| {
-                types.len() == key.argument_types.len()
-                    && types.iter().zip(&key.argument_types).all(|(raw, bound)| {
-                        raw == bound
-                            || (named::type_uses_search_path(raw)
-                                && crate::decoded_parts(raw).last()
-                                    == crate::decoded_parts(bound).last())
-                    })
-            })
-        {
-            function.identity_uncertain = true;
-        }
-    }
 }

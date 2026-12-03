@@ -16,7 +16,7 @@ pub(super) fn extract_alter_table(
     let Some(table) = qualified_name(&alter.name) else {
         return;
     };
-    for operation in &alter.operations {
+    for operation in mutations::in_execution_order(&alter.operations) {
         if let Some(event) =
             super::auxiliary::relation::alter(&table, alter.if_exists, alter.only, operation)
         {
@@ -96,6 +96,7 @@ pub(super) fn extract_alter_table(
             kind = SqlSchemaEventKind::OpaqueAlter {
                 table: table.clone(),
                 if_exists: alter.if_exists,
+                only: alter.only,
                 categories,
                 reason,
                 partition: None,

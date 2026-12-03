@@ -19,16 +19,20 @@ pub(super) fn attachment_candidate(
     let candidate = relation
         .indexes
         .values()
-        .filter(|index| {
-            index.partition_of.as_ref() == Some(link)
-                || (index.partition_of.is_none()
-                    && excluded.is_none_or(|names| !names.contains(&index.name))
-                    && same_index_shape(index, parent))
+        .filter_map(|index| {
+            if index.partition_of.as_ref() == Some(link) {
+                return Some((index, true));
+            }
+            (index.partition_of.is_none()
+                && excluded.is_none_or(|names| !names.contains(&index.name))
+                && compatible_index_shape(index, parent))
+            .then(|| (index, same_expressions(index, parent)))
         })
-        .min_by_key(|index| (index.partition_of.is_none(), index.creation_order));
+        .min_by_key(|(index, _)| (index.partition_of.is_none(), index.creation_order));
     match candidate {
-        Some(index) if index.partition_of.is_some() => Candidate::Reusable(index.name.clone()),
-        Some(index)
+        Some((index, _)) if index.partition_of.is_some() => Candidate::Reusable(index.name.clone()),
+        Some((_, false)) => Candidate::Unknown,
+        Some((index, true))
             if parent
                 .keys
                 .iter()
@@ -38,24 +42,34 @@ pub(super) fn attachment_candidate(
             Candidate::Unknown
         }
         _ if !relation.coverage.indexes.is_proven() => Candidate::Unknown,
-        Some(index) => Candidate::Reusable(index.name.clone()),
+        Some((index, true)) => Candidate::Reusable(index.name.clone()),
         None => Candidate::Absent,
     }
 }
 
-fn same_index_shape(child: &SchemaIndex, parent: &SchemaIndex) -> bool {
+fn compatible_index_shape(child: &SchemaIndex, parent: &SchemaIndex) -> bool {
     child.unique == parent.unique
         && (!parent.constraint_backed
             || (child.constraint_backed && child.primary == parent.primary))
         && child.access_method == parent.access_method
         && child.include_columns == parent.include_columns
-        && same_predicate(child, parent)
+        && child.predicate.is_some() == parent.predicate.is_some()
         && nulls_distinct(child) == nulls_distinct(parent)
         && child.keys.len() == parent.keys.len()
-        && child.keys.iter().zip(&parent.keys).all(|(left, right)| {
-            left.column == right.column
-                && (left.column.is_some() || left.expression == right.expression)
-        })
+        && child
+            .keys
+            .iter()
+            .zip(&parent.keys)
+            .all(|(left, right)| left.column == right.column)
+}
+
+fn same_expressions(child: &SchemaIndex, parent: &SchemaIndex) -> bool {
+    same_predicate(child, parent)
+        && child
+            .keys
+            .iter()
+            .zip(&parent.keys)
+            .all(|(left, right)| left.column.is_some() || left.expression == right.expression)
 }
 
 fn nulls_distinct(index: &SchemaIndex) -> bool {

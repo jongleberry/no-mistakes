@@ -138,7 +138,10 @@ pub(in crate::schema_state::replay) fn enum_reference(
     enum_key(state, &qualified)
 }
 
-pub(super) fn canonical_arguments(state: &SchemaState, arguments: &[String]) -> Vec<String> {
+pub(in crate::schema_state::replay::auxiliary) fn canonical_arguments(
+    state: &SchemaState,
+    arguments: &[String],
+) -> Vec<String> {
     arguments
         .iter()
         .map(|data_type| {

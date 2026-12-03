@@ -70,3 +70,6 @@ fn only_not_null_preserves_local_constraints_and_tracks_inheritability() {
         assert_eq!(table.columns[0].nullable, nullable, "{name}");
     }
 }
+
+#[path = "third_alter_review.rs"]
+mod third_alter_review;

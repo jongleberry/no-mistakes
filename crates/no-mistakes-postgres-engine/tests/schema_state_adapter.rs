@@ -4,6 +4,9 @@ use no_mistakes_postgres_engine::{
 use no_mistakes_postgres_sql::extract_migration_facts;
 use std::path::{Path, PathBuf};
 
+#[path = "schema_state_adapter/review_safety.rs"]
+mod review_safety;
+
 fn fixture_dir(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/postgres/schema-state")

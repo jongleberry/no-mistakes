@@ -1,6 +1,8 @@
 use super::{fixture_dir, load_sql_files};
 use no_mistakes_postgres_sql::{SchemaCoverageCategory as Cat, SchemaState};
 
+#[path = "review_cascades.rs"]
+mod review_cascades;
 #[path = "view_renames.rs"]
 mod view_renames;
 
@@ -463,3 +465,6 @@ fn enum_label_renames_preserve_order_and_track_path_uncertainty() {
     assert!(!enum_type("public", "unresolved_labels").has_proven_values());
     assert!(!enum_type("enum_labels", "unresolved_labels").has_proven_values());
 }
+
+#[path = "coverage_paths/uncertain_auxiliary.rs"]
+mod uncertain_auxiliary;

@@ -57,6 +57,9 @@ pub(in crate::schema_state::replay) fn add_constraint(
     if only || merging_check {
         return;
     }
+    if let SqlSchemaConstraintDef::PrimaryKey { columns, .. } = constraint {
+        inherited_additions::propagate_not_null(state, &key, columns);
+    }
     let relation = &state.relations[&key];
     match constraint {
         SqlSchemaConstraintDef::PrimaryKey { .. } | SqlSchemaConstraintDef::Unique { .. }

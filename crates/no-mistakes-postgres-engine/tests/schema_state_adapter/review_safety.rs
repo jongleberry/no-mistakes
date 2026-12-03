@@ -1,0 +1,71 @@
+use super::{load_state, SchemaCatalog, SchemaState};
+
+fn replay(file: &str) -> SchemaState {
+    load_state("ddl-review-safety", &[file])
+}
+
+#[test]
+fn column_rename_withholds_policies_on_other_tables_that_read_the_column() {
+    let state = replay("1_known_path.sql");
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    assert!(catalog
+        .relation_row_security("review_policy_target")
+        .is_none());
+    assert!(catalog
+        .relation_row_security("review_policy_control")
+        .is_some());
+}
+
+#[test]
+fn unicode_trigger_comments_keep_the_decoded_text() {
+    let state = replay("5_unicode_trigger_comment.sql");
+    let source = state.relation("public", "review_policy_source").unwrap();
+    assert_eq!(
+        source.triggers["review_trigger"].comment.as_deref(),
+        Some("café")
+    );
+}
+
+#[test]
+fn unresolved_replacements_invalidate_dependencies_and_keep_consumers_unproven() {
+    let state = replay("2_unknown_view_replace.sql");
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    for name in ["review_replaced_a", "review_replaced_b"] {
+        let view = state
+            .relation("public", name)
+            .unwrap()
+            .view
+            .as_ref()
+            .unwrap();
+        assert!(!view.dependencies_complete);
+        assert!(view.dependencies.is_empty());
+        assert!(catalog.view_query(name).is_none());
+    }
+    for name in ["review_consumer_a", "review_consumer_b"] {
+        assert!(state.relation("public", name).is_some());
+        assert!(catalog.view_query(name).is_none());
+    }
+    assert!(catalog.view_query("review_survives").is_some());
+}
+
+#[test]
+fn casts_and_typed_literals_need_a_known_path_only_if_the_type_is_unqualified() {
+    let state = replay("3_unknown_view_casts.sql");
+    for name in ["review_unqualified_cast", "review_unqualified_literal"] {
+        assert!(state.relation("public", name).is_none());
+    }
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    for name in ["review_qualified_cast", "review_qualified_literal"] {
+        assert!(catalog.view_query(name).is_some());
+    }
+}
+
+#[test]
+fn a_skipped_column_rename_withholds_the_partition_key() {
+    let state = replay("4_unknown_partition_rename.sql");
+    let source = state.relation("public", "review_partitioned").unwrap();
+    assert!(!source.coverage.partitions.is_proven());
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    let source = catalog.table("review_partitioned").unwrap();
+    assert!(source.partition_key.is_none());
+}

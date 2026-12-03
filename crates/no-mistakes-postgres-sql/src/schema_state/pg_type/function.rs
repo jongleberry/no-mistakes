@@ -47,6 +47,8 @@ fn qualified_builtin_signature(name: &sqlparser::ast::ObjectName) -> Option<Stri
         "bpchar" => "character",
         "char" => r#""char""#,
         "varbit" => "bit varying",
+        "timestamp" => "timestamp without time zone",
+        "time" => "time without time zone",
         scalar => TYPE_ALIASES
             .iter()
             .find_map(|(name, alias)| (*name == scalar).then_some(*alias))

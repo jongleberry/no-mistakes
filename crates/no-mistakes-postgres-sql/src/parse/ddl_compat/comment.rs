@@ -48,7 +48,9 @@ fn comment_literal<T: Borrow<TokenWithSpan>>(
     let (mut text, concatenate) = match &first.token {
         Token::DollarQuotedString(value) => (value.value.clone(), false),
         Token::SingleQuotedString(value) => (value.clone(), true),
-        Token::EscapedStringLiteral(value) => (value.clone(), false),
+        Token::EscapedStringLiteral(value) | Token::UnicodeStringLiteral(value) => {
+            (value.clone(), false)
+        }
         _ => return None,
     };
     let mut previous_end = first.span.end.line;

@@ -1,0 +1,164 @@
+use super::{named, resolve, views, Event};
+use crate::schema_state::{
+    SchemaFunctionKey, SchemaProvenance, SchemaState, SqlQualifiedName, SqlSchemaFunctionRef,
+};
+
+pub(in crate::schema_state::replay) fn invalidate_skipped_mutation(
+    state: &mut SchemaState,
+    event: &Event,
+    at: &SchemaProvenance,
+) {
+    invalidate_named_mutation(state, event, false, at);
+    views::invalidate_view_mutation(state, event, at);
+}
+
+pub(super) fn invalidate_named_mutation(
+    state: &mut SchemaState,
+    event: &Event,
+    known_path: bool,
+    at: &SchemaProvenance,
+) {
+    match event {
+        Event::AddEnumValue { name, .. } | Event::RenameEnumValue { name, .. } => {
+            invalidate_enum(state, name, false, known_path, at);
+        }
+        Event::DropType { name, cascade, .. }
+        | Event::ConditionalEnumMutation { name, cascade, .. } => {
+            invalidate_enum(state, name, *cascade, known_path, at);
+        }
+        Event::CreateFunction(create) if create.replace => {
+            invalidate_routine(state, &create.target, true, false, known_path, at);
+        }
+        Event::DropFunction {
+            target, cascade, ..
+        } => {
+            invalidate_routine(state, target, false, *cascade, known_path, at);
+        }
+        Event::ConditionalRoutineMutation {
+            target,
+            replace,
+            cascade,
+        } => {
+            invalidate_routine(state, target, *replace, *cascade, known_path, at);
+        }
+        _ => (),
+    }
+}
+
+fn invalidate_enum(
+    state: &mut SchemaState,
+    name: &SqlQualifiedName,
+    cascade: bool,
+    known_path: bool,
+    at: &SchemaProvenance,
+) {
+    let resolved = known_path.then(|| named::enum_key(state, name)).flatten();
+    let matches = |key: &(String, String)| {
+        resolved.as_ref().map_or_else(
+            || key.1 == name.name && name.schema.as_ref().is_none_or(|schema| schema == &key.0),
+            |resolved| resolved == key,
+        )
+    };
+    for (key, item) in &mut state.enums {
+        if matches(key) {
+            item.values_uncertain = true;
+        }
+    }
+    if cascade {
+        let routines = state
+            .functions
+            .iter()
+            .filter(|(_, function)| function.type_dependencies.iter().any(matches))
+            .map(|(key, _)| key.clone())
+            .collect();
+        named::invalidate_functions(state, routines, at);
+        let views = state
+            .relations
+            .iter()
+            .filter(|(_, relation)| {
+                relation
+                    .view
+                    .as_ref()
+                    .is_some_and(|view| view.type_dependencies.iter().any(matches))
+            })
+            .map(|(key, _)| key.clone())
+            .collect();
+        views::invalidate_targets(state, views, true, at);
+    }
+}
+
+fn invalidate_routine(
+    state: &mut SchemaState,
+    target: &SqlSchemaFunctionRef,
+    replace: bool,
+    cascade: bool,
+    known_path: bool,
+    at: &SchemaProvenance,
+) {
+    let roots = routine_targets(state, target, replace, known_path);
+    if cascade {
+        if roots.is_empty() {
+            named::invalidate_untracked_function(state, &target.name, at);
+        } else {
+            named::invalidate_functions(state, roots, at);
+        }
+    } else {
+        for key in roots {
+            state
+                .functions
+                .get_mut(&key)
+                .expect("matched routine")
+                .identity_uncertain = true;
+        }
+    }
+}
+
+fn routine_targets(
+    state: &SchemaState,
+    target: &SqlSchemaFunctionRef,
+    replace: bool,
+    known_path: bool,
+) -> Vec<SchemaFunctionKey> {
+    let name = &target.name;
+    let signature = target.argument_types.as_deref();
+    if known_path && replace {
+        let key = SchemaFunctionKey {
+            schema: resolve::creation_schema(state, name.schema.as_deref()),
+            name: name.name.clone(),
+            argument_types: named::canonical_arguments(state, signature.unwrap_or_default()),
+        };
+        return state
+            .functions
+            .contains_key(&key)
+            .then_some(key)
+            .into_iter()
+            .collect();
+    }
+    if known_path {
+        let resolved = named::function_keys(state, name, signature);
+        if !resolved.is_empty() {
+            return resolved;
+        }
+    }
+    state
+        .functions
+        .keys()
+        .filter(|key| {
+            key.name == name.name
+                && name
+                    .schema
+                    .as_ref()
+                    .is_none_or(|owner| owner == &key.schema)
+                && signature.is_none_or(|types| {
+                    types.len() == key.argument_types.len()
+                        && types.iter().zip(&key.argument_types).all(|(raw, bound)| {
+                            raw == bound
+                                || (named::type_uses_search_path(raw)
+                                    && crate::decoded_parts(raw).last()
+                                        == crate::decoded_parts(bound).last())
+                        })
+                })
+        })
+        .cloned()
+        .collect()
+}

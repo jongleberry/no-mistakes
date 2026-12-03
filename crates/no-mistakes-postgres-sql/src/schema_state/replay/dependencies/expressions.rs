@@ -25,20 +25,40 @@ impl DroppedNames {
     pub(super) fn affects(&self, expr: &Expr) -> bool {
         visit_expressions(expr, |node| {
             let affected = match node {
-                Expr::Cast { expr, data_type: DataType::Regclass, .. } => self.regclass(expr),
-                Expr::Cast { data_type: DataType::Custom(name, _), expr, .. } => {
-                    let parts = name.0.iter().filter_map(|part| part.as_ident().map(ident_key)).collect::<Vec<_>>();
-                    self.contains(&parts)
-                        || (matches!(parts.as_slice(), [name] if name == "regclass")
-                            || matches!(parts.as_slice(), [schema, name] if schema == "pg_catalog" && name == "regclass"))
-                            && self.regclass(expr)
+                Expr::Cast {
+                    expr, data_type, ..
+                } => self.cast(expr, data_type),
+                Expr::Function(call) => {
+                    relation_argument(call).is_some_and(|argument| self.regclass(argument))
                 }
-                Expr::Function(call) => relation_argument(call)
-                    .is_some_and(|argument| self.regclass(argument)),
                 _ => false,
             };
-            if affected { ControlFlow::Break(()) } else { ControlFlow::Continue(()) }
-        }).is_break()
+            if affected {
+                ControlFlow::Break(())
+            } else {
+                ControlFlow::Continue(())
+            }
+        })
+        .is_break()
+    }
+
+    fn cast(&self, expr: &Expr, data_type: &DataType) -> bool {
+        match data_type {
+            DataType::Regclass => self.regclass(expr),
+            DataType::Custom(name, _) => {
+                let parts = name
+                    .0
+                    .iter()
+                    .filter_map(|part| part.as_ident().map(ident_key))
+                    .collect::<Vec<_>>();
+                self.contains(&parts)
+                    || (matches!(parts.as_slice(), [name] if name == "regclass")
+                        || matches!(parts.as_slice(), [schema, name] if schema == "pg_catalog" && name == "regclass"))
+                        && self.regclass(expr)
+            }
+            _ => crate::schema_state::pg_type::array_element(data_type)
+                .is_some_and(|element| self.cast(expr, element)),
+        }
     }
 
     fn regclass(&self, expr: &Expr) -> bool {

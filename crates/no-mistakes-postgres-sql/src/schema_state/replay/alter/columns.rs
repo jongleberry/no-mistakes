@@ -128,39 +128,37 @@ fn remove_column_dependents(
     cascade: bool,
     provenance: &SchemaProvenance,
 ) {
-    let sequence_count = state.sequences.len();
-    state.sequences.retain(|_, sequence| {
-        sequence
-            .owned_by
-            .as_ref()
-            .is_none_or(|(schema, table, column)| {
-                !dropped
-                    .get(&(schema.clone(), table.clone()))
-                    .is_some_and(|removed| removed.contains(column))
-            })
+    let mut sequences = Vec::new();
+    state.sequences.retain(|name, sequence| {
+        let owned_by_dropped_column =
+            sequence
+                .owned_by
+                .as_ref()
+                .is_some_and(|(schema, table, column)| {
+                    dropped
+                        .get(&(schema.clone(), table.clone()))
+                        .is_some_and(|removed| removed.contains(column))
+                });
+        if owned_by_dropped_column {
+            sequences.push(name.clone());
+        }
+        !owned_by_dropped_column
     });
     if !cascade {
         return;
     }
     super::super::auxiliary::drop_column_dependents(state, dropped, provenance);
+    if !sequences.is_empty() {
+        super::super::dependencies::invalidate_dropped_relation_expressions(
+            state, sequences, provenance,
+        );
+    }
     for relation in state.relations.values_mut() {
         relation.foreign_keys.retain(|_, fk| {
             !dropped
                 .get(&(fk.referenced_schema.clone(), fk.referenced_table.clone()))
                 .is_some_and(|removed| intersects(&fk.referenced_columns, removed))
         });
-        if sequence_count != state.sequences.len()
-            && relation
-                .columns
-                .iter()
-                .any(|col| col.default_expression.is_some())
-        {
-            relation.coverage.mark_unknown(
-                Cat::Columns,
-                "DROP COLUMN CASCADE may remove defaults referencing owned sequences",
-                provenance,
-            );
-        }
     }
 }
 

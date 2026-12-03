@@ -53,15 +53,21 @@ impl SqlSchemaTableMutation {
     pub(crate) fn affected_categories(&self) -> Vec<Cat> {
         match self {
             Self::SetColumnType { .. } => vec![Cat::Columns, Cat::Indexes],
-            Self::DropColumns { .. } | Self::RenameColumn { .. } => {
-                vec![
-                    Cat::Columns,
-                    Cat::Constraints,
-                    Cat::Indexes,
-                    Cat::Triggers,
-                    Cat::Rls,
-                ]
-            }
+            Self::DropColumns { .. } => vec![
+                Cat::Columns,
+                Cat::Constraints,
+                Cat::Indexes,
+                Cat::Triggers,
+                Cat::Rls,
+            ],
+            Self::RenameColumn { .. } => vec![
+                Cat::Columns,
+                Cat::Constraints,
+                Cat::Indexes,
+                Cat::Triggers,
+                Cat::Rls,
+                Cat::Partitions,
+            ],
             Self::AddConstraintUsingIndex { primary: true, .. } => {
                 vec![Cat::Columns, Cat::Constraints, Cat::Indexes]
             }

@@ -30,6 +30,7 @@ pub(super) fn drop(
     if !cascade {
         return;
     }
+    drop_enum_partition_roots(state, &key, at);
     let columns: Vec<_> = state
         .relations
         .iter()
@@ -66,6 +67,38 @@ pub(super) fn drop(
         .collect();
     if !views.is_empty() {
         super::super::views::cascade_relation_dependents(state, &views, at);
+    }
+}
+
+fn drop_enum_partition_roots(
+    state: &mut SchemaState,
+    enum_key: &(String, String),
+    at: &SchemaProvenance,
+) {
+    use super::super::super::{alter::expressions, apply_table};
+    let dependent: Vec<_> = state
+        .relations
+        .iter()
+        .filter(|(_, relation)| {
+            relation
+                .partition_key_ast
+                .as_ref()
+                .is_some_and(|expression| {
+                    relation.columns.iter().any(|column| {
+                        column.enum_type.as_ref() == Some(enum_key)
+                            && expressions::references(expression, &column.name)
+                    })
+                })
+        })
+        .map(|((schema, name), _)| SqlQualifiedName {
+            schema: Some(schema.clone()),
+            name: name.clone(),
+        })
+        .collect();
+    for table in dependent {
+        if resolve::relation_key(state, &table).is_some() {
+            apply_table::drop_table(state, &table, true, true, at);
+        }
     }
 }
 

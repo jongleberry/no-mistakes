@@ -55,12 +55,13 @@ fn copy_foreign_key(
                 && fk.on_delete == constraint.on_delete
                 && fk.on_update == constraint.on_update
                 && fk.validated
-                && fk.deferrable == constraint.deferrable)
+                && fk.deferrable == constraint.deferrable
+                && fk.initially_deferred == constraint.initially_deferred)
     }) {
         equivalent.partition_of = Some(link);
         return equivalent.name.clone();
     }
-    let name = resolve::allocate_name(name, |candidate| {
+    let name = copied_constraint_name(name, |candidate| {
         crate::schema_state::replay::apply_constraints::constraint_name_taken(relation, candidate)
     });
     constraint.name.clone_from(&name);
@@ -68,4 +69,15 @@ fn copy_foreign_key(
     constraint.provenance = provenance.clone();
     relation.foreign_keys.insert(name.clone(), constraint);
     name
+}
+
+fn copied_constraint_name(base: &str, mut taken: impl FnMut(&str) -> bool) -> String {
+    std::iter::once(base.to_owned())
+        .chain((1usize..).map(|index| {
+            let suffix = format!("_{index}");
+            let end = base.floor_char_boundary(63 - suffix.len());
+            format!("{}{suffix}", &base[..end])
+        }))
+        .find(|name| !taken(name))
+        .expect("constraint name suffixes are unbounded")
 }

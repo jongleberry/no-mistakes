@@ -87,9 +87,37 @@ pub(super) fn rename_index_column(
 
 pub(super) fn render_index(index: &mut SchemaIndex, owner: &RelationKey) {
     if let Some(ast) = index.ast.as_mut() {
+        if let Some(old_owner) = ast.table_name.0.last().and_then(|name| name.as_ident()) {
+            let mut local = LocalIndexColumns(ident_key(old_owner));
+            for (column, key) in ast.columns.iter_mut().zip(&mut index.keys) {
+                let _ = column.column.expr.visit_mut_erased(&mut local);
+                key.expression = column.column.expr.to_string();
+            }
+            if let Some(predicate) = &mut ast.predicate {
+                let _ = predicate.visit_mut_erased(&mut local);
+                index.predicate = Some(predicate.to_string());
+            }
+        }
         ast.name = Some(ObjectName::from(vec![pg_ident(&index.name)]));
         ast.table_name = ObjectName::from(vec![pg_ident(&owner.0), pg_ident(&owner.1)]);
         index.definition = ast.to_string();
+    }
+}
+
+struct LocalIndexColumns(String);
+
+impl VisitorMut for LocalIndexColumns {
+    type Break = ();
+
+    fn pre_visit_expr(&mut self, expression: &mut Expr) -> ControlFlow<()> {
+        if let Expr::CompoundIdentifier(parts) = expression {
+            if let [.., table, column] = parts.as_slice() {
+                if ident_key(table) == self.0 {
+                    *expression = Expr::Identifier(column.clone());
+                }
+            }
+        }
+        ControlFlow::Continue(())
     }
 }
 

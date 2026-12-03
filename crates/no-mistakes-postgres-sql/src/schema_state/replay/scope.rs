@@ -10,11 +10,12 @@ pub(super) fn opaque_alter(
     kind: &Kind,
     provenance: &crate::schema_state::SchemaProvenance,
 ) {
-    use super::resolve::{apply_opaque, relation_key};
+    use super::resolve::{apply_opaque, descendant_closure, relation_key};
     use crate::schema_state::SchemaCoverageCategory as Cat;
     let Kind::OpaqueAlter {
         table,
         if_exists,
+        only,
         categories,
         reason,
         partition,
@@ -28,6 +29,19 @@ pub(super) fn opaque_alter(
         return;
     }
     apply_opaque(state, Some(table), categories, reason, provenance);
+    if let Some(target) = key.clone().filter(|_| !only) {
+        for child in descendant_closure(state, target, true).into_iter().skip(1) {
+            let relation = state
+                .relations
+                .get_mut(&child)
+                .expect("existing descendant");
+            for category in categories {
+                relation
+                    .coverage
+                    .mark_unknown(*category, reason, provenance);
+            }
+        }
+    }
     if *invalidate_incoming_foreign_keys {
         super::dependencies::invalidate_referencing_constraints(
             state,

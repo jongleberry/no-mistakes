@@ -52,7 +52,7 @@ pub(super) fn promote(
     primary: bool,
     deferrable: bool,
     provenance: &SchemaProvenance,
-) {
+) -> Option<Vec<String>> {
     let relation = &state.relations[owner];
     let new = constraint_name.unwrap_or(old);
     let columns = relation
@@ -97,9 +97,10 @@ pub(super) fn promote(
             }
             relation.primary_key = Some(SchemaPrimaryKey {
                 name: new.to_string(),
-                columns,
+                columns: columns.clone(),
                 provenance: provenance.clone(),
             });
+            return Some(columns);
         } else {
             relation.unique_constraints.insert(
                 new.to_string(),
@@ -128,6 +129,7 @@ pub(super) fn promote(
             provenance,
         );
     }
+    None
 }
 
 pub(super) fn rename_on_relation(

@@ -49,7 +49,7 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_view_mutation(
     event: &Event,
     at: &SchemaProvenance,
 ) {
-    let (name, kind, cascade) = match event {
+    let (name, kind, include_dependents) = match event {
         Event::DropView {
             name,
             materialized,
@@ -59,9 +59,7 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_view_mutation(
         Event::RenameView {
             name, materialized, ..
         } => (name, view_kind(*materialized), true),
-        Event::CreateView(view) if view.replace => {
-            (&view.name, view_kind(view.materialized), false)
-        }
+        Event::CreateView(view) if view.replace => (&view.name, view_kind(view.materialized), true),
         _ => return,
     };
     let targets: Vec<RelationKey> = state
@@ -77,10 +75,30 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_view_mutation(
         })
         .map(|(key, _)| key.clone())
         .collect();
-    invalidate_targets(state, targets, cascade, at);
+    if matches!(event, Event::CreateView(_)) {
+        forget_replacement_dependencies(state, &targets);
+    }
+    invalidate_targets(state, targets, include_dependents, at);
 }
 
-fn invalidate_targets(
+fn forget_replacement_dependencies(state: &mut SchemaState, targets: &[RelationKey]) {
+    for key in targets {
+        if let Some(view) = state
+            .relations
+            .get_mut(key)
+            .and_then(|rel| rel.view.as_mut())
+        {
+            view.dependencies_complete = false;
+            view.dependencies.clear();
+            view.direct_columns = None;
+            view.function_dependencies.clear();
+            view.function_candidates.clear();
+            view.type_dependencies.clear();
+        }
+    }
+}
+
+pub(in crate::schema_state::replay::auxiliary) fn invalidate_targets(
     state: &mut SchemaState,
     targets: Vec<RelationKey>,
     include_dependents: bool,

@@ -7,7 +7,7 @@ pub(in crate::schema_state::replay::alter) fn rename(
     new: &str,
     at: &crate::schema_state::SchemaProvenance,
 ) {
-    crate::schema_state::replay::auxiliary::rename_column_dependency(state, targets, old, new);
+    crate::schema_state::replay::auxiliary::rename_column_dependency(state, targets, old, new, at);
     let new = new.to_string();
     for key in targets {
         let relation = state

@@ -3,7 +3,9 @@ use crate::schema_state::{
     SchemaCheckConstraint, SchemaColumn, SchemaCoverageCategory as Cat, SchemaProvenance,
     SchemaState,
 };
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+
+type InheritanceChildren = BTreeMap<RelationKey, Vec<RelationKey>>;
 
 pub(in crate::schema_state::replay) fn add_column(
     state: &mut SchemaState,
@@ -21,7 +23,6 @@ pub(in crate::schema_state::replay) fn add_column(
                 .find(|existing| existing.name == column.name)
             {
                 existing.inheritance_count += 1;
-                existing.nullable &= column.nullable;
                 if existing.data_type != column.data_type {
                     relation.coverage.mark_unknown(
                         Cat::Columns,
@@ -39,6 +40,41 @@ pub(in crate::schema_state::replay) fn add_column(
                 }
                 relation.columns.push(inherited);
                 pending.push(child.clone());
+            }
+        }
+    }
+    if !column.nullable && !column.not_null_no_inherit {
+        set_descendants_not_null(state, root, std::slice::from_ref(&column.name), &children);
+    }
+}
+
+pub(in crate::schema_state::replay) fn propagate_not_null(
+    state: &mut SchemaState,
+    root: &RelationKey,
+    columns: &[String],
+) {
+    let children = children(state);
+    set_descendants_not_null(state, root, columns, &children);
+}
+
+fn set_descendants_not_null(
+    state: &mut SchemaState,
+    root: &RelationKey,
+    columns: &[String],
+    children: &InheritanceChildren,
+) {
+    let mut visited = BTreeSet::from([root]);
+    let mut pending = vec![root];
+    while let Some(parent) = pending.pop() {
+        for child in children.get(parent).into_iter().flatten() {
+            if visited.insert(child) {
+                let relation = state.relations.get_mut(child).expect("known child");
+                for column in &mut relation.columns {
+                    if columns.contains(&column.name) {
+                        column.nullable = false;
+                    }
+                }
+                pending.push(child);
             }
         }
     }
@@ -77,8 +113,8 @@ pub(in crate::schema_state::replay) fn add_check(
     }
 }
 
-fn children(state: &SchemaState) -> BTreeMap<RelationKey, Vec<RelationKey>> {
-    let mut children = BTreeMap::new();
+fn children(state: &SchemaState) -> InheritanceChildren {
+    let mut children = InheritanceChildren::new();
     for (key, relation) in &state.relations {
         for parent in relation.partition_of.iter().chain(&relation.inherited_from) {
             children

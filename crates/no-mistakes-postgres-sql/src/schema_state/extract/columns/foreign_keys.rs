@@ -36,11 +36,10 @@ pub(super) fn extract_fk(
             |a| a.to_string().to_ascii_lowercase(),
         ),
         validated,
-        deferrable: fk
-            .characteristics
-            .as_ref()
-            .and_then(|c| c.deferrable)
-            .unwrap_or(false),
+        deferrable: super::is_deferrable(fk.characteristics.as_ref()),
+        initially_deferred: fk.characteristics.as_ref().is_some_and(|options| {
+            options.initially == Some(sqlparser::ast::DeferrableInitial::Deferred)
+        }),
         line: fk_line,
     })
 }

@@ -1,0 +1,22 @@
+use super::SqlQualifiedName;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SqlSchemaFunctionRef {
+    pub name: SqlQualifiedName,
+    pub argument_types: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SqlSchemaCreateFunction {
+    pub target: SqlSchemaFunctionRef,
+    pub arguments: Vec<crate::schema_state::SchemaFunctionArgument>,
+    pub argument_and_result_types: Vec<String>,
+    pub definition: String,
+    pub body: Option<String>,
+    pub(crate) body_calls: Vec<SqlSchemaFunctionRef>,
+    pub(crate) body_relations: Vec<SqlQualifiedName>,
+    pub(crate) body_relations_complete: bool,
+    pub language: Option<String>,
+    pub returns_set: bool,
+    pub replace: bool,
+}

@@ -5,15 +5,38 @@ use sqlparser::ast::{ArrayElemTypeDef, DataType, Expr, Query};
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 
-pub(super) fn bound_types(state: &SchemaState, query: &Query) -> BTreeSet<(String, String)> {
+pub(super) fn bound_types(
+    state: &SchemaState,
+    query: &Query,
+) -> (BTreeSet<(String, String)>, bool) {
     let mut types = BTreeSet::new();
+    let mut uncertain = false;
     let _: ControlFlow<()> = visit_expressions(query, |expression| {
         if let Some(name) = cast_type(expression) {
-            types.extend(super::named::enum_key(state, &name));
+            if let Some(key) = super::named::enum_key(state, &name) {
+                types.insert(key);
+            } else if let Some(array_element) = name.name.strip_prefix('_') {
+                let element = SqlQualifiedName {
+                    schema: name.schema,
+                    name: array_element.to_string(),
+                };
+                uncertain |= super::named::enum_key(state, &element).is_some();
+            }
         }
         ControlFlow::Continue(())
     });
-    types
+    (types, uncertain)
+}
+
+pub(super) fn query_uses_search_path(query: &Query) -> bool {
+    visit_expressions(query, |expression| {
+        if cast_type(expression).is_some_and(|name| name.schema.is_none()) {
+            ControlFlow::Break(())
+        } else {
+            ControlFlow::Continue(())
+        }
+    })
+    .is_break()
 }
 
 pub(super) fn cast_type(expression: &Expr) -> Option<SqlQualifiedName> {
@@ -40,4 +63,19 @@ pub(super) fn cast_type(expression: &Expr) -> Option<SqlQualifiedName> {
         name: parts.next()??,
         schema: parts.next().flatten(),
     })
+}
+
+pub(super) fn relation_type(data_type: &str) -> Option<SqlQualifiedName> {
+    let parts = crate::decoded_parts(data_type.strip_suffix("[]").unwrap_or(data_type));
+    match parts.as_slice() {
+        [name] if super::type_uses_search_path(data_type) => Some(SqlQualifiedName {
+            schema: None,
+            name: name.clone(),
+        }),
+        [schema, name] => Some(SqlQualifiedName {
+            schema: Some(schema.clone()),
+            name: name.clone(),
+        }),
+        _ => None,
+    }
 }

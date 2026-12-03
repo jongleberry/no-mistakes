@@ -72,7 +72,7 @@ pub(super) fn apply(
             primary,
             deferrable,
         } => {
-            index_constraints::promote(
+            let primary_columns = index_constraints::promote(
                 state,
                 &key,
                 index,
@@ -81,6 +81,9 @@ pub(super) fn apply(
                 *deferrable,
                 provenance,
             );
+            if let Some(columns) = primary_columns.filter(|_| !only) {
+                inherited_additions::propagate_not_null(state, &key, &columns);
+            }
         }
         Mutation::RenameConstraint { old, new } => constraints::rename(state, key, old, new, only),
         Mutation::AttachPartition { partition, default } => {

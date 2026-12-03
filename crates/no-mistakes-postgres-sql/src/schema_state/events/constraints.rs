@@ -26,6 +26,7 @@ pub enum SqlSchemaConstraintDef {
         on_update: String,
         validated: bool,
         deferrable: bool,
+        initially_deferred: bool,
         line: usize,
     },
     Check {

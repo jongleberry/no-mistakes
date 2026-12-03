@@ -51,6 +51,27 @@ pub fn conceal_body_keyword(tokens: &mut [TokenWithSpan]) {
     }
 }
 
+pub(crate) fn conceal_nested_body_keywords(tokens: &mut [TokenWithSpan]) {
+    let mut words = tokens
+        .iter()
+        .map(|token| &token.token)
+        .filter(|token| !matches!(token, Token::Whitespace(_)));
+    let mut previous = words.next();
+    let mut found_body = false;
+    for token in words {
+        if is_keyword(token)
+            && matches!(previous, Some(Token::Word(word)) if word.keyword == Keyword::BEGIN)
+        {
+            if found_body {
+                conceal_body_keyword(tokens);
+                return;
+            }
+            found_body = true;
+        }
+        previous = Some(token);
+    }
+}
+
 #[cfg(test)]
 #[path = "begin_atomic_tests.rs"]
 mod tests;

@@ -18,12 +18,13 @@ pub(super) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
             Kind::AlterTable {
                 table,
                 if_exists,
+                only,
                 mutation,
-                ..
             } => {
                 event.kind = Kind::OpaqueAlter {
                     table: table.clone(),
                     if_exists: *if_exists,
+                    only: *only,
                     categories: mutation.affected_categories(),
                     reason: "conditional ALTER TABLE statement may execute".to_string(),
                     partition: mutation.other_relation().cloned(),
@@ -46,7 +47,7 @@ pub(super) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
                         *conditional = true;
                         continue;
                     }
-                    if let Some(conditional) = make_enum_mutation_conditional(auxiliary) {
+                    if let Some(conditional) = make_named_mutation_conditional(auxiliary) {
                         event.kind = Kind::Auxiliary(Box::new(conditional));
                         continue;
                     }
@@ -62,20 +63,39 @@ pub(super) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
     }
 }
 
-fn make_enum_mutation_conditional(event: &Auxiliary) -> Option<Auxiliary> {
-    if let Auxiliary::ConditionalEnumMutation { .. } = event {
-        return Some(event.clone());
-    }
-    let (Auxiliary::AddEnumValue { name, .. }
-    | Auxiliary::RenameEnumValue { name, .. }
-    | Auxiliary::DropType { name, .. }) = event
-    else {
-        return None;
+fn make_named_mutation_conditional(event: &Auxiliary) -> Option<Auxiliary> {
+    let conditional = match event {
+        Auxiliary::ConditionalEnumMutation { .. }
+        | Auxiliary::ConditionalRoutineMutation { .. } => event.clone(),
+        Auxiliary::AddEnumValue { name, .. } | Auxiliary::RenameEnumValue { name, .. } => {
+            Auxiliary::ConditionalEnumMutation {
+                name: name.clone(),
+                may_drop: false,
+                cascade: false,
+            }
+        }
+        Auxiliary::DropType { name, cascade, .. } => Auxiliary::ConditionalEnumMutation {
+            name: name.clone(),
+            may_drop: true,
+            cascade: *cascade,
+        },
+        Auxiliary::DropFunction {
+            target, cascade, ..
+        } => Auxiliary::ConditionalRoutineMutation {
+            target: target.clone(),
+            replace: false,
+            cascade: *cascade,
+        },
+        Auxiliary::CreateFunction(create) if create.replace => {
+            Auxiliary::ConditionalRoutineMutation {
+                target: create.target.clone(),
+                replace: true,
+                cascade: false,
+            }
+        }
+        _ => return None,
     };
-    Some(Auxiliary::ConditionalEnumMutation {
-        name: name.clone(),
-        may_drop: matches!(event, Auxiliary::DropType { .. }),
-    })
+    Some(conditional)
 }
 
 fn conditional_scope(kind: &Kind) -> (Option<&crate::schema_state::SqlQualifiedName>, Vec<Cat>) {

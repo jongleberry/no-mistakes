@@ -2,6 +2,9 @@ use super::SqlQualifiedName;
 use crate::schema_state::{SchemaCoverageCategory as Cat, SchemaPolicyCommand, SchemaTriggerMode};
 use sqlparser::ast::{AlterTypeAddValue, AlterTypeRenameValue, CommentObject};
 
+mod routine;
+pub use routine::{SqlSchemaCreateFunction, SqlSchemaFunctionRef};
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlSchemaCreateView {
     pub name: SqlQualifiedName,
@@ -12,27 +15,6 @@ pub struct SqlSchemaCreateView {
     pub dependencies_complete: bool,
     pub materialized: bool,
     pub temporary: bool,
-    pub replace: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SqlSchemaFunctionRef {
-    pub name: SqlQualifiedName,
-    pub argument_types: Option<Vec<String>>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SqlSchemaCreateFunction {
-    pub target: SqlSchemaFunctionRef,
-    pub arguments: Vec<crate::schema_state::SchemaFunctionArgument>,
-    pub argument_and_result_types: Vec<String>,
-    pub definition: String,
-    pub body: Option<String>,
-    pub(crate) body_calls: Vec<SqlSchemaFunctionRef>,
-    pub(crate) body_relations: Vec<SqlQualifiedName>,
-    pub(crate) body_relations_complete: bool,
-    pub language: Option<String>,
-    pub returns_set: bool,
     pub replace: bool,
 }
 
@@ -139,6 +121,12 @@ pub enum SqlSchemaAuxiliaryEvent {
     ConditionalEnumMutation {
         name: SqlQualifiedName,
         may_drop: bool,
+        cascade: bool,
+    },
+    ConditionalRoutineMutation {
+        target: SqlSchemaFunctionRef,
+        replace: bool,
+        cascade: bool,
     },
     CreateFunction(SqlSchemaCreateFunction),
     DropFunction {
@@ -173,8 +161,11 @@ impl SqlSchemaAuxiliaryEvent {
             | Self::ConditionalEnumMutation {
                 may_drop: false, ..
             } => Vec::new(),
-            Self::CreateFunction(_) => vec![Cat::Triggers],
+            Self::CreateFunction(_) | Self::ConditionalRoutineMutation { replace: true, .. } => {
+                vec![Cat::Triggers]
+            }
             Self::DropFunction { .. }
+            | Self::ConditionalRoutineMutation { .. }
             | Self::DropType { .. }
             | Self::ConditionalEnumMutation { may_drop: true, .. } => Cat::ALL.to_vec(),
             Self::Comment {

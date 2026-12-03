@@ -3,13 +3,11 @@ mod index;
 mod names;
 mod validation;
 use super::resolve;
-use crate::schema_state::events::SqlSchemaConstraintDef;
-use crate::schema_state::model::SchemaProvenance;
 use crate::schema_state::objects::{
     SchemaCheckConstraint, SchemaForeignKey, SchemaPrimaryKey, SchemaRelation,
     SchemaUniqueConstraint,
 };
-use crate::schema_state::SchemaState;
+use crate::schema_state::{SchemaProvenance, SchemaState, SqlSchemaConstraintDef};
 use checks::insert_check;
 use index::{insert_constraint_index, ConstraintIndex};
 pub(super) use names::constraint_name_taken;
@@ -117,6 +115,7 @@ pub(super) fn apply_to_key(
             on_update,
             validated,
             deferrable,
+            initially_deferred,
             line,
         } => {
             let prov = SchemaProvenance::new(fallback.file.clone(), *line);
@@ -149,6 +148,7 @@ pub(super) fn apply_to_key(
                         on_update: on_update.clone(),
                         validated: *validated,
                         deferrable: *deferrable,
+                        initially_deferred: *initially_deferred,
                         provenance: prov,
                     },
                 );

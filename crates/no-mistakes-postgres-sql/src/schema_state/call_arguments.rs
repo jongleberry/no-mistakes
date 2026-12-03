@@ -33,6 +33,7 @@ fn argument_type(expr: &Expr, columns: &BTreeMap<String, String>) -> Option<Stri
         Expr::TypedString(typed) => Some(format_function_type(&typed.data_type)),
         Expr::Identifier(column) => columns.get(&ident_key(column)).cloned(),
         Expr::Value(value) => match &value.value {
+            Value::Placeholder(position) => columns.get(position).cloned(),
             Value::Boolean(_) => Some("boolean".into()),
             Value::Number(number, _) if number.parse::<i32>().is_ok() => Some("integer".into()),
             Value::Number(number, _) if number.parse::<i64>().is_ok() => Some("bigint".into()),

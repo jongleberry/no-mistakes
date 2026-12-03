@@ -97,6 +97,8 @@ pub struct SchemaForeignKey {
     pub on_update: String,
     pub validated: bool,
     pub deferrable: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub initially_deferred: bool,
     pub provenance: SchemaProvenance,
 }
 

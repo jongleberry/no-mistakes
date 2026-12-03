@@ -8,6 +8,7 @@ pub(super) fn drop_function(
 ) {
     super::super::expression_dependents::drop_function(state, key, introduced_at, at);
     let mut dropped = Vec::new();
+    let mut uncertain = Vec::new();
     for (relation, view) in state
         .relations
         .iter_mut()
@@ -18,7 +19,9 @@ pub(super) fn drop_function(
         } else if view.function_dependencies.contains(key) || view.function_candidates.contains(key)
         {
             view.dependencies_complete = false;
+            uncertain.push(relation.clone());
         }
     }
+    super::super::super::views::invalidate_targets(state, uncertain, true, at);
     super::super::super::views::cascade_relation_dependents(state, &dropped, at);
 }

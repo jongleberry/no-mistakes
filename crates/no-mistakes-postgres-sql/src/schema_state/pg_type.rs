@@ -57,7 +57,7 @@ pub(super) fn format_pg_type(data_type: &DataType) -> String {
     }
 }
 
-fn array_element(data_type: &DataType) -> Option<&DataType> {
+pub(super) fn array_element(data_type: &DataType) -> Option<&DataType> {
     match data_type {
         DataType::Array(ArrayElemTypeDef::SquareBracket(inner, _))
         | DataType::Array(ArrayElemTypeDef::AngleBracket(inner))

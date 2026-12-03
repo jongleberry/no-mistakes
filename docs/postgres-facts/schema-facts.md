@@ -120,9 +120,9 @@ comment keeps its source `file` and 1-based `line` provenance.
 Each relation carries per-category coverage (`columns`, `constraints`,
 `indexes`, `triggers`, `partitions`, `rls`), where every category is `Proven`
 or `Unknown { reason, file, line }`. An opaque statement with a known target
-marks only that relation's affected categories `Unknown`; an opaque statement
-with an unknown target marks the affected categories `Unknown` for every
-relation defined before it. Later definitions can establish their own coverage.
+marks the affected categories on that relation and any descendants the statement
+may change. An opaque statement with an unknown target marks the affected
+categories for every relation defined before it. Later definitions can establish their own coverage.
 If a search-path change cannot be evaluated, replay skips statements whose
 object identities depend on that path until a definite assignment restores it.
 
@@ -139,10 +139,11 @@ CHECK constraints. Partition creation and attachment also track child indexes
 and cloned row triggers. Detachment clears the links and removes the cloned
 triggers.
 
-Enums retain label order, including `ADD VALUE BEFORE` and `AFTER`. Functions
+Enums retain label order across `ADD VALUE BEFORE`, `AFTER`, and `RENAME VALUE`. Functions
 retain their bodies and resolve replacements and drops by input signature.
 Views and materialized views retain their declared column aliases and resolved
-relation, routine, and enum dependencies. When a rename changes the names in
+relation, routine, and enum dependencies. Replay expands supported wildcard
+projections to the source columns in creation order. When a rename changes the names in
 a stored view query, the catalog withholds that query while retaining its
 resolved dependency links. A routine drop with an unresolved call binding
 withholds the affected view from catalog analysis. Triggers retain their

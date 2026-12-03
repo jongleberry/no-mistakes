@@ -6,30 +6,22 @@ use crate::erased_visit::VisitErased;
 use crate::idents::ident_key;
 use crate::schema_state::call_arguments::{known_argument_types, known_signature};
 use crate::statements::TableTokenIndex;
-use sqlparser::ast::{Expr, ObjectName, Query, Spanned, TableFactor, Visitor};
+use sqlparser::ast::{
+    Expr, ObjectName, Query, Spanned, Statement, TableFactor, TableObject, Visitor,
+};
 use sqlparser::tokenizer::Span;
 use std::{
     collections::{BTreeMap, BTreeSet},
     ops::ControlFlow,
 };
 
+mod facts;
 mod table_arms;
+pub(crate) use facts::{DdlDependencies, DdlFunctionReference};
 
 struct Scope {
     bindings: BTreeSet<String>,
     definitions: BTreeMap<usize, String>,
-}
-
-pub(crate) struct DdlDependencies {
-    pub(crate) relations: Vec<PostgresSqlName>,
-    pub(crate) complete: bool,
-    pub(crate) functions: Vec<DdlFunctionReference>,
-}
-
-#[derive(PartialEq, Eq)]
-pub(crate) struct DdlFunctionReference {
-    pub(crate) reference: PostgresSqlFunctionReference,
-    pub(crate) argument_types: Option<Vec<String>>,
 }
 
 pub(super) fn collect(
@@ -49,6 +41,18 @@ pub(super) fn collect(
     }
     impl Visitor for Dependencies<'_, '_> {
         type Break = ();
+        fn pre_visit_statement(&mut self, statement: &Statement) -> ControlFlow<()> {
+            if let Statement::Insert(insert) = statement {
+                if let TableObject::TableName(name) = &insert.table {
+                    let fact = expressions::name(name);
+                    self.relations
+                        .entry(relation_name_key(&fact))
+                        .or_insert(fact);
+                }
+            }
+            ControlFlow::Continue(())
+        }
+
         fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
             // Inherited bindings stay borrowed through ancestor scopes.
             let mut bindings = BTreeSet::new();
@@ -149,11 +153,7 @@ pub(super) fn collect(
         }
 
         fn relation(&mut self, fact: PostgresSqlName) {
-            let key: Vec<_> = fact
-                .parts
-                .iter()
-                .map(|part| part.identity.clone())
-                .collect();
+            let key = relation_name_key(&fact);
             let cte = key.len() == 1
                 && self
                     .scopes
@@ -175,26 +175,17 @@ pub(super) fn collect(
         relations: BTreeMap::new(),
     };
     let _ = node.visit_erased(&mut dependencies);
-    dependencies.functions.sort_by(|left, right| {
-        fn names(call: &DdlFunctionReference) -> impl Iterator<Item = &str> {
-            call.reference
-                .name
-                .parts
-                .iter()
-                .map(|part| part.identity.as_str())
-        }
-        let offset = |call: &DdlFunctionReference| {
-            call.reference.span.as_ref().map(|span| span.start.offset)
-        };
-        names(left)
-            .cmp(names(right))
-            .then_with(|| offset(left).cmp(&offset(right)))
-            .then_with(|| left.argument_types.cmp(&right.argument_types))
-    });
-    dependencies.functions.dedup();
+    facts::sort_calls(&mut dependencies.functions);
     DdlDependencies {
         relations: dependencies.relations.into_values().collect(),
         complete: dependencies.complete,
         functions: dependencies.functions,
     }
+}
+
+fn relation_name_key(fact: &PostgresSqlName) -> Vec<String> {
+    fact.parts
+        .iter()
+        .map(|part| part.identity.clone())
+        .collect()
 }

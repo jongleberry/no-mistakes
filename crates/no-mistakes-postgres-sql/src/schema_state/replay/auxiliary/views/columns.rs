@@ -120,7 +120,9 @@ pub(in crate::schema_state::replay) fn rename_column_dependency(
     targets: &[RelationKey],
     old: &str,
     new: &str,
+    at: &SchemaProvenance,
 ) {
+    super::super::relations::invalidate_policy_relation_references(state, targets, at);
     for view in state
         .relations
         .values_mut()

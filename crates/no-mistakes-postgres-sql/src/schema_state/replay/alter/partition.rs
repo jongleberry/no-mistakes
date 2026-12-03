@@ -41,9 +41,19 @@ pub(super) fn attach(
         );
         return;
     };
+    let parent_identities: std::collections::BTreeMap<_, _> = state.relations[&parent]
+        .columns
+        .iter()
+        .filter_map(|column| column.identity.map(|kind| (column.name.clone(), kind)))
+        .collect();
     if let Some(relation) = state.relations.get_mut(&child) {
         relation.partition_of = Some(parent.clone());
         relation.partition_default = default;
+        for column in &mut relation.columns {
+            if let Some(kind) = parent_identities.get(&column.name) {
+                column.identity = Some(*kind);
+            }
+        }
     }
     indexes::attach_indexes(state, &parent, &child, provenance);
     inherit_partition_facts(state, &parent, &child, provenance);
@@ -139,6 +149,13 @@ pub(super) fn detach(
     }
     for fk in relation.foreign_keys.values_mut() {
         fk.partition_of = None;
+    }
+    for descendant in resolve::descendant_closure(state, key.clone(), false) {
+        if let Some(relation) = state.relations.get_mut(&descendant) {
+            for column in &mut relation.columns {
+                column.identity = None;
+            }
+        }
     }
     super::super::auxiliary::detach_partition_triggers(state, &parent, &key);
 }

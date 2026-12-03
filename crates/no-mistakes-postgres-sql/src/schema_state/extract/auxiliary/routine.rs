@@ -66,10 +66,7 @@ pub(super) fn body_dependencies(
     if let Some(body @ (CreateFunctionBody::Return(_) | CreateFunctionBody::BeginAtomic(_))) =
         function.function_body.as_ref()
     {
-        let arguments: BTreeMap<_, _> = project_arguments(function.args.as_deref().unwrap_or(&[]))
-            .into_iter()
-            .filter_map(|arg| arg.name.map(|name| (name, arg.data_type)))
-            .collect();
+        let arguments = argument_bindings(function.args.as_deref().unwrap_or(&[]), body);
         dependencies = crate::source::ddl::schema_dependencies(body, tokens, &arguments);
     }
     if function
@@ -85,4 +82,30 @@ pub(super) fn body_dependencies(
         dependencies.complete &= defaults.complete;
     }
     dependencies
+}
+
+fn argument_bindings(
+    arguments: &[OperateFunctionArg],
+    body: &sqlparser::ast::CreateFunctionBody,
+) -> BTreeMap<String, String> {
+    use sqlparser::ast::{CreateFunctionBody, Statement};
+    let may_bind_columns = matches!(
+        body,
+        CreateFunctionBody::BeginAtomic(block) if block.statements.iter().any(|statement| {
+            matches!(statement, Statement::Delete(_) | Statement::Insert(_) | Statement::Merge(_) | Statement::Update(_))
+        })
+    );
+    let mut types = BTreeMap::new();
+    for (position, arg) in arguments
+        .iter()
+        .filter(|arg| arg.mode != Some(ArgMode::Out))
+        .enumerate()
+    {
+        let ty = format_function_type(&arg.data_type);
+        if let Some(name) = arg.name.as_ref().filter(|_| !may_bind_columns) {
+            types.insert(ident_key(name), ty.clone());
+        }
+        types.insert(format!("${}", position + 1), ty);
+    }
+    types
 }

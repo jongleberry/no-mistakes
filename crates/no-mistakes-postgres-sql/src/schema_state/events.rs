@@ -47,6 +47,7 @@ pub enum SqlSchemaEventKind {
     OpaqueAlter {
         table: SqlQualifiedName,
         if_exists: bool,
+        only: bool,
         categories: Vec<SchemaCoverageCategory>,
         reason: String,
         partition: Option<SqlQualifiedName>,

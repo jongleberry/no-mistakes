@@ -61,15 +61,24 @@ pub(super) fn bind_relations(
         incomplete: !create.body_relations_complete,
         ..Default::default()
     };
-    for name in &create.body_relations {
+    let signature_relations = create
+        .argument_and_result_types
+        .iter()
+        .filter_map(|data_type| super::super::type_references::relation_type(data_type));
+    for name in create
+        .body_relations
+        .iter()
+        .cloned()
+        .chain(signature_relations)
+    {
         if let Some(key) = name
             .schema
             .as_ref()
-            .and_then(|_| resolve::relation_key(state, name))
+            .and_then(|_| resolve::relation_key(state, &name))
         {
             relations.exact.insert(key);
         } else {
-            relations.candidates.insert(name.clone());
+            relations.candidates.insert(name);
         }
     }
     relations
@@ -137,7 +146,7 @@ pub(in crate::schema_state::replay::auxiliary) fn cascade_function(
     finish_drops(state, vec![key.clone()], at);
 }
 
-pub(super) fn invalidate_untracked_function(
+pub(in crate::schema_state::replay::auxiliary) fn invalidate_untracked_function(
     state: &mut SchemaState,
     name: &SqlQualifiedName,
     at: &SchemaProvenance,
@@ -170,7 +179,7 @@ fn finish_drops(state: &mut SchemaState, roots: Vec<SchemaFunctionKey>, at: &Sch
     invalidate_functions(state, candidates, at);
 }
 
-fn invalidate_functions(
+pub(in crate::schema_state::replay::auxiliary) fn invalidate_functions(
     state: &mut SchemaState,
     roots: Vec<SchemaFunctionKey>,
     at: &SchemaProvenance,
@@ -179,9 +188,7 @@ fn invalidate_functions(
         let Some(function) = state.functions.get_mut(&dependent) else {
             continue;
         };
-        if !function.identity_uncertain {
-            function.identity_uncertain = true;
-            effects::drop_function(state, &dependent, None, at);
-        }
+        function.identity_uncertain = true;
+        effects::drop_function(state, &dependent, None, at);
     }
 }

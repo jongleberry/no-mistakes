@@ -16,7 +16,7 @@ mod wildcard;
 pub(in crate::schema_state::replay) use columns::{
     column_dependents, rename_column_dependency, rename_relation_dependency,
 };
-pub(super) use skipped::{invalidate_view_mutation, rename};
+pub(super) use skipped::{invalidate_targets, invalidate_view_mutation, rename};
 
 type RelationKey = (String, String);
 
@@ -49,7 +49,10 @@ pub(in crate::schema_state::replay) fn create(
         create.dependencies_complete && bindings.len() == create.relations.len();
     let bound =
         binding::qualify(&create.query, &bindings).and_then(|query| wildcard::freeze(state, query));
+    let (type_dependencies, uncertain_types) =
+        super::type_references::bound_types(state, &create.query);
     let definition_stale = bound.is_none()
+        || uncertain_types
         || create
             .functions
             .iter()
@@ -61,7 +64,6 @@ pub(in crate::schema_state::replay) fn create(
     let dependencies: BTreeSet<_> = bindings.into_iter().map(|(_, key)| key).collect();
     let (function_candidates, function_dependencies) =
         named::view_function_dependencies(state, &create.functions);
-    let type_dependencies = super::type_references::bound_types(state, &create.query);
     let direct_columns = if dependencies.len() == 1 {
         dependencies
             .first()

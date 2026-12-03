@@ -7,6 +7,7 @@ pub use batch_pool::record_global_rayon_threads;
 mod begin_atomic;
 #[doc(hidden)]
 pub use begin_atomic::conceal_body_keyword;
+pub(crate) use begin_atomic::conceal_nested_body_keywords;
 mod body;
 mod catalog_routines;
 #[doc(hidden)]

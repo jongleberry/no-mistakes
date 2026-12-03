@@ -7,6 +7,22 @@ use sqlparser::ast::{
     TableConstraint,
 };
 
+pub(super) fn in_execution_order(
+    operations: &[AlterTableOperation],
+) -> impl Iterator<Item = &AlterTableOperation> {
+    operations
+        .iter()
+        .filter(|op| in_drop_pass(op))
+        .chain(operations.iter().filter(|op| !in_drop_pass(op)))
+}
+
+fn in_drop_pass(op: &AlterTableOperation) -> bool {
+    matches!(
+        op,
+        AlterTableOperation::DropColumn { .. } | AlterTableOperation::DropConstraint { .. }
+    )
+}
+
 pub(super) fn extract(operation: &AlterTableOperation) -> Option<Mutation> {
     use AlterTableOperation as Op;
     Some(match operation {

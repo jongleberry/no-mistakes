@@ -73,7 +73,7 @@ pub(super) fn invalidate_dropped_relation_expressions(
 ) {
     use SchemaCoverageCategory as Cat;
     let names: expressions::DroppedNames = names.into_iter().collect();
-    let reason = "DROP TABLE CASCADE may remove dependent expressions";
+    let reason = "DDL cascade may remove expressions referencing a dropped relation";
     for rel in state.relations.values_mut() {
         for col in &mut rel.columns {
             if col
@@ -82,6 +82,7 @@ pub(super) fn invalidate_dropped_relation_expressions(
                 .is_some_and(|seq| names.contains_qualified(seq))
             {
                 col.default_expression = None;
+                col.default_ast = None;
                 col.default_sequence = None;
             }
         }
@@ -166,12 +167,14 @@ pub(super) fn mark_unknown_reference(
     key: &(String, String),
     provenance: &SchemaProvenance,
 ) {
-    if let Some(relation) = state.relations.get_mut(key) {
-        relation.coverage.mark_unknown(
-            crate::schema_state::SchemaCoverageCategory::Constraints,
-            "foreign key target columns cannot be proven",
-            provenance,
-        );
+    for target in super::resolve::descendant_closure(state, key.clone(), false) {
+        if let Some(relation) = state.relations.get_mut(&target) {
+            relation.coverage.mark_unknown(
+                crate::schema_state::SchemaCoverageCategory::Constraints,
+                "foreign key target columns cannot be proven",
+                provenance,
+            );
+        }
     }
 }
 

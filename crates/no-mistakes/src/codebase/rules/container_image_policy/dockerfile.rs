@@ -15,8 +15,7 @@ use tree_sitter::{Node, Parser};
 mod dockerfile_directives;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-#[path = "dockerfile_tests.rs"]
-mod dockerfile_tests;
+mod tests;
 
 const MAX_DIAGNOSTIC_BYTES: usize = 1024 * 1024;
 

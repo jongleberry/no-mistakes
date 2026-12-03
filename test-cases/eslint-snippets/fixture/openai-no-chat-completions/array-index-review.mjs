@@ -25,3 +25,8 @@ holder.client.chat.completions.create();
 
 const rows = [flag ? [new OpenAI()] : [{}]];
 rows[0][0].chat.completions.create();
+
+const localRows = [[{ chat: { completions: {} } }, []]];
+const tail = localRows[0][1];
+tail.reverse();
+for (const [{ chat: { completions } }] of localRows) {}

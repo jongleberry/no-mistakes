@@ -5342,6 +5342,28 @@
     }
   },
   {
+    "file": "require-iterable-write.cjs",
+    "findings": [
+      {
+        "column": 22,
+        "endColumn": 33,
+        "endLine": 4,
+        "file": "require-iterable-write.cjs",
+        "line": 4,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      }
+    ],
+    "name": "require-iterable-write.cjs",
+    "options": {
+      "modules": [
+        "openai"
+      ]
+    }
+  },
+  {
     "file": "require-local.cjs",
     "findings": [],
     "name": "require-local.cjs",

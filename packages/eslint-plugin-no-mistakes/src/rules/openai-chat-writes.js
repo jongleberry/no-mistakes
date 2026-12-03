@@ -169,6 +169,7 @@ function propertyBlocked(
   }
   return aliases.some(
     ({ variable: alias, prefix, complete }) =>
+      (!shallowOnly || prefix.length <= path.length) &&
       blocksProperty(prefix, path) &&
       (!alias ||
         propertyBlocked(

@@ -498,6 +498,7 @@ const cases = [
     "module-default.cjs",
     [`3:${unknown}`, `6:${unknown}`, `12:${unknown}`, `15:${unknown}`, `18:${violation}`],
   ],
+  ["require-iterable-write.cjs", [`4:${unknown}`]],
   ["require-member.cjs", [`3:${violation}`]],
   ["require-opaque.cjs", [`3:${unknown}`]],
   ["require.cjs", [`2:${violation}`]],

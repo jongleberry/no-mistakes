@@ -53,6 +53,8 @@ function elementOrigin(node, context, modules, seen, classify, depth = 0) {
     return other();
   }
   if (node.type === "Identifier") {
+    const variable = stableVariable(node, context);
+    if (variable && propertyBlocked(variable, [], context)) return unknown();
     const binding = resolveModuleBinding(node, context, new Set(), {
       remaining: MAX_DEPTH - depth,
     });
@@ -60,8 +62,6 @@ function elementOrigin(node, context, modules, seen, classify, depth = 0) {
       const origin = classify(node, context, modules, seen, depth + 1);
       return origin.status === OTHER ? other() : unknown();
     }
-    const variable = stableVariable(node, context);
-    if (variable && propertyBlocked(variable, [], context)) return unknown();
     const init = variable?.defs[0].node.init;
     if (init)
       return elementOrigin(init, context, modules, new Set(seen).add(node), classify, depth + 1);

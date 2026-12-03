@@ -31,6 +31,7 @@ For a plain view, pass the view alias as the whole row to `to_jsonb(v)`,
 The rule assumes unqualified calls in these forms resolve to the built-ins.
 Use `pg_catalog.to_jsonb(v)`, `pg_catalog.row_to_json(v)`, or
 `pg_catalog.to_json(v)` when a custom overload is visible.
+Qualifying the call selects the built-in and bypasses the custom overload, which can change the returned JSON. Qualify only when the built-in representation is intended.
 A `COALESCE` key can depend on whether an outer join matched when it reads
 the side that receives NULLs for unmatched rows.
 A full join can constrain a view ID through a separate predicate on the merged key.

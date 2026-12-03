@@ -138,6 +138,18 @@ fn scratch_database_names_reject_other_namespaces() {
 }
 
 #[test]
+#[should_panic(expected = "temporary database names must contain up to 63 lowercase letters")]
+fn scratch_database_names_reject_quoted_identifier_characters() {
+    scratch_database_name(Some("nm_test_bad\"prefix"), "sample");
+}
+
+#[test]
+#[should_panic(expected = "temporary database names must contain up to 63 lowercase letters")]
+fn scratch_database_names_reject_names_that_postgres_would_truncate() {
+    scratch_database_name(Some(&format!("nm_test_{}", "x".repeat(56))), "sample");
+}
+
+#[test]
 fn scratch_database_collision_keeps_the_existing_database() {
     let Some(database) = Database::create("scratch_collision") else {
         return;

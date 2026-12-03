@@ -31,3 +31,9 @@ CREATE VIEW public.group_set_output AS
 SELECT a AS c FROM public.group_set_input GROUP BY GROUPING SETS ((c), ());
 ALTER TABLE public.group_set_input ADD COLUMN c integer;
 ALTER TABLE public.group_set_input DROP COLUMN c CASCADE;
+
+CREATE TABLE public.distinct_key_input (a integer);
+CREATE VIEW public.distinct_key_output AS
+SELECT DISTINCT ON (c) a AS c FROM public.distinct_key_input;
+ALTER TABLE public.distinct_key_input ADD COLUMN c integer;
+ALTER TABLE public.distinct_key_input DROP COLUMN c CASCADE;

@@ -89,3 +89,32 @@ fn altering_a_known_check_does_not_invent_an_unproven_inherited_copy() {
     assert_eq!(child.check_constraints.len(), 1);
     assert!(child.check_constraints["own_check"].local);
 }
+
+#[test]
+fn dropping_a_known_check_with_an_unproven_inherited_copy_retains_the_local_check() {
+    let state = replay(&[
+        "07_partial_check_rename_and_validate.sql",
+        "08_drop_partial_inherited_check.sql",
+    ]);
+    let root = state.relation("public", "check_source").unwrap();
+    assert!(root.check_constraints.is_empty());
+    let child = state.relation("public", "check_descendant").unwrap();
+    assert!(!child.coverage.constraints.is_proven());
+    assert!(child.coverage.columns.is_proven());
+    assert_eq!(child.check_constraints.len(), 1);
+    assert!(child.check_constraints["own_check"].local);
+}
+
+#[test]
+fn renaming_a_not_null_constraint_preserves_nullability_until_it_is_dropped() {
+    const RENAME: &str = "09_rename_named_not_null.sql";
+    let state = replay(&[RENAME]);
+    let relation = state.relation("public", "required_columns").unwrap();
+    assert!(relation.coverage.all_proven());
+    assert!(!relation.columns[0].nullable);
+
+    let state = replay(&[RENAME, "10_drop_renamed_not_null.sql"]);
+    let relation = state.relation("public", "required_columns").unwrap();
+    assert!(!relation.coverage.columns.is_proven() || relation.columns[0].nullable);
+    assert!(relation.coverage.constraints.is_proven());
+}

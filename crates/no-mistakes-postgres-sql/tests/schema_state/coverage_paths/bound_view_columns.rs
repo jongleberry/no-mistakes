@@ -7,6 +7,7 @@ fn grouping_names_bind_to_creation_time_inputs_before_output_aliases() {
     assert!(state.relation("public", "group_shadow_output").is_none());
     assert!(!view_is_proven(&state, "group_set_output"));
     assert!(state.relation("public", "group_set_output").is_some());
+    assert!(view_is_proven(&state, "distinct_key_output"));
 }
 
 #[test]
@@ -23,6 +24,7 @@ fn absent_row_type_bindings_withhold_only_matching_views_after_cascade() {
     let state = replay("review_external_row_types.sql");
     assert!(!view_is_proven(&state, "external_row_view"));
     assert!(!view_is_proven(&state, "later_known_row_view"));
+    assert!(!view_is_proven(&state, "later_known_bare_row_view"));
     assert!(view_is_proven(&state, "external_builtin_view"));
 }
 
@@ -30,6 +32,8 @@ fn absent_row_type_bindings_withhold_only_matching_views_after_cascade() {
 fn column_cascades_withhold_expanded_row_constructor_views() {
     let state = replay("review_row_constructor_columns.sql");
     assert!(!view_is_proven(&state, "expanded_constructor"));
+    assert!(!view_is_proven(&state, "expanded_tuple"));
+    assert!(view_is_proven(&state, "independent_tuple"));
     assert!(view_is_proven(&state, "whole_row_function"));
 }
 
@@ -59,6 +63,8 @@ fn implicit_regclass_literals_bind_to_views_through_catalog_functions() {
         assert!(state.relation("public", name).is_none(), "{name}");
     }
     assert!(view_is_proven(&state, "view_plain_text"));
+    assert!(view_is_proven(&state, "non_catalog_view_size"));
+    assert!(view_is_proven(&state, "runtime_oid_size"));
 }
 
 #[test]

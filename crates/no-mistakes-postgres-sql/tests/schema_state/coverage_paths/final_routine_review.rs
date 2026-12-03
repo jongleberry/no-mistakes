@@ -187,6 +187,68 @@ fn bpchar_routine_signatures_follow_catalog_visibility() {
     assert!(state.functions[routine_key].has_proven_identity());
 }
 
+#[test]
+fn function_style_oid_boolean_and_typed_enum_dependencies_drive_cascades() {
+    let sql = load_sql_files(
+        &fixture_dir("review-routine-native-binds"),
+        &["1_setup.sql", "2_drop.sql"],
+    );
+    let before = SchemaState::from_named_files(&[(&sql[0].0, &sql[0].1)]);
+    let dropped = [
+        "function_form_oid_pointer",
+        "boolean_literal_caller",
+        "enum_typed_literal_body",
+        "nested_enum_array_body",
+        "internal_catalog_array",
+        "modifier_signature",
+    ];
+    for name in dropped {
+        assert!(
+            before
+                .functions
+                .iter()
+                .any(|(key, function)| { key.name == name && function.has_proven_identity() }),
+            "{name}"
+        );
+    }
+    let modifier_signature = before
+        .functions
+        .keys()
+        .find(|key| key.name == "modifier_signature")
+        .unwrap();
+    assert_eq!(
+        modifier_signature.argument_types,
+        [
+            "time without time zone",
+            "timestamp with time zone",
+            "numeric",
+            "character",
+            "character varying",
+            "bit",
+            "bit varying",
+        ],
+    );
+    let after = SchemaState::from_named_files(&[(&sql[0].0, &sql[0].1), (&sql[1].0, &sql[1].1)]);
+    for name in dropped {
+        assert!(
+            !after.functions.keys().any(|key| key.name == name),
+            "{name}"
+        );
+    }
+    for (name, expected) in [
+        ("unqualified_regproc_pointer", false),
+        ("unresolved_regclass_pointer", true),
+    ] {
+        let definition = after
+            .functions
+            .iter()
+            .find(|(key, _)| key.name == name)
+            .unwrap()
+            .1;
+        assert_eq!(definition.has_proven_identity(), expected, "{name}");
+    }
+}
+
 fn replay(fixture: &str) -> SchemaState {
     let loaded = load_sql_files(&fixture_dir("edge-cases"), &[fixture]);
     SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)])
@@ -249,4 +311,27 @@ fn routine_oid_constants_bind_in_sql_standard_bodies_and_defaults() {
             .has_proven_identity();
         assert_eq!(proven, name.ends_with("_control"), "{name}");
     }
+}
+
+#[test]
+fn physical_numeric_and_time_aliases_bind_to_enums_before_catalog_types() {
+    let state = replay("review_physical_alias_lookup.sql");
+    let columns = &state
+        .relation("public", "physical_aliases")
+        .unwrap()
+        .columns;
+    assert_eq!(columns.len(), 9);
+    for (column, type_name) in columns
+        .iter()
+        .zip(["int2", "int4", "float4", "float8", "timetz"])
+    {
+        assert_eq!(
+            column
+                .enum_type
+                .as_ref()
+                .map(|(schema, name)| (schema.as_str(), name.as_str())),
+            Some(("alias_lookup", type_name))
+        );
+    }
+    assert!(columns[5..].iter().all(|column| column.enum_type.is_none()));
 }

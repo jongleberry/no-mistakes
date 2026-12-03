@@ -333,3 +333,40 @@ fn sequence_name_compatibility_cannot_rewrite_a_non_table_alteration() {
     assert!(super::sequence::rewrite(tokens.last().unwrap()).is_none());
     assert!(parse_postgres_sql(source).is_err(), "{source}");
 }
+
+#[test]
+fn inline_not_null_rewrite_only_accepts_complete_add_column_operations() {
+    use sqlparser::dialect::PostgreSqlDialect;
+    use sqlparser::tokenizer::{Token, Tokenizer};
+
+    let fixture = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/inline_not_null_boundaries.sql"
+    ));
+    for (index, statement) in fixture.lines().enumerate() {
+        let tokens: Vec<_> = Tokenizer::new(&PostgreSqlDialect {}, statement)
+            .tokenize_with_location()
+            .unwrap()
+            .into_iter()
+            .filter(|token| !matches!(token.token, Token::Whitespace(_) | Token::SemiColon))
+            .collect();
+        let markers = super::inline_not_null::columns(&tokens);
+        let rewrite = super::inline_not_null::rewrite(&tokens);
+        if index == 0 {
+            assert_eq!(markers.len(), 2);
+            assert!(rewrite.is_some());
+            assert!(matches!(
+                parse_postgres_sql(statement).unwrap().as_slice(),
+                [Statement::AlterTable(_)]
+            ));
+            let no = tokens
+                .iter()
+                .position(|token| super::word(token, "NO"))
+                .unwrap();
+            assert!(super::inline_not_null::columns(&tokens[no..=no]).is_empty());
+        } else {
+            assert!(markers.is_empty(), "{statement}");
+            assert!(rewrite.is_none(), "{statement}");
+        }
+    }
+}

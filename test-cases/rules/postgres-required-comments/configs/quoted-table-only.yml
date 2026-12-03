@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: postgres-required-comments
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      objects: [table]
+      allow:
+        - object: 'table:"orders"'
+          reason: documented in the application schema

@@ -425,3 +425,13 @@ fn postgres_table_shape_multilevel_partition_usage_check_json_snapshot() {
         &[("partitions", root.clone(), root.join(".no-mistakes.yml"))],
     );
 }
+
+
+#[test]
+fn postgres_table_shape_ambiguous_allow_check_json_snapshot() {
+    let root = rules_path("postgres-table-shape", "fixture", "ambiguous-column-allow");
+    assert_saved_fixture(
+        "postgres_table_shape_ambiguous_allow",
+        &[("ambiguous", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}

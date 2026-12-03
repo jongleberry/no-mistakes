@@ -1,5 +1,5 @@
 use super::{Options, RULE_ID};
-use crate::codebase::postgres::{AllowEntry, AllowList, CatalogObjectRef};
+use crate::codebase::postgres::{AllowEntry, AllowList};
 use crate::codebase::rules::path_filter::GlobMatcher;
 use anyhow::{bail, Result};
 
@@ -14,7 +14,10 @@ pub(super) struct Requirement {
     pub(super) types: Vec<&'static str>,
 }
 
-pub(in crate::codebase::rules) fn compile(options: &Options, message: Option<String>) -> Result<Compiled> {
+pub(in crate::codebase::rules) fn compile(
+    options: &Options,
+    message: Option<String>,
+) -> Result<Compiled> {
     let requirements = options.columns.iter().map(|requirement| {
         if requirement.pattern.trim().is_empty() || requirement.types.is_empty() {
             bail!("{RULE_ID} options.columns: pattern and types must be nonempty");
@@ -34,10 +37,7 @@ pub(in crate::codebase::rules) fn compile(options: &Options, message: Option<Str
         .iter()
         .map(|entry| {
             let object = format!("column:{}", entry.column);
-            if !matches!(
-                object.parse::<CatalogObjectRef>(),
-                Ok(CatalogObjectRef::Column { .. })
-            ) {
+            if !AllowList::valid_column_selector(&entry.column) {
                 bail!(
                     "{RULE_ID} options.allow.column: expected table.column, got {}",
                     entry.column

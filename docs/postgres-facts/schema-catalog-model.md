@@ -178,8 +178,11 @@ empty or whitespace `reason` fails with
 `<rule-id> option allow: entry <object> needs a reason`. An unparseable
 object fails with `<rule-id> option allow: invalid object ref <object>`. A
 duplicate object fails with `<rule-id> option allow: duplicate entry <object>`.
-`AllowList::apply` drops findings whose `target` equals an entry and adds one
-finding per unused entry:
+The allow matcher compares table selectors by normalized PostgreSQL table
+identity. Rules that match typed column identities use the same table
+normalization and match the full column name exactly, including case and dots.
+`postgres-table-shape` checks ambiguity before matching rendered column targets.
+Each unused entry gets a finding:
 `{catalog_path}: stale <rule-id> allow entry: <object>`, again at line 1.
 `require_catalog_path(rule_id, path)` fails with
 `<rule-id> option schemaCatalogPath: required` when the path is empty.

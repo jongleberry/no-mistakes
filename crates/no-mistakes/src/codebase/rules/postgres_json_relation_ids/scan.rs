@@ -1,7 +1,7 @@
 use super::{CompiledOptions, SourceStore, RULE_ID};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::statements::{SqlFactSite, SqlJsonWriteFact};
-use crate::codebase::postgres::{CatalogTable, SchemaCatalog, SqlWriteColumns};
+use crate::codebase::postgres::{AllowList, CatalogTable, SchemaCatalog, SqlWriteColumns};
 use crate::codebase::rules::{PostgresFindings, VariantFindingDedup};
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Result;
@@ -14,33 +14,65 @@ pub(super) fn scan(
     files: &[PathBuf],
     sources: &SourceStore,
     facts: &CheckFactMap,
-    allows: &impl Fn(&str, &str) -> bool,
-) -> Result<PostgresFindings> {
+    allow: AllowList,
+    allows: &impl Fn(&AllowList, &str, &str) -> bool,
+) -> Result<(PostgresFindings, AllowList)> {
     let catalog = (!opts.schema_catalog_path.trim().is_empty())
         .then(|| facts.postgres_schema_catalog(&opts.schema_catalog_path))
         .transpose()?;
+    let mut selected = Vec::new();
+    if opts.id_key_pattern.is_some() {
+        for path in files {
+            let rel = relative_slash_path(root, path);
+            let profile = (!rel.ends_with(".sql")).then_some(&opts.embedded);
+            let statements = match facts.postgres_statements(path, profile) {
+                Ok(statements) => statements,
+                Err(_) if profile.is_none() && facts.postgres().sql_source_not_found(path) => {
+                    continue
+                }
+                Err(error) => return Err(error),
+            };
+            selected.push((path, rel, statements));
+        }
+    }
+    let allow = if allow.has_column_selectors() {
+        let catalog_columns = catalog
+            .into_iter()
+            .flat_map(|catalog| catalog.tables())
+            .flat_map(|table| {
+                table
+                    .columns
+                    .iter()
+                    .map(|column| (table.name.as_str(), column.name.as_str()))
+            });
+        let written_columns = selected
+            .iter()
+            .flat_map(|(_, _, statements)| statements.iter())
+            .flat_map(|statement| &statement.writes)
+            .filter_map(|write| {
+                let columns = write.column_keys.as_ref()?;
+                let table = catalog.and_then(|catalog| catalog.relation(&write.table));
+                let table = table.map_or(write.table.as_str(), |table| table.name.as_str());
+                Some(columns.iter().map(move |column| (table, column.as_str())))
+            })
+            .flatten();
+        allow.bind_column_candidates(catalog_columns.chain(written_columns))
+    } else {
+        allow
+    };
+    let allowed = |table: &str, column: &str| allows(&allow, table, column);
     let mut findings = PostgresFindings::default();
     if let Some(catalog) = catalog {
-        findings.extend(super::fingerprint::scan(opts, catalog, allows));
-    }
-    if opts.id_key_pattern.is_none() {
-        return Ok(findings);
+        findings.extend(super::fingerprint::scan(opts, catalog, &allowed));
     }
     // Literal JSON documents give every key the same SQL token origin. Keep
     // separate key identities while still deduplicating repeated branch variants.
     let mut dedup = std::collections::BTreeMap::new();
-    for path in files {
-        let rel = relative_slash_path(root, path);
-        let profile = (!rel.ends_with(".sql")).then_some(&opts.embedded);
-        let statements = match facts.postgres_statements(path, profile) {
-            Ok(statements) => statements,
-            Err(_) if profile.is_none() && facts.postgres().sql_source_not_found(path) => continue,
-            Err(error) => return Err(error),
-        };
+    for (path, rel, statements) in selected {
         let source = sources.read_source_path(path)?;
         for statement in statements {
             for (index, write) in statement.json_writes.iter().enumerate() {
-                if let Some(finding) = json_finding(&rel, opts, catalog, write, allows) {
+                if let Some(finding) = json_finding(&rel, opts, catalog, write, &allowed) {
                     dedup
                         .entry(&write.key)
                         .or_insert_with(|| VariantFindingDedup::for_root(root, sources))
@@ -56,7 +88,7 @@ pub(super) fn scan(
         }
     }
     findings.sort();
-    Ok(findings)
+    Ok((findings, allow))
 }
 
 fn json_finding(

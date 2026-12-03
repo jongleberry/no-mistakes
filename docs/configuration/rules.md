@@ -131,9 +131,9 @@ single-export pattern, the rule reports nothing.
 rules:
   - rule: no-single-enqueue-in-loop
     options:
-      singleExportPattern: '^enqueue[A-Z]'
-      bulkExportPattern: '^enqueueBulk'
-      moduleGlobs: ['./queue/**']
+      singleExportPattern: "^enqueue[A-Z]"
+      bulkExportPattern: "^enqueueBulk"
+      moduleGlobs: ["./queue/**"]
 ```
 
 [`queue-rate-limit-error-delay`](../rules/queue-rate-limit-error-delay.md#options-and-defaults)
@@ -277,6 +277,12 @@ predicates. A proof names a catalog object on the bound table, with kind
 with only a reason. See
 [per-column bounds](../rules/postgres-bounded-statements.md#per-column-bounds)
 for the evidence requirements and predicate limits.
+
+For catalog rules that accept `allow` entries with `table:`, `column:`, or
+`allow.column` selectors, the table portion follows PostgreSQL identifier
+identity. Preserve the schema qualification and column spelling shown in the
+catalog. For example, `public.orders` and `"public"."orders"` match the same
+table, while `public."Orders"` names a different table.
 
 `postgres-bounded-statements` accepts `options.maxDomainRows`, a non-negative
 integer that defaults to unset. When set, a lookup whose free unique-key
@@ -879,7 +885,7 @@ rules:
       rejectRestoreKeys: true
       allowHashFiles: true
       forbidBroadHashFiles: true
-      allowedHashFilesPatterns: ['generated/**']
+      allowedHashFilesPatterns: ["generated/**"]
       forbiddenPaths:
         - ~/.local/share/example-store
       forbiddenPathsMessage: Do not cache the package store; delete this cache step.
@@ -1151,7 +1157,9 @@ error severity enforces failures.
 [`postgres-polymorphic-target`](../rules/postgres-polymorphic-target.md)
 requires `schemaCatalogPath` (directly or inherited from `projects.<name>.postgres`),
 defaults `typeSuffix` to `"_type"` and `idSuffix` to `"_id"`, and accepts
-reasoned `allow` entries naming exact `table.column` exceptions.
+reasoned `allow` entries naming `table.column` exceptions. The table follows
+PostgreSQL identifier quoting rules and the column preserves its full catalog
+spelling, including case and dots.
 
 [`postgres-relational-storage`](../rules/postgres-relational-storage.md)
 requires `schemaCatalogPath` (directly or inherited from `projects.<name>.postgres`)

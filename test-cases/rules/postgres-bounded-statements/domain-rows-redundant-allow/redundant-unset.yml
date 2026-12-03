@@ -8,7 +8,7 @@ rules:
       sqlInclude: [sql/lookups.sql]
       include: [sql/lookups.sql]
       allow:
-        - object: table:finite_codes
+        - object: 'table:"FiniteCodes"'
           reason: the enum key covers every lookup
         - object: table:open_notes
           reason: the body scan stays unbounded

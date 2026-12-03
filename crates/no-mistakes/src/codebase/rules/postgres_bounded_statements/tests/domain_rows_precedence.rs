@@ -61,10 +61,10 @@ fn a_limit_or_an_open_scan_does_not_take_a_domain_product() {
     );
     assert_eq!(
         summary("domain-rows-redundant-allow", None),
-        expect(&[("report finite_codes", 1), ("report open_notes", 1),])
+        expect(&[("report \"FiniteCodes\"", 1), ("report open_notes", 1),])
     );
     assert_eq!(
         summary("domain-rows-redundant-allow", Some(5000)),
-        expect(&[("accept finite_codes 3", 1), ("report open_notes", 1)])
+        expect(&[("accept \"FiniteCodes\" 3", 1), ("report open_notes", 1)])
     );
 }

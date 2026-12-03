@@ -7,7 +7,7 @@ use crate::codebase::rules::PostgresFindings;
 use std::collections::BTreeSet;
 
 pub(super) struct Plan {
-    pub(super) consumed: Vec<String>,
+    pub(super) consumed: Vec<usize>,
     pub(super) findings: PostgresFindings,
 }
 
@@ -46,7 +46,7 @@ pub(super) fn plan(
             None,
             Some(object.to_string()),
         ));
-        consumed.push(key.to_string());
+        consumed.push(index);
     }
     Plan {
         consumed,

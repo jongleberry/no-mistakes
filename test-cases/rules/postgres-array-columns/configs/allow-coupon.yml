@@ -5,5 +5,5 @@ rules:
     options:
       schemaCatalogPath: schema.json
       allow:
-        - object: column:orders.coupon_ids
-          reason: tried to keep the array
+        - object: 'column:"orders".coupon_ids'
+          reason: equivalent quoted table selector

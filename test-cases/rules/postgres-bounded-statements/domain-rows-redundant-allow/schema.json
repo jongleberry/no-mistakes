@@ -8,7 +8,7 @@
     }
   },
   "tables": {
-    "finite_codes": {
+    "\"FiniteCodes\"": {
       "relationKind": "table",
       "columns": {
         "code": {
@@ -27,7 +27,7 @@
           "ready": true,
           "live": true,
           "immediate": true,
-          "definition": "CREATE UNIQUE INDEX finite_codes_pkey ON public.finite_codes USING btree (code)",
+          "definition": "CREATE UNIQUE INDEX finite_codes_pkey ON public.\"FiniteCodes\" USING btree (code)",
           "keys": [{ "column": "code", "expression": "code" }]
         }
       }

@@ -27,6 +27,16 @@ fn postgres_json_relation_ids_check_json_snapshot() {
         // Targets must include orders.extra and invoice_revisions.changes.
         ("allow_column", "allow", "allow-column.yml"),
         ("quoted_allow_column", "allow", "quoted-allow-column.yml"),
+        (
+            "ambiguous_column_allow",
+            "ambiguous-column-allow",
+            "ambiguous-column-allow.yml",
+        ),
+        (
+            "mixed_column_allow",
+            "mixed-column-allow",
+            "mixed-column-allow.yml",
+        ),
         ("syntax_pass", "syntax-pass", "ids.yml"),
         ("syntax_fail", "syntax-fail", "ids.yml"),
         ("wrappers_fail", "wrappers-fail", "ids.yml"),

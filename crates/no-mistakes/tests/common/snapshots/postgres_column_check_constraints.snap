@@ -452,6 +452,72 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "ambiguous_allow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: stale postgres-column-check-constraints allow entry: column:\"orders\".Amount.count",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "{",
+          "target": "column:\"orders\".Amount.count"
+        },
+        {
+          "file": "schema.json",
+          "line": 12,
+          "message": "schema.json: column:orders.amount.count: orders.amount.count lacks a validated CHECK proving count >= 0; add and validate CHECK (\"count\" >= 0) to enforce non-negative values",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "\"count\": { \"dataType\": \"integer\" }",
+          "target": "column:orders.amount.count"
+        },
+        {
+          "file": "schema.json",
+          "line": 7,
+          "message": "schema.json: column:orders.Amount.count: orders.Amount.count lacks a validated CHECK proving Amount.count >= 0; add and validate CHECK (\"Amount.count\" >= 0) to enforce non-negative values",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "\"Amount.count\": { \"dataType\": \"integer\" }",
+          "target": "column:orders.Amount.count"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ambiguous_nonfinding": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: stale postgres-column-check-constraints allow entry: column:\"orders\".Amount.count",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "{",
+          "target": "column:\"orders\".Amount.count"
+        },
+        {
+          "file": "schema.json",
+          "line": 7,
+          "message": "schema.json: column:orders.Amount.count: orders.Amount.count lacks a validated CHECK proving Amount.count >= 0; add and validate CHECK (\"Amount.count\" >= 0) to enforce non-negative values",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "\"Amount.count\": { \"dataType\": \"integer\" }",
+          "target": "column:orders.Amount.count"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "bad_glob": {
     "exitCode": 2,
     "stderr": "error: ../../configs/bad-glob.yml:5: postgres-column-check-constraints contains invalid glob `[`: error parsing glob '[': unclosed character class; missing ']'\n"
@@ -471,6 +537,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "bad_type": {
     "exitCode": 2,
     "stderr": "error: ../../configs/bad-type.yml:7: postgres-column-check-constraints options.columns.types: unsupported integer type text; use smallint, integer, or bigint\n"
+  },
+  "both_dotted_allow": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
   },
   "custom": {
     "exitCode": 0,
@@ -791,9 +869,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "dotted_allow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "schema.json: column:orders.amount.count: orders.amount.count lacks a validated CHECK proving amount.count >= 0; add and validate CHECK (\"amount.count\" >= 0) to enforce non-negative values",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "\"amount.count\": { \"dataType\": \"integer\" },",
+          "target": "column:orders.amount.count"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "duplicate_allow": {
     "exitCode": 2,
     "stderr": "error: ../../configs/duplicate-allow.yml:11: postgres-column-check-constraints option allow: duplicate entry column:metrics.missing_count\n"
+  },
+  "duplicate_trailing_dot_allow": {
+    "exitCode": 2,
+    "stderr": "error: ../../configs/duplicate-trailing-dot-allow.yml:11: postgres-column-check-constraints option allow: duplicate entry column:orders.legacy.total.\n"
   },
   "empty_options": {
     "exitCode": 0,
@@ -2980,6 +3083,56 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "trailing_dot_allow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 10,
+          "message": "schema.json: column:orders.new.total.: orders.new.total. lacks a validated CHECK proving new.total. >= 0; add and validate CHECK (\"new.total.\" >= 0) to enforce non-negative values",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "\"new.total.\": { \"dataType\": \"integer\" }",
+          "target": "column:orders.new.total."
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "wrong_case_allow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: stale postgres-column-check-constraints allow entry: column:\"orders\".amount.count",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "{",
+          "target": "column:\"orders\".amount.count"
+        },
+        {
+          "file": "schema.json",
+          "line": 7,
+          "message": "schema.json: column:orders.Amount.count: orders.Amount.count lacks a validated CHECK proving Amount.count >= 0; add and validate CHECK (\"Amount.count\" >= 0) to enforce non-negative values",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "\"Amount.count\": {",
+          "target": "column:orders.Amount.count"
+        }
+      ],
       "warnings": []
     }
   }

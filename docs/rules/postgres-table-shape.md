@@ -463,6 +463,9 @@ severity for checked inputs. Entries outside the checked scope stay silent;
 uncertain or partial selector coverage cannot prove staleness. See
 [allow-entry hygiene](../configuration/suppressions.md#allow-entry-hygiene).
 
+A column exception that identifies multiple catalog columns is stale. The
+matching findings remain visible.
+
 ## Catalog usage
 
 Use `sqlInclude` to select production SQL files, excluding schema and tests,

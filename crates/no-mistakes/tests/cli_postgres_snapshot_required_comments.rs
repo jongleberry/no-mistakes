@@ -30,7 +30,18 @@ fn postgres_required_comments_check_json_snapshot() {
             // table:schema_migrations ("table has no COMMENT ON TABLE").
             // Must not contain table:orders:, table:short_rows:, column:,
             // view:, or materialized-view:.
+            ("quoted_dot_both", fixture("quoted-dot-both"), config("quoted-dot-column.yml")),
+            ("quoted_dot_neighbor", fixture("quoted-dot-neighbor"), config("quoted-dot-column.yml")),
             ("default_tables", root.clone(), config("default-tables.yml")),
+            (
+                "quoted_table_only",
+                rules_path(
+                    "postgres-column-check-constraints",
+                    "fixture",
+                    "dotted-allow",
+                ),
+                config("quoted-table-only.yml"),
+            ),
             // short_rows is shorter than 10; blank_rows has no COMMENT.
             // table:orders: is absent.
             ("min_length_10", root.clone(), config("min-length-10.yml")),
@@ -74,6 +85,7 @@ fn postgres_required_comments_check_json_snapshot() {
             // are absent. Stale entry table:not_real remains, and table:events
             // remains.
             ("allow_stale", root.clone(), config("allow.yml")),
+            ("quoted_allow", root.clone(), config("quoted-allow.yml")),
             ("include_misses_catalog", root, config("include-misses.yml")),
             ("unsuppressed", fail, suppression_config.clone()),
             (

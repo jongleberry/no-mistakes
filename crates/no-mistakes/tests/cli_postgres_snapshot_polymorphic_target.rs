@@ -14,6 +14,7 @@ fn postgres_polymorphic_target_check_json_snapshot() {
         ("mixed_case_allow", "mixed-case", "mixed-case-allow.yml"),
         ("stale_allow", "fail", "stale-allow.yml"),
         ("custom_suffix", "fail", "custom-suffix.yml"),
+        ("trailing_dot", "trailing-dot", "trailing-dot.yml"),
         ("custom_message", "fail", "custom-message.yml"),
         ("severity_advisory", "fail", "severity-advisory.yml"),
         ("project", "fail", "project.yml"),

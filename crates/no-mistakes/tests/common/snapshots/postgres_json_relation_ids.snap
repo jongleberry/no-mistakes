@@ -97,6 +97,36 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "ambiguous_column_allow": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-json-relation-ids/configs/ambiguous-column-allow.yml",
+          "import": "postgres-json-relation-ids",
+          "line": 8,
+          "message": "stale postgres-json-relation-ids allow entry `column:\"orders\".Amount.count` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- {object: 'column:\"orders\".Amount.count', reason: ambiguous target}",
+          "target": "column:\"orders\".Amount.count"
+        },
+        {
+          "file": "writes.sql",
+          "line": 1,
+          "message": "writes.sql:1: key \"accountId\" written into orders.Amount.count has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders (\"Amount.count\") VALUES ('{\"accountId\": 1}'::jsonb);",
+          "target": "column:orders.Amount.count"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "catalog_only": {
     "exitCode": 0,
     "report": {
@@ -497,7 +527,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "fingerprint_allow_table": {
     "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-json-relation-ids/configs/fingerprint-table.yml",
+          "import": "postgres-json-relation-ids",
+          "line": 11,
+          "message": "stale postgres-json-relation-ids allow entry `table:\"Invoices\"` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- {object: 'table:\"Invoices\"', reason: retired exception with a distinct name}",
+          "target": "table:\"Invoices\""
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -858,6 +898,36 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-json-relation-ids",
           "sourceLine": "INSERT INTO orders VALUES (jsonb_build_object('accountId', $1));",
           "target": "table:orders"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "mixed_column_allow": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-json-relation-ids/configs/mixed-column-allow.yml",
+          "import": "postgres-json-relation-ids",
+          "line": 9,
+          "message": "stale postgres-json-relation-ids allow entry `column:\"orders\".Amount.count` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- {object: 'column:\"orders\".Amount.count', reason: ambiguous target}",
+          "target": "column:\"orders\".Amount.count"
+        },
+        {
+          "file": "writes.sql",
+          "line": 1,
+          "message": "writes.sql:1: key \"accountId\" written into orders.amount.count has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders.amount (\"count\") VALUES ('{\"accountId\": 2}'::jsonb);",
+          "target": "column:orders.amount.count"
         }
       ],
       "codebase": [],

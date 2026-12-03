@@ -16,7 +16,7 @@ rules:
       schemaCatalogPath: db/schema.json
       objects: [table, view, materialized-view, column]
       columnNamePatterns: []
-      exemptColumnNamePatterns: ['^(id|created_at|updated_at)$', '^vendor_']
+      exemptColumnNamePatterns: ["^(id|created_at|updated_at)$", "^vendor_"]
       minLength: 10
 ```
 
@@ -93,7 +93,6 @@ materialized view.
 }
 ```
 
-
 ## Counterexample
 
 `orders` has no comment. The other three independent examples omit a selected
@@ -169,7 +168,6 @@ commented.
 }
 ```
 
-
 ## Fix
 
 Add `COMMENT ON TABLE`, `COMMENT ON COLUMN`, `COMMENT ON VIEW`, or
@@ -209,6 +207,10 @@ fails configuration.
 `postgres-column-requires-trigger`, `postgres-conflict-ordering`, and
 `postgres-lock-ordering` read the same schema catalog. This rule reads table,
 column, and view comments from that catalog.
+
+Table names in `table:` and `column:` entries use PostgreSQL identifier
+identity. For example, `column:"orders".secret` matches the same catalog object
+as `column:orders.secret`. Use the exact catalog spelling for the column.
 
 Stale allow reporting retains this rule's established diagnostic messages and
 severity for checked inputs. Entries outside the checked scope stay silent;

@@ -149,12 +149,18 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ## Suppression
 
+A column exception must identify a single catalog column. If the selector matches
+multiple table and column pairs, the rule reports the exception as stale and
+still checks each applicable column. The matcher considers all catalog columns,
+including columns outside the configured rule pattern. If the selector remains
+ambiguous, give one of the conflicting columns a distinct name or add the
+required constraint and remove the exception.
+
 `allow` defaults to an empty list. For an intentional signed column, put
 `allow: [{ column: legacy_stats.delta_count, reason: signed delta by design }]`
-in the rule's options. Use entries with a `table.column` and a nonempty
-`reason` for
-intentional signed values. The table part matches by normalized identity: `"metrics".missing_count` and
-`metrics.missing_count` are one entry, and a mixed-case table needs its quoted spelling. Duplicate entries and empty reasons are configuration
+in the rule's options. The table portion follows PostgreSQL identifier quoting
+rules. Spell the full column name as it appears in the catalog, including case
+and dots, and provide a nonempty `reason`. Duplicate entries and empty reasons are configuration
 errors; unused entries are reported as stale so exceptions stay current.
 
 Catalog JSONC supports `no-mistakes-disable-file`, `no-mistakes-disable-line`,

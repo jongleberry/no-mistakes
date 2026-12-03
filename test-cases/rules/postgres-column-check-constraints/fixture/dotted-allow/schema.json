@@ -1,0 +1,14 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "orders": {
+      "columns": {
+        "Amount.count": { "dataType": "integer" },
+        "amount.count": { "dataType": "integer" },
+        "legacy.total.": { "dataType": "integer" },
+        "new.total.": { "dataType": "integer" }
+      }
+    }
+  }
+}

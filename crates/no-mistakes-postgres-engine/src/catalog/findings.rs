@@ -1,5 +1,6 @@
 mod allow;
 pub use allow::canonical_key;
+mod table_key;
 use anyhow::{bail, Result};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
@@ -118,22 +119,27 @@ pub struct AllowList {
     rule_id: String,
     entries: Vec<AllowEntry>,
     keys: Vec<String>,
+    ambiguous_columns: Vec<bool>,
 }
 
 impl AllowList {
     pub fn contains(&self, object: &str) -> bool {
-        let key = canonical_key(object);
-        self.keys.contains(&key)
+        self.matching_entries([object]).any(|matched| matched)
     }
 
-    /// Entries and finding targets share one key: the table part decoded the way the catalog
-    /// reader normalizes table names, so `table:"users"` and `table:users` are one key and
-    /// `table:"Orders"` (how `quote_ident` writes a mixed-case table) is `table:Orders`.
-    pub fn entry_keys(&self) -> impl Iterator<Item = (usize, &str)> + '_ {
+    pub fn matching_entries<'a, const N: usize>(
+        &'a self,
+        objects: [&'a str; N],
+    ) -> impl Iterator<Item = bool> + 'a {
+        let targets = objects.map(canonical_key);
         self.keys
             .iter()
-            .enumerate()
-            .map(|(index, key)| (index, key.as_str()))
+            .zip(&self.ambiguous_columns)
+            .map(move |(key, ambiguous)| !ambiguous && targets.contains(key))
+    }
+
+    pub fn entry_keys(&self) -> impl Iterator<Item = (usize, &str)> + '_ {
+        self.keys.iter().map(String::as_str).enumerate()
     }
 
     pub fn entry_objects(&self) -> impl Iterator<Item = (usize, &str)> + '_ {
@@ -145,6 +151,7 @@ impl AllowList {
 
     pub fn compile(rule_id: &str, entries: Vec<AllowEntry>) -> Result<Self> {
         let mut seen = BTreeSet::new();
+        let mut keys = Vec::with_capacity(entries.len());
         for entry in &entries {
             if entry.reason.trim().is_empty() {
                 bail!(
@@ -152,24 +159,27 @@ impl AllowList {
                     entry.object
                 );
             }
-            if entry.object.parse::<CatalogObjectRef>().is_err() {
+            let valid = entry.object.strip_prefix("column:").map_or_else(
+                || entry.object.parse::<CatalogObjectRef>().is_ok(),
+                Self::valid_column_selector,
+            );
+            if !valid {
                 bail!(
                     "{rule_id} option allow: invalid object ref {}",
                     entry.object
                 );
             }
-            if !seen.insert(canonical_key(&entry.object)) {
+            let key = canonical_key(&entry.object);
+            if !seen.insert(table_key::duplicate_key(&entry.object, &key)) {
                 bail!("{rule_id} option allow: duplicate entry {}", entry.object);
             }
+            keys.push(key);
         }
-        let keys = entries
-            .iter()
-            .map(|entry| canonical_key(&entry.object))
-            .collect();
         Ok(Self {
+            ambiguous_columns: vec![false; entries.len()],
+            keys,
             rule_id: rule_id.to_string(),
             entries,
-            keys,
         })
     }
 }

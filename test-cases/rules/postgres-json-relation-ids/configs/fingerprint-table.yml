@@ -7,4 +7,5 @@ rules:
       schemaCatalogPath: schema.json
       fingerprintNamePattern: '_sha256$'
       allow:
-        - {object: "table:invoices", reason: dedup}
+        - {object: 'table:"invoices"', reason: dedup}
+        - {object: 'table:"Invoices"', reason: retired exception with a distinct name}

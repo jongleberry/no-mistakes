@@ -1,0 +1,13 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "\"\"\"audit\"": {
+      "columns": {
+        "log\".id": {
+          "dataType": "integer"
+        }
+      }
+    }
+  }
+}

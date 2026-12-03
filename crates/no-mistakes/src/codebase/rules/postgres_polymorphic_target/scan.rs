@@ -1,5 +1,5 @@
 use super::{compile::Compiled, RULE_ID};
-use crate::codebase::postgres::{canonical_key, catalog_finding, CatalogObjectRef, CatalogTable, SchemaCatalog};
+use crate::codebase::postgres::{catalog_finding, CatalogObjectRef, CatalogTable, SchemaCatalog};
 use crate::codebase::rules::allow_audit::AllowUsage;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
@@ -7,13 +7,17 @@ use std::collections::BTreeSet;
 
 const FIX_ADVICE: &str = "use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target";
 
-pub(super) fn scan(compiled: Compiled, catalog: &SchemaCatalog, path: &str) -> Vec<RuleFinding> {
+pub(super) fn scan(
+    mut compiled: Compiled,
+    catalog: &SchemaCatalog,
+    path: &str,
+) -> Vec<RuleFinding> {
+    compiled.allow = compiled.allow.bind_catalog_columns(catalog);
     let tables: Vec<_> = catalog.logical_tables().collect();
-    let allow_objects: Vec<&str> = compiled.allow.entry_keys().map(|(_, key)| key).collect();
-    let used = AllowUsage::new(allow_objects.len());
+    let used = AllowUsage::new(compiled.allow.entry_objects().count());
     let mut findings: Vec<RuleFinding> = tables
         .par_iter()
-        .flat_map_iter(|table| table_findings(&compiled, catalog, table, path, &allow_objects, &used))
+        .flat_map_iter(|table| table_findings(&compiled, catalog, table, path, &used))
         .collect();
     let normalized_path = path.replace('\\', "/");
     let configured: Vec<&str> = compiled.allow.entry_objects().map(|(_, raw)| raw).collect();
@@ -38,7 +42,6 @@ fn table_findings(
     catalog: &SchemaCatalog,
     table: &CatalogTable,
     path: &str,
-    allow_objects: &[&str],
     used: &AllowUsage,
 ) -> Vec<RuleFinding> {
     let column_names: BTreeSet<&str> = table
@@ -63,25 +66,15 @@ fn table_findings(
         if !column_names.contains(id_name.as_str()) || fk_columns.contains(id_name.as_str()) {
             continue;
         }
-        let id_ref = canonical_key(
-            &CatalogObjectRef::Column {
-                table: table.name.clone(),
-                column: id_name.clone(),
-            }
-            .to_string(),
-        );
-        let type_ref = canonical_key(
-            &CatalogObjectRef::Column {
-                table: table.name.clone(),
-                column: column.name.clone(),
-            }
-            .to_string(),
-        );
-        if used.suppress(
-            allow_objects
-                .iter()
-                .map(|object| *object == id_ref || *object == type_ref),
-        ) {
+        let id_ref = CatalogObjectRef::Column {
+            table: table.name.clone(),
+            column: id_name.clone(),
+        };
+        let type_ref = CatalogObjectRef::Column {
+            table: table.name.clone(),
+            column: column.name.clone(),
+        };
+        if used.suppress(compiled.allow.matching_objects([&id_ref, &type_ref])) {
             continue;
         }
         let object = CatalogObjectRef::Table(table.name.clone());

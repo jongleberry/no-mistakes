@@ -23,6 +23,8 @@ on:
           - dependencies-opt-level-2
           - workspace-opt-level-1
           - workspace-opt-level-2
+          - workspace-opt-level-1-libraries
+          - workspace-no-debug-checks
   push:
     branches:
       - main
@@ -135,7 +137,7 @@ jobs:
         with:
           toolchain: stable
       - name: Restore Test CI Rust cache
-        if: ${{ inputs.profile == 'dev-shared' || startsWith(inputs.profile, 'workspace-opt-level-') }}
+        if: ${{ inputs.profile == 'dev-shared' || startsWith(inputs.profile, 'workspace-') }}
         timeout-minutes: 3
         uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
         env:
@@ -145,6 +147,7 @@ jobs:
         with:
           shared-key: linux-runtime-v1
           cache-workspace-crates: false
+          cache-on-failure: false
           workspaces: . -> target
           save-if: false
       - name: Restore consumer-check Rust cache
@@ -164,7 +167,7 @@ jobs:
           PROFILE: ${{ inputs.profile || 'thin-lto' }}
         run: |
           case "$PROFILE" in
-            dev|dev-shared|workspace-opt-level-*)
+            dev|dev-shared|workspace-*)
               profile=dev
               directory=debug
               ;;
@@ -191,10 +194,23 @@ jobs:
           if [[ "$PROFILE" == dependencies-opt-level-2 ]]; then
             flags+=(--config 'profile.consumer-check.package."*".opt-level=2')
           fi
-          if [[ "$PROFILE" == workspace-opt-level-* ]]; then
-            export CARGO_PROFILE_DEV_OPT_LEVEL="${PROFILE##*-}"
-            flags+=(--config 'profile.dev.package."*".opt-level=0')
-          fi
+          case "$PROFILE" in
+            workspace-opt-level-1|workspace-opt-level-2)
+              export CARGO_PROFILE_DEV_OPT_LEVEL="${PROFILE##*-}"
+              flags+=(--config 'profile.dev.package."*".opt-level=0')
+              ;;
+            workspace-opt-level-1-libraries)
+              export CARGO_PROFILE_DEV_OPT_LEVEL=1
+              flags+=(--config 'profile.dev.package."*".opt-level=0'
+                --config 'profile.dev.package.no-mistakes.opt-level=0')
+              ;;
+            workspace-no-debug-checks)
+              export CARGO_PROFILE_DEV_DEBUG_ASSERTIONS=false
+              export CARGO_PROFILE_DEV_OVERFLOW_CHECKS=false
+              flags+=(--config 'profile.dev.package."*".debug-assertions=true'
+                --config 'profile.dev.package."*".overflow-checks=true')
+              ;;
+          esac
           echo "Profile: $PROFILE"
           cargo build --locked --profile "$profile" "${flags[@]}" -p no-mistakes --bin no-mistakes
           install "target/$directory/no-mistakes" "$RUNNER_TEMP/no-mistakes"

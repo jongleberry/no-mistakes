@@ -35,8 +35,8 @@ pub(super) fn create_index(
         .as_ref()
         .map(|n| n.name.clone())
         .unwrap_or_else(|| {
-            let base = default_index_name(&key.1, index);
-            resolve::allocate_schema_name(state, &key.0, &base)
+            let columns = default_index_columns(index);
+            super::names::allocate_schema_name(state, &key.0, &key.1, Some(&columns), "idx")
         });
     if index.if_not_exists && resolve::schema_name_taken(state, &key.0, &name) {
         return;
@@ -168,7 +168,7 @@ pub(super) fn opaque_index(
     );
 }
 
-fn default_index_name(table: &str, index: &SqlSchemaCreateIndex) -> String {
+fn default_index_columns(index: &SqlSchemaCreateIndex) -> String {
     let mut occupied = BTreeSet::new();
     let parts: Vec<_> = index
         .keys
@@ -181,5 +181,5 @@ fn default_index_name(table: &str, index: &SqlSchemaCreateIndex) -> String {
             name
         })
         .collect();
-    format!("{table}_{}_idx", parts.join("_"))
+    parts.join("_")
 }

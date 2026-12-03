@@ -10,6 +10,7 @@ mod apply_table;
 mod columns;
 mod dependencies;
 mod indexes_sequences;
+mod names;
 mod resolve;
 mod scope;
 mod steps;
@@ -91,9 +92,7 @@ fn apply_event<'a>(
         return;
     }
     match &event.kind {
-        Kind::UnknownSearchPath => {
-            tx.unknown_path = true;
-        }
+        Kind::UnknownSearchPath { local } => tx.set_unknown_path(state, *local),
         Kind::OpaqueAlter { .. } => scope::opaque_alter(state, &event.kind, &provenance),
         Kind::BeginTransaction => tx.begin(),
         Kind::CommitTransaction { chain } => tx.commit(state, *chain),

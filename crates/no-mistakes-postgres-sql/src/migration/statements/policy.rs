@@ -86,7 +86,6 @@ fn direct(sql: &str, procedural: bool, facts: &mut SqlSchemaFileFacts) -> Policy
     for code in significant_chunks(&tokens) {
         let start = statement_start(&code, procedural);
         let statement = start.map(|start| &code[start..]).unwrap_or_default();
-        spans.record(statement, procedural);
         if let Some(kind) = new_kind(statement) {
             facts.statement_kinds.push(SqlStatementKind {
                 kind: kind.into(),
@@ -94,6 +93,7 @@ fn direct(sql: &str, procedural: bool, facts: &mut SqlSchemaFileFacts) -> Policy
             });
         }
         if matches!(normalized, Cow::Borrowed(_)) {
+            spans.record(statement, procedural);
             facts.clause_uses.extend(extension_version(statement));
         }
         settings::collect(statement, &code, &mut facts.setting_uses);
@@ -101,12 +101,13 @@ fn direct(sql: &str, procedural: bool, facts: &mut SqlSchemaFileFacts) -> Policy
     // Keep the historical statement and setting projections when COPY has data.
     if let Cow::Owned(normalized) = normalized {
         let tokens = tokenize_raw_unicode(&normalized);
-        facts
-            .clause_uses
-            .extend(significant_chunks(&tokens).filter_map(|code| {
-                let start = statement_start(&code, procedural)?;
-                extension_version(&code[start..])
-            }));
+        for code in significant_chunks(&tokens) {
+            if let Some(start) = statement_start(&code, procedural) {
+                let statement = &code[start..];
+                spans.record(statement, procedural);
+                facts.clause_uses.extend(extension_version(statement));
+            }
+        }
         atomic::record(&tokens, procedural, &mut facts.statement_kinds);
     } else {
         atomic::record(&tokens, procedural, &mut facts.statement_kinds);

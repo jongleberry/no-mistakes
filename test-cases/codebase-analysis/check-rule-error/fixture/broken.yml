@@ -3,3 +3,4 @@ rules:
     scope: repository
     options:
       executorNames: []
+      statements: [insert]

@@ -129,3 +129,20 @@ fn directive_audit_continues_after_the_active_action_finding_cap() {
     assert_eq!(suppressed.len(), 1, "{report}");
     assert_eq!(suppressed[0]["line"], 135);
 }
+
+#[cfg(unix)]
+#[test]
+fn permissions_suppression_remains_active_without_runner_policy() {
+    let root = rules_path(RULE, "fixture", "legacy-suppression/root");
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(&root)
+        .arg("--config")
+        .arg(root.join(".no-mistakes.yml"))
+        .args(["--format", "json"])
+        .output()
+        .unwrap();
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(output.status.code(), Some(0), "{report}");
+    assert!(report["rules"].as_array().unwrap().is_empty(), "{report}");
+}

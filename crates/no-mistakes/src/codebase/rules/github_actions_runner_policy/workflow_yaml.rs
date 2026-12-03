@@ -12,6 +12,7 @@ pub(super) fn load(
     path: &Path,
     sources: &SourceStore,
 ) -> Result<Arc<Document>, Box<RuleFinding>> {
+    sources.guard_workflows([path.to_path_buf()]);
     let inside = sources
         .workflow_in_root(root, path)
         .map_err(|error| Box::new(source_access::read_failure(root, path, RULE_ID, &error)))?;

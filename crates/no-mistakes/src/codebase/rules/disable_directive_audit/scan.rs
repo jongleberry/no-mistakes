@@ -38,7 +38,7 @@ pub(super) fn scan_scopes(
     let per_file: Vec<_> = scopes
         .par_iter()
         .map(|(path, scope)| {
-            if SourceStore::is_workflow_path(root, path) {
+            if sources.workflow_is_guarded(path) {
                 match sources.workflow_in_root(root, path) {
                     Ok(true) => {}
                     Ok(false) => return (Vec::new(), None),

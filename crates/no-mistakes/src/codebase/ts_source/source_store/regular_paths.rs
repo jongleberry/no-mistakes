@@ -2,6 +2,18 @@ use super::SourceStore;
 use std::path::{Path, PathBuf};
 
 impl SourceStore {
+    pub(crate) fn guard_workflows(&self, paths: impl IntoIterator<Item = PathBuf>) {
+        for path in paths {
+            self.guarded_workflows
+                .insert(super::super::normalize_discovery_path(&path));
+        }
+    }
+
+    pub(crate) fn workflow_is_guarded(&self, path: &Path) -> bool {
+        self.guarded_workflows
+            .contains(&super::super::normalize_discovery_path(path))
+    }
+
     pub(crate) fn workflow_in_root(
         &self,
         root: &Path,

@@ -70,3 +70,24 @@ rules:
         .iter()
         .all(|finding| finding.message == "workflow permissions could not be compared"));
 }
+
+#[cfg(unix)]
+#[test]
+fn shared_permissions_loader_rejects_outside_and_missing_workflows() {
+    let fixture =
+        crate::test_support::rule_fixture_root("github-actions-runner-policy").join("symlink-root");
+    let root = fixture.canonicalize().unwrap();
+    let outside = root.join(".github/workflows/outside.yml");
+    let missing = root.join(".github/workflows/missing.yml");
+    let inside = root.join(".github/workflows/inside.yml");
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[
+        outside.clone(),
+        missing.clone(),
+        inside.clone(),
+    ])));
+    assert!(read_permissions_workflow(&root, &outside, &sources, true).is_err());
+    assert!(read_permissions_workflow(&root, &missing, &sources, true).is_err());
+    assert_eq!(sources.physical_read_count(), 0);
+    assert!(read_permissions_workflow(&root, &inside, &sources, true).is_ok());
+    assert_eq!(sources.physical_read_count(), 1);
+}

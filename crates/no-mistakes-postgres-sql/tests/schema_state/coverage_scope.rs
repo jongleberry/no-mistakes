@@ -145,3 +145,56 @@ fn comments_on_unavailable_targets_preserve_the_modeled_relation() {
         Some("column information")
     );
 }
+
+#[test]
+fn replay_limits_unsupported_trigger_and_policy_recovery_to_their_categories() {
+    use no_mistakes_postgres_sql::{extract_migration_facts, SqlUnanalyzableStatement};
+
+    let file = "coverage_scope_recovered_metadata.sql";
+    let source = std::fs::read_to_string(fixture_dir("edge-cases").join(file)).unwrap();
+    let (table_sql, recovered_sql) = source.split_once('\n').unwrap();
+    let mut extracted = extract_migration_facts(table_sql);
+    let mut facts = extracted
+        .ddl_projection
+        .take()
+        .map_or(extracted, |ddl| *ddl);
+    // sqlparser handles these forms today. Supply recovery records at the replay boundary.
+    facts
+        .unanalyzable_statements
+        .extend(
+            recovered_sql
+                .lines()
+                .enumerate()
+                .map(|(ordinal, sql)| SqlUnanalyzableStatement {
+                    line: ordinal + 2,
+                    column: 1,
+                    head: sql.to_owned(),
+                    valid_unsupported: true,
+                    procedural_body: false,
+                    source_order: vec![ordinal + 1],
+                    insert_keyword_count: 0,
+                    recovered_insert_count: 0,
+                    has_top_level_not_exists: false,
+                    schema_unanalyzable: true,
+                    statement_unanalyzable: true,
+                }),
+        );
+
+    let state = SchemaState::from_named_files(&[(file, &facts)]);
+    let coverage = &state.relation("public", "items").unwrap().coverage;
+    for (category, line) in [(Cat::Triggers, 2), (Cat::Rls, 3)] {
+        assert!(matches!(
+            coverage.category(category),
+            CategoryCoverage::Unknown { file: source, line: origin, .. }
+                if source == file && *origin == line
+        ));
+    }
+    for category in [
+        Cat::Columns,
+        Cat::Constraints,
+        Cat::Indexes,
+        Cat::Partitions,
+    ] {
+        assert_eq!(coverage.category(category), &CategoryCoverage::Proven);
+    }
+}

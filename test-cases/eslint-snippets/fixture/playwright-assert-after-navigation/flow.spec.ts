@@ -256,3 +256,37 @@ pw.test("evaluates explicit awaits inside nested promise groups once", async ({ 
     Promise.all([await page.goto("/orders"), await pw.expect(page).toHaveTitle("Orders")]),
   ]);
 });
+
+pw.test("skips dead statements and follows a definite assertion", async ({ page }) => {
+  if (false) await page.goto("/unreachable");
+  await page.goto("/orders");
+  if (true) await pw.expect(page).toHaveTitle("Orders");
+});
+
+pw.test("follows only the reachable literal expression arms", async ({ page }) => {
+  true ? 0 : await page.goto("/unreachable");
+  await page.goto("/orders");
+  console.log(false ? 0 : await pw.expect(page).toHaveTitle("Orders"));
+});
+
+pw.test("walks an awaited object initializer", async ({ page }) => {
+  const result = { response: await page.goto("/orders") };
+  console.log(result);
+});
+
+pw.test("walks an awaited array initializer", async ({ page }) => {
+  const result = [await page.goto("/orders")];
+  console.log(result);
+});
+
+pw.test("walks evaluated template substitutions", async ({ page }) => {
+  console.log(`result: ${await page.goto("/orders")}`);
+});
+
+pw.test("evaluates the unconditional receiver of an optional chain", async ({ page }) => {
+  (await page.goto("/orders"))?.status();
+});
+
+pw.test("evaluates an optional receiver inside a call argument", async ({ page }) => {
+  console.log((await page.goto("/orders"))?.status());
+});

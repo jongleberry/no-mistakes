@@ -88,6 +88,7 @@ function valueOf(node, context, bindings, seen = new Set()) {
     const variable = variableFor(node, context);
     if (bindings.has(variable)) return bindings.get(variable);
     const init = unwrapExpression(stableConstInitializer(node, context, seen));
+    if (init?.type === "ObjectExpression") return null;
     if (init?.type === "AwaitExpression") {
       const call = unwrapExpression(init.argument);
       if (call?.type === "CallExpression" && !call.optional && !call.callee.optional) {

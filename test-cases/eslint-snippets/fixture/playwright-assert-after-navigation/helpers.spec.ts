@@ -122,3 +122,28 @@ async function openFromOptions({ page }: { page: any }) {
 test("tracks a page passed through an object argument", async ({ page }) => {
   await openFromOptions({ page });
 });
+
+test("reports navigation through the default of an omitted argument", async ({ page }) => {
+  async function openOrders(origin: Page, destination = origin) {
+    await destination.goto("/orders");
+  }
+  await openOrders(page);
+});
+
+test("reports navigation through the default of an explicit undefined argument", async ({ page }) => {
+  async function openOrders(origin: Page, destination = origin) {
+    await destination.goto("/orders");
+  }
+  const missing = undefined;
+  await openOrders(page, missing);
+});
+
+test("does not use a mutable object initializer to resolve a later assertion", async ({ page, context }) => {
+  async function verify({ page }: { page: Page }) {
+    await expect(page).toHaveTitle("Orders");
+  }
+  const options = { page };
+  await page.goto("/orders");
+  options.page = await context.newPage();
+  await verify(options);
+});

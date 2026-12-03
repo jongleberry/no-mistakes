@@ -16,7 +16,8 @@ const { deferredUrlWait, navigationEvent } = require("./playwright-navigation-ev
 const {
   applyEvent,
   awaitedCallOperands,
-  copyFlow,
+  awaitedOperand,
+  conditionalFlows,
   emptyFlow,
   joinFlows,
   shortCircuitFlows,
@@ -66,8 +67,7 @@ module.exports = rule(
       let returned = [];
 
       function expression(node, current, waits = false, member = concurrent, skipOperands = false) {
-        if (node?.type === "ChainExpression") return current;
-        node = unwrapExpression(node);
+        if (node?.type !== "ChainExpression") node = unwrapExpression(node);
         if (node?.type === "AwaitExpression") {
           return skipOperands ? current : expression(node.argument, current, true, member);
         }
@@ -93,10 +93,11 @@ module.exports = rule(
         }
         if (node?.type === "ConditionalExpression") {
           const afterTest = skipOperands ? current : expression(node.test, current, false, member);
-          const alternate = afterTest.map(copyFlow);
-          return joinFlows(
-            expression(node.consequent, afterTest, waits, member, skipOperands),
-            expression(node.alternate, alternate, waits, member, skipOperands),
+          return conditionalFlows(
+            node.test,
+            afterTest,
+            (flows) => expression(node.consequent, flows, waits, member, skipOperands),
+            (flows) => expression(node.alternate, flows, waits, member, skipOperands),
           );
         }
         const emit = member
@@ -109,7 +110,9 @@ module.exports = rule(
           }
           return current;
         }
-        if (node?.type !== "CallExpression" || node.optional) return current;
+        if (node?.type !== "CallExpression" || node.optional) {
+          return skipOperands ? current : awaitedOperand(node, current, member, expression);
+        }
         const members = waits && promiseAllMembers(node, context);
         if (members) return completePromiseAll(members, current, expression, emit, member, context);
         if (!skipOperands) current = awaitedCallOperands(node, current, member, expression);
@@ -154,10 +157,11 @@ module.exports = rule(
             return current;
           case "IfStatement": {
             const afterTest = expression(node.test, current);
-            const alternate = afterTest.map(copyFlow);
-            return joinFlows(
-              statement(node.consequent, afterTest),
-              node.alternate ? statement(node.alternate, alternate) : alternate,
+            return conditionalFlows(
+              node.test,
+              afterTest,
+              (flows) => statement(node.consequent, flows),
+              (flows) => (node.alternate ? statement(node.alternate, flows) : flows),
             );
           }
           case "ReturnStatement":

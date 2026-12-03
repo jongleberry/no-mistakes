@@ -1,6 +1,7 @@
 "use strict";
 
 const { unwrapExpression } = require("./async-ast");
+const { unconditionalChainReceiver } = require("./playwright-navigation-operand-receiver");
 
 const MAX_ACTION_STATES = 32;
 
@@ -128,8 +129,18 @@ function shortCircuitFlows(operator, left, current, evaluateRight) {
   return joinFlows(evaluateRight(current.map(copyFlow)), current);
 }
 
+function conditionalFlows(test, current, consequent, alternate) {
+  const condition = unwrapExpression(test);
+  if (condition?.type === "Literal") return (condition.value ? consequent : alternate)(current);
+  const other = current.map(copyFlow);
+  return joinFlows(consequent(current), alternate(other));
+}
+
 function awaitedOperand(node, current, member, evaluate) {
-  if (node?.type === "ChainExpression" || current.length === 0) return current;
+  if (current.length === 0) return current;
+  if (node?.type === "ChainExpression") {
+    return awaitedOperand(unconditionalChainReceiver(node), current, member, evaluate);
+  }
   node = unwrapExpression(node);
   if (node?.type === "AwaitExpression") return evaluate(node, current, true, member);
   const operator = shortCircuitOperator(node);
@@ -144,13 +155,14 @@ function awaitedOperand(node, current, member, evaluate) {
   }
   if (node?.type === "ConditionalExpression") {
     const afterTest = awaitedOperand(node.test, current, member, evaluate);
-    const alternate = afterTest.map(copyFlow);
-    return joinFlows(
-      awaitedOperand(node.consequent, afterTest, member, evaluate),
-      awaitedOperand(node.alternate, alternate, member, evaluate),
+    return conditionalFlows(
+      node.test,
+      afterTest,
+      (flows) => awaitedOperand(node.consequent, flows, member, evaluate),
+      (flows) => awaitedOperand(node.alternate, flows, member, evaluate),
     );
   }
-  if (node?.type === "SequenceExpression" || node?.type === "ArrayExpression") {
+  if (["SequenceExpression", "ArrayExpression", "TemplateLiteral"].includes(node?.type)) {
     for (const item of node.expressions ?? node.elements) {
       current = awaitedOperand(item, current, member, evaluate);
     }
@@ -191,6 +203,7 @@ module.exports = {
   applyEvent,
   awaitedCallOperands,
   awaitedOperand,
+  conditionalFlows,
   copyFlow,
   emptyFlow,
   joinFlows,

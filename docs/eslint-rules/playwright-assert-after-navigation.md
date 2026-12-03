@@ -60,7 +60,7 @@ The rule follows Playwright test callbacks, awaited `test.step()` callbacks,
 and statically resolved same-file function calls. It tracks the built-in page
 fixture, pages opened through the built-in browser and context fixtures, and
 locators derived from those pages. Static aliases, explicit helper arguments,
-static object arguments with destructured parameters, and resolvable parameter
+inline object arguments with destructured parameters, and resolvable parameter
 defaults preserve the page association.
 
 The rule does not inspect imported helper bodies or follow re-exports. An
@@ -72,9 +72,10 @@ not confirm a navigation. An unrelated imported call or an
 imported call without `await` does not clear a known obligation. Use a direct
 same-file assertion when the test needs a definite result.
 
-The rule analyzes statement order, assignments, awaited call arguments, arrays, and
-object properties, deferred `waitForURL()` promises bound to `const` identifiers,
-and conditional and short-circuit expressions.
+The rule analyzes statement order, assignments, and evaluated parts of call
+arguments, arrays, objects, templates, and optional receivers. It follows deferred
+`waitForURL()` promises bound to `const` identifiers, conditional branches, and
+short-circuit expressions. A literal condition selects only its reachable arm.
 A stable same-file constant can identify a Playwright method on a tracked page
 or locator. A same-file identity function can pass a test callback through. Each path where an action runs needs a destination assertion after
 its URL check.
@@ -92,8 +93,8 @@ check consumes one matching action. A later action can match a later check. The
 destination assertion can follow the URL check within that helper or run after
 the group resolves.
 
-The rule skips hooks and the bodies of loops, exception handlers, and
-unresolved calls. A navigation found before such a statement still needs an
+The rule skips hooks and the bodies of loops, switch statements, exception
+handlers, and unresolved calls. A navigation found before such a statement still needs an
 assertion in supported flow. For example, put the assertion after a loop
 that only collects destination details.
 

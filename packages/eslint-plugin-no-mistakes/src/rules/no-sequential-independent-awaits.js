@@ -31,7 +31,9 @@ function inspectStatement(statement, context) {
   let conditional = false;
   let writes = false;
   traverse(context, statement, (node) => {
-    if (node.type === "ConditionalExpression") conditional = true;
+    if (node.type === "ConditionalExpression" || node.type === "LogicalExpression") {
+      conditional = true;
+    }
     if (
       node !== outerAssignment &&
       (node.type === "AssignmentExpression" || node.type === "UpdateExpression")

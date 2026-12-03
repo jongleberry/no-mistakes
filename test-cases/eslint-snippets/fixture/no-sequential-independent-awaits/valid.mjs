@@ -45,3 +45,13 @@ async function updateInPattern() {
   await third();
   return value;
 }
+async function shortCircuitGuard() {
+  let enabled = false;
+  async function enable() {
+    await first();
+    enabled = true;
+  }
+  await enable();
+  await (enabled && second());
+  await third();
+}

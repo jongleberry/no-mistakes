@@ -1,0 +1,22 @@
+jobs:
+  direct:
+    strategy:
+      matrix:
+        runner:
+          - fleet-small
+          - [self-hosted, linux]
+    runs-on: ${{ matrix.runner }}
+    services:
+      db:
+        image: postgres:16
+  wrapped:
+    strategy:
+      matrix:
+        runner:
+          - fleet-small
+          - [self-hosted, linux]
+    runs-on:
+      labels: "${{ matrix.runner }}"
+    services:
+      db:
+        image: postgres:16

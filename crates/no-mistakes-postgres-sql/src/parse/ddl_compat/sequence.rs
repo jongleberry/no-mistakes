@@ -108,18 +108,3 @@ fn rewrite_identity_sequence_name(code: &[TokenWithSpan]) -> Option<Vec<TokenWit
     };
     (check.peek_token().token == Token::EOF).then_some(rewritten)
 }
-
-pub(in crate::parse) fn sequence_sources(
-    tokens: &[TokenWithSpan],
-) -> std::collections::BTreeMap<sqlparser::tokenizer::Location, std::sync::Arc<[TokenWithSpan]>> {
-    tokens
-        .split_inclusive(|token| token.token == Token::SemiColon)
-        .filter_map(|chunk| {
-            sequence_owner(chunk)?;
-            let head = chunk
-                .iter()
-                .find(|token| !matches!(token.token, Token::Whitespace(_)))?;
-            Some((head.span.start, std::sync::Arc::from(chunk)))
-        })
-        .collect()
-}

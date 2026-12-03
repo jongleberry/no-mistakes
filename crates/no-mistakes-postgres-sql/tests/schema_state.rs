@@ -451,7 +451,7 @@ fn review_regressions_replay_and_coverage() {
     assert!(multi.check_constraints.contains_key("multi_check_a_check"));
     assert!(multi.check_constraints.contains_key("multi_check_b_check"));
     assert!(multi.check_constraints.contains_key("multi_check_check"));
-    assert!(multi.check_constraints.contains_key("multi_check_check1"));
+    assert!(multi.check_constraints.contains_key("multi_check_b_check1"));
 
     // 7. INHERITS marks child Columns and Constraints unknown, keeping Indexes proven.
     assert!(!proven(

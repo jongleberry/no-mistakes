@@ -11,25 +11,34 @@ fn non_escaping_and_shadowed_constructor_arguments_preserve_transaction() {
     options.track_transaction_helpers = true;
 
     let calls = extract_embedded_sql_from_source(&path, &source, &options).calls;
-    assert_eq!(calls.len(), 9, "{calls:?}");
+    let expected = [
+        (16, true),
+        (18, false),
+        (31, false),
+        (38, false),
+        (45, false),
+        (52, false),
+        (65, true),
+        (79, false),
+        (91, false),
+        (103, true),
+        (115, false),
+        (127, false),
+        (139, true),
+        (154, false),
+        (168, true),
+        (182, false),
+        (196, false),
+        (210, true),
+    ];
+    assert_eq!(calls.len(), expected.len() + 1, "{calls:?}");
     assert_eq!(calls[0].sql_text.as_deref(), Some("SELECT 1"));
     assert_eq!(calls[1].sql_text.as_deref(), Some("SELECT id FROM users"));
-    assert_eq!(calls[2].line, 18);
-    assert_eq!(calls[3].line, 31);
-    assert_eq!(calls[4].line, 38);
-    assert_eq!(calls[5].line, 45);
-    assert_eq!(calls[6].line, 52);
-    assert_eq!(calls[7].line, 65);
-    assert_eq!(calls[8].line, 79);
     assert!(calls[0].executor_transaction_known, "{calls:?}");
-    assert!(calls[1].executor_transaction_known, "{calls:?}");
-    assert!(!calls[2].executor_transaction_known, "{calls:?}");
-    assert!(!calls[3].executor_transaction_known, "{calls:?}");
-    assert!(!calls[4].executor_transaction_known, "{calls:?}");
-    assert!(!calls[5].executor_transaction_known, "{calls:?}");
-    assert!(!calls[6].executor_transaction_known, "{calls:?}");
-    assert!(calls[7].executor_transaction_known, "{calls:?}");
-    assert!(!calls[8].executor_transaction_known, "{calls:?}");
+    for (call, (line, known)) in calls[1..].iter().zip(expected) {
+        assert_eq!(call.line, line, "{call:?}");
+        assert_eq!(call.executor_transaction_known, known, "{call:?}");
+    }
 }
 
 #[test]

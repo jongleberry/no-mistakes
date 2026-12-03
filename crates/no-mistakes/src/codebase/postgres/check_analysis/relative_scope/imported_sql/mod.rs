@@ -86,8 +86,7 @@ pub(super) fn project(
                 .and_then(|id| invalidated.get(&id))
                 .is_some_and(|end| *end < call.execution_range.1)
             {
-                call.executor_transaction_known = false;
-                call.transaction_isolation = Default::default();
+                call.forget_transaction();
             }
         }
     }

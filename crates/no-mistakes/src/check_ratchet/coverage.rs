@@ -22,7 +22,10 @@ use std::{
 #[doc(hidden)]
 pub enum BaselineCoverage {
     Incomplete,
-    Complete { native_sql: bool, scopes: SqlScopes },
+    Complete {
+        native_sql: bool,
+        scopes: Box<SqlScopes>,
+    },
 }
 
 pub struct SqlScopes {
@@ -50,7 +53,7 @@ impl BaselineCoverage {
         }
         Ok(Self::Complete {
             native_sql: plan.postgres_schema || plan.postgres_dml,
-            scopes: SqlScopes {
+            scopes: Box::new(SqlScopes {
                 root: root.to_path_buf(),
                 max: plan
                     .embedded_sql_rule_ids
@@ -70,7 +73,7 @@ impl BaselineCoverage {
                     root, config, plan,
                 )?,
                 no_empty: advisory_scope::NoEmptyScope::new(root, config)?,
-            },
+            }),
         })
     }
 

@@ -2,7 +2,7 @@ use super::columns::{extract_column, extract_table_constraint};
 use super::{ident_parts, qualified_name};
 use crate::idents::ident_key;
 use crate::order_by_ascending;
-use crate::schema::index_column_name;
+use crate::schema::index_column_identifier;
 use crate::schema_state::events::{
     SqlSchemaCreateIndex, SqlSchemaCreateTable, SqlSchemaIndexKeyDef,
 };
@@ -97,7 +97,7 @@ pub(super) fn extract_create_index(index: &CreateIndex) -> Option<SqlSchemaCreat
         .map(|col| {
             let descending = order_by_ascending(&col.column.options) == Some(false);
             SqlSchemaIndexKeyDef {
-                column: index_column_name(col),
+                column: index_column_identifier(col).map(ident_key),
                 expression: col.column.expr.to_string(),
                 inferred_name: match crate::idents::unwrap_expr(&col.column.expr) {
                     Expr::Function(function) => ident_parts(&function.name).pop(),

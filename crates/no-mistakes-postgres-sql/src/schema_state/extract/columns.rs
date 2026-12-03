@@ -1,6 +1,6 @@
 use super::qualified_name;
 use crate::idents::ident_key;
-use crate::schema::index_column_name;
+use crate::schema::index_column_identifier;
 use crate::schema_state::events::{SqlSchemaColumnDef, SqlSchemaConstraintDef};
 use crate::schema_state::model::{SchemaGeneratedKind, SchemaIdentityKind};
 use crate::schema_state::pg_type::{format_pg_type, is_serial_type};
@@ -109,7 +109,12 @@ pub(super) fn extract_table_constraint(
     match constraint {
         TableConstraint::PrimaryKey(pk) => Some(SqlSchemaConstraintDef::PrimaryKey {
             name: pk.name.as_ref().map(ident_key),
-            columns: pk.columns.iter().filter_map(index_column_name).collect(),
+            columns: pk
+                .columns
+                .iter()
+                .filter_map(index_column_identifier)
+                .map(ident_key)
+                .collect(),
             deferrable: is_deferrable(pk.characteristics.as_ref()),
             include_columns: pk.include.iter().map(ident_key).collect(),
             line,
@@ -119,7 +124,8 @@ pub(super) fn extract_table_constraint(
             columns: unique
                 .columns
                 .iter()
-                .filter_map(index_column_name)
+                .filter_map(index_column_identifier)
+                .map(ident_key)
                 .collect(),
             deferrable: is_deferrable(unique.characteristics.as_ref()),
             include_columns: unique.include.iter().map(ident_key).collect(),

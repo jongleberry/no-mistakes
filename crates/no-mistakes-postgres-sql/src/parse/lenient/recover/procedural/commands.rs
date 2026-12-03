@@ -66,7 +66,7 @@ fn dml_returning(statement: &Statement) -> bool {
     returning.as_ref().is_some_and(|items| !items.is_empty())
 }
 
-fn parsed_statement(code: &[&Token]) -> Option<Statement> {
+pub(super) fn parsed_statement(code: &[&Token]) -> Option<Statement> {
     if code.is_empty() || code.iter().any(|token| super::ranges::marker(token)) {
         return None;
     }

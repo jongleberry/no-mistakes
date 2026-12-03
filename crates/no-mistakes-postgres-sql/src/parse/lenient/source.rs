@@ -1,5 +1,5 @@
 use crate::erased_visit::VisitErased;
-use sqlparser::ast::{DiscardObject, ObjectName, Statement, Visitor};
+use sqlparser::ast::{DiscardObject, ObjectName, Query, SetExpr, Statement, Visitor};
 use sqlparser::tokenizer::{Location, TokenWithSpan};
 use std::ops::ControlFlow;
 use std::sync::Arc;
@@ -142,12 +142,27 @@ impl LocatedStatement {
     }
 }
 
-struct RelationRead;
+pub(super) struct RelationRead;
 
 impl Visitor for RelationRead {
     type Break = ();
 
+    fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
+        table_arm(&query.body)
+    }
+
     fn pre_visit_relation(&mut self, _: &ObjectName) -> ControlFlow<()> {
         ControlFlow::Break(())
+    }
+}
+
+fn table_arm(body: &SetExpr) -> ControlFlow<()> {
+    match body {
+        SetExpr::Table(_) => ControlFlow::Break(()),
+        SetExpr::SetOperation { left, right, .. } => {
+            table_arm(left)?;
+            table_arm(right)
+        }
+        _ => ControlFlow::Continue(()),
     }
 }

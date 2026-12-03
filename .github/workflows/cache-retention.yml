@@ -5,7 +5,7 @@ on:
     workflows: [Test CI, Benchmarks]
     branches: [main]
     types: [completed]
-  pull_request_target:
+  pull_request:
     branches: [main]
     types: [closed]
   workflow_dispatch:
@@ -25,7 +25,7 @@ jobs:
            github.event.workflow_run.event == 'push' &&
            github.event.workflow_run.head_branch == 'main' &&
            github.event.workflow_run.repository.full_name == github.repository) ||
-          github.event_name == 'pull_request_target' ||
+          github.event_name == 'pull_request' ||
           (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
            github.event.repository.full_name == github.repository) ||
           (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}

@@ -39,7 +39,7 @@ fn migration_order_snapshot_pins_number_aware_cmp_sql_rel() {
             "1_init.sql",
         ],
     );
-    let summary = serde_json::json!({
+    let mut summary = serde_json::json!({
         "migrationOrder": state.migration_order,
         "relations": state.relations.iter().map(|((schema, name), rel)| {
             serde_json::json!({
@@ -57,6 +57,7 @@ fn migration_order_snapshot_pins_number_aware_cmp_sql_rel() {
             })
         }).collect::<Vec<_>>(),
     });
+    summary.sort_all_objects();
     insta::assert_snapshot!(
         "migration_order_number_aware",
         serde_json::to_string_pretty(&summary).unwrap()

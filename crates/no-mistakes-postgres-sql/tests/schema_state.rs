@@ -123,19 +123,22 @@ fn per_relation_per_category_coverage_handles_known_and_unknown_targets() {
             Some(&CategoryCoverage::Proven)
         );
     }
-    // CREATE TABLE copied (LIKE accounts) marks only copied.columns Unknown.
-    match state
-        .coverage("public", "copied", SchemaCoverageCategory::Columns)
-        .unwrap()
-    {
-        CategoryCoverage::Unknown { file, line, .. } => {
-            assert_eq!(file, "01_known_target.sql");
-            assert_eq!(*line, 16);
+    // CREATE TABLE copied (LIKE accounts) marks columns/constraints/indexes Unknown, leaving RLS Proven.
+    for cat in [
+        SchemaCoverageCategory::Columns,
+        SchemaCoverageCategory::Constraints,
+        SchemaCoverageCategory::Indexes,
+    ] {
+        match state.coverage("public", "copied", cat).unwrap() {
+            CategoryCoverage::Unknown { file, line, .. } => {
+                assert_eq!(file, "01_known_target.sql");
+                assert_eq!(*line, 16);
+            }
+            CategoryCoverage::Proven => panic!("expected copied.{cat:?} Unknown"),
         }
-        CategoryCoverage::Proven => panic!("expected copied.columns Unknown"),
     }
     assert_eq!(
-        state.coverage("public", "copied", SchemaCoverageCategory::Indexes),
+        state.coverage("public", "copied", SchemaCoverageCategory::Rls),
         Some(&CategoryCoverage::Proven)
     );
 
@@ -336,6 +339,10 @@ fn covers_pg_types_alter_categories_inheritance_and_reserved_names() {
     assert!(state.relation("public", "Order").is_some());
 }
 
+fn proven(state: &SchemaState, table: &str, cat: SchemaCoverageCategory) -> bool {
+    state.coverage("public", table, cat).unwrap().is_proven()
+}
+
 #[test]
 fn review_regressions_replay_and_coverage() {
     let dir = fixture_dir("edge-cases");
@@ -352,36 +359,31 @@ fn review_regressions_replay_and_coverage() {
     assert_eq!(detached.owned_by, None);
 
     // 2. Parsed CREATE POLICY and CREATE TRIGGER mark only target Rls / Triggers unknown.
-    assert!(!state
-        .coverage("public", "policy_target", SchemaCoverageCategory::Rls)
-        .unwrap()
-        .is_proven());
-    assert!(state
-        .coverage("public", "policy_target", SchemaCoverageCategory::Triggers)
-        .unwrap()
-        .is_proven());
-    assert!(!state
-        .coverage("public", "trig_target", SchemaCoverageCategory::Triggers)
-        .unwrap()
-        .is_proven());
-    assert!(state
-        .coverage("public", "trig_target", SchemaCoverageCategory::Rls)
-        .unwrap()
-        .is_proven());
+    assert!(!proven(
+        &state,
+        "policy_target",
+        SchemaCoverageCategory::Rls
+    ));
+    assert!(proven(
+        &state,
+        "policy_target",
+        SchemaCoverageCategory::Triggers
+    ));
+    assert!(!proven(
+        &state,
+        "trig_target",
+        SchemaCoverageCategory::Triggers
+    ));
+    assert!(proven(&state, "trig_target", SchemaCoverageCategory::Rls));
 
     // 3. Unsupported EXCLUDE constraint poisons target Constraints and Indexes only.
-    assert!(state
-        .coverage("public", "excl_tbl", SchemaCoverageCategory::Columns)
-        .unwrap()
-        .is_proven());
-    assert!(!state
-        .coverage("public", "excl_tbl", SchemaCoverageCategory::Constraints)
-        .unwrap()
-        .is_proven());
-    assert!(!state
-        .coverage("public", "excl_tbl", SchemaCoverageCategory::Indexes)
-        .unwrap()
-        .is_proven());
+    assert!(proven(&state, "excl_tbl", SchemaCoverageCategory::Columns));
+    assert!(!proven(
+        &state,
+        "excl_tbl",
+        SchemaCoverageCategory::Constraints
+    ));
+    assert!(!proven(&state, "excl_tbl", SchemaCoverageCategory::Indexes));
 
     // 4. SET LOCAL expires at COMMIT.
     assert!(state.relation("billing", "inside_tx").is_some());
@@ -402,18 +404,17 @@ fn review_regressions_replay_and_coverage() {
     assert!(multi.check_constraints.contains_key("multi_check_check1"));
 
     // 7. INHERITS marks child Columns and Constraints unknown, keeping Indexes proven.
-    assert!(!state
-        .coverage("public", "inh_child", SchemaCoverageCategory::Columns)
-        .unwrap()
-        .is_proven());
-    assert!(!state
-        .coverage("public", "inh_child", SchemaCoverageCategory::Constraints)
-        .unwrap()
-        .is_proven());
-    assert!(state
-        .coverage("public", "inh_child", SchemaCoverageCategory::Indexes)
-        .unwrap()
-        .is_proven());
+    assert!(!proven(
+        &state,
+        "inh_child",
+        SchemaCoverageCategory::Columns
+    ));
+    assert!(!proven(
+        &state,
+        "inh_child",
+        SchemaCoverageCategory::Constraints
+    ));
+    assert!(proven(&state, "inh_child", SchemaCoverageCategory::Indexes));
 
     // 8. DROP TABLE CASCADE removes transitive inheritance descendants.
     assert!(state.relation("public", "drop_parent").is_none());
@@ -454,8 +455,38 @@ fn review_regressions_restrict_copy_and_conditional_set_config() {
     assert!(cond_state
         .relation("wrong_schema", "after_cond_cfg")
         .is_none());
-    assert!(!cond_state
-        .coverage("public", "before_cond_cfg", SchemaCoverageCategory::Columns)
-        .unwrap()
-        .is_proven());
+    assert!(!proven(
+        &cond_state,
+        "before_cond_cfg",
+        SchemaCoverageCategory::Columns
+    ));
+
+    use SchemaCoverageCategory as Cat;
+    let r2 = load_sql_files(&dir, &["06_review_round2.sql"]);
+    let refs: Vec<(&str, &_)> = r2.iter().map(|(p, f)| (p.as_str(), f)).collect();
+    let s = SchemaState::from_named_files(&refs);
+    let has_seq = |name: &str| {
+        s.sequences
+            .contains_key(&("public".to_string(), name.to_string()))
+    };
+    let defer = s.relation("public", "defer_tbl").unwrap();
+    assert!(!defer.indexes["defer_tbl_code_key"].immediate);
+    assert!(defer.indexes["defer_tbl_pkey"].immediate);
+    assert!(!proven(&s, "idx_owner", Cat::Indexes));
+    assert_eq!(
+        s.coverage("public", "idx_sibling", Cat::Indexes),
+        Some(&CategoryCoverage::Proven)
+    );
+    assert!(!proven(&s, "alter_excl", Cat::Indexes));
+    assert!(s.relation("App", "case_tbl").is_some());
+    assert!(s.relation("app", "case_tbl").is_none());
+    for tbl in ["like_dst", "part_child"] {
+        for cat in [Cat::Columns, Cat::Constraints, Cat::Indexes] {
+            assert!(!proven(&s, tbl, cat), "{tbl}.{cat:?}");
+        }
+    }
+    assert!(s.relation("public", "seq_collision").is_none());
+    assert!(has_seq("ser_tbl_id_seq") && has_seq("ser_tbl_id_seq1"));
+    assert!(s.relation("public", "idx_b").unwrap().indexes.is_empty());
+    assert!(!has_seq("tbl_seq_clash"));
 }

@@ -85,8 +85,9 @@ fn value(document: &Document, id: usize, depth: usize, remaining: &mut usize) ->
         return None;
     }
     let node = document.resolved(id);
-    let bytes = match &node.kind {
-        Kind::String(text) => text.len(),
+    let primitive = document.primitive_value(id);
+    let bytes = match (&node.kind, primitive) {
+        (Kind::String(text), _) | (_, Some(Value::String(text))) => text.len(),
         _ => 0,
     };
     *remaining = remaining.checked_sub(std::mem::size_of::<Value>() + bytes)?;
@@ -104,9 +105,9 @@ fn value(document: &Document, id: usize, depth: usize, remaining: &mut usize) ->
         Kind::Sequence(children) => {
             Value::Sequence(children.iter().copied().map(child).collect::<Option<_>>()?)
         }
-        Kind::String(text) => document.primitive_value(id).cloned().unwrap_or_else(|| Value::String(text.clone())),
+        Kind::String(text) => primitive.cloned().unwrap_or_else(|| Value::String(text.clone())),
         Kind::Other if node.primitive.is_none() => Value::Null,
-        Kind::Other => document.primitive_value(id)?.clone(),
+        Kind::Other => primitive?.clone(),
         Kind::Alias(_) => return None,
     })
 }

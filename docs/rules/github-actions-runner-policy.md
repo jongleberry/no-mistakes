@@ -67,7 +67,8 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   still checks their known runner labels. Static exclusions prune rows before
   the expansion limit is applied. Use a quoted YAML string to preserve runner
   label digits such as `007` in a matrix value. Plain numbers are converted to
-  their numeric representation. Matrices that exceed the static analysis
+  their numeric representation. Actions treats binary-looking values such as
+  `0b10` as text. Matrices that exceed the static analysis
   limits follow the same `unanalyzable` policy. Restricted-action checks also
   use a workflow-wide work limit across reused jobs and step lists.
 - Reusable workflow caller jobs (`uses:` with no `runs-on:`) are skipped; called

@@ -79,3 +79,134 @@ export async function nestedFunctionVarShadowEscape(other: unknown) {
     await tx.query('SELECT id FROM ledger');
   });
 }
+
+export async function forOfLexicalShadowEscape(items: unknown[]) {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => {
+      for (const tx of items) {
+        void tx;
+      }
+      return tx;
+    });
+    await tx.query('SELECT id FROM refunds_after_for_of');
+  });
+}
+
+export async function forOfLexicalShadowPreservesTransaction(items: unknown[]) {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => {
+      for (const tx of items) {
+        return tx;
+      }
+      return null;
+    });
+    await tx.query('SELECT id FROM balances_in_for_of');
+  });
+}
+
+export async function forInLexicalShadowEscape(record: Record<string, unknown>) {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => {
+      for (const tx in record) {
+        void tx;
+      }
+      return tx;
+    });
+    await tx.query('SELECT id FROM refunds_after_for_in');
+  });
+}
+
+export async function forLoopLexicalShadowEscape() {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => {
+      for (let tx = 0; tx < 1; tx++) {
+        void tx;
+      }
+      return tx;
+    });
+    await tx.query('SELECT id FROM refunds_after_for_let');
+  });
+}
+
+export async function forLoopVarShadowPreservesTransaction(other: unknown) {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => {
+      for (var tx = other; false; ) {
+        void tx;
+      }
+      return tx;
+    });
+    await tx.query('SELECT id FROM balances_after_for_var');
+  });
+}
+
+export async function switchCaseLexicalShadowEscape(flag: boolean, other: unknown) {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => {
+      switch (flag) {
+        case true:
+          let tx = other;
+          void tx;
+          break;
+      }
+      return tx;
+    });
+    await tx.query('SELECT id FROM refunds_after_switch_let');
+  });
+}
+
+export async function switchCaseLexicalShadowPreservesTransaction(flag: boolean, other: unknown) {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => {
+      switch (flag) {
+        case true:
+          const tx = other;
+          return tx;
+      }
+      return null;
+    });
+    await tx.query('SELECT id FROM balances_in_switch_const');
+  });
+}
+
+export async function switchDiscriminantEscape(other: unknown) {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => {
+      switch (tx) {
+        default: {
+          const tx = other;
+          return tx;
+        }
+      }
+    });
+    await tx.query('SELECT id FROM refunds_switch_discriminant');
+  });
+}
+
+export async function catchParamShadowEscape(run: () => void) {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => {
+      try {
+        run();
+      } catch (tx) {
+        void tx;
+      }
+      return tx;
+    });
+    await tx.query('SELECT id FROM refunds_after_catch');
+  });
+}
+
+export async function catchParamShadowPreservesTransaction(run: () => void) {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => {
+      try {
+        run();
+      } catch (tx) {
+        return tx;
+      }
+      return null;
+    });
+    await tx.query('SELECT id FROM balances_in_catch');
+  });
+}

@@ -169,3 +169,6 @@ fn first_script_arg<'a>(
     }
     None
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod tests;

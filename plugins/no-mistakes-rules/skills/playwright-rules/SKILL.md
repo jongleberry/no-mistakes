@@ -9,8 +9,8 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 
 - MUST NOT use `waitForTimeout` or other sleeps; wait for a URL, response, DOM state, or visible signal. Assert short-lived elements such as toasts with auto-waiting `expect(locator)` assertions, not a one-time `isVisible()`, `count()`, or `textContent()` read.
 - MUST NOT start a response or event wait after the action that triggers it; create the wait first.
-- MUST NOT click a server-rendered control that needs client JavaScript before the page has hydrated; the click lands before the handler is attached, sends no request, and changes nothing. Wait for the app's hydration signal once after each navigation, not before each control.
-- MUST NOT import a module that binds a socket when imported (for example, one that starts an API test server) into test files or the Playwright config; every worker process imports it and binds again. Start servers in `webServer` or global setup.
+- MUST NOT click a server-rendered control that needs client JavaScript before the page has hydrated; the click lands before the handler is attached, sends no request, and changes nothing. Wait for the app's hydration signal once after each navigation, not before each control. A framework that replays clicks made before hydration is exempt.
+- SHOULD NOT import a module that binds a socket when imported (for example, one that starts an API test server) into test files or the Playwright config; each worker process that imports it binds again, colliding on the port or holding the worker open.
 - MUST NOT depend on test order or state left by another test; create fresh entities for anything a test mutates.
 - SHOULD NOT run browser tests against a dev server; test a production build.
 - MUST NOT assume `scrollIntoViewIfNeeded` triggers scroll-driven behavior; scroll for real.

@@ -69,9 +69,7 @@ impl DirectoryHistory {
                 }
             }
             "pushd" if command.words.get(at + 1).is_some_and(|w| w.text == "-n") => {
-                if command.words.get(at + 2).is_some() {
-                    self.stack.clear();
-                }
+                self.stack.clear();
                 return dir.clone();
             }
             "pushd" if command.words.get(at + 1).is_some_and(is_stack_rotation) => {

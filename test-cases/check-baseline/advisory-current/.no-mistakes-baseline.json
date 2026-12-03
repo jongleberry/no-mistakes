@@ -97,16 +97,7 @@
       "fingerprint": "2b1d417d06848716f9717deb3b895fca",
       "count": 1,
       "analysisProfiles": [
-        "40563d9ddaf247a4fc14172727971c74"
-      ]
-    },
-    {
-      "kind": "unanalyzable",
-      "file": "src/opaque.py",
-      "fingerprint": "22b7081d6977d992bea8c2cf6694a788",
-      "count": 1,
-      "analysisProfiles": [
-        "535bb28c801370c30891592b8bc7ab56"
+        "f9c2747cc0ff25602b8cf06f79b9a354"
       ]
     },
     {
@@ -115,7 +106,16 @@
       "fingerprint": "666fbcd8ddfefca178ad2d965d2f0643",
       "count": 1,
       "analysisProfiles": [
-        "535bb28c801370c30891592b8bc7ab56"
+        "fddbe073b73c46965b3542034266a2ca"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/opaque.py",
+      "fingerprint": "738d64293deed682745ef1f47cba4356",
+      "count": 1,
+      "analysisProfiles": [
+        "fddbe073b73c46965b3542034266a2ca"
       ]
     },
     {
@@ -124,7 +124,7 @@
       "fingerprint": "958e97da95a7b6497fb11263bd89fcbd",
       "count": 1,
       "analysisProfiles": [
-        "535bb28c801370c30891592b8bc7ab56"
+        "fddbe073b73c46965b3542034266a2ca"
       ]
     },
     {
@@ -133,7 +133,7 @@
       "fingerprint": "a6ef81d5867a87b45b542dbee8614d67",
       "count": 1,
       "analysisProfiles": [
-        "535bb28c801370c30891592b8bc7ab56"
+        "fddbe073b73c46965b3542034266a2ca"
       ]
     },
     {
@@ -142,7 +142,7 @@
       "fingerprint": "ff4cd8ad068e358daf85ad56faee5164",
       "count": 1,
       "analysisProfiles": [
-        "535bb28c801370c30891592b8bc7ab56"
+        "fddbe073b73c46965b3542034266a2ca"
       ]
     },
     {
@@ -151,7 +151,7 @@
       "fingerprint": "3b1056c63a1b6a8a3149f955cc7a3b6d",
       "count": 1,
       "analysisProfiles": [
-        "cfc8c5078ac3e126dfc7be755bf3d9d9"
+        "7432e0d58306958ccb0de74bf1134103"
       ]
     },
     {
@@ -160,7 +160,7 @@
       "fingerprint": "4021f5f3d2ef51438d4f18a474b516e8",
       "count": 1,
       "analysisProfiles": [
-        "cfc8c5078ac3e126dfc7be755bf3d9d9"
+        "7432e0d58306958ccb0de74bf1134103"
       ]
     },
     {
@@ -169,7 +169,7 @@
       "fingerprint": "fc755fec723f965a3dd72432cbb3d371",
       "count": 1,
       "analysisProfiles": [
-        "cfc8c5078ac3e126dfc7be755bf3d9d9"
+        "7432e0d58306958ccb0de74bf1134103"
       ]
     }
   ]

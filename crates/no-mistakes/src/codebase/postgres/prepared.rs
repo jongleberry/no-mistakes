@@ -11,7 +11,7 @@ use std::{
 mod embedded;
 mod explain_write_rollback;
 mod literal_sql;
-mod python_sql;
+pub(crate) mod python_sql;
 pub(crate) mod rust_sql;
 mod sql;
 

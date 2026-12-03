@@ -76,6 +76,27 @@ pub(crate) fn validate_low_alias(rule: &RuleDef) -> Result<()> {
     Ok(())
 }
 
+pub(super) fn validate_sql_policy_type(rule: &RuleDef) -> Result<()> {
+    if rule
+        .options
+        .get("unanalyzableSql")
+        .is_some_and(|value| !value.is_string())
+    {
+        anyhow::bail!("{}: invalid options.unanalyzableSql", rule.rule);
+    }
+    Ok(())
+}
+
+pub(super) fn default_unanalyzable(rule: &str) -> Unanalyzable {
+    if rule == crate::codebase::rules::NO_CROSS_PACKAGE_RELATIVE_IMPORTS
+        || crate::codebase::rules::cross_module::RULES.contains(&rule)
+    {
+        Unanalyzable::Advise
+    } else {
+        Unanalyzable::Report
+    }
+}
+
 pub(in super::super) fn legacy_sql_options(rule: &str) -> bool {
     rule.starts_with("postgres-")
 }

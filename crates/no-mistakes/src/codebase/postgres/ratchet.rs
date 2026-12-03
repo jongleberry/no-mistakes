@@ -99,7 +99,7 @@ pub(crate) fn collect(
                         std::iter::once(call).chain(site.prefixes),
                     ),
                     unproven,
-                    exemption: calls.reasons.get(&site.line).cloned(),
+                    exemption: calls.reasons.get(&site.line).cloned().or(site.exemption),
                 }
             };
             gaps.into_iter()

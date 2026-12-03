@@ -1,9 +1,9 @@
 use super::{CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::{CheckFactMap, SqlFactContext};
 use crate::codebase::postgres::sql_requires_query_annotation;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::{Context, Result};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 mod composition;
 mod literal_helpers;
@@ -52,7 +52,8 @@ pub(super) fn scan_with_sources(
             .with_context(|| format!("{RULE_ID} failed to collect embedded SQL facts"))?;
         let rel = relative_slash_path(root, &file.path);
         let source =
-            no_mistakes_rule_kernel::source_access::read_language_source(sources, &file.path).unwrap_or_default();
+            no_mistakes_rule_kernel::source_access::read_language_source(sources, &file.path)
+                .unwrap_or_default();
         let statements = file
             .calls
             .iter()
@@ -61,8 +62,15 @@ pub(super) fn scan_with_sources(
             .transpose()?
             .map(crate::codebase::rules::index_sql_variants)
             .unwrap_or_default();
-        let invalid =
-            composition::diagnostics(&rel, file, &opts.embedded, &statements, facts, observer);
+        let invalid = composition::diagnostics(
+            &rel,
+            file,
+            &opts.embedded,
+            &statements,
+            sources,
+            facts,
+            observer,
+        );
         if facts.wants_sql_verdicts() {
             verdicts::record(&rel, file, opts, facts, &invalid, prepared, path);
         }
@@ -74,7 +82,17 @@ pub(super) fn scan_with_sources(
             if let Some(proof) = literal_helpers::proof(prepared, path, opts, *span) {
                 use crate::codebase::postgres::query_annotation::heads::HeadProof;
                 if proof == HeadProof::Unproven {
-                    prepared.record_baseline_sql_gap(path, *span, call.line, (&opts.embedded, false), call.sql_text.as_deref());
+                    prepared.record_baseline_sql_gap(
+                        path,
+                        *span,
+                        call.line,
+                        (&opts.embedded, false),
+                        call.sql_text.as_deref().into_iter().chain(
+                            call.variants
+                                .iter()
+                                .map(|variant| variant.sql_text.as_str()),
+                        ),
+                    );
                 }
                 if proof == HeadProof::Missing
                     || (proof == HeadProof::Unproven

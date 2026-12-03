@@ -607,7 +607,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "stale": [
           {
             "analysisProfiles": [
-              "40563d9ddaf247a4fc14172727971c74"
+              "f9c2747cc0ff25602b8cf06f79b9a354"
             ],
             "count": 1,
             "file": "src/member-constant.ts",
@@ -616,7 +616,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "analysisProfiles": [
-              "40563d9ddaf247a4fc14172727971c74"
+              "f9c2747cc0ff25602b8cf06f79b9a354"
             ],
             "count": 1,
             "file": "src/orders.ts",
@@ -625,7 +625,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "analysisProfiles": [
-              "40563d9ddaf247a4fc14172727971c74"
+              "f9c2747cc0ff25602b8cf06f79b9a354"
             ],
             "count": 1,
             "file": "src/orders.ts",
@@ -634,7 +634,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "analysisProfiles": [
-              "40563d9ddaf247a4fc14172727971c74"
+              "f9c2747cc0ff25602b8cf06f79b9a354"
             ],
             "count": 1,
             "file": "src/orders.ts",
@@ -643,7 +643,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "analysisProfiles": [
-              "40563d9ddaf247a4fc14172727971c74"
+              "f9c2747cc0ff25602b8cf06f79b9a354"
             ],
             "count": 1,
             "file": "src/orders.ts",
@@ -652,7 +652,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "analysisProfiles": [
-              "40563d9ddaf247a4fc14172727971c74"
+              "f9c2747cc0ff25602b8cf06f79b9a354"
             ],
             "count": 1,
             "file": "src/query-options.ts",
@@ -661,7 +661,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "analysisProfiles": [
-              "40563d9ddaf247a4fc14172727971c74"
+              "f9c2747cc0ff25602b8cf06f79b9a354"
             ],
             "count": 1,
             "file": "src/query-options.ts",
@@ -670,7 +670,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "analysisProfiles": [
-              "40563d9ddaf247a4fc14172727971c74"
+              "f9c2747cc0ff25602b8cf06f79b9a354"
             ],
             "count": 1,
             "file": "src/query-options.ts",
@@ -679,7 +679,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "analysisProfiles": [
-              "40563d9ddaf247a4fc14172727971c74"
+              "f9c2747cc0ff25602b8cf06f79b9a354"
             ],
             "count": 1,
             "file": "src/query-options.ts",
@@ -688,7 +688,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "analysisProfiles": [
-              "40563d9ddaf247a4fc14172727971c74"
+              "f9c2747cc0ff25602b8cf06f79b9a354"
             ],
             "count": 1,
             "file": "src/raw-template.ts",
@@ -697,7 +697,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "analysisProfiles": [
-              "40563d9ddaf247a4fc14172727971c74"
+              "f9c2747cc0ff25602b8cf06f79b9a354"
             ],
             "count": 1,
             "file": "src/raw-template.ts",

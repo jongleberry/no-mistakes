@@ -20,13 +20,18 @@ fn advisory_digests_cover_native_non_ts_multi_sink_and_overlap_paths() {
     };
 
     let mut prepared = PreparedPostgresFacts::default();
-    let native_sql = "SELECT id FROM users;\nSELECT id FROM orders;\n";
+    let native_sql =
+        "SELECT id FROM users;\nSELECT id FROM orders OFFSET 5; SELECT id FROM items;\n";
     let tokens =
         no_mistakes_postgres_sql::parse::fingerprint_text::lex_native_with_prefix(native_sql);
     prepared.ratchet_native_files.insert(
         sql_path.clone(),
         super::super::native::prepare(native_sql, &tokens, false),
     );
+    let parsed_stmt = crate::codebase::postgres::extract_sql_statement_facts(native_sql);
+    prepared
+        .statements
+        .insert(sql_path.clone(), Ok(Arc::new(vec![parsed_stmt])));
     let non_ts_call = EmbeddedSqlCall {
         callee: "execute".to_string(),
         line: 2,
@@ -98,8 +103,9 @@ fn advisory_digests_cover_native_non_ts_multi_sink_and_overlap_paths() {
         .baseline_native_statement(&sql_path, (99, 1))
         .is_none());
 
-    assert!(line_digest(&sql_path, &facts, 2, None, None).is_some());
-    assert!(line_digest(&sql_path, &facts, 2, None, Some(0)).is_some());
+    let whole_line = line_digest(&sql_path, &facts, 2, None, None).unwrap();
+    let by_offset = line_digest(&sql_path, &facts, 2, None, Some(0)).unwrap();
+    assert_ne!(whole_line, by_offset);
     assert!(line_digest(&ts_path, &facts, 2, Some((15, 25)), None).is_some());
     assert!(line_digest(&py_path, &facts, 2, Some((15, 25)), None).is_some());
     assert!(line_digest(&py_path, &facts, 2, Some((100, 120)), None).is_none());

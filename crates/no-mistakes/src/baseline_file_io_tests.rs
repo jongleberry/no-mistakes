@@ -23,6 +23,18 @@ fn publish_and_check_path_handle_nested_dirs_updates_and_escapes() {
     fs::create_dir(&dir_target).unwrap();
     assert!(check_path(&root, &dir_target).is_err());
     assert!(publish(&root, "as-dir", &json!({}), true).is_err());
+    assert!(publish(&root, nested, &json!({}), false).is_err());
+    assert!(publish(&root.join("missing-root"), "b.json", &json!({}), false).is_err());
+    assert!(check_path(&root.join("missing-root"), &nested_path).is_err());
+    assert!(publish(
+        &root,
+        ".nested/dir/baseline.json/sub.json",
+        &json!({}),
+        false
+    )
+    .is_err());
+    assert!(check_path(&root, &nested_path.join("sub.json")).is_err());
+    assert!(staged_deletion(&root, nested).is_err());
 
     #[cfg(unix)]
     {

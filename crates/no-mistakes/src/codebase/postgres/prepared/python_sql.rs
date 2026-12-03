@@ -16,7 +16,7 @@ pub(super) fn supports(path: &Path, profile: &EmbeddedSqlOptions) -> bool {
         && profile.executor_names.iter().any(|name| name == "execute")
 }
 
-pub(super) fn extract(
+pub(crate) fn extract(
     source: &str,
     retain_literals: bool,
 ) -> Result<(Vec<EmbeddedSqlCall>, LiteralTokens), ParseError> {

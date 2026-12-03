@@ -84,7 +84,7 @@ fn sql_ratchet_scopes(
                 options.sql_include_locked,
             );
             if !include.is_empty() {
-                scopes.extend(
+                scopes.push(
                     crate::codebase::postgres_analysis::scans::NativeSqlRatchetScope::new(
                         id, &include, root, config, rule,
                     )?,

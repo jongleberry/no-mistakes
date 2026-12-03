@@ -12,6 +12,7 @@ pub(super) fn diagnostics(
     embedded: &EmbeddedSqlFileFacts,
     profile: &EmbeddedSqlOptions,
     statements: &FxHashMap<(usize, usize), &SqlStatementFileFacts>,
+    sources: &crate::codebase::ts_source::SourceStore,
     facts: &dyn SqlFactContext,
     observer: Option<&crate::diagnostics::InvocationObserver>,
 ) -> FxHashSet<(usize, usize)> {
@@ -43,7 +44,10 @@ pub(super) fn diagnostics(
             observer.increment("postgres.sql.variants_skipped_invalid", skipped);
         }
         if facts.prepared().baseline_sql_gaps.is_some() {
-            facts.prepared().record_baseline_sql_gap(
+            let exemption = sources
+                .suppressions_for_path(&embedded.path)
+                .and_then(|index| index.line_reason(RULE_ID, call.line, true));
+            facts.prepared().record_baseline_sql_gap_with_exemption(
                 &embedded.path,
                 *span,
                 call.line,
@@ -52,6 +56,7 @@ pub(super) fn diagnostics(
                     .iter()
                     .chain(call.variants.iter().map(|variant| &variant.sql_text))
                     .map(String::as_str),
+                exemption,
             );
             continue;
         }

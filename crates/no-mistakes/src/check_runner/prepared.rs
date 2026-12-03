@@ -46,7 +46,7 @@ pub fn prepare_from_shared(
         &sources,
     )?;
     if config.baseline_ratchet.is_some() {
-        config.delegate_sql_gaps_to_baseline();
+        config.delegate_sql_gaps_to_baseline()?;
     }
     if config.rule_configured(no_mistakes::codebase::rules::REQUIRE_STORYBOOK_STORIES) {
         no_mistakes::codebase::rules::require_storybook_stories::authorize_configured_sources(

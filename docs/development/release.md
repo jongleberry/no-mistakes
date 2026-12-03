@@ -52,19 +52,18 @@ Manual dispatches use their own concurrency group so a dispatch never replaces a
 pending push run. See the workflow file for the job layout.
 
 A second job per consumer, `ESLint plugin`, checks `eslint-plugin-no-mistakes`
-from the same commit. It checks out the consumer's default branch, installs its
-dependencies with its own package manager and frozen lockfile (pnpm, npm, or
-yarn, found from the lockfile at the repository root), and finds the lint config
-at the repository root that loads the plugin: an oxlint config
-(`.oxlintrc.json` or `oxlint.config.*`) or an ESLint flat config
-(`eslint.config.*`). It lints once with the consumer's released plugin as the
-baseline, packs the plugin from this commit, installs that tarball in place of
-the released one, and lints again. Both runs use the linter's JSON output and
-keep only `no-mistakes/*` diagnostics. The job fails when the candidate has a
-diagnostic (rule, file, line) the baseline lacks, and prints each one; diagnostics
-only the baseline has are printed as information. Existing debt therefore does
-not fail the job. A consumer with no config that loads the plugin, or no
-lockfile, is skipped with a notice. The comparison lives in
+from the same commit. It checks out the consumer's default branch and looks for
+a regular lint configuration at the repository root that loads the plugin.
+It checks oxlint (`.oxlintrc.json` or `oxlint.config.*`) first, then an ESLint flat
+configuration (`eslint.config.*`). The job skips with a notice if a qualifying
+configuration or supported lockfile is missing.
+It packs the plugin from this commit, installs the consumer's dependencies with
+its package manager and frozen lockfile (pnpm, npm, or Yarn), and runs the linter
+with the consumer's released plugin. It then replaces the plugin with the
+tarball and runs the same linter again. Both runs filter the linter's JSON to
+`no-mistakes/*` diagnostics. The job fails if linter execution fails or the
+candidate adds diagnostics by rule, file, and line. Diagnostics only in the
+baseline appear as information. The comparison lives in
 `.github/scripts/consumer-plugin-check.cjs`. Install scripts are disabled. A
 `source_ref` that predates that script also skips the plugin check, so a green
 run for an older tag does not cover plugin diagnostics.

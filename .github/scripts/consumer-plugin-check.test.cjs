@@ -30,6 +30,14 @@ test("detect skips a consumer with no plugin config or no lockfile", () => {
   assert.match(noLock.notice, /lockfile/);
 });
 
+test("detect leaves symlinked lint configurations outside the scan", () => {
+  assert.equal(detect(path.join(fixtures, "symlink-app")).linter, "none");
+});
+
+test("normalize rejects oxlint JSON without diagnostics", () => {
+  assert.throws(() => normalize("oxlint", {}, ""), /missing its diagnostics array/);
+});
+
 test("normalize keeps only no-mistakes diagnostics from oxlint output", () => {
   assert.deepEqual(normalize("oxlint", json("oxlint-raw.json"), ""), [
     { rule: "example-rule", file: "src/a.ts", line: 4, message: "Example rule message." },
@@ -61,6 +69,14 @@ test("render prints each new diagnostic and fixed ones as information", () => {
   assert.match(text, /^new: new-rule {2}src\/d\.ts:7 {2}New rule message\.$/m);
   assert.match(text, /^fixed: example-rule {2}src\/c\.ts:2 {2}Fixed later\.$/m);
   assert.match(text, /2 new, 1 fixed/);
+});
+
+test("render escapes filenames and multiline diagnostic text in annotations", () => {
+  const item = { rule: "example-rule", file: "src/a,b:c.ts", line: 4, message: "50% complete\r\nFinish the change." };
+  const [annotation, summary, total] = render({ added: [item], fixed: [] }).split("\n");
+  assert.equal(annotation, "::error file=src/a%2Cb%3Ac.ts,line=4::new no-mistakes/example-rule diagnostic: 50%25 complete%0D%0AFinish the change.");
+  assert.match(summary, /complete\\r\\nFinish/);
+  assert.equal(total, "1 new, 0 fixed");
 });
 
 test("compare exits 1 on new diagnostics, 0 otherwise, and 2 on malformed input", () => {
@@ -109,7 +125,8 @@ test("the plugin job runs per consumer and skips when no config loads the plugin
     "Lint with the plugin from this commit",
     "Fail on new plugin diagnostics",
   ]);
-  for (const step of plugin.steps.slice(names.indexOf("Install consumer dependencies"))) {
+  assert.ok(names.indexOf("Find the lint config that loads the plugin") < names.indexOf("Pack the plugin from this commit"));
+  for (const step of plugin.steps.slice(names.indexOf("Pack the plugin from this commit"))) {
     assert.match(step.if, /steps\.detect\.outputs\.linter != 'none'/, `${step.name} must skip without a config`);
   }
   assert.match(plugin.steps.at(-1).run, /consumer-plugin-check\.cjs|CHECK_SCRIPT/);

@@ -201,15 +201,6 @@ jobs:
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
         with:
           node-version: 24
-      # The plugin is plain JavaScript, so packing needs no build step.
-      - name: Pack the plugin from this commit
-        timeout-minutes: 5
-        shell: bash
-        working-directory: no-mistakes
-        run: |
-          set -euo pipefail
-          corepack pnpm --dir packages/eslint-plugin-no-mistakes pack --pack-destination "$RUNNER_TEMP/plugin"
-          ls "$RUNNER_TEMP/plugin"
       - name: Find the lint config that loads the plugin
         id: detect
         timeout-minutes: 2
@@ -222,6 +213,16 @@ jobs:
           else
             node "$CHECK_SCRIPT" detect consumer
           fi
+      # The plugin is plain JavaScript, so packing needs no build step.
+      - name: Pack the plugin from this commit
+        if: ${{ steps.detect.outputs.linter != 'none' }}
+        timeout-minutes: 5
+        shell: bash
+        working-directory: no-mistakes
+        run: |
+          set -euo pipefail
+          corepack pnpm --dir packages/eslint-plugin-no-mistakes pack --pack-destination "$RUNNER_TEMP/plugin"
+          ls "$RUNNER_TEMP/plugin"
       - name: Install consumer dependencies
         if: ${{ steps.detect.outputs.linter != 'none' }}
         timeout-minutes: 10
@@ -261,12 +262,16 @@ jobs:
             npm) runner=(npm exec --no --) ;;
           esac
           raw="$RUNNER_TEMP/raw-$RUN_LABEL.json"
-          # The consumer's own diagnostics make the linter exit non-zero, so only
-          # the JSON output decides whether the run worked.
           if [[ "$LINTER" == oxlint ]]; then
-            "${runner[@]}" oxlint -c "$CONFIG" --format json . > "$raw" || true
+            lint=(oxlint -c "$CONFIG")
           else
-            "${runner[@]}" eslint --config "$CONFIG" --format json . > "$raw" || true
+            lint=(eslint --config "$CONFIG")
+          fi
+          status=0
+          "${runner[@]}" "${lint[@]}" --format json . > "$raw" || status=$?
+          if (( status > 1 )); then
+            echo "::error::Linter failed with exit status $status."
+            exit "$status"
           fi
           node "$CHECK_SCRIPT" normalize "$LINTER" "$raw" "$RUNNER_TEMP/$RUN_LABEL.json" "$PWD"
       - name: Swap in the plugin from this commit
@@ -314,9 +319,15 @@ jobs:
           esac
           raw="$RUNNER_TEMP/raw-$RUN_LABEL.json"
           if [[ "$LINTER" == oxlint ]]; then
-            "${runner[@]}" oxlint -c "$CONFIG" --format json . > "$raw" || true
+            lint=(oxlint -c "$CONFIG")
           else
-            "${runner[@]}" eslint --config "$CONFIG" --format json . > "$raw" || true
+            lint=(eslint --config "$CONFIG")
+          fi
+          status=0
+          "${runner[@]}" "${lint[@]}" --format json . > "$raw" || status=$?
+          if (( status > 1 )); then
+            echo "::error::Linter failed with exit status $status."
+            exit "$status"
           fi
           node "$CHECK_SCRIPT" normalize "$LINTER" "$raw" "$RUNNER_TEMP/$RUN_LABEL.json" "$PWD"
       - name: Fail on new plugin diagnostics

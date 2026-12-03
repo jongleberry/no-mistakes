@@ -31,9 +31,11 @@ const LOCKFILES = [
 const RULE_PATTERN = /^no-mistakes[/(]([^)]+)\)?$/;
 
 function detect(dir) {
-  const loads = (file) =>
-    fs.existsSync(path.join(dir, file)) &&
-    fs.readFileSync(path.join(dir, file), "utf8").includes(PLUGIN);
+  const loads = (file) => {
+    const config = path.join(dir, file);
+    return fs.lstatSync(config, { throwIfNoEntry: false })?.isFile() &&
+      fs.readFileSync(config, "utf8").includes(PLUGIN);
+  };
   const oxlint = OXLINT_CONFIGS.find(loads);
   const eslint = ESLINT_CONFIGS.find(loads);
   const lock = LOCKFILES.find(([file]) => fs.existsSync(path.join(dir, file)));
@@ -60,7 +62,8 @@ function relativeFile(file, root) {
 function normalize(linter, raw, root) {
   const found = [];
   if (linter === "oxlint") {
-    for (const item of raw.diagnostics ?? []) {
+    if (!Array.isArray(raw?.diagnostics)) throw new Error("oxlint output is missing its diagnostics array");
+    for (const item of raw.diagnostics) {
       const rule = ruleOf(item.code);
       if (!rule) continue;
       const line = item.labels?.[0]?.span?.line ?? 0;
@@ -121,11 +124,22 @@ function readJson(file) {
   }
 }
 
+function annotationData(text) {
+  return text.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
+}
+
+function annotationFile(file) {
+  return annotationData(file).replaceAll(":", "%3A").replaceAll(",", "%2C");
+}
+
 function render({ added, fixed }) {
   const lines = [];
-  const show = (item) => `${item.rule}  ${item.file}:${item.line}  ${item.message}`;
+  const show = (item) => `${item.rule}  ${item.file}:${item.line}  ${item.message}`.replaceAll("\r", "\\r").replaceAll("\n", "\\n");
   for (const item of fixed) lines.push(`fixed: ${show(item)}`);
-  for (const item of added) lines.push(`::error file=${item.file},line=${item.line}::new no-mistakes/${item.rule} diagnostic: ${item.message}`);
+  for (const item of added) {
+    const message = annotationData(`new no-mistakes/${item.rule} diagnostic: ${item.message}`);
+    lines.push(`::error file=${annotationFile(item.file)},line=${item.line}::${message}`);
+  }
   for (const item of added) lines.push(`new: ${show(item)}`);
   lines.push(`${added.length} new, ${fixed.length} fixed`);
   return lines.join("\n");
@@ -160,7 +174,7 @@ if (require.main === module) {
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (error) {
-    console.error(`::error::${error.message}`);
+    console.error(`::error::${annotationData(error.message)}`);
     process.exitCode = 2;
   }
 }

@@ -312,3 +312,12 @@ fn unknown_partition_edges_do_not_hide_relations_or_prove_descendant_absence() {
     let proven = SchemaCatalog::from_schema_state(&proven_state, Some("public")).unwrap();
     assert_eq!(proven.has_descendants("accounts"), Some(false));
 }
+
+#[test]
+fn adapter_preserves_always_identity_storage_code() {
+    let state = load_state("edge-cases", &["coverage_sequence_ownership.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("seq_scope")).unwrap();
+    let table = catalog.table("explicit_identity").unwrap();
+    assert_eq!(table.columns[0].name, "id");
+    assert_eq!(table.columns[0].identity.as_deref(), Some("a"));
+}

@@ -89,19 +89,17 @@ pub(super) fn scan_document(
             let context = format!("`{}`", item.key);
             if item.aliased {
                 let mut staged = AnalysisDiagnostics::default();
-                let added = evaluate_image(
-                    rel,
-                    item.line,
-                    &context,
-                    item.image,
-                    opts,
-                    policy,
-                    &mut staged,
-                );
-                if added == 0 && staged.findings.is_empty() && staged.advisories.is_empty() {
+                evaluate_image(rel, item.line, &context, item.image, opts, policy, &mut staged);
+                if staged.findings.is_empty() && staged.advisories.is_empty() {
                     clean_ids.insert(item.resolved_id);
                     return ImageVisit::Continue;
                 }
+                let added: usize = staged
+                    .findings
+                    .iter()
+                    .chain(&staged.advisories)
+                    .map(|f| f.message.len() + f.file.len())
+                    .sum();
                 let next = retained_bytes.saturating_add(added);
                 if next > MAX_ALIAS_FINDING_BYTES {
                     return ImageVisit::Limited;

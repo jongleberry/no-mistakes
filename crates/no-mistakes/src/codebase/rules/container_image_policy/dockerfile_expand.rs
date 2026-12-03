@@ -1,4 +1,4 @@
-use super::dockerfile_param::{expand_word_depth, unescape_single};
+use super::dockerfile_param::{expand_word_depth, strip_line_continuations, unescape_single};
 use crate::fx::FxHashMap;
 use tree_sitter::Node;
 
@@ -150,7 +150,8 @@ fn collect_expanded(
                     out.pop();
                     push_bounded(out, &ctx.source[c_start..c_end])?;
                 } else {
-                    let val = eval_var_expr(expansion_expr(child, ctx.source), ctx.primary, ctx.fallback)?;
+                    let expr = strip_line_continuations(expansion_expr(child, ctx.source));
+                    let val = eval_var_expr(&expr, ctx.primary, ctx.fallback)?;
                     push_bounded(out, &val)?;
                 }
             }

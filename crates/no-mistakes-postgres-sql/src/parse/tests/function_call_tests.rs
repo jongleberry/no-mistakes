@@ -1,7 +1,8 @@
 use super::super::{parse_postgres_sql, parse_postgres_sql_lenient};
+use crate::erased_visit::VisitErased;
 use sqlparser::ast::{
     Expr, Function, FunctionArg, FunctionArgOperator, FunctionArguments, JoinOperator, Select,
-    SelectItem, SetExpr, Statement, Visit, Visitor,
+    SelectItem, SetExpr, Statement, Visitor,
 };
 use std::ops::ControlFlow;
 
@@ -130,7 +131,7 @@ fn issue_3397_named_arguments_parse_inside_case() {
         assignment_secs: false,
     };
     for statement in &statements {
-        let _ = statement.visit(&mut seen);
+        let _ = statement.visit_erased(&mut seen);
     }
     assert!(seen.arrow_secs, "secs => value is a named argument");
     assert!(seen.assignment_secs, "secs := value is a named argument");
@@ -140,7 +141,7 @@ fn issue_3397_named_arguments_parse_inside_case() {
         assignment_secs: false,
     };
     for statement in &lenient {
-        let _ = statement.visit(&mut lenient_seen);
+        let _ = statement.visit_erased(&mut lenient_seen);
     }
     assert!(
         lenient_seen.assignment_secs,
@@ -154,7 +155,7 @@ fn issue_3397_current_timestamp_inside_case_is_a_function_call() {
     let mut calls = 0;
     let mut visitor = CurrentTimestamp { calls: &mut calls };
     for statement in &statements {
-        let _ = statement.visit(&mut visitor);
+        let _ = statement.visit_erased(&mut visitor);
     }
     assert!(calls > 0, "CURRENT_TIMESTAMP parses as a function call");
 }

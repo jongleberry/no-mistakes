@@ -1,7 +1,8 @@
 use super::literal_command;
+use crate::erased_visit::VisitErased;
 use crate::source::tests::fixture;
 use sqlparser::{
-    ast::{Expr, Visit, Visitor},
+    ast::{Expr, Visitor},
     dialect::PostgreSqlDialect,
     parser::Parser,
 };
@@ -24,7 +25,7 @@ fn literal_command_recursion_is_bounded_even_for_parser_native_syntax() {
     let statements =
         Parser::parse_sql(&PostgreSqlDialect {}, &fixture("expression-roots.sql")).unwrap();
     let mut literal = Literal(None);
-    let _ = statements.visit(&mut literal);
+    let _ = statements.visit_erased(&mut literal);
     let mut expression = literal.0.unwrap();
     // Defensive parser-AST mutation verifies the boundary without generating a fixture at runtime.
     for _ in 0..63 {

@@ -1,3 +1,4 @@
+use crate::erased_visit::VisitErased;
 #[test]
 fn separators_respect_radix_prefix_and_digit_boundaries() {
     for (text, value) in [
@@ -142,7 +143,7 @@ fn argumentless_function_ast_cannot_prove_a_fixed_count() {
 #[test]
 fn spanless_table_fetches_are_located_per_query() {
     use sqlparser::{
-        ast::{Query, Statement, Visit, Visitor},
+        ast::{Query, Statement, Visitor},
         dialect::PostgreSqlDialect,
         parser::Parser,
         tokenizer::Tokenizer,
@@ -189,7 +190,7 @@ fn spanless_table_fetches_are_located_per_query() {
             continue;
         };
         query_count += 1;
-        let _ = query.visit(&mut locations);
+        let _ = query.visit_erased(&mut locations);
     }
     assert_eq!(query_count, 2);
     assert_eq!(locations.positions, [(6, 3), (15, 3)]);

@@ -61,7 +61,8 @@ fn grouping_roots_are_opt_in_and_leave_unrelated_facts_unchanged() {
 
 #[test]
 fn generated_parameter_sites_are_exact_shared_and_opt_in() {
-    use sqlparser::ast::{visit_expressions, Expr};
+    use crate::erased_visit_fn::visit_expressions;
+    use sqlparser::ast::Expr;
     use std::{ops::ControlFlow, sync::Arc};
     let sql = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),

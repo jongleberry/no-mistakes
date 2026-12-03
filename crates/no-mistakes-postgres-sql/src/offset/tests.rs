@@ -1,6 +1,7 @@
+use crate::erased_visit::VisitErased;
 fn statement_offsets(statement: &sqlparser::ast::Statement, out: &mut Vec<OffsetUse>) {
     let mut collector = super::OffsetCollector::default();
-    let _ = sqlparser::ast::Visit::visit(statement, &mut collector);
+    let _ = statement.visit_erased(&mut collector);
     collector.uses.sort_by_key(|fact| (fact.line, fact.column));
     out.extend(collector.uses.into_iter().map(|fact| fact.kind));
 }

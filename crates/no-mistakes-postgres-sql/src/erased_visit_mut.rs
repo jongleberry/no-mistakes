@@ -16,6 +16,10 @@ impl<N: VisitMut + ?Sized> VisitMutErased for N {
     }
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "The shared walker owns the sqlparser traversal"
+)]
 fn walk_mut_dyn<N: VisitMut + ?Sized>(
     node: &mut N,
     visitor: &mut dyn VisitorMut<Break = ()>,

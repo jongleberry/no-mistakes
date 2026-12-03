@@ -110,6 +110,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "advisories": [
         {
           "file": "Dockerfile.escape",
+          "line": 1,
+          "message": "Dockerfile.escape:1: Dockerfile selects an external frontend; its interpretation cannot be verified by the bundled parser.",
+          "rule": "container-image-policy",
+          "sourceLine": "# syntax=docker/dockerfile:1",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Dockerfile.escape",
           "line": 2,
           "message": "Dockerfile.escape:2: Dockerfile uses an unsupported escape directive; use the default backslash escape to verify image references.",
           "rule": "container-image-policy",
@@ -137,6 +145,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "container-image-policy",
           "sourceLine": "FROM ${FLAG:+ghcr.io/acme/}${FLAG:-other.example/}tool:1",
           "target": "other.example/tool:1"
+        },
+        {
+          "file": "Dockerfile.escape",
+          "line": 1,
+          "message": "Dockerfile.escape:1: `syntax` frontend image `docker/dockerfile:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "# syntax=docker/dockerfile:1",
+          "target": "docker/dockerfile:1"
+        },
+        {
+          "file": "Dockerfile.escape",
+          "line": 1,
+          "message": "Dockerfile.escape:1: `syntax` frontend image `docker/dockerfile:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "# syntax=docker/dockerfile:1",
+          "target": "docker/dockerfile:1"
         }
       ],
       "warnings": []
@@ -238,6 +262,84 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "container-image-policy",
           "sourceLine": "COPY --from=alpine:3.20 /bin/busybox /bin/busybox",
           "target": "alpine:3.20"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "workflows": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/edge.yml",
+          "line": 14,
+          "message": ".github/workflows/edge.yml:14: `image` image has an unsupported YAML value; quote the image name so this check can verify it.",
+          "rule": "container-image-policy",
+          "sourceLine": "image: []",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/edge.yml",
+          "line": 16,
+          "message": ".github/workflows/edge.yml:16: `container` image has an unsupported YAML value; quote the image name so this check can verify it.",
+          "rule": "container-image-policy",
+          "sourceLine": "container: 1e2",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/actions/image-tool/action.yml",
+          "line": 7,
+          "message": ".github/actions/image-tool/action.yml:7: `uses` image `registry.example/build:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "- uses: docker://registry.example/build:1",
+          "target": "registry.example/build:1"
+        },
+        {
+          "file": ".github/actions/image-tool/action.yml",
+          "line": 7,
+          "message": ".github/actions/image-tool/action.yml:7: `uses` image `registry.example/build:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "- uses: docker://registry.example/build:1",
+          "target": "registry.example/build:1"
+        },
+        {
+          "file": ".github/workflows/edge.yml",
+          "line": 11,
+          "message": ".github/workflows/edge.yml:11: `image` image `registry.example/ci:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "*unpinned",
+          "target": "registry.example/ci:1"
+        },
+        {
+          "file": ".github/workflows/edge.yml",
+          "line": 11,
+          "message": ".github/workflows/edge.yml:11: `image` image `registry.example/ci:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "*unpinned",
+          "target": "registry.example/ci:1"
+        },
+        {
+          "file": ".github/workflows/edge.yml",
+          "line": 18,
+          "message": ".github/workflows/edge.yml:18: `container` image `1e2` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "container: \"1e2\"",
+          "target": "1e2"
+        },
+        {
+          "file": ".github/workflows/edge.yml",
+          "line": 18,
+          "message": ".github/workflows/edge.yml:18: `container` image `1e2` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "container: \"1e2\"",
+          "target": "1e2"
         }
       ],
       "warnings": []

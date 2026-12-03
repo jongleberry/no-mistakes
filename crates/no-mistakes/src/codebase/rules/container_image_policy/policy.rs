@@ -57,17 +57,22 @@ pub(super) fn registry_allowed(image: &str, allowed_registries: &[String]) -> bo
         if prefix.ends_with('/') {
             normalized_image.starts_with(&prefix)
         } else if prefix.contains('/') {
-            normalized_image.strip_prefix(&prefix).is_some_and(|rest| {
-                rest.is_empty()
-                    || rest.starts_with('/')
-                    || rest.starts_with(':')
-                    || rest.starts_with('@')
-            })
+            matches_repository_prefix(&normalized_image, &prefix)
+                || prefix.strip_prefix("docker.io/").is_some_and(|name| {
+                    !name.contains('/')
+                        && matches_repository_prefix(&normalized_image, &format!("docker.io/library/{name}"))
+                })
         } else {
             normalized_image
                 .strip_prefix(&prefix)
                 .is_some_and(|rest| rest.starts_with('/'))
         }
+    })
+}
+
+fn matches_repository_prefix(image: &str, prefix: &str) -> bool {
+    image.strip_prefix(prefix).is_some_and(|rest| {
+        rest.is_empty() || rest.starts_with(['/', ':', '@'])
     })
 }
 

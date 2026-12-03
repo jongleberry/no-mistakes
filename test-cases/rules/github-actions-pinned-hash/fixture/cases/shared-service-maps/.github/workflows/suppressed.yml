@@ -1,0 +1,9 @@
+name: Shared service suppression
+x-services: &services
+  db:
+    image: postgres:16 # no-mistakes-disable-line github-actions-pinned-hash: exercise definition-line suppression
+jobs:
+  check:
+    services: *services
+  verify:
+    services: *services

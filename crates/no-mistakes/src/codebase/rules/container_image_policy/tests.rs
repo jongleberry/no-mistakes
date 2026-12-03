@@ -19,7 +19,7 @@ fn rule_def(options: serde_json::Value) -> RuleDef {
     .unwrap()
 }
 
-fn compiled(registries: &[&str], require_digest: bool) -> options::CompiledOptions {
+pub(super) fn compiled(registries: &[&str], require_digest: bool) -> options::CompiledOptions {
     compile(Options {
         allowed_registries: registries.iter().map(|s| (*s).to_owned()).collect(),
         require_digest,
@@ -134,8 +134,8 @@ fn dockerfile_parsing_handles_args_expansions_multistage_copy_onbuild_and_errors
     scan_dockerfile_source("Dockerfile", &source, &opts, Unanalyzable::Advise, &mut diag);
     assert_eq!(
         diag.advisories.len(),
-        1,
-        "expected unresolved STAGE_UNSET advisory; findings={:?}, advisories={:?}",
+        2,
+        "expected variable COPY advisory; findings={:?}, advisories={:?}",
         diag.findings,
         diag.advisories
     );
@@ -170,16 +170,15 @@ fn fixture_and_workflow_checks_cover_advise_custom_message_and_channels() {
         serde_yaml::from_str(&std::fs::read_to_string(config_dir.join("default.yml")).unwrap())
             .unwrap();
     let findings = check(&root, &default_cfg).unwrap();
-    assert!(!findings.is_empty());
     assert!(
-        findings.iter().all(|f| !f.file.contains("excluded") && !f.file.contains("file-disabled")),
+        !findings.is_empty() && findings.iter().all(|f| !f.file.contains("excluded") && !f.file.contains("file-disabled")),
         "excluded and file-disabled files must not report: {:?}",
         findings
     );
 
     default_cfg.rules[0].message = Some("custom image policy error".into());
     let custom = check(&root, &default_cfg).unwrap();
-    assert!(custom.iter().all(|f| f.message == "custom image policy error"));
+    assert!(!custom.is_empty() && custom.iter().all(|f| f.message == "custom image policy error"));
 
     let advise_cfg: NoMistakesConfig =
         serde_yaml::from_str(&std::fs::read_to_string(config_dir.join("advise.yml")).unwrap())
@@ -272,10 +271,10 @@ fn onbuild_parent_alias_global_arg_redecl_and_workflow_normalization() {
         d = DIGEST
     );
     scan_dockerfile_source("Dockerfile", &df, &opts, Unanalyzable::Advise, &mut diag);
-    assert!(diag.advisories.is_empty(), "{:?}", diag.advisories);
-    assert_eq!(diag.findings.len(), 4, "{:?}", diag.findings);
+    assert_eq!(diag.advisories.len(), 1, "{:?}", diag.advisories);
+    assert_eq!(diag.findings.len(), 2, "{:?}", diag.findings);
     assert_eq!(diag.findings.iter().filter(|f| f.line == 3).count(), 2);
-    assert_eq!(diag.findings.iter().filter(|f| f.line == 5).count(), 2);
+    assert_eq!(diag.advisories[0].line, 5);
 
     let wf = format!(
         concat!(
@@ -352,9 +351,9 @@ fn yaml_images_stops_on_limit_resets_next_root_and_budgets_aliased_services() {
     let (doc, _) = Document::parse_with_comments(multi_root);
     let mut seen = Vec::new();
     let mut limited_roots = Vec::new();
-    visit_images_from_root(&doc, 0, Document::scalar_or_primitive, |ev| match ev {
+    visit_images_from_root(&doc, 0, false, |ev| match ev {
         YamlImageEvent::Image(item) => {
-            seen.push((item.root_index, item.image.to_owned()));
+            seen.push((item.root_index, item.image.unwrap().to_owned()));
             if item.root_index == 0 {
                 ImageVisit::Limited
             } else {
@@ -390,7 +389,7 @@ fn yaml_images_stops_on_limit_resets_next_root_and_budgets_aliased_services() {
     ] {
         let (doc, _) = Document::parse_with_comments(&yaml);
         let mut limited = false;
-        visit_images_from_root(&doc, 0, Document::scalar_or_primitive, |ev| {
+        visit_images_from_root(&doc, 0, false, |ev| {
             limited |= matches!(ev, YamlImageEvent::Limited { .. });
             ImageVisit::Continue
         });
@@ -491,8 +490,8 @@ fn modifier_expansion_crlf_dockerhub_cache_and_error_paths() {
     let (edoc, _) = crate::codebase::yaml_document::Document::parse_with_comments(edge_wf);
     let mut ediag = AnalysisDiagnostics::default();
     super::workflow::scan_document(&edoc, 0, ".github/workflows/edge.yml", &opts, Unanalyzable::Advise, &mut ediag);
-    assert_eq!(ediag.findings.iter().map(|finding| finding.line).collect::<Vec<_>>(), [7, 7, 13, 13, 16, 16]);
-    assert_eq!(ediag.advisories.len(), 3, "{:?}", ediag.advisories);
+    assert_eq!(ediag.findings.iter().map(|finding| finding.line).collect::<Vec<_>>(), [7, 7, 16, 16]);
+    assert_eq!(ediag.advisories.len(), 4, "{:?}", ediag.advisories);
     let mut idiag = AnalysisDiagnostics::default();
     super::workflow::scan_document(&edoc, 0, ".github/workflows/edge.yml", &opts, Unanalyzable::Ignore, &mut idiag);
     assert_eq!(idiag.findings, ediag.findings);

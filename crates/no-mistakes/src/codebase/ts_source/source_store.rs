@@ -10,6 +10,7 @@ mod disable_comments;
 mod json;
 pub use json::{JsonLoadError, JsonParseOutcome};
 mod optional;
+mod positional_yaml;
 mod read;
 mod regular_paths;
 mod roots;
@@ -42,6 +43,7 @@ pub struct SourceStore {
     rust_complexity: OnceLock<rust_complexity::Slots>,
     json_parses: JsonParseSlots,
     yaml_documents: OnceLock<YamlDocumentSlots>,
+    positional_yaml: OnceLock<positional_yaml::Slots>,
     structured_yaml: OnceLock<structured_yaml::StructuredYamlSlots>,
     config_locations: config_locations::LocationCache,
     supplemental_reads: SupplementalReadSlots,
@@ -75,6 +77,7 @@ impl SourceStore {
             rust_complexity: OnceLock::new(),
             json_parses: DashMap::new(),
             yaml_documents: OnceLock::new(),
+            positional_yaml: OnceLock::new(),
             structured_yaml: OnceLock::new(),
             config_locations: OnceLock::new(),
             supplemental_reads: DashMap::new(),

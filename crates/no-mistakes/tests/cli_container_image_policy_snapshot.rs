@@ -19,6 +19,11 @@ fn container_image_policy_check_json_snapshot() {
                 rules_path(RULE, "fixture", "continuations"),
                 rules_path(RULE, "configs", "advise.yml"),
             ),
+            (
+                "workflows",
+                rules_path(RULE, "fixture", "workflows"),
+                rules_path(RULE, "configs", "advise.yml"),
+            ),
         ],
     );
 }

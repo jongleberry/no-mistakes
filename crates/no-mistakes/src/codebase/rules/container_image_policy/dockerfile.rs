@@ -1,4 +1,5 @@
 use super::dockerfile_walk::{DockerfileState, ScanCtx};
+use self::dockerfile_directives::check_directives;
 use super::options::CompiledOptions;
 use super::policy::finding;
 use super::RULE_ID;
@@ -9,6 +10,13 @@ use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::borrow::Cow;
 use std::path::Path;
 use tree_sitter::{Node, Parser};
+
+#[path = "dockerfile_directives.rs"]
+mod dockerfile_directives;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "dockerfile_tests.rs"]
+mod dockerfile_tests;
 
 pub(super) fn scan_dockerfile(
     root: &Path,
@@ -37,16 +45,8 @@ pub(super) fn scan_dockerfile_source(
     policy: Unanalyzable,
     diagnostics: &mut AnalysisDiagnostics,
 ) {
-    if let Some(line) = unsupported_escape_line(content) {
-        diagnostics.unanalyzable(
-            policy,
-            finding(
-                rel,
-                line,
-                "unanalyzable",
-                "Dockerfile uses an unsupported escape directive; use the default backslash escape to verify image references.".to_owned(),
-            ),
-        );
+    let content = content.strip_prefix('\u{feff}').unwrap_or(content);
+    if !check_directives(rel, content, opts, policy, diagnostics) {
         return;
     }
     let mut parser = Parser::new();
@@ -97,22 +97,6 @@ pub(super) fn scan_dockerfile_source(
     }
 }
 
-fn unsupported_escape_line(source: &str) -> Option<usize> {
-    for (index, line) in source.trim_start_matches('\u{feff}').lines().enumerate() {
-        let Some((key, value)) = line.trim_start().strip_prefix('#').and_then(|body| body.split_once('=')) else {
-            break;
-        };
-        let key = key.trim();
-        if key.eq_ignore_ascii_case("escape") {
-            return (value.trim() != "\\").then_some(index + 1);
-        }
-        if !key.eq_ignore_ascii_case("syntax") && !key.eq_ignore_ascii_case("check") {
-            break;
-        }
-    }
-    None
-}
-
 fn collect_literal_stage_names(root: Node<'_>, source: &str) -> crate::fx::FxHashSet<String> {
     let mut names = crate::fx::FxHashSet::default();
     let mut cursor = root.walk();
@@ -130,14 +114,20 @@ fn collect_literal_stage_names(root: Node<'_>, source: &str) -> crate::fx::FxHas
     names
 }
 
-fn first_error_line(node: Node<'_>) -> Option<usize> {
-    if node.is_error() || node.is_missing() {
-        return Some(node.start_position().row + 1);
+fn first_error_line(root: Node<'_>) -> Option<usize> {
+    let mut cursor = root.walk();
+    loop {
+        let node = cursor.node();
+        if node.is_error() || node.is_missing() {
+            return Some(node.start_position().row + 1);
+        }
+        if node.has_error() && cursor.goto_first_child() {
+            continue;
+        }
+        while !cursor.goto_next_sibling() {
+            if !cursor.goto_parent() {
+                return None;
+            }
+        }
     }
-    let mut cursor = node.walk();
-    let found = node
-        .children(&mut cursor)
-        .filter(|child| child.has_error())
-        .find_map(first_error_line);
-    found
 }

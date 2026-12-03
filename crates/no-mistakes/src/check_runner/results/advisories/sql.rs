@@ -53,9 +53,21 @@ pub(crate) fn merge_sql(
                 .iter()
                 .map(|row| format!("{}:{:?}", row.subcheck, row.status))
                 .collect();
-            let parts =
-                (!statements.is_empty()).then(|| statements.iter().chain(reasons).chain(&checks));
-            baselines.remember(&finding, parts);
+            let owners: BTreeMap<_, _> = rows
+                .iter()
+                .flat_map(|row| facts.baseline_advisory_owners(row))
+                .collect();
+            if owners.is_empty() {
+                let parts = (!statements.is_empty())
+                    .then(|| statements.iter().chain(reasons).chain(&checks));
+                baselines.remember(&finding, parts);
+            } else {
+                baselines.remember_owners(
+                    &finding,
+                    owners.into_values(),
+                    reasons.into_iter().chain(&checks).map(String::as_str),
+                );
+            }
         }
         advisories.push(finding);
     }

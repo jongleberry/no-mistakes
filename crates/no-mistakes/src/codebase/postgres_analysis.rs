@@ -108,6 +108,9 @@ type ConsumedDirectives = std::collections::BTreeSet<
     crate::codebase::rules::disable_directive_audit::ConsumedDisableDirective,
 >;
 
+pub type SqlAdvisoryOwner = (std::path::PathBuf, (u32, u32));
+type AdvisoryOwners = std::collections::BTreeMap<SqlAdvisoryOwner, String>;
+
 #[derive(Default)]
 pub(crate) struct BaselineSqlEvidence {
     pub(crate) consumed: std::sync::Mutex<ConsumedDirectives>,
@@ -115,6 +118,7 @@ pub(crate) struct BaselineSqlEvidence {
     pub(crate) offsets:
         dashmap::DashMap<(String, usize, String), std::collections::BTreeSet<String>>,
     pub(crate) advisories: dashmap::DashMap<SqlAdvisoryKey, std::collections::BTreeSet<String>>,
+    pub(crate) advisory_owners: dashmap::DashMap<SqlAdvisoryKey, AdvisoryOwners>,
     pub(crate) native_findings: dashmap::DashMap<NativeFindingKey, NativeStatementDigests>,
 }
 pub(crate) type SqlGapSink = Arc<BaselineSqlEvidence>;

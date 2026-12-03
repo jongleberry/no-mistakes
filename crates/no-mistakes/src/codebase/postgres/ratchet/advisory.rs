@@ -5,7 +5,7 @@ use line::overlaps;
 use super::fingerprint;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::SqlObligationVerdict;
-use crate::codebase::postgres_analysis::SqlAdvisoryKey;
+use crate::codebase::postgres_analysis::{SqlAdvisoryKey, SqlAdvisoryOwner};
 use crate::codebase::rules::RuleFinding;
 use std::{collections::BTreeSet, path::Path};
 
@@ -49,6 +49,39 @@ impl CheckFactMap {
                 .or_default()
                 .insert(digest);
         }
+    }
+
+    pub(crate) fn record_baseline_advisory_owner(
+        &self,
+        verdict: &SqlObligationVerdict,
+        owner: SqlAdvisoryOwner,
+        digest: String,
+    ) {
+        if let Some(sink) = &self.baseline_sql_gaps {
+            sink.advisory_owners
+                .entry(advisory_key(verdict))
+                .or_default()
+                .insert(owner, digest);
+        }
+    }
+
+    #[doc(hidden)]
+    pub fn baseline_advisory_owners(
+        &self,
+        verdict: &SqlObligationVerdict,
+    ) -> Vec<(SqlAdvisoryOwner, String)> {
+        self.baseline_sql_gaps
+            .as_ref()
+            .and_then(|sink| {
+                let owners = sink.advisory_owners.get(&advisory_key(verdict))?;
+                Some(
+                    owners
+                        .iter()
+                        .map(|(key, value)| (key.clone(), value.clone()))
+                        .collect(),
+                )
+            })
+            .unwrap_or_default()
     }
 
     pub(crate) fn record_baseline_native_finding(

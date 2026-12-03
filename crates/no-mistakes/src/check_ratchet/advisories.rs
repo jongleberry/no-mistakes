@@ -8,14 +8,17 @@ use std::{
     collections::{BTreeMap, VecDeque},
     path::Path,
 };
-
 mod native;
 pub(super) mod offsets;
+mod owners;
 pub(super) mod source;
 use source::{line_at, without_line_directive};
-
+type FindingKey = (String, String, usize, String);
 #[derive(Default)]
-pub struct SqlFingerprints(BTreeMap<(String, String, usize, String), VecDeque<Option<String>>>);
+pub struct SqlFingerprints(
+    BTreeMap<FindingKey, VecDeque<Option<String>>>,
+    BTreeMap<FindingKey, Vec<String>>,
+);
 
 impl SqlFingerprints {
     pub fn remember(
@@ -140,7 +143,7 @@ pub fn sites(
             sql_digest,
         ));
     }
-    native::expand_findings(facts, sites)
+    native::expand_findings(facts, sql.expand_owners(sites))
 }
 
 fn site(

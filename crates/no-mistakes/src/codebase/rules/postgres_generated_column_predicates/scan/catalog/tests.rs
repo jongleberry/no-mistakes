@@ -1,6 +1,22 @@
 use super::super::super::tests::fixture;
 
 #[test]
+fn guarded_creates_use_the_creation_namespace_with_temporary_shadows() {
+    let text = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-generated-column-predicates/fixture/creation-namespace/sql/schema.sql"
+    ));
+    let file = crate::codebase::postgres::extract_migration_facts(text);
+    let live = super::live_columns(&[&file]);
+    assert_eq!(live.len(), 2);
+    for table in ["items", "public.qualified_items"] {
+        assert!(live[table]["id"].is_primary_key);
+        assert!(live[table]["derived"].is_generated);
+        assert!(!live[table].contains_key("replacement"));
+    }
+}
+
+#[test]
 fn manually_constructed_schema_facts_keep_legacy_table_compatibility() {
     let root = fixture("review-followups");
     let text = std::fs::read_to_string(root.join("sql/schema.sql")).unwrap();

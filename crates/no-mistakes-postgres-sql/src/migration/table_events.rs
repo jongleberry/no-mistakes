@@ -128,6 +128,7 @@ fn event_column(column: &ColumnDef) -> crate::SqlColumnMetadata {
             ..
         } = &option.option
         {
+            metadata.generated_source_columns = crate::idents::collect_column_identities(expr);
             if let Expr::Function(function) = unwrap_expr(expr) {
                 if let FunctionArguments::List(list) = &function.args {
                     metadata.generated_function_arg_columns.clear();

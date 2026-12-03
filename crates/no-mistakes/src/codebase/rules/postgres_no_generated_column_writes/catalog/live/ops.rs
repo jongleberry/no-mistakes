@@ -1,5 +1,19 @@
 use super::{LiveColumn, LiveTable, LiveTables};
+use crate::codebase::postgres::idents::resolve_live_creation_key;
 use crate::codebase::postgres::SqlColumnMetadata;
+use std::borrow::Cow;
+use std::collections::BTreeSet;
+
+impl<'a> From<&'a SqlColumnMetadata> for LiveColumn<'a> {
+    fn from(column: &'a SqlColumnMetadata) -> Self {
+        Self {
+            name: &column.name,
+            generated: column.is_generated,
+            generated_after_guard: None,
+            generated_sources: Cow::Borrowed(&column.generated_source_columns),
+        }
+    }
+}
 
 pub(super) fn create<'a>(
     tables: &mut LiveTables<'a>,
@@ -15,14 +29,15 @@ pub(super) fn create<'a>(
     } else {
         key.to_string()
     };
-    // IF NOT EXISTS is a no-op when an unqualified name resolves to a live relation.
-    // A temporary table lives in pg_temp, so only an existing pg_temp relation counts.
-    let exists = if temporary {
-        tables.contains_key(&key)
-    } else {
-        existing_key(tables, &key, name).is_some_and(|k| tables.contains_key(&k))
-    };
-    if if_not_exists && exists {
+    if if_not_exists
+        && resolve_live_creation_key(
+            tables.keys().map(String::as_str),
+            |base| tables.get(base).is_some_and(|table| table.can_qualify),
+            &key,
+            name,
+        )
+        .is_some_and(|existing| tables.contains_key(&existing))
+    {
         return;
     }
     let can_qualify = crate::codebase::postgres::idents::relation_suffix_key(&key) == key;
@@ -30,14 +45,7 @@ pub(super) fn create<'a>(
         key,
         LiveTable {
             name,
-            columns: columns
-                .iter()
-                .map(|column| LiveColumn {
-                    name: &column.name,
-                    generated: column.is_generated,
-                    generated_after_guard: None,
-                })
-                .collect(),
+            columns: columns.iter().map(LiveColumn::from).collect(),
             complete,
             ordered: complete,
             catalog_order: None,
@@ -52,8 +60,7 @@ pub(super) fn add<'a>(
     tables: &mut LiveTables<'a>,
     key: &'a str,
     table: &'a str,
-    name: &'a str,
-    generated: bool,
+    column: LiveColumn<'a>,
     if_not_exists: bool,
     table_if_exists: bool,
 ) {
@@ -73,11 +80,7 @@ pub(super) fn add<'a>(
         temporary: key.starts_with("pg_temp."),
         can_qualify: true,
     });
-    let column = LiveColumn {
-        name,
-        generated,
-        generated_after_guard: None,
-    };
+    let name = column.name;
     if let Some(existing) = entry.columns.iter_mut().find(|column| column.name == name) {
         if !if_not_exists {
             *existing = column;
@@ -116,19 +119,26 @@ pub(super) fn drop_columns(
     let Some(entry) = tables.get_mut(&key) else {
         return;
     };
-    for name in columns {
-        entry.columns.retain(|column| column.name != name);
-        entry.unreplayed_drops.remove(name.as_str());
-    }
-    if let Some(order) = entry.catalog_order.as_mut() {
-        let order = std::sync::Arc::make_mut(order);
-        for name in columns {
-            order.remove(name.as_str());
-        }
-    }
+    let mut removed: BTreeSet<_> = columns.iter().map(String::as_str).collect();
     if cascade {
         entry.complete = false;
         entry.ordered = false;
+        let dependent = entry.columns.iter().filter(|column| {
+            column
+                .generated_sources
+                .iter()
+                .any(|source| removed.contains(source.as_str()))
+        });
+        removed.extend(dependent.map(|column| column.name).collect::<Vec<_>>());
+    }
+    entry
+        .columns
+        .retain(|column| !removed.contains(column.name));
+    for name in removed {
+        entry.unreplayed_drops.remove(name);
+        if let Some(order) = entry.catalog_order.as_mut() {
+            std::sync::Arc::make_mut(order).remove(name);
+        }
     }
 }
 

@@ -137,7 +137,7 @@ ALTER TABLE cascade_drop DROP COLUMN a CASCADE;";
         catalog.get("plain_drop").unwrap().column_order.as_deref(),
         Some(&["id".to_string(), "g".to_string(), "note".to_string()][..])
     );
-    assert!(catalog.get("cascade_drop").unwrap().column_order.is_none());
+    assert!(catalog.get("cascade_drop").is_none());
     assert!(!tables["cascade_drop"].is_complete());
 }
 

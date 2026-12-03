@@ -215,6 +215,10 @@ actually has its trigger. This rule only rejects writes to the listed names.
 
 Catalog history preserves existing definitions for `CREATE TABLE IF NOT EXISTS`
 and `ADD COLUMN IF NOT EXISTS`; these statements add definitions only when absent.
+When replaying `DROP COLUMN CASCADE`, the rule removes generated columns whose
+recorded expressions depend on the dropped column. Positional column order stays
+unknown after the drop. Legacy catalogs that omit generation expressions retain
+their generated-column metadata.
 
 Migration files replay in directory order, then by the first numeric run in each
 filename (for example, `2.sql` precedes `10.sql`). Table lifecycle state keeps

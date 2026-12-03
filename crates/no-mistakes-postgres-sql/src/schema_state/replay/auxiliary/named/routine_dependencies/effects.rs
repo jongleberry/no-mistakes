@@ -31,7 +31,7 @@ pub(super) fn drop_function(
             uncertain.push(relation.clone());
         }
     }
-    super::super::super::views::invalidate_targets(state, uncertain, true, at);
+    super::super::super::views::invalidate_targets(state, uncertain, at);
     super::super::super::views::cascade_relation_dependents(state, &dropped, at);
 }
 
@@ -51,7 +51,7 @@ pub(super) fn invalidate_view_calls(
                 .then(|| key.clone())
         })
         .collect();
-    super::super::super::views::invalidate_targets(state, roots, true, at);
+    super::super::super::views::invalidate_targets(state, roots, at);
 }
 
 fn matches_name(

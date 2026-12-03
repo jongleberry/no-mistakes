@@ -103,9 +103,6 @@ pub(in crate::schema_state::replay::auxiliary) fn cascade_relations(
     deleted: &BTreeSet<RelationKey>,
     at: &SchemaProvenance,
 ) {
-    if deleted.is_empty() {
-        return;
-    }
     let mut exact = Vec::new();
     let mut uncertain = Vec::new();
     for (key, function) in &state.functions {
@@ -146,7 +143,7 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_untracked_function(
 ) {
     super::expression_dependents::invalidate_untracked_function(state, name, at);
     effects::invalidate_view_calls(state, name, at);
-    let candidates = candidate_callers(state, std::iter::once(name.clone()));
+    let candidates = candidate_callers(state, name);
     invalidate_functions(state, candidates, at);
 }
 

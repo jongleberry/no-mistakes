@@ -106,7 +106,7 @@ fn invalidate_enum(
             })
             .map(|(key, _)| key.clone())
             .collect();
-        views::invalidate_targets(state, views, true, at);
+        views::invalidate_targets(state, views, at);
     }
 }
 

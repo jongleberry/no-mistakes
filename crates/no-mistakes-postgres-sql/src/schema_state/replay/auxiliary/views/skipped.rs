@@ -31,7 +31,7 @@ pub(in crate::schema_state::replay::auxiliary) fn rename(
         return;
     };
     if *conditional {
-        invalidate_targets(state, vec![key], true, at);
+        invalidate_targets(state, vec![key], at);
         resolve::apply_opaque(
             state,
             Some(name),
@@ -49,17 +49,14 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_view_mutation(
     event: &Event,
     at: &SchemaProvenance,
 ) {
-    let (name, kind, include_dependents) = match event {
+    let (name, kind) = match event {
         Event::DropView {
-            name,
-            materialized,
-            cascade,
-            ..
-        } => (name, view_kind(*materialized), *cascade),
+            name, materialized, ..
+        } => (name, view_kind(*materialized)),
         Event::RenameView {
             name, materialized, ..
-        } => (name, view_kind(*materialized), true),
-        Event::CreateView(view) if view.replace => (&view.name, view_kind(view.materialized), true),
+        } => (name, view_kind(*materialized)),
+        Event::CreateView(view) if view.replace => (&view.name, view_kind(view.materialized)),
         _ => return,
     };
     let targets: Vec<RelationKey> = state
@@ -76,18 +73,18 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_view_mutation(
         .map(|(key, _)| key.clone())
         .collect();
     match event {
-        Event::DropView { .. } => super::dependents::invalidate_possible_removals(
+        Event::DropView { cascade, .. } => super::dependents::invalidate_possible_removals(
             state,
             &targets,
-            include_dependents,
+            *cascade,
             "DROP VIEW target has an unresolved search_path",
             at,
         ),
         Event::CreateView(_) => {
             forget_replacement_dependencies(state, &targets);
-            invalidate_targets(state, targets, include_dependents, at);
+            invalidate_targets(state, targets, at);
         }
-        _ => invalidate_targets(state, targets, include_dependents, at),
+        _ => invalidate_targets(state, targets, at),
     }
 }
 
@@ -113,19 +110,13 @@ fn forget_replacement_dependencies(state: &mut SchemaState, targets: &[RelationK
 pub(in crate::schema_state::replay::auxiliary) fn invalidate_targets(
     state: &mut SchemaState,
     targets: Vec<RelationKey>,
-    include_dependents: bool,
     at: &SchemaProvenance,
 ) {
     if targets.is_empty() {
         return;
     }
-    let affected = if include_dependents {
-        let views = dependent_view_keys(state, &targets);
-        super::super::relations::invalidate_policy_relation_references(state, &views, at);
-        views
-    } else {
-        targets.into_iter().collect()
-    };
+    let affected = dependent_view_keys(state, &targets);
+    super::super::relations::invalidate_policy_relation_references(state, &affected, at);
     for key in affected {
         if let Some(view) = state
             .relations

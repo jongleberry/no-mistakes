@@ -172,3 +172,32 @@ fn malformed_attachment_and_like_tokens_cannot_supply_schema_edges() {
         }
     }
 }
+
+#[test]
+fn compatibility_guards_keep_non_like_tables_and_malformed_comments_separate() {
+    use sqlparser::dialect::PostgreSqlDialect;
+    use sqlparser::tokenizer::Tokenizer;
+
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/scoped-guard-inputs.sql"
+    ));
+    for (offset, statement) in sql.lines().enumerate() {
+        let tokens = Tokenizer::new(&PostgreSqlDialect {}, statement)
+            .tokenize_with_location()
+            .unwrap();
+        if offset < 2 {
+            assert!(matches!(
+                parse_postgres_sql(statement).unwrap().as_slice(),
+                [Statement::CreateTable(_)]
+            ));
+            assert!(super::table_like_copies(&tokens).is_empty(), "{statement}");
+        } else {
+            assert!(parse_postgres_sql(statement).is_err(), "{statement}");
+            assert!(
+                super::relation_object_comment(&tokens).is_none(),
+                "{statement}"
+            );
+        }
+    }
+}

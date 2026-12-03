@@ -35,11 +35,12 @@ pub(super) fn extract(statement: &Statement, tokens: &[TokenWithSpan]) -> Option
             });
         }
         Statement::CreateTrigger(trigger) => {
-            let function = qualified_name(&trigger.exec_body.as_ref()?.func_desc.name)?;
             let mut ast = trigger.clone();
+            let exec_body = ast.exec_body.as_mut()?;
+            let function = qualified_name(&exec_body.func_desc.name)?;
             if let Some(arguments) = crate::parse::trigger_arguments(tokens) {
                 use sqlparser::ast::{DataType, Ident, ObjectName, OperateFunctionArg};
-                ast.exec_body.as_mut()?.func_desc.args = Some(
+                exec_body.func_desc.args = Some(
                     arguments
                         .into_iter()
                         .map(|argument| OperateFunctionArg {

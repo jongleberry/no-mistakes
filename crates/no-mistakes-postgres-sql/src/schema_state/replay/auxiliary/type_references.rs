@@ -61,7 +61,7 @@ pub(super) fn invalidate_view_candidates(
                 .then(|| key.clone())
         })
         .collect();
-    super::views::invalidate_targets(state, targets, true, at);
+    super::views::invalidate_targets(state, targets, at);
 }
 
 pub(super) fn query_uses_search_path(query: &Query) -> bool {

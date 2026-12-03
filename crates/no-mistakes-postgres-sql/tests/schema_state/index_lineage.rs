@@ -117,3 +117,6 @@ mod late_index_evidence;
 
 #[path = "partition_scope_matrix.rs"]
 mod partition_scope_matrix;
+
+#[path = "inherited_partial_evidence.rs"]
+mod inherited_partial_evidence;

@@ -116,3 +116,45 @@ fn conditional_column_drop_and_validation_track_inheritance_scope() {
     assert!(control.coverage.all_proven());
     assert!(state.relation("public", "historically_absent").is_none());
 }
+
+#[test]
+fn partial_metadata_mutations_do_not_invent_historical_owners() {
+    let state = replay("09_partial_metadata.sql");
+    let table = state.relation("public", "external_policy_table").unwrap();
+    assert_eq!(table.policies.len(), 1);
+    assert!(table.policies.contains_key("modeled_policy"));
+    assert!(table.triggers.is_empty());
+    assert!(table.indexes.is_empty());
+    assert!(!state
+        .sequences
+        .contains_key(&("public".into(), "historical_comment_target".into())));
+    assert!(
+        state.sequences[&("public".into(), "historical_sequence".into())]
+            .owned_by
+            .is_none()
+    );
+    assert_eq!(
+        state.sequences[&("public".into(), "modeled_sequence".into())].owned_by,
+        Some(("public".into(), "external_policy_table".into(), "id".into()))
+    );
+}
+
+#[test]
+fn catalog_type_aliases_share_one_routine_identity() {
+    let state = replay("10_catalog_array_signature.sql");
+    assert_eq!(state.functions.len(), 1);
+    let (key, routine) = state.functions.iter().next().unwrap();
+    assert_eq!(key.name, "native_array");
+    assert_eq!(key.argument_types, ["integer[]"]);
+    assert_eq!(routine.comment.as_deref(), Some("canonical array"));
+}
+
+#[test]
+fn legacy_column_facts_remain_locally_defined() {
+    let path = fixture_dir("ddl-late-review").join("legacy_column.json");
+    let raw = std::fs::read_to_string(path).unwrap();
+    let column: no_mistakes_postgres_sql::SchemaColumn = serde_json::from_str(&raw).unwrap();
+    assert_eq!(column.name, "id");
+    assert!(column.local);
+    assert_eq!(column.inheritance_count, 0);
+}

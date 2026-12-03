@@ -3,26 +3,17 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) fn candidate_callers(
     state: &SchemaState,
-    names: impl IntoIterator<Item = SqlQualifiedName>,
+    name: &SqlQualifiedName,
 ) -> Vec<SchemaFunctionKey> {
-    let names: BTreeSet<_> = names.into_iter().collect();
-    if names.is_empty() {
-        return Vec::new();
-    }
-    let bare: BTreeSet<_> = names.iter().map(|name| &name.name).collect();
-    let unqualified: BTreeSet<_> = names
-        .iter()
-        .filter(|name| name.schema.is_none())
-        .map(|name| &name.name)
-        .collect();
     state
         .functions
         .iter()
         .filter(|(_, function)| {
             function.function_call_candidates.iter().any(|candidate| {
-                (candidate.schema.is_none() && bare.contains(&candidate.name))
-                    || unqualified.contains(&candidate.name)
-                    || names.contains(candidate)
+                candidate.name == name.name
+                    && (candidate.schema.is_none()
+                        || name.schema.is_none()
+                        || candidate.schema == name.schema)
             })
         })
         .map(|(key, _)| key.clone())

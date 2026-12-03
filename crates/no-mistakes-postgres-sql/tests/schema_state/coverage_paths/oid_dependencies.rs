@@ -95,3 +95,22 @@ fn altered_policies_and_copied_generated_expressions_keep_creation_evidence() {
         assert_eq!(relation.columns[0].name, "id", "{name}");
     }
 }
+
+#[test]
+fn regclass_assignment_null_numeric_and_runtime_shapes_keep_distinct_proof() {
+    let state = replay("7_relation_oid_shapes.sql");
+    let table = |name| state.relation("public", name).unwrap();
+    for name in ["qualified_implicit", "numeric_oid", "runtime_regclass"] {
+        assert!(!table(name).coverage.columns.is_proven(), "{name}");
+    }
+    for name in [
+        "null_implicit",
+        "nested_regclass_control",
+        "named_arg_control",
+    ] {
+        assert!(table(name).coverage.columns.is_proven(), "{name}");
+    }
+    assert!(table("nested_regclass").columns[0]
+        .default_expression
+        .is_some());
+}

@@ -100,3 +100,7 @@ pub(super) fn routine_name(value: &ValueWithSpan) -> Option<(super::SqlQualified
     };
     Some((super::SqlQualifiedName { schema, name }, zero_args))
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[path = "oid_literals_tests.rs"]
+mod tests;

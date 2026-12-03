@@ -11,6 +11,8 @@ mod coverage_scope;
 mod late_view_cascades;
 #[path = "parser_auxiliary_edges.rs"]
 mod parser_auxiliary_edges;
+#[path = "coverage_paths/remaining_view_edges.rs"]
+mod remaining_view_edges;
 #[path = "coverage_paths/view_replay_coverage.rs"]
 mod view_replay_coverage;
 

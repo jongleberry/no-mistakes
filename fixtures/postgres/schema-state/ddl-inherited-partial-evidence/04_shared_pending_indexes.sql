@@ -1,0 +1,10 @@
+CREATE TABLE shared_root (id int) PARTITION BY RANGE (id);
+CREATE TABLE branch_one PARTITION OF shared_root FOR VALUES FROM (0) TO (10) PARTITION BY RANGE (id);
+CREATE TABLE branch_two PARTITION OF shared_root FOR VALUES FROM (10) TO (20) PARTITION BY RANGE (id);
+CREATE TABLE leaf_one PARTITION OF branch_one DEFAULT;
+CREATE TABLE leaf_two PARTITION OF branch_two DEFAULT;
+CREATE INDEX pending_one ON ONLY branch_one (id);
+CREATE INDEX pending_two ON ONLY branch_two (id);
+CREATE INDEX leaf_one_idx ON leaf_one (id);
+CREATE INDEX leaf_two_idx ON leaf_two (id);
+CREATE INDEX shared_idx ON shared_root (id);

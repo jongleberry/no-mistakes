@@ -5,6 +5,7 @@ jobs:
     steps: &shared_steps
       # no-mistakes-disable-next-line github-actions-runner-policy: action finding is intentionally suppressed
       - uses: docker://first
+  # no-mistakes-disable-next-line github-actions-runner-policy: action on the job alias is intentionally suppressed
   copied: *shared_job
   visible:
     runs-on: fleet

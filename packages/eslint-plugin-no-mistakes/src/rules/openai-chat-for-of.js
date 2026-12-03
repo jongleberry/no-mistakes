@@ -1,12 +1,12 @@
 "use strict";
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
-const { resolveVariable } = require("./async-target-bindings");
+const { resolveVariable, stableVariable } = require("./async-target-bindings");
 const { arrayContainer, arraySlot } = require("./openai-chat-array");
 const { bindingPattern, elementOrigin } = require("./openai-chat-iterable");
 const { isExternalBinding } = require("./openai-chat-origin");
-const { OTHER, SDK, UNKNOWN, merge, other, unknown } = require("./openai-chat-path");
-const { propertyBlocked } = require("./openai-chat-writes");
+const { MAX_DEPTH, OTHER, SDK, UNKNOWN, merge, other, unknown } = require("./openai-chat-path");
+const { arrayPropertyBlocked, propertyBlocked } = require("./openai-chat-writes");
 
 const CONCRETE_NON_ARRAY = new Set([
   "Literal",
@@ -32,7 +32,15 @@ function isNonIterableLiteral(node) {
   return (
     node.type === "ClassExpression" &&
     !node.superClass &&
-    node.body.body.every((member) => !member.static || !member.computed)
+    node.body.body.every(
+      (member) =>
+        !member.static ||
+        (!member.computed &&
+          member.type !== "StaticBlock" &&
+          (member.type !== "PropertyDefinition" ||
+            !member.value ||
+            member.value.type === "Literal")),
+    )
   );
 }
 
@@ -63,36 +71,43 @@ function arrayBlocked(tracks, key, context, shallowOnly = false, minIndex = null
     const lengthPath = base.concat("length");
     return variables.some(
       (v) =>
-        propertyBlocked(v, slotPath, context, new Set(), false, shallowOnly) ||
-        propertyBlocked(
-          v,
-          lengthPath,
-          context,
-          new Set(),
-          false,
-          true,
-          { remaining: 64 },
-          minIndex,
-        ),
+        arrayPropertyBlocked(v, slotPath, context, { base, shallowOnly }) ||
+        arrayPropertyBlocked(v, lengthPath, context, { base, shallowOnly: true, minIndex }),
     );
   });
 }
 
+function isConstructedRow(node, context, depth = 0) {
+  if (node?.type === "NewExpression") return true;
+  if (node?.type !== "Identifier" || depth >= MAX_DEPTH) return false;
+  const init = stableVariable(node, context)?.defs[0].node.init;
+  return isConstructedRow(unwrapSequence(unwrapExpression(init)), context, depth + 1);
+}
+
 function arrayRow(entry, { context, modules, classify }) {
   const { value, tracks } = entry;
-  if (arrayBlocked(tracks, null, context, true)) return undefined;
   if (!value) return value;
   const container = arrayContainer(value, context);
   if (container) {
     const nextTracks = container.variables.length
       ? tracks.concat({ variables: container.variables, base: [] })
       : tracks;
-    if (arrayBlocked(nextTracks, "length", context, true)) return undefined;
+    if (arrayBlocked(nextTracks, null, context, true)) return undefined;
     return { array: container.array, tracks: nextTracks };
   }
   const node = unwrapSequence(unwrapExpression(value));
+  if (
+    tracks.some(({ variables, base }) =>
+      variables.some((variable) =>
+        propertyBlocked(variable, base, context, new Set(), false, true),
+      ),
+    )
+  )
+    return undefined;
+  if (node.type === "Identifier" && propertyBlocked(resolveVariable(node, context), [], context))
+    return undefined;
   const origin = classify(value, context, modules);
-  if (origin.status === SDK) return node.type === "CallExpression" ? undefined : null;
+  if (origin.status === SDK) return isConstructedRow(node, context) ? null : undefined;
   if (isNonIterableLiteral(node) || (origin.status === OTHER && isExternalBinding(node, context))) {
     return null;
   }

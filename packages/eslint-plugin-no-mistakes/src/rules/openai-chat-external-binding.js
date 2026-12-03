@@ -3,6 +3,7 @@
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { resolveVariable } = require("./async-target-bindings");
 const { requireFact, resolveModuleBinding } = require("./module-binding");
+const { singleInit } = require("./openai-chat-callable");
 const {
   MAX_DEPTH,
   UNKNOWN,
@@ -12,7 +13,7 @@ const {
   step,
   unknown,
 } = require("./openai-chat-path");
-const { propertyBlocked, singleInit } = require("./openai-chat-writes");
+const { propertyBlocked } = require("./openai-chat-writes");
 
 function isExternalBinding(node, context, depth = 0) {
   node = unwrapSequence(unwrapExpression(node));

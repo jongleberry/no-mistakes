@@ -30,7 +30,11 @@ function hits(name, options = modules) {
 }
 
 const cases = [
-  ["iterable-alias-depth.mjs", [`13:${unknown}`, `14:${unknown}`]],
+  ["iterable-alias-depth.mjs", [`13:${unknown}`, `14:${unknown}`, `17:${unknown}`]],
+  [
+    "nested-iterable-review.mjs",
+    [`7:${unknown}`, `9:${unknown}`, `20:${unknown}`, `21:${unknown}`, `23:${unknown}`],
+  ],
   [
     "array-index-review.mjs",
     [`6:${unknown}`, `11:${violation}`, `15:${unknown}`, `20:${unknown}`, `27:${unknown}`],
@@ -573,6 +577,7 @@ const eslintSnapshotOnly = new Set([
   "array-index-review.mjs",
   "for-of-array-siblings.mjs",
   "iterable-alias-depth.mjs",
+  "nested-iterable-review.mjs",
 ]);
 
 describe(id, () => {

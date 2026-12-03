@@ -10,7 +10,7 @@ const {
   traceLoopBinding,
 } = require("./openai-chat-external-binding");
 const { externalDestructureHops, memberOrigin } = require("./openai-chat-object");
-const { hasLaterWrite, localCallable, singleInit } = require("./openai-chat-writes");
+const { hasLaterWrite, localCallable, singleInit } = require("./openai-chat-callable");
 const path = require("./openai-chat-path");
 
 const { MAX_DEPTH, SDK, OTHER, UNKNOWN, sdk, other, unknown, combineTraces } = path;
@@ -127,10 +127,9 @@ function classifyIdentifier(node, context, modules, seen, depth) {
   if (fact) {
     const origin = moduleOrigin(fact, modules);
     const fallback = origin.status === OTHER ? path.moduleDefault(def) : null;
-    if (fallback) {
-      const result = trace(fallback, context, modules, new Set(seen).add(variable), depth + 1);
-      if (result.origin.status !== OTHER) return step({ ...result, origin: unknown() });
-    }
+    const result =
+      fallback && trace(fallback, context, modules, new Set(seen).add(variable), depth + 1);
+    if (result && result.origin.status !== OTHER) return step({ ...result, origin: unknown() });
     return { ...leaf(origin), hops: MAX_DEPTH - depth - budget.remaining - 1 };
   }
   if (!budget.hitDepth) {

@@ -1,7 +1,7 @@
 "use strict";
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
-const { resolveVariable, stableVariable } = require("./async-target-bindings");
+const { resolveVariable } = require("./async-target-bindings");
 const { resolveModuleBinding } = require("./module-binding");
 const { arrayContainer } = require("./openai-chat-array");
 const { isExternalBinding } = require("./openai-chat-origin");
@@ -15,7 +15,8 @@ const {
   pathOf,
   unknown,
 } = require("./openai-chat-path");
-const { propertyBlocked } = require("./openai-chat-writes");
+const { singleInit } = require("./openai-chat-callable");
+const { arrayPropertyBlocked, propertyBlocked } = require("./openai-chat-writes");
 
 function unwrap(node) {
   return unwrapSequence(unwrapExpression(node));
@@ -30,31 +31,52 @@ function nestedObjectPatterns(pattern, found = []) {
 }
 
 function memberIterableOrigin(node, context, modules, seen, classify, depth = 0) {
-  const root = unwrap(pathOf(node, context, false).root);
-  const target = root?.type === "NewExpression" ? root.callee : root;
-  return isExternalBinding(target, context, depth) &&
-    classify(node, context, modules, seen, depth + 1).status === OTHER
-    ? other()
-    : unknown();
+  const peeled = pathOf(node, context, false);
+  const root = unwrap(peeled.root);
+  if (
+    root?.type === "Identifier" &&
+    propertyBlocked(resolveVariable(root, context), peeled.segments, context)
+  ) {
+    return unknown();
+  }
+  const target =
+    root?.type === "NewExpression" || root?.type === "CallExpression" ? unwrap(root.callee) : root;
+  const targetRoot =
+    target?.type === "MemberExpression" ? pathOf(target, context, false).root : target;
+  const binding =
+    targetRoot?.type === "Identifier"
+      ? resolveModuleBinding(targetRoot, context, new Set(), { remaining: MAX_DEPTH - depth })
+      : null;
+  if (binding) {
+    const origin = classify(node, context, modules, seen, depth + 1);
+    return origin.status === OTHER ? other() : unknown();
+  }
+  return unknown();
 }
 
 function elementOrigin(node, context, modules, seen, classify, depth = 0) {
   node = unwrap(node);
   if (!node || seen.has(node) || depth > MAX_DEPTH) return unknown();
-  if (
-    (node.type === "CallExpression" ||
-      node.type === "Identifier" ||
-      node.type === "NewExpression") &&
-    isExternalBinding(node.type === "NewExpression" ? node.callee : node, context, depth) &&
-    classify(node, context, modules, seen, depth + 1).status === OTHER
-  ) {
-    if (node.type === "Identifier" && propertyBlocked(resolveVariable(node, context), [], context))
-      return unknown();
-    return other();
+  if (node.type === "CallExpression" || node.type === "NewExpression") {
+    const target = node.type === "NewExpression" ? node.callee : node;
+    const binding = resolveModuleBinding(node, context, new Set(), {
+      remaining: MAX_DEPTH - depth,
+    });
+    if (binding?.source && !modules.has(binding.source)) return other();
+    if (
+      isExternalBinding(target, context, depth) &&
+      classify(node, context, modules, seen, depth + 1).status === OTHER
+    )
+      return other();
   }
   if (node.type === "Identifier") {
-    const variable = stableVariable(node, context);
-    if (variable && propertyBlocked(variable, [], context)) return unknown();
+    const variable = resolveVariable(node, context);
+    const init = singleInit(node, context);
+    const writes =
+      unwrap(init)?.type === "ArrayExpression"
+        ? arrayPropertyBlocked(variable, [], context)
+        : propertyBlocked(variable, [], context);
+    if (writes) return unknown();
     const binding = resolveModuleBinding(node, context, new Set(), {
       remaining: MAX_DEPTH - depth,
     });
@@ -62,7 +84,6 @@ function elementOrigin(node, context, modules, seen, classify, depth = 0) {
       const origin = classify(node, context, modules, seen, depth + 1);
       return origin.status === OTHER ? other() : unknown();
     }
-    const init = variable?.defs[0].node.init;
     if (init)
       return elementOrigin(init, context, modules, new Set(seen).add(node), classify, depth + 1);
   }
@@ -112,7 +133,7 @@ function patternSegment(prop, context) {
 function arrayElementOrigin(node, context, modules, classify) {
   const container = arrayContainer(node, context);
   if (!container) return null;
-  if (container.variables.some((v) => propertyBlocked(v, [], context))) return unknown();
+  if (container.variables.some((v) => arrayPropertyBlocked(v, [], context))) return unknown();
   return elementOrigin(container.array, context, modules, new Set(), classify);
 }
 

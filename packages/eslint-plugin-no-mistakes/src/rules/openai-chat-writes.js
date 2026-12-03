@@ -1,23 +1,14 @@
 "use strict";
 
-const {
-  isFunction,
-  unwrapExpression,
-  unwrapSequence,
-  unwrapTransparentParent,
-} = require("./async-ast");
-const { resolveVariable, stableVariable } = require("./async-target-bindings");
+const { unwrapTransparentParent } = require("./async-ast");
+const { resolveVariable } = require("./async-target-bindings");
 const { propertyName } = require("./ast-property-name");
 const { ARRAY_METHODS } = require("./no-object-mutation-ast");
-const { arrayContainer, arrayIndex } = require("./openai-chat-array");
+const { arrayIndex } = require("./openai-chat-array");
 const { MAX_DEPTH, computedName, segmentName } = require("./openai-chat-path");
 const { isAssigned } = require("./openai-chat-write-target");
 
 const referenceFactsByContext = new WeakMap();
-
-function unwrap(node) {
-  return unwrapSequence(unwrapExpression(node));
-}
 
 function valueParent(node) {
   let current = unwrapTransparentParent(node);
@@ -47,20 +38,15 @@ function memberChain(identifier, context) {
   return { node: current, names, member, complete: true };
 }
 
-function writtenPath(chain, isArray) {
+function mutationReceiver(chain) {
   const { node, names, member, complete } = chain;
-  if (isAssigned(node)) return { path: names, rebinding: !member };
   if (
     member &&
     node.parent?.type === "CallExpression" &&
     node.parent.callee === unwrapTransparentParent(member)
   ) {
-    if (complete && ARRAY_METHODS.has(names.at(-1))) {
-      return { path: names.slice(0, -1), rebinding: false };
-    }
-    if (!complete && names.length === 0 && isArray()) {
-      return { path: names, rebinding: false };
-    }
+    if (!complete) return names;
+    if (ARRAY_METHODS.has(names.at(-1))) return names.slice(0, -1);
   }
   return null;
 }
@@ -127,17 +113,17 @@ function referenceFacts(variable, context) {
 
   const writes = [];
   const aliases = [];
-  let isArray;
+  const mutations = [];
   for (const reference of variable.references) {
     const chain = memberChain(reference.identifier, context);
-    const write = writtenPath(chain, () => {
-      isArray ??= Boolean(arrayContainer(variable.defs[0]?.node.init, context));
-      return isArray;
-    });
-    if (write) writes.push(write);
+    if (isAssigned(chain.node)) writes.push({ path: chain.names, rebinding: !chain.member });
+    else {
+      const receiver = mutationReceiver(chain);
+      if (receiver) mutations.push(receiver);
+    }
     addAliasReferences(chain, context, aliases);
   }
-  const result = { writes, aliases };
+  const result = { writes, aliases, mutations };
   facts.set(variable, result);
   return result;
 }
@@ -151,12 +137,21 @@ function propertyBlocked(
   shallowOnly = false,
   budget = { remaining: 64 },
   minIndex = null,
+  arrayPath = null,
 ) {
   if (!variable || seen.has(variable)) return false;
   if (budget.remaining <= 0) return true;
   budget.remaining -= 1;
   const next = new Set(seen).add(variable);
-  const { writes, aliases } = referenceFacts(variable, context);
+  const { writes, aliases, mutations } = referenceFacts(variable, context);
+  if (
+    arrayPath &&
+    mutations.some(
+      (receiver) => receiver.length === arrayPath.length && blocksProperty(receiver, arrayPath),
+    )
+  ) {
+    return true;
+  }
   if (
     writes.some(
       ({ path: written, rebinding }) =>
@@ -181,44 +176,31 @@ function propertyBlocked(
           shallowOnly && complete,
           budget,
           complete && prefix.length === 0 ? minIndex : null,
+          complete && arrayPath && prefix.length <= arrayPath.length && blocksProperty(prefix, arrayPath)
+            ? arrayPath.slice(prefix.length)
+            : null,
         )),
   );
 }
 
-function hasLaterWrite(node, context) {
-  const variable = resolveVariable(node, context);
-  if (!variable) return false;
-  return variable.references.some((reference) => reference.isWrite() && !reference.init);
+function arrayPropertyBlocked(
+  variable,
+  path,
+  context,
+  { base = [], shallowOnly = false, minIndex = null } = {},
+) {
+  return propertyBlocked(
+    variable,
+    path,
+    context,
+    new Set(),
+    false,
+    shallowOnly,
+    { remaining: 64 },
+    minIndex,
+    base,
+  );
 }
 
-function singleInit(node, context) {
-  return stableVariable(node, context)?.defs[0].node.init ?? null;
-}
-
-function localCallable(node, context, seen = new Set(), depth = 0) {
-  node = unwrap(node);
-  if (isFunction(node)) return { kind: "function", node, depth };
-  if (node.type === "ClassExpression") return { kind: "class", node, depth };
-  if (node.type !== "Identifier" || seen.has(node) || depth >= MAX_DEPTH) return null;
-  const variable = resolveVariable(node, context);
-  if (!variable || variable.defs.length !== 1) return null;
-  const def = variable.defs[0];
-  if (
-    (def.type === "FunctionName" || def.type === "ClassName" || isFunction(def.node)) &&
-    hasLaterWrite(node, context)
-  ) {
-    return null;
-  }
-  if (def.type === "FunctionName") return { kind: "function", node: def.node, depth };
-  if (def.type === "ClassName") return { kind: "class", node: def.node, depth };
-  const initNode = singleInit(node, context);
-  if (!initNode) return null;
-  const init = unwrap(initNode);
-  if (isFunction(init)) return { kind: "function", node: init, depth };
-  if (init?.type === "ClassExpression") return { kind: "class", node: init, depth };
-  return init?.type === "Identifier"
-    ? localCallable(init, context, new Set(seen).add(node), depth + 1)
-    : null;
-}
-
-module.exports = { hasLaterWrite, localCallable, propertyBlocked, singleInit };
+module.exports = { arrayPropertyBlocked, propertyBlocked };
+>>>>>>> 9e5fb802cc (Preserve OpenAI iterable origins through nested writes)

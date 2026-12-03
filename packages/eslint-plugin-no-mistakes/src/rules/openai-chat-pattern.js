@@ -8,12 +8,11 @@ const { lookup, literalContainer } = require("./openai-chat-object");
 const { conditionalProperty } = require("./openai-chat-conditional-property");
 const { isExternalBinding } = require("./openai-chat-origin");
 const { OTHER, SDK, UNKNOWN } = require("./openai-chat-path");
-const { propertyBlocked } = require("./openai-chat-writes");
-
+const { arrayPropertyBlocked } = require("./openai-chat-writes");
 
 function arrayElementNode(source, index, context) {
   const container = arrayContainer(source, context);
-  if (!container || container.variables.some((v) => propertyBlocked(v, [], context))) {
+  if (!container || container.variables.some((v) => arrayPropertyBlocked(v, [], context))) {
     return undefined;
   }
   return arraySlot(container.array, index);
@@ -74,7 +73,7 @@ function markForOfDefaults(pattern, right, context, defaultStates) {
   const container = arrayContainer(right, context);
   if (
     !container ||
-    container.variables.some((v) => propertyBlocked(v, [], context)) ||
+    container.variables.some((v) => arrayPropertyBlocked(v, [], context)) ||
     container.array.elements.length === 0
   ) {
     return;

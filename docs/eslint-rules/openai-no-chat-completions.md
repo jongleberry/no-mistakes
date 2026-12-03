@@ -168,7 +168,8 @@ in-place mutator call (`reverse`, `sort`, `splice`, `shift`, `unshift`, `fill`,
 `copyWithin`, `push`, `pop`) on the array or selected element (or a dynamic index)
 makes the origin unknown.
 A write to a different index leaves the selected origin intact, and selecting a
-local element stays quiet.
+local element stays quiet. A spread at or before the selected index makes the
+origin unknown because it can shift the elements that follow it.
 
 Deeper object and class shapes are not traced and report `unanalyzable` when a
 call looks like the configured path (use direct local shapes such as

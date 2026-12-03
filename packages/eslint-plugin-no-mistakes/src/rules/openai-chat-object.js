@@ -9,8 +9,10 @@ const {
 } = require("./async-target-bindings");
 const { literalString } = require("./ast-property-name");
 const { arrayIndex, arraySlot } = require("./openai-chat-array");
+const { defaultPresence } = require("./openai-chat-default-presence");
+const { singleInit } = require("./openai-chat-callable");
+const { arrayPropertyBlocked, propertyBlocked } = require("./openai-chat-writes");
 const { isExternalBinding } = require("./openai-chat-external-binding");
-const { propertyBlocked, singleInit } = require("./openai-chat-writes");
 const {
   MAX_DEPTH,
   OTHER,
@@ -58,10 +60,11 @@ function tracksBlocked(tracks, tail, context, checkLength = false) {
   return tracks.some(({ variables, base }) => {
     const path = base.concat(tail);
     const lengthPath = base.concat("length");
+    if (!checkLength) return variables.some((v) => propertyBlocked(v, path, context));
     return variables.some(
       (v) =>
-        propertyBlocked(v, path, context) ||
-        (checkLength && propertyBlocked(v, lengthPath, context)),
+        arrayPropertyBlocked(v, path, context, { base }) ||
+        arrayPropertyBlocked(v, lengthPath, context, { base }),
     );
   });
 }

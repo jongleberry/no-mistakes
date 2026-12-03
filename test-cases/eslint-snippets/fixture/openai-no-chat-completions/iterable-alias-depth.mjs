@@ -12,3 +12,6 @@ const alias8 = alias7;
 const alias9 = alias8;
 for (const { chat: { completions } } of alias9) {}
 for (const [[{ chat: { completions } }]] of [makeRows()]) {}
+
+const factoryRow = makeRows();
+for (const [[{ chat: { completions } }]] of [factoryRow]) {}

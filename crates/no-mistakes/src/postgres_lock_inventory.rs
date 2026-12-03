@@ -51,7 +51,7 @@ pub fn run(options: &PostgresLockInventoryOptions) -> Result<LockInventoryReport
         rule::inventory_with_files_sources_and_facts(&root, &config, &files, &sources, &facts)?;
     if options.write_baseline {
         anyhow::ensure!(
-            report.failed_scans.is_empty(),
+            !report.baseline_unanalyzed || report.failed_scans.is_empty(),
             "cannot rewrite lock inventory baseline while selected files could not be analyzed: {}",
             report
                 .failed_scans

@@ -58,7 +58,8 @@ function valuePresence(node, context, seen, depth) {
 
 function defaultPresence(node, context) {
   const presence = valuePresence(node, context, new Set(), 0);
-  if (presence === UNRESOLVED || presence === UNDEFINED) return "unknown";
+  if (node === null || presence === UNDEFINED) return "unknown";
+  if (presence === UNRESOLVED) return "uncertain";
   return (presence & UNDEFINED) === 0 ? "defined" : "uncertain";
 }
 

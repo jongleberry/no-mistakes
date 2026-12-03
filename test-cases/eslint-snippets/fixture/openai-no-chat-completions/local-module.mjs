@@ -1,6 +1,7 @@
 import { client, make } from "./client.mjs";
 import clients from "./client.mjs";
 import { client as subpathClient } from "#sdk-client";
+import * as remote from "./client.mjs";
 
 client.chat.completions.create();
 subpathClient.chat.completions.create();
@@ -17,4 +18,6 @@ imported.chat.completions.create();
 export function select(key) {
   const selected = clients[key];
   selected.chat.completions.create();
+  const { [key]: { chat: { completions } } } = remote;
+  completions.create({});
 }

@@ -71,7 +71,9 @@ function lookup(found, name, context) {
       if (prop.kind === "get") {
         value = null;
         blocked = true;
-      } else if (prop.kind !== "set") {
+      } else if (prop.kind === "set") {
+        value = null;
+      } else {
         value = prop.value;
         blocked = false;
       }

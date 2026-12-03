@@ -174,6 +174,8 @@ the receiver. An array parameter is checked the same way, including an object
 pattern nested in it. For a local initializer such as `first ?? second`, the
 rule skips an SDK default when the result is known to be defined and reports
 `unanalyzable` when either the initializer or the default may supply the client.
+An opaque call or getter can leave a default unresolved, including defaults
+nested in a property returned by the getter.
 A `catch` binding with a destructured path is unknown. A
 call through a parameter is unknown even when the enclosing function returns the
 SDK. A `let` binding that is written again is unknown, including a function or

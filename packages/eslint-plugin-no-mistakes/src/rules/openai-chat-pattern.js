@@ -9,6 +9,7 @@ const {
 } = require("./openai-chat-iterable");
 const { isProperPrefix, matchKind, missingHead } = require("./openai-chat-match");
 const { lookup, objectExpression } = require("./openai-chat-object");
+const { isExternalBinding } = require("./openai-chat-origin");
 const { OTHER, SDK, UNKNOWN } = require("./openai-chat-path");
 
 function arrayElementNode(source, index, context) {
@@ -21,6 +22,7 @@ function arrayElementNode(source, index, context) {
 }
 
 function propertyValue(root, name, context) {
+  if (root === "unresolved") return root;
   if (!root || typeof name !== "string") return null;
   const found = objectExpression(root, context, new Set());
   if (!found) return null;
@@ -95,8 +97,7 @@ function tracedProperty(source, name, segments, status, tools) {
   const next = segments.concat(name);
   const property = propertyValue(source, name, tools.context);
   if (property === "missing") return null;
-  if (property === "unresolved")
-    return { segments: next, status: UNKNOWN, source: null, uncertainDefault: true };
+  if (property === "unresolved") return { segments: next, status: UNKNOWN, source: property };
   if (!property) return { segments: next, status, source: null };
   const combined = tools.combine(property, tools.context, tools.modules);
   return { segments: combined.segments, status: combined.status, source: property };
@@ -147,6 +148,7 @@ function walkPattern(pattern, segments, status, source, tools) {
     }
     const name = patternSegment(prop, tools.context);
     if (name == null) {
+      if (status === OTHER && isExternalBinding(source, tools.context)) continue;
       const next = segments.concat(null);
       const hole = matchKind(next, tools.chain);
       if (hole !== "none") tools.emit(prop, hole, status);
@@ -159,9 +161,7 @@ function walkPattern(pattern, segments, status, source, tools) {
     const traced = tracedProperty(source, name, segments, status, tools);
     if (!traced) continue;
     if (prop.value.type === "AssignmentPattern") {
-      const presence = traced.uncertainDefault
-        ? "uncertain"
-        : defaultPresence(traced.source, tools.context);
+      const presence = defaultPresence(traced.source, tools.context);
       if (presence !== "unknown") tools.defaultStates.set(prop.value, presence);
     }
     const kind = matchKind(traced.segments, tools.chain);

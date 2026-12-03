@@ -3,7 +3,12 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { pluginFindings, snapshotCases, snapshotDocument } from "./diagnostic-snapshot.mjs";
+import {
+  oxlintFindings,
+  pluginFindings,
+  snapshotCases,
+  snapshotDocument,
+} from "./diagnostic-snapshot.mjs";
 import { fixture, lint, plugin, __dirname } from "./helpers.mjs";
 
 const id = "openai-no-chat-completions";
@@ -379,6 +384,7 @@ const cases = [
       `280:${unknown}`,
       `288:${unknown}`,
       `293:${unknown}`,
+      `309:${unknown}`,
     ],
   ],
   ["other-library.mjs", []],
@@ -441,7 +447,20 @@ const cases = [
     "write-alias-review.ts",
     [`11:${unknown}`, `15:${unknown}`, `22:${unknown}`, `28:${unknown}`, `40:${unknown}`],
   ],
-  ["getter-default.mjs", [`5:${unknown}`, `8:${violation}`, `17:${violation}`]],
+  [
+    "getter-default.mjs",
+    [
+      `5:${unknown}`,
+      `8:${violation}`,
+      `17:${violation}`,
+      `25:${unknown}`,
+      `33:${unknown}`,
+      `34:${unknown}`,
+      `41:${violation}`,
+      `42:${violation}`,
+      `48:${unknown}`,
+    ],
+  ],
   ["suppressions.mjs", [`7:${violation}`]],
 ];
 
@@ -550,10 +569,19 @@ describe(id, () => {
         { encoding: "utf8" },
       );
       assert.equal(result.status === 0 ? 0 : 1, expected.length ? 1 : 0, result.stderr);
-      const diagnostics = JSON.parse(result.stdout).diagnostics.filter((item) =>
-        item.code?.includes(id),
-      );
-      assert.equal(diagnostics.length, expected.length, result.stdout);
+      const diagnostics = oxlintFindings(JSON.parse(result.stdout).diagnostics)
+        .filter((item) => item.code === `no-mistakes(${id})`)
+        .map(({ line, message }) => `${line}:${message}`);
+      const messages = {
+        [violation]: "Use the Responses API (responses.create) instead of chat.completions.",
+        [unknown]:
+          "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+      };
+      const expectedDiagnostics = expected.map((entry) => {
+        const [line, kind] = entry.split(":");
+        return `${line}:${messages[kind]}`;
+      });
+      assert.deepEqual(diagnostics.toSorted(), expectedDiagnostics.toSorted());
     });
   }
 });

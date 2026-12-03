@@ -298,3 +298,12 @@ destructuredNested.create({});
 const cleanNested = { nested: { client: { chat: { completions: { create() {} } } } } };
 const cleanNestedAlias = cleanNested.nested;
 cleanNestedAlias.client.chat.completions.create({});
+
+const setterOnly = { client: new OpenAI(), set client(value) {} };
+setterOnly.client?.chat.completions.create({});
+
+const getterAndSetter = {
+  get client() { return new OpenAI(); },
+  set client(value) {},
+};
+getterAndSetter.client?.chat.completions.create({});

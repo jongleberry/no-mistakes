@@ -1,6 +1,32 @@
 use super::dockerfile_expand::{
     eval_var_expr_depth, push_bounded, ArgScope, ArgValue, ExpandError, MAX_EXPANDED_BYTES,
 };
+use std::borrow::Cow;
+
+pub(super) fn strip_line_continuations(raw: &str) -> Cow<'_, str> {
+    if !raw.contains('\\') || !raw.contains('\n') {
+        return Cow::Borrowed(raw);
+    }
+    let bytes = raw.as_bytes();
+    let mut out = String::with_capacity(raw.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'\\' {
+            let mut j = i + 1;
+            while j < bytes.len() && matches!(bytes[j], b' ' | b'\t') {
+                j += 1;
+            }
+            if j < bytes.len() && bytes[j] == b'\n' {
+                i = j + 1;
+                continue;
+            }
+        }
+        let ch = raw[i..].chars().next().unwrap();
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    Cow::Owned(out)
+}
 
 const AUTO_PLATFORM_ARGS: &[&str] = &[
     "TARGETPLATFORM",
@@ -33,6 +59,8 @@ pub(super) fn expand_param_value(
     primary: &ArgScope,
     fallback: Option<&ArgScope>,
 ) -> Result<String, ExpandError> {
+    let raw = strip_line_continuations(raw);
+    let raw = raw.as_ref();
     if raw.len() >= 2 && raw.starts_with('\'') && raw.ends_with('\'') {
         if raw.len() > MAX_EXPANDED_BYTES {
             return Err(ExpandError::BudgetExceeded);

@@ -49,7 +49,8 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
 
 - GitHub Actions workflow (`.github/workflows/*.{yml,yaml}`:
   `jobs.<id>.container`, `jobs.<id>.container.image`,
-  `jobs.<id>.services.<service>.image`, `jobs.<id>.uses: docker://...`, and
+  `jobs.<id>.services.<service>`, `jobs.<id>.services.<service>.image`,
+  `jobs.<id>.uses: docker://...`, and
   `steps[*].uses: docker://...`, including `parallel` steps) and composite
   action (`.github/actions/**/action.{yml,yaml}`:
   `runs.steps[*].uses: docker://...`) image references outside

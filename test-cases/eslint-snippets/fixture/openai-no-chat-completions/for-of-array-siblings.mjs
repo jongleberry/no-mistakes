@@ -319,3 +319,16 @@ const external = new URL("https://example.com");
 for (const [[{ chat: { completions } }]] of [[new URL("https://example.com")], [external]]) {
   void completions;
 }
+
+const externalAlias0 = URL;
+const externalAlias1 = externalAlias0;
+const externalAlias2 = externalAlias1;
+const externalAlias3 = externalAlias2;
+const externalAlias4 = externalAlias3;
+const externalAlias5 = externalAlias4;
+const externalAlias6 = externalAlias5;
+const externalAlias7 = externalAlias6;
+const externalAlias8 = externalAlias7;
+for (const [[{ chat: { completions } }]] of [externalAlias8.items]) {
+  void completions;
+}

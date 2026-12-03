@@ -3211,6 +3211,17 @@
         "messageId": "unanalyzable",
         "ruleId": "no-mistakes/openai-no-chat-completions",
         "severity": 2
+      },
+      {
+        "column": 24,
+        "endColumn": 35,
+        "endLine": 332,
+        "file": "for-of-array-siblings.mjs",
+        "line": 332,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
       }
     ],
     "name": "for-of-array-siblings.mjs",

@@ -42,21 +42,10 @@ fn append_continuation(token: &Token, code: &mut [Cow<'_, Token>]) -> Option<boo
         }
         _ => return Some(false),
     };
-    string_mut(prior)?.push_str(&appended);
+    if let Token::SingleQuotedString(text) | Token::EscapedStringLiteral(text) = prior.to_mut() {
+        text.push_str(&appended);
+    }
     Some(true)
-}
-
-fn string_mut<'a>(token: &'a mut Cow<'_, Token>) -> Option<&'a mut String> {
-    if !matches!(
-        token.as_ref(),
-        Token::SingleQuotedString(_) | Token::EscapedStringLiteral(_)
-    ) {
-        return None;
-    }
-    match token.to_mut() {
-        Token::SingleQuotedString(text) | Token::EscapedStringLiteral(text) => Some(text),
-        _ => None,
-    }
 }
 
 pub(super) fn string(cursor: &mut Cursor<'_>) -> bool {

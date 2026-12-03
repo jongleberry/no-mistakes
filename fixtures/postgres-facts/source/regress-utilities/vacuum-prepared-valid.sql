@@ -1,0 +1,3 @@
+VACUUM ANALYZE; SELECT 1 OFFSET 1;
+VACUUM reindex;
+VACUUM app.public.events;

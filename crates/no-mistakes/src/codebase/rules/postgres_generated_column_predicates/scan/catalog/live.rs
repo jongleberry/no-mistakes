@@ -5,6 +5,8 @@ use crate::codebase::postgres::idents::{
 use crate::codebase::postgres::{SqlColumnMetadata, SqlSchemaFileFacts, SqlTableSchemaEvent};
 use std::collections::{BTreeMap, BTreeSet};
 mod create;
+mod temporary;
+pub(in super::super) use temporary::{active_catalog, temporary_timeline};
 
 struct LiveEntry {
     display: String,
@@ -160,7 +162,10 @@ fn existing_key(
         unqualified,
     )?;
     if resolved != key && relation_suffix_key(key) != key {
-        if let Some(entry) = tables.remove(&resolved) {
+        if let Some(mut entry) = tables.remove(&resolved) {
+            if key == format!("public.{resolved}") {
+                entry.created_unqualified = true;
+            }
             tables.insert(key.to_owned(), entry);
             return Some(key.to_owned());
         }

@@ -257,13 +257,59 @@ fn qualified_alter_identity_reaches_findings_and_verdicts() {
     .unwrap();
     let tracked = super::tracked_columns(&live, &opts);
     let columns = super::column_index(&live);
-    let uses = &statements.selects.last().unwrap().column_uses;
-    let findings = super::super::column_findings("fixture.sql", uses, &opts, &tracked, &columns);
-    assert_eq!(findings.len(), 1, "{findings:#?}");
-    assert!(findings[0].message.contains("qualified.g"));
+    for select in &statements.selects[statements.selects.len() - 2..] {
+        let findings = super::super::column_findings(
+            "fixture.sql",
+            &select.column_uses,
+            &opts,
+            &tracked,
+            &columns,
+        );
+        assert_eq!(findings.len(), 1, "{findings:#?}");
+        assert!(findings[0].message.contains("qualified.g"));
+    }
     let verdict = super::super::verdicts::judge("where", &statements, &tracked, &columns);
     assert_eq!(
         verdict.status,
         crate::codebase::postgres::SqlVerdictStatus::Violation
     );
+}
+
+#[test]
+fn same_line_drop_prevents_later_temporary_predicate_finding() {
+    let sql = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../test-cases/rules/postgres-generated-column-predicates/fixture/review-followups/sql/temp-session.sql"));
+    let schema = crate::codebase::postgres::extract_migration_facts(sql);
+    let facts = crate::codebase::postgres::extract_sql_statement_facts(sql);
+    let opts = super::super::super::compile::compile_options(&super::super::super::Options {
+        functions: Some(vec!["lower".into()]),
+        ..Default::default()
+    })
+    .unwrap();
+    let live = super::live_columns(&[&schema]);
+    let tracked = super::tracked_columns(&live, &opts);
+    let columns = super::column_index(&live);
+    let timeline = super::temporary_timeline(&schema, &opts);
+    let uses: Vec<_> = facts
+        .selects
+        .iter()
+        .flat_map(|s| &s.column_uses)
+        .filter(|u| u.line == 6)
+        .collect();
+    assert_eq!(uses.len(), 2);
+    let counts: Vec<_> = uses
+        .iter()
+        .map(|u| {
+            let active = super::active_catalog(&timeline, u);
+            super::super::ownership::column_findings_active(
+                "temp-session.sql",
+                std::slice::from_ref(*u),
+                &opts,
+                &tracked,
+                &columns,
+                active,
+            )
+            .len()
+        })
+        .collect();
+    assert_eq!(counts, [1, 0]);
 }

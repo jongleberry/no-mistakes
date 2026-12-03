@@ -118,7 +118,7 @@ fn unwrap_ts_node<'a>(words: &'a [Word], mut index: usize) -> Option<ScriptArg<'
                 .get(index + 1)
                 .map(|next| dir_flag.map_or(ScriptArg::Path(next), ScriptArg::DirectoryFlag));
         }
-        if TSX_INLINE_FLAGS.contains(&text) {
+        if TSX_INLINE_FLAGS.contains(&text) || text.starts_with("--eval=") {
             return None;
         }
         if let Some(skip) = noop_directory_flag(words, index, false) {

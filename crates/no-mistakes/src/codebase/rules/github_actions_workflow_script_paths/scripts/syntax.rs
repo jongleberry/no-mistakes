@@ -2,8 +2,10 @@ use super::{paths::unanalyzable, ScriptHit, WorkingDir};
 use crate::codebase::rules::github_actions_download_integrity::words;
 
 mod bash_scope;
+mod groups;
 mod options;
 pub(super) use bash_scope::BashScope;
+pub(super) use groups::{mask_subshell_delimiters, pipeline_groups};
 pub(super) use options::{enables_monitor, pipeline_setting, uncertain_pipeline};
 
 pub(super) fn control_depth(words: &[words::Word]) -> (usize, usize) {
@@ -101,114 +103,6 @@ pub(super) fn syntax_abstention(parsed: &words::Parse) -> Option<&'static str> {
     parsed
         .unterminated_substitution
         .then_some("an unterminated shell expansion")
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum CompoundKind {
-    Brace,
-    If,
-    Loop,
-    Case,
-}
-
-pub(super) fn pipeline_groups(
-    commands: &[words::Command],
-    subshells: &[(usize, usize)],
-) -> Vec<Vec<(usize, bool)>> {
-    let mut starts: Vec<(CompoundKind, usize, bool)> = Vec::new();
-    let mut groups = vec![Vec::new(); commands.len()];
-    for (index, command) in commands.iter().enumerate() {
-        let mut seen_prefix = false;
-        for word in &command.words {
-            let text = word.text.as_str();
-            if matches!(text, "time" | "!") {
-                continue;
-            }
-            if matches!(text, "then" | "do" | "else" | "elif") {
-                seen_prefix = true;
-                continue;
-            }
-            let open = match text {
-                "{" => Some(CompoundKind::Brace),
-                "if" => Some(CompoundKind::If),
-                "while" | "until" | "for" => Some(CompoundKind::Loop),
-                "case" => Some(CompoundKind::Case),
-                _ => None,
-            };
-            if let Some(kind) = open {
-                let receives_pipe = !seen_prefix && index > 0 && commands[index - 1].pipes_to_next;
-                starts.push((kind, index, receives_pipe));
-                seen_prefix = true;
-                continue;
-            }
-            let close = match text {
-                "}" => Some(CompoundKind::Brace),
-                "fi" => Some(CompoundKind::If),
-                "done" => Some(CompoundKind::Loop),
-                "esac" => Some(CompoundKind::Case),
-                _ => None,
-            };
-            if let Some(kind) = close {
-                if starts
-                    .last()
-                    .is_some_and(|&(open_kind, _, _)| open_kind == kind)
-                {
-                    if let Some((_, start, receives_pipe)) = starts.pop() {
-                        if command.pipes_to_next || receives_pipe {
-                            let end = if kind == CompoundKind::Brace {
-                                index
-                            } else {
-                                index + 1
-                            };
-                            groups[start].push((end, !command.pipes_to_next));
-                        }
-                    }
-                }
-                seen_prefix = true;
-                continue;
-            }
-            break;
-        }
-    }
-    for ending in &mut groups {
-        ending.reverse();
-    }
-    for &(start, end) in subshells {
-        let start = commands
-            .partition_point(|command| command.anchor <= start)
-            .saturating_sub(1);
-        let end = commands.partition_point(|command| command.anchor < end);
-        if let Some(group) = groups.get_mut(start) {
-            group.push((end, false));
-            group.sort_by_key(|&(end, _)| std::cmp::Reverse(end));
-        }
-    }
-    groups
-}
-
-pub(super) fn mask_subshell_delimiters<'a>(
-    script: &'a str,
-    subshells: &[(usize, usize)],
-) -> std::borrow::Cow<'a, str> {
-    if subshells.is_empty() {
-        return script.into();
-    }
-    let delimiters: crate::fx::FxHashSet<_> = subshells
-        .iter()
-        .flat_map(|&(start, end)| [start, end - 1])
-        .collect();
-    script
-        .chars()
-        .enumerate()
-        .map(|(offset, ch)| {
-            if delimiters.contains(&offset) && matches!(ch, '(' | ')') {
-                ' '
-            } else {
-                ch
-            }
-        })
-        .collect::<String>()
-        .into()
 }
 
 pub(in super::super) fn scan_run(

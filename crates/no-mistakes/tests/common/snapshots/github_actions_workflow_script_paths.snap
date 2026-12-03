@@ -295,6 +295,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "scripts/after-adjacent-brace.sh"
         },
         {
+          "file": ".github/workflows/piped-if-cd.yml",
+          "line": 29,
+          "message": ".github/workflows/piped-if-cd.yml:29: job `piped` step 5 runs repository script `scripts/after-nested-unpiped-subshell.sh`, which is not covered by on.push.paths. Add `scripts/after-nested-unpiped-subshell.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/after-nested-unpiped-subshell.sh",
+          "target": "scripts/after-nested-unpiped-subshell.sh"
+        },
+        {
+          "file": ".github/workflows/piped-if-cd.yml",
+          "line": 35,
+          "message": ".github/workflows/piped-if-cd.yml:35: job `piped` step 6 runs repository script `scripts/after-nested-function-if.sh`, which is not covered by on.push.paths. Add `scripts/after-nested-function-if.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/after-nested-function-if.sh",
+          "target": "scripts/after-nested-function-if.sh"
+        },
+        {
           "file": ".github/workflows/pushd-no-operand.yml",
           "line": 12,
           "message": ".github/workflows/pushd-no-operand.yml:12: job `pushd` step 1 runs repository script `scripts/after-pushd-n.sh`, which is not covered by on.push.paths. Add `scripts/after-pushd-n.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",

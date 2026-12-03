@@ -21,3 +21,15 @@ jobs:
           : | if true; then cd scripts; fi
           { :; } | cat
           ./scripts/after-adjacent-brace.sh
+      - run: |
+          : | if true; then
+            ( if true; then :; fi )
+            cd ..
+          fi
+          ./scripts/after-nested-unpiped-subshell.sh
+      - run: |
+          : | if true; then
+            f() { if true; then :; fi; }
+            cd ..
+          fi
+          ./scripts/after-nested-function-if.sh

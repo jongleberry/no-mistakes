@@ -82,7 +82,7 @@ impl OutputUses {
             .take_if(|sort| std::ptr::eq(sort.expression, expression))
         {
             if sort.affects_rows {
-                sort.previous.extend(dependencies.drain());
+                sort.previous.extend(std::mem::take(dependencies));
                 if sort.uses_grouping {
                     sort.previous
                         .extend(self.group_dependencies.iter().cloned());

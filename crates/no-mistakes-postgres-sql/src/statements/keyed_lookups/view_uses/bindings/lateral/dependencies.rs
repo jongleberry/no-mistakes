@@ -1,35 +1,9 @@
 use super::super::PhysicalInput;
 use crate::fx::{FxHashMap, FxHashSet};
-use crate::statement_facts::{SqlViewKeyCondition, SqlViewKeyDependencies};
+use crate::statement_facts::SqlViewKeyDependencies;
 
-pub(in super::super::super) type RowDependencies = FxHashSet<RowDependency>;
-
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub(in super::super::super) struct RowDependency {
-    pub(in super::super) index: usize,
-    pub(in super::super) conditions: Vec<SqlViewKeyCondition>,
-}
-
-impl From<usize> for RowDependency {
-    fn from(index: usize) -> Self {
-        Self {
-            index,
-            conditions: Vec::new(),
-        }
-    }
-}
-
-impl RowDependency {
-    pub(in super::super) fn guarded(mut self, conditions: &[SqlViewKeyCondition]) -> Self {
-        if conditions.is_empty() {
-            return self;
-        }
-        self.conditions.extend_from_slice(conditions);
-        self.conditions.sort_unstable();
-        self.conditions.dedup();
-        self
-    }
-}
+mod alternatives;
+pub(in super::super::super) use alternatives::{RowDependencies, RowDependency};
 
 #[derive(Default)]
 pub(in super::super) struct LateralDependencies {
@@ -73,7 +47,11 @@ impl LateralDependencies {
         for dependencies in columns.values() {
             recorded.extend(dependencies.iter().cloned());
         }
-        shared.extend(all.difference(&recorded).cloned());
+        shared.extend(
+            all.iter()
+                .filter(|dependency| dependency.overflowed() || !recorded.contains(*dependency))
+                .cloned(),
+        );
         let derived = scope
             .derived_columns
             .iter()
@@ -133,7 +111,7 @@ impl LateralDependencies {
                 extra
                     .into_iter()
                     .flatten()
-                    .filter(move |dep| !self.shared.contains(*dep))
+                    .filter(move |dep| !self.shared.contains(dep))
                     .cloned()
                     .map(move |dep| dep.guarded(&guards)),
             )
@@ -144,15 +122,16 @@ impl LateralDependencies {
         column: &str,
         index: usize,
     ) -> Option<SqlViewKeyDependencies> {
-        let mut conditions = Vec::new();
-        for dependency in self
+        let dependencies: RowDependencies = self
             .for_column(Some(column))
             .filter(|dependency| dependency.index == index)
-        {
+            .collect();
+        let mut conditions = Vec::new();
+        for dependency in dependencies {
             if dependency.conditions.is_empty() {
                 return None;
             }
-            conditions.push(dependency.conditions.clone());
+            conditions.push(dependency.conditions);
         }
         conditions.sort_unstable();
         conditions.dedup();

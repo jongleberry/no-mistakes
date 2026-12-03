@@ -1,8 +1,6 @@
 use super::super::super::{input::Operand, lateral::RowDependency, Candidate};
 use super::super::JoinColumns;
-use super::{
-    budget::bound_alternatives, explicit_names, right_columns, LeftDependencies, RowDependencies,
-};
+use super::{explicit_names, right_columns, LeftDependencies, RowDependencies};
 use crate::statement_facts::{SqlAliasedViewPeer, SqlViewKeyCondition};
 
 pub(in super::super) fn match_dependencies<'a>(
@@ -108,7 +106,7 @@ pub(in super::super) fn with_catalog_matches<'a>(
     candidates: impl Iterator<Item = (usize, &'a Candidate)>,
 ) -> RowDependencies {
     dependencies.extend(catalog_matches(left, right, candidates));
-    bound_alternatives(dependencies)
+    dependencies
 }
 
 fn catalog_matches<'a>(

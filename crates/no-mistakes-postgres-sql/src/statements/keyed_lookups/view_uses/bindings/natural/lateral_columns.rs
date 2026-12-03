@@ -6,7 +6,6 @@ use crate::fx::{FxHashMap, FxHashSet};
 use crate::statement_facts::{SqlAliasedViewPeer, SqlViewKeyCondition};
 use sqlparser::ast::JoinOperator;
 
-mod budget;
 mod matches;
 mod merge;
 pub(super) use matches::{match_dependencies, with_catalog_matches};

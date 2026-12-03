@@ -4,10 +4,7 @@ use super::super::super::{
     Candidate,
 };
 use super::super::JoinColumns;
-use super::{
-    budget::bound_alternatives, explicit_names, is_right, matches, right_columns, LeftDependencies,
-};
-use crate::statements::keyed_lookups::join::join_constraint;
+use super::{explicit_names, is_right, matches, right_columns, LeftDependencies};
 use crate::{fx::FxHashMap, statement_facts::SqlViewKeyCondition};
 use sqlparser::ast::{Join, JoinConstraint, JoinOperator};
 use std::sync::Arc;
@@ -22,10 +19,6 @@ pub(in super::super::super) fn merge<'a>(
     null_matches: &RowDependencies,
 ) -> FxHashMap<String, RowDependencies> {
     let (left_layout, right_layout) = layouts;
-    let natural = matches!(
-        join_constraint(&join.join_operator),
-        Some(JoinConstraint::Natural)
-    );
     let right_deps = &right.dependencies;
     for (column, (mut dependencies, mut left_absent)) in left {
         if left_layout.is_some_and(|layout| {
@@ -78,7 +71,7 @@ pub(in super::super::super) fn merge<'a>(
                         right,
                         candidates.clone(),
                     );
-                    columns.insert(column, bound_alternatives(dependencies));
+                    columns.insert(column, dependencies);
                     continue;
                 }
                 dependencies = retained_right(&column, right_deps, &mut columns);
@@ -134,9 +127,6 @@ pub(in super::super::super) fn merge<'a>(
                 }
                 dependencies.extend(retained_right(&column, right_deps, &mut columns));
             }
-        }
-        if natural {
-            dependencies = bound_alternatives(dependencies);
         }
         columns.insert(column, dependencies);
     }

@@ -36,7 +36,7 @@ rules:
 
 | Option | Type | Meaning |
 | --- | --- | --- |
-| `allowedRegistries` | `string[]` (required) | Non-empty list of allowed registry or repository prefixes (for example `ghcr.io/`, `ghcr.io/acme/`, or `gcr.io/distroless/`). Matching respects path and host boundaries so `ghcr.io` never matches `ghcr.io.evil.com/...`. |
+| `allowedRegistries` | `string[]` (required) | Non-empty list of allowed registry or repository prefixes (for example `ghcr.io/`, `ghcr.io/acme/`, `gcr.io/distroless/`, or `docker.io`). Matching respects path and host boundaries so `ghcr.io` never matches `ghcr.io.evil.com/...`. Docker Hub shorthand without an explicit host is canonicalized to `docker.io/library/<image>` (single segment) or `docker.io/<org>/<repo>` (multiple segments without a registry host), and `index.docker.io` is normalized to `docker.io`. |
 | `requireDigest` | `boolean` (default `false`) | When `true`, every checked image reference must include an `@sha256:<64-hex>` digest. |
 | `allowedExpressions` | `string[]` (default `[]`) | Exact `${{ ... }}` workflow image expressions allowed without static registry or digest verification. Any other `${{ ... }}` image expression follows `options.unanalyzable`. |
 | `dockerfileGlobs` | `string[]` (default `["**/Dockerfile", "**/Dockerfile.*"]`) | Repository-relative globs selecting discovered Dockerfiles to parse and check. Pass `[]` to skip Dockerfiles. |

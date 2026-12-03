@@ -1,4 +1,6 @@
-use super::dockerfile_expand::{eval_var_expr, push_bounded, unescape_single, ArgScope, ExpandError, MAX_EXPANDED_BYTES};
+use super::dockerfile_expand::{
+    eval_var_expr_depth, push_bounded, unescape_single, ArgScope, ExpandError, MAX_EXPANDED_BYTES,
+};
 
 pub(super) fn expand_param_value(
     raw: &str,
@@ -12,11 +14,17 @@ pub(super) fn expand_param_value(
         return Ok(unescape_single(raw));
     }
     let double_quoted = raw.len() >= 2 && raw.starts_with('"') && raw.ends_with('"');
-    let body = if double_quoted {
-        &raw[1..raw.len() - 1]
-    } else {
-        raw
-    };
+    let body = if double_quoted { &raw[1..raw.len() - 1] } else { raw };
+    expand_word_depth(body, double_quoted, primary, fallback, 0)
+}
+
+pub(super) fn expand_word_depth(
+    body: &str,
+    double_quoted: bool,
+    primary: &ArgScope,
+    fallback: Option<&ArgScope>,
+    depth: usize,
+) -> Result<String, ExpandError> {
     let (mut out, bytes, mut index) = (String::new(), body.as_bytes(), 0);
     while index < bytes.len() {
         if double_quoted
@@ -34,13 +42,16 @@ pub(super) fn expand_param_value(
             continue;
         }
         if bytes.get(index + 1) == Some(&b'{') {
-            let Some(close) = body[index + 2..].find('}') else {
+            let Some(close) = matching_brace(&bytes[index + 2..]) else {
                 return Err(ExpandError::Unresolved(body[index..].to_owned()));
             };
-            push_bounded(
-                &mut out,
-                eval_var_expr(&body[index + 2..index + 2 + close], primary, fallback)?,
+            let val = eval_var_expr_depth(
+                &body[index + 2..index + 2 + close],
+                primary,
+                fallback,
+                depth,
             )?;
+            push_bounded(&mut out, &val)?;
             index += close + 3;
             continue;
         }
@@ -56,9 +67,25 @@ pub(super) fn expand_param_value(
             push_bounded(&mut out, "$")?;
             index += 1;
         } else {
-            push_bounded(&mut out, eval_var_expr(&body[start..end], primary, fallback)?)?;
+            let val = eval_var_expr_depth(&body[start..end], primary, fallback, depth)?;
+            push_bounded(&mut out, &val)?;
             index = end;
         }
     }
     Ok(out)
+}
+
+fn matching_brace(bytes: &[u8]) -> Option<usize> {
+    let mut depth = 1usize;
+    for (idx, &byte) in bytes.iter().enumerate() {
+        if byte == b'{' {
+            depth += 1;
+        } else if byte == b'}' {
+            depth -= 1;
+            if depth == 0 {
+                return Some(idx);
+            }
+        }
+    }
+    None
 }

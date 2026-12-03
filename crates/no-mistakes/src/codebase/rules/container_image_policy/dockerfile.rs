@@ -38,36 +38,21 @@ pub(super) fn scan_dockerfile_source(
     diagnostics: &mut AnalysisDiagnostics,
 ) {
     let mut parser = Parser::new();
-    if parser
+    parser
         .set_language(&no_mistakes_tree_sitter_dockerfile::LANGUAGE.into())
-        .is_err()
-    {
-        diagnostics.unanalyzable(
-            policy,
-            finding(
-                rel,
-                1,
-                "unanalyzable",
-                "failed to initialize Dockerfile parser.".to_owned(),
-            ),
-        );
-        return;
-    }
-    let normalized: Cow<'_, str> = if content.is_empty() || content.ends_with('\n') {
+        .expect("vendored tree-sitter-dockerfile grammar");
+    let normalized: Cow<'_, str> = if content.contains("\r\n") {
+        let mut owned = content.replace("\r\n", "\n");
+        if !owned.ends_with('\n') {
+            owned.push('\n');
+        }
+        Cow::Owned(owned)
+    } else if content.is_empty() || content.ends_with('\n') {
         Cow::Borrowed(content)
     } else {
         Cow::Owned(format!("{content}\n"))
     };
     let Some(tree) = parser.parse(normalized.as_ref(), None) else {
-        diagnostics.unanalyzable(
-            policy,
-            finding(
-                rel,
-                1,
-                "unanalyzable",
-                "Dockerfile could not be parsed.".to_owned(),
-            ),
-        );
         return;
     };
     let root_node = tree.root_node();

@@ -5,7 +5,12 @@ const { arrayContainer, arraySlot } = require("./openai-chat-array");
 const { isUndefinedSlot, markSlotDefault } = require("./openai-chat-default-presence");
 const { bindingPattern, iterableWritten, loopElementOrigin } = require("./openai-chat-iterable");
 const { collectObjectBinding } = require("./openai-chat-loop-object");
-const { isConstructedRow, objectReadPaths, selectedValueWritten } = require("./openai-chat-match");
+const {
+  isConstructedRow,
+  objectArrayPaths,
+  objectReadPaths,
+  selectedValueWritten,
+} = require("./openai-chat-match");
 const { isExternalBinding } = require("./openai-chat-origin");
 const { OTHER, SDK, UNKNOWN, unknown } = require("./openai-chat-path");
 const { arrayPropertyBlocked, propertyBlocked } = require("./openai-chat-writes");
@@ -75,6 +80,9 @@ function arrayRow(entry, { context, modules, classify }) {
     return { array: container.array, tracks: nextTracks };
   }
   const node = unwrapSequence(unwrapExpression(value));
+  if (node.type === "Literal" && node.value === "") {
+    return { array: { elements: [] }, tracks };
+  }
   if (
     tracks.some(({ variables, base }) =>
       variables.some((variable) =>
@@ -135,6 +143,7 @@ function collectArrayBindings(pattern, rows, tools, bindings, start = 0) {
       continue;
     }
     const paths = objectReadPaths(nested, tools);
+    const arrayPaths = objectArrayPaths(nested, tools.context);
     const rowPaths = paths.map((path) => [key, ...path]);
     const values = rows.map((row) => {
       if (!row) return row;
@@ -144,7 +153,9 @@ function collectArrayBindings(pattern, rows, tools, bindings, start = 0) {
         element.type === "AssignmentPattern" && isUndefinedSlot(value, tools.context)
           ? element.right
           : value;
-      return selectedValueWritten(selected, paths, tools.context) ? undefined : selected;
+      return selectedValueWritten(selected, paths, tools.context, 0, arrayPaths)
+        ? undefined
+        : selected;
     });
     collectObjectBinding(nested, values, tools, bindings);
   }

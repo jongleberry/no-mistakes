@@ -1,16 +1,14 @@
 "use strict";
 
 const { unwrapTransparentParent } = require("./async-ast");
+const { blocksProperty, mutationFact, mutationMatches } = require("./openai-chat-write-mutation");
 const { segmentName } = require("./openai-chat-path");
 const {
   aliasArrayBase,
   aliasValueParent,
   arrayHolder,
-  blocksProperty,
   collectAliases,
   isAssigned,
-  mutationFact,
-  mutationMatches,
   valueParent,
   writeBlocks,
 } = require("./openai-chat-write-target");

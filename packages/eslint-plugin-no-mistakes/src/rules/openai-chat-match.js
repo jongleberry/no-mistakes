@@ -5,7 +5,7 @@ const { resolveVariable, stableVariable } = require("./async-target-bindings");
 const { patternSegment } = require("./openai-chat-iterable");
 const { literalContainer } = require("./openai-chat-object-property");
 const { MAX_DEPTH, UNKNOWN, merge, other, pathOf, unknown } = require("./openai-chat-path");
-const { propertyBlocked } = require("./openai-chat-writes");
+const { arrayPropertyBlocked, propertyBlocked } = require("./openai-chat-writes");
 
 function matchKind(segments, chain) {
   if (segments.length < chain.length) return "none";
@@ -78,21 +78,40 @@ function objectReadPaths(pattern, { context, chain }, prefix = [], paths = [], d
   return paths;
 }
 
-function selectedValueWritten(value, paths, context, depth = 0) {
+function objectArrayPaths(pattern, context, prefix = [], depth = 0) {
+  if (depth >= MAX_DEPTH || !pattern) return [];
+  if (pattern.type === "ArrayPattern") return [prefix];
+  if (pattern.type !== "ObjectPattern") return [];
+  return pattern.properties.flatMap((prop) =>
+    prop.type === "RestElement"
+      ? []
+      : objectArrayPaths(
+          unwrapPattern(prop.value),
+          context,
+          prefix.concat(patternSegment(prop, context)),
+          depth + 1,
+        ),
+  );
+}
+
+function selectedValueWritten(value, paths, context, depth = 0, arrayPaths = []) {
   if (!value || paths.length === 0 || depth > MAX_DEPTH) return false;
   const { root, segments } = pathOf(value, context, false);
   const selected = segments.length ? paths.map((path) => segments.concat(path)) : paths;
+  const arrays = segments.length ? arrayPaths.map((path) => segments.concat(path)) : arrayPaths;
   if (root?.type === "ConditionalExpression") {
     return (
-      selectedValueWritten(root.consequent, selected, context, depth + 1) ||
-      selectedValueWritten(root.alternate, selected, context, depth + 1)
+      selectedValueWritten(root.consequent, selected, context, depth + 1, arrays) ||
+      selectedValueWritten(root.alternate, selected, context, depth + 1, arrays)
     );
   }
   if (root?.type !== "Identifier") return false;
   const variable = resolveVariable(root, context);
   if (selected.some((path) => propertyBlocked(variable, path, context))) return true;
+  if (arrays.some((path) => arrayPropertyBlocked(variable, path, context, { base: path })))
+    return true;
   const init = stableVariable(root, context)?.defs[0].node.init;
-  return selectedValueWritten(init, selected, context, depth + 1);
+  return selectedValueWritten(init, selected, context, depth + 1, arrays);
 }
 
 function bindingOrigin(values, { context, modules, classify }) {
@@ -152,6 +171,7 @@ module.exports = {
   missingHead,
   matchesUncertainChain,
   objectReadPaths,
+  objectArrayPaths,
   isProperPrefix,
   patternMayMatch,
   selectedValueWritten,

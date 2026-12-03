@@ -86,3 +86,21 @@ for (const [{ chat: { completions } }] of [[metadataRow]]) {}
 const changedRow = { chat: { completions: {} } };
 changedRow.chat.completions = new OpenAI();
 for (const [{ chat: { completions } }] of [[changedRow]]) {}
+
+for (const [{ client: { chat: { completions } } }] of [[{ client: flag ? new OpenAI() : local }]]) {}
+for (const [{ client: { chat: { completions } } }] of [[{ client: flag ? new OpenAI() : new OpenAI() }]]) {}
+for (const [{ client: { chat: { completions } } }] of [[{ client: flag ? local : local }]]) {}
+for (const [{ chat: { completions } }] of [[flag ? { chat: new OpenAI().chat } : { chat: local.chat }]]) {}
+for (const [{ chat: { completions } }] of [[flag ? { chat: new OpenAI().chat } : { chat: new OpenAI().chat }]]) {}
+for (const [{ chat: { completions } }] of [[flag ? { chat: local.chat } : { chat: local.chat }]]) {}
+const conditionalRow = flag ? { chat: new OpenAI().chat } : { chat: local.chat };
+for (const [{ chat: { completions } }] of [[conditionalRow]]) {}
+
+const selectedArrayRow = { clients: [local], siblings: [] };
+selectedArrayRow.clients.unshift(new OpenAI());
+for (const [{ clients: [{ chat: { completions } }] }] of [[selectedArrayRow]]) {}
+const siblingArrayRow = { clients: [local], siblings: [] };
+siblingArrayRow.siblings.unshift(new OpenAI());
+for (const [{ clients: [{ chat: { completions } }] }] of [[siblingArrayRow]]) {}
+
+for (const [{ chat: { completions } } = new OpenAI()] of ["", [local]]) {}

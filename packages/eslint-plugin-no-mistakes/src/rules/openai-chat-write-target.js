@@ -2,20 +2,12 @@
 
 const { resolveVariable } = require("./async-target-bindings");
 const { propertyName } = require("./ast-property-name");
-const { ARRAY_METHODS } = require("./no-object-mutation-ast");
+const { blocksProperty, isNestedRowPath } = require("./openai-chat-write-mutation");
 const { arrayIndex, knownArrayAliasParent } = require("./openai-chat-array");
 const { MAX_DEPTH, computedName } = require("./openai-chat-path");
 
 const { unwrapExpression, unwrapSequence, unwrapTransparentParent } = require("./async-ast");
 const indicesByArray = new WeakMap();
-
-function blocksProperty(write, path) {
-  const limit = Math.min(write.length, path.length);
-  for (let index = 0; index < limit; index += 1) {
-    if (path[index] != null && write[index] != null && write[index] !== path[index]) return false;
-  }
-  return true;
-}
 
 function blocksGrowth(write, minIndex, base) {
   if (minIndex == null || !base || !blocksProperty(write, base)) return false;
@@ -30,37 +22,6 @@ function writeBlocks(written, path, shallowOnly, minIndex, arrayPath) {
     ((!shallowOnly || written.length <= path.length || mayInstallIterator) &&
       blocksProperty(written, path)) ||
     blocksGrowth(written, minIndex, arrayPath)
-  );
-}
-
-function isNestedRowPath(path, base) {
-  return path.slice(base.length).every((key) => key === null || arrayIndex(key));
-}
-
-function mutationFact({ node, names, member }) {
-  if (
-    member &&
-    node.parent?.type === "CallExpression" &&
-    node.parent.callee === unwrapTransparentParent(member)
-  ) {
-    const method = names.at(-1);
-    if (method === null || ARRAY_METHODS.has(method))
-      return { receiver: names.slice(0, -1), method };
-  }
-  return null;
-}
-
-function mutationMatches({ receiver, method }, base, includeNestedRows, skipRootReorder) {
-  if (
-    skipRootReorder &&
-    receiver.length === base.length &&
-    (method === "reverse" || method === "sort")
-  )
-    return false;
-  return (
-    blocksProperty(receiver, base) &&
-    (receiver.length === base.length ||
-      (includeNestedRows && receiver.length > base.length && isNestedRowPath(receiver, base)))
   );
 }
 
@@ -204,11 +165,8 @@ module.exports = {
   aliasArrayBase,
   aliasValueParent,
   arrayHolder,
-  blocksProperty,
   collectAliases,
   isAssigned,
-  mutationFact,
-  mutationMatches,
   valueParent,
   writeBlocks,
 };

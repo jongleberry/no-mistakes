@@ -312,3 +312,51 @@ deletedLocalChat.chat?.completions.create();
 
 const sequenceRead = { client: new OpenAI() };
 sequenceRead[(recordKey(), "client")].chat.completions.create();
+
+const beforeSpreadHolderRows = [{}];
+const afterSpreadHolderRows = [{}];
+const holdersWithSpread = [beforeSpreadHolderRows, , ...extraHolders, afterSpreadHolderRows];
+holdersWithSpread[0][0] = new OpenAI();
+beforeSpreadHolderRows[0]?.chat?.completions?.create?.();
+afterSpreadHolderRows[0]?.chat?.completions?.create?.();
+
+const twiceAwaitedRows = await (await [new OpenAI()]);
+twiceAwaitedRows[0].chat.completions.create();
+
+const knownAlternativeRows = flag ? [new OpenAI()] : [new OpenAI()];
+const nestedAlternativeRows = flag ? knownAlternativeRows : knownAlternativeRows;
+nestedAlternativeRows[0].chat.completions.create();
+
+const { client: { chat: { completions: maybeConditionalCompletion } } = new OpenAI() } = flag
+  ? { client: new OpenAI() }
+  : { client: loadClient() };
+void maybeConditionalCompletion;
+const { client: { chat: { completions: localConditionalCompletion } } } = flag
+  ? { client: {} }
+  : {};
+void localConditionalCompletion;
+
+import trimmedImports from "./trimmed-imports.mjs";
+const trimAlias = trimmedImports;
+trimAlias.pop();
+trimAlias.shift();
+trimAlias.splice(0, 1);
+trimmedImports[0]?.chat?.completions?.create?.();
+for (const { chat: { completions: poppedCompletions } } of trimmedImports) {
+  poppedCompletions.create();
+}
+
+import replacedImports from "./replaced-imports.mjs";
+replacedImports.splice(0, 1, new OpenAI());
+replacedImports[0]?.chat?.completions?.create?.();
+
+import unresolvedSpliceImports from "./unknown-splice-imports.mjs";
+unresolvedSpliceImports.splice(...loadSpliceArguments());
+unresolvedSpliceImports[0]?.chat?.completions?.create?.();
+
+const localTrimmed = [new OpenAI()];
+localTrimmed.pop();
+localTrimmed[0]?.chat?.completions?.create?.();
+
+const wholeObjectReceiver = null ?? { client: new OpenAI() };
+wholeObjectReceiver.client.chat.completions.create();

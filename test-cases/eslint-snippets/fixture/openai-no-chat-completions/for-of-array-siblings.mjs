@@ -672,3 +672,13 @@ for (const [{ chat: { completions } }] of [[flag ? editedConditionalClient : unt
 for (const [{ chat: { completions } }] of [[flag ? untouchedConditionalClient : untouchedConditionalClient]]) {
   void completions;
 }
+
+const changedLoopMember = { client: new OpenAI() };
+changedLoopMember.client.chat = { completions: { create() {} } };
+for (const [{ chat: { completions } }] of [[changedLoopMember.client]]) {
+  void completions;
+}
+const untouchedLoopMember = { client: new OpenAI() };
+for (const [{ chat: { completions } }] of [[untouchedLoopMember.client]]) {
+  void completions;
+}

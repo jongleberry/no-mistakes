@@ -1,3 +1,4 @@
+use crate::schema_state::{SqlSchemaConstraintDef, SqlSchemaEventKind};
 use crate::types::SqlSchemaFileFacts;
 
 pub(in super::super) fn remap_fact_lines(
@@ -24,6 +25,7 @@ pub(in super::super) fn remap_fact_lines(
         order.extend(&event.source_order);
         event.source_order = order;
         event.line = dynamic.source_line(event.line);
+        remap_schema_definition_lines(&mut event.kind, dynamic);
     }
     for index in &mut facts.indexes {
         index.line = dynamic.source_line(index.line);
@@ -65,5 +67,36 @@ pub(in super::super) fn remap_fact_lines(
     }
     for identifier in &mut facts.declared_identifiers {
         identifier.line = dynamic.source_line(identifier.line);
+    }
+}
+
+fn remap_schema_definition_lines(kind: &mut SqlSchemaEventKind, dynamic: &super::DynamicSql) {
+    use SqlSchemaEventKind::{AddColumn, AddConstraint, CreateTable};
+    let constraints = match kind {
+        CreateTable(table) => {
+            for column in &mut table.columns {
+                column.line = dynamic.source_line(column.line);
+            }
+            table.constraints.as_mut_slice()
+        }
+        AddColumn {
+            column,
+            constraints,
+            ..
+        } => {
+            column.line = dynamic.source_line(column.line);
+            constraints.as_mut_slice()
+        }
+        AddConstraint { constraint, .. } => std::slice::from_mut(constraint),
+        _ => return,
+    };
+    for constraint in constraints {
+        let line = match constraint {
+            SqlSchemaConstraintDef::PrimaryKey { line, .. }
+            | SqlSchemaConstraintDef::Unique { line, .. }
+            | SqlSchemaConstraintDef::ForeignKey { line, .. }
+            | SqlSchemaConstraintDef::Check { line, .. } => line,
+        };
+        *line = dynamic.source_line(*line);
     }
 }

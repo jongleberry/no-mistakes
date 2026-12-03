@@ -7,7 +7,7 @@ use crate::schema_state::events::{
     SqlSchemaCreateIndex, SqlSchemaCreateTable, SqlSchemaIndexKeyDef,
 };
 use crate::schema_state::model::SchemaCoverageCategory;
-use sqlparser::ast::{CreateIndex, CreateTable, IndexType};
+use sqlparser::ast::{CreateIndex, CreateTable, Expr, IndexType};
 
 pub(super) fn extract_create_table(
     table: &CreateTable,
@@ -94,15 +94,22 @@ pub(super) fn extract_create_index(index: &CreateIndex) -> Option<SqlSchemaCreat
     let keys = index
         .columns
         .iter()
-        .map(|col| SqlSchemaIndexKeyDef {
-            column: index_column_name(col),
-            expression: col.column.expr.to_string(),
-            opclass: col
-                .operator_class
-                .as_ref()
-                .map(|op| ident_parts(op).join(".")),
-            descending: order_by_ascending(&col.column.options) == Some(false),
-            nulls_first: col.column.options.nulls_first.unwrap_or(false),
+        .map(|col| {
+            let descending = order_by_ascending(&col.column.options) == Some(false);
+            SqlSchemaIndexKeyDef {
+                column: index_column_name(col),
+                expression: col.column.expr.to_string(),
+                inferred_name: match crate::idents::unwrap_expr(&col.column.expr) {
+                    Expr::Function(function) => ident_parts(&function.name).pop(),
+                    _ => None,
+                },
+                opclass: col
+                    .operator_class
+                    .as_ref()
+                    .map(|op| ident_parts(op).join(".")),
+                descending,
+                nulls_first: col.column.options.nulls_first.unwrap_or(descending),
+            }
         })
         .collect();
     let access_method = match index.using.as_ref() {

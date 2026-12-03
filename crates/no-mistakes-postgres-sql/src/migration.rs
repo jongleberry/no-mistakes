@@ -112,6 +112,7 @@ fn extract_parsed_migration_facts(
         if table_positions.executed(&schema_order) {
             crate::schema_state::extract::record_statement(
                 statement,
+                tokens,
                 line,
                 schema_order,
                 &mut facts.schema_events,

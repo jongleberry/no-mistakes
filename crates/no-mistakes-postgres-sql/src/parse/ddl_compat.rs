@@ -12,6 +12,8 @@ mod comment;
 mod materialized_view;
 mod metadata;
 mod sequence;
+pub(crate) use sequence::sequence_owner;
+pub(super) use sequence::sequence_sources;
 mod table_star;
 pub(crate) use table_star::rewrite as normalize_inherited_alter_table;
 mod trigger;

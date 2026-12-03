@@ -87,3 +87,18 @@ fn review_round_2_bindings_isolate_nested_joins_ctes_and_natural_full_joins() {
     let q8_wildcard_dep = at_line(70);
     assert!(!q8_wildcard_dep[0].proven_id);
 }
+
+#[test]
+fn lateral_distinct_and_wildcard_dependencies_follow_the_root_select() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/lateral-distinct-and-wildcard-scope.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let mut views = Vec::new();
+    for statement in &statements {
+        super::collect(statement, &mut views);
+    }
+    let keys: Vec<_> = views.iter().map(|view| view.proven_id).collect();
+    assert_eq!(keys, [false, false, true, false, false, true]);
+}

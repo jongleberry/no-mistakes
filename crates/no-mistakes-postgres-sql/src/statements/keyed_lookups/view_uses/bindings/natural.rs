@@ -74,7 +74,7 @@ impl<'a> Bindings<'a> {
                 _ if null_extension.is_some() => lateral_columns::match_dependencies(
                     &left_dependencies,
                     &right_operand,
-                    right.as_ref(),
+                    (left.as_ref(), right.as_ref()),
                     matches!(constraint, Some(JoinConstraint::Natural)),
                     self.candidates[right_start..right_end]
                         .iter()

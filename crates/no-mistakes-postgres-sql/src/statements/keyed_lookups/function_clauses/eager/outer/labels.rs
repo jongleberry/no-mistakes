@@ -40,7 +40,7 @@ pub(super) fn select_target_names<'a>(
         GroupByExpr::Expressions(items, _) => grouping_keys(items),
         _ => Vec::new(),
     };
-    let labels = select_projection_labels_with_ctes(select, outer_ctes)
+    let labels = select_projection_labels_with_ctes(select, outer_ctes, None)
         .into_iter()
         .flatten()
         .collect();

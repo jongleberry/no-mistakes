@@ -1,14 +1,16 @@
 use super::super::super::{input::Operand, lateral::RowDependency, Candidate};
+use super::super::JoinColumns;
 use super::{explicit_names, right_columns, LeftDependencies, RowDependencies};
 use crate::statement_facts::{SqlAliasedViewPeer, SqlViewKeyCondition};
 
 pub(in super::super) fn match_dependencies<'a>(
     left: &LeftDependencies,
     right: &Operand,
-    right_layout: Option<&super::super::JoinColumns>,
+    layouts: (Option<&JoinColumns>, Option<&JoinColumns>),
     natural: bool,
     candidates: impl Iterator<Item = (usize, &'a Candidate)> + Clone,
 ) -> RowDependencies {
+    let (left_layout, right_layout) = layouts;
     let mut matched = RowDependencies::default();
     for (column, (left, left_absence)) in left {
         let mut column_matches = left.clone();
@@ -34,7 +36,11 @@ pub(in super::super) fn match_dependencies<'a>(
                     .filter(|(_, candidate)| contains_site(layout, candidate)),
             ));
         }
-        if natural && !left_absence.is_empty() {
+        let opaque_left = natural
+            && left_layout.is_some_and(|layout| {
+                layout.peers.opaque && !explicit_names(layout).any(|name| name == column)
+            });
+        if natural && (!left_absence.is_empty() || opaque_left) {
             for condition in left_absence {
                 if let SqlViewKeyCondition::Column { peer, column, .. } = condition {
                     let presence = SqlViewKeyCondition::Column {
@@ -48,6 +54,13 @@ pub(in super::super) fn match_dependencies<'a>(
                             .map(|dep| dep.clone().guarded(std::slice::from_ref(&presence))),
                     );
                 }
+            }
+            if opaque_left {
+                column_matches.extend(
+                    right_side
+                        .into_iter()
+                        .map(|dep| dep.guarded(&[SqlViewKeyCondition::Unknown])),
+                );
             }
         } else {
             column_matches.extend(right_side);

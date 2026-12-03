@@ -91,7 +91,7 @@ impl OutputUses {
                 grouping_keys(items).into_iter(),
                 selects_rows,
                 Some(owners),
-                select_projection_labels_with_ctes(select, outer_ctes),
+                select_projection_labels_with_ctes(select, outer_ctes, None),
             );
         }
     }
@@ -100,14 +100,16 @@ impl OutputUses {
         &mut self,
         select: &Select,
         outer_ctes: Option<OuterCteOutputs<'_>>,
+        enclosing: EnclosingColumnName<'_>,
     ) {
         if let Some(Distinct::On(items)) = &select.distinct {
+            let enclosing = self.is_root_select(select).then_some(enclosing);
             self.add_labels(
                 select,
                 items.iter(),
                 true,
                 None,
-                select_projection_labels_with_ctes(select, outer_ctes),
+                select_projection_labels_with_ctes(select, outer_ctes, enclosing),
             );
         }
     }

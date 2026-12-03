@@ -64,7 +64,7 @@ pub(super) fn collect_output_labels(
     let mut aliases = FxHashSet::default();
     let mut relations = SqlBareViewRowScope::default();
     let scopes = std::iter::once(&*current).chain(outer.iter().rev());
-    let labels = crate::output_label::select_projection_labels_with_ctes(select, outer_ctes);
+    let labels = crate::output_label::select_projection_labels_with_ctes(select, outer_ctes, None);
     for (item, label) in select.projection.iter().zip(labels) {
         if let Some(label) = label {
             aliases.insert(label);

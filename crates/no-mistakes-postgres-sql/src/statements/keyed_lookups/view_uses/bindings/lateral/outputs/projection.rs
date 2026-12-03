@@ -26,6 +26,10 @@ fn can_separate_wildcards(factor: &TableFactor, select: &Select) -> bool {
 }
 
 impl OutputUses {
+    pub(in super::super) fn is_root_select(&self, select: &Select) -> bool {
+        self.root_select == Some(std::ptr::from_ref(select))
+    }
+
     pub(super) fn track_direct_grouping(
         &mut self,
         select: &Select,
@@ -33,7 +37,7 @@ impl OutputUses {
         selects_rows: bool,
         is_grouping: bool,
     ) {
-        if is_grouping && !selects_rows && self.root_select == Some(std::ptr::from_ref(select)) {
+        if is_grouping && !selects_rows && self.is_root_select(select) {
             self.direct_grouping.insert(std::ptr::from_ref(expression));
         }
     }

@@ -115,11 +115,16 @@ impl Visitor for References<'_> {
         let cte_output = |name: &str| ctes.single_output(name);
         self.nested.enter_catalog_select(select, Some(&ctes));
         self.windows.register_inactive(select, &[]);
-        self.outputs.add_distinct_labels(select, Some(&cte_output));
+        let columns = |name: &str| {
+            self.prefix
+                .visible_single_column(self.ancestors, self.outer, name)
+        };
+        self.outputs
+            .add_distinct_labels(select, Some(&cte_output), &columns);
         self.outputs
             .add_group_labels(select, &self.nested, Some(&cte_output));
-        let isolate_wildcards = self.ctes.len() == self.outputs.projection_depth
-            && self.outputs.wildcard_columns.is_some();
+        let isolate_wildcards =
+            self.outputs.is_root_select(select) && self.outputs.wildcard_columns.is_some();
         let previous = isolate_wildcards.then(|| std::mem::take(&mut self.candidates));
         for name in projection_wildcards(&select.projection) {
             self.qualified(&local_relation_key(name), None);

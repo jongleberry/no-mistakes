@@ -40,9 +40,10 @@ pub(crate) fn query_projection_labels_with_ctes(
 pub(crate) fn select_projection_labels_with_ctes(
     select: &Select,
     external_ctes: Option<OuterCteOutputs<'_>>,
+    external: Option<EnclosingColumnName<'_>>,
 ) -> Vec<Option<String>> {
     let cache = LayoutCache::default();
-    let visible = Ctes::for_from(&select.from, None, external_ctes, &cache);
+    let visible = Ctes::for_from(&select.from, external, external_ctes, &cache);
     select
         .projection
         .iter()

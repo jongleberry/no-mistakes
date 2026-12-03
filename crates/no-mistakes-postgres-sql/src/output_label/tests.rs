@@ -195,7 +195,7 @@ fn review_output_labels_and_cte_single_output_paths() {
     let q4 = query(4).body.as_select().unwrap();
     assert_eq!(implicit_label_in_from(expr_at(4, 0), &q4.from), None);
     assert_eq!(
-        select_projection_labels_with_ctes(query(5).body.as_select().unwrap(), None),
+        select_projection_labels_with_ctes(query(5).body.as_select().unwrap(), None, None),
         [
             Some("lower".into()),
             Some("jsonb".into()),

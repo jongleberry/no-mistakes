@@ -72,6 +72,44 @@ fn natural_join_lookup_keeps_catalog_and_opaque_match_guards() {
 }
 
 #[test]
+fn natural_left_null_extension_tracks_opaque_match_columns() {
+    use crate::statement_facts::SqlViewKeyCondition;
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/opaque-natural-left-match.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let mut guards = statements.iter().map(|statement| {
+        let Statement::Query(query) = statement else {
+            panic!("expected a saved SELECT");
+        };
+        let mut candidates = Vec::new();
+        let scope = collect_bindings(
+            query.body.as_select().unwrap(),
+            false,
+            &(),
+            &[],
+            &mut candidates,
+            &mut FxHashSet::default(),
+        );
+        assert_eq!(candidates[0].relation, "view_people");
+        scope.lateral_outputs["d"]
+            .independence("lookup", 0)
+            .unwrap()
+    });
+    let catalog_only = guards.next().unwrap();
+    let opaque = guards.next().unwrap();
+    assert!(catalog_only.iter().any(|conjunction| matches!(
+        conjunction.as_slice(),
+        [SqlViewKeyCondition::Column { peer, column, present: true }]
+            if peer.relation == "notes" && column == "k"
+    )));
+    let unknown = vec![SqlViewKeyCondition::Unknown];
+    assert!(!catalog_only.contains(&unknown));
+    assert!(opaque.contains(&unknown), "{opaque:?}");
+}
+
+#[test]
 fn joined_outputs_keep_filters_from_alias_free_lateral_inputs() {
     let sql = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),

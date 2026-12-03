@@ -1,6 +1,26 @@
 use sqlparser::{dialect::PostgreSqlDialect, parser::Parser};
 
 #[test]
+fn lookup_proofs_use_the_window_owner_and_the_retained_natural_right_column() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/review-window-and-right-join-scope.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let mut view_uses = Vec::new();
+    for statement in &statements {
+        super::collect(statement, &mut view_uses);
+    }
+    let [wrapped, cte, right, full] = view_uses.as_slice() else {
+        panic!("expected four saved view uses");
+    };
+    assert!(!wrapped.proven_id);
+    assert!(cte.proven_id);
+    assert!(!right.proven_id);
+    assert!(!full.proven_id);
+}
+
+#[test]
 fn review_round_2_bindings_isolate_nested_joins_ctes_and_natural_full_joins() {
     let sql = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),

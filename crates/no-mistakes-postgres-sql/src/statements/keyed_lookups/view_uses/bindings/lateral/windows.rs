@@ -125,7 +125,12 @@ fn select_and_order(mut query: &Query) -> Option<(&Select, Vec<&Expr>)> {
 
 impl References<'_> {
     pub(super) fn read_named_window(&mut self, function: &Function) {
-        if self.windows.reading || self.ctes.len() != self.outputs.projection_depth.max(1) {
+        if self.windows.reading
+            || !self
+                .nested
+                .current_query()
+                .is_some_and(|query| self.outputs.factor_queries.contains(&query))
+        {
             return;
         }
         let name = match &function.over {

@@ -1,0 +1,34 @@
+SELECT pg_catalog.to_jsonb(v.*)
+FROM view_people v
+JOIN LATERAL (
+    (SELECT p.k AS id
+     FROM (VALUES (1), (2)) p(k)
+     WINDOW w AS (ORDER BY (p.k = v.id) DESC))
+    ORDER BY pg_catalog.row_number() OVER w
+    LIMIT 1
+) d USING (id);
+
+SELECT pg_catalog.to_jsonb(v.*)
+FROM view_people v
+JOIN LATERAL (
+    WITH c AS (
+        SELECT pg_catalog.row_number() OVER w AS n
+        FROM (VALUES (1)) s(n)
+        WINDOW w AS (ORDER BY s.n)
+    )
+    (SELECT c.n AS id, pg_catalog.row_number() OVER w AS payload
+     FROM c
+     WINDOW w AS (ORDER BY v.id))
+) d USING (id);
+
+SELECT pg_catalog.to_jsonb(v.*)
+FROM (VALUES (1)) p(k)
+NATURAL RIGHT JOIN view_people v(id, k)
+CROSS JOIN LATERAL (SELECT k AS lookup) d
+WHERE v.id = d.lookup;
+
+SELECT pg_catalog.to_jsonb(v.*)
+FROM (VALUES (1)) p(k)
+NATURAL FULL JOIN view_people v(id, k)
+CROSS JOIN LATERAL (SELECT k AS lookup) d
+WHERE v.id = d.lookup;

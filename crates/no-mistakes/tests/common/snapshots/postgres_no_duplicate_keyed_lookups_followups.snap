@@ -2203,6 +2203,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "view_people"
         },
         {
+          "file": "followups/review-window-and-right-join-scope.sql",
+          "line": 12,
+          "message": "followups/review-window-and-right-join-scope.sql:12: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/review-window-and-right-join-scope.sql",
+          "line": 2,
+          "message": "followups/review-window-and-right-join-scope.sql:2: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/review-window-and-right-join-scope.sql",
+          "line": 26,
+          "message": "followups/review-window-and-right-join-scope.sql:26: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL RIGHT JOIN view_people v(id, k)",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/review-window-and-right-join-scope.sql",
+          "line": 32,
+          "message": "followups/review-window-and-right-join-scope.sql:32: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL FULL JOIN view_people v(id, k)",
+          "target": "view_people"
+        },
+        {
           "file": "followups/review-wrapped-inputs.sql",
           "line": 11,
           "message": "followups/review-wrapped-inputs.sql:11: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",

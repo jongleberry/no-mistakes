@@ -1,24 +1,22 @@
 use super::super::super::{
+    input::Operand,
     lateral::{LateralDependencies, RowDependencies, RowDependency},
     Candidate,
 };
+use super::super::JoinColumns;
 use super::{
     explicit_names, has_catalog_inputs, is_right, matches, right_columns, LeftDependencies,
 };
-use crate::fx::FxHashMap;
-use crate::statement_facts::SqlViewKeyCondition;
+use crate::{fx::FxHashMap, statement_facts::SqlViewKeyCondition};
 use sqlparser::ast::{Join, JoinConstraint, JoinOperator};
 use std::sync::Arc;
 
 pub(in super::super::super) fn merge<'a>(
     join: &Join,
     left: LeftDependencies,
-    right: &super::super::super::input::Operand,
+    right: &Operand,
     mut columns: FxHashMap<String, RowDependencies>,
-    layouts: (
-        Option<&super::super::JoinColumns>,
-        Option<&super::super::JoinColumns>,
-    ),
+    layouts: (Option<&JoinColumns>, Option<&JoinColumns>),
     candidates: impl Iterator<Item = (usize, &'a Candidate)> + Clone,
     null_matches: &RowDependencies,
 ) -> FxHashMap<String, RowDependencies> {
@@ -74,6 +72,11 @@ pub(in super::super::super) fn merge<'a>(
                     continue;
                 }
                 dependencies = retained_right(&column, right_deps, &mut columns);
+                dependencies.extend(matches::physical_right_candidates(
+                    right,
+                    &column,
+                    candidates.clone(),
+                ));
             }
             JoinOperator::FullOuter(JoinConstraint::Natural) => {
                 if !left_absent.is_empty() {
@@ -128,6 +131,11 @@ pub(in super::super::super) fn merge<'a>(
                     );
                 } else {
                     dependencies.extend(retained_right(&column, right_deps, &mut columns));
+                    dependencies.extend(matches::physical_right_candidates(
+                        right,
+                        &column,
+                        candidates.clone(),
+                    ));
                 }
             }
             operation => {
@@ -153,10 +161,10 @@ fn extend_guarded(
 fn extend_catalog_right<'a>(
     dependencies: &mut RowDependencies,
     column: &str,
-    layout: &super::super::JoinColumns,
+    layout: &JoinColumns,
     right_deps: &Option<Arc<LateralDependencies>>,
     columns: &mut FxHashMap<String, RowDependencies>,
-    right: &super::super::super::input::Operand,
+    right: &Operand,
     candidates: impl Iterator<Item = (usize, &'a Candidate)> + Clone,
 ) {
     let retained = retained_right(column, right_deps, columns);

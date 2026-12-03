@@ -127,6 +127,10 @@ pub(super) struct QueryScope {
 }
 
 impl WildcardOwners {
+    pub(in crate::statements::keyed_lookups) fn current_query(&self) -> Option<*const Query> {
+        self.queries.last().map(|scope| scope.query)
+    }
+
     pub(in crate::statements::keyed_lookups) fn enter_query(&mut self, query: &Query) {
         self.queries.push(QueryScope {
             query: std::ptr::from_ref(query),

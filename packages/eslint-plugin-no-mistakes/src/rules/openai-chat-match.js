@@ -81,9 +81,15 @@ function objectReadPaths(pattern, { context, chain }, prefix = [], paths = [], d
 function selectedValueWritten(value, paths, context, depth = 0) {
   if (!value || paths.length === 0 || depth > MAX_DEPTH) return false;
   const { root, segments } = pathOf(value, context, false);
+  const selected = segments.length ? paths.map((path) => segments.concat(path)) : paths;
+  if (root?.type === "ConditionalExpression") {
+    return (
+      selectedValueWritten(root.consequent, selected, context, depth + 1) ||
+      selectedValueWritten(root.alternate, selected, context, depth + 1)
+    );
+  }
   if (root?.type !== "Identifier") return false;
   const variable = resolveVariable(root, context);
-  const selected = segments.length ? paths.map((path) => segments.concat(path)) : paths;
   if (selected.some((path) => propertyBlocked(variable, path, context))) return true;
   const init = stableVariable(root, context)?.defs[0].node.init;
   return selectedValueWritten(init, selected, context, depth + 1);

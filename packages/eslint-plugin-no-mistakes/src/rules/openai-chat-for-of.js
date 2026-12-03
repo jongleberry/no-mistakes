@@ -140,10 +140,11 @@ function collectArrayBindings(pattern, rows, tools, bindings, start = 0) {
       if (!row) return row;
       if (rowPaths.some((path) => arrayBlocked(row.tracks, path, tools.context))) return undefined;
       const value = valueAt(row);
-      if (selectedValueWritten(value, paths, tools.context)) return undefined;
-      return element.type === "AssignmentPattern" && isUndefinedSlot(value, tools.context)
-        ? element.right
-        : value;
+      const selected =
+        element.type === "AssignmentPattern" && isUndefinedSlot(value, tools.context)
+          ? element.right
+          : value;
+      return selectedValueWritten(selected, paths, tools.context) ? undefined : selected;
     });
     collectObjectBinding(nested, values, tools, bindings);
   }

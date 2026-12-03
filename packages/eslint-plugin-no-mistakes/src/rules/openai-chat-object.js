@@ -124,9 +124,10 @@ function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
     return origin;
   }
   if (value === null) return other();
-  const nextTracks = found.tracks.map(({ variables, base }) => ({
+  const nextTracks = found.tracks.map(({ variables, base, arrayBase }) => ({
     variables,
     base: base.concat(segment),
+    arrayBase: fromArraySlot && arrayIndex(segment) ? base : arrayBase,
   }));
   return read(
     unwrap(value),

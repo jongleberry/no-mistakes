@@ -651,3 +651,24 @@ const mixedSlotDefaultRows = [[{}], [, {}]];
 for (const [{ chat: { completions } } = new OpenAI()] of mixedSlotDefaultRows) {
   void completions;
 }
+
+const editedFallbackClient = new OpenAI();
+editedFallbackClient.chat = { completions: { create() {} } };
+for (const [{ chat: { completions } } = editedFallbackClient] of [[]]) {
+  void completions;
+}
+const labeledFallbackClient = new OpenAI();
+labeledFallbackClient.label = "local metadata";
+for (const [{ chat: { completions } } = labeledFallbackClient] of [[]]) {
+  void completions;
+}
+
+const editedConditionalClient = new OpenAI();
+editedConditionalClient.chat = { completions: { create() {} } };
+const untouchedConditionalClient = new OpenAI();
+for (const [{ chat: { completions } }] of [[flag ? editedConditionalClient : untouchedConditionalClient]]) {
+  void completions;
+}
+for (const [{ chat: { completions } }] of [[flag ? untouchedConditionalClient : untouchedConditionalClient]]) {
+  void completions;
+}

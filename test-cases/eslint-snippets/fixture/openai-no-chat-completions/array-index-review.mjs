@@ -268,3 +268,13 @@ const chatsFromUnknownSpread = [{ ...getChat() }];
 chatsFromUnknownSpread[0].completions.create();
 const chatsFromKnownLocal = [{ completions: { create() {} } }];
 chatsFromKnownLocal[0].completions.create();
+
+const directlyHeldClients = [
+  { chat: { completions: { create() {} } } },
+  { chat: { completions: { create() {} } } },
+];
+const directHolder = [directlyHeldClients];
+directHolder[0][0].chat = new OpenAI().chat;
+directHolder[0][1].label = "unrelated";
+directlyHeldClients[0].chat.completions.create();
+directlyHeldClients[1].chat.completions.create();

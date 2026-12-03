@@ -57,12 +57,14 @@ function literalContainer(node, context, seen, includeArray = false, variables =
 }
 
 function tracksBlocked(tracks, tail, context, checkLength = false, shallowOnly = false) {
-  return tracks.some(({ variables, base }) => {
+  return tracks.some(({ variables, base, arrayBase }) => {
     const path = base.concat(tail);
     const lengthPath = base.concat("length");
     if (!checkLength)
       return variables.some((v) =>
-        propertyBlocked(v, path, context, new Set(), false, shallowOnly),
+        arrayBase
+          ? arrayPropertyBlocked(v, path, context, { base: arrayBase, shallowOnly })
+          : propertyBlocked(v, path, context, new Set(), false, shallowOnly),
       );
     return variables.some(
       (v) =>

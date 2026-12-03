@@ -1,6 +1,7 @@
 pub(in crate::codebase::rules) fn canonical_local_call_target(target: &str) -> bool {
     target
         .strip_prefix("./.github/workflows/")
+        .or_else(|| target.strip_prefix("$/.github/workflows/"))
         .is_some_and(|filename| {
             !filename.is_empty()
                 && !filename.contains(['/', '\\'])

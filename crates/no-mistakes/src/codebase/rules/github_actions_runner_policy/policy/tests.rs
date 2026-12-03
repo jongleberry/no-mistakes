@@ -51,7 +51,7 @@ fn restricted_services_and_action_prefixes_respect_empty_and_case_boundaries() {
             unanalyzable: Unanalyzable::Report,
         };
         let mut diag = AnalysisDiagnostics::default();
-        check_restricted_labels(&ctx, &BTreeSet::from(["FLEET".into()]), &opts, &mut diag);
+        check_restricted_labels(&ctx, &BTreeSet::from(["FLEET".into(), "fleet".into()]), &opts, &mut diag);
         assert_eq!(diag.findings.len(), expected, "{name}");
     }
 }
@@ -169,7 +169,7 @@ fn restricted_action_prefixes_match_case_and_ignore_nonmatching_values() {
         let mut diagnostics = AnalysisDiagnostics::default();
         check_restricted_labels(
             &ctx,
-            &BTreeSet::from(["FLEET".into()]),
+            &BTreeSet::from(["FLEET".into(), "fleet".into()]),
             &opts,
             &mut diagnostics,
         );

@@ -78,14 +78,14 @@ pub(in crate::codebase::rules::github_actions_runner_policy) fn check_restricted
     budget: &mut RestrictedActionBudget,
     diagnostics: &mut AnalysisDiagnostics,
 ) {
+    let mut checked = BTreeSet::new();
     for label in labels {
         let Some(configured) = opts.restricted_label_index.get(&label.to_ascii_lowercase()) else {
             continue;
         };
-        let Some(policy) = opts.restricted_labels.get(configured) else {
-            continue;
-        };
-        check_restricted_label(ctx, label, policy, budget, diagnostics);
+        if let Some(policy) = opts.restricted_labels.get(configured).filter(|_| checked.insert(configured)) {
+            check_restricted_label(ctx, label, policy, budget, diagnostics);
+        }
     }
 }
 

@@ -183,13 +183,30 @@ function indexedSuffix(segments, index) {
   return segments.slice(index);
 }
 
+function unresolved(segments, hitDepth = false, unresolvedTail) {
+  return { status: UNKNOWN, segments, hitDepth, evidence: unresolvedTail ? [unresolvedTail] : [] };
+}
+
+function indexedDepthTail(segments, index, fromArraySlot = false) {
+  if (fromArraySlot) return indexedSuffix(segments, index);
+  const pending = segments.findIndex((key, position) => position >= index && arrayIndex(key));
+  return pending < 0 ? undefined : indexedSuffix(segments, pending + 1);
+}
+
+function unwrap(node) {
+  return unwrapSequence(unwrapExpression(node));
+}
+
 module.exports = {
   branches,
   conditionalProperty,
   importedAliases,
+  indexedDepthTail,
   indexedSuffix,
   literalContainer,
   lookup,
   readArraySlot,
   tracksBlocked,
+  unresolved,
+  unwrap,
 };

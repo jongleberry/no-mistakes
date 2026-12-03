@@ -18,3 +18,6 @@ nested.wrapper.first = local;
 for (const [{ wrapper: { first: { chat: { completions: a } }, second: { chat: { completions: b } } } }] of [[nested]]) {}
 
 for (const [{ chat: { completions: { create, list } } }] of [[new OpenAI()]]) {}
+
+for (const [[ignored], [{ chat: { completions } }]] of (flag ? [[[{}], [new OpenAI()]]] : [[[{}], [{}]]])) {}
+for (const [[ignored], [{ chat: { completions } }]] of (flag ? [[[{}], [{}]]] : [[[{}], [{}]]])) {}

@@ -1,9 +1,12 @@
 "use strict";
 
-const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { resolveVariable } = require("./async-target-bindings");
 const { resolveModuleBinding } = require("./module-binding");
-const { arrayPropertyBlocked, propertyBlocked } = require("./openai-chat-writes");
+const {
+  arrayPropertyBlocked,
+  externalPropertyBlocked,
+  propertyBlocked,
+} = require("./openai-chat-writes");
 const {
   arrayIndex,
   arrayOperands,
@@ -13,11 +16,14 @@ const {
 const {
   branches,
   importedAliases,
+  indexedDepthTail,
   indexedSuffix,
   literalContainer,
   lookup,
   readArraySlot,
   tracksBlocked,
+  unresolved,
+  unwrap,
 } = require("./openai-chat-object-property");
 const { isExternalBinding } = require("./openai-chat-external-binding");
 const {
@@ -32,19 +38,11 @@ const {
   pathOf,
 } = require("./openai-chat-path");
 
-function unwrap(node) {
-  return unwrapSequence(unwrapExpression(node));
-}
-
-function unresolved(segments, hitDepth = false, unresolvedTail) {
-  return { status: UNKNOWN, segments, hitDepth, evidence: unresolvedTail ? [unresolvedTail] : [] };
-}
-
 function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
   const { context, modules, classify, observeDepth } = tools;
   observeDepth?.(depth);
-  const tailEvidence = tools.fromArraySlot ? indexedSuffix(segments, index) : undefined;
-  if (depth > MAX_DEPTH) return unresolved(segments, true, tailEvidence);
+  if (depth > MAX_DEPTH)
+    return unresolved(segments, true, indexedDepthTail(segments, index, tools.fromArraySlot));
   if (index >= segments.length) {
     if (tracksBlocked(tracks, [], context)) return unresolved(segments);
     const origin = classify(node, context, modules, seen, depth + 1);
@@ -84,7 +82,8 @@ function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
     return results.reduce((left, right) => combineReadBranches(left, right, segments));
   }
   const inner = literalContainer(node, context, seen, true, [], depth);
-  if (inner?.hitDepth) return unresolved(segments, true, tailEvidence);
+  if (inner?.hitDepth)
+    return unresolved(segments, true, indexedDepthTail(segments, index, tools.fromArraySlot));
   if (inner) observeDepth?.(inner.depth);
   if (!inner) {
     const origin = classify(node, context, modules, seen, depth + 1);
@@ -95,8 +94,13 @@ function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
         false,
         tools.fromArraySlot ? indexedSuffix(segments, index) : undefined,
       );
-    if (origin.status === SDK) return sdk(origin.segments.concat(rest));
-    return other();
+    if (origin.status !== SDK) return other();
+    const selected = origin.segments.concat(rest);
+    const receiver =
+      tools.fromArraySlot && node.type === "Identifier" && resolveVariable(node, context);
+    return receiver && propertyBlocked(receiver, rest, context)
+      ? unresolved(segments, false, selected)
+      : sdk(selected);
   }
   const found = { ...inner, tracks: tracks.concat(inner.tracks) };
   if (branches(found.object) || found.object.type === "AwaitExpression")
@@ -168,15 +172,10 @@ function objectPath(root, segments, seen, tools, depth = 0) {
       )
     )
       return unresolved(segments, false, indexedSuffix(segments, firstIndex + 1));
-    if (found?.hitDepth && !external) {
-      const suffix = arrayIndex(segments[0]) ? indexedSuffix(segments, 0) : undefined;
-      return unresolved(segments, true, suffix);
-    }
-    return receiver?.type === "Identifier" &&
-      isExternalBinding(receiver, context) &&
-      propertyBlocked(resolveVariable(receiver, context), segments, context)
-      ? unresolved(segments)
-      : null;
+    if (found?.hitDepth && !external)
+      return unresolved(segments, true, indexedDepthTail(segments, 0));
+    if (!variable || !isExternalBinding(receiver, context)) return null;
+    return externalPropertyBlocked(variable, segments, context) ? unresolved(segments) : null;
   }
   return read(found.object, segments, 0, tools, seen, found.tracks, found.depth);
 }

@@ -6,6 +6,25 @@ const { arrayIndex } = require("./openai-chat-array");
 
 const ANY_ARRAY_INDEX = Symbol("array index");
 
+function indexWrites(writes) {
+  const byFirst = new Map();
+  for (const write of writes) {
+    const key = write.path[0] ?? null;
+    const bucket = byFirst.get(key);
+    if (bucket) bucket.push(write);
+    else byFirst.set(key, [write]);
+  }
+  return { all: writes, byFirst };
+}
+
+function writesMatchingPrefix({ all, byFirst }, path, minIndex) {
+  const first = path[0];
+  if (minIndex != null || first == null || first === ANY_ARRAY_INDEX) return all;
+  const exact = byFirst.get(first);
+  const shared = byFirst.get(null);
+  return exact && shared ? shared.concat(exact) : (exact ?? shared ?? []);
+}
+
 function blocksProperty(write, path) {
   const limit = Math.min(write.length, path.length);
   for (let index = 0; index < limit; index += 1) {
@@ -98,8 +117,10 @@ function pathAfterArrayMove(path, base, variable, factsOf) {
 
 module.exports = {
   blocksProperty,
+  indexWrites,
   isNestedRowPath,
   mutationFact,
   mutationMatches,
   pathAfterArrayMove,
+  writesMatchingPrefix,
 };

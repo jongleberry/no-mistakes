@@ -4,7 +4,7 @@ const { resolveVariable } = require("./async-target-bindings");
 const { propertyName } = require("./ast-property-name");
 const { blocksProperty, isNestedRowPath } = require("./openai-chat-write-mutation");
 const { arrayIndex, knownArrayAliasParent } = require("./openai-chat-array");
-const { MAX_DEPTH, computedName } = require("./openai-chat-path");
+const { MAX_DEPTH, computedName, segmentName } = require("./openai-chat-path");
 
 const { unwrapExpression, unwrapSequence, unwrapTransparentParent } = require("./async-ast");
 const indicesByArray = new WeakMap();
@@ -165,6 +165,27 @@ function valueParent(node) {
   return current;
 }
 
+function memberChain(identifier, context) {
+  const names = [];
+  let member = null;
+  let current = valueParent(identifier);
+  while (
+    current.parent?.type === "MemberExpression" &&
+    unwrapTransparentParent(current.parent.object) === current
+  ) {
+    member = current.parent;
+    names.push(segmentName(member, context) ?? null);
+    current = valueParent(member);
+  }
+  return { node: current, names, member };
+}
+
+function assignedWrite({ node, names, member }) {
+  return isAssigned(node)
+    ? { path: names, rebinding: !member, numericUpdate: node.parent?.type === "UpdateExpression" }
+    : null;
+}
+
 function aliasValueParent(node, context) {
   for (let depth = 0; depth < MAX_DEPTH; depth += 1) {
     const parent = knownArrayAliasParent(node, context, depth);
@@ -177,9 +198,10 @@ function aliasValueParent(node, context) {
 module.exports = {
   aliasArrayBase,
   aliasValueParent,
+  assignedWrite,
   arrayHolder,
   collectAliases,
-  isAssigned,
+  memberChain,
   valueParent,
   writeBlocks,
 };

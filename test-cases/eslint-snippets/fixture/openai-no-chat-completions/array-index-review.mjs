@@ -431,3 +431,38 @@ let cyclicReadAlias = importedRowsWithAliasCycle;
 const sameCyclicAlias = cyclicReadAlias;
 cyclicReadAlias = sameCyclicAlias;
 importedRowsWithAliasCycle[0]?.chat?.completions?.create?.();
+
+const boxedDepth0 = { rows: [new OpenAI().chat] };
+const boxedDepth1 = boxedDepth0;
+const boxedDepth2 = boxedDepth1;
+const boxedDepth3 = boxedDepth2;
+const boxedDepth4 = boxedDepth3;
+const boxedDepth5 = boxedDepth4;
+const boxedDepth6 = boxedDepth5;
+const boxedDepth7 = boxedDepth6;
+const boxedDepth8 = boxedDepth7;
+boxedDepth6.rows[0].completions.create();
+boxedDepth7.rows[0].completions.create();
+boxedDepth8.rows[0].completions.create();
+
+const editedSelectedSdk = new OpenAI();
+const editedSelectedRows = [editedSelectedSdk];
+editedSelectedSdk.chat = { completions: { create() {} } };
+editedSelectedRows[0].chat.completions.create();
+
+const labelSelectedSdk = new OpenAI();
+const labelSelectedRows = [labelSelectedSdk];
+labelSelectedSdk.label = "metadata";
+labelSelectedRows[0].chat.completions.create();
+
+import unrelatedCounter from "./external-counter.mjs";
+unrelatedCounter.chat.completions++;
+void unrelatedCounter.chat.completions;
+
+import externalAssignedCounter from "./external-assigned-counter.mjs";
+externalAssignedCounter.chat = new OpenAI().chat;
+externalAssignedCounter.chat.completions.create();
+
+import externalIndexedCounter from "./external-indexed-counter.mjs";
+externalIndexedCounter[0].chat.completions++;
+void externalIndexedCounter[0].chat.completions;

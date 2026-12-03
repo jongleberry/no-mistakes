@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { indexWrites, writesMatchingPrefix } from "../src/rules/openai-chat-write-mutation.js";
 import {
   oxlintFindings,
   pluginFindings,
@@ -323,7 +324,6 @@ const cases = [
     ],
   ],
   ["import-equals.ts", [`4:${violation}`, `5:${violation}`, `6:${violation}`]],
-  ["indexed-module-depth.mjs", [`31:${unknown}`, `46:${unknown}`]],
   ["local-module.mjs", []],
   ["local-object.mjs", [`6:${unknown}`]],
   ["imported-iterables.mjs", [`11:${unknown}`, `17:${unknown}`]],
@@ -437,7 +437,6 @@ const cases = [
     "module-default.cjs",
     [`3:${unknown}`, `6:${unknown}`, `12:${unknown}`, `15:${unknown}`, `18:${violation}`],
   ],
-  ["require-iterable-write.cjs", [`4:${unknown}`]],
   ["require-member.cjs", [`3:${violation}`]],
   ["require-opaque.cjs", [`3:${unknown}`]],
   ["require.cjs", [`2:${violation}`]],
@@ -508,6 +507,8 @@ const cases = [
 ];
 
 const snapshotFixtures = [
+  "indexed-module-depth.mjs",
+  "require-iterable-write.cjs",
   "array-index.mjs",
   "array-index-review.mjs",
   "for-of-array-siblings.mjs",
@@ -518,6 +519,24 @@ const snapshotFixtures = [
 ];
 
 describe(id, () => {
+  it("keeps per-row write queries bounded as disjoint writes grow", () => {
+    const rootWrite = { path: [] };
+    const computedWrite = { path: [null, "chat"] };
+    const rows = Array.from({ length: 8_000 }, (_, index) => ({
+      path: [String(index), "label"],
+    }));
+    const index = indexWrites([rootWrite, computedWrite, ...rows]);
+    for (const [offset, row] of rows.entries()) {
+      assert.deepEqual(writesMatchingPrefix(index, [String(offset), "chat"], null), [
+        rootWrite,
+        computedWrite,
+        row,
+      ]);
+    }
+    assert.equal(writesMatchingPrefix(index, [null, "chat"], null).length, rows.length + 2);
+    assert.equal(writesMatchingPrefix(index, ["length"], rows.length).length, rows.length + 2);
+  });
+
   for (const [name, expected] of cases) {
     it(`reports ${name}`, () => {
       assert.deepEqual(hits(name), expected);

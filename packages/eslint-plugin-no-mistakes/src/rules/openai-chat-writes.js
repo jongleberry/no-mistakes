@@ -1,39 +1,25 @@
 "use strict";
 
-const { unwrapTransparentParent } = require("./async-ast");
 const {
   blocksProperty,
+  indexWrites,
   mutationFact,
   mutationMatches,
   pathAfterArrayMove,
+  writesMatchingPrefix,
 } = require("./openai-chat-write-mutation");
-const { segmentName } = require("./openai-chat-path");
 const {
   aliasArrayBase,
   aliasValueParent,
+  assignedWrite,
   arrayHolder,
   collectAliases,
-  isAssigned,
+  memberChain,
   valueParent,
   writeBlocks,
 } = require("./openai-chat-write-target");
 
 const referenceFactsByContext = new WeakMap();
-
-function memberChain(identifier, context) {
-  const names = [];
-  let member = null;
-  let current = valueParent(identifier);
-  while (
-    current.parent?.type === "MemberExpression" &&
-    unwrapTransparentParent(current.parent.object) === current
-  ) {
-    member = current.parent;
-    names.push(segmentName(member, context) ?? null);
-    current = valueParent(member);
-  }
-  return { node: current, names, member };
-}
 
 function collectAliasReference(chain, context, aliases) {
   if (chain.names.includes(null)) return;
@@ -67,7 +53,8 @@ function referenceFacts(variable, context) {
   const holders = [];
   for (const reference of variable.references) {
     const chain = memberChain(reference.identifier, context);
-    if (isAssigned(chain.node)) writes.push({ path: chain.names, rebinding: !chain.member });
+    const write = assignedWrite(chain);
+    if (write) writes.push(write);
     else {
       const mutation = mutationFact(chain);
       if (mutation) mutations.push(mutation);
@@ -76,7 +63,7 @@ function referenceFacts(variable, context) {
     const holder = arrayHolder(valueParent(reference.identifier), context);
     if (holder) holders.push(holder);
   }
-  const result = { writes, aliases, mutations, holders };
+  const result = { writes: indexWrites(writes), aliases, mutations, holders };
   facts.set(variable, result);
   return result;
 }
@@ -133,9 +120,10 @@ function propertyBlocked(
     return true;
   }
   if (
-    writes.some(
-      ({ path: written, rebinding }) =>
+    writesMatchingPrefix(writes, path, minIndex).some(
+      ({ path: written, rebinding, numericUpdate }) =>
         written.length >= minWriteDepth &&
+        (!budget.ignoreNumericUpdates || !numericUpdate) &&
         (!isAlias || !rebinding) &&
         writeBlocks(written, path, shallowOnly, minIndex, arrayPath),
     )
@@ -205,4 +193,11 @@ function arrayPropertyBlocked(
   );
 }
 
-module.exports = { arrayPropertyBlocked, propertyBlocked };
+function externalPropertyBlocked(variable, path, context) {
+  return propertyBlocked(variable, path, context, new Set(), false, false, {
+    remaining: 64,
+    ignoreNumericUpdates: true,
+  });
+}
+
+module.exports = { arrayPropertyBlocked, externalPropertyBlocked, propertyBlocked };

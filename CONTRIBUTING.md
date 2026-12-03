@@ -367,7 +367,8 @@ machine:
 
 The pre-push hook runs Clippy only when a pushed branch changes Rust inputs
 since `main`: a `.rs` file, `Cargo.toml`, `Cargo.lock`, `rust-toolchain*`,
-`clippy.toml`, or `.cargo/`. Docs, JS, and workflow-only pushes skip it and
+`clippy.toml`, or `.cargo/`, and always when `main` itself is pushed. Docs,
+JS, and workflow-only branch pushes skip it and
 leave the check to CI. Its other checks (rustfmt, ast-grep, the inline fixture
 baseline, oxfmt, oxlint, CSpell) always run.
 

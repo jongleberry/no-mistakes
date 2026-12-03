@@ -15,9 +15,11 @@ fi
 base=$(git rev-parse --verify "FETCH_HEAD^{commit}") || exit 1
 
 # Clippy is the slow check; run it only when a pushed branch changes Rust
-# inputs, or when no branch ref was inspected (CONTRIBUTING.md#shared-machines-and-memory).
+# inputs, when main itself is pushed, or when no branch ref was inspected
+# (CONTRIBUTING.md#shared-machines-and-memory).
 rust_changed=0
 branch_seen=0
+main_pushed=0
 rust_inputs='(\.rs$|(^|/)Cargo\.(toml|lock)$|^rust-toolchain|(^|/)\.?clippy\.toml$|^\.cargo/)'
 
 while read -r local_ref local_sha _
@@ -28,7 +30,11 @@ do
   esac
 
   # Skip main itself and remote branch deletions.
-  if [ "$local_ref" = "refs/heads/main" ] || [ "$local_sha" = "0000000000000000000000000000000000000000" ]; then
+  if [ "$local_sha" = "0000000000000000000000000000000000000000" ]; then
+    continue
+  fi
+  if [ "$local_ref" = "refs/heads/main" ]; then
+    main_pushed=1
     continue
   fi
 
@@ -41,7 +47,7 @@ do
   fi
 
   branch_seen=1
-  if git diff --no-renames --name-only "$base" "$local_sha" | grep -Eq "$rust_inputs"; then
+  if git diff -z --no-renames --name-only "$base" "$local_sha" | tr '\0' '\n' | grep -Eq "$rust_inputs"; then
     rust_changed=1
   fi
 done
@@ -82,7 +88,7 @@ pid_fixtures=$!
 echo "Running cargo fmt..."
 cargo fmt --all -- --check </dev/null &
 pid_fmt=$!
-if [ "$rust_changed" = 1 ] || [ "$branch_seen" = 0 ]; then
+if [ "$rust_changed" = 1 ] || [ "$main_pushed" = 1 ] || [ "$branch_seen" = 0 ]; then
   echo "Running Clippy..."
   cargo clippy --locked --workspace --all-targets --all-features -- -D warnings </dev/null &
   pid_clippy=$!

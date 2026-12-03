@@ -907,9 +907,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": [
-        "Skipped postgres-column-check-constraints: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
-      ]
+      "warnings": []
     }
   },
   "empty_pattern": {
@@ -1916,9 +1914,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": [
-        "Skipped postgres-column-check-constraints: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
-      ]
+      "warnings": []
     }
   },
   "off": {

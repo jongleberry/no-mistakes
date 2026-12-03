@@ -49,3 +49,12 @@ const localRow = [local];
 const localHolders = [localRow];
 localHolders[0] = [new OpenAI()];
 for (const [[{ chat: { completions } }]] of [[localRow]]) {}
+
+const siblingRow = [local, {}];
+const siblingHolders = [siblingRow];
+siblingHolders[0][1] = {};
+for (const [{ chat: { completions } }] of [siblingRow]) {}
+
+const dynamicRows = [[new OpenAI(), local]];
+dynamicRows[index].reverse();
+dynamicRows[0][0].chat.completions.create();

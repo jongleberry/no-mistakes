@@ -30,23 +30,21 @@ function memberChain(identifier, context) {
     unwrapTransparentParent(current.parent.object) === current
   ) {
     member = current.parent;
-    const name = segmentName(member, context);
-    if (name == null) return { node: valueParent(member), names, member, complete: false };
-    names.push(name);
+    names.push(segmentName(member, context) ?? null);
     current = valueParent(member);
   }
-  return { node: current, names, member, complete: true };
+  return { node: current, names, member };
 }
 
 function mutationReceiver(chain) {
-  const { node, names, member, complete } = chain;
+  const { node, names, member } = chain;
   if (
     member &&
     node.parent?.type === "CallExpression" &&
     node.parent.callee === unwrapTransparentParent(member)
   ) {
-    if (!complete) return names;
-    if (ARRAY_METHODS.has(names.at(-1))) return names.slice(0, -1);
+    const method = names.at(-1);
+    if (method === null || ARRAY_METHODS.has(method)) return names.slice(0, -1);
   }
   return null;
 }
@@ -54,7 +52,7 @@ function mutationReceiver(chain) {
 function blocksProperty(write, path) {
   const limit = Math.min(write.length, path.length);
   for (let index = 0; index < limit; index += 1) {
-    if (path[index] != null && write[index] !== path[index]) return false;
+    if (path[index] != null && write[index] != null && write[index] !== path[index]) return false;
   }
   return true;
 }
@@ -87,7 +85,7 @@ function blocksGrowth(write, minIndex) {
 }
 
 function addAliasReferences(chain, context, aliases) {
-  if (!chain.complete) return;
+  if (chain.names.includes(null)) return;
   const parent = chain.node.parent;
   let target = null;
   if (parent?.type === "VariableDeclarator" && parent.init === chain.node) {
@@ -131,14 +129,31 @@ function referenceFacts(variable, context) {
   return result;
 }
 
-function containedArrayWritten(variable, context) {
+function containedArrayWritten(variable, path, context, { base, shallowOnly, minIndex }) {
   return referenceFacts(variable, context).holders.some(({ variable: holder, key }) => {
     const { writes, mutations } = referenceFacts(holder, context);
+    const underHolder = (segments) =>
+      segments.length > 1 && (segments[0] === key || segments[0] === null);
     return (
-      writes.some(({ path }) => path.length > 1 && path[0] === key) ||
-      mutations.some((path) => path[0] === key)
+      writes.some(
+        ({ path: written }) =>
+          underHolder(written) && writeBlocks(written.slice(1), path, shallowOnly, minIndex),
+      ) ||
+      mutations.some(
+        (receiver) =>
+          underHolder(receiver) &&
+          receiver.length === base.length + 1 &&
+          blocksProperty(receiver.slice(1), base),
+      )
     );
   });
+}
+
+function writeBlocks(written, path, shallowOnly, minIndex) {
+  return (
+    ((!shallowOnly || written.length <= path.length) && blocksProperty(written, path)) ||
+    blocksGrowth(written, minIndex)
+  );
 }
 
 function propertyBlocked(
@@ -168,9 +183,7 @@ function propertyBlocked(
   if (
     writes.some(
       ({ path: written, rebinding }) =>
-        (!isAlias || !rebinding) &&
-        (((!shallowOnly || written.length <= path.length) && blocksProperty(written, path)) ||
-          blocksGrowth(written, minIndex)),
+        (!isAlias || !rebinding) && writeBlocks(written, path, shallowOnly, minIndex),
     )
   ) {
     return true;
@@ -202,6 +215,8 @@ function arrayPropertyBlocked(
   context,
   { base = [], shallowOnly = false, minIndex = null } = {},
 ) {
+  if (variable && containedArrayWritten(variable, path, context, { base, shallowOnly, minIndex }))
+    return true;
   return propertyBlocked(
     variable,
     path,
@@ -215,4 +230,4 @@ function arrayPropertyBlocked(
   );
 }
 
-module.exports = { arrayPropertyBlocked, containedArrayWritten, propertyBlocked };
+module.exports = { arrayPropertyBlocked, propertyBlocked };

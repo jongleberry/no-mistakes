@@ -7,7 +7,6 @@ const {
   stableVariable,
   staticImportSource,
 } = require("./async-target-bindings");
-const { literalString } = require("./ast-property-name");
 const { arrayIndex, arraySlot } = require("./openai-chat-array");
 const { defaultPresence } = require("./openai-chat-default-presence");
 const { singleInit } = require("./openai-chat-callable");
@@ -18,7 +17,7 @@ const {
   OTHER,
   SDK,
   UNKNOWN,
-  constString,
+  computedName,
   sdk,
   other,
   unknown,
@@ -70,8 +69,9 @@ function tracksBlocked(tracks, tail, context, checkLength = false) {
 }
 
 function staticKey(prop, context) {
-  const key = prop.computed ? unwrap(prop.key) : prop.key;
-  if (!prop.computed && key.type === "Identifier") return key.name;
+  if (prop.computed) return computedName(prop.key, context) ?? undefined;
+  const key = prop.key;
+  if (key.type === "Identifier") return key.name;
   if (
     key.type === "Literal" &&
     (typeof key.value === "string" ||
@@ -81,8 +81,7 @@ function staticKey(prop, context) {
   ) {
     return String(key.value);
   }
-  if (!prop.computed) return undefined;
-  return (key.type === "Identifier" ? constString(key, context) : literalString(key)) ?? undefined;
+  return undefined;
 }
 
 // A later data property wins. A spread, `__proto__`, getter, write, or unknown key does not.

@@ -51,7 +51,7 @@ pub(super) fn parse_chunks_with_function_calls(
         } else if handled_procedural == Some(true)
             && produced.iter().all(LocatedStatement::recovered_expression)
         {
-            statements.push(LocatedStatement::utility(UtilityRecovery::DoBody));
+            statements.push(LocatedStatement::certify_do_body(&mut produced));
         }
         if produced.is_empty() || handled_procedural == Some(false) {
             if handled_procedural == Some(true) {

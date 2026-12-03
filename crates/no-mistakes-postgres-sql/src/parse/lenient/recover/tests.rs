@@ -312,3 +312,23 @@ fn decoded_literal_sql_does_not_certify_utility_recovery() {
     );
     assert!(!crate::extract_sql_statement_facts("VACUUM (VERBOSE) events;").parse_failed);
 }
+
+#[test]
+fn top_level_perform_does_not_certify_utility_recovery() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/top-level-perform.sql"
+    ));
+    let parsed = crate::parse::parse_postgres_sql_with_function_sources(sql);
+    assert!(parsed.iter().any(|item| item
+        .recovery_failure
+        .as_ref()
+        .is_some_and(|failure| failure.line == 2)));
+    assert!(parsed.iter().any(|item| matches!(
+        item.statement,
+        sqlparser::ast::Statement::Query(_)
+    ) && item.utility_recovery
+        == Some(crate::parse::lenient::source::UtilityRecovery::DoBody)));
+    assert!(!crate::parse::LocatedStatement::is_complete_utility_recovery(&parsed));
+    assert!(crate::extract_sql_statement_facts(sql).parse_failed);
+}

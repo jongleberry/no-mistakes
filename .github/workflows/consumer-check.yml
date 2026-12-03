@@ -10,6 +10,17 @@ on:
         description: Commit, tag, or branch of no-mistakes to build and check, such as a release tag that predates this workflow. Empty checks the dispatched ref.
         required: false
         default: ''
+      profile:
+        description: Cargo profile to benchmark (dev-shared restores Test CI's dependency cache).
+        type: choice
+        default: thin-lto
+        options:
+          - thin-lto
+          - dev
+          - dev-shared
+          - opt-level-1
+          - opt-level-2
+          - dependencies-opt-level-2
   push:
     branches:
       - main
@@ -121,9 +132,21 @@ jobs:
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
         with:
           toolchain: stable
-      # Dependencies only: Test CI's caches hold the dev profile, which this
-      # build no longer uses. Only main pushes save, so a dispatch never evicts.
+      - name: Restore Test CI Rust cache
+        if: ${{ inputs.profile == 'dev-shared' }}
+        timeout-minutes: 3
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        env:
+          RUST_COVERAGE_FAIL_UNDER_LINES: "98"
+          RUST_COVERAGE_FAIL_UNDER_FUNCTIONS: "98"
+          RUST_COVERAGE_FAIL_UNDER_REGIONS: "98"
+        with:
+          shared-key: linux-runtime-v1
+          cache-workspace-crates: false
+          workspaces: . -> target
+          save-if: false
       - name: Restore consumer-check Rust cache
+        if: ${{ github.event_name == 'push' }}
         timeout-minutes: 3
         uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
         with:
@@ -132,21 +155,49 @@ jobs:
           cache-on-failure: false
           workspaces: . -> target
           save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-      # Optimized (thin LTO) so a large consumer's check finishes inside its step
-      # timeout; see docs/development/release.md.
       - name: Build CLI
         timeout-minutes: 20
+        shell: bash
         env:
-          CARGO_PROFILE_CONSUMER_CHECK_INHERITS: release
-          CARGO_PROFILE_CONSUMER_CHECK_LTO: thin
-          CARGO_PROFILE_CONSUMER_CHECK_CODEGEN_UNITS: "16"
-        run: cargo build --locked --profile consumer-check -p no-mistakes --bin no-mistakes
+          PROFILE: ${{ inputs.profile || 'thin-lto' }}
+        run: |
+          case "$PROFILE" in
+            dev|dev-shared)
+              profile=dev
+              directory=debug
+              ;;
+            thin-lto)
+              profile=consumer-check
+              directory=consumer-check
+              export CARGO_PROFILE_CONSUMER_CHECK_INHERITS=release
+              export CARGO_PROFILE_CONSUMER_CHECK_LTO=thin
+              export CARGO_PROFILE_CONSUMER_CHECK_CODEGEN_UNITS=16
+              ;;
+            *)
+              profile=consumer-check
+              directory=consumer-check
+              export CARGO_PROFILE_CONSUMER_CHECK_INHERITS=dev
+              case "$PROFILE" in
+                opt-level-1) export CARGO_PROFILE_CONSUMER_CHECK_OPT_LEVEL=1 ;;
+                opt-level-2) export CARGO_PROFILE_CONSUMER_CHECK_OPT_LEVEL=2 ;;
+                dependencies-opt-level-2) ;;
+                *) exit 1 ;;
+              esac
+              ;;
+          esac
+          flags=()
+          if [[ "$PROFILE" == dependencies-opt-level-2 ]]; then
+            flags+=(--config 'profile.consumer-check.package."*".opt-level=2')
+          fi
+          echo "Profile: $PROFILE"
+          cargo build --locked --profile "$profile" "${flags[@]}" -p no-mistakes --bin no-mistakes
+          install "target/$directory/no-mistakes" "$RUNNER_TEMP/no-mistakes"
       - name: Upload CLI
         timeout-minutes: 3
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: consumer-check-cli
-          path: target/consumer-check/no-mistakes
+          path: ${{ runner.temp }}/no-mistakes
           compression-level: 1
           if-no-files-found: error
           retention-days: 1

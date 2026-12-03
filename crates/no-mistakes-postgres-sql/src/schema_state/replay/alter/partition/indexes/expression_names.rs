@@ -1,6 +1,6 @@
 use crate::idents::{ident_key, unwrap_expr};
 use crate::schema_state::pg_type::{array_element, format_function_type};
-use sqlparser::ast::{DataType, Expr};
+use sqlparser::ast::{AccessExpr, DataType, Expr};
 
 pub(super) fn index_column_name(expr: &Expr) -> Option<String> {
     suggested_name(expr).map(|(name, _)| name)
@@ -23,6 +23,16 @@ fn suggested_name(expr: &Expr) -> Option<(String, bool)> {
                 .or_else(|| Some(("case".into(), false)));
         }
         Expr::Collate { expr, .. } => return suggested_name(expr),
+        Expr::CompoundFieldAccess { root, access_chain } => {
+            return access_chain
+                .iter()
+                .rev()
+                .find_map(|access| match access {
+                    AccessExpr::Dot(Expr::Identifier(field)) => Some((ident_key(field), true)),
+                    _ => None,
+                })
+                .or_else(|| suggested_name(root));
+        }
         Expr::Array(_) => "array".into(),
         Expr::Tuple(_) => "row".into(),
         _ => return None,

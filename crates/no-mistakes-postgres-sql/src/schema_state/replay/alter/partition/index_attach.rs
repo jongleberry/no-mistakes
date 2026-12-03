@@ -70,6 +70,43 @@ pub(in crate::schema_state::replay) fn attach_index(
     );
 }
 
+pub(super) fn retain_incomplete_parent_coverage(
+    state: &mut SchemaState,
+    parent: &(String, String),
+    provenance: &SchemaProvenance,
+) {
+    if state.relations[parent].indexes.is_empty() {
+        return;
+    }
+    let mut ancestors = BTreeSet::from([parent.clone()]);
+    let mut current = parent;
+    while let Some(next) = state
+        .relations
+        .get(current)
+        .and_then(|relation| relation.partition_of.as_ref())
+    {
+        if !ancestors.insert(next.clone()) {
+            break;
+        }
+        current = next;
+    }
+    for (schema, table, _) in incomplete_indexes(state) {
+        let key = (schema, table);
+        if ancestors.contains(&key) {
+            state
+                .relations
+                .get_mut(&key)
+                .expect("known index owner")
+                .coverage
+                .mark_unknown(
+                    Cat::Indexes,
+                    "partitioned index may remain invalid after detaching a partition",
+                    provenance,
+                );
+        }
+    }
+}
+
 pub(in crate::schema_state::replay) fn finish_index_coverage(state: &mut SchemaState) {
     for (schema, table, name) in incomplete_indexes(state) {
         let relation = state

@@ -9,6 +9,7 @@ mod events;
 pub(crate) mod extract;
 mod model;
 mod objects;
+mod oid_literals;
 mod pg_type;
 mod regclass;
 mod replay;

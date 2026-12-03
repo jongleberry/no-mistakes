@@ -79,6 +79,8 @@ pub struct SchemaView {
     pub(crate) type_candidates: BTreeSet<super::SqlQualifiedName>,
     #[serde(default)]
     pub(crate) definition_stale: bool,
+    #[serde(default)]
+    pub(crate) possibly_removed: bool,
     pub function_candidates: BTreeSet<SchemaFunctionKey>,
     #[serde(default)]
     pub(crate) function_call_candidates: BTreeSet<super::SqlQualifiedName>,
@@ -89,7 +91,7 @@ pub struct SchemaView {
 
 impl SchemaView {
     pub fn has_proven_definition(&self) -> bool {
-        self.dependencies_complete && !self.definition_stale
+        self.dependencies_complete && !self.definition_stale && !self.possibly_removed
     }
 }
 

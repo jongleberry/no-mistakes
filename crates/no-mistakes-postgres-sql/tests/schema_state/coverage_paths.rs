@@ -7,6 +7,8 @@ mod coverage_dependencies;
 mod coverage_extract;
 #[path = "coverage_scope.rs"]
 mod coverage_scope;
+#[path = "coverage_paths/late_view_cascades.rs"]
+mod late_view_cascades;
 #[path = "parser_auxiliary_edges.rs"]
 mod parser_auxiliary_edges;
 #[path = "coverage_paths/view_replay_coverage.rs"]

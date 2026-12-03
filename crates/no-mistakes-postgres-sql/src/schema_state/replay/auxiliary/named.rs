@@ -8,15 +8,16 @@ use sqlparser::ast::{AlterTypeAddValue, AlterTypeAddValuePosition, AlterTypeRena
 mod comment;
 mod expression_dependents;
 mod resolve_names;
-pub(super) use resolve_names::canonical_arguments;
 pub(in crate::schema_state::replay::auxiliary) use resolve_names::enum_key;
 pub(in crate::schema_state::replay::auxiliary) use resolve_names::function_keys;
 use resolve_names::known_type_dependencies;
+pub(super) use resolve_names::{canonical_arguments, catalog_type_is_first};
 pub(in crate::schema_state::replay) use resolve_names::{enum_reference, type_uses_search_path};
 mod routine_dependencies;
 pub(super) use routine_dependencies::{
-    cascade_function, cascade_relations, invalidate_functions, invalidate_untracked_function,
-    rename_relation, view_function_dependencies,
+    cascade_function, cascade_relations, invalidate_functions, invalidate_relation_cascade,
+    invalidate_untracked_function, invalidate_untracked_type_routines, rename_relation,
+    view_function_dependencies,
 };
 mod types;
 

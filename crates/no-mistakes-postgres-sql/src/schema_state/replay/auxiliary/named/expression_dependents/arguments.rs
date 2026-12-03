@@ -4,7 +4,7 @@ use crate::migration_order::cmp_sql_rel;
 use crate::schema_state::{
     call_arguments::known_signature, SchemaFunctionKey, SchemaProvenance, SqlQualifiedName,
 };
-use sqlparser::ast::{Expr, Function};
+use sqlparser::ast::{Expr, Function, Value};
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
@@ -53,6 +53,9 @@ impl DroppedObject<'_> {
                     .then_some(Reference::Unresolved)
             }
             Self::UntrackedFunction(target) => {
+                if let Some(reference) = procedure_reference(expression, target, false) {
+                    return Some(reference);
+                }
                 let Expr::Function(call) = expression else {
                     return None;
                 };
@@ -64,17 +67,28 @@ impl DroppedObject<'_> {
                 overloaded,
                 introduced_at,
             } => {
-                let Expr::Function(call) = expression else {
-                    return None;
-                };
-                let (schema, routine) = call_name(call)?;
                 let before_expression = introduced_at.is_some_and(|introduced| {
-                    established.is_none_or(|established| {
+                    established.is_some_and(|established| {
                         cmp_sql_rel(&introduced.file, &established.file)
                             .then(introduced.line.cmp(&established.line))
                             == Ordering::Less
                     })
                 });
+                let target = SqlQualifiedName {
+                    schema: Some(key.schema.clone()),
+                    name: key.name.clone(),
+                };
+                if let Some(reference) = procedure_reference(
+                    expression,
+                    &target,
+                    before_expression && key.argument_types.is_empty(),
+                ) {
+                    return Some(reference);
+                }
+                let Expr::Function(call) = expression else {
+                    return None;
+                };
+                let (schema, routine) = call_name(call)?;
                 match reference_to(
                     &routine,
                     schema.as_deref(),
@@ -93,6 +107,30 @@ impl DroppedObject<'_> {
                 }
             }
         }
+    }
+}
+
+fn procedure_reference(
+    expression: &Expr,
+    target: &SqlQualifiedName,
+    exact_zero_args: bool,
+) -> Option<Reference> {
+    use crate::schema_state::oid_literals;
+
+    let value = oid_literals::literal(expression, "regprocedure")?;
+    if matches!(value.value, Value::Null) {
+        return None;
+    }
+    let Some((name, zero_args)) = oid_literals::routine_name(value) else {
+        return Some(Reference::Unresolved);
+    };
+    if !matches_name(&name.name, name.schema.as_deref(), target) {
+        return None;
+    }
+    if exact_zero_args && zero_args && name.schema.is_some() {
+        Some(Reference::Bound)
+    } else {
+        Some(Reference::Unresolved)
     }
 }
 

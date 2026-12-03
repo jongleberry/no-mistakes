@@ -15,6 +15,7 @@ pub(super) fn drop(
     let Some(key) = enum_key(state, name) else {
         if cascade {
             super::super::type_references::invalidate_view_candidates(state, name, at);
+            super::invalidate_untracked_type_routines(state, name, at);
             if !if_exists || !state.opaque_statements.is_empty() {
                 resolve::poison_all_defined(
                     state,

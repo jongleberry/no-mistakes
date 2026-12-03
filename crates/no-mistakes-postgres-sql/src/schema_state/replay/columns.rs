@@ -116,6 +116,7 @@ pub(super) fn build_column(
             not_null_no_inherit: false,
             default_expression,
             default_ast: col.default_expression.clone(),
+            default_provenance: col.default_expression.as_ref().map(|_| col_prov.clone()),
             default_sequence: seq
                 .as_ref()
                 .map(|seq| (seq.schema.clone(), seq.name.clone())),

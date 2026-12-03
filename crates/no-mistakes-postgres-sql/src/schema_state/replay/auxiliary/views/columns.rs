@@ -1,11 +1,11 @@
-use super::{resolve, BTreeMap, BTreeSet, RelationKey};
+use super::{BTreeMap, BTreeSet, RelationKey};
 use crate::erased_visit::VisitErased;
 use crate::idents::ident_key;
-use crate::schema_state::{
-    SchemaCoverageCategory as Cat, SchemaProvenance, SchemaRelation, SchemaState, SqlQualifiedName,
-};
+use crate::schema_state::{SchemaProvenance, SchemaRelation, SchemaState};
 use sqlparser::ast::{Expr, Query, SelectItem, SetExpr, TableFactor, Visitor};
 use std::ops::ControlFlow;
+
+mod distinct;
 
 pub(super) fn direct_columns(query: &Query, relation: &SchemaRelation) -> Option<BTreeSet<String>> {
     let SetExpr::Select(select) = query.body.as_ref() else {
@@ -34,7 +34,10 @@ pub(super) fn direct_columns(query: &Query, relation: &SchemaRelation) -> Option
         visited_query: false,
         columns: BTreeSet::new(),
     };
-    if query.visit_erased(&mut visitor).is_break() {
+    if distinct::column_query(query, select)?
+        .visit_erased(&mut visitor)
+        .is_break()
+    {
         return None;
     }
     if select.projection.iter().any(|item| {
@@ -173,23 +176,11 @@ pub(in crate::schema_state::replay) fn column_dependents(
     if !dropped.is_empty() {
         super::cascade_relation_dependents(state, &dropped, at);
     }
-    unknown.sort_unstable();
-    unknown.dedup();
-    for (schema, name) in unknown {
-        let target = SqlQualifiedName {
-            schema: Some(schema),
-            name,
-        };
-        if let Some(view) = resolve::existing_mut(state, &target).and_then(|rel| rel.view.as_mut())
-        {
-            view.dependencies_complete = false;
-            resolve::apply_opaque(
-                state,
-                Some(&target),
-                &[Cat::Columns, Cat::Indexes, Cat::Triggers],
-                "view may depend on a dropped column",
-                at,
-            );
-        }
-    }
+    super::dependents::invalidate_possible_removals(
+        state,
+        &unknown,
+        true,
+        "view may depend on a dropped column",
+        at,
+    );
 }

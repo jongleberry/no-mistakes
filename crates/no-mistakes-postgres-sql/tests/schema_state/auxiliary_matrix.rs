@@ -144,7 +144,7 @@ fn view_replacement_keeps_comments_and_subquery_dependencies_stay_uncertain() {
     for name in ["subquery_view", "set_view", "repeated_source_view"] {
         let relation = state.relation("public", name).unwrap();
         assert!(
-            !relation.view.as_ref().unwrap().dependencies_complete,
+            !relation.view.as_ref().unwrap().has_proven_definition(),
             "{name}"
         );
         assert!(!relation.coverage.indexes.is_proven(), "{name}");

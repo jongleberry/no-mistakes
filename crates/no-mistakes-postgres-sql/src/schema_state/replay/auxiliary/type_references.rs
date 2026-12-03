@@ -16,6 +16,9 @@ pub(super) fn bound_types(state: &SchemaState, query: &Query) -> ViewTypeBinding
     let mut bindings = ViewTypeBindings::default();
     let _: ControlFlow<()> = visit_expressions(query, |expression| {
         if let Some(name) = cast_type(expression) {
+            if super::named::catalog_type_is_first(state, &name) {
+                return ControlFlow::Continue(());
+            }
             if let Some(key) = super::named::enum_key(state, &name) {
                 bindings.enums.insert(key);
             } else {

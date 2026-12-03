@@ -1,6 +1,11 @@
 use crate::idents::pg_quote_ident;
 use crate::schema_state::{SchemaFunctionKey, SchemaState, SqlQualifiedName};
 use std::collections::BTreeSet;
+
+mod catalog_types;
+pub(in crate::schema_state::replay::auxiliary) use catalog_types::catalog_type_is_first;
+use catalog_types::{builtin_catalog_type, catalog_type_exists};
+
 fn schemas(state: &SchemaState, name: &SqlQualifiedName) -> Vec<String> {
     match &name.schema {
         Some(schema) => vec![schema.clone()],
@@ -18,7 +23,7 @@ pub(in crate::schema_state::replay::auxiliary) fn enum_key(
     name: &SqlQualifiedName,
 ) -> Option<(String, String)> {
     let mut candidates = schemas(state, name);
-    if name.schema.is_none() && builtin_catalog_type(&name.name) {
+    if name.schema.is_none() && catalog_type_exists(&name.name) {
         let catalog = candidates
             .iter()
             .position(|schema| schema == "pg_catalog")
@@ -29,54 +34,6 @@ pub(in crate::schema_state::replay::auxiliary) fn enum_key(
         .into_iter()
         .map(|schema| (schema, name.name.clone()))
         .find(|key| state.enums.contains_key(key))
-}
-
-fn builtin_catalog_type(name: &str) -> bool {
-    matches!(
-        name,
-        "text"
-            | "bool"
-            | "boolean"
-            | "bytea"
-            | "bpchar"
-            | "character"
-            | "varchar"
-            | "character varying"
-            | "name"
-            | "int2"
-            | "int4"
-            | "int8"
-            | "smallint"
-            | "integer"
-            | "bigint"
-            | "float4"
-            | "float8"
-            | "real"
-            | "double precision"
-            | "numeric"
-            | "date"
-            | "timestamp"
-            | "timestamptz"
-            | "time"
-            | "timetz"
-            | "interval"
-            | "bit"
-            | "varbit"
-            | "uuid"
-            | "json"
-            | "jsonb"
-            | "xml"
-            | "oid"
-            | "pg_lsn"
-            | "regclass"
-            | "regtype"
-            | "inet"
-            | "cidr"
-            | "macaddr"
-            | "macaddr8"
-            | "tsvector"
-            | "tsquery"
-    )
 }
 
 pub(in crate::schema_state::replay) fn type_uses_search_path(data_type: &str) -> bool {

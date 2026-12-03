@@ -1,6 +1,8 @@
+use crate::erased_visit::VisitErased;
 use crate::erased_visit_mut::VisitMutErased;
+use crate::idents::ident_key;
 use crate::schema_state::{SchemaIndex, SchemaRelation};
-use sqlparser::ast::{Expr, Value, VisitorMut};
+use sqlparser::ast::{Expr, Value, Visitor, VisitorMut};
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 
@@ -64,7 +66,9 @@ fn compatible_index_shape(child: &SchemaIndex, parent: &SchemaIndex) -> bool {
 }
 
 fn same_expressions(child: &SchemaIndex, parent: &SchemaIndex) -> bool {
-    same_predicate(child, parent)
+    !has_unproven_routine_bindings(child)
+        && !has_unproven_routine_bindings(parent)
+        && same_predicate(child, parent)
         && child
             .keys
             .iter()
@@ -78,6 +82,29 @@ fn same_expressions(child: &SchemaIndex, parent: &SchemaIndex) -> bool {
                         expression_key(parent, position),
                     )
             })
+}
+
+fn has_unproven_routine_bindings(index: &SchemaIndex) -> bool {
+    struct RoutineBinding;
+    impl Visitor for RoutineBinding {
+        type Break = ();
+
+        fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<Self::Break> {
+            if let Expr::Function(function) = expr {
+                if !matches!(
+                    function.name.0.as_slice(),
+                    [schema, _] if schema.as_ident().is_some_and(|schema| ident_key(schema) == "pg_catalog")
+                ) {
+                    return ControlFlow::Break(());
+                }
+            }
+            ControlFlow::Continue(())
+        }
+    }
+    index
+        .ast
+        .as_ref()
+        .is_some_and(|ast| ast.visit_erased(&mut RoutineBinding).is_break())
 }
 
 fn expression_key(index: &SchemaIndex, position: usize) -> Option<&Expr> {

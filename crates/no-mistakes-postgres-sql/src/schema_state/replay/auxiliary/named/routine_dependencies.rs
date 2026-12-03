@@ -10,6 +10,10 @@ mod callers;
 use callers::{candidate_callers, dependent_functions};
 
 mod effects;
+mod uncertain_relations;
+pub(in crate::schema_state::replay::auxiliary) use uncertain_relations::{
+    invalidate_relation_cascade, invalidate_untracked_type_routines,
+};
 mod view_calls;
 pub(in crate::schema_state::replay::auxiliary) use view_calls::view_function_dependencies;
 

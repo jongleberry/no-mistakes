@@ -13,23 +13,29 @@ pub(in crate::schema_state::replay::auxiliary) fn uses_search_path(query: &Query
     .is_break()
 }
 
-pub(super) fn bind(state: &SchemaState, query: &Query) -> (BTreeSet<RelationKey>, bool) {
-    let mut bound = BTreeSet::new();
-    let mut unresolved = false;
+#[derive(Default)]
+pub(super) struct Bindings {
+    pub(super) bound: BTreeSet<RelationKey>,
+    pub(super) unresolved: bool,
+    pub(super) unqualified: bool,
+}
+
+pub(super) fn bind(state: &SchemaState, query: &Query) -> Bindings {
+    let mut bindings = Bindings::default();
     let _: ControlFlow<()> = visit_expressions(query, |node| {
         match reference(node) {
             Some(Reference::Name(name)) => {
                 if let Some(key) = resolve::relation_key(state, &name) {
-                    bound.insert(key);
-                    unresolved |= name.schema.is_none();
+                    bindings.bound.insert(key);
+                    bindings.unqualified |= name.schema.is_none();
                 } else {
-                    unresolved = true;
+                    bindings.unresolved = true;
                 }
             }
-            Some(Reference::UnresolvedLiteral) => unresolved = true,
+            Some(Reference::UnresolvedLiteral) => bindings.unresolved = true,
             None => (),
         }
         ControlFlow::Continue(())
     });
-    (bound, unresolved)
+    bindings
 }

@@ -130,6 +130,7 @@ fn apply_event<'a>(
             columns::mutate_columns(state, table, column, *only, |column| {
                 column.default_expression = default_expression.as_ref().map(ToString::to_string);
                 column.default_ast.clone_from(default_expression);
+                column.default_provenance = default_expression.as_ref().map(|_| provenance.clone());
                 column.default_sequence = None;
             });
         }

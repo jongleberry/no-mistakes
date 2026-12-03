@@ -92,7 +92,12 @@ pub(in crate::schema_state::replay) fn add_check(
         for child in children.get(&parent).into_iter().flatten() {
             let relation = state.relations.get_mut(child).expect("known child");
             if let Some(existing) = relation.check_constraints.get_mut(&check.name) {
-                existing.inheritance_count += 1;
+                if relation.partition_of.is_some() {
+                    existing.local = false;
+                    existing.inheritance_count = 1;
+                } else {
+                    existing.inheritance_count += 1;
+                }
                 if existing.definition != check.definition {
                     relation.coverage.mark_unknown(
                         Cat::Constraints,

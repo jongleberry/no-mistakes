@@ -7,16 +7,9 @@ pub(in crate::schema_state::replay) fn cascade_relation_dependents(
     roots: &[RelationKey],
     at: &SchemaProvenance,
 ) {
-    let uncertain: Vec<_> = state
-        .relations
-        .iter()
-        .filter(|(_, rel)| {
-            rel.view
-                .as_ref()
-                .is_some_and(|view| !view.dependencies_complete)
-        })
-        .map(|(key, _)| key.clone())
-        .collect();
+    if roots.is_empty() {
+        return;
+    }
     let deleted = dependent_view_keys(state, roots);
     for key in &deleted {
         state.relations.remove(key);
@@ -35,21 +28,70 @@ pub(in crate::schema_state::replay) fn cascade_relation_dependents(
                 .is_none_or(|key| !deleted.contains(key))
         });
     }
-    for (schema, name) in uncertain {
-        if !deleted.contains(&(schema.clone(), name.clone())) {
-            resolve::apply_opaque(
-                state,
-                Some(&SqlQualifiedName {
-                    schema: Some(schema),
-                    name,
-                }),
-                &[Cat::Columns, Cat::Indexes, Cat::Triggers],
-                "view has unresolved cascade dependencies",
-                at,
-            );
-        }
-    }
+    let uncertain: Vec<_> = state
+        .relations
+        .iter()
+        .filter_map(|(key, relation)| {
+            relation
+                .view
+                .as_ref()
+                .filter(|view| !view.dependencies_complete)
+                .map(|_| key.clone())
+        })
+        .collect();
+    invalidate_possible_removals(
+        state,
+        &uncertain,
+        true,
+        "view has unresolved cascade dependencies",
+        at,
+    );
     super::named::cascade_relations(state, &deleted, at);
+}
+
+pub(super) fn invalidate_possible_removals(
+    state: &mut SchemaState,
+    roots: &[RelationKey],
+    cascade: bool,
+    reason: &str,
+    at: &SchemaProvenance,
+) {
+    if roots.is_empty() {
+        return;
+    }
+    let mut possible: BTreeSet<_> = if cascade {
+        dependent_view_keys(state, roots)
+    } else {
+        roots.iter().cloned().collect()
+    };
+    possible.retain(|key| {
+        state
+            .relations
+            .get(key)
+            .is_some_and(|relation| relation.view.is_some())
+    });
+    for key in &possible {
+        let view = state
+            .relations
+            .get_mut(key)
+            .and_then(|rel| rel.view.as_mut())
+            .expect("existing view");
+        view.possibly_removed = true;
+        resolve::apply_opaque(
+            state,
+            Some(&SqlQualifiedName {
+                schema: Some(key.0.clone()),
+                name: key.1.clone(),
+            }),
+            &[Cat::Columns, Cat::Indexes, Cat::Triggers],
+            reason,
+            at,
+        );
+    }
+    if cascade {
+        super::super::relations::invalidate_policy_relation_references(state, &possible, at);
+        super::named::invalidate_relation_cascade(state, &possible, at);
+    }
 }
 
 pub(super) fn dependent_view_keys(

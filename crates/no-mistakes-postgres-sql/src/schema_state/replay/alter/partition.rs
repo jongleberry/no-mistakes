@@ -141,13 +141,14 @@ pub(super) fn detach(
         );
         return;
     };
+    if state.relations[&key].partition_of.as_ref() != Some(&parent) {
+        return;
+    }
+    index_attach::retain_incomplete_parent_coverage(state, &parent, provenance);
     let relation = state
         .relations
         .get_mut(&key)
         .expect("existing mutation target");
-    if relation.partition_of.as_ref() != Some(&parent) {
-        return;
-    }
     relation.partition_of = None;
     relation.partition_default = false;
     for column in &mut relation.columns {

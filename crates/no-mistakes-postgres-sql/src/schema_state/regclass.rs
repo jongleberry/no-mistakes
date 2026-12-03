@@ -1,5 +1,5 @@
-use super::{pg_type::format_function_type, SqlQualifiedName};
-use sqlparser::ast::{DataType, Expr, Value, ValueWithSpan};
+use super::SqlQualifiedName;
+use sqlparser::ast::{Expr, Value, ValueWithSpan};
 
 pub(super) enum Reference {
     Name(SqlQualifiedName),
@@ -7,24 +7,7 @@ pub(super) enum Reference {
 }
 
 pub(super) fn reference(expression: &Expr) -> Option<Reference> {
-    let (data_type, value) = match expression {
-        Expr::Cast {
-            data_type, expr, ..
-        } => {
-            let Expr::Value(value) = crate::idents::unwrap_expr(expr) else {
-                return None;
-            };
-            (data_type, value)
-        }
-        Expr::TypedString(typed) => (&typed.data_type, &typed.value),
-        _ => return None,
-    };
-    if !matches!(data_type, DataType::Regclass)
-        && !(matches!(data_type, DataType::Custom(..))
-            && format_function_type(data_type) == "regclass")
-    {
-        return None;
-    }
+    let value = super::oid_literals::literal(expression, "regclass")?;
     if matches!(value.value, Value::Null) {
         return None;
     }

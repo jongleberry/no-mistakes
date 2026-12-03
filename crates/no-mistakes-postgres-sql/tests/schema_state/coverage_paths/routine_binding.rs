@@ -1,5 +1,8 @@
 use super::{fixture_dir, load_sql_files, SchemaState};
 
+#[path = "oid_dependencies.rs"]
+mod oid_dependencies;
+
 #[test]
 fn sql_standard_routine_body_casts_record_catalog_dependencies() {
     let state = replay("routine_body_object_casts.sql");

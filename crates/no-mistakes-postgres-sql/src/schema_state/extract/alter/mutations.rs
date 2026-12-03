@@ -19,7 +19,12 @@ pub(super) fn in_execution_order(
 fn in_drop_pass(op: &AlterTableOperation) -> bool {
     matches!(
         op,
-        AlterTableOperation::DropColumn { .. } | AlterTableOperation::DropConstraint { .. }
+        AlterTableOperation::DropColumn { .. }
+            | AlterTableOperation::DropConstraint { .. }
+            | AlterTableOperation::AlterColumn {
+                op: AlterColumnOperation::DropNotNull,
+                ..
+            }
     )
 }
 

@@ -75,10 +75,20 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_view_mutation(
         })
         .map(|(key, _)| key.clone())
         .collect();
-    if matches!(event, Event::CreateView(_)) {
-        forget_replacement_dependencies(state, &targets);
+    match event {
+        Event::DropView { .. } => super::dependents::invalidate_possible_removals(
+            state,
+            &targets,
+            include_dependents,
+            "DROP VIEW target has an unresolved search_path",
+            at,
+        ),
+        Event::CreateView(_) => {
+            forget_replacement_dependencies(state, &targets);
+            invalidate_targets(state, targets, include_dependents, at);
+        }
+        _ => invalidate_targets(state, targets, include_dependents, at),
     }
-    invalidate_targets(state, targets, include_dependents, at);
 }
 
 fn forget_replacement_dependencies(state: &mut SchemaState, targets: &[RelationKey]) {

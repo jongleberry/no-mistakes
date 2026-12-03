@@ -42,26 +42,32 @@ pub(in crate::schema_state::replay) fn create(
         resolve::creation_schema(state, create.name.schema.as_deref())
     };
     let key = (schema.clone(), create.name.name.clone());
-    let previous = state.relations.get(&key);
+    let previous = state.relations.get(&key).filter(|relation| {
+        !relation
+            .view
+            .as_ref()
+            .is_some_and(|view| view.possibly_removed)
+    });
     if previous.is_some() && (!create.replace || previous.is_some_and(|rel| rel.view.is_none())) {
         return;
     }
-    let dependencies_complete =
-        create.dependencies_complete && bindings.len() == create.relations.len();
+    let regclass = regclass::bind(state, &create.query);
+    let dependencies_complete = create.dependencies_complete
+        && bindings.len() == create.relations.len()
+        && !regclass.unresolved;
     let bound =
         binding::qualify(&create.query, &bindings).and_then(|query| wildcard::freeze(state, query));
     let types = super::type_references::bound_types(state, &create.query);
     let definition = bound
         .as_deref()
         .and_then(|query| definition::render(query, &create.column_aliases));
-    let (regclass_dependencies, unresolved_regclass) = regclass::bind(state, &create.query);
     let function_calls = named::view_function_dependencies(state, &create.functions);
     let definition_stale = definition.is_none()
         || function_calls
             .candidates
             .iter()
             .any(|key| !state.functions[key].has_proven_identity())
-        || unresolved_regclass
+        || regclass.unqualified
         || types.unresolved_array
         || create
             .functions
@@ -117,7 +123,8 @@ pub(in crate::schema_state::replay) fn create(
                 type_candidates: types.candidates,
                 definition_stale,
                 dependencies,
-                regclass_dependencies,
+                regclass_dependencies: regclass.bound,
+                possibly_removed: false,
                 function_candidates: function_calls.candidates,
                 function_call_candidates: function_calls.names,
                 function_dependencies: function_calls.exact,

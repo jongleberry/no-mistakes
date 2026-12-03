@@ -1,0 +1,82 @@
+use super::{fixture_dir, load_sql_files, SchemaState};
+
+fn replay(fixture: &str) -> SchemaState {
+    let loaded = load_sql_files(&fixture_dir("ddl-oid-dependency"), &[fixture]);
+    SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)])
+}
+
+#[test]
+fn regtype_constants_in_atomic_routines_and_defaults_bind_the_named_type() {
+    let state = replay("1_regtype.sql");
+    assert!(
+        state.opaque_statements.is_empty(),
+        "{:?}",
+        state.opaque_statements
+    );
+    assert_eq!(
+        state
+            .functions
+            .keys()
+            .map(|key| key.name.as_str())
+            .collect::<Vec<_>>(),
+        ["text_type_oid"]
+    );
+}
+
+#[test]
+fn regprocedure_and_chronology_distinguish_proven_drops_from_possible_dependencies() {
+    let state = replay("3_regprocedure_and_chronology.sql");
+    let table = |name| state.relation("public", name).unwrap();
+    for name in ["late_called_default", "late_proc_default"] {
+        assert!(table(name).coverage.columns.is_proven(), "{name}");
+        assert!(
+            table(name).columns[0].default_expression.is_none(),
+            "{name}"
+        );
+    }
+    for name in ["late_unrelated_proc", "late_plain_text"] {
+        assert!(table(name).coverage.columns.is_proven(), "{name}");
+        assert!(
+            table(name).columns[0].default_expression.is_some(),
+            "{name}"
+        );
+    }
+    for name in ["late_chronology", "late_copied_chronology"] {
+        assert!(!table(name).coverage.columns.is_proven(), "{name}");
+        assert!(
+            table(name).columns[0].default_expression.is_some(),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn update_from_a_table_function_does_not_depend_on_the_same_named_table() {
+    let state = replay("4_update_from_routine.sql");
+    assert!(
+        state.opaque_statements.is_empty(),
+        "{:?}",
+        state.opaque_statements
+    );
+    assert!(state.relation("public", "late_same_name").is_none());
+    assert!(state
+        .functions
+        .iter()
+        .any(|(key, function)| key.name == "late_update_from" && function.has_proven_identity()));
+}
+
+#[test]
+fn regclass_defaults_withhold_proof_of_only_the_matching_relation_reference() {
+    let state = replay("5_regclass_defaults.sql");
+    let table = |name| state.relation("public", name).unwrap();
+    for name in ["late_implicit_oid", "late_function_oid"] {
+        assert!(!table(name).coverage.columns.is_proven(), "{name}");
+    }
+    for name in ["late_control_oid", "late_control_text"] {
+        assert!(table(name).coverage.columns.is_proven(), "{name}");
+        assert!(
+            table(name).columns[0].default_expression.is_some(),
+            "{name}"
+        );
+    }
+}

@@ -126,6 +126,10 @@ pub(super) fn expression_dependencies(
             }
             return ControlFlow::Continue(());
         }
+        if let Some(data_type) = crate::schema_state::oid_literals::regtype_literal(node) {
+            types.insert(format_function_type(&data_type));
+            return ControlFlow::Continue(());
+        }
         let data_type = match node {
             Expr::Cast { data_type, .. } => data_type,
             Expr::TypedString(typed) => &typed.data_type,

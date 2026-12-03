@@ -2,6 +2,7 @@ use super::RelationKey;
 use crate::schema_state::events::SqlSchemaCreateTable;
 use crate::schema_state::model::SchemaCoverageCategory as Cat;
 use crate::schema_state::objects::{SchemaColumn, SchemaRelation};
+use crate::schema_state::replay::apply_constraints::checks;
 use crate::schema_state::SchemaState;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -70,7 +71,7 @@ impl Inherited {
             }
         }
         if parent.coverage.constraints.is_proven() {
-            inherit_checks(destination, parent);
+            checks::inherit(destination, parent);
         }
     }
 
@@ -87,6 +88,9 @@ impl Inherited {
             if existing.default_expression.is_none() {
                 existing.default_ast.clone_from(&column.default_ast);
                 existing
+                    .default_provenance
+                    .clone_from(&column.default_provenance);
+                existing
                     .default_sequence
                     .clone_from(&column.default_sequence);
                 existing
@@ -96,6 +100,10 @@ impl Inherited {
                 && existing.default_expression != column.default_expression
             {
                 self.conflicting_defaults.insert(column.name.clone());
+            } else if column.default_expression.is_some()
+                && column.default_provenance != existing.default_provenance
+            {
+                existing.default_provenance = None;
             }
             if existing.data_type != column.data_type
                 || existing.generated != column.generated
@@ -135,6 +143,7 @@ impl Inherited {
             self.conflicting_defaults.remove(&column.name);
             existing.default_expression = column.default_expression;
             existing.default_ast = column.default_ast;
+            existing.default_provenance = column.default_provenance;
             existing.default_sequence = column.default_sequence;
         }
         if column.generated.is_some() {
@@ -157,31 +166,6 @@ impl Inherited {
     pub(super) fn finish(self, destination: &mut SchemaRelation) {
         if !self.conflicting_defaults.is_empty() {
             mark_ambiguous_column(destination);
-        }
-    }
-}
-
-fn inherit_checks(destination: &mut SchemaRelation, parent: &SchemaRelation) {
-    for (name, check) in &parent.check_constraints {
-        if check.no_inherit {
-            continue;
-        }
-        if let Some(existing) = destination.check_constraints.get_mut(name) {
-            existing.inheritance_count += 1;
-            existing.validated &= check.validated;
-            if existing.definition != check.definition {
-                destination.coverage.mark_unknown(
-                    Cat::Constraints,
-                    "inherited CHECK definitions conflict",
-                    &destination.provenance,
-                );
-            }
-        } else {
-            let mut check = check.clone();
-            check.local = false;
-            check.inheritance_count = 1;
-            check.provenance = destination.provenance.clone();
-            destination.check_constraints.insert(name.clone(), check);
         }
     }
 }

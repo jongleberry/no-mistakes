@@ -64,16 +64,32 @@ impl DroppedNames {
         }
     }
 
+    pub(super) fn affects_default(&self, expr: &Expr, data_type: &str) -> bool {
+        self.affects(expr) || implicit_regclass(data_type, expr) && self.regclass(expr)
+    }
+
     fn regclass(&self, expr: &Expr) -> bool {
         match crate::idents::unwrap_expr(expr) {
-            Expr::Value(value) => value
-                .clone()
-                .into_string()
-                .is_none_or(|name| self.contains(&crate::decoded_parts(&name))),
+            Expr::Value(value) if matches!(value.value, sqlparser::ast::Value::Null) => false,
+            Expr::Value(value) => value.clone().into_string().is_none_or(|name| {
+                name.trim().parse::<u32>().is_ok() || self.contains(&crate::decoded_parts(&name))
+            }),
             // Recurse into nested casts via the expression visitor.
             Expr::Cast { .. } => false,
             _ => true,
         }
+    }
+}
+
+fn implicit_regclass(data_type: &str, expr: &Expr) -> bool {
+    if !matches!(crate::idents::unwrap_expr(expr), Expr::Value(_)) {
+        return false;
+    }
+    let parts = crate::decoded_parts(data_type);
+    match parts.as_slice() {
+        [name] => name == "regclass",
+        [schema, name] => schema == "pg_catalog" && name == "regclass",
+        _ => false,
     }
 }
 
@@ -87,8 +103,11 @@ fn relation_argument(call: &Function) -> Option<&Expr> {
         .map(ident_key);
     let function = name.next()?;
     let sequence = matches!(function.as_str(), "nextval" | "currval" | "setval");
-    let catalog = name
-        .next()
+    let schema = name.next();
+    if function == "regclass" && schema.as_deref() == Some("pg_catalog") {
+        return crate::schema_state::oid_literals::single_argument(call);
+    }
+    let catalog = schema
         .as_deref()
         .is_none_or(|schema| schema == "pg_catalog");
     let size_or_storage = matches!(

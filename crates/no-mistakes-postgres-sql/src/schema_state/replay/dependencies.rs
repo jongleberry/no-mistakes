@@ -83,14 +83,18 @@ pub(super) fn invalidate_dropped_relation_expressions(
             {
                 col.default_expression = None;
                 col.default_ast = None;
+                col.default_provenance = None;
                 col.default_sequence = None;
             }
         }
         if rel.columns.iter().any(|col| {
             col.default_ast
-                .iter()
-                .chain(&col.generated_ast)
-                .any(|ast| names.affects(ast))
+                .as_ref()
+                .is_some_and(|ast| names.affects_default(ast, &col.data_type))
+                || col
+                    .generated_ast
+                    .as_ref()
+                    .is_some_and(|ast| names.affects(ast))
         }) {
             rel.coverage.mark_unknown(Cat::Columns, reason, at);
         }

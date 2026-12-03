@@ -21,7 +21,7 @@ impl Inspection<'_> {
         if self.depends_on(
             relation.partition_key_ast.iter().map(Box::as_ref),
             &[Cat::Partitions],
-            None,
+            Some(&relation.provenance),
         ) {
             deps.tables.push(key.clone());
             return;
@@ -77,10 +77,12 @@ impl Inspection<'_> {
             if self.depends_on(
                 column.default_ast.iter().map(Box::as_ref),
                 &[Cat::Columns],
-                None,
+                column.default_provenance.as_ref(),
             ) {
                 column.default_ast = None;
                 column.default_expression = None;
+                column.default_provenance = None;
+                column.default_sequence = None;
             }
             if self.depends_on(
                 column.generated_ast.iter().map(Box::as_ref),

@@ -38,6 +38,7 @@ pub(super) fn collect(
         complete: bool,
         scopes: Vec<Scope>,
         relations: BTreeMap<Vec<String>, PostgresSqlName>,
+        function_relations: BTreeSet<*const ObjectName>,
     }
     impl Visitor for Dependencies<'_, '_> {
         type Break = ();
@@ -110,7 +111,8 @@ pub(super) fn collect(
             ControlFlow::Continue(())
         }
         fn pre_visit_relation(&mut self, name: &ObjectName) -> ControlFlow<()> {
-            if self.scopes.is_empty() {
+            if self.scopes.is_empty() && !self.function_relations.remove(&std::ptr::from_ref(name))
+            {
                 self.relation(expressions::name(name));
             }
             ControlFlow::Continue(())
@@ -127,7 +129,12 @@ pub(super) fn collect(
                     name,
                     args: Some(args),
                     ..
-                } => self.table_function(name, &args.args),
+                } => {
+                    if self.scopes.is_empty() {
+                        self.function_relations.insert(std::ptr::from_ref(name));
+                    }
+                    self.table_function(name, &args.args);
+                }
                 TableFactor::Function { name, args, .. } => self.table_function(name, args),
                 _ => (),
             }
@@ -173,6 +180,7 @@ pub(super) fn collect(
         complete: true,
         scopes: Vec::new(),
         relations: BTreeMap::new(),
+        function_relations: BTreeSet::new(),
     };
     let _ = node.visit_erased(&mut dependencies);
     facts::sort_calls(&mut dependencies.functions);

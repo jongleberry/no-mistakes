@@ -41,3 +41,34 @@ pub(super) fn parse_snapshot(path: &str, value: serde_json::Value) -> Result<Sna
         }
     })
 }
+
+pub(super) fn read_snapshot(
+    root: &std::path::Path,
+    raw_path: &str,
+    sources: &dyn no_mistakes_ts_analysis::source_access::SourceAccess,
+) -> Result<(
+    std::path::PathBuf,
+    Snapshot,
+    super::locations::CatalogLocations,
+)> {
+    use anyhow::Context;
+    let path = super::catalog_path(root, raw_path)?;
+    let source = sources.read_path(&path).map_err(|error| {
+        anyhow::anyhow!(
+            "failed to read schemaCatalogPath {}: {error}",
+            path.display()
+        )
+    })?;
+    let parsed = jsonc_parser::parse_to_ast(
+        &source,
+        &jsonc_parser::CollectOptions::default(),
+        &jsonc_parse_options(),
+    )
+    .with_context(|| format!("schemaCatalogPath {} is not valid JSONC", path.display()))?;
+    let value = parsed
+        .value
+        .ok_or_else(|| anyhow::anyhow!("schemaCatalogPath {} is empty", path.display()))?;
+    let locations = super::locations::catalog_locations(&value, &source);
+    let snapshot = parse_snapshot(&path.display().to_string(), value.into())?;
+    Ok((path, snapshot, locations))
+}

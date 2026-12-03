@@ -1,4 +1,4 @@
-use anyhow::{Context, Result};
+use anyhow::Result;
 use no_mistakes_ts_analysis::source_access::SourceAccess;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -38,6 +38,7 @@ mod row_security;
 mod scalar_functions;
 mod search_path;
 mod snapshot;
+pub mod supplement;
 mod table_scope;
 mod test_json;
 #[cfg(test)]
@@ -114,28 +115,7 @@ impl SchemaCatalog {
     }
 
     pub fn load(root: &Path, raw_path: &str, sources: &dyn SourceAccess) -> Result<Self> {
-        let path = catalog_path(root, raw_path)?;
-        let source = sources.read_path(&path).map_err(|error| {
-            anyhow::anyhow!(
-                "failed to read schemaCatalogPath {}: {error}",
-                path.display()
-            )
-        })?;
-        let parsed = jsonc_parser::parse_to_ast(
-            &source,
-            &jsonc_parser::CollectOptions::default(),
-            &load::jsonc_parse_options(),
-        )
-        .with_context(|| format!("schemaCatalogPath {} is not valid JSONC", path.display()))?;
-        let locations = parsed
-            .value
-            .as_ref()
-            .map(|value| locations::catalog_locations(value, &source))
-            .unwrap_or_default();
-        let value = parsed
-            .value
-            .ok_or_else(|| anyhow::anyhow!("schemaCatalogPath {} is empty", path.display()))?;
-        let snapshot = load::parse_snapshot(&path.display().to_string(), value.into())?;
+        let (path, snapshot, locations) = load::read_snapshot(root, raw_path, sources)?;
         let mut catalog = Self::from_snapshot(&path.display().to_string(), snapshot)?;
         catalog.locations = locations;
         Ok(catalog)

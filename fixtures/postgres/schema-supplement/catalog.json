@@ -1,0 +1,21 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "accounts": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 },
+        "email": { "dataType": "text", "nullable": true, "ordinalPosition": 2 }
+      }
+    },
+    "account_archive": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 },
+        "email": { "dataType": "text", "nullable": true, "ordinalPosition": 2 }
+      }
+    }
+  }
+}

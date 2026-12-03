@@ -1,4 +1,5 @@
-use super::dockerfile_expand::{expand_ast_node, expand_param_value, ArgScope};
+use super::dockerfile_expand::{expand_ast_node, ArgScope, ExpandError, MAX_SCOPE_BYTES};
+use super::dockerfile_param::expand_param_value;
 use super::options::CompiledOptions;
 use super::policy::{evaluate_image, finding};
 use crate::config::v2::Unanalyzable;
@@ -19,13 +20,26 @@ pub(super) struct DockerfileState {
     in_stage: bool,
     global_args: ArgScope,
     stage_args: ArgScope,
+    scope_bytes: usize,
+    budget_exceeded: bool,
     defined_stages: FxHashSet<String>,
+    all_stages: FxHashSet<String>,
 }
 
 impl DockerfileState {
+    pub(super) fn with_all_stages(all_stages: FxHashSet<String>) -> Self {
+        Self {
+            all_stages,
+            ..Self::default()
+        }
+    }
+
     pub(super) fn visit_instruction(&mut self, node: Node<'_>, ctx: &mut ScanCtx<'_>) {
+        if self.budget_exceeded {
+            return;
+        }
         match node.kind() {
-            "arg_instruction" => self.handle_arg(node, ctx.source),
+            "arg_instruction" => self.handle_arg(node, ctx),
             "from_instruction" => self.handle_from(node, ctx),
             "copy_instruction" => self.handle_copy(node, ctx),
             "onbuild_instruction" => {
@@ -38,35 +52,58 @@ impl DockerfileState {
         }
     }
 
-    fn handle_arg(&mut self, node: Node<'_>, source: &str) {
+    fn report_budget(&mut self, line: usize, ctx: &mut ScanCtx<'_>) {
+        if !self.budget_exceeded {
+            self.budget_exceeded = true;
+            ctx.diagnostics.unanalyzable(
+                ctx.policy,
+                finding(
+                    ctx.rel,
+                    line,
+                    "unanalyzable",
+                    "Dockerfile `ARG` expansion exceeded its size budget; simplify nested build arguments so this check can verify the file."
+                        .to_owned(),
+                ),
+            );
+        }
+    }
+
+    fn handle_arg(&mut self, node: Node<'_>, ctx: &mut ScanCtx<'_>) {
         let Some(name_node) = node.child_by_field_name("name") else {
             return;
         };
-        let name = source[name_node.byte_range()].to_owned();
+        let name = ctx.source[name_node.byte_range()].to_owned();
+        let line = node.start_position().row + 1;
         let value = match node.child_by_field_name("default") {
             Some(default_node) => {
-                let active = if self.in_stage {
-                    &self.stage_args
-                } else {
-                    &self.global_args
-                };
-                expand_ast_node(default_node, source, active, None).ok()
+                let active = if self.in_stage { &self.stage_args } else { &self.global_args };
+                match expand_ast_node(default_node, ctx.source, active, None) {
+                    Ok(val) => Some(val),
+                    Err(ExpandError::BudgetExceeded) => {
+                        self.report_budget(line, ctx);
+                        return;
+                    }
+                    Err(ExpandError::Unresolved(_)) => None,
+                }
             }
             None if self.in_stage => self.global_args.get(&name).cloned().flatten(),
             None => None,
         };
-        if self.in_stage {
-            self.stage_args.insert(name, value);
-        } else {
-            self.global_args.insert(name, value);
+        let added = value.as_ref().map_or(0, String::len);
+        let scope = if self.in_stage { &mut self.stage_args } else { &mut self.global_args };
+        let replaced = scope.get(&name).and_then(Option::as_ref).map_or(0, String::len);
+        let next_bytes = self.scope_bytes.saturating_sub(replaced).saturating_add(added);
+        if next_bytes > MAX_SCOPE_BYTES {
+            self.report_budget(line, ctx);
+            return;
         }
+        self.scope_bytes = next_bytes;
+        scope.insert(name, value);
     }
 
     fn handle_from(&mut self, node: Node<'_>, ctx: &mut ScanCtx<'_>) {
         let mut cursor = node.walk();
-        if let Some(image_spec) = node
-            .named_children(&mut cursor)
-            .find(|child| child.kind() == "image_spec")
+        if let Some(image_spec) = node.named_children(&mut cursor).find(|c| c.kind() == "image_spec")
         {
             let line = image_spec.start_position().row + 1;
             match expand_ast_node(image_spec, ctx.source, &self.global_args, None) {
@@ -74,26 +111,20 @@ impl DockerfileState {
                     let trimmed = image.trim();
                     let lower = trimmed.to_ascii_lowercase();
                     if lower != "scratch" && !self.defined_stages.contains(&lower) {
-                        evaluate_image(
-                            ctx.rel,
-                            line,
-                            "`FROM`",
-                            trimmed,
-                            ctx.opts,
-                            ctx.policy,
-                            ctx.diagnostics,
-                        );
+                        evaluate_image(ctx.rel, line, "`FROM`", trimmed, ctx.opts, ctx.policy, ctx.diagnostics);
                     }
                 }
-                Err(var) => ctx.diagnostics.unanalyzable(
+                Err(ExpandError::BudgetExceeded) => {
+                    self.report_budget(line, ctx);
+                    return;
+                }
+                Err(ExpandError::Unresolved(var)) => ctx.diagnostics.unanalyzable(
                     ctx.policy,
                     finding(
                         ctx.rel,
                         line,
                         "unanalyzable",
-                        format!(
-                            "`FROM` image references unresolved build argument `${var}`; provide a static default or avoid dynamic base images."
-                        ),
+                        format!("`FROM` image references unresolved build argument `${var}`; provide a static default or avoid dynamic base images."),
                     ),
                 ),
             }
@@ -102,11 +133,14 @@ impl DockerfileState {
             if let Ok(alias) = expand_ast_node(alias_node, ctx.source, &self.global_args, None) {
                 let lower = alias.trim().to_ascii_lowercase();
                 if !lower.is_empty() {
-                    self.defined_stages.insert(lower);
+                    self.defined_stages.insert(lower.clone());
+                    self.all_stages.insert(lower);
                 }
             }
         }
         self.in_stage = true;
+        let cleared: usize = self.stage_args.values().flatten().map(String::len).sum();
+        self.scope_bytes = self.scope_bytes.saturating_sub(cleared);
         self.stage_args.clear();
     }
 
@@ -120,37 +154,34 @@ impl DockerfileState {
                 continue;
             };
             let line = child.start_position().row + 1;
-            let resolved =
-                match expand_param_value(raw, &self.stage_args, Some(&self.global_args)) {
-                    Ok(val) => val,
-                    Err(var) => {
-                        ctx.diagnostics.unanalyzable(
-                            ctx.policy,
-                            finding(
-                                ctx.rel,
-                                line,
-                                "unanalyzable",
-                                format!(
-                                    "`COPY --from` references unresolved build argument `${var}`; cannot verify external image."
-                                ),
-                            ),
-                        );
-                        continue;
-                    }
-                };
+            let resolved = match expand_param_value(raw, &self.stage_args, Some(&self.global_args))
+            {
+                Ok(val) => val,
+                Err(ExpandError::BudgetExceeded) => {
+                    self.report_budget(line, ctx);
+                    return;
+                }
+                Err(ExpandError::Unresolved(var)) => {
+                    ctx.diagnostics.unanalyzable(
+                        ctx.policy,
+                        finding(
+                            ctx.rel,
+                            line,
+                            "unanalyzable",
+                            format!("`COPY --from` references unresolved build argument `${var}`; cannot verify external image."),
+                        ),
+                    );
+                    continue;
+                }
+            };
             let trimmed = resolved.trim();
-            let numeric_stage =
-                !trimmed.is_empty() && trimmed.bytes().all(|byte| byte.is_ascii_digit());
-            if !numeric_stage && !self.defined_stages.contains(&trimmed.to_ascii_lowercase()) {
-                evaluate_image(
-                    ctx.rel,
-                    line,
-                    "`COPY --from`",
-                    trimmed,
-                    ctx.opts,
-                    ctx.policy,
-                    ctx.diagnostics,
-                );
+            let lower = trimmed.to_ascii_lowercase();
+            let numeric_stage = !trimmed.is_empty() && trimmed.bytes().all(|b| b.is_ascii_digit());
+            if !numeric_stage
+                && !self.defined_stages.contains(&lower)
+                && !self.all_stages.contains(&lower)
+            {
+                evaluate_image(ctx.rel, line, "`COPY --from`", trimmed, ctx.opts, ctx.policy, ctx.diagnostics);
             }
         }
     }

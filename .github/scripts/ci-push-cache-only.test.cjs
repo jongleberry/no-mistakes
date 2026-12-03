@@ -4,6 +4,9 @@ const path = require("node:path");
 const { test } = require("node:test");
 const YAML = require("yaml");
 const ci = YAML.parse(readFileSync(path.resolve(__dirname, "../workflows/ci.yml"), "utf8"));
+const consumer = YAML.parse(
+  readFileSync(path.resolve(__dirname, "../workflows/consumer-check.yml"), "utf8"),
+);
 
 // docs/development/ci-builds.md: a push to main builds and saves caches, nothing else.
 // Pushes to ci/cold-build and ci/warm-build-* measure the full suite and keep running it.
@@ -358,15 +361,42 @@ test("merge_group runs no coverage and packages while running uninstrumented Rus
 });
 
 test("consumer-check shares one non-cancelling concurrency group on push to main and isolates dispatch", () => {
-  const consumer = YAML.parse(
-    readFileSync(path.resolve(__dirname, "../workflows/consumer-check.yml"), "utf8"),
-  );
   assert.equal(consumer.concurrency["cancel-in-progress"], false);
   assert.equal(
     consumer.concurrency.group,
     "${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}', inputs.source_ref || github.run_id) || github.ref }}",
   );
   assert.deepEqual(consumer.on.push.branches, ["main"]);
+});
+
+test("consumer check restores the Linux runtime dependency cache saved by Test CI", () => {
+  const runtimeJob = ci.jobs["linux-runtime"];
+  const consumerJob = consumer.jobs.build;
+  const producer = runtimeJob.steps.find(({ name }) => name === "Cache Linux runtime artifacts");
+  const restore = consumerJob.steps.find(({ name }) => name === "Restore Test CI Rust cache");
+
+  assert.ok(restore, "consumer build must restore the Test CI cache");
+  assert.equal(restore.if, undefined);
+  assert.match(restore.uses, /^Swatinem\/rust-cache@[a-f0-9]{40}$/);
+  assert.equal(restore.uses, producer.uses);
+  assert.equal(consumerJob["runs-on"], runtimeJob["runs-on"]);
+  assert.deepEqual(restore.with, { ...producer.with, "save-if": false });
+  const producerToolchain = runtimeJob.steps.find(({ name }) => name === "Install Rust");
+  const consumerToolchain = consumerJob.steps.find(({ name }) => name === "Install Rust");
+  assert.equal(consumerToolchain.uses, producerToolchain.uses);
+  assert.deepEqual(consumerToolchain.with, producerToolchain.with);
+
+  const cacheEnvironment = (workflow, job, step) =>
+    Object.fromEntries(
+      Object.entries({ ...workflow.env, ...job.env, ...step.env }).filter(
+        ([name, value]) =>
+          String(value ?? "") !== "" && /^(CARGO|CC|CFLAGS|CXX|CMAKE|RUST)/.test(name),
+      ),
+    );
+  assert.deepEqual(
+    cacheEnvironment(consumer, consumerJob, restore),
+    cacheEnvironment(ci, runtimeJob, producer),
+  );
 });
 
 test("tests-gate accepts merge_group skips and requires uninstrumented Rust and JS shards", () => {

@@ -436,13 +436,8 @@ checks:
         - Cargo.toml
         - Cargo.lock
         - .no-mistakes.yml
-      command: [
-        cargo, test, --locked, --workspace, --all-features, --lib, --bins, --tests,
-        --config,
-        'env.NO_MISTAKES_CLI_BIN.value=""',
-        --config,
-        env.NO_MISTAKES_CLI_BIN.force=true,
-      ]
+        - .cargo/workspace-validation.toml
+      command: [cargo, test, --locked, --workspace, --all-features, --lib, --bins, --tests, --config, .cargo/workspace-validation.toml]
       fileArgs: none
     - name: rust-architecture-validation
       include:

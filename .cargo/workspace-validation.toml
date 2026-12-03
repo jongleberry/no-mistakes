@@ -1,0 +1,2 @@
+[env]
+NO_MISTAKES_WORKSPACE_VALIDATION = { value = "1", force = true }

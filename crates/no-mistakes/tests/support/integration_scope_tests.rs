@@ -42,12 +42,7 @@ fn core_suite_modules_and_root_cargo_inputs_select_their_own_scopes() {
         command.extend_from_slice(package_flags);
         command.extend(["--all-features", "--lib", "--bins", "--tests"]);
         if package_flags == ["--workspace"] {
-            command.extend([
-                "--config",
-                r#"env.NO_MISTAKES_CLI_BIN.value="""#,
-                "--config",
-                "env.NO_MISTAKES_CLI_BIN.force=true",
-            ]);
+            command.extend(["--config", ".cargo/workspace-validation.toml"]);
         }
         assert_eq!(report["fallback_triggered"], false);
         assert_eq!(

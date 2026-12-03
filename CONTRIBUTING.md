@@ -234,8 +234,9 @@ integration-suite edits and edits to `crates/no-mistakes/Cargo.toml` select
 `cargo test --locked -p no-mistakes --all-features --lib --bins --tests`.
 The thin consumer contracts have their own routes. The root `Cargo.toml`,
 `Cargo.lock`, check configuration, and quality fixtures shared with N-API
-select the workspace command. It clears inherited CLI executable overrides so
-native invocation tests use the binary built by the current Cargo workspace.
+select the workspace command. It uses `.cargo/workspace-validation.toml` so native
+invocation tests locate the current workspace's CLI in Cargo's target directory
+even when the shell also supplies an override.
 Changes under `crates/no-mistakes-rules-actions/` select
 `cargo test --locked -p no-mistakes-rules-actions` and
 `node --test crates/no-mistakes/tests/actions-rules-contract.cjs`.

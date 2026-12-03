@@ -11,6 +11,9 @@ use wait_timeout::ChildExt;
 #[path = "cli_invocation/fsmonitor.rs"]
 mod fsmonitor;
 
+#[path = "cli_invocation/workspace_cli.rs"]
+mod workspace_cli;
+
 #[cfg(unix)]
 #[test]
 fn hung_fsmonitor_times_out_and_releases_the_invocation_lock() {
@@ -18,17 +21,17 @@ fn hung_fsmonitor_times_out_and_releases_the_invocation_lock() {
 }
 
 fn bin() -> PathBuf {
-    match std::env::var_os("NO_MISTAKES_CLI_BIN") {
-        Some(path) if !path.is_empty() => return PathBuf::from(path),
-        Some(_) => {} // Workspace validation clears external overrides through Cargo's env configuration.
-        None => {
-            if let Some(path) = option_env!("CARGO_BIN_EXE_no-mistakes")
-                .map(PathBuf::from)
-                .or_else(|| std::env::var_os("CARGO_BIN_EXE_no-mistakes").map(PathBuf::from))
-            {
-                return path;
-            }
-        }
+    if let Some(path) = workspace_cli::selected() {
+        return path;
+    }
+    if let Some(path) = std::env::var_os("NO_MISTAKES_CLI_BIN") {
+        return PathBuf::from(path);
+    }
+    if let Some(path) = option_env!("CARGO_BIN_EXE_no-mistakes") {
+        return PathBuf::from(path);
+    }
+    if let Some(path) = std::env::var_os("CARGO_BIN_EXE_no-mistakes") {
+        return PathBuf::from(path);
     }
     let name = format!("no-mistakes{}", std::env::consts::EXE_SUFFIX);
     if let Ok(exe) = std::env::current_exe() {

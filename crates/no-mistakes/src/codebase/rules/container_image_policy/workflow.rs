@@ -8,6 +8,7 @@ use crate::codebase::rules::source_access;
 use crate::codebase::ts_source::SourceStore;
 use crate::codebase::yaml_document::Document;
 use crate::config::v2::Unanalyzable;
+use crate::fx::FxHashSet;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::path::Path;
 
@@ -75,11 +76,15 @@ pub(super) fn scan_document(
 ) {
     let mut current_root: Option<usize> = None;
     let mut retained_bytes: usize = 0;
+    let mut clean_ids: FxHashSet<usize> = FxHashSet::default();
     visit_images_from_root(document, start_root, |event| match event {
         YamlImageEvent::Image(item) => {
             if current_root != Some(item.root_index) {
                 current_root = Some(item.root_index);
                 retained_bytes = 0;
+            }
+            if item.aliased && clean_ids.contains(&item.resolved_id) {
+                return ImageVisit::Continue;
             }
             let context = format!("`{}`", item.key);
             if item.aliased {
@@ -93,6 +98,10 @@ pub(super) fn scan_document(
                     policy,
                     &mut staged,
                 );
+                if added == 0 && staged.findings.is_empty() && staged.advisories.is_empty() {
+                    clean_ids.insert(item.resolved_id);
+                    return ImageVisit::Continue;
+                }
                 let next = retained_bytes.saturating_add(added);
                 if next > MAX_ALIAS_FINDING_BYTES {
                     return ImageVisit::Limited;

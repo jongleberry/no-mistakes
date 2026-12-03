@@ -18,13 +18,34 @@ pub(super) fn finding(rel: &str, line: usize, target: &str, detail: String) -> R
 
 pub(super) fn normalize_host_case(reference: &str) -> String {
     match reference.split_once('/') {
-        Some((host, rest)) => format!("{}/{}", host.to_ascii_lowercase(), rest),
-        None => reference.to_ascii_lowercase(),
+        Some((host, rest)) => {
+            let lower = host.to_ascii_lowercase();
+            let host = if lower == "index.docker.io" { "docker.io" } else { lower.as_str() };
+            format!("{host}/{rest}")
+        }
+        None => {
+            let lower = reference.to_ascii_lowercase();
+            if lower == "index.docker.io" { "docker.io".to_owned() } else { lower }
+        }
+    }
+}
+
+fn canonicalize_image(image: &str) -> String {
+    match image.split_once('/') {
+        Some((first, rest))
+            if first.contains('.')
+                || first.contains(':')
+                || first.eq_ignore_ascii_case("localhost") =>
+        {
+            normalize_host_case(&format!("{first}/{rest}"))
+        }
+        Some((org, rest)) => format!("docker.io/{org}/{rest}"),
+        None => format!("docker.io/library/{image}"),
     }
 }
 
 pub(super) fn registry_allowed(image: &str, allowed_registries: &[String]) -> bool {
-    let normalized_image = normalize_host_case(image);
+    let normalized_image = canonicalize_image(image);
     allowed_registries.iter().any(|raw_prefix| {
         let prefix = normalize_host_case(raw_prefix);
         if prefix.ends_with('/') {

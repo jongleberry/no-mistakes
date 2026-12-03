@@ -8,12 +8,18 @@ fn guarded_creates_use_the_creation_namespace_with_temporary_shadows() {
     ));
     let file = crate::codebase::postgres::extract_migration_facts(text);
     let live = super::live_columns(&[&file]);
-    assert_eq!(live.len(), 2);
+    assert_eq!(live.len(), 5);
     for table in ["items", "public.qualified_items"] {
         assert!(live[table]["id"].is_primary_key);
         assert!(live[table]["derived"].is_generated);
         assert!(!live[table].contains_key("replacement"));
     }
+    assert_eq!(live["audit.scoped_items"].len(), 1);
+    assert!(live["public.scoped_items"]["derived"].is_generated);
+    assert!(!live["public.scoped_items"].contains_key("replacement"));
+    let index = super::column_index(&live);
+    assert_eq!(index.resolve("scoped_items"), "scoped_items");
+    assert_eq!(index.resolve("singleton"), "public.singleton");
 }
 
 #[test]

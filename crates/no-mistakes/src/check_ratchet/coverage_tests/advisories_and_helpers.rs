@@ -81,6 +81,7 @@ fn suppressed_advisory_without_line_omits_line_and_ignores_first_line_source() {
     let facts = crate::codebase::check_facts::CheckFactMap::default();
     let sources = crate::codebase::rules::source_store_for_files(&[root.join("src/queries.ts")]);
     let suppressed_none = SuppressedFinding {
+        native_advisory: false,
         domain: "advisories".to_string(),
         rule: "dummy-rule".to_string(),
         file: "src/queries.ts".to_string(),
@@ -93,6 +94,7 @@ fn suppressed_advisory_without_line_omits_line_and_ignores_first_line_source() {
         },
     };
     let suppressed_line_one = SuppressedFinding {
+        native_advisory: false,
         line: Some(1),
         reason: "src/queries.ts:1: file advisory".to_string(),
         ..suppressed_none.clone()

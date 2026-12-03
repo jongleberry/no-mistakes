@@ -55,3 +55,11 @@ fn hexadecimal_literal_backslashes_are_preserved() {
         from_source("SELECT X'1', 'unterminated", true)
     );
 }
+
+#[test]
+fn unicode_path_preserves_ordinary_string_spelling() {
+    assert_eq!(
+        from_source("SELECT /* U & 'x' */ 'it''s' FROM ;", true),
+        from_source("SELECT /* U&'x' */ 'it''s' FROM ;", true)
+    );
+}

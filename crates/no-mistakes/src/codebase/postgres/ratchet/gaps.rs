@@ -52,7 +52,15 @@ impl CheckFactMap {
         site.analysis_profiles
             .insert(crate::check_ratchet::profile_id(profile, low_effort));
         if let Some(reason) = exemption {
-            site.exemption.get_or_insert(reason);
+            if site
+                .exemption
+                .as_ref()
+                .is_none_or(|previous| reason < *previous)
+            {
+                site.exemption = Some(reason);
+            }
+        } else {
+            site.has_unexempted_producer = true;
         }
     }
 
@@ -83,3 +91,6 @@ impl CheckFactMap {
         }
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

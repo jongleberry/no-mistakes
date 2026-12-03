@@ -94,10 +94,11 @@ pub fn sites(
             )
         })
         .collect();
-    for finding in suppressed
-        .iter()
-        .filter(|finding| finding.domain == "advisories" || config.rule_is_advisory(&finding.rule))
-    {
+    for finding in suppressed.iter().filter(|finding| {
+        finding.native_advisory
+            || finding.domain == "advisories"
+            || config.rule_is_advisory(&finding.rule)
+    }) {
         let line = finding.line.map(|line| line.max(1));
         let file = relative_slash_path(root, Path::new(&finding.file));
         let source_path = root.join(&finding.source_file);

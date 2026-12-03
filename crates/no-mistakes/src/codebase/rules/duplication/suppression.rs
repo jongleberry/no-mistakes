@@ -86,6 +86,7 @@ pub(super) fn collect(
                 .flat_map(|ranges| ranges.matching(span))
             {
                 suppressed.push(SuppressedFinding {
+                    native_advisory: false,
                     domain: "filesystem".to_owned(),
                     rule: RULE_ID.to_owned(),
                     file: finding.file.clone(),

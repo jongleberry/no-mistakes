@@ -74,3 +74,66 @@ fn retained_react_finding_does_not_describe_a_suppressed_first_fetch() {
     assert_eq!(findings[0].detail, None);
     assert!(suppressed.is_empty());
 }
+
+#[test]
+fn queue_suppression_retains_native_advisory_status_for_the_ratchet() {
+    use super::suppression::{apply_if_requested, Inputs};
+    use no_mistakes::check_ratchet::advisories::{self, SqlFingerprints};
+    use no_mistakes::queue::{CheckFinding, CheckSeverity};
+
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/check-baseline/queue-suppression");
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let sources = snapshot.source_store_for(&root);
+    let queue_finding = |line, severity, message: &str| CheckFinding {
+        kind: "fixture".into(),
+        file: "usage.ts".into(),
+        line,
+        queue_file: None,
+        queue_name: None,
+        job: None,
+        message: message.into(),
+        severity,
+    };
+    let mut queues = vec![
+        queue_finding(2, Some(CheckSeverity::Advisory), "bare advisory"),
+        queue_finding(2, None, "failing queue finding"),
+        queue_finding(4, Some(CheckSeverity::Advisory), "reasoned advisory"),
+    ];
+    let accounting = apply_if_requested(
+        true,
+        Inputs {
+            pre_suppressed: Vec::new(),
+            root: &root,
+            sources: &sources,
+            react: &mut Vec::new(),
+            react_suppression_targets: None,
+            queues: &mut queues,
+            rules: &mut Vec::new(),
+            rule_suppression_sources: &[],
+            filesystem: &mut Vec::new(),
+            integration: &mut Vec::new(),
+            codebase: &mut Vec::new(),
+            advisories: &mut Vec::new(),
+        },
+    );
+    assert!(queues.is_empty());
+    assert_eq!(accounting.suppressed.len(), 3);
+    let sites = advisories::sites(
+        &root,
+        &sources,
+        &Default::default(),
+        &Default::default(),
+        &[],
+        &accounting.suppressed,
+        &mut SqlFingerprints::default(),
+    );
+    assert_eq!(sites.len(), 2);
+    assert_eq!(sites[0].kind, "advisory:queues-check");
+    assert_eq!(sites[0].message.as_deref(), Some("bare advisory"));
+    assert_eq!(sites[0].exemption, None);
+    assert_eq!(
+        sites[1].exemption.as_deref(),
+        Some("Legacy queue records are reviewed.")
+    );
+}

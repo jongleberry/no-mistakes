@@ -75,6 +75,7 @@ pub(crate) struct SqlGapSite {
     pub prefixes: std::collections::BTreeSet<String>,
     pub analysis_profiles: std::collections::BTreeSet<String>,
     pub exemption: Option<String>,
+    pub has_unexempted_producer: bool,
 }
 
 impl SqlGapSite {
@@ -84,7 +85,14 @@ impl SqlGapSite {
             prefixes: Default::default(),
             analysis_profiles: Default::default(),
             exemption: None,
+            has_unexempted_producer: false,
         }
+    }
+
+    pub fn take_rule_exemption(&mut self) -> Option<String> {
+        self.exemption
+            .take()
+            .filter(|_| !self.has_unexempted_producer)
     }
 }
 pub(crate) type SqlAdvisoryKey = (

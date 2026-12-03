@@ -12,8 +12,8 @@ mod paths;
 
 pub use accounting::{
     suppress_domain_findings_with_source_files, suppress_domain_findings_with_source_locations,
-    suppress_domain_findings_with_sources, SuppressedFinding, SuppressionDirective,
-    SuppressionDirectiveKind, SuppressionTarget,
+    suppress_domain_findings_with_sources, suppress_domain_findings_with_status, SuppressedFinding,
+    SuppressionDirective, SuppressionDirectiveKind, SuppressionTarget,
 };
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]

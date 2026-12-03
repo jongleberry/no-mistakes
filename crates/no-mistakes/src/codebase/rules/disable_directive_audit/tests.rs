@@ -74,6 +74,7 @@ fn provenance_accounting_uses_source_file_instead_of_public_finding_target() {
     config.rules[0].options = serde_yaml::Value::Null;
     let sources = super::super::source_store_for_files(&files);
     let consumed = SuppressedFinding {
+        native_advisory: false,
         domain: "rules".into(),
         rule: "postgres-no-offset".into(),
         file: "public-target.ts".into(),

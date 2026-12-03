@@ -106,19 +106,22 @@ fn apply(input: Inputs<'_>, retain_accounting: bool) -> SuppressionAccounting {
             Some(&mut consumed),
         );
     }
-    suppressed.extend(suppress_domain_findings_with_sources(
-        root,
-        queues,
-        sources,
-        |finding| SuppressionTarget {
-            domain: "queues",
-            rule: "queues-check",
-            file: &finding.file,
-            line: Some(finding.line),
-            reason: &finding.message,
-            identity: None,
-        },
-    ));
+    suppressed.extend(
+        no_mistakes_rule_kernel::suppression::suppress_domain_findings_with_status(
+            root,
+            queues,
+            sources,
+            |finding| SuppressionTarget {
+                domain: "queues",
+                rule: "queues-check",
+                file: &finding.file,
+                line: Some(finding.line),
+                reason: &finding.message,
+                identity: None,
+            },
+            CheckFinding::is_advisory,
+        ),
+    );
     suppress_rules_with_sources(
         root,
         sources,

@@ -108,7 +108,7 @@ pub(crate) fn canonical(
 fn lex_with_prefix(sql: &str) -> (Vec<TokenWithSpan>, bool) {
     let unicode = sql.contains("U&'") || sql.contains("u&'");
     if unicode {
-        let raw = super::unicode::tokenize_raw_unicode(sql);
+        let raw = super::unicode::tokenize_fingerprint_literals(sql);
         if !raw.is_empty() {
             return (raw, false);
         }
@@ -121,7 +121,7 @@ fn lex_with_prefix(sql: &str) -> (Vec<TokenWithSpan>, bool) {
         .is_err();
     prepared.restore(&mut parsed);
     if unicode && failed {
-        let raw = super::unicode::tokenize_raw_unicode(&sql[..prefix_end(sql, &parsed)]);
+        let raw = super::unicode::tokenize_fingerprint_literals(&sql[..prefix_end(sql, &parsed)]);
         if !raw.is_empty() {
             return (raw, true);
         }

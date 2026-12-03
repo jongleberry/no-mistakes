@@ -86,7 +86,7 @@ pub(crate) fn collect(
             let source = (!gaps.is_empty() || !unproven.is_empty())
                 .then(|| sources.read_source_path(path).ok())
                 .flatten();
-            let make_site = |span: Span, site: SqlGapSite, unproven| {
+            let make_site = |span: Span, mut site: SqlGapSite, unproven| {
                 let call = calls.calls.get(&span).cloned().unwrap_or_else(|| {
                     crate::check_ratchet::fingerprint(
                         source
@@ -94,6 +94,11 @@ pub(crate) fn collect(
                             .and_then(|text| text.get(span.0 as usize..span.1 as usize)),
                     )
                 });
+                let exemption = calls
+                    .reasons
+                    .get(&site.line)
+                    .cloned()
+                    .or_else(|| site.take_rule_exemption());
                 RatchetSqlSite {
                     file: file.clone(),
                     line: site.line,
@@ -102,7 +107,7 @@ pub(crate) fn collect(
                         std::iter::once(call).chain(site.prefixes),
                     ),
                     unproven,
-                    exemption: calls.reasons.get(&site.line).cloned().or(site.exemption),
+                    exemption,
                 }
             };
             gaps.into_iter()

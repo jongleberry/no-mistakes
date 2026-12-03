@@ -16,17 +16,16 @@ impl EntryIndex {
         }
     }
 
-    pub(super) fn consume(&mut self, site: &mut BaselineSite) -> bool {
+    pub(super) fn consume(&mut self, site: &BaselineSite) -> bool {
         let key = (
             site.kind.clone(),
             site.file.clone(),
             site.fingerprint.clone(),
         );
-        let Some((count, profiles)) = self.0.get_mut(&key).filter(|(count, _)| *count > 0) else {
+        let Some((count, _)) = self.0.get_mut(&key).filter(|(count, _)| *count > 0) else {
             return false;
         };
         *count -= 1;
-        site.analysis_profiles.extend(profiles.iter().cloned());
         true
     }
 

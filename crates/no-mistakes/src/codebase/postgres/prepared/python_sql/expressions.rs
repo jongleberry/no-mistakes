@@ -1,7 +1,6 @@
 use super::{calls, names, Collector, Scope};
-use ruff_python_ast::str_prefix::StringLiteralPrefix;
 use ruff_python_ast::visitor::{self, Visitor};
-use ruff_python_ast::{Comprehension, Expr, ExprCall, ExprIf, Parameters, StringLiteral};
+use ruff_python_ast::{Comprehension, Expr, ExprCall, ExprIf, Parameters};
 
 impl Collector<'_> {
     pub(super) fn expression(&mut self, node: &Expr, names: &mut Scope) {
@@ -21,20 +20,21 @@ struct Expressions<'walk, 'source> {
 }
 
 impl<'ast> Visitor<'ast> for Expressions<'_, '_> {
-    fn visit_string_literal(&mut self, literal: &'ast StringLiteral) {
-        if let Some(literals) = &mut self.collector.literals {
-            let kind = match literal.flags.prefix() {
-                StringLiteralPrefix::Empty => "string",
-                StringLiteralPrefix::Raw { .. } => "raw",
-                StringLiteralPrefix::Unicode => "unicode",
-            };
-            let span = (literal.range.start().to_u32(), literal.range.end().to_u32());
-            literals.insert(span, format!("{kind}:{}", literal.as_str()));
-        }
-    }
-
     fn visit_expr(&mut self, node: &'ast Expr) {
         match node {
+            Expr::StringLiteral(node) => {
+                if let Some(literals) = &mut self.collector.literals {
+                    let span = (node.range.start().to_u32(), node.range.end().to_u32());
+                    literals.insert(span, format!("string:{}", node.value.to_str()));
+                }
+            }
+            Expr::BytesLiteral(node) => {
+                if let Some(literals) = &mut self.collector.literals {
+                    let span = (node.range.start().to_u32(), node.range.end().to_u32());
+                    let bytes: Vec<u8> = node.value.bytes().collect();
+                    literals.insert(span, format!("bytes:{bytes:?}"));
+                }
+            }
             Expr::Named(node) => {
                 self.visit_expr(&node.value);
                 names::hide_target(self.names, &node.target);

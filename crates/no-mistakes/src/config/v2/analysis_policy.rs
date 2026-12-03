@@ -3,9 +3,9 @@ use anyhow::{Context, Result};
 use clap::ValueEnum;
 use serde::{Deserialize, Serialize};
 mod legacy;
-use legacy::legacy_policy;
 pub(super) use legacy::validate_inventory_policy;
 pub(crate) use legacy::validate_low_alias;
+use legacy::{default_unanalyzable, legacy_policy, validate_sql_policy_type};
 pub(super) use legacy::{legacy_sql_options, project_sql_policy, sql_policy_rule};
 mod fallback;
 pub use fallback::AnalysisFallback;
@@ -100,7 +100,7 @@ impl NoMistakesConfig {
     }
 
     #[doc(hidden)]
-    pub fn delegate_sql_gaps_to_baseline(&mut self) {
+    pub fn delegate_sql_gaps_to_baseline(&mut self) -> Result<()> {
         for rule in self.rules.iter_mut().filter(|rule| {
             rule.enabled
                 && (sql_policy_rule(&rule.rule)
@@ -112,9 +112,11 @@ impl NoMistakesConfig {
             }
             if sql_policy_rule(&rule.rule) && (rule.options.is_null() || rule.options.is_mapping())
             {
+                validate_sql_policy_type(rule)?;
                 rule.options["unanalyzableSql"] = "ignore".into();
             }
         }
+        Ok(())
     }
 
     /// Read the post-validation policy used by both planning and rule execution.
@@ -175,16 +177,6 @@ pub(super) fn canonical_sql_policy(rule: &str, policy: Unanalyzable) -> &'static
         Unanalyzable::Report => "fail",
         Unanalyzable::Advise => "advise",
         Unanalyzable::Ignore => "ignore",
-    }
-}
-
-fn default_unanalyzable(rule: &str) -> Unanalyzable {
-    if rule == crate::codebase::rules::NO_CROSS_PACKAGE_RELATIVE_IMPORTS
-        || crate::codebase::rules::cross_module::RULES.contains(&rule)
-    {
-        Unanalyzable::Advise
-    } else {
-        Unanalyzable::Report
     }
 }
 

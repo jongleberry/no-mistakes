@@ -31,7 +31,7 @@ pub(in super::super) fn write_ratchet_scopes(
         } else {
             options.include
         };
-        scopes.extend(
+        scopes.push(
             crate::codebase::postgres_analysis::scans::NativeSqlRatchetScope::new(
                 "postgres-no-generated-column-writes",
                 &include,

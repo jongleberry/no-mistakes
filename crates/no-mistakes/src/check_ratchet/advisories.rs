@@ -57,10 +57,8 @@ impl SqlFingerprints {
         }
         let locate = crate::codebase::postgres_analysis::hooks().ratchet_sql_line_digest;
         let statement = locate(&root.join(file), facts, line, span, offset)?;
-        Some(fingerprint([
-            statement.as_str(),
-            detail(file, line, message),
-        ]))
+        let detail = without_helper_lines(detail(file, line, message));
+        Some(fingerprint([statement.as_str(), detail.as_ref()]))
     }
 }
 
@@ -145,7 +143,7 @@ fn site(
     exemption: Option<String>,
     sql: Option<String>,
 ) -> BaselineSite {
-    let detail = detail(&file, line, message);
+    let detail = without_helper_lines(detail(&file, line, message));
     let source = if rule == crate::codebase::rules::no_empty_or_comments_only_files::RULE_ID {
         ""
     } else {
@@ -157,7 +155,7 @@ fn site(
         analysis_profiles: Default::default(),
         file,
         line,
-        fingerprint: sql.unwrap_or_else(|| fingerprint([text.as_str(), detail])),
+        fingerprint: sql.unwrap_or_else(|| fingerprint([text.as_str(), detail.as_ref()])),
         exemption,
         message: Some(message.to_owned()),
     }
@@ -166,4 +164,22 @@ fn site(
 fn detail<'a>(file: &str, line: usize, message: &'a str) -> &'a str {
     let location = format!("{file}:{line}: ");
     message.strip_prefix(&location).unwrap_or(message)
+}
+
+fn without_helper_lines(detail: &str) -> std::borrow::Cow<'_, str> {
+    const PREFIX: &str = "; helper lines [";
+    let Some(start) = detail.find(PREFIX) else {
+        return std::borrow::Cow::Borrowed(detail);
+    };
+    let rest = &detail[start + PREFIX.len()..];
+    let Some(end) = rest.find(']') else {
+        return std::borrow::Cow::Borrowed(detail);
+    };
+    if !rest[..end]
+        .bytes()
+        .all(|b| b.is_ascii_digit() || matches!(b, b',' | b' '))
+    {
+        return std::borrow::Cow::Borrowed(detail);
+    }
+    std::borrow::Cow::Owned(format!("{}{}", &detail[..start], &rest[end + 1..]))
 }

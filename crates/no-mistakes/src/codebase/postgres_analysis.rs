@@ -74,6 +74,7 @@ pub(crate) struct SqlGapSite {
     pub line: usize,
     pub prefixes: std::collections::BTreeSet<String>,
     pub analysis_profiles: std::collections::BTreeSet<String>,
+    pub exemption: Option<String>,
 }
 
 impl SqlGapSite {
@@ -82,6 +83,7 @@ impl SqlGapSite {
             line: line.max(1) as usize,
             prefixes: Default::default(),
             analysis_profiles: Default::default(),
+            exemption: None,
         }
     }
 }

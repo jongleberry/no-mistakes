@@ -23,8 +23,20 @@ impl CheckFactMap {
         path: &Path,
         span: (u32, u32),
         line: u32,
+        profile: (&EmbeddedSqlOptions, bool),
+        sql: impl IntoIterator<Item = &'a str>,
+    ) {
+        self.record_baseline_sql_gap_with_exemption(path, span, line, profile, sql, None);
+    }
+
+    pub(crate) fn record_baseline_sql_gap_with_exemption<'a>(
+        &self,
+        path: &Path,
+        span: (u32, u32),
+        line: u32,
         (profile, low_effort): (&EmbeddedSqlOptions, bool),
         sql: impl IntoIterator<Item = &'a str>,
+        exemption: Option<String>,
     ) {
         let Some(sink) = &self.baseline_sql_gaps else {
             return;
@@ -39,6 +51,9 @@ impl CheckFactMap {
         site.prefixes.extend(prefixes);
         site.analysis_profiles
             .insert(crate::check_ratchet::profile_id(profile, low_effort));
+        if let Some(reason) = exemption {
+            site.exemption.get_or_insert(reason);
+        }
     }
 
     pub(crate) fn record_low_sql_gap(

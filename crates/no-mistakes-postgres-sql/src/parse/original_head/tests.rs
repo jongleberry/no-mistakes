@@ -63,3 +63,16 @@ fn synthetic_grouping_separators_keep_original_head_lexemes() {
         before
     );
 }
+
+#[test]
+fn radix_literal_heads_join_split_zero_and_suffix_tokens() {
+    let sql = "SELECT 0x1F FROM ; SELECT 0b101 FROM ; SELECT 0o77 FROM ;";
+    let statements = super::super::parse_postgres_sql_lenient_with_sources(sql, sql);
+    let heads: Vec<_> = statements
+        .iter()
+        .filter_map(|item| item.recovery_failure.as_ref().map(|f| f.head.as_str()))
+        .collect();
+    assert!(heads.iter().any(|head| head.contains("0x1F")), "{heads:?}");
+    assert!(heads.iter().any(|head| head.contains("0b101")), "{heads:?}");
+    assert!(heads.iter().any(|head| head.contains("0o77")), "{heads:?}");
+}

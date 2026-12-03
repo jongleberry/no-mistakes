@@ -392,34 +392,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "stale": [
           {
             "analysisProfiles": [
-              "535bb28c801370c30891592b8bc7ab56"
-            ],
-            "count": 1,
-            "file": "src/opaque.py",
-            "fingerprint": "22b7081d6977d992bea8c2cf6694a788",
-            "kind": "unanalyzable"
-          },
-          {
-            "analysisProfiles": [
-              "535bb28c801370c30891592b8bc7ab56"
-            ],
-            "count": 1,
-            "file": "src/opaque.py",
-            "fingerprint": "666fbcd8ddfefca178ad2d965d2f0643",
-            "kind": "unanalyzable"
-          },
-          {
-            "analysisProfiles": [
-              "535bb28c801370c30891592b8bc7ab56"
-            ],
-            "count": 1,
-            "file": "src/opaque.py",
-            "fingerprint": "ff4cd8ad068e358daf85ad56faee5164",
-            "kind": "unanalyzable"
-          },
-          {
-            "analysisProfiles": [
-              "cfc8c5078ac3e126dfc7be755bf3d9d9"
+              "7432e0d58306958ccb0de74bf1134103"
             ],
             "count": 1,
             "file": "src/opaque.rs",
@@ -428,11 +401,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "analysisProfiles": [
-              "cfc8c5078ac3e126dfc7be755bf3d9d9"
+              "7432e0d58306958ccb0de74bf1134103"
             ],
             "count": 1,
             "file": "src/opaque.rs",
             "fingerprint": "fc755fec723f965a3dd72432cbb3d371",
+            "kind": "unanalyzable"
+          },
+          {
+            "analysisProfiles": [
+              "fddbe073b73c46965b3542034266a2ca"
+            ],
+            "count": 1,
+            "file": "src/opaque.py",
+            "fingerprint": "666fbcd8ddfefca178ad2d965d2f0643",
+            "kind": "unanalyzable"
+          },
+          {
+            "analysisProfiles": [
+              "fddbe073b73c46965b3542034266a2ca"
+            ],
+            "count": 1,
+            "file": "src/opaque.py",
+            "fingerprint": "738d64293deed682745ef1f47cba4356",
+            "kind": "unanalyzable"
+          },
+          {
+            "analysisProfiles": [
+              "fddbe073b73c46965b3542034266a2ca"
+            ],
+            "count": 1,
+            "file": "src/opaque.py",
+            "fingerprint": "ff4cd8ad068e358daf85ad56faee5164",
             "kind": "unanalyzable"
           },
           {

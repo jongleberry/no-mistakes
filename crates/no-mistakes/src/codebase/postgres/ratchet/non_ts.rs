@@ -7,6 +7,8 @@ use std::{
     path::Path,
 };
 
+mod python;
+
 pub(super) fn collect(
     root: &Path,
     sources: &SourceStore,
@@ -77,35 +79,7 @@ fn fingerprint_call(
         trim_rust_call_comma(&mut tokens);
         crate::check_ratchet::fingerprint(tokens)
     } else {
-        use ruff_python_ast::token::TokenKind;
-        let mut open_parens = Vec::new();
-        let mut tokens = Vec::new();
-        for (kind, span) in python_tokens(source).filter(|(token, _)| {
-            !matches!(
-                token,
-                TokenKind::Comment | TokenKind::Newline | TokenKind::NonLogicalNewline
-            )
-        }) {
-            if kind == TokenKind::Lpar {
-                open_parens.push(tokens.last().is_some_and(|(prev, _)| {
-                    matches!(
-                        prev,
-                        TokenKind::Identifier | TokenKind::Rpar | TokenKind::Rsqb
-                    ) || prev.is_soft_keyword()
-                }));
-            } else if kind == TokenKind::Rpar
-                && open_parens.pop() == Some(true)
-                && matches!(tokens.last(), Some((TokenKind::Comma, _)))
-            {
-                tokens.pop();
-            }
-            tokens.push((kind, span));
-        }
-        crate::check_ratchet::fingerprint(tokens.into_iter().map(|(_, (left, right))| {
-            literals
-                .and_then(|literals| literals.get(&(start + left, start + right)))
-                .map_or_else(|| slice(source, (left, right)), String::as_str)
-        }))
+        python::fingerprint_call(source, start, literals)
     }
 }
 
@@ -140,7 +114,7 @@ fn exemptions(source: &str, rust: bool) -> BTreeMap<usize, String> {
             })
             .collect()
     } else {
-        python_tokens(source)
+        python::tokens(source)
             .filter_map(|(token, span)| {
                 matches!(token, ruff_python_ast::token::TokenKind::Comment).then_some((span, 1))
             })
@@ -171,18 +145,6 @@ fn rust_tokens(source: &str) -> impl Iterator<Item = (ra_ap_rustc_lexer::TokenKi
             Some((token.kind, span))
         },
     )
-}
-
-fn python_tokens(
-    source: &str,
-) -> impl Iterator<Item = (ruff_python_ast::token::TokenKind, Span)> + '_ {
-    let mut lexer = ruff_python_parser::lexer::lex(source, ruff_python_parser::Mode::Module);
-    std::iter::from_fn(move || {
-        let token = lexer.next_token();
-        let range = lexer.current_range();
-        (token != ruff_python_ast::token::TokenKind::EndOfFile)
-            .then_some((token, (range.start().to_u32(), range.end().to_u32())))
-    })
 }
 
 fn slice(source: &str, (start, end): Span) -> &str {

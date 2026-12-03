@@ -91,17 +91,18 @@ impl NativeSqlRatchetScope {
         root: &Path,
         config: &crate::config::v2::NoMistakesConfig,
         rule: &RuleDef,
-    ) -> Result<Option<Self>> {
-        let Ok(globs) = crate::codebase::rules::RuleGlobFilter::new(rule_id, include, &[]) else {
-            return Ok(None);
-        };
-        Ok(Some(Self {
+    ) -> Result<Self> {
+        Ok(Self {
             rule_id: rule_id.to_string(),
-            globs: Arc::new(globs),
+            globs: Arc::new(crate::codebase::rules::RuleGlobFilter::new(
+                rule_id,
+                include,
+                &[],
+            )?),
             scope: Arc::new(crate::codebase::rules::path_filter::RulePathFilter::new(
                 root, config, rule,
             )?),
-        }))
+        })
     }
 
     pub(crate) fn includes(&self, path: &Path, relative: &str) -> bool {

@@ -18,4 +18,11 @@ fn unicode_quoted_identifiers_stay_distinct_from_bitwise_expressions() {
     assert!(!truncated_unicode.is_empty());
     let native = lex_native_with_prefix("SELECT 1; SELECT 2;");
     assert_eq!(statements(&native).count(), 2);
+
+    let attached = from_source("SELECT 123abc FROM ;", true);
+    let spaced = from_source("SELECT 123 abc FROM ;", true);
+    let multi_spaced = from_source("SELECT 123   abc FROM ;", true);
+    assert_eq!(spaced, multi_spaced);
+    assert_ne!(attached, spaced);
+    assert_eq!(attached, vec!["select", "123abc", "from"]);
 }

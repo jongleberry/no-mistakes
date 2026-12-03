@@ -1,11 +1,8 @@
-use super::{fingerprint, BaselineEntry};
+use super::BaselineEntry;
 use crate::{
     codebase::{
         check_facts::CheckFactPlan,
-        postgres_analysis::{
-            identifier_plan::SqlIdentifierScan, options::EmbeddedSqlOptions,
-            scans::EmbeddedSqlRuleScan,
-        },
+        postgres_analysis::{identifier_plan::SqlIdentifierScan, scans::EmbeddedSqlRuleScan},
         rules::path_filter::RulePathFilter,
     },
     config::v2::NoMistakesConfig,
@@ -30,10 +27,8 @@ pub struct SqlScopes {
     rules: BTreeMap<String, Vec<RulePathFilter>>,
 }
 
-pub(crate) fn profile_id(profile: &EmbeddedSqlOptions, low_effort: bool) -> String {
-    let mode = if low_effort { "low" } else { "max" };
-    fingerprint([mode, &format!("{profile:?}")])
-}
+mod profile;
+pub(crate) use profile::profile_id;
 
 impl BaselineCoverage {
     pub fn planned(root: &Path, config: &NoMistakesConfig, plan: &CheckFactPlan) -> Result<Self> {
@@ -70,7 +65,7 @@ impl BaselineCoverage {
         };
         let path = scopes.root.join(&entry.file);
         if !entry.analysis_profiles.is_empty() {
-            return entry.analysis_profiles.iter().all(|profile| {
+            return entry.analysis_profiles.iter().any(|profile| {
                 scopes.max.get(profile).is_some_and(|scans| {
                     scans
                         .iter()

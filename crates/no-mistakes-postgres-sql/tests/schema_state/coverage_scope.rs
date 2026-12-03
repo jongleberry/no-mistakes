@@ -107,3 +107,41 @@ fn recognized_unsupported_ddl_invalidates_only_its_schema_categories() {
         .coverage
         .all_proven());
 }
+
+#[test]
+fn local_path_changes_apply_only_inside_explicit_and_chained_transactions() {
+    let state = replay("coverage_scope_local_path.sql");
+    assert!(state.opaque_statements.is_empty());
+    let observed = state
+        .relations
+        .keys()
+        .map(|(schema, name)| (schema.as_str(), name.as_str()))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        observed,
+        [
+            ("app", "after_chained_transaction"),
+            ("app", "after_local_set"),
+            ("app", "after_local_set_config"),
+            ("public", "during_chained_transaction"),
+            ("public", "during_transaction"),
+        ]
+    );
+}
+
+#[test]
+fn comments_on_unavailable_targets_preserve_the_modeled_relation() {
+    let state = replay("coverage_scope_external_targets.sql");
+    assert!(state.opaque_statements.is_empty());
+    assert!(state.relation("public", "external_items").is_none());
+
+    let items = state.relation("public", "items").unwrap();
+    assert!(items.coverage.all_proven());
+    assert_eq!(items.comment.as_deref(), Some("table information"));
+    assert_eq!(items.columns.len(), 1);
+    assert_eq!(items.columns[0].name, "id");
+    assert_eq!(
+        items.columns[0].comment.as_deref(),
+        Some("column information")
+    );
+}

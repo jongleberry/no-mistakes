@@ -248,3 +248,91 @@ fn oversized_literal_copy_source_reports_a_single_uncertainty() {
     assert_eq!(diagnostics.advisories[0].line, 2);
     assert!(diagnostics.advisories[0].message.contains("expansion exceeded"));
 }
+
+#[test]
+fn buildkit_directive_whitespace_controls_frontend_selection() {
+    let active = scan_fixture("Dockerfile.frontend-spaced", &["ghcr.io"], true);
+    assert_eq!(active.findings.len(), 2, "{:?}", active.findings);
+    assert!(active.findings.iter().all(|finding| finding.line == 2));
+    assert_eq!(active.advisories.len(), 1, "{:?}", active.advisories);
+    assert_eq!(active.advisories[0].line, 2);
+
+    let inactive = scan_fixture("Dockerfile.frontend-comment", &["ghcr.io"], true);
+    assert!(inactive.findings.is_empty(), "{:?}", inactive.findings);
+    assert!(inactive.advisories.is_empty(), "{:?}", inactive.advisories);
+}
+
+#[test]
+fn embedded_quotes_resolve_to_the_same_image_as_a_plain_word() {
+    let diagnostics = scan_fixture("Dockerfile.from-quotes", &["ghcr.io/acme/tool"], false);
+    assert!(
+        diagnostics.findings.is_empty(),
+        "{:?}",
+        diagnostics.findings
+    );
+    assert!(
+        diagnostics.advisories.is_empty(),
+        "{:?}",
+        diagnostics.advisories
+    );
+}
+
+#[test]
+fn stage_local_arg_expansion_does_not_interrupt_later_from_checks() {
+    let diagnostics = scan_fixture("Dockerfile.stage-args", &["ghcr.io"], false);
+    assert!(
+        diagnostics.advisories.is_empty(),
+        "{:?}",
+        diagnostics.advisories
+    );
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("external.example/image:1")
+    );
+}
+
+#[test]
+fn continued_from_suppression_uses_the_instruction_line() {
+    let root = crate::test_support::rule_fixture_root(RULE_ID)
+        .join("dockerfile-review")
+        .canonicalize()
+        .unwrap();
+    let config = serde_yaml::from_str(
+        "rules:\n  - rule: container-image-policy\n    scope: repository\n    include: [Dockerfile.from-continued]\n    options: { allowedRegistries: [ghcr.io], requireDigest: false }\n",
+    ).unwrap();
+    let findings = super::super::check(&root, &config).unwrap();
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert_eq!(findings[0].line, 4);
+    assert_eq!(
+        findings[0].target.as_deref(),
+        Some("external.example/second:1")
+    );
+}
+
+#[test]
+fn overlapping_rule_applications_share_the_dockerfile_parse() {
+    use crate::codebase::ts_source::{FileInventory, SourceStore};
+    use std::sync::Arc;
+
+    let root = crate::test_support::rule_fixture_root(RULE_ID)
+        .join("dockerfile-review")
+        .canonicalize()
+        .unwrap();
+    let files = [root.join("Dockerfile.from-continued")];
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
+    let config = serde_yaml::from_str(concat!(
+        "rules:\n  - rule: container-image-policy\n    scope: repository\n",
+        "    options: { allowedRegistries: [external.example], requireDigest: false }\n",
+        "  - rule: container-image-policy\n    scope: repository\n",
+        "    options: { allowedRegistries: [ghcr.io], requireDigest: false }\n",
+    ))
+    .unwrap();
+    let diagnostics =
+        super::super::diagnostics_with_files_and_sources(&root, &config, &files, &sources, true)
+            .unwrap();
+    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert_eq!(diagnostics.findings[0].line, 2);
+    assert_eq!(diagnostics.findings[1].line, 4);
+    assert_eq!(sources.dockerfile_parse_count(), 1);
+}

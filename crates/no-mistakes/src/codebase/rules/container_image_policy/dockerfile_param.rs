@@ -92,11 +92,12 @@ pub(super) fn expand_word_depth(
     let (mut out, bytes, mut index, mut in_dq) = (String::new(), body.as_bytes(), 0, double_quoted);
     while index < bytes.len() {
         if !double_quoted && !in_dq && bytes[index] == b'\'' {
-            if let Some(rel_end) = body[index + 1..].find('\'') {
-                push_bounded(&mut out, &body[index + 1..index + 1 + rel_end])?;
-                index += rel_end + 2;
-                continue;
-            }
+            let Some(rel_end) = body[index + 1..].find('\'') else {
+                return Err(ExpandError::Unresolved(body.to_owned()));
+            };
+            push_bounded(&mut out, &body[index + 1..index + 1 + rel_end])?;
+            index += rel_end + 2;
+            continue;
         }
         if !double_quoted && bytes[index] == b'"' {
             in_dq = !in_dq;
@@ -147,6 +148,9 @@ pub(super) fn expand_word_depth(
             push_bounded(&mut out, &val)?;
             index = end;
         }
+    }
+    if in_dq && !double_quoted {
+        return Err(ExpandError::Unresolved(body.to_owned()));
     }
     Ok(out)
 }

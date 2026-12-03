@@ -88,7 +88,7 @@ test("only the proven intermittent historical Actions page is exempt from Lychee
     );
 });
 
-test("PR coverage restores only exact source keys", () => {
+test("PR coverage falls back only across source changes in trimmed caches", () => {
   const { jobs } = readWorkflow(join(root, ".github/workflows/ci.yml"));
   for (const name of ["rust-coverage-build", "rust-coverage-build-integration"]) {
     const { with: cache } = jobs[name].steps.find((step) => step.id === "coverage-workspace-cache");
@@ -99,12 +99,15 @@ test("PR coverage restores only exact source keys", () => {
     ]);
     const prefixes = cache["restore-keys"].split(/\n(?=\$\{\{)/);
     assert.equal(prefixes.length, 2);
-    for (const prefix of prefixes)
-      assert.match(
-        prefix,
-        /^\$\{\{ github\.event_name != 'pull_request' &&\s*format\('coverage-workspace-v3-.*\|\| '' \}\}$/s,
-      );
-    assert.ok(cache["restore-keys"].includes(`hashFiles(${hashes[0]})`));
+    const [sourceFallback, manifestFallback] = prefixes;
+    const manifestHash = `-\${{ hashFiles(${hashes[0]}) }}-`;
+    assert.match(sourceFallback, /^coverage-workspace-v3-/);
+    assert.equal(sourceFallback, `${cache.key.split(manifestHash)[0]}${manifestHash}`);
+    assert.match(
+      manifestFallback,
+      /^\$\{\{ github\.event_name != 'pull_request' &&\s*format\('coverage-workspace-v3-.*\|\| '' \}\}$/s,
+    );
+    assert.doesNotMatch(manifestFallback, /hashFiles/);
     assert.ok(!cache["restore-keys"].includes(hashes[1]));
   }
 });

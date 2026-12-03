@@ -5,8 +5,9 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod live;
-pub(super) use live::live_columns;
+pub(super) use live::{active_catalog, live_columns, temporary_timeline};
 
+#[derive(Clone)]
 pub(super) struct Tracked {
     pub(super) table: String,
     pub(super) identity: String,
@@ -86,7 +87,7 @@ pub(super) fn tracked_columns(live: &LiveColumns, opts: &CompiledOptions) -> Vec
     tracked
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct ColumnIndex {
     pub(super) columns: BTreeMap<String, BTreeSet<String>>,
     bare_aliases: BTreeMap<String, String>,

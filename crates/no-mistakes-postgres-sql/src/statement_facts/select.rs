@@ -60,6 +60,7 @@ pub struct SqlColumnUseFact {
     pub candidate_tables: Option<Vec<String>>,
     pub clause: SqlColumnClause,
     pub line: usize,
+    pub position_column: usize,
 }
 
 /// A star projection resolved to one base relation.

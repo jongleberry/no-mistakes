@@ -15,7 +15,7 @@ pub(super) fn prepare_with_session(
     let (config, effective_config_path) = session.config_with_path(root, config_path)?;
     let mut config = config.as_ref().clone();
     config.effort_override = effort;
-    selection.apply_to_config(root, &mut config);
+    selection.apply_to_config(root, &mut config, &visible_paths.paths_for(root));
     no_mistakes::codebase::rules::validate_rule_options_for_session(
         session,
         root,

@@ -136,7 +136,8 @@ Requirement selectors match effective rule applications, including inherited cat
 options and explicit catalog opt-ins. For example, a SQL-file application of
 `postgres-redundant-index` stays in the static run while its catalog application
 uses the catalog run. A `postgres-lock-written-rows-only` application stays
-in the static run when its scope is SQL-only or excludes the configured catalog.
+in the static run when its project, rule, and option filters leave only SQL files
+or when its configured catalog is outside the application scope.
 
 JSON and YAML output list every configured, enabled rule skipped by selectors under
 `skippedRules` (`{ rule, reason, selector }`, where `reason` is `"matched-skip"` or

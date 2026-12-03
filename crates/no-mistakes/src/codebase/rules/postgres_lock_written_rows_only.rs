@@ -9,7 +9,7 @@ use std::{
 };
 mod policy;
 mod scan;
-pub(crate) use policy::embedded_checks_enabled_for;
+pub(crate) use policy::requires_schema_catalog;
 use policy::{Allow, Mode, WriteSet};
 pub const RULE_ID: &str = "postgres-lock-written-rows-only";
 pub(crate) const SHARE_LOCK_THEN_WRITE: &str = "share-lock-then-write";

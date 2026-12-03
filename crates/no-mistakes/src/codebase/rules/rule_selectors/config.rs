@@ -2,10 +2,10 @@ use super::catalog::application_requires_schema_catalog;
 use super::{RuleRequirement, RuleSelection, RuleSelector, SkippedRule};
 use crate::config::v2::NoMistakesConfig;
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 impl RuleSelection {
-    pub fn apply_to_config(&self, root: &Path, config: &mut NoMistakesConfig) {
+    pub fn apply_to_config(&self, root: &Path, config: &mut NoMistakesConfig, files: &[PathBuf]) {
         if self.is_empty() {
             return;
         }
@@ -19,7 +19,7 @@ impl RuleSelection {
                 }
                 Some(self.skip_decision_for(|selector| match selector {
                     RuleSelector::Requires(RuleRequirement::SchemaCatalogPath) => {
-                        application_requires_schema_catalog(root, config, rule)
+                        application_requires_schema_catalog(root, config, rule, files)
                     }
                     _ => selector.matches(&rule.rule),
                 }))

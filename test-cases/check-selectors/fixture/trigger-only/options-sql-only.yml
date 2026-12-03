@@ -1,0 +1,11 @@
+rules:
+  - rule: postgres-lock-written-rows-only
+    scope: repository
+    options:
+      include: [schema.sql]
+      sqlInclude: [schema.sql]
+      schemaCatalogPath: missing-schema.json
+      importSpecifier: '@example/db'
+      executorNames: [query]
+      checks:
+        row-lock-in-trigger-function: fail

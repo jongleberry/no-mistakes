@@ -166,24 +166,19 @@ fn check_selectors_keep_trigger_only_and_optional_catalog_applications_static() 
     );
 
     let sql_only = fixture_root("trigger-only");
-    let output = run_cli(
-        &sql_only,
-        &[
-            "--config",
-            "sql-only.yml",
-            "--format",
-            "json",
-            "--skip",
-            selector,
-        ],
-    );
-    assert_eq!(output.status.code(), Some(1), "{output:?}");
-    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(
-        report["rules"][0]["target"], "row-lock-in-trigger-function",
-        "{report}"
-    );
-    assert!(report.get("skippedRules").is_none(), "{report}");
+    for config in ["sql-only.yml", "rule-sql-only.yml", "options-sql-only.yml"] {
+        let output = run_cli(
+            &sql_only,
+            &["--config", config, "--format", "json", "--skip", selector],
+        );
+        assert_eq!(output.status.code(), Some(1), "{config}: {output:?}");
+        let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(
+            report["rules"][0]["target"], "row-lock-in-trigger-function",
+            "{config}: {report}"
+        );
+        assert!(report.get("skippedRules").is_none(), "{config}: {report}");
+    }
 
     let optional_root = fixture_root("optional-catalog");
     let optional = run_cli(&optional_root, &["--format", "json", "--skip", selector]);

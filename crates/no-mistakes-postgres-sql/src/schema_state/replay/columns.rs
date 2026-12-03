@@ -47,6 +47,7 @@ impl TxState {
 }
 
 pub(super) fn build_column(
+    state: &SchemaState,
     schema: &str,
     table: &str,
     col: &SqlSchemaColumnDef,
@@ -54,7 +55,11 @@ pub(super) fn build_column(
 ) -> (SchemaColumn, Option<SchemaSequence>) {
     let col_prov = SchemaProvenance::new(fallback.file.clone(), col.line);
     let (default_expression, seq) = if col.is_serial && col.default_expression.is_none() {
-        let seq_name = format!("{table}_{}_seq", col.name);
+        let seq_name = super::resolve::allocate_schema_name(
+            state,
+            schema,
+            &format!("{table}_{}_seq", col.name),
+        );
         let target = if schema == "public" {
             seq_name.clone()
         } else {

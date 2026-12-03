@@ -52,6 +52,19 @@ pub(super) fn record_unmodeled_ddl(
     source_order: Vec<usize>,
     out: &mut Vec<SqlSchemaEvent>,
 ) {
+    if let Statement::AlterIndex { name, .. } = statement {
+        if let Some(index_name) = qualified_name(name) {
+            out.push(SqlSchemaEvent {
+                line,
+                source_order,
+                kind: SqlSchemaEventKind::OpaqueIndex {
+                    name: index_name,
+                    reason: "ALTER INDEX is not statically modeled".to_string(),
+                },
+            });
+            return;
+        }
+    }
     let (target, category, reason) = match statement {
         Statement::CreatePolicy(policy) => (
             qualified_name(&policy.table_name),

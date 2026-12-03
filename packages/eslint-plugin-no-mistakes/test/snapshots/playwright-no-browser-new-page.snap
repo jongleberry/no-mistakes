@@ -496,6 +496,17 @@
           "messageId": "noBrowserNewPage",
           "ruleId": "no-mistakes/playwright-no-browser-new-page",
           "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 26,
+          "endLine": 119,
+          "file": "direct-and-aliases.spec.ts",
+          "line": 119,
+          "message": "Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
+          "messageId": "noBrowserNewPage",
+          "ruleId": "no-mistakes/playwright-no-browser-new-page",
+          "severity": 2
         }
       ],
       "name": "direct and aliased calls",
@@ -1629,6 +1640,13 @@
           "column": 7,
           "file": "direct-and-aliases.spec.ts",
           "line": 113,
+          "message": "Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup."
+        },
+        {
+          "code": "no-mistakes(playwright-no-browser-new-page)",
+          "column": 9,
+          "file": "direct-and-aliases.spec.ts",
+          "line": 119,
           "message": "Use the shared `appPage` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup."
         }
       ],

@@ -496,6 +496,28 @@
           "messageId": "missingAssertion",
           "ruleId": "no-mistakes/playwright-assert-after-navigation",
           "severity": 2
+        },
+        {
+          "column": 5,
+          "endColumn": 31,
+          "endLine": 188,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/parallel.spec.ts",
+          "line": 188,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 33,
+          "endLine": 208,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/parallel.spec.ts",
+          "line": 208,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
         }
       ],
       "kind": "invalid",

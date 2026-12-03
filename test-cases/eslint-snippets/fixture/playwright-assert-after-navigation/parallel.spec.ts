@@ -182,3 +182,52 @@ test("skips non-array Promise.all and handles prior actions and unconfirmed wait
   const checks = [page.goto("/orders")];
   await Promise.all(checks);
 });
+
+test("pairs a promise-valued URL wait with a later explicitly awaited click", async ({ page }) => {
+  await Promise.all([
+    page.waitForURL("/orders"),
+    await page.getByRole("link", { name: "Orders" }).click(),
+  ]);
+});
+
+test("clears a promise-valued URL wait paired with a later awaited click when asserted", async ({
+  page,
+}) => {
+  await Promise.all([
+    page.waitForURL("/orders"),
+    await page.getByRole("link", { name: "Orders" }).click(),
+  ]);
+  await expect(page.getByRole("heading")).toHaveText("Orders");
+});
+
+test("does not confirm an earlier awaited URL wait with a later awaited click", async ({ page }) => {
+  await Promise.all([
+    await page.waitForURL("/orders"),
+    await page.getByRole("link", { name: "Orders" }).click(),
+  ]);
+  await page.waitForURL("/next");
+});
+
+test("tracks conditional, repeated, and partially confirmed awaited actions in Promise.all", async ({
+  page,
+}) => {
+  async function maybeClick() {
+    if (process.env.CONDITIONAL) await page.getByRole("link").click();
+  }
+  await Promise.all([page.waitForURL("/orders"), await maybeClick()]);
+  await expect(page.getByRole("heading")).toHaveText("Orders");
+  await Promise.all([
+    await maybeClick(),
+    await page.title(),
+    page.waitForURL("/orders"),
+  ]);
+  await expect(page.getByRole("heading")).toHaveText("Orders");
+  await Promise.all([
+    await page.getByRole("link").click(),
+    await page.getByRole("button").click(),
+    await (async () => {
+      if (process.env.CONFIRM) await page.waitForURL("/orders");
+    })(),
+  ]);
+  await expect(page.getByRole("heading")).toHaveText("Orders");
+});

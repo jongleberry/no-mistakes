@@ -114,3 +114,7 @@ test("repeated var newPage self-alias does not recurse", async ({ browser }) => 
   var create = create;
   void create;
 });
+
+(require as typeof pw)("@playwright/test").test("wrapped require test", async ({ browser }) => {
+  await browser.newPage();
+});

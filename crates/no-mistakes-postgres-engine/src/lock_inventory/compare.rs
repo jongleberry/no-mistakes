@@ -55,6 +55,7 @@ fn compare_unanalyzed(report: &mut LockInventoryReport, baseline: Option<&LockIn
                     reason: entry.reason.clone(),
                     baseline_count: entry.count,
                     current_count: 0,
+                    growth_lines: BTreeSet::new(),
                 }));
             report.unanalyzed_removed.sort();
         }
@@ -68,31 +69,46 @@ fn compare_unanalyzed(report: &mut LockInventoryReport, baseline: Option<&LockIn
         *count = count.saturating_add(entry.count);
     }
 
-    let mut current = BTreeMap::<_, (usize, BTreeSet<&str>)>::new();
+    let mut current = BTreeMap::<_, Vec<_>>::new();
     for gap in &report.unanalyzed {
         let file = gap.file.as_str();
+        if report.scan_failures.contains(file) {
+            report.unanalyzed_added.push(LockInventoryUnanalyzedDelta {
+                file: gap.file.clone(),
+                line: Some(gap.line),
+                reason: gap.reason.clone(),
+                baseline_count: 0,
+                current_count: 1,
+                growth_lines: [gap.line].into(),
+            });
+            continue;
+        }
         let site = (file, Some(gap.line));
         let key = if previous.contains_key(&site) || !previous.contains_key(&(file, None)) {
             site
         } else {
             (file, None)
         };
-        let (count, reasons) = current.entry(key).or_default();
-        *count += 1;
-        reasons.insert(&gap.reason);
+        current.entry(key).or_default().push(gap);
     }
-    for (key @ (file, line), (current_count, reasons)) in current {
+    for (key @ (file, line), mut gaps) in current {
+        let current_count = gaps.len();
         let baseline_count = previous.get(&key).copied().unwrap_or(0);
         if current_count > baseline_count {
+            gaps.sort_unstable();
+            let excess = &gaps[baseline_count..];
+            let reasons: BTreeSet<_> = excess.iter().map(|gap| gap.reason.as_str()).collect();
             report.unanalyzed_added.push(LockInventoryUnanalyzedDelta {
                 file: file.into(),
                 line,
                 reason: reasons.into_iter().collect::<Vec<_>>().join(", "),
                 baseline_count,
                 current_count,
+                growth_lines: excess.iter().map(|gap| gap.line).collect(),
             });
         }
     }
+    report.unanalyzed_added.sort();
 }
 
 pub fn baseline_site_identity(site: &LockInventoryBaselineSite) -> (&str, &str, &str) {

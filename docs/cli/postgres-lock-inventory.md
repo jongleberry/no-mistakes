@@ -20,7 +20,11 @@ unresolved counts by file and line, with reasons for reference. The report track
 unresolved growth in `unanalyzedAdded`. Reclassified reasons and lower counts
 pass. The exit status is 0 when resolved sites match and unresolved counts stay
 within their allowances, or after `--write-baseline` succeeds. Added or removed
-resolved sites and unresolved growth produce exit status 1.
+resolved sites and unresolved growth produce exit status 1. Older baselines
+without line numbers use per-file totals until the next write, so a removed
+gap can offset growth elsewhere in the same file. In this mode
+`unanalyzedRemoved` stays empty. A failed whole-file scan still fails the
+check and prevents a baseline rewrite.
 
 `--root` selects the project root. `--config` selects its no-mistakes
 configuration. Set the baseline path in the rule's `options.baselineFile` (or
@@ -39,7 +43,8 @@ no-mistakes check --root .
 ```
 
 When the configured baseline does not exist, the explicit option creates the
-initial baseline. A deleted tracked baseline must first be restored; deletion
+initial baseline. Upgrade every CLI and Node reader of a shared baseline before
+rewriting it with line numbers. A deleted tracked baseline must first be restored; deletion
 cannot reset the ratchet. Add a new file to Git before checking it. For an existing baseline, writing may prune stale removed-site entries (and,
 when `baselineUnanalyzed: true`, lowered unresolved counts), but refuses to
 accept new sites, unresolved growth, or (when `baselineUnanalyzed: false`)

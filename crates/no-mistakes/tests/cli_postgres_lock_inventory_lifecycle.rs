@@ -165,3 +165,33 @@ fn inventory_baseline_unanalyzed_ratchets_both_sites_and_unresolved_inputs() {
     assert_eq!(pruned["unanalyzed"].as_array().unwrap().len(), 2);
     assert!(inventory(root, false).status.success());
 }
+
+#[test]
+fn inventory_failed_scan_cannot_spend_legacy_query_allowance() {
+    let fixture = saved_fixture::materialize_path(
+        &rules_path("postgres-lock-inventory", "fixture", "baseline-unanalyzed").join("clean"),
+    );
+    let root = fixture.path();
+    let orders = root.join("src/orders/repo.ts");
+    let baseline_bytes = std::fs::read(root.join("baseline.json")).unwrap();
+    let variants = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres-lock-inventory/baseline-unanalyzed-variants");
+    std::fs::copy(variants.join("orders-unscannable.ts"), &orders).unwrap();
+    let unscanned = inventory(root, false);
+    assert_eq!(unscanned.status.code(), Some(1));
+    let unscanned: Value = serde_json::from_slice(&unscanned.stdout).unwrap();
+    assert_eq!(unscanned["removed"], serde_json::json!([]));
+    assert_eq!(
+        unscanned["unanalyzedAdded"][0]["reason"],
+        "TypeScript source could not be analyzed"
+    );
+    let refused = inventory(root, true);
+    assert!(!refused.status.success());
+    assert!(
+        String::from_utf8_lossy(&refused.stderr).contains("selected files could not be analyzed")
+    );
+    assert_eq!(
+        std::fs::read(root.join("baseline.json")).unwrap(),
+        baseline_bytes
+    );
+}

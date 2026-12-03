@@ -1224,6 +1224,8 @@ lists configured helper call names. `baselineFile` (alias `baseline`) defaults
 to `.no-mistakes/postgres-locks.json`. `baselineUnanalyzed` defaults to `false`;
 when set to `true`, the baseline counts unresolved inputs by file and line.
 Growth at an unresolved site fails. Reclassification and lower counts pass.
+Entries without line numbers retain per-file allowances until rewritten, so
+a removed gap can offset growth elsewhere in the same file.
 `--write-baseline` can initialize and prune downward while SQL is unresolved.
 Resolved locks keep stable site keys. Added and stale resolved sites report.
 Unresolved SQL is listed separately and grouped

@@ -99,10 +99,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "src/orders/repo.ts",
-          "line": 4,
+          "line": 5,
           "message": "unanalyzed PostgreSQL lock inputs grew (executor SQL could not be resolved: 2 current, 1 baselined). Make the configured SQL or helper call statically analyzable or record the reviewed count in the baseline",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "void query(replacementSql);",
+          "sourceLine": "return query(dynamicSql);",
           "target": "unanalyzable"
         }
       ],
@@ -139,6 +139,64 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "legacy-suppressed-first": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/repo.ts",
+          "line": 4,
+          "message": "directive for `postgres-lock-inventory` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line postgres-lock-inventory: Existing unresolved call.",
+          "target": "postgres-lock-inventory"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/repo.ts",
+          "line": 6,
+          "message": "unanalyzed PostgreSQL lock inputs grew (executor SQL could not be resolved: 2 current, 1 baselined). Make the configured SQL or helper call statically analyzable or record the reviewed count in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(second);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "legacy-unscannable": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-lock-inventory",
+          "file": "src/orders/repo.ts",
+          "message": "parsing src/orders/repo.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 22, end: 22 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/orders/repo.ts",
+          "line": 1,
+          "message": "incomplete PostgreSQL lock inventory (TypeScript source could not be analyzed). Restore source analysis before rewriting the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "export const broken =",
+          "target": "unanalyzable"
+        }
+      ],
       "warnings": []
     }
   },
@@ -239,10 +297,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/orders/repo.ts",
-          "line": 5,
+          "line": 6,
           "message": "unanalyzed PostgreSQL lock inputs grew (executor SQL could not be resolved: 2 current, 1 baselined). Make the configured SQL or helper call statically analyzable or record the reviewed count in the baseline",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "void query(dynamicSql);",
+          "sourceLine": "return query(extraSql);",
           "target": "unanalyzable"
         }
       ],

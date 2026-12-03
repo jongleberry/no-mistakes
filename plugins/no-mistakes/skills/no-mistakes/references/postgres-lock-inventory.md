@@ -27,8 +27,11 @@ sites (and, with `baselineUnanalyzed: true`, lowered unresolved counts). To
 accept an intentional addition, copy its `file`, `category`, and `key` from
 `added` into the baseline's `sites` array for review. When unresolved executor
 SQL prevents strict baseline creation, either narrow `include`/`exclude`/`sqlInclude`
-or opt into `baselineUnanalyzed: true` to ratchet both resolved sites and
-per-`(file, reason)` unresolved counts downward together. Stored routine bodies
+or opt into `baselineUnanalyzed: true` to ratchet resolved sites and unresolved
+counts by file and line. Reason changes and lower counts pass. Older entries
+without lines use per-file allowances until rewritten. Opt-in reports list
+growth in `unanalyzedAdded` and leave `unanalyzedRemoved` empty. Upgrade all
+readers before rewriting a shared baseline with line numbers. Stored routine bodies
 remain unresolved. Executable statements alongside them still count. Omit
 per-rule `effort` and uncertainty options.
 

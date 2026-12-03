@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -45,6 +45,8 @@ pub struct LockInventoryUnanalyzedDelta {
     pub reason: String,
     pub baseline_count: usize,
     pub current_count: usize,
+    #[serde(skip)]
+    pub growth_lines: BTreeSet<usize>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -81,6 +83,8 @@ pub struct LockInventoryReport {
     pub unanalyzed_added: Vec<LockInventoryUnanalyzedDelta>,
     pub unanalyzed_removed: Vec<LockInventoryUnanalyzedDelta>,
     pub baseline_updated: bool,
+    #[serde(skip)]
+    pub scan_failures: BTreeSet<String>,
 }
 
 impl LockInventoryReport {

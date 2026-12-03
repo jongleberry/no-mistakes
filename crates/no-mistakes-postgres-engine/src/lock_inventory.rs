@@ -19,6 +19,7 @@ pub use types::*;
 pub struct FileInventory {
     pub sites: Vec<Occurrence>,
     pub gaps: Vec<Gap>,
+    pub scan_failure: Option<&'static str>,
 }
 
 pub type Gap = (usize, &'static str);

@@ -84,6 +84,8 @@ sites and growth at an unresolved site fail. A reason change or a lower count
 at an unresolved site passes. Reasons remain available in the baseline and the
 inventory report. Baselines written before entries included a line use each
 file's total unresolved count for those entries until the next baseline write.
+For entries with a line number, moving a gap to a different line selects a
+different allowance. Whole-file scan failures prevent a baseline rewrite.
 When unresolved counts stay within their allowances, stale-entry diagnostics
 report removed resolved sites. `--write-baseline` can record lower counts and
 updated reasons while unresolved inputs exist. It still refuses additions or

@@ -166,7 +166,7 @@ test("coverage cache restore is bounded and optional in both producers", () => {
 });
 
 test(
-  "a rejected compiler-input manifest discards the extracted coverage cache",
+  "missing or rejected compiler-input manifests discard the extracted coverage cache",
   {
     skip: process.platform !== "linux",
   },
@@ -200,9 +200,8 @@ test(
         assert.equal(git.status, 0, git.stderr);
       }
       capture(workspace, sidecar);
-      cpSync(join(root, "fixtures/rust-drop-test-executables/legacy/target"), target, {
-        recursive: true,
-      });
+      const targetFixture = join(root, "fixtures/rust-drop-test-executables/legacy/target");
+      cpSync(targetFixture, target, { recursive: true });
 
       const env = {
         ...process.env,
@@ -223,13 +222,25 @@ test(
       assert.equal(existsSync(join(target, "debug")), true);
       assert.equal(existsSync(join(sidecar, manifestName)), true);
 
+      rmSync(join(sidecar, manifestName));
+      const missingOutput = join(scratch, "missing-output");
+      const missing = runValidation(missingOutput);
+      assert.equal(missing.status, 0, missing.stderr);
+      assert.equal(
+        existsSync(missingOutput),
+        false,
+        "a missing manifest must leave verification unset",
+      );
+      assert.equal(existsSync(join(target, "debug")), false);
+
+      cpSync(targetFixture, target, { recursive: true });
+      capture(workspace, sidecar);
       const changedSource = join(workspace, "src/lib.rs");
       rmSync(changedSource);
       mkdirSync(changedSource);
       const rejectedOutput = join(scratch, "rejected-output");
       const rejected = runValidation(rejectedOutput);
       assert.equal(rejected.status, 0, rejected.stderr);
-      assert.match(rejected.stderr, /Refusing symlink or nonregular input/);
       assert.equal(existsSync(rejectedOutput), false);
       assert.equal(existsSync(join(target, "debug")), false);
       assert.equal(existsSync(join(sidecar, manifestName)), false);

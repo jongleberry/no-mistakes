@@ -183,17 +183,22 @@ next snapshot. The v2 namespace resets the accumulated v1 payloads. Cargo
 still checks dependency, feature, and profile fingerprints normally. This makes
 unchanged native and archived Rust test artifacts reusable across fresh checkouts
 without hiding source changes. Dependency caches remain reusable when Rust source
-changes. A cold or changed native library still requires compilation. All Rust target cache saves run on main only; pull requests restore those
-dependencies and workspace snapshots without publishing another target cache. Other multi-job pipelines share their newly built outputs through artifacts, while fresh Windows and macOS Native API PR builds use their binaries directly on the build runner and skip `Upload native-runtime`.
+changes. A cold or changed native library still requires compilation. Rust target
+caches are saved on main, and a manual dispatch with `seed_coverage_cache` can
+publish a coverage cache. Pull requests only restore target caches. Other
+multi-job pipelines share their newly built outputs through artifacts, while
+fresh Windows and macOS Native API PR builds use their binaries directly on the
+build runner and skip `Upload native-runtime`.
 
 On pull requests, Rust coverage prefers the exact source key and can fall back
 to a trimmed v3 archive with the same runner platform, compiler, Rust flags,
 manifests, and lockfile. The saved compiler-input hashes let the restore step
 backdate unchanged files while leaving changed files fresh for Cargo to rebuild.
-The three-minute restore deadline bounds download and extraction. A failed
-restore or a rejected compiler-input manifest triggers cleanup of the cached
-target and a build with the registry cache available. Main and manual runs can
-also fall back across manifest changes when the compiler and Rust flags match.
+The three-minute restore deadline bounds download and extraction. If the restore
+fails or the compiler-input manifest is missing or rejected, the producer
+discards the cached target and builds with the registry cache available. Main and
+manual runs can also fall back across manifest changes when the compiler and Rust
+flags match.
 
 The library producer removes test executables from the workspace archive before
 saving it on main or during an explicit seed dispatch. It can restore the

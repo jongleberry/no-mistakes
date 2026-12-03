@@ -2430,7 +2430,7 @@ jobs:
         timeout-minutes: 2
         shell: bash
         run: |
-          if node .github/scripts/cargo-cache-inputs.cjs restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-coverage-cargo-inputs"; then
+          if node .github/scripts/cargo-cache-inputs.cjs restore-required "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-coverage-cargo-inputs"; then
             printf 'verified=true\n' >> "$GITHUB_OUTPUT"
           else
             node .github/scripts/discard-coverage-cache.cjs

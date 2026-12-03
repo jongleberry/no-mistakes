@@ -144,11 +144,14 @@ function restore(workspace, directory) {
 if (require.main === module) {
   try {
     const [mode, workspace, directory] = process.argv.slice(2);
-    if (process.argv.length !== 5 || !["capture", "restore"].includes(mode))
+    if (process.argv.length !== 5 || !["capture", "restore", "restore-required"].includes(mode))
       throw new Error(
-        "Usage: cargo-cache-inputs.cjs {capture|restore} <workspace> <sidecar-directory>",
+        "Usage: cargo-cache-inputs.cjs {capture|restore|restore-required} <workspace> <sidecar-directory>",
       );
-    console.log(JSON.stringify({ capture, restore }[mode](workspace, directory)));
+    const result = mode === "capture" ? capture(workspace, directory) : restore(workspace, directory);
+    if (mode === "restore-required" && result.cached !== true)
+      throw new Error("Required Cargo cache input manifest is missing");
+    console.log(JSON.stringify(result));
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

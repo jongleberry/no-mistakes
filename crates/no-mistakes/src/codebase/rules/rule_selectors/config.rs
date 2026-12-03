@@ -2,33 +2,36 @@ use super::catalog::application_requires_schema_catalog;
 use super::{RuleRequirement, RuleSelection, RuleSelector, SkippedRule};
 use crate::config::v2::NoMistakesConfig;
 use std::collections::BTreeMap;
+use std::path::Path;
 
 impl RuleSelection {
-    pub fn apply_to_config(&self, config: &mut NoMistakesConfig) {
+    pub fn apply_to_config(&self, root: &Path, config: &mut NoMistakesConfig) {
         if self.is_empty() {
             return;
         }
         config.only_rules_selected = self.has_only();
-        let active: Vec<bool> = config
+        let decisions: Vec<_> = config
             .rules
             .iter()
-            .map(|rule| rule.enabled && config.rule_has_effective_target(rule))
+            .map(|rule| {
+                if !rule.enabled || !config.rule_has_effective_target(rule) {
+                    return None;
+                }
+                Some(self.skip_decision_for(|selector| match selector {
+                    RuleSelector::Requires(RuleRequirement::SchemaCatalogPath) => {
+                        application_requires_schema_catalog(root, config, rule)
+                    }
+                    _ => selector.matches(&rule.rule),
+                }))
+            })
             .collect();
         let mut indices = BTreeMap::new();
         let mut applications: BTreeMap<String, Vec<SkippedRule>> = BTreeMap::new();
         let mut retained = std::collections::BTreeSet::new();
-        for (rule, is_active) in config.rules.iter_mut().zip(active) {
+        for (rule, decision) in config.rules.iter_mut().zip(decisions) {
             let index = indices.entry(rule.rule.clone()).or_insert(0);
             *index += 1;
-            if !is_active {
-                continue;
-            }
-            let decision = self.skip_decision_for(|selector| match selector {
-                RuleSelector::Requires(RuleRequirement::SchemaCatalogPath) => {
-                    application_requires_schema_catalog(rule)
-                }
-                _ => selector.matches(&rule.rule),
-            });
+            let Some(decision) = decision else { continue };
             if let Some((reason, selector)) = decision {
                 rule.enabled = false;
                 applications

@@ -64,7 +64,7 @@ fn prepare_selected_config(
     if !check.selection.is_empty() || check.effort.is_some() {
         let selected = std::sync::Arc::make_mut(&mut config);
         selected.effort_override = check.effort;
-        check.selection.apply_to_config(selected);
+        check.selection.apply_to_config(root, selected);
     }
     no_mistakes::codebase::rules::validate_rule_options_for_session(
         session, root, check.config_path, &config,

@@ -12,7 +12,6 @@ projects:
 rules:
   - rule: postgres-lock-written-rows-only
     projects: [database]
-    include: [schema.sql]
     options:
       checks:
         row-lock-in-trigger-function: fail

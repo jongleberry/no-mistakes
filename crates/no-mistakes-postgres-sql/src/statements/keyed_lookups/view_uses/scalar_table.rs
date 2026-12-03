@@ -32,7 +32,7 @@ impl Audit {
                             .queries
                             .iter()
                             .rev()
-                            .any(|frame| frame.ctes.contains(&relation))
+                            .any(|frame| frame.ctes.entry(&relation).is_some())
                         {
                             continue;
                         }

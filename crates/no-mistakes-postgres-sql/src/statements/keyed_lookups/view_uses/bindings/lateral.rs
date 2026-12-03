@@ -2,13 +2,15 @@ use super::Scope;
 use crate::erased_visit::VisitErased;
 use crate::fx::FxHashSet;
 use crate::idents::{dot_field_names, ident_key};
-use crate::statements::keyed_lookups::query::outputs::wildcard_owners::{
-    factor_wildcards, function_wildcards, local_relation_key, WildcardOwners,
+use crate::statements::keyed_lookups::{
+    query::cte_scope::{CteResolver, CteScope, ScopedCtes},
+    query::outputs::wildcard_owners::{
+        factor_wildcards, function_wildcards, local_relation_key, projection_wildcards,
+        WildcardOwners,
+    },
+    table::column_reference,
 };
-use crate::statements::keyed_lookups::{query::cte_scope::CteScope, table::column_reference};
-use sqlparser::ast::{
-    Expr, Query, Select, SelectItem, SelectItemQualifiedWildcardKind, TableFactor, Visitor,
-};
+use sqlparser::ast::{Expr, Query, Select, TableFactor, Visitor};
 use std::ops::ControlFlow;
 mod bare;
 mod dependencies;
@@ -18,16 +20,16 @@ mod windows;
 pub(super) use bare::{possible_columns, preceding_column};
 pub(super) use dependencies::LateralDependencies;
 pub(in super::super) use dependencies::{RowDependencies, RowDependency};
-use outputs::OutputUses;
+
 pub(super) fn dependencies(
     factor: &TableFactor,
     prefix: &Scope,
     ancestors: &[Scope],
     outer: &[Scope],
-    outer_cte: &dyn Fn(&str) -> bool,
+    outer_ctes: &dyn CteResolver,
 ) -> LateralDependencies {
-    let mut references = References::new(prefix, ancestors, outer, outer_cte);
-    references.outputs = OutputUses::for_factor(factor);
+    let mut references = References::new(prefix, ancestors, outer, outer_ctes);
+    references.outputs = outputs::OutputUses::for_factor(factor);
     references.windows = windows::NamedWindows::for_factor(factor);
     let _ = factor.visit_erased(&mut references);
     references.outputs.finish(references.candidates)
@@ -38,9 +40,9 @@ pub(super) fn match_dependencies(
     scope: &Scope,
     ancestors: &[Scope],
     outer: &[Scope],
-    outer_cte: &dyn Fn(&str) -> bool,
+    outer_ctes: &dyn CteResolver,
 ) -> RowDependencies {
-    let mut references = References::new(scope, ancestors, outer, outer_cte);
+    let mut references = References::new(scope, ancestors, outer, outer_ctes);
     let _ = predicate.visit_erased(&mut references);
     references.candidates
 }
@@ -49,11 +51,11 @@ struct References<'a> {
     prefix: &'a Scope,
     ancestors: &'a [Scope],
     outer: &'a [Scope],
-    outer_cte: &'a dyn Fn(&str) -> bool,
+    outer_ctes: &'a dyn CteResolver,
     ctes: Vec<CteScope>,
     nested: WildcardOwners,
     candidates: RowDependencies,
-    outputs: OutputUses,
+    outputs: outputs::OutputUses,
     field_names: FxHashSet<*const Expr>,
     windows: windows::NamedWindows<'a>,
 }
@@ -63,17 +65,17 @@ impl<'a> References<'a> {
         prefix: &'a Scope,
         ancestors: &'a [Scope],
         outer: &'a [Scope],
-        outer_cte: &'a dyn Fn(&str) -> bool,
+        outer_ctes: &'a dyn CteResolver,
     ) -> Self {
         Self {
             prefix,
             ancestors,
             outer,
-            outer_cte,
+            outer_ctes,
             ctes: Vec::new(),
             nested: WildcardOwners::default(),
             candidates: RowDependencies::default(),
-            outputs: OutputUses::default(),
+            outputs: outputs::OutputUses::default(),
             field_names: FxHashSet::default(),
             windows: windows::NamedWindows::default(),
         }
@@ -86,8 +88,13 @@ impl Visitor for References<'_> {
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
         self.nested.enter_query(query);
         self.windows.enter_query(query);
-        self.ctes.push(CteScope::new(query));
-        self.outputs.add_order_labels(query);
+        let scope = {
+            let ctes = ScopedCtes::new(&self.ctes, self.outer_ctes);
+            let outer_single = |name: &str| ctes.single_output(name);
+            self.outputs.add_order_labels(query, Some(&outer_single));
+            CteScope::new_with_outer(query, Some(&outer_single))
+        };
+        self.ctes.push(scope);
         ControlFlow::Continue(())
     }
 
@@ -101,24 +108,19 @@ impl Visitor for References<'_> {
     }
 
     fn pre_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
-        let ctes = &self.ctes;
-        let outer_cte = self.outer_cte;
-        let is_cte = |name: &str| ctes.iter().any(|cte| cte.contains(name)) || outer_cte(name);
-        self.nested.enter_catalog_select(select, Some(&is_cte));
+        let ctes = ScopedCtes::new(&self.ctes, self.outer_ctes);
+        let cte_output = |name: &str| ctes.single_output(name);
+        self.nested
+            .enter_catalog_select(select, Some(&|name| ctes.contains(name)));
         self.windows.register_inactive(select, &[]);
-        self.outputs.add_distinct_labels(select);
-        self.outputs.add_group_labels(select, &self.nested);
+        self.outputs.add_distinct_labels(select, Some(&cte_output));
+        self.outputs
+            .add_group_labels(select, &self.nested, Some(&cte_output));
         let isolate_wildcards = self.ctes.len() == self.outputs.projection_depth
             && self.outputs.wildcard_columns.is_some();
         let previous = isolate_wildcards.then(|| std::mem::take(&mut self.candidates));
-        for item in &select.projection {
-            if let SelectItem::QualifiedWildcard(
-                SelectItemQualifiedWildcardKind::ObjectName(name),
-                _,
-            ) = item
-            {
-                self.qualified(&local_relation_key(name), None);
-            }
+        for name in projection_wildcards(&select.projection) {
+            self.qualified(&local_relation_key(name), None);
         }
         if let (Some(previous), Some(wildcards)) = (previous, &mut self.outputs.wildcard_columns) {
             wildcards.extend(std::mem::replace(&mut self.candidates, previous));
@@ -132,10 +134,9 @@ impl Visitor for References<'_> {
     }
 
     fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
-        let ctes = &self.ctes;
-        let outer_cte = self.outer_cte;
-        let is_cte = |name: &str| ctes.iter().any(|cte| cte.contains(name)) || outer_cte(name);
-        self.nested.enter_catalog_factor(factor, Some(&is_cte));
+        let ctes = ScopedCtes::new(&self.ctes, self.outer_ctes);
+        self.nested
+            .enter_catalog_factor(factor, Some(&|name| ctes.contains(name)));
         for name in factor_wildcards(factor) {
             self.qualified(&local_relation_key(name), None);
         }

@@ -1,12 +1,15 @@
-use super::{output_label, EnclosingColumnName};
+use super::output_label;
 use crate::idents::{ident_key, unwrap_expr};
-use sqlparser::ast::{
-    Cte, Expr, Query, SelectItem, SelectItemQualifiedWildcardKind, SetExpr, TableFactor,
-    TableWithJoins,
-};
+use sqlparser::ast::{Expr, Query, Select, SelectItem, SelectItemQualifiedWildcardKind, SetExpr};
 
+mod ctes;
 mod relation;
-use relation::{renamed, single_relation_label};
+
+use ctes::query_scope;
+pub(super) use ctes::Ctes;
+pub(crate) use ctes::{cte_single_outputs, OuterCteOutputs, SingleOutput};
+use relation::single_relation_label;
+
 pub(super) fn scalar_subquery(query: &Query, parent: Option<&Ctes<'_>>) -> Option<(String, bool)> {
     let SingleOutput::Named(label) = single_output(query, parent)? else {
         return None;
@@ -14,101 +17,66 @@ pub(super) fn scalar_subquery(query: &Query, parent: Option<&Ctes<'_>>) -> Optio
     Some((label, true))
 }
 
-enum SingleOutput {
-    Named(String),
-    Unnamed,
-}
-
-pub(super) struct Ctes<'a> {
-    local: &'a [Cte],
-    relations: &'a [TableWithJoins],
-    before: Option<&'a TableFactor>,
-    external: Option<EnclosingColumnName<'a>>,
-    recursive: bool,
-    parent: Option<&'a Ctes<'a>>,
-    active: Option<&'a ActiveCte<'a>>,
-}
-
-struct ActiveCte<'a> {
-    definition: &'a Cte,
-    previous: Option<&'a ActiveCte<'a>>,
-}
-
-impl<'a> Ctes<'a> {
-    pub(super) fn for_from(
-        relations: &'a [TableWithJoins],
-        external: Option<EnclosingColumnName<'a>>,
-    ) -> Self {
-        Self {
-            local: &[],
-            relations,
-            before: None,
-            external,
-            recursive: false,
-            parent: None,
-            active: None,
-        }
-    }
-
-    fn output(&self, name: &str) -> Option<SingleOutput> {
-        let (owner, (index, cte)) = std::iter::successors(Some(self), |scope| scope.parent)
-            .find_map(|scope| {
-                scope
-                    .local
-                    .iter()
-                    .enumerate()
-                    .find(|(_, cte)| ident_key(&cte.alias.name) == name)
-                    .map(|entry| (scope, entry))
-            })?;
-        if std::iter::successors(self.active, |active| active.previous)
-            .any(|active| std::ptr::eq(active.definition, cte))
-        {
-            return None;
-        }
-        let active = ActiveCte {
-            definition: cte,
-            previous: self.active,
-        };
-        let visible = Ctes {
-            local: if owner.recursive {
-                owner.local
-            } else {
-                &owner.local[..index]
-            },
-            relations: &[],
-            before: None,
-            active: Some(&active),
-            ..*owner
-        };
-        single_output(&cte.query, Some(&visible)).map(|output| renamed(output, Some(&cte.alias)))
-    }
-}
-
-fn query_scope<'a>(query: &'a Query, parent: Option<&'a Ctes<'a>>) -> Ctes<'a> {
-    let with = query.with.as_ref();
-    Ctes {
-        local: with.map_or(&[], |with| &with.cte_tables),
-        relations: &[],
-        before: None,
-        external: parent.and_then(|scope| scope.external),
-        recursive: with.is_some_and(|with| with.recursive),
-        parent,
-        active: parent.and_then(|scope| scope.active),
-    }
-}
-
 fn single_output(query: &Query, parent: Option<&Ctes<'_>>) -> Option<SingleOutput> {
-    single_body_output(&query.body, &query_scope(query, parent))
+    single_body_output(&query.body, &query_scope(query, parent, None))
 }
 
-pub(crate) fn query_projection_labels(query: &Query) -> Option<Vec<Option<String>>> {
-    projection_labels(&query.body, &query_scope(query, None))
+pub(crate) fn query_projection_labels_with_ctes(
+    query: &Query,
+    external_ctes: Option<OuterCteOutputs<'_>>,
+) -> Option<Vec<Option<String>>> {
+    projection_labels(&query.body, &query_scope(query, None, external_ctes))
+}
+
+pub(crate) fn select_projection_labels_with_ctes(
+    select: &Select,
+    external_ctes: Option<OuterCteOutputs<'_>>,
+) -> Vec<Option<String>> {
+    let visible = Ctes::for_from(&select.from, None, external_ctes);
+    select
+        .projection
+        .iter()
+        .map(|item| select_item_label(item, &visible).flatten())
+        .collect()
+}
+
+pub(crate) fn query_select_labels_with_ctes(
+    query: &Query,
+    select: &Select,
+    external_ctes: Option<OuterCteOutputs<'_>>,
+) -> Vec<Option<String>> {
+    let mut visible = query_scope(query, None, external_ctes);
+    visible.relations = &select.from;
+    select
+        .projection
+        .iter()
+        .map(|item| select_item_label(item, &visible).flatten())
+        .collect()
+}
+
+fn select_item_label(item: &SelectItem, visible: &Ctes<'_>) -> Option<Option<String>> {
+    let (expr, alias) = match item {
+        SelectItem::ExprWithAlias { expr, alias } => (expr, Some(alias)),
+        SelectItem::UnnamedExpr(expr) => (expr, None),
+        _ => return None,
+    };
+    if matches!(
+        unwrap_expr(expr),
+        Expr::Wildcard(_) | Expr::QualifiedWildcard(_, _)
+    ) {
+        return None;
+    }
+    Some(
+        alias
+            .map(ident_key)
+            .or_else(|| output_label(expr, Some(visible)).map(|(name, _)| name)),
+    )
 }
 
 fn projection_labels(body: &SetExpr, ctes: &Ctes<'_>) -> Option<Vec<Option<String>>> {
     match body {
         SetExpr::Query(query) => {
-            return projection_labels(&query.body, &query_scope(query, Some(ctes)))
+            return projection_labels(&query.body, &query_scope(query, Some(ctes), None))
         }
         SetExpr::SetOperation { left, .. } => return projection_labels(left, ctes),
         _ => {}
@@ -121,24 +89,7 @@ fn projection_labels(body: &SetExpr, ctes: &Ctes<'_>) -> Option<Vec<Option<Strin
     select
         .projection
         .iter()
-        .map(|item| {
-            let (expr, alias) = match item {
-                SelectItem::ExprWithAlias { expr, alias } => (expr, Some(alias)),
-                SelectItem::UnnamedExpr(expr) => (expr, None),
-                _ => return None,
-            };
-            if matches!(
-                unwrap_expr(expr),
-                Expr::Wildcard(_) | Expr::QualifiedWildcard(_, _)
-            ) {
-                return None;
-            }
-            Some(
-                alias
-                    .map(ident_key)
-                    .or_else(|| output_label(expr, Some(&visible)).map(|(name, _)| name)),
-            )
-        })
+        .map(|item| select_item_label(item, &visible))
         .collect()
 }
 

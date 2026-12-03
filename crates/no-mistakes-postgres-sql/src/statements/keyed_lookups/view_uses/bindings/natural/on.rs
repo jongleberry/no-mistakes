@@ -31,7 +31,7 @@ impl Bindings<'_> {
                 &prefix,
                 &self.lateral_ancestors,
                 self.outer,
-                self.is_cte,
+                self.ctes,
             )
         } else {
             lateral::RowDependencies::default()

@@ -10,20 +10,21 @@ mod using;
 
 use super::{key, Candidate};
 use crate::fx::FxHashSet;
+use crate::statements::keyed_lookups::query::cte_scope::CteResolver;
 pub(super) use nested::JoinOutput;
 pub(super) use prefix::{PhysicalInput, Scope};
 use sqlparser::ast::{Distinct, Expr, Select};
 pub(super) use using::{catalog_only, UsingSource};
 
-pub(super) fn collect_bindings(
-    select: &Select,
+pub(super) fn collect_bindings<'a>(
+    select: &'a Select,
     scalar: bool,
-    is_cte: impl Fn(&str) -> bool,
-    outer: &[Scope],
-    candidates: &mut Vec<Candidate>,
-    id_refs: &mut FxHashSet<*const Expr>,
+    ctes: &'a dyn CteResolver,
+    outer: &'a [Scope],
+    candidates: &'a mut Vec<Candidate>,
+    id_refs: &'a mut FxHashSet<*const Expr>,
 ) -> Scope {
-    let mut bindings = Bindings::new(&is_cte, outer, candidates, id_refs);
+    let mut bindings = Bindings::new(ctes, outer, candidates, id_refs);
     for root in &select.from {
         let sole_input = select.from.len() == 1 && root.joins.is_empty();
         bindings.join_root(root, scalar || !sole_input);
@@ -44,7 +45,7 @@ pub(super) fn collect_bindings(
 }
 
 pub(super) struct Bindings<'a> {
-    is_cte: &'a dyn Fn(&str) -> bool,
+    ctes: &'a dyn CteResolver,
     outer: &'a [Scope],
     lateral_ancestors: Vec<Scope>,
     candidates: &'a mut Vec<Candidate>,
@@ -55,13 +56,13 @@ pub(super) struct Bindings<'a> {
 
 impl<'a> Bindings<'a> {
     pub(super) fn new(
-        is_cte: &'a dyn Fn(&str) -> bool,
+        ctes: &'a dyn CteResolver,
         outer: &'a [Scope],
         candidates: &'a mut Vec<Candidate>,
         id_refs: &'a mut FxHashSet<*const Expr>,
     ) -> Self {
         Self {
-            is_cte,
+            ctes,
             outer,
             lateral_ancestors: Vec::new(),
             candidates,

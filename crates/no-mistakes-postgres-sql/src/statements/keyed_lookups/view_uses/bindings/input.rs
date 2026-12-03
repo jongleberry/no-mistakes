@@ -62,8 +62,14 @@ impl<'a> Bindings<'a> {
         };
         self.scope.inputs += 1;
         let qualifier = factor_qualifier(factor).map(|name| relation_part_key(&name));
-        let columns = derived_columns(factor);
         let alias = factor_alias(factor);
+        let cte_entry = name
+            .filter(|name| name.0.len() == 1)
+            .and_then(|name| name.0[0].as_ident())
+            .and_then(|ident| self.ctes.resolve(&ident_key(ident)));
+        let columns = cte_entry
+            .and_then(|entry| entry.resolved_columns(alias))
+            .or_else(|| derived_columns(factor));
         if let Some(columns) = &columns {
             self.scope.known_inputs += 1;
             self.scope.known_columns.extend(columns.iter().cloned());
@@ -71,6 +77,14 @@ impl<'a> Bindings<'a> {
                 self.scope
                     .derived_columns
                     .insert(qualifier.clone(), columns.clone());
+            }
+        } else if let Some(entry) = cte_entry {
+            let names = entry.alias_columns(alias);
+            if !names.is_empty() {
+                self.scope.known_columns.extend(names.iter().cloned());
+                if let Some(qualifier) = &qualifier {
+                    self.scope.explicit_columns.insert(qualifier.clone(), names);
+                }
             }
         } else if let Some(alias) =
             alias.filter(|_| lateral || matches!(factor, TableFactor::Derived { .. }))
@@ -92,7 +106,7 @@ impl<'a> Bindings<'a> {
                 prefix,
                 &self.lateral_ancestors,
                 self.outer,
-                self.is_cte,
+                self.ctes,
             );
             (!dependencies.all.is_empty()).then(|| Arc::new(dependencies))
         } else {
@@ -120,12 +134,7 @@ impl<'a> Bindings<'a> {
                 .lateral_outputs
                 .insert(qualifier.clone(), Arc::clone(dependencies));
         }
-        let physical = name.filter(|name| {
-            !(name.0.len() == 1
-                && name.0[0]
-                    .as_ident()
-                    .is_some_and(|ident| (self.is_cte)(&ident_key(ident))))
-        });
+        let physical = name.filter(|_| cte_entry.is_none());
         let column_aliases: Vec<_> = alias
             .into_iter()
             .flat_map(|alias| &alias.columns)

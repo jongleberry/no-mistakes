@@ -2,9 +2,9 @@ mod derived;
 
 use crate::idents::{ident_key, relation_part_key, unwrap_expr};
 use crate::output_label::implicit_label_in_from;
-pub(super) use derived::derived_columns;
+pub(super) use derived::{derived_columns, query_columns};
 use sqlparser::ast::{
-    Expr, Ident, ObjectName, SelectItem, SetExpr, TableAlias, TableFactor, TableInheritance,
+    Expr, Ident, ObjectName, Query, SelectItem, SetExpr, TableAlias, TableFactor, TableInheritance,
     TableWithJoins,
 };
 
@@ -75,14 +75,14 @@ pub(super) fn derived_values_shape(factor: &TableFactor) -> Option<(usize, Optio
     values_shape(body, alias)
 }
 
-pub(super) fn derived_output_values_shape(
-    factor: &TableFactor,
-) -> Option<(usize, Option<&TableAlias>)> {
-    let (query, alias) = derived_query(factor)?;
+pub(super) fn query_values_shape<'a>(
+    query: &Query,
+    alias: Option<&'a TableAlias>,
+) -> Option<(usize, Option<&'a TableAlias>)> {
     values_shape(crate::output_label::leftmost_output(&query.body), alias)
 }
 
-fn derived_query(factor: &TableFactor) -> Option<(&sqlparser::ast::Query, Option<&TableAlias>)> {
+pub(super) fn derived_query(factor: &TableFactor) -> Option<(&Query, Option<&TableAlias>)> {
     let TableFactor::Derived {
         subquery, alias, ..
     } = factor

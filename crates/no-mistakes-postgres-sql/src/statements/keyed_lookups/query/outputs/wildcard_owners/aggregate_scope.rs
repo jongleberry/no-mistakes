@@ -32,6 +32,10 @@ impl WildcardOwners {
         let owner = self.local.iter().rposition(|scope| {
             scope.inputs.columns.contains(column) || scope.inputs.unknown_columns
         })?;
-        Some(owner < child_depth && self.local[owner].inputs.columns.contains(column))
+        self.local[owner]
+            .inputs
+            .columns
+            .contains(column)
+            .then_some(owner < child_depth)
     }
 }

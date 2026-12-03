@@ -1,17 +1,27 @@
 use super::OutputUses;
 use crate::fx::FxHashMap;
 use crate::idents::{ident_key, unwrap_expr};
+use crate::output_label::{
+    leftmost_output, query_projection_labels_with_ctes, query_select_labels_with_ctes,
+    select_projection_labels_with_ctes, SingleOutput,
+};
 use crate::statements::keyed_lookups::{
     conditions::literal_condition, grouping::grouping_keys,
-    query::outputs::wildcard_owners::WildcardOwners, select_item_expr, table::output_label,
+    query::outputs::wildcard_owners::WildcardOwners, select_item_expr,
 };
 use sqlparser::ast::{Distinct, Expr, GroupByExpr, OrderByKind, Query, Select, Value};
 
+type CteOutput<'a> = &'a dyn Fn(&str) -> Option<SingleOutput>;
+
 impl OutputUses {
-    pub(in super::super) fn add_order_labels(&mut self, query: &Query) {
+    pub(in super::super) fn add_order_labels(
+        &mut self,
+        query: &Query,
+        outer_ctes: Option<CteOutput<'_>>,
+    ) {
         let limits_rows = crate::statements::keyed_lookups::query::selects_rows(query)
             || self.inherited_limits.contains(&std::ptr::from_ref(query));
-        let selection = crate::output_label::leftmost_output(&query.body).as_select();
+        let selection = leftmost_output(&query.body).as_select();
         if let Some(select) = selection.filter(|select| {
             limits_rows
                 || select
@@ -47,17 +57,24 @@ impl OutputUses {
                         .map(|item| (std::ptr::from_ref(&item.expr), may_create_group)),
                 );
             }
+            let labels = query_projection_labels_with_ctes(query, outer_ctes)
+                .unwrap_or_else(|| query_select_labels_with_ctes(query, select, outer_ctes));
             self.add_labels(
                 select,
                 items.iter().map(|item| &item.expr),
                 selects_rows,
                 None,
-                crate::output_label::query_projection_labels(query),
+                labels,
             );
         }
     }
 
-    pub(in super::super) fn add_group_labels(&mut self, select: &Select, owners: &WildcardOwners) {
+    pub(in super::super) fn add_group_labels(
+        &mut self,
+        select: &Select,
+        owners: &WildcardOwners,
+        outer_ctes: Option<CteOutput<'_>>,
+    ) {
         if let GroupByExpr::Expressions(items, _) = &select.group_by {
             let selects_rows = self
                 .row_selecting_groups
@@ -67,14 +84,24 @@ impl OutputUses {
                 grouping_keys(items).into_iter(),
                 selects_rows,
                 Some(owners),
-                None,
+                select_projection_labels_with_ctes(select, outer_ctes),
             );
         }
     }
 
-    pub(in super::super) fn add_distinct_labels(&mut self, select: &Select) {
+    pub(in super::super) fn add_distinct_labels(
+        &mut self,
+        select: &Select,
+        outer_ctes: Option<CteOutput<'_>>,
+    ) {
         if let Some(Distinct::On(items)) = &select.distinct {
-            self.add_labels(select, items.iter(), true, None, None);
+            self.add_labels(
+                select,
+                items.iter(),
+                true,
+                None,
+                select_projection_labels_with_ctes(select, outer_ctes),
+            );
         }
     }
 
@@ -84,15 +111,8 @@ impl OutputUses {
         expressions: impl Iterator<Item = &'a Expr>,
         selects_rows: bool,
         grouping_inputs: Option<&WildcardOwners>,
-        query_labels: Option<Vec<Option<String>>>,
+        labels: Vec<Option<String>>,
     ) {
-        let labels = query_labels.unwrap_or_else(|| {
-            select
-                .projection
-                .iter()
-                .map(|item| output_label(item, &select.from))
-                .collect()
-        });
         let labels: FxHashMap<_, _> = labels
             .into_iter()
             .enumerate()
@@ -102,36 +122,25 @@ impl OutputUses {
             let mut guards = Vec::new();
             let ordinal = match expression {
                 Expr::Identifier(name) => {
-                    let name = ident_key(name);
-                    let mut can_bind_input = false;
-                    let Some(&index) = labels.get(&name) else {
-                        self.track_direct_grouping(
-                            select,
-                            expression,
-                            selects_rows,
-                            grouping_inputs.is_some(),
-                        );
-                        continue;
-                    };
-                    if let Some(inputs) = grouping_inputs {
-                        match inputs.current_column_exists(&name) {
-                            Some(true) => {
-                                self.track_direct_grouping(select, expression, selects_rows, true);
-                                continue;
+                    let key = ident_key(name);
+                    labels.get(&key).copied().and_then(|index| {
+                        let can_bind_input = match grouping_inputs
+                            .map(|inputs| (inputs, inputs.current_column_exists(&key)))
+                        {
+                            Some((_, Some(true))) => return None,
+                            Some((inputs, None)) => {
+                                guards = inputs.current_missing_columns(&key);
+                                guards.is_empty()
                             }
-                            None => {
-                                guards = inputs.current_missing_columns(&name);
-                                can_bind_input = guards.is_empty();
-                            }
-                            Some(false) => {}
+                            _ => false,
+                        };
+                        if can_bind_input {
+                            self.track_direct_grouping(select, expression, selects_rows, true);
+                        } else {
+                            self.labels.insert(std::ptr::from_ref(expression));
                         }
-                    }
-                    if can_bind_input {
-                        self.track_direct_grouping(select, expression, selects_rows, true);
-                    } else {
-                        self.labels.insert(std::ptr::from_ref(expression));
-                    }
-                    Some(index)
+                        Some(index)
+                    })
                 }
                 _ => output_ordinal(expression),
             };

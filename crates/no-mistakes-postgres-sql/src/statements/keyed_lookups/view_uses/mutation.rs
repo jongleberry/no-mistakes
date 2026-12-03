@@ -1,6 +1,7 @@
 use super::bindings::{Bindings, Scope};
 use super::{Audit, Candidate};
 use crate::fx::FxHashSet;
+use crate::statements::keyed_lookups::query::cte_scope::CteResolver;
 use sqlparser::ast::{
     Assignment, Expr, FromTable, MergeAction, MergeClauseKind, MergeInsertKind, MergeUpdateKind,
     OutputClause, SelectItem, Statement, UpdateTableFromKind,
@@ -8,9 +9,12 @@ use sqlparser::ast::{
 
 impl Audit {
     pub(super) fn enter_statement(&mut self, statement: &Statement) {
-        let queries = &self.queries;
-        let is_cte = |name: &str| queries.iter().rev().any(|query| query.ctes.contains(name));
-        let scope = collect(statement, &is_cte, &mut self.candidates, &mut self.id_refs);
+        let scope = collect(
+            statement,
+            &self.queries,
+            &mut self.candidates,
+            &mut self.id_refs,
+        );
         self.statement_scopes.push(scope.is_some());
         if let Some((scope, returning)) = scope {
             visit_action_values(statement, |value| {
@@ -30,13 +34,13 @@ impl Audit {
     }
 }
 
-fn collect<'a>(
-    statement: &'a Statement,
-    is_cte: &impl Fn(&str) -> bool,
+fn collect<'s>(
+    statement: &'s Statement,
+    ctes: &dyn CteResolver,
     candidates: &mut Vec<Candidate>,
     id_refs: &mut FxHashSet<*const Expr>,
-) -> Option<(Scope, &'a [SelectItem])> {
-    let mut bindings = Bindings::new(is_cte, &[], candidates, id_refs);
+) -> Option<(Scope, &'s [SelectItem])> {
+    let mut bindings = Bindings::new(ctes, &[], candidates, id_refs);
     let (returning, selection) = match statement {
         Statement::Update(update) => {
             bindings.join_root(&update.table, false);

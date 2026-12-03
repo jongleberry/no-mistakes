@@ -108,11 +108,12 @@ impl<'a> Bindings<'a> {
                     |output| output.independence("id", index),
                 )
             };
+            let merged_values = std::mem::take(&mut right_operand.merged_value_dependencies);
             let value_dependencies = lateral_columns::merge(
                 join,
                 left_dependencies,
-                &right_operand.dependencies,
-                right_operand.merged_value_dependencies,
+                &right_operand,
+                merged_values,
                 right.as_ref(),
                 self.candidates
                     .iter()

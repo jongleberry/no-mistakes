@@ -1,8 +1,8 @@
 use super::super::super::input::Operand;
 use super::{
     explicit_names, right_columns, Candidate, LeftDependencies, RowDependencies, RowDependency,
-    SqlAliasedViewPeer, SqlViewKeyCondition,
 };
+use crate::statement_facts::{SqlAliasedViewPeer, SqlViewKeyCondition};
 
 pub(in super::super) fn match_dependencies<'a>(
     left: &LeftDependencies,
@@ -25,21 +25,17 @@ pub(in super::super) fn match_dependencies<'a>(
                     .into_iter()
                     .flatten(),
             );
+        let mut right_side: Vec<RowDependency> = right_values.cloned().collect();
         if let Some(layout) = right_layout {
-            let physical = candidates
-                .clone()
-                .filter(|(_, candidate)| contains_site(layout, candidate))
-                .map(|(index, candidate)| {
-                    RowDependency::from(index).guarded(&[SqlViewKeyCondition::Column {
-                        peer: candidate_peer(candidate),
-                        column: column.clone(),
-                        present: true,
-                    }])
-                });
-            column_matches.extend(physical);
+            right_side.extend(physical_right_candidates(
+                right,
+                column,
+                candidates
+                    .clone()
+                    .filter(|(_, candidate)| contains_site(layout, candidate)),
+            ));
         }
         if natural && !left_absence.is_empty() {
-            let right_values: Vec<_> = right_values.collect();
             for condition in left_absence {
                 if let SqlViewKeyCondition::Column { peer, column, .. } = condition {
                     let presence = SqlViewKeyCondition::Column {
@@ -48,14 +44,14 @@ pub(in super::super) fn match_dependencies<'a>(
                         present: true,
                     };
                     column_matches.extend(
-                        right_values
+                        right_side
                             .iter()
-                            .map(|dep| (*dep).clone().guarded(std::slice::from_ref(&presence))),
+                            .map(|dep| dep.clone().guarded(std::slice::from_ref(&presence))),
                     );
                 }
             }
         } else {
-            column_matches.extend(right_values.cloned());
+            column_matches.extend(right_side);
         }
         if let Some(layout) = right_layout
             .filter(|layout| natural && !explicit_names(layout).any(|name| name == column))
@@ -66,6 +62,14 @@ pub(in super::super) fn match_dependencies<'a>(
                         .iter()
                         .cloned()
                         .map(|dep| dep.guarded(std::slice::from_ref(&presence))),
+                );
+            }
+            if layout.peers.opaque {
+                matched.extend(
+                    column_matches
+                        .iter()
+                        .cloned()
+                        .map(|dep| dep.guarded(&[SqlViewKeyCondition::Unknown])),
                 );
             }
         } else {
@@ -105,8 +109,41 @@ pub(in super::super) fn catalog_matches<'a>(
                 right: peer,
             }])
         }));
+        matches.extend(peer.peers.known_columns.iter().map(|column| {
+            RowDependency::from(index).guarded(&[SqlViewKeyCondition::Column {
+                peer: candidate.clone(),
+                column: column.clone(),
+                present: true,
+            }])
+        }));
+        if peer.peers.opaque {
+            matches.insert(RowDependency::from(index).guarded(&[SqlViewKeyCondition::Unknown]));
+        }
     }
     matches
+}
+
+pub(super) fn physical_right_candidates<'a>(
+    right: &Operand,
+    column: &str,
+    candidates: impl Iterator<Item = (usize, &'a Candidate)>,
+) -> Vec<RowDependency> {
+    let merged_owners = right
+        .merged_using
+        .get(column)
+        .filter(|sources| !super::super::super::catalog_only(sources));
+    candidates
+        .filter(|(index, _)| {
+            merged_owners.is_none_or(|sources| sources.iter().any(|source| source.index == *index))
+        })
+        .map(|(index, candidate)| {
+            RowDependency::from(index).guarded(&[SqlViewKeyCondition::Column {
+                peer: candidate_peer(candidate),
+                column: column.to_owned(),
+                present: true,
+            }])
+        })
+        .collect()
 }
 
 fn contains_site(layout: &super::super::JoinColumns, candidate: &Candidate) -> bool {

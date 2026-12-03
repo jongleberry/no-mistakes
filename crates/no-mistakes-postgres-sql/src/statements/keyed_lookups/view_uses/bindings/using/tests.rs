@@ -19,7 +19,7 @@ fn sources_of_a_merged_column_share_one_operand_layout() {
     let scope = super::super::collect_bindings(
         query.body.as_select().unwrap(),
         false,
-        |_| false,
+        &(),
         &[],
         &mut Vec::new(),
         &mut FxHashSet::default(),
@@ -77,7 +77,7 @@ fn fixture_key_proofs(sql: &str, has_key: impl Fn(&Candidate) -> bool) -> Vec<bo
             super::super::collect_bindings(
                 query.body.as_select().unwrap(),
                 false,
-                |_| false,
+                &(),
                 &[],
                 &mut candidates,
                 &mut FxHashSet::default(),
@@ -88,4 +88,31 @@ fn fixture_key_proofs(sql: &str, has_key: impl Fn(&Candidate) -> bool) -> Vec<bo
             has_key(view)
         })
         .collect()
+}
+
+#[test]
+fn review_round_fixes_preserve_alias_using_and_merged_using_exclusions() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/review-round-fixes.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let check = |index: usize| {
+        let Statement::Query(query) = &statements[index] else {
+            panic!("expected query {index}");
+        };
+        let mut candidates = Vec::new();
+        super::super::collect_bindings(
+            query.body.as_select().unwrap(),
+            false,
+            &(),
+            &[],
+            &mut candidates,
+            &mut FxHashSet::default(),
+        );
+        candidates[0].key_proof != KeyProof::None
+    };
+    assert!(!check(0), "USING(id) must map q.id to v.id AS other");
+    assert!(!check(1), "q.id in WHERE must map to v.id AS other");
+    assert!(check(2), "q.x in WHERE maps to 1 AS id");
 }

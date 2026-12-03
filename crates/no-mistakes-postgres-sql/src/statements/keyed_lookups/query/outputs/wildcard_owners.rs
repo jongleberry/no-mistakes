@@ -1,7 +1,7 @@
 use crate::idents::object_name_identity;
 use sqlparser::ast::{
     Expr, Function, FunctionArg, FunctionArgExpr, FunctionArgumentClause, FunctionArguments,
-    ObjectName, Select, TableFactor,
+    ObjectName, Select, SelectItem, SelectItemQualifiedWildcardKind, TableFactor,
 };
 mod aggregate_scope;
 mod bindings;
@@ -157,6 +157,17 @@ pub(in crate::statements::keyed_lookups) fn factor_wildcards(
         _ => &[],
     };
     argument_wildcards(args)
+}
+
+pub(in crate::statements::keyed_lookups) fn projection_wildcards(
+    projection: &[SelectItem],
+) -> impl Iterator<Item = &ObjectName> {
+    projection.iter().filter_map(|item| match item {
+        SelectItem::QualifiedWildcard(SelectItemQualifiedWildcardKind::ObjectName(name), _) => {
+            Some(name)
+        }
+        _ => None,
+    })
 }
 
 fn argument_wildcards(args: &[FunctionArg]) -> impl Iterator<Item = &ObjectName> {

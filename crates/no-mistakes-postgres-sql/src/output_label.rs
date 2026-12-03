@@ -6,7 +6,11 @@ use sqlparser::ast::{
 mod syntax;
 
 mod scalar;
-pub(crate) use scalar::{leftmost_output, query_projection_labels};
+pub(crate) use scalar::{
+    cte_single_outputs, leftmost_output, query_projection_labels_with_ctes,
+    query_select_labels_with_ctes, select_projection_labels_with_ctes, OuterCteOutputs,
+    SingleOutput,
+};
 use scalar::{scalar_subquery, Ctes};
 
 type EnclosingColumnName<'a> = &'a dyn Fn(&str) -> Option<String>;
@@ -86,7 +90,7 @@ pub(crate) fn implicit_label_in_visible_from(
     from: &[TableWithJoins],
     external: Option<EnclosingColumnName<'_>>,
 ) -> Option<String> {
-    output_label(expr, Some(&Ctes::for_from(from, external))).map(|(name, _)| name)
+    output_label(expr, Some(&Ctes::for_from(from, external, None))).map(|(name, _)| name)
 }
 
 fn output_label(expr: &Expr, ctes: Option<&Ctes<'_>>) -> Option<(String, bool)> {

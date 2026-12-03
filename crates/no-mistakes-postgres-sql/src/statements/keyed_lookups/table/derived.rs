@@ -1,5 +1,6 @@
 use crate::idents::ident_key;
-use sqlparser::ast::TableFactor;
+use crate::output_label::OuterCteOutputs;
+use sqlparser::ast::{Query, TableAlias, TableFactor};
 
 pub(in crate::statements::keyed_lookups) fn derived_columns(
     factor: &TableFactor,
@@ -7,7 +8,21 @@ pub(in crate::statements::keyed_lookups) fn derived_columns(
     if let Some(columns) = crate::statements::table_function::scalar_factor_columns(factor) {
         return Some(columns);
     }
-    if let Some((width, alias)) = super::derived_output_values_shape(factor) {
+    let TableFactor::Derived {
+        subquery, alias, ..
+    } = factor
+    else {
+        return None;
+    };
+    query_columns(subquery, alias.as_ref(), None)
+}
+
+pub(in crate::statements::keyed_lookups) fn query_columns(
+    query: &Query,
+    alias: Option<&TableAlias>,
+    outer_ctes: Option<OuterCteOutputs<'_>>,
+) -> Option<Vec<String>> {
+    if let Some((width, _)) = super::query_values_shape(query, alias) {
         return Some(
             (0..width)
                 .map(|index| {
@@ -21,18 +36,11 @@ pub(in crate::statements::keyed_lookups) fn derived_columns(
                 .collect(),
         );
     }
-    let TableFactor::Derived {
-        subquery, alias, ..
-    } = factor
-    else {
-        return None;
-    };
-    crate::output_label::query_projection_labels(subquery)?
+    crate::output_label::query_projection_labels_with_ctes(query, outer_ctes)?
         .into_iter()
         .enumerate()
         .map(|(index, label)| {
             alias
-                .as_ref()
                 .and_then(|alias| alias.columns.get(index))
                 .map(|column| ident_key(&column.name))
                 .or(label)

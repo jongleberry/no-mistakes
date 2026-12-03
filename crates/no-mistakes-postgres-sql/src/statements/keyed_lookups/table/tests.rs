@@ -1,4 +1,4 @@
-use super::{derived_output_values_shape, derived_values_shape};
+use super::{derived_query, derived_values_shape, query_values_shape};
 use sqlparser::ast::{Expr, SelectItem, Statement};
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;
@@ -24,7 +24,9 @@ fn both_values_shape_lookups_defer_wildcard_expansion() {
             let relation = &inner.body.as_select().unwrap().from[0].relation;
             (
                 derived_values_shape(relation).map(|(width, _)| width),
-                derived_output_values_shape(relation).map(|(width, _)| width),
+                derived_query(relation)
+                    .and_then(|(query, alias)| query_values_shape(query, alias))
+                    .map(|(width, _)| width),
             )
         })
         .collect();

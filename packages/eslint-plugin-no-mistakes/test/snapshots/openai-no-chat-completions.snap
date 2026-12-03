@@ -903,6 +903,61 @@
         "messageId": "unanalyzable",
         "ruleId": "no-mistakes/openai-no-chat-completions",
         "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 47,
+        "endLine": 253,
+        "file": "array-index-review.mjs",
+        "line": 253,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 56,
+        "endLine": 254,
+        "file": "array-index-review.mjs",
+        "line": 254,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 67,
+        "endLine": 258,
+        "file": "array-index-review.mjs",
+        "line": 258,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 50,
+        "endLine": 264,
+        "file": "array-index-review.mjs",
+        "line": 264,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 47,
+        "endLine": 268,
+        "file": "array-index-review.mjs",
+        "line": 268,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
       }
     ],
     "name": "array-index-review.mjs",
@@ -3966,8 +4021,8 @@
         "endLine": 517,
         "file": "for-of-array-siblings.mjs",
         "line": 517,
-        "message": "Use the Responses API (responses.create) instead of chat.completions.",
-        "messageId": "chatCompletions",
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
         "ruleId": "no-mistakes/openai-no-chat-completions",
         "severity": 2
       },
@@ -4087,6 +4142,39 @@
         "endLine": 616,
         "file": "for-of-array-siblings.mjs",
         "line": 616,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 34,
+        "endColumn": 45,
+        "endLine": 625,
+        "file": "for-of-array-siblings.mjs",
+        "line": 625,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 34,
+        "endColumn": 45,
+        "endLine": 637,
+        "file": "for-of-array-siblings.mjs",
+        "line": 637,
+        "message": "Use the Responses API (responses.create) instead of chat.completions.",
+        "messageId": "chatCompletions",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 34,
+        "endColumn": 45,
+        "endLine": 644,
+        "file": "for-of-array-siblings.mjs",
+        "line": 644,
         "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
         "messageId": "unanalyzable",
         "ruleId": "no-mistakes/openai-no-chat-completions",

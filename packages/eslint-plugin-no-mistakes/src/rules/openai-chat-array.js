@@ -118,9 +118,7 @@ function knownArrayAliasParent(node, context, depth) {
   }
   if (parent?.type !== "LogicalExpression" || parent.operator !== "??") return null;
   const choices = nullishOperands(parent, context);
-  return choices.length === 1 && choices[0] === node && isKnownLiteralArray(node, context, depth)
-    ? parent
-    : null;
+  return choices.includes(node) && isKnownLiteralArray(node, context, depth) ? parent : null;
 }
 
 function arraySlot(array, index) {

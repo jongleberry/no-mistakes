@@ -619,3 +619,35 @@ for (const [[{ chat: { completions } }]] of [[sdkWrappedRow], [localWrappedRow]]
 for (const [[{ chat: { completions } }]] of [[localWrappedRow], [localWrappedRow]]) {
   void completions;
 }
+
+const presentDefaultRow = [{ client: {} }];
+const missingDefaultRow = [{}];
+for (const [[{ client: { chat: { completions } } = new OpenAI() }]] of [
+  [presentDefaultRow],
+  [missingDefaultRow],
+]) {
+  void completions;
+}
+for (const [[{ client: { chat: { completions } } = new OpenAI() }]] of [
+  [presentDefaultRow],
+  [presentDefaultRow],
+]) {
+  void completions;
+}
+for (const [[{ client: { chat: { completions } } = new OpenAI() }]] of [
+  [missingDefaultRow],
+  [missingDefaultRow],
+]) {
+  void completions;
+}
+const opaqueDefaultRow = [loadClientWrapper()];
+for (const [[{ client: { chat: { completions } } = new OpenAI() }]] of [
+  [missingDefaultRow],
+  [opaqueDefaultRow],
+]) {
+  void completions;
+}
+const mixedSlotDefaultRows = [[{}], [, {}]];
+for (const [{ chat: { completions } } = new OpenAI()] of mixedSlotDefaultRows) {
+  void completions;
+}

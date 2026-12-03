@@ -94,14 +94,13 @@ function markSlotDefault(element, rows, read, { context, defaultStates }) {
   for (const row of rows) {
     if (row === null) continue;
     const value = read(row);
-    if (isUndefinedSlot(value, context)) {
-      defaultStates.delete(element);
-      return;
-    }
-    if (defaultPresence(value, context) !== "defined") presence = "uncertain";
-    else presence ??= "defined";
+    const current = defaultPresence(value, context);
+    const state = current === "unknown" ? "missing" : current;
+    presence = !presence || presence === state ? state : "uncertain";
+    if (presence === "uncertain") break;
   }
-  if (presence) defaultStates.set(element, presence);
+  if (presence === "missing") defaultStates.delete(element);
+  else if (presence) defaultStates.set(element, presence);
 }
 
 module.exports = { defaultPresence, isUndefinedSlot, markSlotDefault, nullishOperand, nullishOperands };

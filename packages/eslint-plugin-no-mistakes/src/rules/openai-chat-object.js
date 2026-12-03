@@ -2,6 +2,7 @@
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { resolveVariable } = require("./async-target-bindings");
+const { resolveModuleBinding } = require("./module-binding");
 const { arrayPropertyBlocked, propertyBlocked } = require("./openai-chat-writes");
 const {
   arrayIndex,
@@ -113,8 +114,15 @@ function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
     : segment == null
       ? undefined
       : lookup(found, segment, context, true);
-  if (value === undefined)
-    return unresolved(segments, false, indexed ? indexedSuffix(segments, index + 1) : undefined);
+  if (value === undefined) {
+    const origin = unresolved(
+      segments,
+      false,
+      indexed ? indexedSuffix(segments, index + 1) : undefined,
+    );
+    if (tools.fromArraySlot && !fromArraySlot) origin.evidence.push(segments.slice(index));
+    return origin;
+  }
   if (value === null) return other();
   const nextTracks = found.tracks.map(({ variables, base }) => ({
     variables,
@@ -144,18 +152,23 @@ function objectPath(root, segments, seen, tools, depth = 0) {
   if (!found) {
     const receiver = unwrap(root);
     const variable = receiver?.type === "Identifier" ? resolveVariable(receiver, context) : null;
+    const firstIndex = segments.findIndex((segment) => segment == null || arrayIndex(segment));
+    const external = firstIndex >= 0 && variable && resolveModuleBinding(receiver, context);
     if (
       variable &&
-      arrayIndex(segments[0]) &&
-      segments
-        .slice(0, MAX_DEPTH)
-        .some(
-          (segment, index) =>
-            arrayIndex(segment) &&
-            arrayPropertyBlocked(variable, segments, context, { base: segments.slice(0, index) }),
-        )
+      firstIndex >= 0 &&
+      (external || firstIndex === 0) &&
+      segments.slice(0, MAX_DEPTH).some(
+        (segment, index) =>
+          index >= firstIndex &&
+          (segment == null || arrayIndex(segment)) &&
+          arrayPropertyBlocked(variable, segments, context, {
+            base: segments.slice(0, index),
+            skipRootReorder: Boolean(external) && index === firstIndex,
+          }),
+      )
     )
-      return unresolved(segments, false, indexedSuffix(segments, 0));
+      return unresolved(segments, false, indexedSuffix(segments, firstIndex + 1));
     return receiver?.type === "Identifier" &&
       isExternalBinding(receiver, context) &&
       propertyBlocked(resolveVariable(receiver, context), segments, context)

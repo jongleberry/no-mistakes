@@ -244,3 +244,27 @@ awaitedNamedAlias[0] = new OpenAI();
 awaitedNamedLeft[0]?.chat?.completions?.create?.();
 awaitedNamedRight[0]?.chat?.completions?.create?.();
 awaitedNamedRight[1]?.chat?.completions?.create?.();
+
+import externallyReordered from "./unavailable-reordered.mjs";
+externallyReordered.reverse();
+externallyReordered[0]?.chat?.completions?.create?.();
+import externallyChanged from "./unavailable-changed.mjs";
+externallyChanged[0] = new OpenAI();
+externallyChanged[0].chat.completions.create();
+externallyChanged[index]?.chat?.completions?.create?.();
+externallyChanged[1]?.chat?.completions?.create?.();
+import externallyOwnedGroup from "./unavailable-group.mjs";
+externallyOwnedGroup.clients[0] = new OpenAI();
+externallyOwnedGroup.clients[index]?.chat?.completions?.create?.();
+externallyOwnedGroup.clients[1]?.chat?.completions?.create?.();
+
+const maybeChosenRows = [{}, {}];
+const maybeSelectedRows = getRows() ?? maybeChosenRows;
+maybeSelectedRows[0] = new OpenAI();
+maybeChosenRows[0]?.chat?.completions?.create?.();
+maybeChosenRows[1]?.chat?.completions?.create?.();
+
+const chatsFromUnknownSpread = [{ ...getChat() }];
+chatsFromUnknownSpread[0].completions.create();
+const chatsFromKnownLocal = [{ completions: { create() {} } }];
+chatsFromKnownLocal[0].completions.create();

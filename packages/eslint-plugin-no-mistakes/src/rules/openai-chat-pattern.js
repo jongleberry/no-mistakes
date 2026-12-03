@@ -121,6 +121,14 @@ function externalSource(source, context) {
   return source === "external" || isExternalBinding(source, context);
 }
 
+function recordPropertyDefault(node, traced, tools) {
+  if (node.type !== "AssignmentPattern") return;
+  const presence = traced?.presence ?? defaultPresence(traced?.source ?? null, tools.context);
+  if (presence !== "unknown") tools.defaultStates.set(node, presence);
+  else if (tools.trackMissingDefaults)
+    tools.defaultStates.set(node, !traced || traced.source ? "missing" : "uncertain");
+}
+
 function walkPattern(pattern, segments, status, source, tools) {
   if (pattern.type === "ArrayPattern") {
     markDefinedDefaults(pattern, source, tools.context, tools.defaultStates);
@@ -180,11 +188,8 @@ function walkPattern(pattern, segments, status, source, tools) {
       continue;
     }
     const traced = tracedProperty(source, name, segments, status, tools);
+    recordPropertyDefault(prop.value, traced, tools);
     if (!traced) continue;
-    if (prop.value.type === "AssignmentPattern") {
-      const presence = traced.presence ?? defaultPresence(traced.source, tools.context);
-      if (presence !== "unknown") tools.defaultStates.set(prop.value, presence);
-    }
     const kind = matchKind(traced.segments, tools.chain);
     if (kind === "none" && traced.status === UNKNOWN && missingHead(traced.segments, tools.chain)) {
       tools.emit(prop, "hole", UNKNOWN);

@@ -44,19 +44,14 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
             {
                 return false;
             }
-            let Some(block_label) = merge_label(pending_label.take(), opening) else {
-                return false;
-            };
+            let block_label = pending_label.take().or(opening);
             began = true;
             pending_declare = false;
             blocks.push(Block::Begin(block_label, false));
             pending = rest;
         } else if word(first, "DECLARE") {
-            let Some(label) = merge_label(pending_label.take(), opening) else {
-                return false;
-            };
+            pending_label = pending_label.or(opening);
             pending_declare = true;
-            pending_label = label;
             pending = if rest.first().is_some_and(|token| word(token, "BEGIN")) {
                 rest
             } else {

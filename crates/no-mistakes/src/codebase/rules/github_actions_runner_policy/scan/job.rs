@@ -105,6 +105,14 @@ pub(super) fn check_job(
             out.diagnostics.findings.push(finding(rel, runs_on_line, job_id, msg));
             return;
         }
+        RunsOn::ArrayWithLabels { labels, reason } => {
+            out.unresolved_jobs.insert(wj.clone());
+            let msg = format!(
+                "job `{job_id}` uses a `runs-on` array; use a single runner label string so runner policy can verify it."
+            );
+            out.diagnostics.findings.push(finding(rel, runs_on_line, job_id, msg));
+            (Some(labels), reason, true)
+        }
         RunsOn::Partial { labels, reason } => (Some(labels), Some(reason), true),
         RunsOn::LiteralWithUnknownMembership { label, reason } => {
             out.fixed_unresolved_labels.insert(wj.clone(), super::super::options::label_identity(&label));

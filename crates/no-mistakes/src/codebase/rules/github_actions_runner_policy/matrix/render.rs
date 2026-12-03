@@ -27,6 +27,7 @@ pub(super) fn render_rows_with_budgets(
 ) -> RunsOn {
     let mut labels = BTreeSet::new();
     let mut unresolved = expanded.reason;
+    let mut array_seen = false;
     let mut bytes_left = rendered_byte_limit;
     let mut lookup_budget = LookupBudget::with_limit(lookup_work_limit);
     let mut lookup_exhausted = false;
@@ -45,7 +46,9 @@ pub(super) fn render_rows_with_budgets(
                     Ok(Some(Value::Sequence(_)))
                         if segments.len() == 1 && matches!(segments.first(), Some(Segment::MatrixPath(_))) =>
                     {
-                        return RunsOn::Array;
+                        array_seen = true;
+                        row_unresolved = true;
+                        break;
                     }
                     Ok(Some(value)) => match scalar_string(value) {
                         Some(text) => {
@@ -97,6 +100,13 @@ pub(super) fn render_rows_with_budgets(
         rendered.truncate(rendered.trim_end().len());
         rendered.drain(..rendered.len() - rendered.trim_start().len());
         labels.insert(rendered);
+    }
+    if array_seen {
+        return if labels.is_empty() {
+            RunsOn::Array
+        } else {
+            RunsOn::ArrayWithLabels { labels, reason: unresolved }
+        };
     }
     if let Some(reason) = unresolved {
         return if labels.is_empty() {

@@ -16,6 +16,7 @@ const {
 } = require("node:fs");
 const { tmpdir } = require("node:os");
 const { dirname, join, resolve } = require("node:path");
+const { cacheKey } = require("./coverage-library-cache.cjs");
 
 const script = join(__dirname, "coverage-library-cache.cjs");
 const fixture = resolve(__dirname, "../../fixtures/ci-coverage-cache/library");
@@ -78,6 +79,7 @@ test(
     const different = invoke("key", root, workspaceKey);
     assert.equal(different.status, 0, different.stderr);
     assert.notEqual(different.stdout, key.stdout);
+    assert.equal(different.stdout.trim(), cacheKey(root, workspaceKey));
     assert.equal(invoke("restore", target, root).status, 0);
     assert.equal(existsSync(executable), false);
 

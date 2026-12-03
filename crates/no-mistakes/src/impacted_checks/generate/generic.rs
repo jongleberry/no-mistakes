@@ -116,7 +116,12 @@ pub(in crate::tests::impacted_checks) fn dedupe_checks(
     let mut by_command: BTreeMap<Vec<String>, CheckCommand> = BTreeMap::new();
     for mut check in checks {
         match by_command.get_mut(&check.command) {
-            Some(existing) => existing.files.append(&mut check.files),
+            Some(existing) => {
+                if check.kind == CheckKind::Test {
+                    existing.kind = CheckKind::Test;
+                }
+                existing.files.append(&mut check.files);
+            }
             None => {
                 by_command.insert(check.command.clone(), check);
             }

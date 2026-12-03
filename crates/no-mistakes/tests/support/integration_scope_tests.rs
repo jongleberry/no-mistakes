@@ -1,4 +1,4 @@
-use super::{repository_routes, routes, Path};
+use super::{plan, repository_routes, routes, Path};
 
 #[test]
 fn core_suite_modules_and_root_cargo_inputs_select_their_own_scopes() {
@@ -41,6 +41,14 @@ fn core_suite_modules_and_root_cargo_inputs_select_their_own_scopes() {
         let mut command = vec!["cargo", "test", "--locked"];
         command.extend_from_slice(package_flags);
         command.extend(["--all-features", "--lib", "--bins", "--tests"]);
+        if package_flags == ["--workspace"] {
+            command.extend([
+                "--config",
+                r#"env.NO_MISTAKES_CLI_BIN.value="""#,
+                "--config",
+                "env.NO_MISTAKES_CLI_BIN.force=true",
+            ]);
+        }
         assert_eq!(report["fallback_triggered"], false);
         assert_eq!(
             report["checks"],
@@ -162,6 +170,8 @@ fn a_selected_superseding_check_keeps_its_name_when_commands_are_identical() {
         .join("../../test-cases/impacted-checks/superseding-command-name");
     for (files, expected) in [
         (&["lock", "suite"][..], "workspace"),
+        (&["another-suite", "lock", "suite"][..], "workspace"),
+        (&["another-suite", "lock"][..], "second-workspace"),
         (&["lock"][..], "earlier"),
     ] {
         let report = routes(&fixture, files);
@@ -172,4 +182,20 @@ fn a_selected_superseding_check_keeps_its_name_when_commands_are_identical() {
             }])
         );
     }
+}
+
+#[test]
+fn superseding_command_merges_framework_files_without_reclassifying_the_test() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/impacted-checks/superseding-command-name");
+    let report = plan(&fixture, &["lint-config", "lint-setup", "src/foo.ts"], &[]);
+    assert_eq!(
+        report["checks"],
+        serde_json::json!([{
+            "name": "combined-vitest",
+            "kind": "test",
+            "command": ["vitest", "--project", "unit", "src/foo.test.ts"],
+            "files": ["lint-config", "lint-setup", "src/foo.test.ts"]
+        }])
+    );
 }

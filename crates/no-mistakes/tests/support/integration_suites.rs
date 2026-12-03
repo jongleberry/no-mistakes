@@ -62,12 +62,17 @@ fn repository_routes(paths: &[&str]) -> serde_json::Value {
 }
 
 fn routes(root: &Path, paths: &[&str]) -> serde_json::Value {
+    plan(root, paths, &["--generic-only"])
+}
+
+fn plan(root: &Path, paths: &[&str], flags: &[&str]) -> serde_json::Value {
     let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .arg("impacted-checks")
         .args(paths)
         .arg("--root")
         .arg(root)
-        .args(["--generic-only", "--format", "json"])
+        .args(["--format", "json"])
+        .args(flags)
         .output()
         .unwrap();
     assert!(output.status.success(), "{output:?}");

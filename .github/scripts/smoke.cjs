@@ -45,6 +45,7 @@ function localMacCliRust(runCargo = cargo, env = process.env) {
   );
   mkdirSync(targetDir, { recursive: true });
   const isolatedTarget = mkdtempSync(path.join(targetDir, "cli-smoke-"));
+  const buildEnv = /[{}]/.test(buildDir) ? env : { ...env, CARGO_BUILD_BUILD_DIR: buildDir };
   try {
     const output = runCargo(
       [
@@ -59,7 +60,7 @@ function localMacCliRust(runCargo = cargo, env = process.env) {
         "--message-format=json-render-diagnostics",
       ],
       undefined,
-      { ...env, CARGO_BUILD_BUILD_DIR: buildDir },
+      buildEnv,
     );
     for (const line of output.split(/\r?\n/)) {
       const artifact = cargoArtifact(line);

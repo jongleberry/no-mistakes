@@ -103,6 +103,22 @@ test("local macOS smoke isolates the executable and reuses Cargo intermediates",
   );
 });
 
+test("local macOS smoke does not reinterpret a resolved build path as a Cargo template", (context) => {
+  const target = mkdtempSync(path.join(os.tmpdir(), "smoke-template-"));
+  context.after(() => rmSync(target, { recursive: true, force: true }));
+  function runCargo(args, _, env) {
+    if (args[0] === "metadata")
+      return JSON.stringify({
+        target_directory: target,
+        build_directory: path.join(target, "{literal}"),
+      });
+    assert.equal(args[0], "build");
+    assert.equal(env.CARGO_BUILD_BUILD_DIR, undefined);
+    return "";
+  }
+  assert.throws(() => localMacCliRust(runCargo, {}), /did not report the no-mistakes CLI/);
+});
+
 test(
   "local macOS smoke reports a skip without running Cargo on other hosts",
   {

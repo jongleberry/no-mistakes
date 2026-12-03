@@ -1,0 +1,5 @@
+checks:
+  commands:
+    - name: small
+      command: [package-tests]
+      fileArgs: none

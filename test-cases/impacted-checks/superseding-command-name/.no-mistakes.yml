@@ -1,3 +1,8 @@
+tests:
+  vitest:
+    projects:
+      unit:
+        include: ["src/**/*.test.ts"]
 checks:
   commands:
     - name: earlier
@@ -12,4 +17,22 @@ checks:
     - name: package
       include: [suite]
       command: [package-tests]
+      fileArgs: none
+    - name: second-workspace
+      include: [lock]
+      command: [workspace-tests]
+      fileArgs: none
+      supersedes: [another-package]
+    - name: another-package
+      include: [another-suite]
+      command: [other-tests]
+      fileArgs: none
+    - name: combined-vitest
+      include: [lint-config]
+      command: [vitest, --project, unit, src/foo.test.ts]
+      fileArgs: none
+      supersedes: [limited-vitest]
+    - name: limited-vitest
+      include: [lint-setup]
+      command: [targeted-lint]
       fileArgs: none

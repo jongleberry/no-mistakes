@@ -4,13 +4,18 @@ const { createHash } = require("node:crypto");
 
 function cargoArtifact(line) {
   if (!line.startsWith("{")) return undefined;
-  const message = JSON.parse(line);
+  let message;
+  try {
+    message = JSON.parse(line);
+  } catch {
+    return undefined;
+  }
   if (message.reason !== "compiler-artifact" || !message.executable) return undefined;
   return {
     executable: message.executable,
     name: message.target.name,
     kind: message.target.kind,
-    test: message.profile?.test,
+    test: message.profile.test,
   };
 }
 

@@ -79,9 +79,10 @@ fn validate_supersedes(commands: &[super::super::schema::CheckCommandDef]) -> Re
             {
                 anyhow::bail!("checks.commands supersedes target {name} must be a unique whole-project check without supersedes");
             }
-            if let Some(previous) = owners.insert(name.as_str(), index) {
+            if let Some((previous, owner)) = owners.insert(name.as_str(), (index, &command.name)) {
                 anyhow::bail!(
-                    "checks.commands[{previous}].supersedes and checks.commands[{index}].supersedes both reference {name}; remove one reference"
+                    "checks.commands[{previous}].supersedes ({owner}) and checks.commands[{index}].supersedes ({}) both reference {name}. Remove one reference.",
+                    command.name
                 );
             }
         }

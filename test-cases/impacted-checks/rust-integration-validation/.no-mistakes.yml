@@ -29,5 +29,11 @@ checks:
         - Cargo.toml
         - Cargo.lock
         - .no-mistakes.yml
-      command: [cargo, test, --locked, --workspace, --all-features, --lib, --bins, --tests]
+      command: [
+        cargo, test, --locked, --workspace, --all-features, --lib, --bins, --tests,
+        --config,
+        'env.NO_MISTAKES_CLI_BIN.value=""',
+        --config,
+        env.NO_MISTAKES_CLI_BIN.force=true,
+      ]
       fileArgs: none

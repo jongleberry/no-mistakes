@@ -44,16 +44,18 @@ fn supersedes_rejects_missing_ambiguous_or_chained_targets() {
 
 #[test]
 fn duplicate_supersession_names_both_entries_and_the_fix() {
-    let error = validate_supersedes(&[
-        check("broad", &["small"]),
-        check("other", &["small"]),
-        check("small", &[]),
-    ])
-    .unwrap_err();
-    assert_eq!(
-        error.to_string(),
-        "checks.commands[0].supersedes and checks.commands[1].supersedes both reference small; remove one reference"
-    );
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/impacted-checks/duplicate-supersession");
+    let error = crate::config::v2::load_v2_config(&root, None).unwrap_err();
+    let details = format!("{error:#}");
+    for expected in [
+        "(broad)",
+        "(other)",
+        "both reference small",
+        "Remove one reference.",
+    ] {
+        assert!(details.contains(expected), "{details}");
+    }
 }
 
 #[test]

@@ -1,3 +1,4 @@
+{building generated sources}
 sample build tool output
 {"reason":"compiler-message","message":{"rendered":"test diagnostic"}}
 {"reason":"compiler-artifact","executable":null,"target":{"name":"dep","kind":["lib"]},"profile":{"test":false}}

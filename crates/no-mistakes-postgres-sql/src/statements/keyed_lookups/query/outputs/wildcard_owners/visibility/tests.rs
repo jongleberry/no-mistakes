@@ -96,7 +96,7 @@ fn join_predicates_and_xml_arguments_exclude_later_inputs() {
     ));
     let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
     let mut visited = Probe::default();
-    assert!(statements.visit(&mut visited).is_continue());
+    assert!(statements.visit_erased(&mut visited).is_continue());
     assert_eq!(
         visited.seen,
         [

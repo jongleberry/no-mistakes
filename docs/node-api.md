@@ -31,6 +31,11 @@ every uncovered changed line; `line` stays the first of them. The CLI's
 `check --format github` is a rendering of this report, so the Node equivalent is
 the structured `rules` array rather than a separate option.
 
+The opt-in [`github-actions-runner-policy`](rules/github-actions-runner-policy.md)
+runs through async `check()` and `analyzeProject()`. The package exports
+`GithubActionsRunnerPolicyOptions` and `GithubActionsRunnerLabelRestriction`
+for typed rule configuration.
+
 The opt-in [`crap`](rules/crap.md) rule uses the same LCOV inputs and score
 limits in CLI `check`, async Node `check()`, and `analyzeProject()`.
 The package exports `CrapRuleOptions`, `CrapScope`, and `CrapUnknownCoverage`.

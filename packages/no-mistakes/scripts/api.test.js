@@ -503,6 +503,30 @@ test("per-item query configuration exports optional capped cursor exemption", ()
   );
 });
 
+test("runner policy exports configuration and label restrictions", () => {
+  const declarations = readFileSync(
+    join(packageRoot, "github-actions-runner-policy-types.d.ts"),
+    "utf8",
+  );
+  assert.match(declarations, /export interface GithubActionsRunnerLabelRestriction \{/);
+  assert.match(declarations, /disallowServices\?: boolean;/);
+  assert.match(declarations, /disallowedActionPrefixes\?: string\[\];/);
+  assert.match(declarations, /export interface GithubActionsRunnerPolicyOptions \{/);
+  assert.match(declarations, /allowedLabels\?: string\[\];/);
+  assert.match(declarations, /requiredJobs\?: Record<string, string>;/);
+  assert.match(declarations, /exactLabelJobs\?: Record<string, string\[\]>;/);
+  assert.match(
+    declarations,
+    /restrictedLabels\?: Record<string, GithubActionsRunnerLabelRestriction>;/,
+  );
+  assert.match(declarations, /excludePaths\?: string\[\];/);
+  assert.match(declarations, /unanalyzable\?: Unanalyzable;/);
+  assert.match(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
+    /export type \* from "\.\/github-actions-runner-policy-types";/,
+  );
+});
+
 test("declared config exports its unused allow-entry policy", () => {
   const declarations = readFileSync(join(packageRoot, "resolve-config-types.d.ts"), "utf8");
   assert.match(

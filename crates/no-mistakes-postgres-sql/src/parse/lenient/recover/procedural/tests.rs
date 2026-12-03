@@ -1,4 +1,23 @@
 use super::*;
+
+#[test]
+fn recovered_labels_use_postgres_identifier_length() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres-facts/source");
+    for (name, complete) in [
+        ("procedural-label-truncated-mixed.sql", true),
+        ("procedural-label-truncated-utf8-boundary.sql", true),
+        ("procedural-label-truncated-difference.sql", false),
+    ] {
+        let sql = std::fs::read_to_string(root.join(name)).expect("fixture");
+        let parsed = crate::parse::parse_postgres_sql_with_function_sources(&sql);
+        assert_eq!(
+            crate::parse::LocatedStatement::is_complete_utility_recovery(&parsed),
+            complete,
+            "{name}: {parsed:#?}"
+        );
+    }
+}
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::tokenizer::Tokenizer;
 

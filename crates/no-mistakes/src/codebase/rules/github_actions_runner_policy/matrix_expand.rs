@@ -75,17 +75,47 @@ fn apply_excludes(
         let Some(entry) = item.as_mapping() else {
             return Err("`strategy.matrix.exclude` contains a non-mapping entry".into());
         };
-        if entry.iter().any(|(_, v)| value_has_expression(v)) {
-            return Err("`strategy.matrix.exclude` contains a dynamic expression".into());
+        let mut pairs = Vec::with_capacity(entry.len());
+        for (k, v) in entry {
+            let Some(key) = k.as_str() else {
+                return Err("`strategy.matrix.exclude` has a non-string key".into());
+            };
+            if value_has_expression(v) {
+                return Err("`strategy.matrix.exclude` contains a dynamic expression".into());
+            }
+            pairs.push((key.to_ascii_lowercase(), v));
         }
-        rows.retain(|row| {
-            !entry.iter().all(|(k, v)| {
-                k.as_str()
-                    .is_some_and(|key| row.get(&key.to_ascii_lowercase()) == Some(v))
-            })
-        });
+        let mut kept = Vec::with_capacity(rows.len());
+        for row in rows.drain(..) {
+            if !entry_matches_row(&row, &pairs, false)? {
+                kept.push(row);
+            }
+        }
+        *rows = kept;
     }
     Ok(())
+}
+
+fn entry_matches_row(
+    row: &BTreeMap<String, Value>,
+    pairs: &[(String, &Value)],
+    allow_missing: bool,
+) -> Result<bool, String> {
+    let mut dynamic = false;
+    for (k, v) in pairs {
+        match row.get(k.as_str()) {
+            None if allow_missing => {}
+            None => return Ok(false),
+            Some(existing) if value_has_expression(existing) => dynamic = true,
+            Some(existing) if existing != *v => return Ok(false),
+            Some(_) => {}
+        }
+    }
+    if dynamic {
+        let kind = if allow_missing { "include" } else { "exclude" };
+        return Err(format!("`strategy.matrix.{kind}` compares against a dynamic matrix value"));
+    }
+    Ok(true)
 }
 
 fn value_has_expression(value: &Value) -> bool {
@@ -125,10 +155,7 @@ fn apply_includes(
         }
         let mut matched = false;
         for (orig, row) in originals.iter().zip(rows.iter_mut()) {
-            let fits = pairs
-                .iter()
-                .all(|(k, v)| orig.get(k.as_str()).is_none_or(|existing| existing == *v));
-            if fits {
+            if entry_matches_row(orig, &pairs, true)? {
                 matched = true;
                 for (k, v) in &pairs {
                     row.insert(k.clone(), (*v).clone());

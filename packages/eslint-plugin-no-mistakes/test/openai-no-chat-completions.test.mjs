@@ -144,6 +144,10 @@ const cases = [
       `94:${unknown}`,
       `98:${unknown}`,
       `99:${violation}`,
+      `106:${violation}`,
+      `107:${unknown}`,
+      `113:${unknown}`,
+      `114:${violation}`,
     ],
   ],
   [
@@ -408,6 +412,7 @@ describe(id, () => {
 
   it("reads the package and the chain from options", () => {
     assert.deepEqual(hits("custom-module.mjs", { modules: ["@acme/openai"] }), [`4:${violation}`]);
+    assert.deepEqual(hits("custom-module.mjs", { modules: ["@acme/-sdk"] }), [`7:${violation}`]);
     assert.deepEqual(
       hits("local-module.mjs", { modules: ["openai", "./client.mjs", "#sdk-client"] }),
       [],
@@ -537,6 +542,11 @@ describe(id, () => {
         name: "configured package",
         file: "custom-module.mjs",
         options: { modules: ["@acme/openai"] },
+      },
+      {
+        name: "configured scoped package with a leading hyphen",
+        file: "custom-module.mjs",
+        options: { modules: ["@acme/-sdk"] },
       },
       {
         name: "responses chain",

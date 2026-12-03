@@ -84,7 +84,10 @@ function resolveModuleBinding(node, context, seen = new Set(), budget) {
   node = unwrapExpression(node);
   if (!node) return null;
   if (budget) {
-    if (budget.remaining < 0) return null;
+    if (budget.remaining < 0) {
+      budget.hitDepth = true;
+      return null;
+    }
     budget.remaining -= 1;
   }
   const required = requireFact(node, context);

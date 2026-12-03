@@ -902,6 +902,28 @@
     }
   },
   {
+    "file": "custom-module.mjs",
+    "findings": [
+      {
+        "column": 1,
+        "endColumn": 47,
+        "endLine": 7,
+        "file": "custom-module.mjs",
+        "line": 7,
+        "message": "Use the Responses API (responses.create) instead of chat.completions.",
+        "messageId": "chatCompletions",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      }
+    ],
+    "name": "configured scoped package with a leading hyphen",
+    "options": {
+      "modules": [
+        "@acme/-sdk"
+      ]
+    }
+  },
+  {
     "file": "constructor-alias.mjs",
     "findings": [
       {
@@ -1350,6 +1372,50 @@
         "endLine": 99,
         "file": "depth-cap.mjs",
         "line": 99,
+        "message": "Use the Responses API (responses.create) instead of chat.completions.",
+        "messageId": "chatCompletions",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 45,
+        "endLine": 106,
+        "file": "depth-cap.mjs",
+        "line": 106,
+        "message": "Use the Responses API (responses.create) instead of chat.completions.",
+        "messageId": "chatCompletions",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 49,
+        "endLine": 107,
+        "file": "depth-cap.mjs",
+        "line": 107,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 48,
+        "endLine": 113,
+        "file": "depth-cap.mjs",
+        "line": 113,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 44,
+        "endLine": 114,
+        "file": "depth-cap.mjs",
+        "line": 114,
         "message": "Use the Responses API (responses.create) instead of chat.completions.",
         "messageId": "chatCompletions",
         "ruleId": "no-mistakes/openai-no-chat-completions",

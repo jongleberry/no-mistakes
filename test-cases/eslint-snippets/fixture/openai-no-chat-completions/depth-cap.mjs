@@ -97,3 +97,18 @@ const deepFirst = () => new sdk5();
 const throughDeepFirst = () => deepFirst();
 throughDeepFirst().chat.completions.create();
 deepFirst().chat.completions.create();
+
+const { default: requiredClient } = require("openai");
+const requireLeafFirst = () => requiredClient;
+const requireFirstForward1 = () => requireLeafFirst();
+const requireFirstForward2 = () => requireFirstForward1();
+const requireFirstForward3 = () => requireFirstForward2();
+requireLeafFirst().chat.completions.create();
+requireFirstForward3().chat.completions.create();
+
+const requireLeafLast = () => requiredClient;
+const requireLastForward1 = () => requireLeafLast();
+const requireLastForward2 = () => requireLastForward1();
+const requireLastForward3 = () => requireLastForward2();
+requireLastForward3().chat.completions.create();
+requireLeafLast().chat.completions.create();

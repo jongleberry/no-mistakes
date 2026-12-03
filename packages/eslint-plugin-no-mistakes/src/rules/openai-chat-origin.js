@@ -141,7 +141,7 @@ function classifyIdentifier(node, context, modules, seen, depth) {
   const fact = resolveModuleBinding(node, context, new Set(), budget);
   if (fact) return { ...leaf(moduleOrigin(fact, modules)), hops: remaining - budget.remaining - 1 };
   const init = singleInit(node, context, variable);
-  if (!init) return leaf(unknown());
+  if (!init) return leaf(unknown(), false, budget.hitDepth);
   return memoized(modules, variable, depth, MAX_DEPTH, () =>
     step(trace(init, context, modules, new Set(seen).add(variable), depth + 1)),
   );

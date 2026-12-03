@@ -102,7 +102,9 @@ module.exports = {
   create(context) {
     const options = context.options[0] || {};
     const modules = new Set(
-      (options.modules || []).filter((source) => /^(?:@[\w.-]+\/)?[\w][\w.-]*$/.test(source)),
+      (options.modules || []).filter((source) =>
+        /^(?:@[^\s/\\:#]+\/[^\s/\\:#]+|[^\s./\\:#][^\s/\\:#]*)$/.test(source),
+      ),
     );
     if (modules.size === 0) return {};
     const chain = options.chain || DEFAULT_CHAIN;

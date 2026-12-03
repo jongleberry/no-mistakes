@@ -153,3 +153,6 @@ impl CheckFactPlan {
         self.graph_context.include(other.graph_context);
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

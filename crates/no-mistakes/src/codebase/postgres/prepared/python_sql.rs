@@ -35,3 +35,6 @@ struct Collector<'a> {
     calls: Vec<EmbeddedSqlCall>,
     literals: Option<LiteralTokens>,
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

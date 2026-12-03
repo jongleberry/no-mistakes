@@ -110,6 +110,7 @@ rule-specific option fields:
 | `strict-package-layout` | `packages[].root` |
 | `tsconfig-alias-folder-mapping` | `tsconfig`, `baseDir` |
 | `tsconfig-file-coverage` | `allow[].path`, `auxiliaryConfigs[].path` |
+| `container-image-policy` | `dockerfileGlobs` |
 
 Rule option names are not treated as paths globally. For example,
 `workspace-package-cycles.allowlist` contains package-cycle identities and is

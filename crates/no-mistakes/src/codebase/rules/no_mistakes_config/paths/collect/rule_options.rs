@@ -1,4 +1,4 @@
-use super::{path_kind, push, Field, Kind, Ref};
+use super::{Field, Kind, Ref, path_kind, push};
 use crate::config::v2::NoMistakesConfig;
 use serde_yaml::Value;
 
@@ -98,9 +98,28 @@ fn collect_rule_paths(rule: &str, value: &Value, field: &Field, refs: &mut Vec<R
             object_paths_at(value, "auxiliaryConfigs", "path", field, Kind::File, refs);
         }
         "container-image-policy" => {
-            paths_at(value, "dockerfileGlobs", field, Kind::Glob, refs);
+            dockerfile_globs_at(value, field, refs);
         }
         _ => {}
+    }
+}
+
+fn dockerfile_globs_at(value: &Value, field: &Field, refs: &mut Vec<Ref>) {
+    let Some(globs) = value.get("dockerfileGlobs") else {
+        return;
+    };
+    for (index, (authored, pattern)) in string_values(globs).into_iter().enumerate() {
+        if pattern.is_empty() {
+            continue;
+        }
+        let field = field.key("dockerfileGlobs").index_at(index, authored);
+        refs.push(Ref {
+            field: field.label,
+            origin: field.origin,
+            rule_index: field.rule_index,
+            kind: Kind::Glob,
+            value: pattern.to_owned(),
+        });
     }
 }
 

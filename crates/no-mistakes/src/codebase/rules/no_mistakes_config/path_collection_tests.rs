@@ -143,7 +143,8 @@ rules:
   - rule: container-image-policy
     options:
       allowedRegistries: [ghcr.io]
-      dockerfileGlobs: ["src/**/Dockerfile", "docker/*.Dockerfile"]
+      dockerfileGlobs: ["src/**/Dockerfile", "docker/*.Dockerfile",
+        "Dockerfile ", "!missing/**/Dockerfile"]
   - rule: container-image-policy
     options:
       allowedRegistries: [ghcr.io]
@@ -155,11 +156,15 @@ rules:
     )
     .unwrap();
     let refs = super::paths::references(&config);
-    assert_eq!(refs.len(), 2);
+    assert_eq!(refs.len(), 4);
     assert_eq!(refs[0].field, "rules[0].options.dockerfileGlobs[0]");
     assert!(refs[0].kind == super::paths::Kind::Glob);
     assert_eq!(refs[0].value, "src/**/Dockerfile");
     assert_eq!(refs[1].field, "rules[0].options.dockerfileGlobs[1]");
     assert!(refs[1].kind == super::paths::Kind::Glob);
     assert_eq!(refs[1].value, "docker/*.Dockerfile");
+    assert_eq!(refs[2].field, "rules[0].options.dockerfileGlobs[2]");
+    assert_eq!(refs[2].value, "Dockerfile ");
+    assert_eq!(refs[3].field, "rules[0].options.dockerfileGlobs[3]");
+    assert_eq!(refs[3].value, "!missing/**/Dockerfile");
 }

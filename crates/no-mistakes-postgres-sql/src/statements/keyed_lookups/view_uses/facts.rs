@@ -9,6 +9,7 @@ pub(crate) fn collect(statement: &Statement, out: &mut Vec<SqlViewUseFact>) {
     out.extend(audit.candidates.into_iter().map(|candidate| {
         SqlViewUseFact {
             relation: candidate.relation,
+            database_qualified_relation: candidate.database_qualified_relation,
             whole_row_on_id: (candidate.key_proof != key::KeyProof::None
                 || !candidate.column_keys.is_empty()
                 || !candidate.qualified_peer_keys.is_empty()

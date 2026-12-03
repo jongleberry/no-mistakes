@@ -1,6 +1,6 @@
 use super::{lateral, using::UsingSources, Bindings, Candidate, PhysicalInput};
 use crate::fx::FxHashMap;
-use crate::idents::{ident_key, relation_part_key};
+use crate::idents::{ident_key, object_name_identity, relation_part_key};
 use crate::statements::keyed_lookups::query::outputs::wildcard_owners::local_relation_key;
 use crate::statements::keyed_lookups::table::{
     derived_columns, factor_alias, factor_qualifier, query_columns,
@@ -169,6 +169,8 @@ impl<'a> Bindings<'a> {
             let at = name.span().start;
             let index = self.candidates.len();
             let mut candidate = Candidate::unembedded(relation, at);
+            candidate.database_qualified_relation =
+                (name.0.len() == 3).then(|| object_name_identity(name));
             candidate.unaliased = (alias.is_none() && name.0.len() == 1).then(|| qualifier.clone());
             candidate.column_aliases = column_aliases.clone();
             self.candidates.push(candidate);

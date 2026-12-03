@@ -1,4 +1,5 @@
 use super::super::{Frame, Qualified, SqlBareRead};
+use super::Scope;
 use std::collections::BTreeMap;
 
 pub(in super::super) struct ScopedReads {
@@ -16,7 +17,11 @@ impl ScopedReads {
         }
     }
 
-    pub(in super::super) fn finish(self, frame: &mut Frame) {
+    pub(in super::super) fn finish(
+        self,
+        frame: &mut Frame,
+        resolve: fn(&Scope, &mut Vec<SqlBareRead>),
+    ) {
         let mut candidates = None;
         frame.join_qualifiers.extend(
             frame
@@ -42,7 +47,7 @@ impl ScopedReads {
                 });
             }
         }
-        frame.scope.resolve_reads(&mut reads);
+        resolve(&frame.scope, &mut reads);
         frame.join_reads.extend(reads);
     }
 }

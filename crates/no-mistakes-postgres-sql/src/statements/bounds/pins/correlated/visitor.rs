@@ -111,10 +111,10 @@ impl Visitor for Scan {
                 self.add_factor(factor);
             }
         } else if sources::has_function_arguments(factor) {
-            self.function_arguments
-                .pop()
-                .unwrap()
-                .finish(self.stack.last_mut().unwrap());
+            self.function_arguments.pop().unwrap().finish(
+                self.stack.last_mut().unwrap(),
+                Scope::resolve_possible_reads,
+            );
             self.add_factor(factor);
         }
         ControlFlow::Continue(())

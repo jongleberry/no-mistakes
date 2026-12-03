@@ -144,7 +144,8 @@ fn qualified_scalar_functions_and_unknown_record_layouts_preserve_ownership() {
     assert_eq!(shapes[0], "delete: accounts");
     assert!(shapes[1..3].iter().all(|shape| shape.contains("[id=")));
     assert_eq!(shapes[3..5], ["delete: accounts", "delete: accounts"]);
-    assert!(shapes[5..].iter().all(|shape| shape.contains("[id=")));
+    assert!(shapes[5].contains("[id="));
+    assert_eq!(shapes[6], "delete: accounts");
 }
 
 #[test]
@@ -190,11 +191,15 @@ fn table_function_arguments_resolve_before_the_function_output_is_visible() {
         "/../../test-cases/rules/postgres-bounded-statements/fixture/catalog/function-argument-scope.sql"
     ));
     let shapes = shape(sql);
-    assert_eq!(shapes.len(), 6);
+    assert_eq!(shapes.len(), 10);
     assert_eq!(shapes[..3], ["delete: accounts"; 3], "{shapes:?}");
     assert!(
         shapes[3..5].iter().all(|shape| shape.contains("[id=")),
         "{shapes:?}"
     );
     assert_eq!(shapes[5], "delete: accounts", "{shapes:?}");
+    assert_eq!(shapes[6], "delete: accounts", "{shapes:?}");
+    assert!(shapes[7].contains("[id="), "{shapes:?}");
+    assert_eq!(shapes[8], "delete: accounts", "{shapes:?}");
+    assert!(shapes[9].contains("[id="), "{shapes:?}");
 }

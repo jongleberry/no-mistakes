@@ -51,6 +51,7 @@ impl Candidate {
     pub(super) fn unembedded(relation: String, at: sqlparser::tokenizer::Location) -> Self {
         Self {
             relation,
+            database_qualified_relation: None,
             key_proof: KeyProof::None,
             correlated_bare_id: false,
             column_keys: Vec::new(),

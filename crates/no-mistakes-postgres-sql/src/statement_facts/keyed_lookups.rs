@@ -18,8 +18,10 @@ pub struct SqlDuplicateKeyedLookupFact {
 /// A relation read from a join or a scalar subquery, before catalog classification.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlViewUseFact {
-    /// Canonical relation identity.
+    /// Canonical relation identity within the current database.
     pub relation: String,
+    /// Full identity when SQL explicitly qualifies the relation with a database.
+    pub database_qualified_relation: Option<String>,
     /// Whole-row embedding is the only use of the view and the lookup uses its ID.
     pub whole_row_on_id: bool,
     /// The only key is a bare ID with a possible outer column of that name.

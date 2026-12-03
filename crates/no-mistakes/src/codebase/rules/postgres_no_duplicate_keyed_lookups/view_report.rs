@@ -75,7 +75,11 @@ impl<'a> ViewReport<'a> {
     ) {
         for (index, usage) in statement.view_uses.iter().enumerate() {
             let line = usage.line.max(1);
-            let mut target = usage.relation.clone();
+            let mut target = usage
+                .database_qualified_relation
+                .as_ref()
+                .unwrap_or(&usage.relation)
+                .clone();
             let message = match self.verdict(usage) {
                 Verdict::Invalid => format!(
                     "{file}:{line}: plain view `{target}` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates."
@@ -128,7 +132,11 @@ impl<'a> ViewReport<'a> {
     }
 
     fn verdict(&self, usage: &SqlViewUseFact) -> Verdict {
-        match self.classifier.kind(&usage.relation, self.catalog) {
+        match self.classifier.kind(
+            &usage.relation,
+            usage.database_qualified_relation.as_deref(),
+            self.catalog,
+        ) {
             Kind::Plain => ownership::plain_view(usage, self.catalog),
             Kind::Unknown => Verdict::Uncertain(Uncertainty::Kind),
             _ => Verdict::Clear,

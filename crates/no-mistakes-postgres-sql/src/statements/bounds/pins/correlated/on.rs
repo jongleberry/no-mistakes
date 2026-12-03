@@ -1,5 +1,8 @@
 //! Resolve each ON before later JOIN children can change its lexical namespace.
-use super::{scope::ScopedReads, Frame};
+use super::{
+    scope::{Scope, ScopedReads},
+    Frame,
+};
 use sqlparser::ast::{Expr, JoinConstraint, JoinOperator, TableWithJoins};
 
 pub(super) fn register(frame: &mut Frame, from: &TableWithJoins) {
@@ -33,5 +36,5 @@ pub(super) fn finish(frame: &mut Frame, expr: &Expr) {
     let Some(Some(before)) = frame.on_conditions.remove(&(expr as *const Expr as usize)) else {
         return;
     };
-    before.finish(frame);
+    before.finish(frame, Scope::resolve_reads);
 }

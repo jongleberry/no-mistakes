@@ -47,9 +47,14 @@ impl Classification {
         let plain = names(&options.plain, "plain")?;
         let materialized = names(&options.materialized, "materialized")?;
         let conflict = plain.intersection(&materialized).next().or_else(|| {
-            catalog.is_empty().then(|| {
-                plain.iter().find(|name| matches_default(&materialized, name, "public"))
-            }).flatten()
+            catalog
+                .is_empty()
+                .then(|| {
+                    plain
+                        .iter()
+                        .find(|name| matches_default(&materialized, name, "public"))
+                })
+                .flatten()
         });
         if let Some(name) = conflict {
             bail!("{RULE_ID} option views: {name} is listed as both plain and materialized");
@@ -77,18 +82,26 @@ impl Classification {
             let bare = relation_suffix_key(name);
             let qualified = format!("{schema}.{bare}");
             if catalog_kind(catalog, &catalog_name(catalog, &qualified)).is_none() {
-                bail!("{RULE_ID} option views: {qualified} is listed as both plain and materialized");
+                bail!(
+                    "{RULE_ID} option views: {qualified} is listed as both plain and materialized"
+                );
             }
         }
         Ok(())
     }
 
-    pub(super) fn kind(&self, name: &str, catalog: Option<&SchemaCatalog>) -> Kind {
-        if let Some(kind) = catalog.and_then(|catalog| {
-            catalog_kind(catalog, &catalog_name(catalog, name))
-        }) {
+    pub(super) fn kind(
+        &self,
+        name: &str,
+        database_qualified: Option<&str>,
+        catalog: Option<&SchemaCatalog>,
+    ) -> Kind {
+        if let Some(kind) =
+            catalog.and_then(|catalog| catalog_kind(catalog, &catalog_name(catalog, name)))
+        {
             return kind;
         }
+        let name = database_qualified.unwrap_or(name);
         let schema = default_schema(catalog);
         if self.plain.contains(name) {
             Kind::Plain
@@ -113,7 +126,8 @@ impl Classification {
 pub(super) fn catalog_name<'a>(catalog: &SchemaCatalog, name: &'a str) -> Cow<'a, str> {
     let qualified = default_qualified_name(name, Some(catalog));
     let bare = relation_suffix_key(name);
-    let public_name = matches!(&qualified, Cow::Owned(_)) || name.strip_prefix("public.") == Some(bare);
+    let public_name =
+        matches!(&qualified, Cow::Owned(_)) || name.strip_prefix("public.") == Some(bare);
     if catalog.declared_schema().is_none()
         && public_name
         && catalog.has_exact_relation(bare)
@@ -124,7 +138,10 @@ pub(super) fn catalog_name<'a>(catalog: &SchemaCatalog, name: &'a str) -> Cow<'a
     qualified
 }
 
-pub(super) fn default_qualified_name<'a>(name: &'a str, catalog: Option<&SchemaCatalog>) -> Cow<'a, str> {
+pub(super) fn default_qualified_name<'a>(
+    name: &'a str,
+    catalog: Option<&SchemaCatalog>,
+) -> Cow<'a, str> {
     if relation_suffix_key(name) == name {
         Cow::Owned(format!("{}.{name}", default_schema(catalog)))
     } else {
@@ -134,13 +151,21 @@ pub(super) fn default_qualified_name<'a>(name: &'a str, catalog: Option<&SchemaC
 
 fn catalog_kind(catalog: &SchemaCatalog, name: &str) -> Option<Kind> {
     if let Some(view) = catalog.view_relation(name) {
-        return Some(if view.materialized { Kind::Materialized } else { Kind::Plain });
+        return Some(if view.materialized {
+            Kind::Materialized
+        } else {
+            Kind::Plain
+        });
     }
     catalog.bounded_relation(name).map(|_| Kind::Other)
 }
 
 fn default_schema(catalog: Option<&SchemaCatalog>) -> String {
-    relation_part_key(catalog.and_then(|catalog| catalog.declared_schema()).unwrap_or("public"))
+    relation_part_key(
+        catalog
+            .and_then(|catalog| catalog.declared_schema())
+            .unwrap_or("public"),
+    )
 }
 
 fn matches_default(names: &BTreeSet<String>, name: &str, schema: &str) -> bool {
@@ -148,7 +173,9 @@ fn matches_default(names: &BTreeSet<String>, name: &str, schema: &str) -> bool {
     if bare == name {
         names.contains(&format!("{schema}.{name}"))
     } else {
-        name.strip_suffix(bare).and_then(|prefix| prefix.strip_suffix('.')) == Some(schema)
+        name.strip_suffix(bare)
+            .and_then(|prefix| prefix.strip_suffix('.'))
+            == Some(schema)
             && names.contains(bare)
     }
 }

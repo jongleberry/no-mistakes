@@ -143,5 +143,6 @@ fn function_factor_columns(
         return Some(names.collect());
     }
     frame.scope.columns.extend(names);
+    frame.scope.unresolved_function_suffix |= !definitions.is_empty();
     None
 }

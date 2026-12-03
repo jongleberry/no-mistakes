@@ -57,6 +57,7 @@ struct QueryFrame {
 
 struct Candidate {
     relation: String,
+    database_qualified_relation: Option<String>,
     key_proof: key::KeyProof,
     correlated_bare_id: bool,
     column_keys: Vec<SqlBareViewRowRead>,

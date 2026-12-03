@@ -1,4 +1,4 @@
-use super::check_json_snapshot::{assert_saved_fixture, rules_path};
+use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_report, rules_path};
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -264,6 +264,27 @@ fn postgres_no_duplicate_keyed_lookups_followups_check_json_snapshot() {
             ),
         ],
     );
+}
+
+#[test]
+fn postgres_no_duplicate_keyed_lookups_matches_database_qualified_view_lists() {
+    let rule = "postgres-no-duplicate-keyed-lookups";
+    let reports = assert_saved_fixture_report(
+        "postgres_no_duplicate_keyed_lookups_database_qualified",
+        &[(
+            "explicit_database_names",
+            rules_path(rule, "fixture", "view-uses"),
+            rules_path(rule, "configs", "views-database-qualified.yml"),
+        )],
+        &[],
+        &[],
+    );
+    let findings = reports["explicit_database_names"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0]["target"], "appdb.public.view_people");
+    assert_eq!(findings[0]["line"], 2);
 }
 
 #[test]

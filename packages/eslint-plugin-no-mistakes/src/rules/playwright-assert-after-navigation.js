@@ -3,12 +3,12 @@
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { isFunction, unwrapExpression } = require("./async-ast");
-const { importedFunction } = require("./async-consumer-imported-proof");
 const { localFunction } = require("./async-consumer-local-proof");
 const { isDefinitelyUndefinedValue } = require("./imported-call-undefined");
 const { createBrowserBindings } = require("./playwright-browser-bindings");
 const { bindArgument, fixtureBindings, valueOf } = require("./playwright-navigation-bindings");
 const { argumentAt } = require("./logical-call");
+const { resolveModuleBinding } = require("./module-binding");
 const { completePromiseAll, promiseAllMembers } = require("./playwright-navigation-concurrency");
 const { deferredUrlWait, navigationEvent } = require("./playwright-navigation-events");
 const {
@@ -37,7 +37,6 @@ module.exports = rule(
     const suppressed = ruleSuppression(context, RULE_ID);
     const modules = new Set(["@playwright/test"]);
     const { extractCallTarget, extractStepTarget } = createBrowserBindings(context, modules);
-    const imports = { sources: null };
     const reported = new Set();
     const calls = [];
 
@@ -48,10 +47,9 @@ module.exports = rule(
     }
 
     const active = new Set();
-    const registrars = new Map([[context, extractStepTarget]]);
     const fileBudget = { remaining: MAX_FILE_HELPER_INSPECTIONS };
 
-    function inspect(fn, scope, bindings, flows, importSite, settled, concurrent, budget) {
+    function inspect(fn, bindings, flows, settled, concurrent, budget) {
       if (active.has(fn) || fn.generator || active.size >= 32) return flows;
       if (active.size > 0) {
         if (budget.remaining <= 0 || fileBudget.remaining <= 0) return flows;
@@ -84,57 +82,53 @@ module.exports = rule(
           ? (pending) => member.expired.add(pending)
           : (pending) => report(pending.site);
         if (waits && node?.type === "Identifier") {
-          const event = deferredUrlWait(node, scope, bindings, imports);
+          const event = deferredUrlWait(node, context, bindings);
           if (event) {
-            for (const flow of current) applyEvent(flow, event, importSite ?? node, emit, member);
+            for (const flow of current) applyEvent(flow, event, node, emit, member);
           }
           return current;
         }
         if (node?.type !== "CallExpression" || node.optional) return current;
         if (!skipOperands) current = awaitedCallOperands(node, current, member, expression);
         if (current.length === 0) return current;
-        const event = waits && navigationEvent(node, scope, bindings, imports);
+        const event = waits && navigationEvent(node, context, bindings);
         if (event) {
-          for (const flow of current) applyEvent(flow, event, importSite ?? node, emit, member);
+          for (const flow of current) applyEvent(flow, event, node, emit, member);
           return current;
         }
         if (waits) {
-          const members = promiseAllMembers(node, scope);
+          const members = promiseAllMembers(node, context);
           if (members) return completePromiseAll(members, current, expression, emit, member);
-          if (!registrars.has(scope)) {
-            registrars.set(scope, createBrowserBindings(scope, modules).extractStepTarget);
-          }
-          const step = registrars.get(scope)(node);
-          if (step)
-            return inspect(step, scope, bindings, current, importSite, true, member, budget);
+          const step = extractStepTarget(node);
+          if (step) return inspect(step, bindings, current, true, member, budget);
         }
         const callee = unwrapExpression(node.callee);
-        const local = isFunction(callee) ? callee : localFunction(callee, scope);
-        const target = local
-          ? { fn: local, context: scope }
-          : callee.type === "Identifier" && importedFunction(callee, scope, imports);
-        if (!target || (target.fn.async && !waits)) return current;
+        const target = isFunction(callee) ? callee : localFunction(callee, context);
+        if (!target) {
+          if (waits && resolveModuleBinding(callee, context)?.source) {
+            for (const argument of node.arguments) {
+              const page = valueOf(argument, context, bindings)?.page;
+              if (page) {
+                for (const flow of current)
+                  applyEvent(flow, { kind: "opaque", page }, node, emit, member);
+              }
+            }
+          }
+          return current;
+        }
+        if (target.async && !waits) return current;
         const args = new Map(bindings);
-        for (const [index, param] of target.fn.params.entries()) {
+        for (const [index, param] of target.params.entries()) {
           const argument = argumentAt(node.arguments, index);
           const value =
             param.type === "AssignmentPattern" &&
-            (argument === undefined || isDefinitelyUndefinedValue(argument, scope.sourceCode))
-              ? valueOf(param.right, target.context, args)
-              : valueOf(argument, scope, bindings);
-          bindArgument(param, value, args, target.context);
+            (argument === undefined || isDefinitelyUndefinedValue(argument, context.sourceCode))
+              ? valueOf(param.right, context, args)
+              : valueOf(argument, context, bindings);
+          bindArgument(param, value, args, context);
         }
         // A failing helper can end a path before the caller's next statement.
-        return inspect(
-          target.fn,
-          target.context,
-          args,
-          current,
-          importSite ?? (target.context !== context ? node : null),
-          waits,
-          member,
-          budget,
-        );
+        return inspect(target, args, current, waits, member, budget);
       }
 
       function statement(node, current) {
@@ -187,10 +181,8 @@ module.exports = rule(
           if (target?.kind === "fn") {
             const flows = inspect(
               target.fn,
-              context,
               fixtureBindings(target.fn, context),
               [emptyFlow()],
-              null,
               true,
               undefined,
               { remaining: MAX_TEST_HELPER_INSPECTIONS },

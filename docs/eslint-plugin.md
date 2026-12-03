@@ -194,7 +194,7 @@ files (empty `checkedPathPatterns` checks every file).
 ### `playwright-assert-after-navigation`
 
 Opt-in. Requires an awaited web-first assertion after each Playwright
-navigation. See [the rule reference](eslint-rules/playwright-assert-after-navigation.md).
+navigation. Follows statically resolved helpers within the same file. See [the rule reference](eslint-rules/playwright-assert-after-navigation.md).
 
 ### `playwright-no-browser-new-page`
 

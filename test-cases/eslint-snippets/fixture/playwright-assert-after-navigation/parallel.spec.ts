@@ -1,15 +1,21 @@
 import { expect, test, type Page } from "@playwright/test";
-import { checkOrders, goToOrders } from "./orders";
+
+async function goToOrders(tab: Page) {
+  await tab.goto("/orders");
+}
+
+async function checkOrders(tab: Page) {
+  await test.step("check the orders page", async () => {
+    await expect(tab.getByRole("heading")).toHaveText("Orders");
+  });
+}
 
 test("navigates in a promise group", async ({ page }) => {
   await Promise.all([page.goto("/orders")]);
 });
 
 test("checks concurrently with navigation", async ({ page }) => {
-  await Promise.all([
-    page.goto("/orders"),
-    expect(page.getByRole("heading")).toHaveText("Orders"),
-  ]);
+  await Promise.all([page.goto("/orders"), expect(page.getByRole("heading")).toHaveText("Orders")]);
 });
 
 test("uses concurrent helpers that navigate and assert", async ({ page }) => {
@@ -46,10 +52,7 @@ test("waits for the click through a helper", async ({ page }) => {
 });
 
 test("waits for the click through a nested group", async ({ page }) => {
-  await Promise.all([
-    page.getByRole("link").click(),
-    Promise.all([page.waitForURL("/orders")]),
-  ]);
+  await Promise.all([page.getByRole("link").click(), Promise.all([page.waitForURL("/orders")])]);
 });
 
 test("waits through a helper that also checks the destination", async ({ page }) => {
@@ -98,19 +101,13 @@ test("checks a promise assertion started after an awaited navigation", async ({ 
 test("does not satisfy an unawaited navigation with an awaited sibling assertion", async ({
   page,
 }) => {
-  await Promise.all([
-    page.goto("/orders"),
-    await expect(page.getByRole("heading")).toBeVisible(),
-  ]);
+  await Promise.all([page.goto("/orders"), await expect(page.getByRole("heading")).toBeVisible()]);
 });
 
 test("does not satisfy a later awaited navigation with an earlier unawaited assertion", async ({
   page,
 }) => {
-  await Promise.all([
-    expect(page.getByRole("heading")).toBeVisible(),
-    await page.goto("/orders"),
-  ]);
+  await Promise.all([expect(page.getByRole("heading")).toBeVisible(), await page.goto("/orders")]);
 });
 
 test("checks sequentially awaited click, URL wait, and destination assertion", async ({ page }) => {
@@ -122,10 +119,7 @@ test("checks sequentially awaited click, URL wait, and destination assertion", a
 });
 
 test("reports an awaited URL wait paired with an earlier concurrent click", async ({ page }) => {
-  await Promise.all([
-    page.getByRole("link").click(),
-    await page.waitForURL("/orders"),
-  ]);
+  await Promise.all([page.getByRole("link").click(), await page.waitForURL("/orders")]);
 });
 
 test("mixes awaited navigation, unawaited read, and awaited destination assertion", async ({
@@ -200,7 +194,9 @@ test("clears a promise-valued URL wait paired with a later awaited click when as
   await expect(page.getByRole("heading")).toHaveText("Orders");
 });
 
-test("does not confirm an earlier awaited URL wait with a later awaited click", async ({ page }) => {
+test("does not confirm an earlier awaited URL wait with a later awaited click", async ({
+  page,
+}) => {
   await Promise.all([
     await page.waitForURL("/orders"),
     await page.getByRole("link", { name: "Orders" }).click(),
@@ -216,11 +212,7 @@ test("tracks conditional, repeated, and partially confirmed awaited actions in P
   }
   await Promise.all([page.waitForURL("/orders"), await maybeClick()]);
   await expect(page.getByRole("heading")).toHaveText("Orders");
-  await Promise.all([
-    await maybeClick(),
-    await page.title(),
-    page.waitForURL("/orders"),
-  ]);
+  await Promise.all([await maybeClick(), await page.title(), page.waitForURL("/orders")]);
   await expect(page.getByRole("heading")).toHaveText("Orders");
   await Promise.all([
     await page.getByRole("link").click(),
@@ -261,7 +253,9 @@ test("advances sequential flow from awaited operands inside Promise.all members"
   void res;
 });
 
-test("reports unasserted awaited operand navigation inside Promise.all member", async ({ page }) => {
+test("reports unasserted awaited operand navigation inside Promise.all member", async ({
+  page,
+}) => {
   await Promise.all([Boolean(await page.goto("/orders")), page.title()]);
 });
 
@@ -281,7 +275,9 @@ test("stops Promise.all evaluation when a direct awaited member throws", async (
   await Promise.all([page.title(), await abort()]);
 });
 
-test("reports an action before a nested awaited URL wait without an assertion", async ({ page }) => {
+test("reports an action before a nested awaited URL wait without an assertion", async ({
+  page,
+}) => {
   await Promise.all([
     page.getByRole("link").click(),
     Promise.resolve(await page.waitForURL("/orders")),

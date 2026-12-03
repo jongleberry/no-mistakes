@@ -20,9 +20,10 @@ it("snapshots missing web-first assertions after navigation", async () => {
         rule,
         { ecmaVersion: 2024, sourceType: "module", parser: tsParser },
         {
-          valid: [spec("suppressed"), spec("suppressed-file")],
+          valid: [spec("suppressed"), spec("suppressed-file"), spec("external-valid")],
           invalid: [
             spec("direct"),
+            spec("external-invalid"),
             spec("actions"),
             spec("helpers"),
             spec("fixtures"),

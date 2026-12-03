@@ -57,22 +57,24 @@ It is opt-in. This rule has no options.
 ## Analysis scope
 
 The rule follows Playwright test callbacks, awaited `test.step()` callbacks,
-and statically resolved function calls. It tracks the built-in page fixture,
-pages opened through the built-in browser and context fixtures, and locators
-derived from those pages. Static aliases, explicit helper arguments, and
+and statically resolved same-file function calls. It tracks the built-in page
+fixture, pages opened through the built-in browser and context fixtures, and
+locators derived from those pages. Static aliases, explicit helper arguments, and
 resolvable parameter defaults preserve the page association.
 
-The rule follows named value imports and explicit named re-exports when
-TypeScript can resolve the helper implementation or a re-exported Playwright
-`expect`. If a helper cannot be resolved, the rule skips navigation and
-assertion detection inside it.
-A diagnostic for a navigation in an imported helper points to the helper call in the
-linted file. For a same-file helper, it points to the navigation itself.
+The rule does not inspect imported helper bodies or follow re-exports. An
+imported navigation is outside its scope. After a known navigation, an awaited
+imported call receiving the page or its locator makes the outstanding assertion
+unknown, so the rule stays quiet for that obligation. A web-first-shaped matcher
+using an imported, unverified `expect` also leaves its page unknown; it does
+not confirm a navigation. An unrelated imported call or an
+imported call without `await` does not clear a known obligation. Use a direct
+same-file assertion when the test needs a definite result.
 
 The rule analyzes statement order, assignments, awaited call arguments, deferred
 `waitForURL()` promises bound to `const` identifiers, and explicit `if`
-branches. Each path
-where an action runs needs a destination assertion after its URL check.
+branches. Each path where an action runs needs a destination assertion after
+its URL check.
 A branch join keeps a bounded number of action combinations distinct and summarizes any
 additional paths, retaining their pending checks and possible actions.
 Statically known `undefined` arguments use resolvable parameter defaults.
@@ -81,8 +83,8 @@ preserving pending navigation obligations.
 
 In an awaited `Promise.all()` with an inline array, the rule follows each
 member and recognizes an action paired with a URL check, including a check
-inside a resolved helper. Explicitly awaited members run sequentially in array
-order while promise-valued members stay concurrent. The destination assertion
+inside a resolved same-file helper. Explicitly awaited members run
+sequentially in array order while promise-valued members stay concurrent. The destination assertion
 can follow the URL check within that helper or run after the group resolves.
 
 The rule skips hooks and the bodies of loops, exception handlers, and

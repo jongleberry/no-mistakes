@@ -197,7 +197,7 @@ command. See [test-no-skips](eslint-rules/test-no-skips.md).
 
 The opt-in ESLint rule `playwright-assert-after-navigation` checks JavaScript
 and TypeScript Playwright tests for an awaited web-first assertion after each
-navigation. It follows statically resolved helpers from the test. See
+navigation. It follows statically resolved same-file helpers from the test. See
 [assertions after navigation](eslint-rules/playwright-assert-after-navigation.md).
 
 The file-local `playwright-require-interactive-test-id` plugin rule recognizes

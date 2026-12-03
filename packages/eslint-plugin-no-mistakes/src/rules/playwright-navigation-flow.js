@@ -41,6 +41,10 @@ function applyEvent(flow, event, site, report, member) {
       }
     }
   }
+  if (kind === "opaque") {
+    flow.actions.delete(page);
+    flow.possibleActions.delete(page);
+  }
   if (confirmsAction) {
     const possible = flow.possibleActions.delete(page);
     if (possible || member) {

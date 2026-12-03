@@ -3,7 +3,7 @@
 const { unwrapExpression } = require("./async-ast");
 const { stableConstInitializer } = require("./async-target-bindings");
 const { memberName } = require("./playwright-static-call");
-const { isExpect, valueOf } = require("./playwright-navigation-bindings");
+const { expectOrigin, valueOf } = require("./playwright-navigation-bindings");
 
 const ACTIONS = new Set([
   "check",
@@ -49,7 +49,7 @@ const LOCATOR_MATCHERS = new Set([
   "toMatchAriaSnapshot",
 ]);
 
-function navigationEvent(call, context, bindings, imports = { sources: null }) {
+function navigationEvent(call, context, bindings) {
   const callee = unwrapExpression(call.callee);
   const method = memberName(callee);
   if (!method || callee.optional) return null;
@@ -67,29 +67,28 @@ function navigationEvent(call, context, bindings, imports = { sources: null }) {
   const assertion = unwrapExpression(
     negated ? unwrapExpression(callee.object).object : callee.object,
   );
-  if (
-    assertion?.type !== "CallExpression" ||
-    assertion.optional ||
-    !isExpect(assertion.callee, context, new Set(), imports)
-  )
-    return null;
+  if (assertion?.type !== "CallExpression" || assertion.optional) return null;
+  const origin = expectOrigin(assertion.callee, context);
+  if (!origin) return null;
   const subject = valueOf(assertion.arguments[0], context, bindings);
   if (subject?.kind === "page" && method === "toHaveURL") {
-    return { kind: "urlAssertion", confirmsAction: !negated, page: subject.page };
+    return origin === "opaque"
+      ? { kind: "opaque", page: subject.page }
+      : { kind: "urlAssertion", confirmsAction: !negated, page: subject.page };
   }
   if (
     (subject?.kind === "page" && (method === "toHaveTitle" || method === "toHaveScreenshot")) ||
     (subject?.kind === "locator" && (LOCATOR_MATCHERS.has(method) || method === "toHaveScreenshot"))
   )
-    return { kind: "assertion", page: subject.page };
+    return { kind: origin === "opaque" ? "opaque" : "assertion", page: subject.page };
   return null;
 }
 
-function deferredUrlWait(node, context, bindings, imports, seen = new Set()) {
+function deferredUrlWait(node, context, bindings, seen = new Set()) {
   const init = unwrapExpression(stableConstInitializer(node, context, seen));
-  if (init?.type === "Identifier") return deferredUrlWait(init, context, bindings, imports, seen);
+  if (init?.type === "Identifier") return deferredUrlWait(init, context, bindings, seen);
   if (init?.type !== "CallExpression" || init.optional) return null;
-  const event = navigationEvent(init, context, bindings, imports);
+  const event = navigationEvent(init, context, bindings);
   return event?.kind === "urlWait" ? event : null;
 }
 

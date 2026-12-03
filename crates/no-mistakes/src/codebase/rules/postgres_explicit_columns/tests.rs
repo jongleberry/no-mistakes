@@ -113,3 +113,25 @@ fn standalone_version_dependent_width_obeys_fail_and_ignore() {
         assert_eq!(findings.len(), expected, "{policy}: {findings:#?}");
     }
 }
+
+#[test]
+fn standalone_returning_version_dependent_width_obeys_fail_policy() {
+    let root = fixture("edges");
+    let files = vec![
+        root.join("schema.json"),
+        root.join("sql/builtin-returning-width.sql"),
+    ];
+    let config = config_yaml("schemaCatalogPath: schema.json\nsqlInclude: ['sql/**/*.sql']\nmaxColumns: 33\nunanalyzableSql: fail\n");
+    let findings = check_with_files(&root, &config, &files).unwrap();
+    assert_eq!(findings.len(), 1, "{findings:#?}");
+    let finding = &findings[0];
+    assert_eq!(finding.file, "sql/builtin-returning-width.sql");
+    assert_eq!(finding.line, 1);
+    assert_eq!(finding.target.as_deref(), Some("unanalyzable"));
+    assert!(
+        finding
+            .message
+            .contains("unknown-relation-width: RETURNING *"),
+        "{finding:#?}"
+    );
+}

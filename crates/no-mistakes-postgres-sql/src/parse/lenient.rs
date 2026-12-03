@@ -11,7 +11,7 @@ pub(crate) use chunks::{last_statement_terminator, next_policy_chunk};
 pub(super) use chunks::{next_non_ws, skip_ws};
 mod create_compat;
 mod fallback;
-pub(super) mod pg_ast;
+mod pg_ast;
 pub(super) mod pg_ident;
 mod query_compat;
 mod recover;
@@ -45,6 +45,16 @@ pub fn parse_postgres_body_with_function_sources(sql: &str) -> Vec<LocatedStatem
 
 pub fn parse_postgres_sql_with_function_sources(sql: &str) -> Vec<LocatedStatement> {
     parse_with_sources(sql, false, true, false)
+}
+
+pub(super) fn vacuum_chunks_are_valid(tokens: &[TokenWithSpan]) -> bool {
+    chunks::located_chunks(tokens).all(|chunk| {
+        let head = chunk
+            .iter()
+            .find(|item| !matches!(item.token, Token::Whitespace(_)));
+        !head.is_some_and(|item| keyword_of(&item.token) == Some(Keyword::VACUUM))
+            || recover::failure::quiet_utility(chunk)
+    })
 }
 
 pub(super) fn parse_postgres_sql_lenient_with_sources(

@@ -5,3 +5,4 @@ VACUUM REINDEX events;
 VACUUM RECLUSTER events;
 VACUUM events TO 20 PERCENT;
 VACUUM events BOOST;
+VACUUM a.b.c.d;

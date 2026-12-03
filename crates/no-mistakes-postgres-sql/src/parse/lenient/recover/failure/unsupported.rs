@@ -8,7 +8,7 @@ mod query;
 mod utility;
 use cursor::Cursor;
 pub(crate) use utility::extension_has_version;
-pub(in super::super) use utility::quiet;
+pub(in crate::parse::lenient) use utility::quiet;
 
 pub(super) fn valid(tokens: &[TokenWithSpan]) -> bool {
     if native::valid(tokens) || utility::valid(tokens) || query::valid(tokens) {

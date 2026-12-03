@@ -382,3 +382,32 @@ fn deep_procedural_header_keeps_failure_and_following_function() {
         .iter()
         .any(|call| call.name_parts == ["pg_sleep"]));
 }
+
+#[test]
+fn prepared_vacuum_validates_original_command_words() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/vacuum-prepared-valid.sql"
+    ));
+    for statement in sql.lines() {
+        assert!(
+            crate::parse::PreparedSql::new(statement)
+                .parse_policy()
+                .is_ok(),
+            "{statement}"
+        );
+    }
+}
+
+#[test]
+fn relation_reads_in_function_projections_do_not_certify_do_bodies() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/procedural-relation-read.sql"
+    ));
+    assert!(crate::extract_sql_statement_facts(sql).parse_failed);
+    assert!(crate::extract_migration_facts(sql)
+        .function_calls
+        .iter()
+        .any(|call| call.name_parts == ["pg_sleep"]));
+}

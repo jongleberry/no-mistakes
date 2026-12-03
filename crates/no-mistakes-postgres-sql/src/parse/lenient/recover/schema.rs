@@ -5,7 +5,6 @@ use sqlparser::{keywords::Keyword, tokenizer::Token};
 pub(super) fn start_in(tokens: &[Token], procedural_body: bool, after_loop: bool) -> Option<usize> {
     (0..tokens.len()).find_map(|index| ddl_start_at(tokens, index, procedural_body, after_loop))
 }
-
 fn ddl_start_at(
     tokens: &[Token],
     index: usize,
@@ -36,7 +35,6 @@ fn ddl_start_at(
         _ => None,
     }
 }
-
 fn create_ddl_start(tokens: &[Token], index: usize) -> Option<usize> {
     let next = next_non_ws(tokens, index + 1)?;
     match keyword_of(&tokens[next]) {
@@ -51,7 +49,6 @@ fn create_ddl_start(tokens: &[Token], index: usize) -> Option<usize> {
         _ => utility_start(tokens, index).then_some(index),
     }
 }
-
 fn modified_view_start(tokens: &[Token], mut next: usize) -> bool {
     if keyword_of(&tokens[next]) == Some(Keyword::OR) {
         let Some(replace) = next_non_ws(tokens, next + 1)
@@ -144,7 +141,8 @@ pub(super) fn recover(
     allow_concurrent_detach: bool,
     procedural_body: bool,
 ) -> Option<super::super::LocatedStatement> {
-    use sqlparser::{dialect::PostgreSqlDialect, parser::Parser, tokenizer::TokenWithSpan};
+    use sqlparser::{parser::Parser, tokenizer::TokenWithSpan};
+    // A row-lock UPDATE belongs to the validated loop header, never its action.
     let action = procedural_body
         .then(|| {
             super::queries::loop_action_start(tokens)
@@ -180,7 +178,8 @@ pub(super) fn recover(
     };
     super::super::super::ddl_compat::normalize(&mut located);
     crate::source::conceal_body_keyword(&mut located);
-    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(located);
+    let mut parser =
+        Parser::new(crate::source::dialect_for(&located)).with_tokens_with_locations(located);
     let policy_start = parser.peek_token().span.start;
     let statement = parser.parse_statement().ok()?;
     if super::partition_sound::has_pg_partition(&statement)

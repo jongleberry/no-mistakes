@@ -37,7 +37,12 @@ fn canonicalize_image(image: &str) -> String {
                 || first.contains(':')
                 || first.eq_ignore_ascii_case("localhost") =>
         {
-            normalize_host_case(&format!("{first}/{rest}"))
+            let host = normalize_host_case(first);
+            if host == "docker.io" && !rest.contains('/') {
+                format!("docker.io/library/{rest}")
+            } else {
+                format!("{host}/{rest}")
+            }
         }
         Some((org, rest)) => format!("docker.io/{org}/{rest}"),
         None => format!("docker.io/library/{image}"),

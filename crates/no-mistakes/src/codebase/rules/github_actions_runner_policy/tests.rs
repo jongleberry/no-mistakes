@@ -427,7 +427,7 @@ fn restricted_labels_and_matrix_runner_resolution_preserve_case_semantics() {
     let empty_jobs = BTreeSet::new();
     let unresolved = UnresolvedContext::new(&empty_wf, &excluded_set, &empty_jobs);
     summary::check_missing_required(&excluded_opts, &BTreeSet::new(), &BTreeMap::new(), &unresolved, &mut excluded_diag);
-    summary::check_exact_label_jobs(&excluded_opts, &BTreeMap::new(), &BTreeMap::new(), &BTreeMap::new(), &unresolved, &mut excluded_diag);
+    summary::check_exact_label_jobs(&excluded_opts, &BTreeMap::new(), &BTreeMap::new(), &BTreeMap::new(), &BTreeMap::new(), &unresolved, &mut excluded_diag);
     assert!(excluded_diag.findings.is_empty(), "{:?}", excluded_diag.findings);
 
     let root = crate::test_support::rule_fixture_root(RULE_ID).join("main");

@@ -8,6 +8,10 @@ jobs:
     runs-on: fleet-dynamic
     strategy:
       matrix: ${{ fromJSON(inputs.matrix) }}
+  mismatch:
+    runs-on: fleet-allowed
+    strategy:
+      matrix: ${{ fromJSON(inputs.matrix) }}
   excluded:
     runs-on: fleet-dynamic
     strategy:

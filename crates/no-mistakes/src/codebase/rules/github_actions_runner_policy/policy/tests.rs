@@ -77,6 +77,7 @@ fn required_and_allowed_labels_report_only_actual_mismatches() {
         matched_required: BTreeSet::new(),
         unresolved_workflow: false,
         unresolved_jobs: BTreeSet::new(),
+        fixed_unresolved_labels: BTreeMap::new(),
         restricted_action_budget: Default::default(),
         diagnostics: AnalysisDiagnostics::default(),
     };

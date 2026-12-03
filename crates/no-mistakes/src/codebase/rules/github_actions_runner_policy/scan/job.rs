@@ -107,6 +107,7 @@ pub(super) fn check_job(
         }
         RunsOn::Partial { labels, reason } => (Some(labels), Some(reason), true),
         RunsOn::LiteralWithUnknownMembership { label, reason } => {
+            out.fixed_unresolved_labels.insert(wj.clone(), super::super::options::label_identity(&label));
             (Some(BTreeSet::from([label])), Some(reason), false)
         }
         RunsOn::Unanalyzable(reason) => (None, Some(reason), false),

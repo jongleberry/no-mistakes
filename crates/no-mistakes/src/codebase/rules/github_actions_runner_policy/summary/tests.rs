@@ -50,6 +50,7 @@ fn missing_and_exact_jobs_honor_unresolved_and_excluded_boundaries() {
         &actual,
         &BTreeMap::new(),
         &BTreeMap::new(),
+        &BTreeMap::new(),
         &unresolved,
         &mut diag,
     );
@@ -78,6 +79,7 @@ fn exact_label_jobs_report_empty_allowlists_and_missing_expected_jobs() {
         &actual,
         &BTreeMap::new(),
         &BTreeMap::new(),
+        &BTreeMap::new(),
         &unresolved,
         &mut diag,
     );
@@ -95,6 +97,7 @@ fn exact_label_jobs_report_empty_allowlists_and_missing_expected_jobs() {
     diag.findings.clear();
     check_exact_label_jobs(
         &expected,
+        &BTreeMap::new(),
         &BTreeMap::new(),
         &BTreeMap::from([(job("ci.yml", "build"), 23)]),
         &BTreeMap::from([("nightly.yml".into(), 8)]),

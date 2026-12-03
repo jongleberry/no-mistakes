@@ -130,33 +130,65 @@ fn suppressed_audit_overflow_preserves_directive_without_blocking() {
     diagnostics.suppressed.push(record);
     budget.retain_new(&mut diagnostics);
     assert_eq!(diagnostics.suppressed.len(), 1);
-    assert!(diagnostics.suppressed[0]
-        .reason
-        .contains("detail budget was exhausted"));
+    assert!(
+        diagnostics.suppressed[0]
+            .reason
+            .contains("detail budget was exhausted")
+    );
     budget.report_overflow(rel, Unanalyzable::Report, &mut diagnostics);
     assert!(diagnostics.findings.is_empty());
 }
 
-#[test]
-fn oversized_configured_message_keeps_the_overflow_marker_bounded() {
+fn report_with_configured_message(
+    fixture: &str,
+    workflow: &str,
+    message_bytes: usize,
+) -> AnalysisDiagnostics {
     use crate::codebase::rules::github_actions_runner_policy::{
-        diagnostics_with_files_and_sources, RULE_ID,
+        RULE_ID, diagnostics_with_files_and_sources,
     };
     use crate::codebase::ts_source::FileInventory;
     use crate::config::v2::NoMistakesConfig;
     use std::sync::Arc;
 
-    let root = crate::test_support::rule_fixture_root(RULE_ID).join("control-text");
-    let source = std::fs::read_to_string(root.join("config.yml")).unwrap();
+    let fixtures = crate::test_support::rule_fixture_root(RULE_ID);
+    let source = std::fs::read_to_string(fixtures.join("control-text/config.yml")).unwrap();
     let mut config: NoMistakesConfig = serde_yaml::from_str(&source).unwrap();
-    config.rules[0].message = Some("x".repeat(MAX_WORKFLOW_DIAGNOSTIC_BYTES + 1));
-    let files = [root.join(".github/workflows/ci.yml")];
+    config.rules[0].message = Some("x".repeat(message_bytes));
+    let root = fixtures.join(fixture);
+    let files = [root.join(".github/workflows").join(workflow)];
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
-    let report =
-        diagnostics_with_files_and_sources(&root, &config, &files, &sources, false).unwrap();
+    diagnostics_with_files_and_sources(&root, &config, &files, &sources, false).unwrap()
+}
+
+#[test]
+fn suppressed_diagnostic_leaves_budget_for_visible_finding() {
+    let report = report_with_configured_message("diagnostic-budget", "ci.yml", 600 * 1024);
     assert_eq!(report.findings.len(), 1);
-    let finding = &report.findings[0];
-    assert_eq!(finding.line, 0);
-    assert!(finding.message.contains("workflow diagnostic size limit"));
-    assert!(finding.message.len() < 256);
+    assert_eq!(report.findings[0].line, 5);
+    assert_eq!(report.findings[0].target.as_deref(), Some("visible"));
+    assert_eq!(report.suppressed.len(), 1);
+    assert_eq!(report.suppressed[0].line, Some(3));
+}
+
+#[test]
+fn oversized_configured_message_keeps_the_overflow_marker_bounded() {
+    for (fixture, workflow) in [
+        ("control-text", "ci.yml"),
+        ("scan-edges", "broken.yml"),
+        ("scan-edges", "sequence.yml"),
+        ("scan-edges", "missing-jobs.yml"),
+        ("scan-edges", "scalar-jobs.yml"),
+    ] {
+        let report =
+            report_with_configured_message(fixture, workflow, MAX_WORKFLOW_DIAGNOSTIC_BYTES + 1);
+        assert_eq!(report.findings.len(), 1, "{workflow}");
+        let finding = &report.findings[0];
+        assert_eq!(finding.line, 0, "{workflow}");
+        assert!(
+            finding.message.contains("workflow diagnostic size limit"),
+            "{workflow}"
+        );
+        assert!(finding.message.len() < 256, "{workflow}");
+    }
 }

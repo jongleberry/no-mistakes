@@ -3,7 +3,7 @@ use std::{collections::BTreeMap, sync::Arc};
 
 use self::comparison::ComparisonBudget;
 use self::enumeration::base_matrix_rows;
-use self::includes::{apply_includes, may_overwrite_runner};
+use self::includes::{apply_includes, may_overwrite_runner, retain_original_runners};
 
 mod comparison;
 mod enumeration;
@@ -57,13 +57,14 @@ pub(super) fn expand_matrix_for_paths<'a>(
     let mut comparisons = ComparisonBudget::default();
     let base = base_matrix_rows(matrix, &mut budget, &mut comparisons)?;
     let mut expanded = base.definite;
+    let include = matrix.get("include");
     if base.comparison_exhausted {
-        if may_overwrite_runner(matrix.get("include"), referenced_paths) {
-            expanded.rows.clear();
+        if may_overwrite_runner(include, referenced_paths) {
+            retain_original_runners(&mut expanded, include, referenced_paths);
         }
         return Ok(expanded);
     }
-    if let Err(reason) = apply_includes(&mut expanded, &base.possible, matrix.get("include"), referenced_paths, &mut budget, &mut comparisons) {
+    if let Err(reason) = apply_includes(&mut expanded, &base.possible, include, referenced_paths, &mut budget, &mut comparisons) {
         expanded.reason = Some(match expanded.reason {
             Some(previous) => format!("{previous}; {reason}"),
             None => reason,

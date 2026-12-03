@@ -2,10 +2,10 @@ use super::super::{Pairs, Row, RowBudget};
 use super::super::comparison::static_axis_conflict;
 use super::ComparisonBudget;
 use crate::codebase::rules::github_actions_runner_policy::matrix::{
-    lookup_value_path, scalar_string, LookupBudget, LookupError,
+    lookup_value_path, scalar_string, LookupBudget, LookupError, MAX_LOOKUP_WORK,
 };
 use serde_yaml::Value;
-use std::{borrow::Cow, sync::Arc};
+use std::{borrow::Cow, collections::BTreeSet, sync::Arc};
 
 pub(in crate::codebase::rules::github_actions_runner_policy::matrix_expand) fn last_referenced_overlay(
     items: &[Value],
@@ -33,6 +33,43 @@ pub(in crate::codebase::rules::github_actions_runner_policy::matrix_expand) fn l
         }
     }
     Ok(None)
+}
+
+pub(super) fn original_runner_roots(
+    row: &Row<'_>,
+    paths: &[&[&str]],
+    lookups: &mut LookupBudget,
+) -> bool {
+    !paths.is_empty() && paths.iter().all(|path| {
+        let Some(root) = path.first() else { return false };
+        for key in row.keys() {
+            if lookups.examine(key.len().saturating_add(1)).is_err() {
+                return false;
+            }
+            if key.eq_ignore_ascii_case(root) {
+                return true;
+            }
+        }
+        false
+    })
+}
+
+pub(super) fn retain_verified_rows<'a>(
+    rows: &mut Vec<Row<'a>>,
+    originals: &[Row<'a>],
+    uncertainty: &[BTreeSet<Arc<str>>],
+    paths: &[&[&str]],
+    completed: usize,
+) {
+    let mut index = 0;
+    let mut lookups = LookupBudget::with_limit(MAX_LOOKUP_WORK);
+    rows.retain(|row| {
+        let original = originals.get(index).unwrap_or(row);
+        let known = index < completed || original_runner_roots(original, paths, &mut lookups);
+        let resolved = uncertainty.get(index).is_none_or(BTreeSet::is_empty);
+        index += 1;
+        known && resolved
+    });
 }
 
 pub(super) fn conflicts_with_original_axis(

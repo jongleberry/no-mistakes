@@ -8,6 +8,7 @@ mod projection;
 
 use self::projection::{
     changes_referenced_path, complete_projection, conflicts_with_original_axis, last_referenced_overlay,
+    original_runner_roots, retain_verified_rows,
 };
 
 fn retain_original_runners(
@@ -17,20 +18,7 @@ fn retain_original_runners(
 ) {
     if include.and_then(Value::as_str).is_some_and(|text| text.contains("${{")) {
         let mut lookups = LookupBudget::with_limit(MAX_LOOKUP_WORK);
-        expanded.rows.retain(|row| {
-            !paths.is_empty() && paths.iter().all(|path| {
-                let Some(root) = path.first() else { return false };
-                for key in row.keys() {
-                    if lookups.examine(key.len().saturating_add(1)).is_err() {
-                        return false;
-                    }
-                    if key.eq_ignore_ascii_case(root) {
-                        return true;
-                    }
-                }
-                false
-            })
-        });
+        expanded.rows.retain(|row| original_runner_roots(row, paths, &mut lookups));
     } else {
         expanded.rows.clear();
     }
@@ -115,11 +103,12 @@ pub(super) fn apply_includes<'a>(
     let mut completed_rows = 0;
     let mut uncertain_roots = Vec::new();
     let mut appended = Vec::new();
-    let result = (|| {
+    let mut originals = Vec::new();
+    let result: Result<(), String> = (|| {
         for row in rows.iter() {
             budget.entries(row.len())?;
         }
-        let originals = rows.clone();
+        originals.clone_from(rows);
         uncertain_roots.resize_with(originals.len(), BTreeSet::new);
         for (index, item) in items.iter().enumerate() {
             if last_relevant.is_some_and(|last| index > last) {
@@ -183,13 +172,25 @@ pub(super) fn apply_includes<'a>(
         }
         Ok(())
     })();
-    if result.is_err() && relevant_pending {
-        rows.truncate(if final_overlay { completed_rows } else { 0 });
-    }
-    if !uncertain_roots.is_empty() {
-        let mut mask = uncertain_roots.iter();
-        rows.retain(|_| mask.next().is_some_and(BTreeSet::is_empty));
-    }
+    let completed = if result.is_err() && relevant_pending {
+        if final_overlay { completed_rows } else { 0 }
+    } else {
+        rows.len()
+    };
+    let immutable_paths = if result.as_ref().err().is_some_and(|reason| {
+        matches!(
+            reason.as_str(),
+            "`strategy.matrix` exceeds its row byte budget"
+                | "`strategy.matrix` exceeds static comparison work limit"
+                | "`strategy.matrix` exceeds static expansion limit"
+                | "`strategy.matrix.include` exceeds matrix property lookup work limit"
+        )
+    }) {
+        referenced_paths
+    } else {
+        &[]
+    };
+    retain_verified_rows(rows, &originals, &uncertain_roots, immutable_paths, completed);
     // An appended combination never receives a later include overlay.
     rows.extend(appended);
     result

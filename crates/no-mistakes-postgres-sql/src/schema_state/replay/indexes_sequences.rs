@@ -1,6 +1,6 @@
 use super::resolve;
 use crate::schema_state::events::{SqlQualifiedName, SqlSchemaCreateIndex, SqlSchemaIndexKeyDef};
-use crate::schema_state::model::SchemaProvenance;
+use crate::schema_state::model::{SchemaCoverageCategory, SchemaProvenance};
 use crate::schema_state::objects::{SchemaIndex, SchemaIndexKey, SchemaSequence};
 use crate::schema_state::SchemaState;
 
@@ -19,14 +19,14 @@ pub(super) fn create_index(
         .map(|n| n.name.clone())
         .unwrap_or_else(|| {
             let base = default_index_name(&key.1, &index.keys);
-            allocate_index_name(state, &key.0, &base)
+            resolve::allocate_schema_name(state, &key.0, &base)
         });
+    if index.if_not_exists && resolve::schema_name_taken(state, &key.0, &name) {
+        return;
+    }
     let Some(rel) = state.relations.get_mut(&key) else {
         return;
     };
-    if index.if_not_exists && rel.indexes.contains_key(&name) {
-        return;
-    }
     let keys = index
         .keys
         .iter()
@@ -49,6 +49,7 @@ pub(super) fn create_index(
             unique: index.unique,
             primary: false,
             constraint_backed: false,
+            immediate: true,
             keys,
             include_columns: index.include_columns.clone(),
             predicate: index.predicate.clone(),
@@ -123,6 +124,9 @@ pub(super) fn create_sequence(
         }
         return;
     }
+    if if_not_exists && resolve::schema_name_taken(state, &schema, &name.name) {
+        return;
+    }
     state.sequences.insert(
         key,
         SchemaSequence {
@@ -134,30 +138,35 @@ pub(super) fn create_sequence(
     );
 }
 
-fn allocate_index_name(state: &SchemaState, schema: &str, base: &str) -> String {
-    let taken = |candidate: &str| {
+pub(super) fn opaque_index(
+    state: &mut SchemaState,
+    name: &SqlQualifiedName,
+    reason: &str,
+    provenance: &SchemaProvenance,
+) {
+    let schemas: Vec<String> = match &name.schema {
+        Some(schema) => vec![schema.clone()],
+        None => std::iter::once("pg_temp".to_string())
+            .chain(state.search_path.iter().cloned())
+            .collect(),
+    };
+    let owner = schemas.iter().find_map(|schema| {
         state
             .relations
-            .contains_key(&(schema.to_string(), candidate.to_string()))
-            || state
-                .sequences
-                .contains_key(&(schema.to_string(), candidate.to_string()))
-            || state
-                .relations
-                .iter()
-                .any(|((s, _), rel)| s == schema && rel.indexes.contains_key(candidate))
-    };
-    if !taken(base) {
-        return base.to_string();
-    }
-    let mut suffix = 1usize;
-    loop {
-        let candidate = format!("{base}{suffix}");
-        if !taken(&candidate) {
-            return candidate;
-        }
-        suffix += 1;
-    }
+            .iter()
+            .find(|((s, _), rel)| s == schema && rel.indexes.contains_key(&name.name))
+            .map(|((s, t), _)| SqlQualifiedName {
+                schema: Some(s.clone()),
+                name: t.clone(),
+            })
+    });
+    resolve::apply_opaque(
+        state,
+        owner.as_ref(),
+        &[SchemaCoverageCategory::Indexes],
+        reason,
+        provenance,
+    );
 }
 
 fn default_index_name(table: &str, keys: &[SqlSchemaIndexKeyDef]) -> String {

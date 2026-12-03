@@ -190,5 +190,8 @@ fn apply_event(
             categories,
             reason,
         } => resolve::apply_opaque(state, target.as_ref(), categories, reason, &provenance),
+        Kind::OpaqueIndex { name, reason } => {
+            indexes_sequences::opaque_index(state, name, reason, &provenance)
+        }
     }
 }

@@ -753,3 +753,7 @@ jobs:
   job-237: {services: *services}
   job-238: {services: *services}
   job-239: {services: *services}
+  last:
+    services:
+      cache:
+        image: memcached:1

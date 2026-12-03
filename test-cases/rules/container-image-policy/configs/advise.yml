@@ -10,5 +10,5 @@ rules:
       allowedExpressions:
         - "${{ matrix.approved_image }}"
       excludePaths:
-        - "docker/excluded/**"
+        - "./docker/excluded/**"
         - ".github/workflows/excluded.yml"

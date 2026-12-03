@@ -94,7 +94,9 @@ check consumes one matching action. A later action can match a later check. The
 destination assertion can follow the URL check within that helper or run after
 the group resolves. For consecutive awaited clicks on one page, put each URL
 check after its click. A sequential URL check consumes the latest available
-action on that page.
+action on that page. A promise-valued member that clicks through multiple
+destinations can leave an intermediate destination unchecked by the rule.
+Use sequential click, URL check, and assertion steps for each destination.
 
 The rule skips hooks and the bodies of loops, switch statements, and
 unresolved calls. It skips the entire `try` statement, including its `catch`

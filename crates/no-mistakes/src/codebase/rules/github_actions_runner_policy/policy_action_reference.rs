@@ -32,3 +32,7 @@ pub(super) fn normalized_repository_action(uses: &str) -> Option<String> {
     normalized.push_str(reference);
     Some(normalized)
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "policy_action_reference/tests.rs"]
+mod tests;

@@ -64,11 +64,13 @@ exact spelling checks.
 - Static `strategy.matrix` candidates referenced by `runs-on: ${{ matrix.<key> }}`
   (including nested `matrix.<obj>.<field>`, interpolated strings such as
   `fleet-${{ matrix.size }}`, and static `matrix.include` / `matrix.exclude`).
-  Unresolved dynamic expressions (such as `${{ inputs.runner }}`), non-string
-  `runs-on` mappings, YAML merge keys (`<<`), or invalid workflow YAML follow
-  the `unanalyzable` policy. When some matrix rows can be resolved, the rule
-  still checks their known runner labels. Static exclusions prune rows before
-  the expansion limit is applied. Use a quoted YAML string to preserve runner
+  A mapping with only a resolvable `labels` expression also contributes its
+  resolved runner labels. Extra mapping fields can produce an
+  `unanalyzable` result while confirmed labels still produce policy findings.
+  Other unresolved dynamic expressions, unsupported mappings, YAML merge
+  keys (`<<`), and invalid workflow YAML follow the `unanalyzable` policy.
+  When some matrix rows can be resolved, the rule checks their known labels.
+  Static exclusions prune rows before the expansion limit is applied. Use a quoted YAML string to preserve runner
   label digits such as `007` in a matrix value. Plain numbers are converted to
   their numeric representation. Actions treats binary-looking values such as
   `0b10` and signed radix-prefixed values such as `+0x10` as text. Matrices that exceed the static analysis limits follow the

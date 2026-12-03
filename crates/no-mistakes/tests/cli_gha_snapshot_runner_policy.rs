@@ -93,3 +93,39 @@ fn directive_audit_retains_uses_after_suppression_detail_cap() {
         }
     }
 }
+
+#[test]
+fn directive_audit_continues_after_the_active_action_finding_cap() {
+    let root = rules_path(RULE, "fixture", "audit-after-action-cap");
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "check",
+            "--format",
+            "json",
+            "--include-suppressed",
+            "--root",
+        ])
+        .arg(&root)
+        .arg("--config")
+        .arg(root.join("config.yml"))
+        .output()
+        .unwrap();
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(output.status.code(), Some(1), "{report}");
+    let findings = report["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 129, "{report}");
+    assert!(
+        findings.iter().all(|finding| finding["rule"] == RULE),
+        "{report}"
+    );
+    assert_eq!(
+        findings
+            .iter()
+            .filter(|finding| finding["line"] == 0)
+            .count(),
+        1
+    );
+    let suppressed = report["suppressed"].as_array().unwrap();
+    assert_eq!(suppressed.len(), 1, "{report}");
+    assert_eq!(suppressed[0]["line"], 135);
+}

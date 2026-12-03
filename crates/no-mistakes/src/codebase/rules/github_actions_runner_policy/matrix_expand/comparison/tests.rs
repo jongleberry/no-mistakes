@@ -151,3 +151,43 @@ fn fallback_object_conflicts_stop_at_dynamic_structure_and_work_limits() {
     let deep = (0..128).fold(Value::Null, |child, _| Value::Sequence(vec![child]));
     assert!(!static_axis_conflict(&left, &deep, &mut lookups).unwrap());
 }
+
+#[test]
+fn fallback_filters_keep_ordered_sequence_and_mapping_constraints() {
+    let parse = |text| serde_yaml::from_str::<Value>(text).unwrap();
+    for (original, filter, conflicts) in [
+        ("{platform: linux, arch: x64}", "{platform: linux}", false),
+        ("{platform: linux}", "{arch: x64}", true),
+        ("[linux, x64]", "[linux]", true),
+        ("[linux, x64]", "[linux, x64]", false),
+        ("[linux, x64]", "[linux, arm64]", true),
+        ("{true: x64, 1: linux}", "{'true': arm64}", false),
+        ("{true: x64, 1: linux}", "{1: windows}", true),
+        ("{1.0e+60: linux}", "{1.0e+60: windows}", false),
+    ] {
+        assert_eq!(
+            static_axis_conflict(&parse(original), &parse(filter), &mut LookupBudget::with_limit(128)),
+            Ok(conflicts),
+            "{original} vs {filter}",
+        );
+    }
+}
+
+#[test]
+fn structural_equality_requires_matching_mapping_fields_and_array_lengths() {
+    let parse = |text| serde_yaml::from_str::<Value>(text).unwrap();
+    let original = parse("{platform: [linux, x64], version: 1}");
+    for (candidate, equal) in [
+        ("{version: 1.0, platform: [linux, x64]}", true),
+        ("{platform: [linux, arm64], version: 1}", false),
+        ("{platform: [linux], version: 1}", false),
+        ("{platform: [linux, x64], revision: 1}", false),
+        ("{platform: [linux, x64]}", false),
+    ] {
+        assert_eq!(
+            ComparisonBudget::default().same_value(Some(&&original), &parse(candidate)).unwrap(),
+            equal,
+            "{candidate}",
+        );
+    }
+}

@@ -270,3 +270,53 @@ fn projection_classifies_unknown_shape_lookup_changes_and_budget_edges() {
         .is_err()
     );
 }
+
+#[test]
+fn original_axis_conflict_respects_missing_axes_and_the_lookup_limit() {
+    let root = crate::test_support::rule_fixture_root(RULE_ID);
+    let source = std::fs::read_to_string(root.join("matrix/include-projection.yml")).unwrap();
+    let cases: Value = serde_yaml::from_str(&source).unwrap();
+    let case = &cases["after-exclusion-cap"];
+    let original = Row::from([(Arc::from("axis"), &case["original"]["axis"])]);
+    for (name, expected) in [("compatible", false), ("incompatible", true)] {
+        let pairs = matrix_entry_pairs(&case[name][0], "include", &mut RowBudget(1024)).unwrap();
+        assert_eq!(
+            conflicts_with_original_axis(&original, &pairs, &mut LookupBudget::with_limit(1024)),
+            Ok(expected)
+        );
+        assert_eq!(
+            conflicts_with_original_axis(&Row::new(), &pairs, &mut LookupBudget::with_limit(1024)),
+            Ok(false)
+        );
+        for limit in [0, 6, 22] {
+            assert_eq!(
+                conflicts_with_original_axis(&original, &pairs, &mut LookupBudget::with_limit(limit)),
+                Err(LookupError::BudgetExceeded),
+                "{name}, {limit}"
+            );
+        }
+    }
+}
+
+#[test]
+fn nested_projection_stops_when_either_lookup_exhausts_the_budget() {
+    let target: Value = serde_yaml::from_str("{ runner: fleet }").unwrap();
+    let paths: &[&[&str]] = &[&["target", "runner"]];
+    for before in [None, Some(&target)] {
+        let error = changes_referenced_path(
+            "target",
+            before,
+            &target,
+            paths,
+            &mut LookupBudget::with_limit("target".len() + 1),
+            &mut ComparisonBudget::default(),
+        )
+        .unwrap_err();
+        assert!(error.contains("property lookup work limit"));
+    }
+
+    let pairs = vec![(Arc::from("target"), &target)];
+    assert!(complete_projection(
+        &pairs, &[], &mut LookupBudget::with_limit(1024), &mut RowBudget(1024),
+    ).unwrap().is_none());
+}

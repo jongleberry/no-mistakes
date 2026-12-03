@@ -1,6 +1,6 @@
 use super::super::comparison::ComparisonBudget;
-use super::super::{Expansion, ROW_ENTRY_BYTES, Row, RowBudget};
-use super::apply_includes;
+use super::super::{Expansion, Row, RowBudget, ROW_ENTRY_BYTES};
+use super::{apply_includes, retain_after_comparison_limit};
 use crate::codebase::rules::github_actions_runner_policy::RULE_ID;
 use serde_yaml::Value;
 use std::sync::Arc;
@@ -37,4 +37,38 @@ fn final_runner_overlay_keeps_rows_completed_before_budget_exhaustion() {
     assert_eq!(expanded.rows.len(), 1);
     assert_eq!(expanded.rows[0]["axis"].as_str(), Some("a"));
     assert_eq!(expanded.rows[0]["runner"].as_str(), Some("fleet-denied"));
+}
+
+#[test]
+fn capped_include_fallback_retains_only_rows_with_a_provably_unchanged_runner() {
+    let root = crate::test_support::rule_fixture_root(RULE_ID);
+    let source = std::fs::read_to_string(root.join("matrix/include-projection.yml")).unwrap();
+    let cases: Value = serde_yaml::from_str(&source).unwrap();
+    let case = &cases["after-exclusion-cap"];
+    let row = Row::from([(Arc::from("axis"), &case["original"]["axis"])]);
+    let paths: &[&[&str]] = &[&["runner"]];
+    for (name, row_bytes, survives) in [
+        ("compatible", 1024, false),
+        ("incompatible", 1024, true),
+        ("unknown", 1024, false),
+        ("invalid", 1024, false),
+        ("incompatible", 0, false),
+    ] {
+        let mut expanded = Expansion {
+            rows: vec![row.clone()],
+            reason: Some("exclusion limit".into()),
+        };
+        retain_after_comparison_limit(
+            &mut expanded,
+            Some(&case[name]),
+            paths,
+            &mut RowBudget(row_bytes),
+            &mut ComparisonBudget::default(),
+        );
+        assert_eq!(expanded.rows.len(), usize::from(survives), "{name}");
+        if survives {
+            assert_eq!(expanded.rows[0], row, "{name}");
+        }
+        assert_eq!(expanded.reason.as_deref(), Some("exclusion limit"));
+    }
 }

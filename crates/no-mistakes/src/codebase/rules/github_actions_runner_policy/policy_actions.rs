@@ -152,11 +152,11 @@ fn check_restricted_label(
                     }
                     continue;
                 }
-                if !budget.record_finding() {
+                if budget.record_finding() {
+                    diagnostics.findings.push(candidate);
+                } else {
                     budget.drop_known_action();
-                    return budget.exhaust();
                 }
-                diagnostics.findings.push(candidate);
             }
         } else if ctx.unanalyzable != Unanalyzable::Ignore && doc.field(step, "<<").is_some() {
             let shown_job = bounded_text(job_id, 128);

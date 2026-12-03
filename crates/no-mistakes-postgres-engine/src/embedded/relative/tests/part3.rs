@@ -178,7 +178,7 @@ fn forwarded_wrapper_keeps_relative_source_order_without_body_duplicate() {
 }
 
 #[test]
-fn same_file_helper_requires_relative_callback_owner() {
+fn local_and_imported_helpers_require_relative_callback_owner() {
     let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
         "../../test-cases/rules/postgres-lock-written-rows-only/fixture/transported-executors",
     );
@@ -187,7 +187,7 @@ fn same_file_helper_requires_relative_callback_owner() {
     let mut options = EmbeddedSqlOptions::configured("@example/db", &["query".into()])
         .with_scoped_executors(&["runWithTransaction".into()], &[]);
     options.track_transaction_helpers = true;
-    let mut facts = extract_embedded_sql_from_source(&path, &source, &options);
+    let facts = extract_embedded_sql_from_source(&path, &source, &options);
     let is_local_helper_lock = |call: &EmbeddedSqlCall| {
         call.lock_helper
             .as_ref()
@@ -202,6 +202,55 @@ fn same_file_helper_requires_relative_callback_owner() {
             .count(),
         2
     );
-    project_relative_scoped_facts(&mut facts, &source, None, |_| panic!("resolver called"));
-    assert!(!facts.calls.iter().any(is_local_helper_lock));
+    let imported_count = |facts: &EmbeddedSqlFileFacts| {
+        facts
+            .imported_lock_helpers
+            .iter()
+            .filter(|invocation| invocation.name == "finishTransaction")
+            .count()
+    };
+    assert_eq!(imported_count(&facts), 2);
+
+    let root = Path::new("/configured-package");
+    let mut absent = facts.clone();
+    project_relative_scoped_facts(&mut absent, &source, None, |_| panic!("resolver called"));
+    let mut rejected = facts.clone();
+    project_relative_scoped_facts(&mut rejected, &source, Some(root), |_| {
+        Some(PathBuf::from("/another-package/helpers.mts"))
+    });
+    for unproven in [absent, rejected] {
+        assert!(!unproven.calls.iter().any(is_local_helper_lock));
+        assert_eq!(imported_count(&unproven), 0);
+    }
+
+    let mut accepted = facts;
+    project_relative_scoped_facts(&mut accepted, &source, Some(root), |_| {
+        Some(root.join("helpers.mts"))
+    });
+    assert_eq!(
+        accepted
+            .calls
+            .iter()
+            .filter(|call| is_local_helper_lock(call))
+            .count(),
+        2
+    );
+    assert_eq!(imported_count(&accepted), 2);
+}
+
+#[test]
+fn deferred_query_does_not_prove_relative_callback_membership() {
+    let mut options = scoped("@example/db");
+    options.track_transaction_helpers = true;
+    let facts = extract("relative-deferred-helper.ts", &options);
+    let deferred: Vec<_> = facts
+        .pending_relative
+        .calls
+        .iter()
+        .filter(|call| {
+            call.call.sql_text.as_deref() == Some("SELECT id FROM deferred_items FOR UPDATE")
+        })
+        .collect();
+    assert_eq!(deferred.len(), 1, "{facts:#?}");
+    assert!(!deferred[0].call.executor_transaction_known, "{facts:#?}");
 }

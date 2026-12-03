@@ -1,5 +1,5 @@
 mod boundary;
-pub(super) use boundary::callable;
+pub(in crate::embedded::walk) use boundary::callable;
 pub(in crate::embedded::walk::transaction) use boundary::end_alias;
 
 use super::{receiver, value_receiver, EmbeddedSqlCall, ScopeVisitor};

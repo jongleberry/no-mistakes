@@ -153,6 +153,7 @@ fn check(
             continue;
         };
         if write_column != lock_column {
+            unknown |= write.key.is_none() || lock.key.is_none();
             continue;
         }
         match transaction_key(write, call)

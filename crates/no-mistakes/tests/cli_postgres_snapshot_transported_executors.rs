@@ -35,6 +35,10 @@ fn postgres_transported_executors_check_json_snapshot() {
         sites("advisories"),
         std::collections::BTreeSet::from([
             ("opaque(options);", "identifier-provenance"),
+            (
+                "await q(sql`SELECT id FROM items WHERE id = ${id} FOR UPDATE`);",
+                "unanalyzable",
+            ),
             ("await opaque(q);", "unanalyzable"),
             ("await opaqueExecutor(q);", "unanalyzable"),
             (
@@ -49,6 +53,22 @@ fn postgres_transported_executors_check_json_snapshot() {
             (
                 "await q('SELECT id FROM items WHERE id = 6 FOR UPDATE');",
                 "unanalyzable"
+            ),
+            (
+                "await q('SELECT id FROM items WHERE id = 19 FOR UPDATE');",
+                "unanalyzable",
+            ),
+            (
+                "await q('SELECT id FROM items WHERE id = 20 FOR UPDATE');",
+                "unanalyzable",
+            ),
+            (
+                "await q('SELECT id FROM items WHERE id = $1 FOR UPDATE', [(await write('COMMIT', { query: q }), id)]);",
+                "unanalyzable",
+            ),
+            (
+                "await q('SELECT id FROM items WHERE id = 23 FOR UPDATE');",
+                "unanalyzable",
             ),
             ("await rollBack(q);", "unanalyzable"),
             ("await writeAcrossCommit(q);", "unanalyzable"),
@@ -113,6 +133,13 @@ fn postgres_transported_executors_check_json_snapshot() {
     );
     let advisories = report["advisories"].as_array().unwrap();
     for (site, reason) in [
+        ("id = 19 FOR UPDATE", "transaction membership is unresolved"),
+        ("id = 20 FOR UPDATE", "transaction membership is unresolved"),
+        (
+            "[(await write('COMMIT'",
+            "transaction membership is unresolved",
+        ),
+        ("id = 23 FOR UPDATE", "transaction membership is unresolved"),
         ("await rollBack", "transaction membership is unresolved"),
         ("id = 14 FOR UPDATE", "transaction SQL is unresolved"),
         ("id = 15 FOR UPDATE", "transaction membership is unresolved"),

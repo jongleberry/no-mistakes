@@ -5,7 +5,7 @@ use oxc_ast::ast::{CallExpression, Expression, ObjectPropertyKind, PropertyKind}
 mod candidates;
 mod state;
 pub(super) use state::end_alias;
-pub(in crate::embedded::walk) use state::State;
+pub(in crate::embedded::walk) use state::{callable, State};
 
 pub(super) fn annotate(
     visitor: &ScopeVisitor<'_>,

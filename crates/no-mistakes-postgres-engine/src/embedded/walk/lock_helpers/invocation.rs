@@ -49,16 +49,13 @@ impl<'a> ScopeVisitor<'a> {
             fact.callee = name.to_owned();
             fact.kind = EmbeddedSqlKind::Dynamic;
             fact.execution_unconditional = self.helper_execution_unconditional();
-            let arguments = call
-                .arguments
+            let relative_owners = self
+                .provisional
                 .iter()
-                .map(|argument| {
-                    argument.as_expression().and_then(|expression| {
-                        super::super::transaction::identity(self, expression)
-                    })
-                })
-                .collect();
+                .find(|span| Some(span.start) == fact.transaction_id)
+                .map_or_else(Vec::new, |span| span.owners.clone());
             self.imported_lock_helpers.push(Invocation {
+                relative_owners,
                 accesses: call
                     .arguments
                     .iter()
@@ -78,7 +75,7 @@ impl<'a> ScopeVisitor<'a> {
                         .all(|argument| argument.as_expression().is_some()),
                 name: name.to_owned(),
                 executor,
-                arguments,
+                arguments: Vec::new(),
                 call: fact,
                 span: (call.span.start, call.span.end),
             });

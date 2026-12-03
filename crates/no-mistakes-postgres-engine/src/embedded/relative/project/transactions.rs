@@ -21,6 +21,13 @@ pub(super) fn transaction_calls(
         )
 }
 
+pub(super) fn retain_helper_invocations(facts: &mut EmbeddedSqlFileFacts, kept: &[bool]) {
+    facts.imported_lock_helpers.retain(|invocation| {
+        invocation.relative_owners.is_empty()
+            || super::kept_owner(kept, &invocation.relative_owners)
+    });
+}
+
 pub(super) fn clear_unproven_transactions<'a>(
     calls: impl Iterator<Item = &'a mut EmbeddedSqlCall>,
     spans: &[PendingRelativeSpan],

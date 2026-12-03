@@ -276,3 +276,62 @@ export async function declarationDefaultEscape() {
     await tx.query('SELECT id FROM declaration_default');
   });
 }
+
+export async function functionDeclarationShadowsTransaction() {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => {
+      const saved = tx;
+      function tx() {}
+      return saved;
+    });
+    await tx.query('SELECT id FROM function_declaration_shadow');
+  });
+}
+
+export async function blockFunctionDoesNotShadowOuter() {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => {
+      { function tx() {} void tx; }
+      return tx;
+    });
+    await tx.query('SELECT id FROM block_function_escape');
+  });
+}
+
+export async function switchFunctionDoesNotShadowOuter(flag: boolean) {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => {
+      switch (flag) {
+        case true:
+          function tx() {}
+          void tx;
+      }
+      return tx;
+    });
+    await tx.query('SELECT id FROM switch_function_escape');
+  });
+}
+
+export async function blockFunctionRemainsLocal() {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => {
+      { return tx; function tx() {} }
+    });
+    await tx.query('SELECT id FROM block_function_local');
+  });
+}
+
+export async function switchFunctionRemainsLocal(flag: boolean) {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => {
+      switch (flag) {
+        case true:
+          return tx;
+        default:
+          function tx() {}
+      }
+      return null;
+    });
+    await tx.query('SELECT id FROM switch_function_local');
+  });
+}

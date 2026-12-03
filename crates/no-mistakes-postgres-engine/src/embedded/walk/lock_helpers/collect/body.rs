@@ -52,6 +52,7 @@ impl Context<'_> {
                             (statement.argument.as_ref(), true)
                         }
                         Statement::EmptyStatement(_) => continue,
+                        Statement::ThrowStatement(_) if returned => continue,
                         _ => return None,
                     };
                     if !returned {

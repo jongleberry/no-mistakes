@@ -6,6 +6,7 @@ use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappe
 use oxc_ast::ast::{CallExpression, Expression};
 use std::num::NonZeroU32;
 mod applications;
+pub(super) mod arguments;
 mod collect;
 mod escapes;
 mod invocation;
@@ -71,6 +72,7 @@ impl<'a> ScopeVisitor<'a> {
     pub(super) fn record_lock_helper_call(
         &mut self,
         call: &CallExpression<'a>,
+        binds: &mut arguments::ProjectedBinds,
     ) -> FxHashSet<NonZeroU32> {
         let mut ended_transactions = FxHashSet::default();
         if !self.executor_options.track_transaction_helpers {
@@ -95,6 +97,9 @@ impl<'a> ScopeVisitor<'a> {
             let mut fact = EmbeddedSqlCall::default();
             let owners = specialize::annotate(self, call, &query, &mut fact).to_vec();
             let from_transaction_caller = fact.transaction_id.is_some() && enabled.is_some();
+            if !fact.executor_transaction_known {
+                fact.forget_transaction();
+            }
             if let Some(identity) = fact
                 .transaction_id
                 .and_then(super::transaction::source_identity)
@@ -125,20 +130,10 @@ impl<'a> ScopeVisitor<'a> {
             fact.execution_loop = self.execution_loop;
             fact.lock_helper = Some(Box::new((name.name.to_string(), query.line)));
             fact.local_lock_helper_offset = Some(query.span.0);
-            fact.bound_parameters = query
-                .parameters
-                .iter()
-                .map(|parameter| match parameter {
-                    Parameter::Argument(index) => call
-                        .arguments
-                        .get(*index)
-                        .and_then(|argument| argument.as_expression())
-                        .and_then(|value| super::transaction::identity(self, value)),
-                    Parameter::Literal(value) => Some(value.clone()),
-                    Parameter::Unknown => None,
-                })
-                .collect();
             if !owners.is_empty() {
+                binds
+                    .pending
+                    .push((self.pending_calls.len(), query.parameters));
                 let seq = self.next_seq;
                 self.pending_calls.push(PendingRelativeCall {
                     seq,
@@ -154,6 +149,7 @@ impl<'a> ScopeVisitor<'a> {
                 .entry(query.span)
                 .or_default()
                 .push((self.calls.len(), from_transaction_caller));
+            binds.confirmed.push((self.calls.len(), query.parameters));
             self.calls.push(fact);
             self.call_spans.push((call.span.start, call.span.end));
             if self.track_order {

@@ -12,7 +12,7 @@ rules:
   - rule: postgres-lock-written-rows-only
     scope: repository
     options:
-      include: [locks.mts, db/helpers.mts]
+      include: [locks.mts, recovered-columns.mts, db/helpers.mts]
       importSpecifier: '@example/db'
       executorNames: [write, query]
       executorFactoryNames: [runWithTransaction]

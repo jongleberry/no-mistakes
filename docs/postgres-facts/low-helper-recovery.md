@@ -10,8 +10,9 @@ The annotation rule and maximum-effort analysis keep their existing behavior.
 
 ## Supported shapes
 
-Exact local function declarations, immutable local arrow functions, and resolved
-named imports/exports can forward SQL or a configured executor through parameters.
+Exact local function declarations, immutable local arrow functions and function
+expressions, and resolved named imports and exports can forward SQL or a configured
+executor through parameters.
 Supported helper bodies use local bindings, literal strings, object fields,
 destructured/default parameters, finite conditionals, and fresh
 `sql-template-strings` builders. For example:

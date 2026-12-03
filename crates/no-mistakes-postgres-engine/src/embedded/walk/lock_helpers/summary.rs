@@ -25,6 +25,7 @@ pub enum Parameter {
 pub struct Invocation {
     pub accesses: Vec<Option<ExecutorAccess>>,
     pub resolve_helper: bool,
+    pub relative_owners: Vec<u32>,
     pub name: String,
     pub executor: usize,
     pub arguments: Vec<Option<String>>,
@@ -61,6 +62,8 @@ impl ScopeVisitor<'_> {
                     });
                 Some(if callback {
                     ExecutorAccess::Callback
+                } else if super::super::transaction::options::callable(self, expression) {
+                    ExecutorAccess::Callable
                 } else {
                     ExecutorAccess::Object
                 })

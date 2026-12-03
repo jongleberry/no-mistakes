@@ -29,7 +29,7 @@ pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>
     escape::mutate(visitor, expression);
 }
 
-pub(in crate::embedded::walk::transaction) fn callable(
+pub(in crate::embedded::walk) fn callable(
     visitor: &ScopeVisitor<'_>,
     expression: &Expression<'_>,
 ) -> bool {

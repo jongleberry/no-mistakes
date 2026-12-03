@@ -30,10 +30,10 @@ pub(in crate::embedded::walk) fn ends_standalone_transaction(sql: &str) -> bool 
         && no_mistakes_postgres_sql::parse_postgres_sql(sql).is_ok_and(|statements| {
             matches!(
                 statements.as_slice(),
-                [Statement::Commit { chain: false, .. }]
+                [Statement::Commit { .. }]
                     | [Statement::Rollback {
-                        chain: false,
-                        savepoint: None
+                        savepoint: None,
+                        ..
                     }]
             )
         })
@@ -99,3 +99,6 @@ pub(super) fn summarize(call: &CallExpression<'_>, params: &[&str], source: &str
         ),
     })
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

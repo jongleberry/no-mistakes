@@ -150,3 +150,42 @@ export async function sameFileHelpersInsideRelativeCallback() {
     await writeLocally(q, 18);
   });
 }
+
+export async function directCommitInConfiguredCallback() {
+  await runWithTransaction(async (q) => {
+    await q('COMMIT WORK');
+    await q('SELECT id FROM items WHERE id = 19 FOR UPDATE');
+  });
+}
+
+export async function commitRoutedThroughOptions() {
+  await runWithTransaction(async (q) => {
+    await write('COMMIT', { query: q });
+    await q('SELECT id FROM items WHERE id = 20 FOR UPDATE');
+  });
+}
+
+export async function optionsCommitInsideArgument(id: number) {
+  await runWithTransaction(async (q) => {
+    await q('SELECT id FROM items WHERE id = $1 FOR UPDATE', [(await write('COMMIT', { query: q }), id)]);
+  });
+}
+
+export async function chainedCommitInRelativeCallback() {
+  await relativeTransaction(async (q) => {
+    await q('UPDATE items SET active = true WHERE id = 23');
+    await q('COMMIT AND CHAIN');
+    await q('SELECT id FROM items WHERE id = 23 FOR UPDATE');
+  });
+}
+
+export async function uncalledClosureWithCommitHelper() {
+  await runWithTransaction(async (q) => {
+    const finishLater = async () => {
+      await finishAfterArgument(q, 0);
+    };
+    void finishLater;
+    await q('SELECT id FROM items WHERE id = 24 FOR UPDATE');
+    await q('UPDATE items SET active = true WHERE id = 24');
+  });
+}

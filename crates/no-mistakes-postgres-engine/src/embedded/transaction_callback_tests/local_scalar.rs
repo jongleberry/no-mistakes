@@ -14,14 +14,16 @@ fn captured_transaction_sql_preserves_immutable_scalar_local() {
         }]);
     options.track_transaction_helpers = true;
     let calls = extract_embedded_sql_from_source(&path, &source, &options).calls;
-    let [lock, write] = calls.as_slice() else {
-        panic!("expected two calls: {calls:?}");
-    };
-    let [(_, _, lock_origin)] = lock.bound_value_origins.as_slice() else {
-        panic!("expected the lock bind origin: {lock:?}");
-    };
-    let [(_, _, write_origin)] = write.bound_value_origins.as_slice() else {
-        panic!("expected the write bind origin: {write:?}");
-    };
-    assert_eq!(lock_origin, write_origin);
+    let origins: Vec<Vec<_>> = calls
+        .iter()
+        .map(|call| {
+            call.bound_value_origins
+                .iter()
+                .map(|(_, _, identity)| *identity)
+                .collect()
+        })
+        .collect();
+    assert_eq!(origins.len(), 2, "{calls:?}");
+    assert_eq!(origins[0].len(), 1, "{calls:?}");
+    assert_eq!(origins[0], origins[1], "{calls:?}");
 }

@@ -2,7 +2,6 @@ use super::variants::Recovered;
 use super::{resolve, ScopeVisitor};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
-use oxc_ast_visit::walk;
 use oxc_span::GetSpan;
 
 impl<'a> ScopeVisitor<'a> {
@@ -93,7 +92,8 @@ impl<'a> ScopeVisitor<'a> {
         let first_call = self.calls.len();
         let first_pending = self.pending_calls.len();
         let first_helper = self.imported_lock_helpers.len();
-        let ended_transactions = self.record_lock_helper_call(call);
+        let mut binds = super::lock_helpers::arguments::ProjectedBinds::default();
+        let ended_transactions = self.record_lock_helper_call(call, &mut binds);
         let helpers = first_helper..self.imported_lock_helpers.len();
         let before = (self.calls.len(), self.pending_calls.len());
         resolve::record_executor_call(self, call);
@@ -108,7 +108,7 @@ impl<'a> ScopeVisitor<'a> {
         );
         super::transaction::note_method_boundary_read(self, call);
         let ended_before = self.transaction_options.helper_ended_transactions.len();
-        walk::walk_call_expression(self, call);
+        self.walk_with_lock_helper_arguments(call, binds, helpers.clone());
         self.builder_reference_exemptions.truncate(exemptions);
         self.finish_argument_invocation(invocation);
         self.record_argument_helper_effects(&helper_effect.0, call.span.start);

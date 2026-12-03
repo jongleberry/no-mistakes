@@ -26,6 +26,7 @@ pub fn project_relative_scoped_facts(
             .retain(|entry| entry.owner.is_none());
     }
     let Some(root) = package_root else {
+        transactions::retain_helper_invocations(facts, &[]);
         clear_unproven_transactions(transaction_calls(facts), &pending.spans, &[]);
         add_unproven(
             facts,
@@ -90,6 +91,7 @@ pub fn project_relative_scoped_facts(
         source,
         diagnostic::unproven_queries(&mut pending, &kept),
     );
+    transactions::retain_helper_invocations(facts, &kept);
     clear_unproven_transactions(
         transaction_calls(facts).chain(pending.calls.iter_mut().map(|pending| &mut pending.call)),
         &pending.spans,

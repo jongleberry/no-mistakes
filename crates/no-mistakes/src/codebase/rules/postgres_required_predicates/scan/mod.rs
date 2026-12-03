@@ -65,7 +65,9 @@ pub(super) fn scan(
         let rel = relative_slash_path(root, &file.path);
         let source =
             no_mistakes_rule_kernel::source_access::read_language_source(sources, &file.path);
-        if opts.advise_unanalyzable && file_index < native_statement_count {
+        let native_advice = (opts.advise_unanalyzable && file_index < native_statement_count)
+            .then(std::cell::OnceCell::new);
+        if native_advice.is_some() {
             crate::codebase::rules::native_sql_advice::record_parse_failures(
                 context,
                 RULE_ID,
@@ -92,7 +94,6 @@ pub(super) fn scan(
                 );
             }
         }
-        let native_advice = std::cell::OnceCell::new();
         for (
             site,
             check::Finding {
@@ -101,20 +102,18 @@ pub(super) fn scan(
             },
         ) in check::statement_findings(&rel, file, opts, catalog)
         {
-            if let Some(subcheck) = uncertain_subcheck {
-                if file_index >= native_statement_count
-                    || !apply_native_uncertainty(
-                        context,
-                        opts,
-                        &rel,
-                        source.as_deref().unwrap_or_default(),
-                        &native_advice,
-                        &subcheck,
-                        &mut finding,
-                    )
-                {
-                    continue;
-                }
+            if uncertain_subcheck.as_deref().is_some_and(|subcheck| {
+                !apply_uncertainty(
+                    context,
+                    opts,
+                    &rel,
+                    source.as_deref().unwrap_or_default(),
+                    native_advice.as_ref(),
+                    subcheck,
+                    &mut finding,
+                )
+            }) {
+                continue;
             }
             dedup.push_merged(&mut findings, file, site, source.as_deref(), finding);
         }
@@ -146,16 +145,18 @@ fn append_unrecoverable_embedded(
     }
 }
 
-fn apply_native_uncertainty(
+fn apply_uncertainty(
     context: &dyn SqlFactContext,
     opts: &CompiledOptions,
     file: &str,
     source: &str,
-    advice: &std::cell::OnceCell<crate::codebase::rules::native_sql_advice::NativeSqlAdvice>,
+    advice: Option<
+        &std::cell::OnceCell<crate::codebase::rules::native_sql_advice::NativeSqlAdvice>,
+    >,
     subcheck: &str,
     finding: &mut no_mistakes_rule_kernel::finding::RuleFinding,
 ) -> bool {
-    if opts.advise_unanalyzable {
+    if let Some(advice) = advice {
         advice
             .get_or_init(|| crate::codebase::rules::native_sql_advice::NativeSqlAdvice::new(source))
             .record_subcheck(

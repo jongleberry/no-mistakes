@@ -226,6 +226,102 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "embedded-fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "partition.mts",
+          "import": "l.item_id",
+          "line": 3,
+          "message": "partition.mts:3: SELECT reads partitioned table later_items without constraining partition key column item_id; add a predicate on item_id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(\"SELECT p.tenant_id FROM partition_items p CROSS JOIN pg_catalog.pg_class c CROSS JOIN later_items l WHERE relallfrozen = $1\");",
+          "target": "later_items"
+        },
+        {
+          "file": "partition.mts",
+          "import": "p.relallfrozen",
+          "line": 3,
+          "message": "partition.mts:3: could not prove which relation the predicate constrains for partition-key (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(\"SELECT p.tenant_id FROM partition_items p CROSS JOIN pg_catalog.pg_class c CROSS JOIN later_items l WHERE relallfrozen = $1\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "partition.mts",
+          "import": "p.relallfrozen",
+          "line": 4,
+          "message": "partition.mts:4: could not prove which relation the predicate constrains for partition-key (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(\"SELECT p.tenant_id FROM partition_items p CROSS JOIN pg_catalog.pg_class c CROSS JOIN later_items l WHERE relallfrozen = $1 AND l.item_id = $2\");",
+          "target": "unanalyzable"
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "partition.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            170,
+            38
+          ],
+          "status": "violation",
+          "subcheck": "partition-key"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "partition.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "unknown-relation-owner"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            172,
+            323
+          ],
+          "status": "abstain",
+          "subcheck": "partition-key"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "fail": {
     "exitCode": 1,
     "report": {

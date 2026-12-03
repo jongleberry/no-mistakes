@@ -5,6 +5,7 @@ const { ruleSuppression } = require("../rule-suppression");
 const { isFunction, unwrapExpression } = require("./async-ast");
 const { importedFunction } = require("./async-consumer-imported-proof");
 const { localFunction } = require("./async-consumer-local-proof");
+const { isDefinitelyUndefinedValue } = require("./imported-call-undefined");
 const { createBrowserBindings } = require("./playwright-browser-bindings");
 const { bindArgument, fixtureBindings, valueOf } = require("./playwright-navigation-bindings");
 const { argumentAt } = require("./logical-call");
@@ -13,6 +14,8 @@ const { navigationEvent } = require("./playwright-navigation-events");
 const { applyEvent, copyFlow, emptyFlow, joinFlows } = require("./playwright-navigation-flow");
 
 const RULE_ID = "playwright-assert-after-navigation";
+const MAX_TEST_HELPER_INSPECTIONS = 512;
+const MAX_FILE_HELPER_INSPECTIONS = 8192;
 
 module.exports = rule(
   {
@@ -40,9 +43,15 @@ module.exports = rule(
 
     const active = new Set();
     const registrars = new Map([[context, extractStepTarget]]);
+    const fileBudget = { remaining: MAX_FILE_HELPER_INSPECTIONS };
 
-    function inspect(fn, scope, bindings, flows, importSite, settled, concurrent) {
+    function inspect(fn, scope, bindings, flows, importSite, settled, concurrent, budget) {
       if (active.has(fn) || fn.generator || active.size >= 32) return flows;
+      if (active.size > 0) {
+        if (budget.remaining <= 0 || fileBudget.remaining <= 0) return flows;
+        budget.remaining -= 1;
+        fileBudget.remaining -= 1;
+      }
       active.add(fn);
       let returned = [];
 
@@ -74,7 +83,7 @@ module.exports = rule(
         if (node?.type !== "CallExpression" || node.optional) return current;
         current = awaitedCallOperands(node, current, member);
         if (current.length === 0) return current;
-        const event = waits && navigationEvent(node, scope, bindings);
+        const event = waits && navigationEvent(node, scope, bindings, imports);
         const emit = member
           ? (pending) => member.expired.add(pending)
           : (pending) => report(pending.site);
@@ -89,7 +98,8 @@ module.exports = rule(
             registrars.set(scope, createBrowserBindings(scope, modules).extractStepTarget);
           }
           const step = registrars.get(scope)(node);
-          if (step) return inspect(step, scope, bindings, current, importSite, true, member);
+          if (step)
+            return inspect(step, scope, bindings, current, importSite, true, member, budget);
         }
         const callee = unwrapExpression(node.callee);
         const local = isFunction(callee) ? callee : localFunction(callee, scope);
@@ -101,7 +111,8 @@ module.exports = rule(
         for (const [index, param] of target.fn.params.entries()) {
           const argument = argumentAt(node.arguments, index);
           const value =
-            argument === undefined && param.type === "AssignmentPattern"
+            param.type === "AssignmentPattern" &&
+            (argument === undefined || isDefinitelyUndefinedValue(argument, scope.sourceCode))
               ? valueOf(param.right, target.context, args)
               : valueOf(argument, scope, bindings);
           bindArgument(param, value, args, target.context);
@@ -115,6 +126,7 @@ module.exports = rule(
           importSite ?? (target.context !== context ? node : null),
           waits,
           member,
+          budget,
         );
       }
 
@@ -173,6 +185,8 @@ module.exports = rule(
             [emptyFlow()],
             null,
             true,
+            undefined,
+            { remaining: MAX_TEST_HELPER_INSPECTIONS },
           );
           for (const flow of flows) {
             for (const pending of flow.pending) report(pending.site);

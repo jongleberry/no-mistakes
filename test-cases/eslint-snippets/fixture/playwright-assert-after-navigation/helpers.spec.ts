@@ -48,3 +48,27 @@ test("uses a default that refers to an earlier argument", async ({ page }) => {
   await openOrders(page);
   await expect(page.getByRole("heading")).toHaveText("Orders");
 });
+
+test("applies parameter defaults for void 0", async ({ page }) => {
+  async function openOrders(destination = page) {
+    await destination.goto("/orders");
+  }
+  await openOrders(void 0);
+});
+
+test("applies parameter defaults for an explicit undefined binding", async ({ page }) => {
+  async function openOrders(origin: Page, destination = origin) {
+    await destination.goto("/orders");
+  }
+  const missing = undefined;
+  await openOrders(page, missing);
+  await expect(page.getByRole("heading")).toHaveText("Orders");
+});
+
+test("does not apply parameter defaults for an unresolved argument", async ({ page }) => {
+  async function openOrders(destination = page) {
+    await destination.goto("/orders");
+  }
+  const maybePage = (globalThis as { page?: Page }).page as Page;
+  await openOrders(maybePage);
+});

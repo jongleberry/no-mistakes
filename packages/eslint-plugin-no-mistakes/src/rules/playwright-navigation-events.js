@@ -48,7 +48,7 @@ const LOCATOR_MATCHERS = new Set([
   "toMatchAriaSnapshot",
 ]);
 
-function navigationEvent(call, context, bindings) {
+function navigationEvent(call, context, bindings, imports = null) {
   const callee = unwrapExpression(call.callee);
   const method = memberName(callee);
   if (!method || callee.optional) return null;
@@ -69,7 +69,7 @@ function navigationEvent(call, context, bindings) {
   if (
     assertion?.type !== "CallExpression" ||
     assertion.optional ||
-    !isExpect(assertion.callee, context)
+    !isExpect(assertion.callee, context, new Set(), imports)
   )
     return null;
   const subject = valueOf(assertion.arguments[0], context, bindings);

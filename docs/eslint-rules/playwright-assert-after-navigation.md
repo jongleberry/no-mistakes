@@ -63,8 +63,9 @@ derived from those pages. Static aliases, explicit helper arguments, and
 resolvable parameter defaults preserve the page association.
 
 The rule follows named value imports and explicit named re-exports when
-TypeScript can resolve the helper implementation. If a helper cannot be
-resolved, the rule skips navigation and assertion detection inside it.
+TypeScript can resolve the helper implementation or a re-exported Playwright
+`expect`. If a helper cannot be resolved, the rule skips navigation and
+assertion detection inside it.
 A diagnostic for a navigation in an imported helper points to the helper call in the
 linted file. For a same-file helper, it points to the navigation itself.
 
@@ -73,11 +74,15 @@ branches. Each path
 where an action runs needs a destination assertion after its URL check.
 A branch join keeps up to 32 action combinations distinct and summarizes any
 additional paths, retaining their pending checks and possible actions.
+Statically known `undefined` arguments use resolvable parameter defaults.
+Helper inspection stops at a bounded recursion depth and inspection budget while
+preserving pending navigation obligations.
 
 In an awaited `Promise.all()` with an inline array, the rule follows each
 member and recognizes an action paired with a URL check, including a check
-inside a resolved helper. The destination assertion can follow the URL check
-within that helper or run after the group resolves.
+inside a resolved helper. Explicitly awaited members run sequentially in array
+order while promise-valued members stay concurrent. The destination assertion
+can follow the URL check within that helper or run after the group resolves.
 
 The rule skips hooks and the bodies of loops, exception handlers, and
 unresolved calls. A navigation found before such a statement still needs an

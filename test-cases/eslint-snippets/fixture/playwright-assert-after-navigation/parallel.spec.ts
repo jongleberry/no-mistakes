@@ -80,3 +80,90 @@ test("aborts while collecting destination details", async ({ page }) => {
   await page.goto("/orders");
   await Promise.all([page.title(), abortCollection()]);
 });
+
+test("checks sequentially awaited members inside a promise group", async ({ page }) => {
+  await Promise.all([
+    await page.goto("/orders"),
+    await expect(page.getByRole("heading")).toBeVisible(),
+  ]);
+});
+
+test("checks a promise assertion started after an awaited navigation", async ({ page }) => {
+  await Promise.all([
+    await page.goto("/orders"),
+    expect(page.getByRole("heading")).toHaveText("Orders"),
+  ]);
+});
+
+test("does not satisfy an unawaited navigation with an awaited sibling assertion", async ({
+  page,
+}) => {
+  await Promise.all([
+    page.goto("/orders"),
+    await expect(page.getByRole("heading")).toBeVisible(),
+  ]);
+});
+
+test("does not satisfy a later awaited navigation with an earlier unawaited assertion", async ({
+  page,
+}) => {
+  await Promise.all([
+    expect(page.getByRole("heading")).toBeVisible(),
+    await page.goto("/orders"),
+  ]);
+});
+
+test("checks sequentially awaited click, URL wait, and destination assertion", async ({ page }) => {
+  await Promise.all([
+    await page.getByRole("link").click(),
+    await page.waitForURL("/orders"),
+    await expect(page.getByRole("heading")).toHaveText("Orders"),
+  ]);
+});
+
+test("reports an awaited URL wait paired with an earlier concurrent click", async ({ page }) => {
+  await Promise.all([
+    page.getByRole("link").click(),
+    await page.waitForURL("/orders"),
+  ]);
+});
+
+test("mixes awaited navigation, unawaited read, and awaited destination assertion", async ({
+  page,
+}) => {
+  await Promise.all([
+    await page.goto("/orders"),
+    page.title(),
+    await expect(page.getByRole("heading")).toBeVisible(),
+  ]);
+});
+
+test("confirms an earlier concurrent click and satisfies it with a later awaited assertion", async ({
+  page,
+}) => {
+  await Promise.all([
+    page.getByRole("link").click(),
+    await page.waitForURL("/orders"),
+    await expect(page.getByRole("heading")).toHaveText("Orders"),
+  ]);
+});
+
+test("keeps a post-wait awaited click active for a following URL wait", async ({ page }) => {
+  await Promise.all([
+    page.getByRole("link", { name: "Orders" }).click(),
+    await page.waitForURL("/orders"),
+    await expect(page.getByRole("heading")).toHaveText("Orders"),
+    await page.getByRole("link", { name: "Settings" }).click(),
+  ]);
+  await page.waitForURL("/settings");
+});
+
+test("waits concurrently for an already awaited click and checks the destination", async ({
+  page,
+}) => {
+  await Promise.all([
+    await page.getByRole("link", { name: "Orders" }).click(),
+    page.waitForURL("/orders"),
+  ]);
+  await expect(page.getByRole("heading")).toHaveText("Orders");
+});

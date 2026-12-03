@@ -3,6 +3,7 @@
 const { unwrapExpression } = require("./async-ast");
 const { resolveVariable, stableConstInitializer } = require("./async-target-bindings");
 const { resolveModuleBinding } = require("./module-binding");
+const { resolveImportedExpect } = require("./playwright-navigation-expect-reexports");
 const { memberName, patternKey } = require("./playwright-static-call");
 
 const INPUT_DEVICES = new Set(["keyboard", "mouse", "touchscreen"]);
@@ -96,20 +97,27 @@ function valueOf(node, context, bindings, seen = new Set()) {
   return null;
 }
 
-function isExpect(node, context, seen = new Set()) {
+function isExpect(node, context, seen = new Set(), imports = null, moduleSeen = new Set()) {
   node = unwrapExpression(node);
+  if (!node) return false;
   const fact = resolveModuleBinding(node, context);
-  if (fact?.source === "@playwright/test" && fact.exported === "expect") return true;
-  if (memberName(node) === "soft" && !node.optional) return isExpect(node.object, context, seen);
+  if (fact?.status === "export") {
+    if (fact.source === "@playwright/test") return fact.exported === "expect";
+    return resolveImportedExpect(fact, context, imports, moduleSeen, isExpect);
+  }
+  if (memberName(node) === "soft" && !node.optional) {
+    return isExpect(node.object, context, seen, imports, moduleSeen);
+  }
   if (
     node?.type === "CallExpression" &&
     !node.optional &&
     !node.callee.optional &&
-    memberName(node.callee) === "configure"
-  )
-    return isExpect(unwrapExpression(node.callee).object, context, seen);
+    ["configure", "extend"].includes(memberName(node.callee))
+  ) {
+    return isExpect(unwrapExpression(node.callee).object, context, seen, imports, moduleSeen);
+  }
   const init = stableConstInitializer(node, context, seen);
-  return init ? isExpect(init, context, seen) : false;
+  return init ? isExpect(init, context, seen, imports, moduleSeen) : false;
 }
 
 module.exports = { bindArgument, fixtureBindings, isExpect, valueOf };

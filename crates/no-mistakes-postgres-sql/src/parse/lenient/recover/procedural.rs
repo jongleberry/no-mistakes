@@ -149,30 +149,8 @@ impl BodyState {
         if word(first, "PERFORM") {
             return sql::perform(&code[1..]);
         }
-        let raise = word(first, "RAISE");
-        let assert = word(first, "ASSERT");
-        if (raise || assert)
-            && matches!(
-                code.get(1),
-                Some(Token::Assignment | Token::Eq | Token::Period | Token::LBracket)
-            )
-            && assignment::matches(code)
-        {
-            return true;
-        }
-        if raise {
-            return raise::matches(&code[1..]);
-        }
-        if assert {
-            return assignment::comma_parts(&code[1..]).is_some_and(|parts| {
-                matches!(parts.len(), 1 | 2) && parts.into_iter().all(assignment::expression)
-            });
-        }
-        if word(first, "EXIT") || word(first, "CONTINUE") {
-            return blocks::loop_control(&code[1..]);
-        }
-        if word(first, "RETURN") {
-            return true;
+        if let Some(valid) = blocks::keyword_statement(first, code) {
+            return valid;
         }
         assignment::matches(code) || commands::matches(code) || sql::matches(code)
     }

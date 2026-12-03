@@ -52,6 +52,7 @@ fn static_matrix_comparisons_preserve_nested_shapes_and_original_rows() {
         ("nested-scalar-property-keys", vec!["fleet-bool-number"]),
         ("scalar-rendering-with-suffix", vec!["fleet-999999999999999", "fleet-999999999999998", "fleet-false"]),
         ("exclude-static-nested-match", vec!["fleet-small"]),
+        ("exclude-static-nested-subset", vec!["fleet-small"]),
         ("exclude-static-nested-mismatch", vec!["fleet-large", "fleet-small"]),
         ("include-follows-original", vec!["fleet-small-later"]),
         ("include-excluded-combination", vec!["fleet-large-extra", "fleet-small"]),

@@ -149,9 +149,11 @@ fn apply_event<'a>(
             cascade,
         } => apply_table::drop_table(state, table, *if_exists, *cascade, &provenance),
         Kind::CreateIndex(index) => indexes_sequences::create_index(state, index, &provenance),
-        Kind::DropIndex { name, cascade, .. } => {
-            indexes_sequences::drop_index(state, name, *cascade, &provenance)
-        }
+        Kind::DropIndex {
+            name,
+            if_exists,
+            cascade,
+        } => indexes_sequences::drop_index(state, name, *if_exists, *cascade, &provenance),
         Kind::CreateSequence {
             name,
             if_not_exists,

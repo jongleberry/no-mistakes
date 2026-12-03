@@ -73,6 +73,9 @@ fn replays_statement_dependencies_and_namespace_changes() {
     assert!(node.coverage.all_proven());
     let included = state.relation("public", "include_keys").unwrap();
     assert_eq!(included.indexes.len(), 2);
+    assert!(included
+        .indexes
+        .contains_key("include_keys_code_payload_key"));
     for index in included.indexes.values() {
         assert_eq!(index.include_columns, ["payload"]);
         assert!(index.definition.ends_with(" INCLUDE (payload)"));

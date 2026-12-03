@@ -79,6 +79,7 @@ pub(super) fn create_index(
 pub(super) fn drop_index(
     state: &mut SchemaState,
     name: &SqlQualifiedName,
+    if_exists: bool,
     cascade: bool,
     provenance: &SchemaProvenance,
 ) {
@@ -98,7 +99,14 @@ pub(super) fn drop_index(
             break;
         }
     }
-    if cascade {
+    if cascade
+        && (dropped_owner.is_some()
+            || !if_exists
+            || !state.opaque_statements.is_empty()
+            || state.relations.iter().any(|((schema, _), relation)| {
+                schemas.contains(schema) && !relation.coverage.indexes.is_proven()
+            }))
+    {
         super::dependencies::invalidate_referencing_constraints(
             state,
             dropped_owner,

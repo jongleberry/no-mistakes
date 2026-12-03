@@ -287,8 +287,11 @@ runtimes, and unknown key formats remain separate.
 
 One best-effort job applies repository-wide retention after the main CI producers
 finish if at least one published build outputs or succeeded. Cleanup also runs
-on PR closure and when a
-main-push run of Test CI or Benchmarks finishes. A run can save caches before a
+when a same-repository PR closes, using the retention script from `main`, and
+when a main-push run of Test CI or Benchmarks finishes. GitHub starts no
+`pull_request` run for a PR closed with merge conflicts, and a run Dependabot
+triggers gets a read-only token, so the job skips Dependabot closures; the next
+main-push cleanup prunes both. A run can save caches before a
 later job fails, so cleanup also runs after unsuccessful completions.
 
 After deduplication it evicts least-recently-accessed main workspace snapshots

@@ -201,12 +201,13 @@ function trustedEvent(name, event, repository, ref) {
       event.repository?.full_name === repository
     );
   if (name === "workflow_dispatch") return ref === "refs/heads/main";
-  if (name === "pull_request_target")
+  if (name === "pull_request")
     return (
       event.action === "closed" &&
       event.pull_request?.state === "closed" &&
       event.pull_request.base?.ref === "main" &&
-      event.pull_request.base?.repo?.full_name === repository
+      event.pull_request.base?.repo?.full_name === repository &&
+      event.pull_request.head?.repo?.full_name === repository
     );
   const run = event.workflow_run;
   return (

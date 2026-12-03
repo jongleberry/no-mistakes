@@ -157,9 +157,7 @@ test("apply deletes only planned IDs after resolving all referenced pull request
 test("trusted events reject PR workflow runs, foreign repositories and non-main dispatches", () => {
   const repository = "example/widgets";
   assert.ok(trustedEvent("workflow_run", fixture.events.workflow, repository, "refs/heads/main"));
-  assert.ok(
-    trustedEvent("pull_request_target", fixture.events.closed, repository, "refs/heads/main"),
-  );
+  assert.ok(trustedEvent("pull_request", fixture.events.closed, repository, "refs/heads/main"));
   assert.ok(trustedEvent("workflow_dispatch", {}, repository, "refs/heads/main"));
   assert.equal(trustedEvent("workflow_dispatch", {}, repository, "refs/heads/topic"), false);
   for (const field of ["event", "head_branch", "path"])
@@ -178,11 +176,23 @@ test("trusted events reject PR workflow runs, foreign repositories and non-main 
   );
   assert.equal(
     trustedEvent(
-      "pull_request_target",
+      "pull_request",
       { ...fixture.events.closed, action: "opened" },
       repository,
       "refs/heads/main",
     ),
+    false,
+  );
+  const fork = {
+    ...fixture.events.closed,
+    pull_request: {
+      ...fixture.events.closed.pull_request,
+      head: { repo: { full_name: "fork/widgets" } },
+    },
+  };
+  assert.equal(trustedEvent("pull_request", fork, repository, "refs/heads/main"), false);
+  assert.equal(
+    trustedEvent("pull_request_target", fixture.events.closed, repository, "refs/heads/main"),
     false,
   );
 });
@@ -238,12 +248,24 @@ test("cache retention subscribes to both producer workflows on completion of mai
 
 test("retention workflow executes only trusted sparse policy with isolated write permissions", () => {
   const workflow = readFileSync(path.join(root, ".github/workflows/cache-retention.yml"), "utf8");
-  assert.match(workflow, /ref: \$\{\{ github.workflow_sha \}\}/);
+  assert.match(
+    workflow,
+    /ref: \$\{\{ github\.event_name == 'pull_request' && 'refs\/heads\/main' \|\| github\.workflow_sha \}\}/,
+  );
+  assert.match(
+    workflow,
+    /github\.event\.pull_request\.head\.repo\.full_name == github\.repository/,
+  );
+  assert.match(workflow, /github\.actor != 'dependabot\[bot\]'/);
   assert.match(workflow, /persist-credentials: false/);
   assert.match(workflow, /sparse-checkout: \.github\/scripts\/cache-retention.cjs/);
   assert.match(workflow, /actions: write/);
-  assert.match(workflow, /types: \[closed\]/);
-  assert.doesNotMatch(workflow, /pull_request\.head|npm install|schedule:|cancel-in-progress:/);
+  assert.match(workflow, /pull_request:\n    branches: \[main\]\n    types: \[closed\]/);
+  assert.doesNotMatch(workflow, /pull_request_target/);
+  assert.doesNotMatch(
+    workflow,
+    /ref: [^\n]*pull_request\.head|npm install|schedule:|cancel-in-progress:/,
+  );
   assert.match(workflow, /runs-on: ubuntu-slim/);
   assert.match(workflow, /uses: pnpm\/setup@[a-f0-9]{40}/);
   assert.match(workflow, /version: 11\.24\.0/);

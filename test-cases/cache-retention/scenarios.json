@@ -104,6 +104,11 @@
           "repo": {
             "full_name": "example/widgets"
           }
+        },
+        "head": {
+          "repo": {
+            "full_name": "example/widgets"
+          }
         }
       }
     },

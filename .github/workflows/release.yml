@@ -1120,6 +1120,15 @@ jobs:
           path: dist
           merge-multiple: true
 
+      - name: Stage vendored license notice
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f crates/no-mistakes-tree-sitter-dockerfile/Cargo.toml ]; then
+            node .github/scripts/release-notice.cjs dist
+          fi
+
       - name: Create release app token
         id: release-app-token
         timeout-minutes: 2
@@ -1138,9 +1147,6 @@ jobs:
           set -euo pipefail
           version="${{ needs.prepare.outputs.version }}"
           tag="v$version"
-          if [ -f crates/no-mistakes-tree-sitter-dockerfile/Cargo.toml ]; then
-            node .github/scripts/release-notice.cjs dist
-          fi
           missing=0
           for target in \
             x86_64-unknown-linux-gnu \

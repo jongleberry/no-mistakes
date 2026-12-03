@@ -76,8 +76,8 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   spelling. Build arguments and frontend overrides supplied outside the file
   are outside this static check. Aliased YAML images and repeated Dockerfile
   references have separate diagnostic budgets for failures, advisories, and
-  suppressed rows. Dockerfile failure overflow stays in the failure channel
-  because the check has already confirmed a policy violation. After the
+  suppressed rows. A confirmed unsuppressed violation that exceeds the
+  Dockerfile or aliased-image diagnostic budget stays in the failure channel. After the
   suppression audit reaches its detail budget, it records a compact match for
   each additional directive that suppressed a finding.
 

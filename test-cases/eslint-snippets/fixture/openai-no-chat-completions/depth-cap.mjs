@@ -48,3 +48,14 @@ const d18 = { x: d17 };
 const d19 = flag ? d18.x : d18.x;
 const d20 = { x: d19 };
 d20.x.chat.completions.create({});
+
+const sdk1 = OpenAI;
+const sdk2 = sdk1;
+const sdk3 = sdk2;
+const sdk4 = sdk3;
+const sdk5 = sdk4;
+const sdk6 = sdk5;
+const sdk7 = sdk6;
+const sdk8 = sdk7;
+const sdk9 = sdk8;
+sdk9.chat.completions.create({});

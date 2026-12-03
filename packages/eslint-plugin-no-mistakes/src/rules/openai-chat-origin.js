@@ -80,14 +80,21 @@ function functionResult(fn, context, modules, seen, depth) {
   });
 }
 
-function isExternalBinding(node, context, seen = new Set()) {
+function isExternalBinding(node, context, seen = new Set(), depth = 0) {
   node = unwrapSequence(unwrapExpression(node));
-  if (!node || seen.has(node)) return false;
-  if (node.type === "AwaitExpression") return isExternalBinding(node.argument, context, seen);
-  if (node.type === "ImportExpression" || resolveModuleBinding(node, context)) return true;
+  if (!node || seen.has(node) || depth > MAX_DEPTH) return false;
+  if (node.type === "AwaitExpression") {
+    return isExternalBinding(node.argument, context, seen, depth + 1);
+  }
+  if (
+    node.type === "ImportExpression" ||
+    resolveModuleBinding(node, context, new Set(), MAX_DEPTH - depth)
+  ) {
+    return true;
+  }
   if (node.type !== "Identifier") return false;
   const init = singleInit(node, context);
-  return init ? isExternalBinding(init, context, new Set(seen).add(node)) : false;
+  return init ? isExternalBinding(init, context, new Set(seen).add(node), depth + 1) : false;
 }
 
 function classifyNew(callee, context, modules, seen, depth) {
@@ -133,7 +140,7 @@ function classifyIdentifier(node, context, modules, seen, depth) {
   const def = variable.defs[0];
   if (def.type === "ClassName") return leaf(unknown());
   if (def.type === "FunctionName") return leaf(hasLaterWrite(node, context) ? unknown() : other());
-  const fact = resolveModuleBinding(node, context);
+  const fact = resolveModuleBinding(node, context, new Set(), MAX_DEPTH - depth);
   if (fact) return leaf(moduleOrigin(fact, modules));
   const init = singleInit(node, context, variable);
   if (!init) return leaf(unknown());

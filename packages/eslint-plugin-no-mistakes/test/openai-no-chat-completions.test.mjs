@@ -130,7 +130,7 @@ const cases = [
     ],
   ],
   ["custom-module.mjs", []],
-  ["depth-cap.mjs", [`14:${unknown}`, `26:${unknown}`, `50:${unknown}`]],
+  ["depth-cap.mjs", [`14:${unknown}`, `26:${unknown}`, `50:${unknown}`, `61:${unknown}`]],
   [
     "destructure.mjs",
     [

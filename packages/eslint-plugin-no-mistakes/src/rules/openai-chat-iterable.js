@@ -47,7 +47,9 @@ function memberIterableOrigin(node, context, modules, seen, classify, depth = 0)
   const targetRoot =
     target?.type === "MemberExpression" ? pathOf(target, context, false).root : target;
   const binding =
-    targetRoot?.type === "Identifier" ? resolveModuleBinding(targetRoot, context) : null;
+    targetRoot?.type === "Identifier"
+      ? resolveModuleBinding(targetRoot, context, new Set(), MAX_DEPTH - depth)
+      : null;
   if (binding) {
     const origin = classify(node, context, modules, seen, depth + 1);
     return origin.status === OTHER ? other() : unknown();

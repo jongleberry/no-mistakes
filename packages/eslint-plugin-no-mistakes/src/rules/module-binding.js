@@ -80,16 +80,16 @@ function patternKeyFor(pattern, name) {
   return undefined;
 }
 
-function resolveModuleBinding(node, context, seen = new Set()) {
+function resolveModuleBinding(node, context, seen = new Set(), remaining = Infinity) {
   node = unwrapExpression(node);
-  if (!node) return null;
+  if (!node || remaining < 0) return null;
   const required = requireFact(node, context);
   if (required) return required;
   if (node.type === "MemberExpression") {
     const key = memberKey(node);
     return key === undefined
       ? null
-      : applyMember(resolveModuleBinding(node.object, context, seen), key);
+      : applyMember(resolveModuleBinding(node.object, context, seen, remaining - 1), key);
   }
   if (node.type !== "Identifier") return null;
   const variable = resolveVariable(node, context);
@@ -100,10 +100,12 @@ function resolveModuleBinding(node, context, seen = new Set()) {
   if (def.type !== "Variable" || !def.node) return null;
   seen.add(variable);
   if (isReassigned(node, context)) return null;
-  if (def.node.id?.type === "Identifier") return resolveModuleBinding(def.node.init, context, seen);
+  if (def.node.id?.type === "Identifier") {
+    return resolveModuleBinding(def.node.init, context, seen, remaining - 1);
+  }
   const key = patternKeyFor(def.node.id, node.name);
   if (key === undefined) return null;
-  return applyMember(resolveModuleBinding(def.node.init, context, seen), key);
+  return applyMember(resolveModuleBinding(def.node.init, context, seen, remaining - 1), key);
 }
 
 function playwrightRequire(node, context) {

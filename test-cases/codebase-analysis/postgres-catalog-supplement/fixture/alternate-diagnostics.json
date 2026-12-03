@@ -1,0 +1,12 @@
+[
+  {
+    "warning": "SQL projection could not analyze a migration",
+    "error": "SQL projection failed",
+    "finding": "Migration column name contains uppercase letters"
+  },
+  {
+    "warning": "Database projection could not analyze a catalog column",
+    "error": "Database projection failed",
+    "finding": "Database column name contains uppercase letters"
+  }
+]

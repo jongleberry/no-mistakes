@@ -17,7 +17,15 @@ function copyFlow({ pending, actions, possibleActions }) {
   };
 }
 
-function applyEvent(flow, event, site, report, member) {
+function applyEvents(flows, event, site, report, member) {
+  const confirmation = { page: event.page };
+  if (member && event.kind === "action") {
+    member.actionStarts.set(event.page, new Set(flows.flatMap((flow) => [...flow.pending])));
+  }
+  for (const flow of flows) applyEvent(flow, event, site, report, member, confirmation);
+}
+
+function applyEvent(flow, event, site, report, member, confirmation) {
   const { kind, page } = event;
   const confirmsAction = kind === "urlWait" || event.confirmsAction;
   if (kind === "action") {
@@ -51,18 +59,18 @@ function applyEvent(flow, event, site, report, member) {
   if (confirmsAction) {
     const possible = flow.possibleActions.delete(page);
     if (possible || member) {
-      const concurrent = possible ? undefined : member;
-      if (concurrent) recordConfirmation(concurrent, page, earlier);
+      const concurrent = possible ? undefined : confirmation;
+      if (concurrent) recordConfirmation(member, confirmation, earlier);
       flow.pending.add({ site, page, allowsUrlAssertion: false, concurrent });
     }
   }
 }
 
-function recordConfirmation(trace, page, earlier) {
-  let pending = trace.confirmations.get(page);
+function recordConfirmation(trace, confirmation, earlier) {
+  let pending = trace.confirmations.get(confirmation);
   if (!pending) {
     pending = new Set();
-    trace.confirmations.set(page, pending);
+    trace.confirmations.set(confirmation, pending);
   }
   for (const obligation of earlier) pending.add(obligation);
 }
@@ -200,7 +208,7 @@ function awaitedCallOperands(node, current, member, evaluate) {
 }
 
 module.exports = {
-  applyEvent,
+  applyEvents,
   awaitedCallOperands,
   awaitedOperand,
   conditionalFlows,

@@ -14,7 +14,7 @@ const { helperArguments } = require("./playwright-navigation-helper-arguments");
 const { completePromiseAll, promiseAllMembers } = require("./playwright-navigation-concurrency");
 const { deferredUrlWait, navigationEvent } = require("./playwright-navigation-events");
 const {
-  applyEvent,
+  applyEvents,
   awaitedCallOperands,
   awaitedOperand,
   conditionalFlows,
@@ -106,7 +106,7 @@ module.exports = rule(
         if (waits && node?.type === "Identifier") {
           const event = deferredUrlWait(node, context, bindings);
           if (event) {
-            for (const flow of current) applyEvent(flow, event, node, emit, member);
+            applyEvents(current, event, node, emit, member);
           }
           return current;
         }
@@ -119,7 +119,7 @@ module.exports = rule(
         if (current.length === 0) return current;
         const event = waits && navigationEvent(node, context, bindings);
         if (event) {
-          for (const flow of current) applyEvent(flow, event, node, emit, member);
+          applyEvents(current, event, node, emit, member);
           return current;
         }
         if (waits) {
@@ -130,8 +130,7 @@ module.exports = rule(
         const target = isFunction(callee) ? callee : localFunction(callee, context);
         if (!target) {
           for (const page of waits ? opaqueArgumentPages(node, context, bindings) : []) {
-            for (const flow of current)
-              applyEvent(flow, { kind: "opaque", page }, node, emit, member);
+            applyEvents(current, { kind: "opaque", page }, node, emit, member);
           }
           return current;
         }

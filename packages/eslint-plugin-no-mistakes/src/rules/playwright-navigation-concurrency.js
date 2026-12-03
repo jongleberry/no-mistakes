@@ -2,10 +2,11 @@
 
 const { unwrapExpression } = require("./async-ast");
 const { isPromiseMethodCall } = require("./async-disposition-bindings");
+const { matchConfirmations, settleTraces } = require("./playwright-navigation-confirmations");
 const {
   awaitedOperand,
   copyFlow,
-  recordConfirmation,
+  joinFlows,
   summarizeFlows,
 } = require("./playwright-navigation-flow");
 
@@ -38,43 +39,6 @@ function memberActions(baseline, after) {
   return actions;
 }
 
-function eligibleSibling(member, candidate) {
-  if (member.isAwaited) return !candidate.isAwaited && candidate.index < member.index;
-  if (candidate.isAwaited) return candidate.index > member.index;
-  return candidate !== member;
-}
-
-function matchConfirmations(entries) {
-  const actionsByPage = new Map();
-  for (const entry of entries) {
-    for (const page of entry.actions) {
-      const candidates = actionsByPage.get(page) ?? [];
-      candidates.push(entry);
-      actionsByPage.set(page, candidates);
-    }
-  }
-  const matched = new Map();
-  const awaited = entries.filter((entry) => entry.isAwaited);
-  const concurrent = entries.filter((entry) => !entry.isAwaited);
-  for (const member of [...awaited, ...concurrent]) {
-    const pages = new Map();
-    for (const page of member.trace.confirmations.keys()) {
-      const candidates = actionsByPage
-        .get(page)
-        ?.filter(
-          (candidate) => !candidate.consumed.has(page) && eligibleSibling(member, candidate),
-        );
-      const action =
-        candidates?.find((candidate) => candidate.after.actions.has(page)) ?? candidates?.[0];
-      if (!action) continue;
-      pages.set(page, action.after.actions.has(page));
-      action.consumed.add(page);
-    }
-    if (pages.size) matched.set(member.trace, pages);
-  }
-  return matched;
-}
-
 function filterPending(pendingSet, confirmPending) {
   const next = new Set();
   for (const pending of pendingSet) {
@@ -84,29 +48,8 @@ function filterPending(pendingSet, confirmPending) {
   return next;
 }
 
-function settleTraces(entries, matched, confirmPending, report, parent, complete) {
-  for (const { trace } of entries) {
-    for (const pending of trace.expired) {
-      const obligation = confirmPending(pending);
-      if (obligation) report(obligation);
-    }
-    for (const [page, earlier] of trace.confirmations) {
-      const definite = matched.get(trace)?.get(page);
-      if (definite === undefined) {
-        if (parent) recordConfirmation(parent, page, earlier);
-      } else if (definite) {
-        for (const pending of earlier) {
-          const obligation = confirmPending(pending);
-          if (obligation) report(obligation);
-          complete?.pending.delete(pending);
-        }
-      }
-    }
-  }
-}
-
 function evaluateMember(entries, baselineFlows, evaluate, isAwaited) {
-  const trace = { expired: new Set(), confirmations: new Map() };
+  const trace = { expired: new Set(), confirmations: new Map(), actionStarts: new Map() };
   const baseline = summarizeFlows(baselineFlows);
   const paths = evaluate(baselineFlows.map(copyFlow), trace);
   const after = paths.length ? summarizeFlows(paths) : baseline;
@@ -122,10 +65,18 @@ function evaluateMember(entries, baselineFlows, evaluate, isAwaited) {
   return paths;
 }
 
+function* nestedMembers(members, context) {
+  for (const member of members) {
+    const nested = promiseAllMembers(member, context);
+    if (nested) yield* nestedMembers(nested, context);
+    else yield member;
+  }
+}
+
 function collectMembers(members, before, evaluate, entries, context) {
   let sequential = [copyFlow(before)];
   let rejected = false;
-  for (const member of members) {
+  for (const member of nestedMembers(members, context)) {
     if (member?.type === "AwaitExpression") {
       sequential = evaluateMember(
         entries,
@@ -136,11 +87,10 @@ function collectMembers(members, before, evaluate, entries, context) {
       if (sequential.length === 0) return [];
       continue;
     }
-    const nestedGroup = promiseAllMembers(member, context);
     sequential = evaluateMember(
       entries,
       sequential,
-      (flows, trace) => (nestedGroup ? flows : awaitedOperand(member, flows, trace, evaluate)),
+      (flows, trace) => awaitedOperand(member, flows, trace, evaluate),
       true,
     );
     if (sequential.length === 0) return [];
@@ -192,9 +142,8 @@ function completeMembers(members, before, evaluate, report, parent, context) {
   const matched = matchConfirmations(entries);
   function confirmPending(pending) {
     if (!pending.concurrent) return pending;
-    if (matched.get(pending.concurrent)?.has(pending.page))
-      return { ...pending, concurrent: undefined };
-    return parent ? { ...pending, concurrent: parent } : null;
+    if (matched.has(pending.concurrent)) return { ...pending, concurrent: undefined };
+    return parent ? pending : null;
   }
 
   if (sequential.length === 0 || entries.every((entry) => entry.isAwaited)) {
@@ -209,7 +158,11 @@ function completeMembers(members, before, evaluate, report, parent, context) {
 }
 
 function completePromiseAll(members, flows, evaluate, report, parent, context) {
-  return flows.flatMap((flow) => completeMembers(members, flow, evaluate, report, parent, context));
+  return flows.reduce(
+    (combined, flow) =>
+      joinFlows(combined, completeMembers(members, flow, evaluate, report, parent, context)),
+    [],
+  );
 }
 
 module.exports = { completePromiseAll, promiseAllMembers };

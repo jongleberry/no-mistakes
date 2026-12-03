@@ -18,3 +18,15 @@ async function overwrite() {
   await third();
   return result;
 }
+if (enabled) {
+  await first();
+  await second();
+  await third();
+}
+switch (mode) {
+  case "refresh":
+    await first();
+    await second();
+    await third();
+    break;
+}

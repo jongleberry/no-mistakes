@@ -402,9 +402,13 @@ eslint-snippets/fixture/no-sequential-independent-awaits/invalid.mjs
 ESLint 3:3 no-mistakes/no-sequential-independent-awaits (sequential) Batch these 4 independent awaits with Promise.all, a helper, or a single query.
 ESLint 10:3 no-mistakes/no-sequential-independent-awaits (sequential) Batch these 3 independent awaits with Promise.all, a helper, or a single query.
 ESLint 16:3 no-mistakes/no-sequential-independent-awaits (sequential) Batch these 3 independent awaits with Promise.all, a helper, or a single query.
+ESLint 22:3 no-mistakes/no-sequential-independent-awaits (sequential) Batch these 3 independent awaits with Promise.all, a helper, or a single query.
+ESLint 28:5 no-mistakes/no-sequential-independent-awaits (sequential) Batch these 3 independent awaits with Promise.all, a helper, or a single query.
 Oxlint 3:3 no-mistakes(no-sequential-independent-awaits) Batch these 4 independent awaits with Promise.all, a helper, or a single query.
 Oxlint 10:3 no-mistakes(no-sequential-independent-awaits) Batch these 3 independent awaits with Promise.all, a helper, or a single query.
 Oxlint 16:3 no-mistakes(no-sequential-independent-awaits) Batch these 3 independent awaits with Promise.all, a helper, or a single query.
+Oxlint 22:3 no-mistakes(no-sequential-independent-awaits) Batch these 3 independent awaits with Promise.all, a helper, or a single query.
+Oxlint 28:5 no-mistakes(no-sequential-independent-awaits) Batch these 3 independent awaits with Promise.all, a helper, or a single query.
 
 ## no-top-level-await
 eslint-snippets/fixture/no-top-level-await/await-using.ts

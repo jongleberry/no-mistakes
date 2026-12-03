@@ -2,7 +2,7 @@
 
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
-const { findContainingFunction, traverse, unwrapExpression } = require("./async-ast");
+const { traverse, unwrapExpression } = require("./async-ast");
 const { resolveVariable } = require("./async-target-bindings");
 
 function awaitedStatement(statement, context) {
@@ -111,10 +111,10 @@ module.exports = rule(
         check(node.body);
       },
       BlockStatement(node) {
-        if (findContainingFunction(node)?.async) check(node.body);
+        check(node.body);
       },
       SwitchCase(node) {
-        if (findContainingFunction(node)?.async) check(node.consequent);
+        check(node.consequent);
       },
     };
   },

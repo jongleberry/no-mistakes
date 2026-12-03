@@ -123,19 +123,21 @@ fn entry_matches_row(
     pairs: &[(String, &Value)],
     allow_missing: bool,
 ) -> Result<bool, String> {
-    let mut dynamic = false;
+    let mut uncertain = None;
     for (k, v) in pairs {
         match row.get(k.as_str()) {
             None if allow_missing => {}
             None => return Ok(false),
-            Some(existing) if value_has_expression(existing) || value_has_expression(v) => dynamic = true,
-            Some(existing) if !values_equal(existing, v) => return Ok(false),
-            Some(_) => {}
+            Some(existing) => match comparison_uncertainty(existing).or_else(|| comparison_uncertainty(v)) {
+                Some(reason) => { uncertain.get_or_insert(reason); }
+                None if !values_equal(existing, v) => return Ok(false),
+                None => {}
+            },
         }
     }
-    if dynamic {
+    if let Some(reason) = uncertain {
         let kind = if allow_missing { "include" } else { "exclude" };
-        return Err(format!("`strategy.matrix.{kind}` compares a dynamic matrix value"));
+        return Err(format!("`strategy.matrix.{kind}` compares {reason}"));
     }
     Ok(true)
 }
@@ -151,12 +153,14 @@ fn values_equal(a: &Value, b: &Value) -> bool {
     }
 }
 
-fn value_has_expression(value: &Value) -> bool {
+fn comparison_uncertainty(value: &Value) -> Option<&'static str> {
     match value {
-        Value::String(text) => text.contains("${{"),
-        Value::Sequence(items) => items.iter().any(value_has_expression),
-        Value::Mapping(map) => map.iter().any(|(_, v)| value_has_expression(v)),
-        _ => false,
+        Value::String(text) => text.contains("${{").then_some("a dynamic matrix value"),
+        Value::Sequence(items) => items.iter().find_map(comparison_uncertainty),
+        Value::Mapping(map) if map.contains_key("<<") => Some("a YAML merge key"),
+        Value::Mapping(map) => map.values().find_map(comparison_uncertainty),
+        Value::Tagged(tag) => comparison_uncertainty(&tag.value),
+        _ => None,
     }
 }
 

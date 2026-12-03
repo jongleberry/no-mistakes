@@ -112,6 +112,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "matrix_merge_advisory": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 11,
+          "message": ".github/workflows/ci.yml:11: cannot verify runner label for job `build` (`strategy.matrix.exclude` compares a YAML merge key).",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.runner }}",
+          "target": "build"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "report": {
     "exitCode": 1,
     "report": {

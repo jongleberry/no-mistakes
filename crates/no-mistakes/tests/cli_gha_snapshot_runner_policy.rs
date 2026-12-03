@@ -14,6 +14,11 @@ fn runner_policy_check_json_snapshot() {
                 rules_path(RULE, "configs", "default.yml"),
             ),
             ("advise", root, rules_path(RULE, "configs", "advise.yml")),
+            (
+                "matrix_merge_advisory",
+                rules_path(RULE, "fixture", "matrix-merge"),
+                rules_path(RULE, "configs", "matrix-merge.yml"),
+            ),
         ],
     );
 }

@@ -193,3 +193,6 @@ fn scalar_string(value: &Value) -> Option<String> {
         _ => None,
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

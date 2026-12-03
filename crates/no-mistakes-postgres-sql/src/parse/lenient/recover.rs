@@ -38,11 +38,12 @@ pub(super) fn parse_chunks_with_function_calls(
         // Keep each chunk's tokens with its own failure marker.
         let tokens = original.map(Arc::<[TokenWithSpan]>::from);
         let mut handled_procedural = None;
+        let mut error_line = None;
         let mut produced = parse_chunk(
             chunk,
             aligned.as_deref(),
             allow_concurrent_detach && !transaction_open,
-            &mut handled_procedural,
+            (&mut handled_procedural, &mut error_line),
             procedural_body,
         );
         failure::reject_incompatible(&mut produced, original, procedural_body, recursive_views);
@@ -59,6 +60,7 @@ pub(super) fn parse_chunks_with_function_calls(
                     chunk_ordinal,
                     handled_procedural == Some(false),
                     &produced,
+                    error_line,
                 ));
             }
             if produced.is_empty() {
@@ -67,6 +69,7 @@ pub(super) fn parse_chunks_with_function_calls(
         }
         for mut statement in produced {
             if let Some(failure) = &mut statement.recovery_failure {
+                failure.error_line = failure.error_line.or(error_line);
                 failure.source_order.insert(0, chunk_ordinal);
             }
             match &statement.statement {
@@ -93,7 +96,7 @@ fn parse_chunk(
     chunk: Vec<Token>,
     original: Option<&[TokenWithSpan]>,
     allow_concurrent_detach: bool,
-    handled_procedural: &mut Option<bool>,
+    (handled_procedural, error_line): (&mut Option<bool>, &mut Option<usize>),
     procedural_body: bool,
 ) -> Vec<LocatedStatement> {
     if let Some(body) = peel_do_body(&chunk) {
@@ -135,7 +138,9 @@ fn parse_chunk(
     crate::parse::named_arguments::accept_infix(&mut parse_tokens);
     crate::source::conceal_body_keyword(&mut parse_tokens);
     let mut parser = Parser::new(&dialect).with_tokens_with_locations(parse_tokens);
-    match parser.parse_statement() {
+    let parsed = parser.parse_statement();
+    *error_line = locations::parser_error_line(&parsed, &parser, original);
+    match parsed {
         Ok(statement) if targets_valid && matches!(parser.peek_token().token, Token::EOF) => {
             partition::parsed(statement, allow_concurrent_detach)
         }

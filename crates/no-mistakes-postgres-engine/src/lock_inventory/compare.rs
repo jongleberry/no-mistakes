@@ -32,11 +32,9 @@ pub fn compare_baseline(
     let missing_files: BTreeSet<_> = missing.iter().map(|entry| entry.file.as_str()).collect();
     report.failed_scans.extend(
         report
-            .unanalyzed
+            .observed_parse_failures
             .iter()
-            .filter(|gap| {
-                gap.reason == super::PARSE_GAP && missing_files.contains(gap.file.as_str())
-            })
+            .filter(|gap| missing_files.contains(gap.file.as_str()))
             .cloned(),
     );
     report.failed_scans.sort_unstable();
@@ -81,10 +79,17 @@ fn compare_unanalyzed(report: &mut LockInventoryReport, baseline: Option<&LockIn
     }
 
     let failed: BTreeSet<_> = report.failed_scans.iter().collect();
+    let failed_parse_files: BTreeSet<_> = failed
+        .iter()
+        .filter(|gap| gap.reason == super::PARSE_GAP)
+        .map(|gap| gap.file.as_str())
+        .collect();
     let mut current = BTreeMap::<_, Vec<_>>::new();
     for gap in &report.unanalyzed {
         let file = gap.file.as_str();
-        if failed.contains(gap) {
+        if failed.contains(gap)
+            || (gap.reason == super::PARSE_GAP && failed_parse_files.contains(file))
+        {
             continue;
         }
         let site = (file, Some(gap.line));

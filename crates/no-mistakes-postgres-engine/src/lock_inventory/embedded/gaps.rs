@@ -1,6 +1,6 @@
 use super::super::{Gap, PARSE_GAP, ROUTINE_GAP};
 use super::{EmbeddedSqlCall, Positions, SqlStatementFileFacts};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default)]
 pub(super) struct AlternativeGaps {
@@ -13,6 +13,7 @@ impl AlternativeGaps {
         call: &EmbeddedSqlCall,
         variant_index: usize,
         statement: &SqlStatementFileFacts,
+        observed: &mut BTreeSet<usize>,
     ) -> bool {
         let truncated = call
             .variants
@@ -36,6 +37,8 @@ impl AlternativeGaps {
             let line = if imported { call.line as usize } else { line };
             (line, PARSE_GAP)
         });
+        let parse_gaps: Vec<_> = parse_gaps.collect();
+        observed.extend(parse_gaps.iter().map(|&(line, _)| line));
         let mut positions = None;
         let routine_gaps = statement
             .lock_inventory_unanalyzed
@@ -48,7 +51,11 @@ impl AlternativeGaps {
                 (line, ROUTINE_GAP)
             });
         let mut counts = BTreeMap::new();
-        for gap in parse_gaps.chain(routine_gaps) {
+        for gap in parse_gaps
+            .into_iter()
+            .filter(|_| !truncated)
+            .chain(routine_gaps)
+        {
             *counts.entry(gap).or_insert(0) += 1;
         }
         // Alternative versions describe the same executor call and share its gaps.

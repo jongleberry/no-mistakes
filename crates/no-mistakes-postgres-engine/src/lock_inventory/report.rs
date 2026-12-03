@@ -21,6 +21,7 @@ pub fn build_report(
         unanalyzed_removed: Vec::new(),
         baseline_updated: false,
         failed_scans: Vec::new(),
+        observed_parse_failures: Vec::new(),
     };
     for (file, row) in rows {
         append_file(&mut report, &file, row);
@@ -37,6 +38,17 @@ fn append_file(report: &mut LockInventoryReport, file: &str, mut row: FileInvent
             reason: reason.into(),
         });
         row.gaps.push((1, reason));
+    }
+    for line in row.parse_failure_lines {
+        let failure = UnanalyzedLockSite {
+            file: file.into(),
+            line,
+            reason: super::PARSE_GAP.into(),
+        };
+        if row.native_scan_failed {
+            report.failed_scans.push(failure.clone());
+        }
+        report.observed_parse_failures.push(failure);
     }
     row.sites.sort_unstable();
     let mut ordinals = BTreeMap::new();
@@ -70,9 +82,6 @@ fn append_file(report: &mut LockInventoryReport, file: &str, mut row: FileInvent
             line: line.max(1),
             reason: reason.into(),
         };
-        if row.native_scan_failed && reason == super::PARSE_GAP {
-            report.failed_scans.push(gap.clone());
-        }
         report.unanalyzed.push(gap);
     }
 }

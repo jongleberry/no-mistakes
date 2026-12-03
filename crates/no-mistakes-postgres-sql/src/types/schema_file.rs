@@ -95,6 +95,7 @@ pub enum SqlMigrationDefinitionEvent {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlUnanalyzableStatement {
     pub line: usize,
+    pub error_line: Option<usize>,
     pub column: usize,
     pub head: String,
     /// A complete, narrowly recognized PostgreSQL grammar unsupported by the AST parser.

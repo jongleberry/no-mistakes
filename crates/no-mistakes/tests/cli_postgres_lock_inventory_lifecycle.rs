@@ -336,3 +336,69 @@ fn assert_parse_failure_preserves_baseline(root: &Path, file: &str, line: usize)
     assert!(String::from_utf8_lossy(&write.stderr).contains(file));
     assert_eq!(std::fs::read(root.join("baseline.json")).unwrap(), original);
 }
+
+#[test]
+fn inventory_multiline_native_parse_failure_uses_error_line() {
+    let fixture = saved_fixture::materialize("postgres-lock-inventory", "native-scan-retention");
+    let root = fixture.path();
+    std::fs::copy(
+        root.join("multiline-parse-error.sql"),
+        root.join("locks.sql"),
+    )
+    .unwrap();
+    assert_parse_failure_preserves_baseline(root, "locks.sql", 3);
+    let check = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(root)
+        .args(["--config", ".no-mistakes.yml", "--format", "json"])
+        .output()
+        .unwrap();
+    let report: Value = serde_json::from_slice(&check.stdout).unwrap();
+    assert!(
+        report["rules"].as_array().unwrap().iter().any(|finding| {
+            finding["rule"] == "postgres-lock-inventory" && finding["line"] == 3
+        }),
+        "{report}"
+    );
+}
+
+#[test]
+fn inventory_truncated_executor_spends_only_one_legacy_allowance() {
+    let fixture = saved_fixture::materialize_path(
+        &rules_path("postgres-lock-inventory", "fixture", "baseline-unanalyzed").join("clean"),
+    );
+    let root = fixture.path();
+    std::fs::remove_file(root.join("migrations/broken.sql")).unwrap();
+    let variants = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres-lock-inventory/baseline-unanalyzed-variants");
+    std::fs::copy(
+        variants.join("orders-truncated-invalid-sql.ts"),
+        root.join("src/orders/repo.ts"),
+    )
+    .unwrap();
+    std::fs::copy(
+        variants.join("legacy-truncated-debt.json"),
+        root.join("baseline.json"),
+    )
+    .unwrap();
+    let observed = inventory(root, false);
+    assert!(
+        observed.status.success(),
+        "{} {}",
+        String::from_utf8_lossy(&observed.stdout),
+        String::from_utf8_lossy(&observed.stderr)
+    );
+    let report: Value = serde_json::from_slice(&observed.stdout).unwrap();
+    assert_eq!(
+        report["unanalyzed"].as_array().unwrap().len(),
+        1,
+        "{report}"
+    );
+    assert_eq!(report["unanalyzedAdded"], serde_json::json!([]), "{report}");
+    let updated = inventory(root, true);
+    assert!(
+        updated.status.success(),
+        "{}",
+        String::from_utf8_lossy(&updated.stderr)
+    );
+}

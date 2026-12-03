@@ -85,6 +85,8 @@ pub struct LockInventoryReport {
     pub baseline_updated: bool,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub failed_scans: Vec<UnanalyzedLockSite>,
+    #[serde(skip)]
+    pub(super) observed_parse_failures: Vec<UnanalyzedLockSite>,
 }
 
 impl LockInventoryReport {

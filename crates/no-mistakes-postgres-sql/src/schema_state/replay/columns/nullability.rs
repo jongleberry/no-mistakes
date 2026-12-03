@@ -1,0 +1,85 @@
+use super::super::resolve;
+use crate::schema_state::{SchemaState, SqlQualifiedName};
+use std::collections::{BTreeMap, BTreeSet};
+
+type RelationKey = (String, String);
+
+pub(in crate::schema_state::replay) fn set_not_null(
+    state: &mut SchemaState,
+    table: &SqlQualifiedName,
+    column: &str,
+    only: bool,
+    not_null: bool,
+) {
+    let Some(root) = resolve::relation_key(state, table) else {
+        return;
+    };
+    let Some(target) = state
+        .relations
+        .get_mut(&root)
+        .and_then(|rel| rel.columns.iter_mut().find(|col| col.name == column))
+    else {
+        return;
+    };
+    target.local_not_null = not_null;
+    target.nullable = !not_null;
+    if only {
+        return;
+    }
+    let targets = resolve::descendant_closure(state, root, true);
+    let affected: BTreeSet<_> = targets.iter().collect();
+    let mut evidence = BTreeMap::new();
+    let edits: Vec<_> = targets
+        .iter()
+        .map(|key| {
+            (
+                key,
+                not_null || inherited_not_null(state, key, column, &affected, &mut evidence),
+            )
+        })
+        .collect();
+    for (key, not_null) in edits {
+        if let Some(target) = state
+            .relations
+            .get_mut(key)
+            .and_then(|rel| rel.columns.iter_mut().find(|col| col.name == column))
+        {
+            target.nullable = !not_null;
+        }
+    }
+}
+
+fn inherited_not_null<'a>(
+    state: &'a SchemaState,
+    key: &'a RelationKey,
+    column: &str,
+    affected: &BTreeSet<&RelationKey>,
+    evidence: &mut BTreeMap<&'a RelationKey, bool>,
+) -> bool {
+    if let Some(not_null) = evidence.get(key) {
+        return *not_null;
+    }
+    let Some(relation) = state.relations.get(key) else {
+        return false;
+    };
+    let Some(column_info) = relation.columns.iter().find(|col| col.name == column) else {
+        return false;
+    };
+    if !affected.contains(key) {
+        return !column_info.nullable;
+    }
+    evidence.insert(key, false);
+    let not_null = column_info.local_not_null
+        || column_info.identity.is_some()
+        || relation
+            .primary_key
+            .as_ref()
+            .is_some_and(|pk| pk.columns.iter().any(|name| name == column))
+        || relation
+            .partition_of
+            .iter()
+            .chain(&relation.inherited_from)
+            .any(|parent| inherited_not_null(state, parent, column, affected, evidence));
+    evidence.insert(key, not_null);
+    not_null
+}

@@ -35,6 +35,7 @@ pub(super) fn apply_to_key(
                 for pk_col in columns {
                     if let Some(col) = rel.columns.iter_mut().find(|c| &c.name == pk_col) {
                         col.nullable = false;
+                        col.local_not_null = true;
                     }
                 }
                 rel.primary_key = Some(SchemaPrimaryKey {

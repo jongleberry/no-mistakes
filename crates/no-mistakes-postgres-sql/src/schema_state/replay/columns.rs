@@ -1,3 +1,6 @@
+mod nullability;
+pub(super) use nullability::set_not_null;
+
 use crate::schema_state::events::SqlSchemaColumnDef;
 use crate::schema_state::model::SchemaProvenance;
 use crate::schema_state::objects::{SchemaColumn, SchemaSequence};
@@ -109,6 +112,7 @@ pub(super) fn build_column(
             data_type: col.data_type.clone(),
             enum_type: super::auxiliary::enum_reference(state, &col.data_type),
             nullable: col.nullable,
+            local_not_null: !col.nullable,
             default_expression,
             default_ast: col.default_expression.clone(),
             generated: col.generated,

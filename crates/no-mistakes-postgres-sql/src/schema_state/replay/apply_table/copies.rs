@@ -90,6 +90,7 @@ fn copy_like(
         for mut column in source.columns.iter().cloned() {
             column.provenance = provenance.clone();
             column.local = true;
+            column.local_not_null = !column.nullable;
             column.inheritance_count = 0;
             column.default_expression = column.default_expression.filter(|_| like.defaults);
             column.default_ast = column.default_ast.filter(|_| like.defaults);

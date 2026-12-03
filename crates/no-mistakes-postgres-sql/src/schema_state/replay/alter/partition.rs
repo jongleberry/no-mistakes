@@ -72,6 +72,7 @@ fn inherit_partition_facts(
     if let Some(relation) = state.relations.get_mut(child) {
         for column in &mut relation.columns {
             column.local = false;
+            column.local_not_null = false;
             column.inheritance_count = 1;
         }
         for check in relation.check_constraints.values_mut() {
@@ -124,6 +125,7 @@ pub(super) fn detach(
     relation.partition_default = false;
     for column in &mut relation.columns {
         column.local = true;
+        column.local_not_null = !column.nullable;
         column.inheritance_count = 0;
     }
     for check in relation.check_constraints.values_mut() {

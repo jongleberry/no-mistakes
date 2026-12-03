@@ -47,6 +47,8 @@ pub struct SchemaColumn {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enum_type: Option<(String, String)>,
     pub nullable: bool,
+    #[serde(default)]
+    pub(crate) local_not_null: bool,
     pub default_expression: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) default_ast: Option<Box<sqlparser::ast::Expr>>,

@@ -35,6 +35,7 @@ COMMENT ON COLUMN template.note IS 'Initial note';
 CREATE TABLE copied (LIKE template);
 CREATE TABLE copied_full (LIKE template INCLUDING ALL);
 CREATE TABLE extended (extra integer) INHERITS (template);
+CREATE TABLE extended_required (id bigint NOT NULL) INHERITS (template);
 
 CREATE TABLE events (event_id bigint, region integer NOT NULL) PARTITION BY LIST (region);
 CREATE TABLE events_default PARTITION OF events DEFAULT PARTITION BY RANGE (event_id);
@@ -57,6 +58,9 @@ CREATE TRIGGER quota_adjust BEFORE INSERT OR UPDATE OF id ON accounts
 FOR EACH ROW EXECUTE FUNCTION adjust_quota();
 CREATE TRIGGER quota_audit AFTER INSERT ON accounts FOR EACH ROW
 WHEN (NEW.id > 0) EXECUTE FUNCTION audit_quota('auditor''s log', 7);
+CREATE TRIGGER event_note AFTER INSERT ON events FOR EACH STATEMENT EXECUTE FUNCTION audit_quota();
+CREATE TRIGGER event_note AFTER INSERT ON events_default FOR EACH STATEMENT EXECUTE FUNCTION audit_quota();
+CREATE TRIGGER event_row AFTER INSERT ON events FOR EACH ROW EXECUTE FUNCTION audit_quota();
 COMMENT ON TRIGGER quota_adjust ON accounts IS 'Initialize a new quota';
 ALTER TABLE accounts ENABLE ROW LEVEL SECURITY;
 CREATE POLICY read_accounts ON accounts FOR SELECT USING (true);

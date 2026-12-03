@@ -75,20 +75,7 @@ pub(in crate::schema_state::replay) fn apply(
             }
         }
         Change::TriggerMode { name, mode } => {
-            let keys = if only {
-                vec![key]
-            } else {
-                resolve::descendant_closure(state, key, false)
-            };
-            for child in keys {
-                if let Some(rel) = state.relations.get_mut(&child) {
-                    for (trigger_name, trigger) in &mut rel.triggers {
-                        if name.as_ref().is_none_or(|name| trigger_name == name) {
-                            trigger.mode = *mode;
-                        }
-                    }
-                }
-            }
+            partition::set_trigger_mode(state, &key, name.as_deref(), *mode, only);
         }
         change => {
             if let Some(rel) = state.relations.get_mut(&key) {

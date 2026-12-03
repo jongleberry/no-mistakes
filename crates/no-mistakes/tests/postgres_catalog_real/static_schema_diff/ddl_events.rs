@@ -50,9 +50,10 @@ fn differential_ddl_events_match_real_postgres_at_each_migration() {
             ),
             "{path}: trigger modes and comments"
         );
-        assert_eq!(
-            policy_facts(&state),
-            database.query(
+        compare_policy_facts(
+            path,
+            &policy_facts(&state),
+            &database.query(
                 "SELECT c.relname, p.polname, p.polpermissive::text,
                     pg_get_expr(p.polqual, p.polrelid), pg_get_expr(p.polwithcheck, p.polrelid),
                     obj_description(p.oid, 'pg_policy')
@@ -62,7 +63,6 @@ fn differential_ddl_events_match_real_postgres_at_each_migration() {
              WHERE n.nspname = 'app_ddl'
              ORDER BY c.relname, p.polname"
             ),
-            "{path}: policy expressions, modes, and comments"
         );
         assert_eq!(object_comments(&state), database.query(
             "SELECT name, comment FROM (
@@ -247,4 +247,26 @@ fn object_comments(state: &SchemaState) -> String {
         }
     }
     comments
+}
+
+
+fn compare_policy_facts(label: &str, replayed: &str, postgres: &str) {
+    let fields = |line: &str| -> [String; 6] {
+        line.split('|').map(str::to_string).collect::<Vec<_>>().try_into().unwrap()
+    };
+    let live = postgres.lines().map(fields).collect::<Vec<_>>();
+    let static_rows = replayed.lines().map(fields).collect::<Vec<_>>();
+    assert_eq!(static_rows.len(), live.len(), "{label}: policy count");
+    for ([table, name, permissive, using, check, comment], actual) in static_rows.iter().zip(live) {
+        assert_eq!([table, name, permissive, comment], [&actual[0], &actual[1], &actual[2], &actual[5]],
+            "{label}: policy metadata");
+        for (expected, observed) in [(using, &actual[3]), (check, &actual[4])] {
+            let matches = if expected.is_empty() || observed.is_empty() {
+                expected == observed
+            } else {
+                super::expression_matches(expected, observed, false)
+            };
+            assert!(matches, "{label}.{table}.{name}: policy expression {expected} differs from {observed}");
+        }
+    }
 }

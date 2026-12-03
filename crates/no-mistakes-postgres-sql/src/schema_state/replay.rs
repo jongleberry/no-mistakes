@@ -142,9 +142,7 @@ fn apply_event<'a>(
             only,
             not_null,
         } => {
-            columns::mutate_columns(state, table, column, *only, |column| {
-                column.nullable = !*not_null;
-            });
+            columns::set_not_null(state, table, column, *only, *not_null);
         }
         Kind::AddColumnIdentity {
             table,
@@ -154,6 +152,7 @@ fn apply_event<'a>(
             if let Some(col) = resolve::column_mut(state, table, column) {
                 col.identity = Some(*identity);
                 col.nullable = false;
+                col.local_not_null = true;
             }
         }
         Kind::DropTable {

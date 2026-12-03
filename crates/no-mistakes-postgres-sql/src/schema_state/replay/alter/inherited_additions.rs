@@ -32,6 +32,7 @@ pub(in crate::schema_state::replay) fn add_column(
             } else {
                 let mut inherited = column.clone();
                 inherited.local = false;
+                inherited.local_not_null = false;
                 inherited.inheritance_count = 1;
                 if relation.partition_of.is_none() {
                     inherited.identity = None;

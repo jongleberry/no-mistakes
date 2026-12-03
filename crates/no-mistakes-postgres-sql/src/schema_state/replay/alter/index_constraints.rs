@@ -92,6 +92,7 @@ pub(super) fn promote(
             for column in &mut relation.columns {
                 if columns.contains(&column.name) {
                     column.nullable = false;
+                    column.local_not_null = true;
                 }
             }
             relation.primary_key = Some(SchemaPrimaryKey {

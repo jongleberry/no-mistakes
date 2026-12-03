@@ -48,8 +48,8 @@ pub struct SqlSchemaCreatePolicy {
     pub command: SchemaPolicyCommand,
     pub permissive: bool,
     pub roles: Vec<String>,
-    pub using: Option<sqlparser::ast::Expr>,
-    pub with_check: Option<sqlparser::ast::Expr>,
+    pub using: Option<Box<sqlparser::ast::Expr>>,
+    pub with_check: Option<Box<sqlparser::ast::Expr>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

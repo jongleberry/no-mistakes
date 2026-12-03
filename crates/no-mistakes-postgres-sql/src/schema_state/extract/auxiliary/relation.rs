@@ -87,8 +87,8 @@ pub(super) fn extract(statement: &Statement, tokens: &[TokenWithSpan]) -> Option
                     .as_ref()
                     .map(|roles| roles.iter().map(ToString::to_string).collect())
                     .unwrap_or_else(|| vec!["PUBLIC".into()]),
-                using: policy.using.clone(),
-                with_check: policy.with_check.clone(),
+                using: policy.using.clone().map(Box::new),
+                with_check: policy.with_check.clone().map(Box::new),
             }),
         ),
         Statement::AlterPolicy(policy) => (

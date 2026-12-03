@@ -71,15 +71,6 @@ impl Inherited {
         }
         if parent.coverage.constraints.is_proven() {
             inherit_checks(destination, parent);
-            if partition {
-                destination
-                    .foreign_keys
-                    .extend(parent.foreign_keys.iter().map(|(name, fk)| {
-                        let mut fk = fk.clone();
-                        fk.provenance = destination.provenance.clone();
-                        (name.clone(), fk)
-                    }));
-            }
         }
     }
 
@@ -114,6 +105,7 @@ impl Inherited {
                 .insert(column.name.clone(), destination.columns.len());
             column.provenance = destination.provenance.clone();
             column.local = false;
+            column.local_not_null = false;
             column.inheritance_count = 1;
             column.identity = column.identity.filter(|_| partition);
             column.comment = None;
@@ -130,6 +122,7 @@ impl Inherited {
         };
         let existing = &mut destination.columns[position];
         existing.local = !partition;
+        existing.local_not_null |= column.local_not_null;
         existing.provenance = column.provenance;
         existing.nullable &= column.nullable;
         if column.default_expression.is_some() {

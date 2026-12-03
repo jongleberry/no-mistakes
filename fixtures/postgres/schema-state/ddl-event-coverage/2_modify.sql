@@ -13,6 +13,9 @@ ALTER TABLE customers ADD CONSTRAINT customers_quota_positive CHECK (quota > 0) 
 ALTER TABLE customers VALIDATE CONSTRAINT customers_quota_positive;
 ALTER TABLE customers ADD UNIQUE (quota);
 ALTER TABLE events ATTACH PARTITION event_region FOR VALUES IN (1);
+ALTER TABLE events DISABLE TRIGGER ALL;
+ALTER TABLE template ALTER COLUMN id DROP NOT NULL;
+ALTER POLICY update_accounts ON customers TO PUBLIC USING (quota >= 0);
 ALTER TABLE customers DISABLE TRIGGER quota_adjust;
 ALTER TABLE customers ENABLE ALWAYS TRIGGER quota_audit;
 ALTER TABLE customers FORCE ROW LEVEL SECURITY;

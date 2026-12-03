@@ -4,10 +4,13 @@ use crate::codebase::postgres::idents::{
 };
 use crate::codebase::postgres::{SqlColumnMetadata, SqlSchemaFileFacts, SqlTableSchemaEvent};
 use std::collections::{BTreeMap, BTreeSet};
+mod create;
+
 struct LiveEntry {
     display: String,
     columns: BTreeMap<String, SqlColumnMetadata>,
     can_qualify: bool,
+    created_unqualified: bool,
 }
 
 pub(in super::super) fn live_columns(schema: &[&SqlSchemaFileFacts]) -> LiveColumns {
@@ -24,6 +27,7 @@ pub(in super::super) fn live_columns(schema: &[&SqlSchemaFileFacts]) -> LiveColu
                         display: table.table_name.clone(),
                         columns: column_map(&table.columns),
                         can_qualify,
+                        created_unqualified: false,
                     },
                 );
             }
@@ -41,6 +45,7 @@ pub(in super::super) fn live_columns(schema: &[&SqlSchemaFileFacts]) -> LiveColu
                 LiveTable {
                     display: entry.display,
                     columns: entry.columns,
+                    created_unqualified: entry.created_unqualified,
                 },
             )
         })
@@ -49,42 +54,7 @@ pub(in super::super) fn live_columns(schema: &[&SqlSchemaFileFacts]) -> LiveColu
 
 fn apply_event(tables: &mut BTreeMap<String, LiveEntry>, event: &SqlTableSchemaEvent) {
     match event {
-        SqlTableSchemaEvent::Create {
-            table,
-            relation_key,
-            unqualified_table,
-            temporary,
-            if_not_exists,
-            columns,
-            ..
-        } => {
-            let key = if *temporary && !relation_key.starts_with("pg_temp.") {
-                format!("pg_temp.{relation_key}")
-            } else {
-                relation_key.clone()
-            };
-            if *if_not_exists {
-                let base = relation_part_key(unqualified_table);
-                let existing = if key == base {
-                    tables.contains_key(&key) || tables.contains_key(&format!("public.{key}"))
-                } else {
-                    tables.contains_key(&key)
-                        || (key == format!("public.{base}") && tables.contains_key(&base))
-                };
-                if existing {
-                    return;
-                }
-            }
-            let can_qualify = relation_suffix_key(&key) == key;
-            tables.insert(
-                key,
-                LiveEntry {
-                    display: table.clone(),
-                    columns: column_map(columns),
-                    can_qualify,
-                },
-            );
-        }
+        event @ SqlTableSchemaEvent::Create { .. } => create::apply(tables, event),
         SqlTableSchemaEvent::AddColumn {
             table,
             relation_key,
@@ -105,6 +75,7 @@ fn apply_event(tables: &mut BTreeMap<String, LiveEntry>, event: &SqlTableSchemaE
                 display: table.clone(),
                 columns: BTreeMap::new(),
                 can_qualify,
+                created_unqualified: false,
             });
             if !*if_not_exists || !entry.columns.contains_key(&column.name) {
                 entry.columns.insert(column.name.clone(), column.clone());

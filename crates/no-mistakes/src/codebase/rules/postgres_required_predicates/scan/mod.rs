@@ -58,21 +58,8 @@ pub(super) fn scan(
             }
         }
     }
-    for file in embedded {
-        let rel = relative_slash_path(root, &file.path);
-        for call in &file.calls {
-            if opts.fail_unanalyzable && call.is_unanalyzable() {
-                findings.push(check::sql_finding(
-                    &rel,
-                    call.line.max(1) as usize,
-                    &context.sql_unanalyzable_message(
-                        "executed SQL is not statically recoverable for required predicates",
-                    ),
-                    Some("unanalyzable"),
-                    None,
-                ));
-            }
-        }
+    if opts.fail_unanalyzable {
+        append_unrecoverable_embedded(root, &embedded, context, &mut findings);
     }
     for (file_index, file) in statements.into_iter().enumerate() {
         let rel = relative_slash_path(root, &file.path);
@@ -137,6 +124,27 @@ pub(super) fn scan(
     Ok(findings)
 }
 
+fn append_unrecoverable_embedded(
+    root: &Path,
+    embedded: &[&crate::codebase::postgres::EmbeddedSqlFileFacts],
+    context: &dyn SqlFactContext,
+    findings: &mut crate::codebase::rules::PostgresFindings,
+) {
+    for file in embedded {
+        let rel = relative_slash_path(root, &file.path);
+        for call in file.calls.iter().filter(|call| call.is_unanalyzable()) {
+            findings.push(check::sql_finding(
+                &rel,
+                call.line.max(1) as usize,
+                &context.sql_unanalyzable_message(
+                    "executed SQL is not statically recoverable for required predicates",
+                ),
+                Some("unanalyzable"),
+                None,
+            ));
+        }
+    }
+}
 
 fn apply_native_uncertainty(
     context: &dyn SqlFactContext,

@@ -81,6 +81,7 @@ fn postgres_generated_column_predicates_check_json_snapshot() {
         ("history_drop", "history-drop", "sql.yml"),
         ("history_recreate", "history-recreate", "sql.yml"),
         ("history_same_file", "history-same-file", "sql.yml"),
+        ("creation_namespace", "creation-namespace", "creation-namespace.yml"),
         ("prepared_reuse", "prepared-reuse", "prepared-reuse.yml"),
     ]
     .map(|(label, fixture, config)| {

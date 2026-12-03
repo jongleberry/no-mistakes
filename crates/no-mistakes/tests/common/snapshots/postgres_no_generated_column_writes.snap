@@ -192,6 +192,68 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "catalog_cascade_columns": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "catalog-migration.sql",
+          "import": "items.other",
+          "line": 4,
+          "message": "catalog-migration.sql:4: do not write generated column `items.other`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE items SET other = 2;",
+          "target": "other"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "catalog_replay_lifetimes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "explicit-temporary-drop.sql",
+          "import": "items.derived",
+          "line": 3,
+          "message": "explicit-temporary-drop.sql:3: do not write generated column `items.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE items SET derived = 2;",
+          "target": "derived"
+        },
+        {
+          "file": "guarded-column-lifetime.sql",
+          "import": "ordered_items.derived",
+          "line": 5,
+          "message": "guarded-column-lifetime.sql:5: do not write generated column `ordered_items.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE ordered_items SET derived = 2;",
+          "target": "derived"
+        },
+        {
+          "file": "permanent-create.sql",
+          "import": "temp_shadow.derived",
+          "line": 4,
+          "message": "permanent-create.sql:4: do not write generated column `temp_shadow.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE temp_shadow SET derived = 2;",
+          "target": "derived"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "chr_encoded_updates": {
     "exitCode": 1,
     "report": {

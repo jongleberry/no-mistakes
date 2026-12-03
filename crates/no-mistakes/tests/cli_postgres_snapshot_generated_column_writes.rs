@@ -13,6 +13,18 @@ fn postgres_no_generated_column_writes_check_json_snapshot() {
         // items.created_at. pass.ts and schema.sql must stay absent.
         ("each_dml_shape", "fixture", ".", "fixture-default.yml"),
         (
+            "catalog_replay_lifetimes",
+            "unit-fixture",
+            "catalog-replay-lifetimes",
+            "catalog-replay-lifetimes.yml",
+        ),
+        (
+            "catalog_cascade_columns",
+            "unit-fixture",
+            "cascade-columns",
+            "cascade-columns.yml",
+        ),
+        (
             "extra_generated_columns_absent",
             "unit-fixture",
             "extra",

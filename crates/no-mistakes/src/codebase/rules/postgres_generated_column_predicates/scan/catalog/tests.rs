@@ -28,6 +28,25 @@ fn manually_constructed_schema_facts_keep_legacy_table_compatibility() {
 }
 
 #[test]
+fn replay_handles_legacy_quoted_names_and_unresolved_ddl_owners() {
+    let text = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-generated-column-predicates/unit-fixture/replay-ownership.sql"
+    ));
+    let mut facts = crate::codebase::postgres::extract_migration_facts(text);
+    let live = super::live_columns(&[&facts]);
+    assert!(live["items"]["g"].is_generated);
+    assert!(!live.contains_key("public.items"));
+    for table in ["first_schema.shared", "second_schema.shared"] {
+        assert!(!live[table].contains_key("g"));
+    }
+    facts.table_events.clear();
+    facts.table_events_collected = false;
+    let legacy = super::live_columns(&[&facts]);
+    assert!(legacy["legacy spaced name"]["g"].is_generated);
+}
+
+#[test]
 fn conditional_alter_does_not_add_columns_to_absent_tables() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
         "../../test-cases/rules/postgres-no-generated-column-writes/unit-fixture/conditional-alter",

@@ -116,7 +116,8 @@ function collectArrayBindings(pattern, rows, tools, bindings, start = 0) {
       const rowPaths = paths.map((path) => [key, ...path]);
       const values = rows.map((row) => {
         if (!row) return row;
-        if (rowPaths.some((path) => arrayBlocked(row.tracks, path, tools.context))) return undefined;
+        if (rowPaths.some((path) => arrayBlocked(row.tracks, path, tools.context)))
+          return undefined;
         const value = valueAt(row);
         const selected =
           element.type === "AssignmentPattern" && isUndefinedSlot(value, tools.context)

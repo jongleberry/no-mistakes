@@ -52,8 +52,12 @@ Manual dispatches use their own concurrency group so a dispatch never replaces a
 pending push run. See the workflow file for the job layout.
 
 A second job per consumer, `ESLint plugin`, checks `eslint-plugin-no-mistakes`
-from the same commit. It checks out the consumer's default branch and looks for
-a regular lint configuration at the repository root that loads the plugin.
+from the same commit. Setup resolves any requested source ref once so the CLI
+and plugin jobs use the same SHA and run in parallel. Each plugin job checks out
+the consumer's default branch and looks for
+a regular lint configuration at the repository root that names
+`eslint-plugin-no-mistakes` directly. Detection reads the root file; delegated
+configurations must name the plugin in that file to qualify.
 It checks oxlint (`.oxlintrc.json` or `oxlint.config.*`) first, then an ESLint flat
 configuration (`eslint.config.*`). The job skips with a notice if a qualifying
 configuration or supported lockfile is missing.

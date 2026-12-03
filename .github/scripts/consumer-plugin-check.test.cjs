@@ -188,6 +188,21 @@ test("both lint runs select the Yarn binary and keep Classic output quiet", () =
   }
 });
 
+test("both candidate jobs use the source SHA resolved once in setup", () => {
+  const { setup, build, plugin } = workflow.jobs;
+  const resolve = setup.steps.find((step) => step.name === "Resolve the requested source ref");
+  assert.equal(resolve.if, "${{ inputs.source_ref != '' }}");
+  assert.equal(resolve.with.ref, "${{ inputs.source_ref }}");
+  assert.equal(setup.outputs.sha, "${{ steps.source.outputs.sha }}");
+  const pin = setup.steps.find((step) => step.id === "source");
+  assert.equal(pin.env.EVENT_SHA, "${{ github.sha }}");
+  assert.match(pin.run, /git rev-parse HEAD/);
+  for (const job of [build, plugin]) {
+    assert.equal(job.needs, "setup");
+    assert.equal(job.steps[0].with.ref, "${{ needs.setup.outputs.sha }}");
+  }
+});
+
 test("the summary requires every job", () => {
   const summary = workflow.jobs.summary;
   assert.deepEqual(summary.needs, Object.keys(workflow.jobs).filter((name) => name !== "summary"));

@@ -37,6 +37,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       repos: ${{ steps.repos.outputs.repos }}
+      sha: ${{ steps.source.outputs.sha }}
     steps:
       - name: Validate CONSUMER_REPOS
         id: repos
@@ -67,8 +68,34 @@ jobs:
           done < <(jq -r '.[]' <<<"$CONSUMER_REPOS")
           echo "repos=$(jq -c . <<<"$CONSUMER_REPOS")" >> "$GITHUB_OUTPUT"
 
+      - name: Resolve the requested source ref
+        if: ${{ inputs.source_ref != '' }}
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.source_ref }}
+          sparse-checkout: .github/workflows/consumer-check.yml
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Pin the source commit for all jobs
+        id: source
+        timeout-minutes: 1
+        shell: bash
+        env:
+          SOURCE_REF: ${{ inputs.source_ref }}
+          EVENT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          sha="$EVENT_SHA"
+          if [[ -n "$SOURCE_REF" ]]; then
+            sha=$(git rev-parse HEAD)
+          fi
+          echo "no-mistakes: $sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
   build:
     name: Build no-mistakes
+    needs: setup
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
@@ -78,7 +105,7 @@ jobs:
         timeout-minutes: 5
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.source_ref || github.sha }}
+          ref: ${{ needs.setup.outputs.sha }}
           persist-credentials: false
       - name: Record no-mistakes commit
         id: source
@@ -185,7 +212,7 @@ jobs:
         timeout-minutes: 5
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.source_ref || github.sha }}
+          ref: ${{ needs.setup.outputs.sha }}
           path: no-mistakes
           persist-credentials: false
       - name: Checkout consumer default branch

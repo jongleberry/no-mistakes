@@ -5,9 +5,14 @@ use crate::schema_state::{
 pub(super) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
     for event in events {
         let (target, categories) = match &event.kind {
-            Kind::Opaque { .. } | Kind::OpaqueAlter { .. } | Kind::OpaqueIndex { .. } => continue,
-            Kind::SearchPath { .. } | Kind::UnknownSearchPath => {
-                event.kind = Kind::UnknownSearchPath;
+            Kind::Opaque { .. }
+            | Kind::OpaqueAlter { .. }
+            | Kind::OpaqueIndex { .. }
+            | Kind::UnknownSearchPath { .. } => continue,
+            Kind::SearchPath { local, .. } => {
+                event.kind = Kind::UnknownSearchPath {
+                    local: Some(*local),
+                };
                 continue;
             }
             Kind::AddColumn { table, .. }

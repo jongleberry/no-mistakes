@@ -30,7 +30,9 @@ pub enum SqlSchemaEventKind {
         default: bool,
         local: bool,
     },
-    UnknownSearchPath,
+    UnknownSearchPath {
+        local: Option<bool>,
+    },
     OpaqueAlter {
         table: SqlQualifiedName,
         if_exists: bool,

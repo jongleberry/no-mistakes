@@ -26,7 +26,7 @@ pub(super) fn apply_to_key(
             let prov = SchemaProvenance::new(fallback.file.clone(), *line);
             let cname = name
                 .clone()
-                .unwrap_or_else(|| index_backed_name(state, key, &format!("{}_pkey", key.1)));
+                .unwrap_or_else(|| index_backed_name(state, key, None, "pkey"));
             if let Some(rel) = state.relations.get_mut(key) {
                 for pk_col in columns {
                     if let Some(col) = rel.columns.iter_mut().find(|c| &c.name == pk_col) {
@@ -63,7 +63,7 @@ pub(super) fn apply_to_key(
                     .chain(include_columns)
                     .map(String::as_str)
                     .collect::<Vec<_>>();
-                index_backed_name(state, key, &format!("{}_{}_key", key.1, parts.join("_")))
+                index_backed_name(state, key, Some(&parts.join("_")), "key")
             });
             if let Some(rel) = state.relations.get_mut(key) {
                 rel.unique_constraints.insert(
@@ -168,8 +168,13 @@ pub(super) fn apply_to_key(
     }
 }
 
-fn index_backed_name(state: &SchemaState, key: &(String, String), base: &str) -> String {
-    resolve::allocate_name(base, |candidate| {
+fn index_backed_name(
+    state: &SchemaState,
+    key: &(String, String),
+    columns: Option<&str>,
+    label: &str,
+) -> String {
+    super::names::allocate_generated_name(&key.1, columns, label, |candidate| {
         resolve::schema_name_taken(state, &key.0, candidate)
             || state
                 .relations

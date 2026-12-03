@@ -35,24 +35,24 @@ impl DockerfileState {
     }
 
     pub(super) fn visit_instruction(&mut self, node: Node<'_>, ctx: &mut ScanCtx<'_>) {
-        self.visit_node(node, ctx, false);
-    }
-
-    fn visit_node(&mut self, node: Node<'_>, ctx: &mut ScanCtx<'_>, in_onbuild: bool) {
-        if self.budget_exceeded {
-            return;
-        }
-        match node.kind() {
-            "arg_instruction" if !in_onbuild => self.handle_arg(node, ctx),
-            "from_instruction" if !in_onbuild => self.handle_from(node, ctx),
-            "copy_instruction" => self.handle_copy(node, ctx, in_onbuild),
-            "onbuild_instruction" => {
-                let mut cursor = node.walk();
-                for inner in node.named_children(&mut cursor) {
-                    self.visit_node(inner, ctx, true);
-                }
+        let mut stack = vec![(node, false)];
+        while let Some((curr, in_onbuild)) = stack.pop() {
+            if self.budget_exceeded {
+                return;
             }
-            _ => {}
+            match curr.kind() {
+                "arg_instruction" if !in_onbuild => self.handle_arg(curr, ctx),
+                "from_instruction" if !in_onbuild => self.handle_from(curr, ctx),
+                "copy_instruction" => self.handle_copy(curr, ctx, in_onbuild),
+                "onbuild_instruction" => {
+                    let mut cursor = curr.walk();
+                    let children: Vec<_> = curr.named_children(&mut cursor).collect();
+                    for inner in children.into_iter().rev() {
+                        stack.push((inner, true));
+                    }
+                }
+                _ => {}
+            }
         }
     }
 

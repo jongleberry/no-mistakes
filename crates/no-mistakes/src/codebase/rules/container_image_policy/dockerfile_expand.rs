@@ -1,8 +1,10 @@
+use super::dockerfile_param::expand_word_depth;
 use crate::fx::FxHashMap;
 use tree_sitter::Node;
 
 pub(super) const MAX_EXPANDED_BYTES: usize = 64 * 1024;
 pub(super) const MAX_SCOPE_BYTES: usize = 256 * 1024;
+const MAX_VAR_DEPTH: usize = 8;
 
 pub(super) type ArgScope = FxHashMap<String, Option<String>>;
 
@@ -19,11 +21,23 @@ struct ExpandCtx<'a> {
     fallback: Option<&'a ArgScope>,
 }
 
-pub(super) fn eval_var_expr<'a>(
-    expr: &'a str,
-    primary: &'a ArgScope,
-    fallback: Option<&'a ArgScope>,
-) -> Result<&'a str, ExpandError> {
+pub(super) fn eval_var_expr(
+    expr: &str,
+    primary: &ArgScope,
+    fallback: Option<&ArgScope>,
+) -> Result<String, ExpandError> {
+    eval_var_expr_depth(expr, primary, fallback, 0)
+}
+
+pub(super) fn eval_var_expr_depth(
+    expr: &str,
+    primary: &ArgScope,
+    fallback: Option<&ArgScope>,
+    depth: usize,
+) -> Result<String, ExpandError> {
+    if depth > MAX_VAR_DEPTH {
+        return Err(ExpandError::BudgetExceeded);
+    }
     let bytes = expr.as_bytes();
     let mut name_end = 0;
     while name_end < bytes.len()
@@ -32,35 +46,40 @@ pub(super) fn eval_var_expr<'a>(
     {
         name_end += 1;
     }
-    let name = &expr[..name_end];
-    let rest = &expr[name_end..];
+    let (name, rest) = (&expr[..name_end], &expr[name_end..]);
     if name.is_empty() {
         return Err(ExpandError::Unresolved(expr.to_owned()));
     }
+    let val = lookup(name, primary, fallback);
     if let Some(default) = rest.strip_prefix(":-") {
-        return Ok(match lookup(name, primary, fallback) {
-            Some(val) if !val.is_empty() => val,
-            _ => default,
-        });
+        return match val {
+            Some(v) if !v.is_empty() => Ok(v.to_owned()),
+            _ => expand_word_depth(default, false, primary, fallback, depth + 1),
+        };
     }
     if let Some(alt) = rest.strip_prefix(":+") {
-        return Ok(match lookup(name, primary, fallback) {
-            Some(val) if !val.is_empty() => alt,
-            _ => "",
-        });
+        return match val {
+            Some(v) if !v.is_empty() => expand_word_depth(alt, false, primary, fallback, depth + 1),
+            _ => Ok(String::new()),
+        };
     }
     if let Some(default) = rest.strip_prefix('-') {
-        return Ok(lookup(name, primary, fallback).unwrap_or(default));
+        return match val {
+            Some(v) => Ok(v.to_owned()),
+            None => expand_word_depth(default, false, primary, fallback, depth + 1),
+        };
     }
     if let Some(alt) = rest.strip_prefix('+') {
-        return Ok(if lookup(name, primary, fallback).is_some() {
-            alt
+        return if val.is_some() {
+            expand_word_depth(alt, false, primary, fallback, depth + 1)
         } else {
-            ""
-        });
+            Ok(String::new())
+        };
     }
     if rest.is_empty() {
-        return lookup(name, primary, fallback).ok_or_else(|| ExpandError::Unresolved(name.to_owned()));
+        return val
+            .map(str::to_owned)
+            .ok_or_else(|| ExpandError::Unresolved(name.to_owned()));
     }
     Err(ExpandError::Unresolved(expr.to_owned()))
 }
@@ -128,7 +147,8 @@ fn collect_expanded(
         match child.kind() {
             "expansion" => {
                 let expr = expansion_expr(child, ctx.source);
-                push_bounded(out, eval_var_expr(expr, ctx.primary, ctx.fallback)?)?;
+                let expanded = eval_var_expr(expr, ctx.primary, ctx.fallback)?;
+                push_bounded(out, &expanded)?;
             }
             "line_continuation" => {}
             "escape_sequence" if ctx.double_quoted => {
@@ -154,14 +174,11 @@ fn push_plain(segment: &str, double_quoted: bool, out: &mut String) -> Result<()
 
 fn expansion_expr<'a>(node: Node<'_>, source: &'a str) -> &'a str {
     let mut cursor = node.walk();
-    if let Some(var) = node.named_children(&mut cursor).find(|c| c.kind() == "variable") {
-        return &source[var.byte_range()];
-    }
-    let raw = &source[node.byte_range()];
-    raw.strip_prefix("${")
-        .and_then(|s| s.strip_suffix('}'))
-        .or_else(|| raw.strip_prefix('$'))
-        .unwrap_or(raw)
+    let range = node
+        .named_children(&mut cursor)
+        .find(|c| c.kind() == "variable")
+        .map_or_else(|| node.byte_range(), |var| var.byte_range());
+    &source[range]
 }
 
 pub(super) fn unescape_single(raw: &str) -> String {

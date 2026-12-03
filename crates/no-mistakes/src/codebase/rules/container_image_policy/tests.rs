@@ -411,3 +411,68 @@ fn yaml_images_stops_on_limit_resets_next_root_and_budgets_aliased_services() {
     });
     assert!(svc_limited, "aliased services expansion must hit traversal budget");
 }
+
+#[test]
+fn modifier_expansion_crlf_dockerhub_cache_and_error_paths() {
+    assert!(registry_allowed("alpine:3.20", &["docker.io".into()]));
+    assert!(registry_allowed("alpine:3.20", &["docker.io/library/".into()]));
+    assert!(registry_allowed("myorg/app:1", &["docker.io".into()]));
+    assert!(!registry_allowed("myorg/app:1", &["docker.io/library/".into()]));
+    assert!(registry_allowed("index.docker.io/library/alpine:3.20", &["docker.io".into()]));
+    assert!(registry_allowed("alpine:3.20", &["index.docker.io".into()]));
+    assert!(registry_allowed("localhost:5000/app:1", &["localhost:5000".into()]));
+
+    let mut scope = ArgScope::default();
+    scope.insert("BASE".into(), Some(format!("ghcr.io/acme/app:1@sha256:{DIGEST}")));
+    scope.insert("BIG".into(), Some("a".repeat(40_000)));
+    assert!(eval_var_expr("MISSING:-$BASE", &scope, None).unwrap().starts_with("ghcr.io/acme/"));
+    assert!(eval_var_expr("MISSING:-${BASE}", &scope, None).unwrap().starts_with("ghcr.io/acme/"));
+    assert!(eval_var_expr("MISSING:-$UNSET", &scope, None).is_err());
+    assert!(eval_var_expr("123", &scope, None).is_err());
+    assert!(eval_var_expr("BASE:=x", &scope, None).is_err());
+    assert!(expand_param_value(&format!("'{}'", "x".repeat(70_000)), &scope, None).is_err());
+    assert_eq!(expand_param_value("\"a\\\"b\\\\c\"", &scope, None).unwrap(), "a\"b\\c");
+    assert!(eval_var_expr("A:-${A:-${A:-${A:-${A:-${A:-${A:-${A:-${A:-${A:-x}}}}}}}}}", &scope, None).is_err());
+
+    let opts = compiled(&["ghcr.io/acme/"], true);
+    let mut diag = AnalysisDiagnostics::default();
+    let crlf_df = format!(
+        "ARG ESC=\"ghcr.io/acme/app:1\\\"\"\r\nARG BASE=ghcr.io/acme/app:1@sha256:{DIGEST}\r\nFROM \\\r\n${{MISSING:-$BASE}}\r\nFROM $UNSET_BASE\r\n"
+    );
+    scan_dockerfile_source("Dockerfile.crlf", &crlf_df, &opts, Unanalyzable::Advise, &mut diag);
+    assert!(diag.findings.is_empty(), "{:?}", diag.findings);
+    assert_eq!(diag.advisories.len(), 1, "{:?}", diag.advisories);
+    assert_eq!(diag.advisories[0].line, 5);
+
+    let big_str = "x".repeat(60_000);
+    for src in [
+        format!("ARG Q='{big_str}{big_str}'\n"),
+        format!("ARG A={big_str}\nARG B={big_str}\nARG C={big_str}\nARG D={big_str}\nARG E={big_str}\nFROM scratch\n"),
+        format!("ARG BIG={big_str}\nFROM $BIG$BIG\nFROM alpine:3.20\n"),
+        format!("ARG BIG={big_str}\nFROM scratch\nCOPY --from=$BIG$BIG /a /b\n"),
+    ] {
+        let mut d = AnalysisDiagnostics::default();
+        scan_dockerfile_source("Dockerfile.lim", &src, &opts, Unanalyzable::Advise, &mut d);
+        assert_eq!(d.advisories.len(), 1, "{:?}", d.advisories);
+    }
+
+    let pinned_root = crate::test_support::rule_fixture_root("github-actions-pinned-hash");
+    let malformed = pinned_root.join("malformed/.github/workflows/malformed.yml");
+    let many_comments = pinned_root.join("cases/many-comments/.github/workflows/ci.yml");
+    let missing_wf = pinned_root.join("missing/.github/workflows/nope.yml");
+    let missing_df = pinned_root.join("missing/Dockerfile");
+    let paths = vec![malformed.clone(), many_comments.clone(), missing_wf.clone(), missing_df.clone()];
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&paths)));
+    for (p, r) in [(&malformed, ".github/workflows/malformed.yml"), (&many_comments, ".github/workflows/ci.yml"), (&missing_wf, ".github/workflows/nope.yml")] {
+        let d = super::workflow::scan_workflow_file(&pinned_root, p, r, &sources, &opts, Unanalyzable::Advise);
+        assert!(!d.advisories.is_empty(), "expected advisory for {r}");
+    }
+    let df_d = super::dockerfile::scan_dockerfile(&pinned_root, &missing_df, "Dockerfile", &sources, &opts, Unanalyzable::Advise);
+    assert_eq!(df_d.advisories.len(), 1);
+
+    let clean_wf = format!("x-img: &ok ghcr.io/acme/ci:1@sha256:{DIGEST}\njobs:\n  a:\n    container: *ok\n  b:\n    container: *ok\n");
+    let (cdoc, _) = crate::codebase::yaml_document::Document::parse_with_comments(&clean_wf);
+    let mut cdiag = AnalysisDiagnostics::default();
+    super::workflow::scan_document(&cdoc, 0, ".github/workflows/clean.yml", &opts, Unanalyzable::Advise, &mut cdiag);
+    assert!(cdiag.findings.is_empty() && cdiag.advisories.is_empty());
+}

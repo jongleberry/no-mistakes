@@ -14,7 +14,6 @@ const {
 } = require("./rust-crate-scope.cjs");
 const { triggersRust } = require("./rust-pr-scope.cjs");
 const { clippyArgs } = require("./rust-clippy-scope.cjs");
-const { resolveSource } = require("./build-artifact-source.cjs");
 const artifactFixture = require("../../test-cases/build-artifact-source/scenarios.json");
 
 const REPO_ROOT = path.resolve(__dirname, "../..");
@@ -373,7 +372,7 @@ test("the PostgreSQL job runs all four default-feature crate suites", () => {
   );
 });
 
-test("repeat cold and warm measurement pushes select all Rust jobs", async (t) => {
+test("repeat cold and warm measurement pushes select all Rust jobs", (t) => {
   const runnerTemp = mkdtempSync(path.join(tmpdir(), "rust-measurement-scope-"));
   t.after(() => rmSync(runnerTemp, { recursive: true, force: true }));
   const { run } = workflow.jobs.changes.steps.find(({ id }) => id === "rust-paths");
@@ -384,26 +383,32 @@ test("repeat cold and warm measurement pushes select all Rust jobs", async (t) =
   const stub =
     'git() { if [[ "$1" == diff && "$BASE_SHA" != "$HEAD_SHA" ]]; then printf "M\\0%s\\0" "$SCOPE_FIXTURE"; fi; }';
   const warmRef = `ci/warm-build-${artifactFixture.environment.REUSE_BUILD_RUN_ID}`;
-  let requests = 0;
-  const source = await resolveSource(
-    {
+  const validation = workflow.jobs["linux-runtime"].steps.find(
+    ({ id }) => id === "build-artifact-source",
+  );
+  assert.ok(validation);
+  assert.equal(validation.if, undefined);
+  assert.equal(validation.env.GITHUB_TOKEN, "${{ github.token }}");
+  const artifactOutput = path.join(runnerTemp, "artifact-output");
+  const validated = spawnSync("bash", ["-e", "-c", validation.run], {
+    cwd: REPO_ROOT,
+    encoding: "utf8",
+    env: {
+      ...process.env,
       ...artifactFixture.environment,
       ...artifactFixture.warmEnvironment,
       GITHUB_REF: `refs/heads/${warmRef}`,
+      BASE_SHA: artifactFixture.environment.GITHUB_SHA,
+      HEAD_SHA: artifactFixture.environment.GITHUB_SHA,
+      GITHUB_OUTPUT: artifactOutput,
+      NODE_OPTIONS: `--require=${path.join(REPO_ROOT, "test-cases/build-artifact-source/mock-fetch.cjs")}`,
     },
-    async (url) => {
-      requests++;
-      return {
-        ok: true,
-        json: async () =>
-          url.endsWith("/artifacts?per_page=100")
-            ? artifactFixture.artifactInventory
-            : { ...artifactFixture.run, ...artifactFixture.coldRun },
-      };
-    },
+  });
+  assert.equal(validated.status, 0, validated.stderr);
+  assert.equal(
+    readFileSync(artifactOutput, "utf8"),
+    `run_id=${artifactFixture.environment.REUSE_BUILD_RUN_ID}\nreuse=true\n`,
   );
-  assert.deepEqual(source, { run_id: artifactFixture.environment.REUSE_BUILD_RUN_ID, reuse: true });
-  assert.equal(requests, 2);
   const empty = runScopeCli().stdout;
   for (const [ref, expected, sameCommit] of [
     ["main", scoped, false],

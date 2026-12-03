@@ -1,7 +1,7 @@
 mod index;
 use super::resolve;
 use crate::schema_state::events::SqlSchemaConstraintDef;
-use crate::schema_state::model::{SchemaCoverageCategory, SchemaProvenance};
+use crate::schema_state::model::SchemaProvenance;
 use crate::schema_state::objects::{
     SchemaCheckConstraint, SchemaForeignKey, SchemaPrimaryKey, SchemaRelation,
     SchemaUniqueConstraint,
@@ -97,25 +97,11 @@ pub(super) fn apply_to_key(
             line,
         } => {
             let prov = SchemaProvenance::new(fallback.file.clone(), *line);
-            let Some((ref_schema, ref_table)) = resolve::relation_key(state, referenced_table)
+            let Some(((ref_schema, ref_table), ref_cols)) =
+                super::dependencies::reference_columns(state, referenced_table, referenced_columns)
             else {
-                if let Some(rel) = state.relations.get_mut(key) {
-                    rel.coverage.mark_unknown(
-                        SchemaCoverageCategory::Constraints,
-                        "foreign key target is absent from the visible schema state",
-                        &prov,
-                    );
-                }
+                super::dependencies::mark_unknown_reference(state, key, &prov);
                 return;
-            };
-            let ref_cols = if referenced_columns.is_empty() {
-                state
-                    .relations
-                    .get(&(ref_schema.clone(), ref_table.clone()))
-                    .and_then(|target| target.primary_key.as_ref().map(|pk| pk.columns.clone()))
-                    .unwrap_or_default()
-            } else {
-                referenced_columns.clone()
             };
             if let Some(rel) = state.relations.get_mut(key) {
                 let cname = name.clone().unwrap_or_else(|| {

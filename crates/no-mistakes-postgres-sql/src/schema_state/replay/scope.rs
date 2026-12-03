@@ -47,6 +47,7 @@ pub(super) fn depends_on_search_path(kind: &Kind) -> bool {
         }
         Kind::Opaque { target, .. } => target.as_ref().is_some_and(unqualified),
         Kind::BeginTransaction
+        | Kind::DiscardSession
         | Kind::CommitTransaction { .. }
         | Kind::SearchPath { .. }
         | Kind::UnknownSearchPath { .. } => false,
@@ -66,7 +67,7 @@ pub(super) fn opaque_alter(
         categories,
         reason,
         partition,
-        cascade_constraints,
+        invalidate_incoming_foreign_keys,
     } = kind
     else {
         unreachable!("only opaque ALTER events");
@@ -76,11 +77,11 @@ pub(super) fn opaque_alter(
         return;
     }
     apply_opaque(state, Some(table), categories, reason, provenance);
-    if *cascade_constraints {
+    if *invalidate_incoming_foreign_keys {
         super::dependencies::invalidate_referencing_constraints(
             state,
             key,
-            "cascading ALTER TABLE may drop dependent foreign keys",
+            "ALTER TABLE may change dependent foreign keys",
             provenance,
         );
     }

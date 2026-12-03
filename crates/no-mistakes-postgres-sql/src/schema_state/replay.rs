@@ -32,10 +32,7 @@ pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState
     for (file, facts) in ordered {
         state.search_path = default_search_path();
         replay_file(&mut state, file, facts.ddl_facts());
-        state
-            .relations
-            .retain(|(schema, _), rel| !rel.temporary && schema != "pg_temp");
-        state.sequences.retain(|(schema, _), _| schema != "pg_temp");
+        steps::discard_temporary(&mut state);
     }
     state
 }
@@ -85,7 +82,7 @@ fn apply_event<'a>(
     if tx.unknown_path && scope::depends_on_search_path(&event.kind) {
         resolve::poison_all_defined(
             state,
-            &super::model::SchemaCoverageCategory::ALL,
+            &steps::affected_categories(&event.kind),
             "statement target depends on an unknown search_path",
             &provenance,
         );
@@ -95,6 +92,10 @@ fn apply_event<'a>(
         Kind::UnknownSearchPath { local } => tx.set_unknown_path(state, *local),
         Kind::OpaqueAlter { .. } => scope::opaque_alter(state, &event.kind, &provenance),
         Kind::BeginTransaction => tx.begin(),
+        Kind::DiscardSession => {
+            tx.set_search_path(state, &[], true, false, default_search_path);
+            steps::discard_temporary(state);
+        }
         Kind::CommitTransaction { chain } => tx.commit(state, *chain),
         Kind::SearchPath {
             schemas,

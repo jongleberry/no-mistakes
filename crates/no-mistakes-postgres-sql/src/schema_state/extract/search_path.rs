@@ -2,8 +2,8 @@ use super::ident_parts;
 use crate::idents::ident_key;
 use crate::schema_state::events::SqlSchemaEventKind;
 use sqlparser::ast::{
-    ContextModifier, Expr, FunctionArg, FunctionArgExpr, FunctionArguments, GroupByExpr, Reset,
-    SelectItem, Set, SetExpr, Statement, Value,
+    ContextModifier, DiscardObject, Expr, FunctionArg, FunctionArgExpr, FunctionArguments,
+    GroupByExpr, Reset, SelectItem, Set, SetExpr, Statement, Value,
 };
 mod identifier_list;
 use identifier_list::parse_search_path_list;
@@ -46,6 +46,9 @@ pub(super) fn extract(statement: &Statement) -> Option<SqlSchemaEventKind> {
                 local: false,
             })
         }
+        Statement::Discard {
+            object_type: DiscardObject::ALL,
+        } => Some(SqlSchemaEventKind::DiscardSession),
         Statement::Query(query) => extract_set_config_search_path(query),
         _ => None,
     }
@@ -120,7 +123,11 @@ fn set_config_args(item: &SelectItem) -> Option<&[FunctionArg]> {
     let (SelectItem::UnnamedExpr(expr) | SelectItem::ExprWithAlias { expr, .. }) = item else {
         return None;
     };
-    let Expr::Function(function) = crate::idents::unwrap_expr(expr) else {
+    let mut inner = crate::idents::unwrap_expr(expr);
+    while let Expr::Cast { expr, .. } = inner {
+        inner = crate::idents::unwrap_expr(expr);
+    }
+    let Expr::Function(function) = inner else {
         return None;
     };
     let fn_parts = ident_parts(&function.name);

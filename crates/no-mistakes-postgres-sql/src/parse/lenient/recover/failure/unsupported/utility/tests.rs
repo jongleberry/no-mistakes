@@ -120,6 +120,23 @@ fn escaped_and_unicode_string_continuations_preserve_decoding_and_boundaries() {
         assert!(!super::quiet(&tokens), "expected non-quiet utility: {sql}");
     }
 
+    for (fixture, expected) in [(valid_fixture, true), (invalid_fixture, false)] {
+        let sql = fixture
+            .split(';')
+            .map(str::trim)
+            .find(|sql| {
+                if expected {
+                    sql.starts_with("VACUUM (VERBOSE E'tr'\n")
+                } else {
+                    sql.contains(r"\u12")
+                }
+            })
+            .unwrap();
+        let tokens = crate::parse::unicode::tokenize_with_location(sql, false);
+        assert!(!tokens.is_empty(), "{sql}");
+        assert_eq!(super::valid(&tokens), expected, "{sql}");
+    }
+
     let many: Vec<_> = (0..2000)
         .flat_map(|_| {
             [

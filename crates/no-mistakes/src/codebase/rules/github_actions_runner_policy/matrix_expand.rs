@@ -80,9 +80,6 @@ fn apply_excludes(
             let Some(key) = k.as_str() else {
                 return Err("`strategy.matrix.exclude` has a non-string key".into());
             };
-            if value_has_expression(v) {
-                return Err("`strategy.matrix.exclude` contains a dynamic expression".into());
-            }
             pairs.push((key.to_ascii_lowercase(), v));
         }
         let mut kept = Vec::with_capacity(rows.len());
@@ -106,14 +103,16 @@ fn entry_matches_row(
         match row.get(k.as_str()) {
             None if allow_missing => {}
             None => return Ok(false),
-            Some(existing) if value_has_expression(existing) => dynamic = true,
+            Some(existing) if value_has_expression(existing) || value_has_expression(v) => {
+                dynamic = true;
+            }
             Some(existing) if existing != *v => return Ok(false),
             Some(_) => {}
         }
     }
     if dynamic {
         let kind = if allow_missing { "include" } else { "exclude" };
-        return Err(format!("`strategy.matrix.{kind}` compares against a dynamic matrix value"));
+        return Err(format!("`strategy.matrix.{kind}` compares a dynamic matrix value"));
     }
     Ok(true)
 }
@@ -148,9 +147,6 @@ fn apply_includes(
             let Some(key) = k.as_str() else {
                 return Err("`strategy.matrix.include` has a non-string key".into());
             };
-            if value_has_expression(v) {
-                return Err("`strategy.matrix.include` contains a dynamic expression".into());
-            }
             pairs.push((key.to_ascii_lowercase(), v));
         }
         let mut matched = false;

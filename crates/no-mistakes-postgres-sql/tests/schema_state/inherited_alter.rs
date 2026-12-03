@@ -79,3 +79,6 @@ mod alter_coverage_matrix;
 
 #[path = "not_null_and_partition_links.rs"]
 mod not_null_and_partition_links;
+
+#[path = "final_partitions.rs"]
+mod final_partitions;

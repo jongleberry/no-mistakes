@@ -150,3 +150,25 @@ fn incomplete_metadata_clauses_remain_parse_failures_with_original_heads() {
         );
     }
 }
+
+#[test]
+fn malformed_attachment_and_like_tokens_cannot_supply_schema_edges() {
+    use sqlparser::dialect::PostgreSqlDialect;
+    use sqlparser::tokenizer::Tokenizer;
+
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/invalid-schema-copies.sql"
+    ));
+    for statement in sql.lines() {
+        let tokens = Tokenizer::new(&PostgreSqlDialect {}, statement)
+            .tokenize_with_location()
+            .unwrap();
+        assert!(parse_postgres_sql(statement).is_err(), "{statement}");
+        if statement.starts_with("ALTER INDEX") {
+            assert!(super::parse_index_attach(&tokens).is_none(), "{statement}");
+        } else {
+            assert!(super::table_like_copies(&tokens).is_empty(), "{statement}");
+        }
+    }
+}

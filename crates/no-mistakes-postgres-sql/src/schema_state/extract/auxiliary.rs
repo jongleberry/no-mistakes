@@ -104,6 +104,7 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
                 replace: function.or_replace,
             })
         }),
+        Statement::AlterFunction(alter) => routine::rename(alter),
         Statement::DropFunction(drop) => {
             return drop
                 .func_desc

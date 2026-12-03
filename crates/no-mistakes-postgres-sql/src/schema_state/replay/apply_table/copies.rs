@@ -1,5 +1,5 @@
 use super::super::{
-    alter::partition::{copy_indexes, OccupiedIndexNames},
+    alter::partition::{copy_indexes, CopyMode, OccupiedIndexNames},
     columns::build_column,
     names, resolve,
 };
@@ -11,11 +11,17 @@ use crate::schema_state::SchemaState;
 mod inherit;
 type RelationKey = (String, String);
 
+pub(super) struct LikeIndexCopy {
+    source: RelationKey,
+    provenance: SchemaProvenance,
+    comments: bool,
+}
+
 pub(super) fn populate(
     state: &mut SchemaState,
     create: &SqlSchemaCreateTable,
     relation: &mut SchemaRelation,
-) -> Vec<(RelationKey, SchemaProvenance)> {
+) -> Vec<LikeIndexCopy> {
     let mut inherited = inherit::populate(state, create, relation);
     let mut indexes = Vec::new();
     let mut likes = create.likes.iter().peekable();
@@ -50,15 +56,31 @@ pub(super) fn indexes(
     state: &mut SchemaState,
     key: &RelationKey,
     partition_of: Option<RelationKey>,
-    likes: Vec<(RelationKey, SchemaProvenance)>,
+    likes: Vec<LikeIndexCopy>,
     provenance: &SchemaProvenance,
 ) {
     let mut occupied = OccupiedIndexNames::default();
     if let Some(parent) = partition_of {
-        copy_indexes(state, &parent, key, true, &mut occupied, provenance);
+        copy_indexes(
+            state,
+            &parent,
+            key,
+            CopyMode::Partition,
+            &mut occupied,
+            provenance,
+        );
     }
-    for (source, provenance) in likes {
-        copy_indexes(state, &source, key, false, &mut occupied, &provenance);
+    for copy in likes {
+        copy_indexes(
+            state,
+            &copy.source,
+            key,
+            CopyMode::Like {
+                comments: copy.comments,
+            },
+            &mut occupied,
+            &copy.provenance,
+        );
     }
 }
 
@@ -67,7 +89,7 @@ fn copy_like(
     destination: &mut SchemaRelation,
     inherited: &mut inherit::Inherited,
     like: &SqlSchemaTableLike,
-) -> Option<(RelationKey, SchemaProvenance)> {
+) -> Option<LikeIndexCopy> {
     let provenance = SchemaProvenance::new(&destination.provenance.file, like.line);
     let source_key = resolve::relation_key(state, &like.source);
     let source = source_key.as_ref().and_then(|key| state.relations.get(key));
@@ -118,7 +140,11 @@ fn copy_like(
     copy_identity_sequences(state, destination, identities, &provenance);
     source_key
         .filter(|_| like.indexes)
-        .map(|key| (key, provenance))
+        .map(|source| LikeIndexCopy {
+            source,
+            provenance,
+            comments: like.comments,
+        })
 }
 
 fn copy_identity_sequences(

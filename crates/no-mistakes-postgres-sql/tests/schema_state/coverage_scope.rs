@@ -208,3 +208,79 @@ fn replay_limits_unsupported_trigger_and_policy_recovery_to_their_categories() {
         assert_eq!(coverage.category(category), &CategoryCoverage::Proven);
     }
 }
+
+#[test]
+fn qualified_table_changes_require_proven_type_resolution() {
+    let state = replay("coverage_scope_type_resolution.sql");
+    let membership = state.relation("public", "scope_membership").unwrap();
+    assert_eq!(membership.columns[1].data_type, "text");
+    assert_eq!(membership.columns.len(), 2);
+    let proven = state.relation("public", "scope_proven").unwrap();
+    assert_eq!(proven.columns.len(), 3);
+    assert!(proven.columns[1].data_type.ends_with("scope_status"));
+    assert_eq!(proven.columns[1].data_type, proven.columns[2].data_type);
+    assert!(state.relation("public", "scope_skipped").is_none());
+    assert!(state.relation("public", "scope_retained").is_some());
+    assert!(state.relation("public", "scope_absent").is_none());
+    assert!(state
+        .relation("public", "scope_owner")
+        .unwrap()
+        .indexes
+        .contains_key("scope_owner_id_idx"));
+    assert_eq!(
+        state
+            .opaque_statements
+            .iter()
+            .map(|statement| statement.line)
+            .collect::<Vec<_>>(),
+        [8, 10, 12],
+        "{:#?}",
+        state.opaque_statements
+    );
+}
+
+#[test]
+fn opaque_index_facts_respect_qualification_and_unknown_ownership() {
+    use no_mistakes_postgres_sql::{SqlQualifiedName, SqlSchemaEvent, SqlSchemaEventKind};
+
+    let loaded = load_sql_files(
+        &fixture_dir("edge-cases"),
+        &["coverage_scope_opaque_index.sql"],
+    );
+    let source = &loaded[0].1;
+    for (schema, name, public_indexes_proven, scoped_indexes_proven) in [
+        (None, "opaque_index", true, false),
+        (Some("public"), "opaque_index", false, true),
+        (Some("public"), "missing_index", false, false),
+    ] {
+        let mut facts = source.ddl_facts().clone();
+        facts.schema_events.push(SqlSchemaEvent {
+            line: 7,
+            source_order: vec![7],
+            kind: SqlSchemaEventKind::OpaqueIndex {
+                name: SqlQualifiedName {
+                    schema: schema.map(str::to_owned),
+                    name: name.to_owned(),
+                },
+                reason: "unmodeled index mutation".into(),
+            },
+        });
+        let replay = SchemaState::from_named_files(&[(&loaded[0].0, &facts)]);
+        for (schema, expected) in [
+            ("public", public_indexes_proven),
+            ("index_scope", scoped_indexes_proven),
+        ] {
+            let relation = replay.relation(schema, "index_owner").unwrap();
+            assert_eq!(
+                relation.coverage.indexes.is_proven(),
+                expected,
+                "{name}, {schema}"
+            );
+            assert!(relation.coverage.columns.is_proven(), "{name}, {schema}");
+            assert!(
+                relation.indexes.contains_key("opaque_index"),
+                "{name}, {schema}"
+            );
+        }
+    }
+}

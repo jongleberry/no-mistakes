@@ -3,6 +3,9 @@ use no_mistakes_postgres_sql::{
     CategoryCoverage, SchemaCoverageCategory as Cat, SchemaPolicyCommand, SchemaTriggerMode as Mode,
 };
 
+#[path = "trigger_arguments.rs"]
+mod trigger_arguments;
+
 #[test]
 fn cross_table_cascade_withholds_only_policies_with_matching_dependencies() {
     let state = replay(&["10_cross_table_policies.sql"]);

@@ -108,3 +108,6 @@ fn generated_index_names_reserve_each_namespace_and_local_constraint_names() {
 
 #[path = "partition_index_naming.rs"]
 mod partition_index_naming;
+
+#[path = "index_naming_matrix.rs"]
+mod index_naming_matrix;

@@ -3,6 +3,8 @@ use crate::schema_state::{
     SchemaCoverageCategory as Cat, SchemaProvenance, SchemaState, SqlQualifiedName,
 };
 
+mod array_candidates;
+
 pub(super) fn drop(
     state: &mut SchemaState,
     name: &SqlQualifiedName,
@@ -36,6 +38,7 @@ pub(super) fn drop(
         name: key.1.clone(),
     };
     super::super::type_references::invalidate_view_candidates(state, &resolved, at);
+    array_candidates::invalidate(state, &resolved, at);
     drop_enum_partition_roots(state, &key, at);
     let columns: Vec<_> = state
         .relations

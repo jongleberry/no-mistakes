@@ -129,6 +129,11 @@ pub enum SqlSchemaAuxiliaryEvent {
         cascade: bool,
     },
     CreateFunction(SqlSchemaCreateFunction),
+    RenameFunction {
+        target: SqlSchemaFunctionRef,
+        new: String,
+        conditional: bool,
+    },
     DropFunction {
         target: SqlSchemaFunctionRef,
         if_exists: bool,
@@ -161,7 +166,9 @@ impl SqlSchemaAuxiliaryEvent {
             | Self::ConditionalEnumMutation {
                 may_drop: false, ..
             } => Vec::new(),
-            Self::CreateFunction(_) | Self::ConditionalRoutineMutation { replace: true, .. } => {
+            Self::CreateFunction(_)
+            | Self::RenameFunction { .. }
+            | Self::ConditionalRoutineMutation { replace: true, .. } => {
                 vec![Cat::Triggers]
             }
             Self::DropFunction { .. }

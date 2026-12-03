@@ -8,6 +8,9 @@ pub(in crate::schema_state::replay) fn invalidate_skipped_mutation(
     event: &Event,
     at: &SchemaProvenance,
 ) {
+    if let Event::RenameFunction { .. } = event {
+        super::routine_rename::apply(state, event, false, at);
+    }
     invalidate_named_mutation(state, event, false, at);
     views::invalidate_view_mutation(state, event, at);
 }
@@ -114,7 +117,7 @@ fn invalidate_routine(
     }
 }
 
-fn routine_targets(
+pub(super) fn routine_targets(
     state: &SchemaState,
     target: &SqlSchemaFunctionRef,
     replace: bool,

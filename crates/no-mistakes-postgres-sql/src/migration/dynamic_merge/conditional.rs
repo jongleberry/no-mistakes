@@ -43,7 +43,9 @@ pub(super) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
             }
             kind => {
                 if let Kind::Auxiliary(auxiliary) = kind {
-                    if let Auxiliary::RenameView { conditional, .. } = auxiliary.as_mut() {
+                    if let Auxiliary::RenameView { conditional, .. }
+                    | Auxiliary::RenameFunction { conditional, .. } = auxiliary.as_mut()
+                    {
                         *conditional = true;
                         continue;
                     }

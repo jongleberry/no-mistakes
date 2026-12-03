@@ -70,6 +70,8 @@ impl SchemaEnum {
 pub struct SchemaView {
     pub definition: String,
     pub dependencies: BTreeSet<(String, String)>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub(crate) regclass_dependencies: BTreeSet<(String, String)>,
     pub(crate) direct_columns: Option<BTreeSet<String>>,
     #[serde(default)]
     pub(crate) type_dependencies: BTreeSet<(String, String)>,

@@ -62,7 +62,7 @@ pub(super) fn dependent_view_keys(
         .iter()
         .filter_map(|(key, rel)| rel.view.as_ref().map(|view| (key, view)))
     {
-        for dependency in &view.dependencies {
+        for dependency in view.dependencies.iter().chain(&view.regclass_dependencies) {
             by_dependency
                 .entry(dependency.clone())
                 .or_default()

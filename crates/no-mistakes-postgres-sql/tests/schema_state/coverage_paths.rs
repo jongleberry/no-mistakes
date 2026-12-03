@@ -9,7 +9,11 @@ mod coverage_extract;
 mod coverage_scope;
 #[path = "parser_auxiliary_edges.rs"]
 mod parser_auxiliary_edges;
+#[path = "coverage_paths/view_replay_coverage.rs"]
+mod view_replay_coverage;
 
+#[path = "coverage_paths/final_routine_review.rs"]
+mod final_routine_review;
 #[path = "review_cascades.rs"]
 mod review_cascades;
 #[path = "coverage_paths/routine_binding.rs"]

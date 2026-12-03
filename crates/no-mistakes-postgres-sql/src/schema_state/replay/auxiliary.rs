@@ -7,6 +7,7 @@ use sqlparser::ast::CommentObject;
 mod named;
 pub(super) use named::{enum_reference, type_uses_search_path};
 mod relations;
+mod routine_rename;
 mod type_references;
 mod uncertain;
 mod views;
@@ -30,6 +31,7 @@ pub(super) fn drop_column_dependents(
 pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenance) {
     match event {
         Event::CreateView(view) => views::create(state, view, at),
+        Event::RenameFunction { .. } => routine_rename::apply(state, event, true, at),
         Event::RenameView { .. } => views::rename(state, event, at),
         Event::DropView {
             name,
@@ -83,6 +85,7 @@ pub(super) fn depends_on_search_path(event: &Event) -> bool {
                 .any(unqualified)
                 || view.functions.iter().any(routine_depends_on_search_path)
                 || type_references::query_uses_search_path(&view.query)
+                || views::regclass::uses_search_path(&view.query)
         }
         Event::CreateFunction(SqlSchemaCreateFunction {
             target,
@@ -100,7 +103,9 @@ pub(super) fn depends_on_search_path(event: &Event) -> bool {
                 || body_relations.iter().any(unqualified)
                 || body_calls.iter().any(routine_depends_on_search_path)
         }
-        Event::DropFunction { target, .. } | Event::ConditionalRoutineMutation { target, .. } => {
+        Event::DropFunction { target, .. }
+        | Event::RenameFunction { target, .. }
+        | Event::ConditionalRoutineMutation { target, .. } => {
             routine_depends_on_search_path(target)
         }
         Event::Relation { table, change, .. } => std::iter::once(table)

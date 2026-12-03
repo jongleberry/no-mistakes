@@ -93,6 +93,10 @@ pub(in crate::schema_state::replay) fn rename_relation_dependency(
                 view.dependencies.insert(new.clone());
                 view.definition_stale = true;
             }
+            if view.regclass_dependencies.remove(old) {
+                view.regclass_dependencies.insert(new.clone());
+                view.definition_stale = true;
+            }
         }
         for trigger in rel.triggers.values_mut() {
             let changes_reference = trigger.referenced_table.as_ref() == Some(old);

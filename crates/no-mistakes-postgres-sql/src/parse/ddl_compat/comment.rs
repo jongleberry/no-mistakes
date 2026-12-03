@@ -15,7 +15,7 @@ pub(super) fn rewrite(code: &[TokenWithSpan]) -> Option<Vec<TokenWithSpan>> {
     if literals.len() == 1 && !matches!(first.token, Token::DollarQuotedString(_)) {
         return None;
     }
-    let value = comment_literal(literals)?;
+    let value = string_constant(literals)?;
     let mut rewritten = code[..at].to_vec();
     rewritten.push(TokenWithSpan::new(
         Token::SingleQuotedString(value),
@@ -39,7 +39,7 @@ pub(super) fn rewrite(code: &[TokenWithSpan]) -> Option<Vec<TokenWithSpan>> {
     }
 }
 
-fn comment_literal<T: Borrow<TokenWithSpan>>(
+pub(super) fn string_constant<T: Borrow<TokenWithSpan>>(
     tokens: impl IntoIterator<Item = T>,
 ) -> Option<String> {
     let mut tokens = tokens.into_iter();
@@ -158,7 +158,7 @@ pub(super) fn parse_relation_object(
                 (!matches!(parser.peek_token_ref().token, Token::EOF | Token::SemiColon))
                     .then(|| parser.next_token())
             });
-            Some(comment_literal(tokens).ok_or_else(|| {
+            Some(string_constant(tokens).ok_or_else(|| {
                 ParserError::ParserError("expected a COMMENT string or NULL".into())
             })?)
         };

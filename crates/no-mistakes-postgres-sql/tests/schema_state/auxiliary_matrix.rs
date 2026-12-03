@@ -1,5 +1,8 @@
 use super::*;
 
+#[path = "auxiliary_extract_boundaries.rs"]
+mod auxiliary_extract_boundaries;
+
 #[test]
 fn replacing_a_view_preserves_uncertainty_about_existing_triggers() {
     let loaded = load_sql_files(

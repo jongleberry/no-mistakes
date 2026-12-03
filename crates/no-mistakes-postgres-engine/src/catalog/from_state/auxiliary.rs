@@ -11,13 +11,17 @@ use std::collections::BTreeMap;
 pub(super) fn functions(
     state: &SchemaState,
     schema: Option<&str>,
-) -> BTreeMap<String, SnapshotFunction> {
-    state
+) -> (BTreeMap<String, SnapshotFunction>, bool) {
+    let mut all_proven = true;
+    let functions = state
         .functions
         .iter()
-        .filter(|(_, function)| function.has_proven_identity())
         .filter(|(key, _)| schema.is_none_or(|schema| schema == key.schema))
-        .map(|(key, function)| {
+        .filter_map(|(key, function)| {
+            if !function.has_proven_identity() {
+                all_proven = false;
+                return None;
+            }
             let name = format_relation_key(&key.schema, &key.name, schema);
             let arguments = function
                 .arguments
@@ -35,15 +39,16 @@ pub(super) fn functions(
                 })
                 .collect::<Vec<_>>()
                 .join(", ");
-            (
+            Some((
                 format!("{name}({arguments})"),
                 SnapshotFunction {
                     definition: function.definition.clone(),
                     returns_set: Some(function.returns_set),
                 },
-            )
+            ))
         })
-        .collect()
+        .collect();
+    (functions, all_proven)
 }
 
 pub(super) fn enums(state: &SchemaState, schema: Option<&str>) -> BTreeMap<String, SnapshotEnum> {

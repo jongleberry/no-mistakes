@@ -120,32 +120,23 @@ pub(super) fn expression_dependencies(
     let mut types = std::collections::BTreeSet::new();
     let mut relations = std::collections::BTreeSet::new();
     let mut collect = |node: &Expr| -> ControlFlow<()> {
-        let (data_type, literal) = match node {
-            Expr::Cast {
-                data_type, expr, ..
-            } => (
-                data_type,
-                match crate::idents::unwrap_expr(expr) {
-                    Expr::Value(value) => Some(value),
-                    _ => None,
-                },
-            ),
-            Expr::TypedString(typed) => (&typed.data_type, Some(&typed.value)),
-            _ => return ControlFlow::Continue(()),
-        };
-        let name = format_function_type(data_type);
-        if name == "regclass" {
-            if let Some(relation) = literal.and_then(regclass_relation) {
+        if let Some(reference) = crate::schema_state::regclass::reference(node) {
+            if let crate::schema_state::regclass::Reference::Name(relation) = reference {
                 relations.insert(relation);
             }
-        } else {
-            let mut element = data_type;
-            while let Some(nested) = crate::schema_state::pg_type::array_element(element) {
-                element = nested;
-            }
-            if matches!(element, DataType::Custom(..)) {
-                types.insert(name);
-            }
+            return ControlFlow::Continue(());
+        }
+        let data_type = match node {
+            Expr::Cast { data_type, .. } => data_type,
+            Expr::TypedString(typed) => &typed.data_type,
+            _ => return ControlFlow::Continue(()),
+        };
+        let mut element = data_type;
+        while let Some(nested) = crate::schema_state::pg_type::array_element(element) {
+            element = nested;
+        }
+        if matches!(element, DataType::Custom(..)) {
+            types.insert(format_function_type(data_type));
         }
         ControlFlow::Continue(())
     };
@@ -165,24 +156,23 @@ pub(super) fn expression_dependencies(
     (types.into_iter().collect(), relations.into_iter().collect())
 }
 
-fn regclass_relation(
-    value: &sqlparser::ast::ValueWithSpan,
-) -> Option<crate::schema_state::SqlQualifiedName> {
-    use crate::schema_state::SqlQualifiedName;
-    let literal = value.clone().into_string()?;
-    if literal.trim().parse::<u32>().is_ok() {
+pub(super) fn rename(
+    alter: &sqlparser::ast::AlterFunction,
+) -> Option<crate::schema_state::SqlSchemaAuxiliaryEvent> {
+    use crate::schema_state::{SqlSchemaAuxiliaryEvent as Event, SqlSchemaFunctionRef};
+    use sqlparser::ast::{AlterFunctionKind, AlterFunctionOperation};
+    let AlterFunctionOperation::RenameTo { new_name } = &alter.operation else {
+        return None;
+    };
+    if alter.kind != AlterFunctionKind::Function {
         return None;
     }
-    let parts = crate::decoded_parts(&literal);
-    match parts.as_slice() {
-        [name] => Some(SqlQualifiedName {
-            schema: None,
-            name: name.clone(),
-        }),
-        [schema, name] => Some(SqlQualifiedName {
-            schema: Some(schema.clone()),
-            name: name.clone(),
-        }),
-        _ => None,
-    }
+    Some(Event::RenameFunction {
+        target: SqlSchemaFunctionRef {
+            name: super::qualified_name(&alter.function.name)?,
+            argument_types: alter.function.args.as_deref().map(argument_types),
+        },
+        new: ident_key(new_name),
+        conditional: false,
+    })
 }

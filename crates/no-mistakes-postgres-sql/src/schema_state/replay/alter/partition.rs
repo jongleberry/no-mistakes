@@ -3,6 +3,7 @@ use crate::schema_state::{
     SchemaCoverageCategory as Cat, SchemaProvenance, SchemaState, SqlQualifiedName,
 };
 
+mod attach_columns;
 mod foreign_keys;
 mod index_attach;
 mod indexes;
@@ -12,7 +13,7 @@ pub(in crate::schema_state::replay) use foreign_keys::{
 };
 pub(in crate::schema_state::replay) use index_attach::{attach_index, finish_index_coverage};
 pub(in crate::schema_state::replay) use indexes::{
-    copy_indexes, propagate_index, OccupiedIndexNames,
+    copy_indexes, propagate_index, CopyMode, OccupiedIndexNames,
 };
 
 pub(super) fn mark_unresolved_attachment(
@@ -73,20 +74,7 @@ pub(super) fn attach(
         );
         return;
     };
-    let parent_identities: std::collections::BTreeMap<_, _> = state.relations[&parent]
-        .columns
-        .iter()
-        .filter_map(|column| column.identity.map(|kind| (column.name.clone(), kind)))
-        .collect();
-    if let Some(relation) = state.relations.get_mut(&child) {
-        relation.partition_of = Some(parent.clone());
-        relation.partition_default = default;
-        for column in &mut relation.columns {
-            if let Some(kind) = parent_identities.get(&column.name) {
-                column.identity = Some(*kind);
-            }
-        }
-    }
+    attach_columns::inherit(state, &parent, &child, default);
     indexes::attach_indexes(state, &parent, &child, provenance);
     inherit_partition_facts(state, &parent, &child, provenance);
     for descendant in resolve::descendant_closure(state, child, false)
@@ -114,11 +102,6 @@ fn inherit_partition_facts(
         .cloned()
         .collect();
     if let Some(relation) = state.relations.get_mut(child) {
-        for column in &mut relation.columns {
-            column.local = false;
-            column.local_not_null = false;
-            column.inheritance_count = 1;
-        }
         for check in relation.check_constraints.values_mut() {
             if parent_checks.contains(&check.name) {
                 check.local = false;

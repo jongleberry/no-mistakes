@@ -27,7 +27,8 @@ pub(super) fn from_schema_state(
     let partitions = PartitionFacts::from_state(state);
     let mut tables = BTreeMap::new();
     let mut views = BTreeMap::new();
-    let mut all_proven = state.opaque_statements.is_empty();
+    let (functions, routines_proven) = auxiliary::functions(state, schema);
+    let mut all_proven = state.opaque_statements.is_empty() && routines_proven;
     for ((rel_schema, rel_name), rel) in &state.relations {
         if rel.temporary
             || rel_schema == "pg_temp"
@@ -57,7 +58,7 @@ pub(super) fn from_schema_state(
         schema: schema.map(str::to_owned),
         tables,
         views,
-        functions: auxiliary::functions(state, schema),
+        functions,
         enums: auxiliary::enums(state, schema),
         ..Default::default()
     };

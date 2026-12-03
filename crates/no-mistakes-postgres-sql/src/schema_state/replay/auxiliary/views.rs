@@ -11,6 +11,7 @@ mod columns;
 mod dependents;
 pub(in crate::schema_state::replay) use dependents::cascade_relation_dependents;
 mod definition;
+pub(super) mod regclass;
 mod skipped;
 mod wildcard;
 pub(in crate::schema_state::replay) use columns::{
@@ -53,7 +54,14 @@ pub(in crate::schema_state::replay) fn create(
     let definition = bound
         .as_deref()
         .and_then(|query| definition::render(query, &create.column_aliases));
+    let (regclass_dependencies, unresolved_regclass) = regclass::bind(state, &create.query);
+    let function_calls = named::view_function_dependencies(state, &create.functions);
     let definition_stale = definition.is_none()
+        || function_calls
+            .candidates
+            .iter()
+            .any(|key| !state.functions[key].has_proven_identity())
+        || unresolved_regclass
         || types.unresolved_array
         || create
             .functions
@@ -61,7 +69,6 @@ pub(in crate::schema_state::replay) fn create(
             .any(|call| call.name.schema.is_none());
     let definition = definition.unwrap_or_else(|| create.query.to_string());
     let dependencies: BTreeSet<_> = bindings.into_iter().map(|(_, key)| key).collect();
-    let function_calls = named::view_function_dependencies(state, &create.functions);
     let direct_columns = if dependencies.len() == 1 {
         dependencies
             .first()
@@ -110,6 +117,7 @@ pub(in crate::schema_state::replay) fn create(
                 type_candidates: types.candidates,
                 definition_stale,
                 dependencies,
+                regclass_dependencies,
                 function_candidates: function_calls.candidates,
                 function_call_candidates: function_calls.names,
                 function_dependencies: function_calls.exact,

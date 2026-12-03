@@ -40,8 +40,23 @@ fn recovers_only_structurally_valid_partition_bounds() {
     let statements = crate::parse::parse_postgres_sql_lenient(&sql);
     assert_eq!(
         statements.iter().map(partition_label).collect::<Vec<_>>(),
-        ["AttachOf", "AttachOf", "AttachOf", "Attach", "AttachOf", "AttachOf",]
+        ["AttachOf"; 6]
     );
+    for statement in &statements[2..4] {
+        let sqlparser::ast::Statement::AlterTable(table) = statement else {
+            panic!("expected ALTER TABLE, got {statement}");
+        };
+        assert!(matches!(
+            table.operations.as_slice(),
+            [sqlparser::ast::AlterTableOperation::AttachPartitionOf {
+                for_values: sqlparser::ast::ForValues::With {
+                    modulus: 4,
+                    remainder: 0
+                },
+                ..
+            }]
+        ));
+    }
 }
 
 fn partition_label(statement: &sqlparser::ast::Statement) -> &'static str {

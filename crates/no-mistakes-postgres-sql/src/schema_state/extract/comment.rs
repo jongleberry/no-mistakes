@@ -53,21 +53,6 @@ pub(super) fn record_unmodeled_ddl(
     out: &mut Vec<SqlSchemaEvent>,
 ) {
     let (target, category, reason) = match statement {
-        Statement::CreatePolicy(policy) => (
-            qualified_name(&policy.table_name),
-            SchemaCoverageCategory::Rls,
-            "CREATE POLICY is not statically modeled",
-        ),
-        Statement::AlterPolicy(policy) => (
-            qualified_name(&policy.table_name),
-            SchemaCoverageCategory::Rls,
-            "ALTER POLICY is not statically modeled",
-        ),
-        Statement::DropPolicy(policy) => (
-            qualified_name(&policy.table_name),
-            SchemaCoverageCategory::Rls,
-            "DROP POLICY is not statically modeled",
-        ),
         Statement::CreateTrigger(trigger) => (
             qualified_name(&trigger.table_name),
             SchemaCoverageCategory::Triggers,

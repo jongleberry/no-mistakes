@@ -10,6 +10,7 @@ pub(crate) mod extract;
 mod model;
 mod objects;
 mod pg_type;
+mod regclass;
 mod replay;
 
 pub use auxiliary::*;

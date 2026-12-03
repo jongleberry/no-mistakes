@@ -1,5 +1,21 @@
 use super::{load_state, SchemaCatalog, SchemaState};
 
+#[test]
+fn an_omitted_routine_makes_only_its_selected_catalog_partial() {
+    use no_mistakes_postgres_engine::CatalogCoverage;
+
+    let state = load_state("edge-cases", &["review_routine_catalog_coverage.sql"]);
+    for schema in [None, Some("internal_routines")] {
+        let catalog = SchemaCatalog::from_schema_state(&state, schema).unwrap();
+        assert_eq!(catalog.coverage(), CatalogCoverage::Partial);
+        assert!(catalog
+            .functions()
+            .all(|function| function.name != "audit_caller"));
+    }
+    let public = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    assert_eq!(public.coverage(), CatalogCoverage::Complete);
+}
+
 fn replay(file: &str) -> SchemaState {
     load_state("ddl-review-safety", &[file])
 }

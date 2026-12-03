@@ -2,7 +2,7 @@ use super::super::{RULE_ID, options::CompiledOptions};
 use super::super::policy::{diagnostic_bytes_with_custom_message, evaluate_image, finding};
 use super::super::suppressed_budget::SuppressedBudget;
 use super::{
-    YAML_IMAGE_ADVISORY_BUDGET_MESSAGE, YAML_IMAGE_FINDING_BUDGET_MESSAGE,
+    ScanOptions, YAML_IMAGE_ADVISORY_BUDGET_MESSAGE, YAML_IMAGE_FINDING_BUDGET_MESSAGE,
     YAML_IMAGE_TRAVERSAL_BUDGET_MESSAGE,
 };
 use crate::codebase::rules::github_actions_workflow_files::yaml_images::{
@@ -11,7 +11,9 @@ use crate::codebase::rules::github_actions_workflow_files::yaml_images::{
 use crate::codebase::yaml_document::Document;
 use crate::config::v2::Unanalyzable;
 use crate::fx::FxHashSet;
-use no_mistakes_rule_kernel::{file_diagnostics::AnalysisDiagnostics, suppression::SuppressionIndex};
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+use no_mistakes_rule_kernel::suppression::SuppressionIndex;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 pub(in crate::codebase::rules::container_image_policy) fn scan_document(
@@ -23,27 +25,21 @@ pub(in crate::codebase::rules::container_image_policy) fn scan_document(
     diagnostics: &mut AnalysisDiagnostics,
     suppression_index: Option<&dyn SuppressionIndex>,
 ) {
-    scan_document_with_custom_message(
-        document,
-        start_root,
-        rel,
-        opts,
-        policy,
-        diagnostics,
-        suppression_index,
-        None,
-    );
+    let scan_opts = ScanOptions {
+        rel, policy, compiled: opts, suppression: suppression_index, custom_message: None,
+    };
+    scan_document_with_custom_message(document, start_root, &scan_opts, diagnostics);
 }
+
 pub(super) fn scan_document_with_custom_message(
     document: &Document,
     start_root: usize,
-    rel: &str,
-    opts: &CompiledOptions,
-    policy: Unanalyzable,
+    scan_opts: &ScanOptions<'_>,
     diagnostics: &mut AnalysisDiagnostics,
-    suppression_index: Option<&dyn SuppressionIndex>,
-    custom_message: Option<&str>,
 ) {
+    let ScanOptions {
+        rel, policy, compiled: opts, suppression: suppression_index, custom_message,
+    } = *scan_opts;
     let mut current_root: Option<usize> = None;
     let mut retained_bytes: usize = 0;
     let mut finding_overflow_line = None;

@@ -107,6 +107,16 @@ fn extract_parsed_migration_facts(
             barriers.record(statement, position, &mut facts.definition_events);
         }
         table_events::record(statement, &mut table_positions, &mut facts.table_events);
+        let schema_order =
+            table_positions.statement_order_at(line, position.column.max(1) as usize, ordinal);
+        if table_positions.executed(&schema_order) {
+            crate::schema_state::extract::record_statement(
+                statement,
+                line,
+                schema_order,
+                &mut facts.schema_events,
+            );
+        }
         match statement {
             Statement::CreateIndex(index) => {
                 facts
@@ -159,9 +169,11 @@ fn extract_parsed_migration_facts(
     if let Some(ddl) = &mut facts.ddl_projection {
         ddl.unanalyzable_statements.sort_by_key(|item| item.line);
         table_positions.apply_transaction_projection(&mut ddl.table_events);
+        table_positions.apply_schema_event_projection(&mut ddl.schema_events);
     }
     facts.unanalyzable_statements.sort_by_key(|item| item.line);
     table_positions.apply_transaction_projection(&mut facts.table_events);
+    table_positions.apply_schema_event_projection(&mut facts.schema_events);
     facts
 }
 

@@ -18,7 +18,7 @@ test("check SQL verdict declarations are named and exposed from both entrypoints
   assert.match(declarations("check-report-types.d.ts"), /sqlVerdicts\?: SqlObligationVerdict\[\];/);
   assert.match(
     declarations("traversal-types.d.ts"),
-    /export type Unanalyzable = "report" \| "advise" \| "ignore";/,
+    /export type Unanalyzable = "report" \| "error" \| "advise" \| "ignore";/,
   );
   assert.match(
     declarations("postgres-query-annotation-types.d.ts"),

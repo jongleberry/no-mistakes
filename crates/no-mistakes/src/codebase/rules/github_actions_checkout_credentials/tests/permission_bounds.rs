@@ -18,7 +18,7 @@ fn saved_bounds_stay_definite_across_policies_efforts_and_suppressions() {
             Unanalyzable::Ignore,
         ] {
             let suffix = match policy {
-                Unanalyzable::Report => "report",
+                Unanalyzable::Report | Unanalyzable::Error => "report",
                 Unanalyzable::Advise => "advise",
                 Unanalyzable::Ignore => "ignore",
             };

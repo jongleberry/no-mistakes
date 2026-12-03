@@ -74,8 +74,10 @@ an existing allowance passes regardless of the per-rule SQL gap policy. Use
 the [baseline exemption directive](baseline-ratchet.md) for an intentional gap.
 
 `unanalyzable` sets the repository policy for inputs a
-rule cannot analyze (`report`, `advise`, or `ignore`); a rule's
-`options.unanalyzable` overrides it. Any explicit `unanalyzable` or
+rule cannot analyze (`report`, `error`, `advise`, or `ignore`); a rule's
+`options.unanalyzable` overrides it. Static PostgreSQL schema checks use
+`report` (default), `error`, and `ignore`, mapping `advise` to `report` for
+compatibility. Any explicit `unanalyzable` or
 `unanalyzableSql` value, on the repository or on a rule, replaces the schema
 default with that policy. The explicit `report` in this example therefore makes
 unanalyzable PostgreSQL body statements fail, and it turns complete

@@ -72,7 +72,7 @@ linted file. For a same-file helper, it points to the navigation itself.
 The rule analyzes statement order, awaited call arguments, and explicit `if`
 branches. Each path
 where an action runs needs a destination assertion after its URL check.
-A branch join keeps up to 32 action combinations distinct and summarizes any
+A branch join keeps a bounded number of action combinations distinct and summarizes any
 additional paths, retaining their pending checks and possible actions.
 Statically known `undefined` arguments use resolvable parameter defaults.
 Helper inspection stops at a bounded recursion depth and inspection budget while

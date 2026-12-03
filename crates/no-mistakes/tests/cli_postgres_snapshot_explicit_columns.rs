@@ -205,3 +205,52 @@ fn postgres_explicit_columns_lateral_star_helpers_check_json_snapshot() {
         )],
     );
 }
+
+#[test]
+fn postgres_catalog_view_and_write_columns_snapshot() {
+    use super::check_json_snapshot::assert_saved_fixture_report;
+
+    let root = rules_path(
+        "postgres-explicit-columns",
+        "fixture",
+        "catalog-view-writes",
+    );
+    let report = assert_saved_fixture_report(
+        "postgres_catalog_view_and_write_columns",
+        &[("catalog", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let summary = &report["catalog"]["report"];
+    let lines = |field: &str| {
+        let mut lines: Vec<_> = summary[field]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|finding| {
+                (
+                    finding["file"].as_str().unwrap(),
+                    finding["line"].as_u64().unwrap(),
+                )
+            })
+            .collect();
+        lines.sort_unstable();
+        lines
+    };
+    assert_eq!(
+        lines("rules"),
+        [
+            ("queries.mts", 3),
+            ("queries.mts", 4),
+            ("queries.mts", 5),
+            ("queries.mts", 12),
+            ("queries.mts", 13),
+            ("queries.mts", 15),
+            ("writes.sql", 1)
+        ]
+    );
+    assert_eq!(
+        lines("advisories"),
+        [("queries.mts", 6), ("queries.mts", 14)]
+    );
+}

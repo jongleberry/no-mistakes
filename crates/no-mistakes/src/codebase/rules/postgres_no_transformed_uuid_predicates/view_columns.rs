@@ -3,7 +3,7 @@ use crate::codebase::postgres::idents::{
 };
 use crate::codebase::postgres::{CatalogView, SchemaCatalog};
 use sqlparser::ast::{
-    Expr, SelectItem, SelectItemQualifiedWildcardKind, SetExpr, Statement, TableFactor,
+    Expr, SelectItem, SelectItemQualifiedWildcardKind, SetExpr, TableFactor,
     WildcardAdditionalOptions,
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -15,10 +15,16 @@ pub(super) fn mapped(
     view: &CatalogView,
     tables: &BTreeMap<&str, BTreeMap<String, bool>>,
 ) -> Option<BTreeMap<String, bool>> {
-    let statements = crate::codebase::postgres::parse_postgres_sql(&view.definition).ok()?;
-    let [Statement::Query(query)] = statements.as_slice() else {
-        return None;
-    };
+    if let Some(columns) = &view.columns {
+        return Some(
+            columns
+                .iter()
+                .filter(|(_, column)| !column.data_type.is_empty())
+                .map(|(name, column)| (name.clone(), super::is_uuid(&column.data_type)))
+                .collect(),
+        );
+    }
+    let query = catalog.view_query(&view.name)?;
     if query.with.is_some() || !query.pipe_operators.is_empty() {
         return None;
     }

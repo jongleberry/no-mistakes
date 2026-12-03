@@ -127,6 +127,9 @@ impl<'a> Columns<'a> {
                 .tables
                 .get(table)
                 .and_then(|columns| columns.get(column));
+            let value = value
+                .copied()
+                .or_else(|| self.builtin_column(candidate, column));
             if value.is_none() && self.catalog.view_relation(candidate).is_some() {
                 return Err("unresolved-column-owner");
             }
@@ -134,7 +137,7 @@ impl<'a> Columns<'a> {
                 if owner.is_some() {
                     return Err("ambiguous-column-owner");
                 }
-                owner = Some((table, *is_uuid));
+                owner = Some((table, is_uuid));
             }
         }
         owner.ok_or("unresolved-column-owner")
@@ -148,10 +151,30 @@ impl<'a> Columns<'a> {
                     .view_relation(table)
                     .map(|view| view.name.as_str())
             })
+            .or_else(|| {
+                self.catalog
+                    .builtin_relation(table)
+                    .map(|relation| relation.name)
+            })
     }
+
+    fn builtin_column(&self, table: &str, column: &str) -> Option<bool> {
+        self.catalog
+            .builtin_relation(table)?
+            .columns
+            .contains(&column)
+            .then_some(false)
+    }
+
     fn column(&self, table: &str, column: &str) -> Option<(&'a str, bool)> {
         let name = self.name(table)?;
-        Some((name, *self.tables.get(name)?.get(column)?))
+        let is_uuid = self
+            .tables
+            .get(name)
+            .and_then(|columns| columns.get(column))
+            .copied()
+            .or_else(|| self.builtin_column(table, column))?;
+        Some((name, is_uuid))
     }
     pub(super) fn judge(&self, uses: &[SqlTransformedColumnUseFact]) -> SqlBranchJudgment {
         let mut unknown = None;

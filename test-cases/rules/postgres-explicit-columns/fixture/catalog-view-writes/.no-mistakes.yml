@@ -1,0 +1,15 @@
+version: 2
+rules:
+  - rule: postgres-explicit-columns
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      schemaCatalogPath: schema.json
+      maxColumns: 1
+      unanalyzableSql: advise
+  - rule: postgres-no-generated-column-writes
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      schemaCatalogPath: schema.json
+      unanalyzableSql: advise

@@ -103,7 +103,7 @@ fn judge(
                     let Some(catalog) = catalog else {
                         return SqlBranchJudgment::abstain("missing-relation-catalog");
                     };
-                    if catalog.relation(&relation.table).is_none() {
+                    if !columns::known_relation(catalog, &relation.table) {
                         return SqlBranchJudgment::abstain("unknown-relation");
                     }
                     let effective = columns::effective_columns(relations, index, Some(catalog));
@@ -134,6 +134,9 @@ fn judge(
                         continue;
                     }
                     let Some(info) = catalog.relation(&relation.table) else {
+                        if columns::known_relation(catalog, &relation.table) {
+                            continue;
+                        }
                         return SqlBranchJudgment::abstain("unknown-relation");
                     };
                     if info.relation_kind != RelationKind::PartitionedTable {
@@ -174,7 +177,7 @@ fn unknown_peer(
     relations
         .iter()
         .enumerate()
-        .any(|(other, peer)| other != index && catalog.relation(&peer.table).is_none())
+        .any(|(other, peer)| other != index && !columns::known_columns(catalog, &peer.table))
 }
 
 fn relation_groups<'a>(

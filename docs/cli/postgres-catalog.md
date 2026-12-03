@@ -15,7 +15,7 @@ no-mistakes postgres catalog --connection-env DATABASE_URL --schema public --out
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `--connection-env <NAME>`       | Environment variable that holds a PostgreSQL connection URL.                                                                      |
 | `--schema <NAME>`               | Exact schema name, including case. It is not an SQL expression. A missing schema is an error, not an empty catalog.               |
-| `--coverage complete\|ordering` | `complete` (the default) carries every schema fact. `ordering` carries only what conflict and lock ordering need.                 |
+| `--coverage complete\|ordering` | `complete` (the default) carries every schema fact. `ordering` carries table columns and key metadata.                 |
 | `--search-path-schema <NAME>`   | Include existence and complete relation-name evidence for this exact schema. Repeat for each schema that can precede `pg_temp`.   |
 | `--current-database <NAME>`     | Record this non-empty name as `currentDatabase` instead of the connected database's name. Use the deployed database's name.       |
 | `--output <PATH>`               | Where to write the JSON. The file is written to a temporary name and renamed, so a failure leaves the previous catalog untouched. |
@@ -106,14 +106,21 @@ check catches the drift. The objects an extension owns stay excluded, as below.
 It also holds the schema's functions and procedures (`pg_get_functiondef`
 text and `returnsSet` from `pg_proc.proretset`, keyed by name and identity arguments so every overload has its own stable
 key, such as `over(a integer)` and `over(a text)`), enums with their values in
-sort order, and views and materialized views (`pg_get_viewdef` text, comment, and
-the same `indexes` map as tables). Older catalog snapshots without a view's
+sort order, and views and materialized views. View entries include
+`pg_get_viewdef` text, a comment, the same `indexes` map as tables, and a
+`columns` map keyed by raw output name. Each column has a `dataType` and a
+one-based `ordinalPosition`. Regenerate older catalogs to recover column names
+and types for views defined with wildcards or computed expressions. Older catalog snapshots without a view's
 `indexes` key retain unknown metadata, distinct from an explicitly empty map.
 Regenerate them with `no-mistakes postgres catalog --coverage complete` before
 checking materialized-view index shape.
 Enums directly used by scalar columns or as array elements are also included when
 defined in another schema, under their qualified type names. Domains remain
 distinct types; their underlying enums are not included unless directly used.
+
+SQL analysis also recognizes PostgreSQL's built-in `pg_catalog.pg_class` and
+`pg_catalog.pg_inherits`. A bare name can use the built-in metadata when the
+configured catalog has no competing relation.
 
 ### What the catalog leaves out
 
@@ -196,8 +203,9 @@ classes or collations the canonical comparator cannot model have
 `orderingSupported: false` and fail closed; their observed metadata remains in the
 catalog.
 
-Only `postgres-conflict-ordering` and `postgres-lock-ordering` accept an ordering
-catalog. Every other catalog rule needs complete facts and rejects it, because
+`postgres-conflict-ordering`, `postgres-lock-ordering`, and
+`postgres-no-generated-column-writes` accept an ordering catalog. Other catalog
+rules require complete facts, because
 omitted checks, functions, triggers and other facts are not asserted absent. For
 the same database, the two ordering rules report identical findings whether they
 read the complete or the ordering catalog.

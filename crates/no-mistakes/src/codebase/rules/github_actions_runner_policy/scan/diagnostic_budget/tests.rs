@@ -8,7 +8,10 @@ fn retained_budget_preserves_prior_findings_across_jobs_and_channels() {
         + report(1).rule.len()
         + report(1).message.len()
         + report(1).target.unwrap().len();
-    let mut budget = DiagnosticBudget { remaining: Some(size), ..DiagnosticBudget::default() };
+    let mut budget = DiagnosticBudget {
+        remaining: Some(size),
+        ..DiagnosticBudget::default()
+    };
     let mut diagnostics = AnalysisDiagnostics::default();
     diagnostics.findings.push(report(1));
     budget.retain_new(&mut diagnostics);
@@ -24,9 +27,16 @@ fn retained_budget_preserves_prior_findings_across_jobs_and_channels() {
 
 #[test]
 fn overflow_preserves_the_blocking_status_of_discarded_findings() {
-    for policy in [Unanalyzable::Report, Unanalyzable::Advise, Unanalyzable::Ignore] {
+    for policy in [
+        Unanalyzable::Report,
+        Unanalyzable::Advise,
+        Unanalyzable::Ignore,
+    ] {
         for drop_blocking in [true, false] {
-            let mut budget = DiagnosticBudget { remaining: Some(0), ..DiagnosticBudget::default() };
+            let mut budget = DiagnosticBudget {
+                remaining: Some(0),
+                ..DiagnosticBudget::default()
+            };
             let mut diagnostics = AnalysisDiagnostics::default();
             let advisory = finding("ci.yml", 2, "job", "unresolved runner".into());
             diagnostics.advisories.push(advisory);
@@ -42,9 +52,15 @@ fn overflow_preserves_the_blocking_status_of_discarded_findings() {
             } else {
                 &diagnostics.advisories
             };
-            assert_eq!(expected.len(), usize::from(drop_blocking || !matches!(policy, Unanalyzable::Ignore)));
+            assert_eq!(
+                expected.len(),
+                usize::from(drop_blocking || !matches!(policy, Unanalyzable::Ignore))
+            );
             assert!(expected.iter().all(|item| item.line == 0));
-            assert_eq!(diagnostics.findings.len() + diagnostics.advisories.len(), expected.len());
+            assert_eq!(
+                diagnostics.findings.len() + diagnostics.advisories.len(),
+                expected.len()
+            );
         }
     }
 }
@@ -54,8 +70,8 @@ fn byte_cap_drops_suppressed_candidates_without_a_false_overflow_blocker() {
     use crate::codebase::ts_source::{FileInventory, SourceStore};
     use std::sync::Arc;
 
-    let root = crate::test_support::rule_fixture_root(super::super::super::RULE_ID)
-        .join("action-budget");
+    let root =
+        crate::test_support::rule_fixture_root(super::super::super::RULE_ID).join("action-budget");
     let rel = ".github/workflows/action-budget-step-suppression.yml";
     let path = root.join(rel);
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[path])));
@@ -73,8 +89,55 @@ fn byte_cap_drops_suppressed_candidates_without_a_false_overflow_blocker() {
 }
 
 #[test]
+fn configured_text_is_charged_for_retained_diagnostics() {
+    use crate::codebase::ts_source::{FileInventory, SourceStore};
+    use std::sync::Arc;
+
+    let root =
+        crate::test_support::rule_fixture_root(super::super::super::RULE_ID).join("action-budget");
+    let rel = ".github/workflows/action-budget-step-suppression.yml";
+    let path = root.join(rel);
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[path])));
+    let custom = "custom".repeat(256);
+    let mut budget = DiagnosticBudget::new(&root, &sources, Some(&custom));
+    budget.remaining = Some(300);
+    let mut diagnostics = AnalysisDiagnostics::default();
+    diagnostics
+        .findings
+        .push(finding(rel, 12, "visible", "short".into()));
+    budget.retain_new(&mut diagnostics);
+    assert!(diagnostics.findings.is_empty());
+    assert!(budget.dropped_findings);
+}
+
+#[test]
+fn suppressed_audit_overflow_uses_the_workflow_policy() {
+    use crate::codebase::ts_source::{FileInventory, SourceStore};
+    use std::sync::Arc;
+
+    let root =
+        crate::test_support::rule_fixture_root(super::super::super::RULE_ID).join("action-budget");
+    let rel = ".github/workflows/action-budget-step-suppression.yml";
+    let path = root.join(rel);
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[path])));
+    let candidate = finding(rel, 7, "build", "suppressed action".into());
+    let record = super::super::classify_suppression(&root, &sources, &candidate).unwrap();
+    let mut budget = DiagnosticBudget::new(&root, &sources, None);
+    budget.remaining_suppressed = 0;
+    let mut diagnostics = AnalysisDiagnostics::default();
+    diagnostics.suppressed.push(record);
+    budget.retain_new(&mut diagnostics);
+    assert!(diagnostics.suppressed.is_empty());
+    budget.report_overflow(rel, Unanalyzable::Report, &mut diagnostics);
+    assert_eq!(diagnostics.findings.len(), 1);
+    assert_eq!(diagnostics.findings[0].line, 0);
+}
+
+#[test]
 fn oversized_configured_message_keeps_the_overflow_marker_bounded() {
-    use crate::codebase::rules::github_actions_runner_policy::{diagnostics_with_files_and_sources, RULE_ID};
+    use crate::codebase::rules::github_actions_runner_policy::{
+        RULE_ID, diagnostics_with_files_and_sources,
+    };
     use crate::codebase::ts_source::FileInventory;
     use crate::config::v2::NoMistakesConfig;
     use std::sync::Arc;
@@ -85,7 +148,8 @@ fn oversized_configured_message_keeps_the_overflow_marker_bounded() {
     config.rules[0].message = Some("x".repeat(MAX_WORKFLOW_DIAGNOSTIC_BYTES + 1));
     let files = [root.join(".github/workflows/ci.yml")];
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
-    let report = diagnostics_with_files_and_sources(&root, &config, &files, &sources, false).unwrap();
+    let report =
+        diagnostics_with_files_and_sources(&root, &config, &files, &sources, false).unwrap();
     assert_eq!(report.findings.len(), 1);
     let finding = &report.findings[0];
     assert_eq!(finding.line, 0);

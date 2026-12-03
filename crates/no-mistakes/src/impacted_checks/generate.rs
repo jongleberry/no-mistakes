@@ -8,12 +8,10 @@ use crate::tests::Warning;
 use anyhow::Result;
 
 mod args;
-mod generic;
+pub(super) mod generic;
 mod prepare;
 pub(super) use args::plan_args_for;
 use args::{discover_phase, select_phase};
-#[cfg(test)]
-pub(super) use generic::dedupe_checks;
 pub(super) use generic::{dedupe_warnings, generic_checks, merge_generic_checks};
 use prepare::prepare_impacted_checks;
 

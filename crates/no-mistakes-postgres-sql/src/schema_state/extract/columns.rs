@@ -64,6 +64,7 @@ pub(super) fn extract_column(
             ColumnOption::Check(check) => {
                 constraints.push(SqlSchemaConstraintDef::Check {
                     name: opt_name.or_else(|| check.name.as_ref().map(ident_key)),
+                    column: Some(name.clone()),
                     definition: format!("CHECK ({})", check.expr),
                     validated: true,
                     line: col_line,
@@ -119,6 +120,7 @@ pub(super) fn extract_table_constraint(
         TableConstraint::ForeignKey(fk) => extract_fk(None, None, fk, validated, line),
         TableConstraint::Check(check) => Some(SqlSchemaConstraintDef::Check {
             name: check.name.as_ref().map(ident_key),
+            column: None,
             definition: format!("CHECK ({})", check.expr),
             validated,
             line,

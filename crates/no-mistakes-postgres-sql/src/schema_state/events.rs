@@ -18,6 +18,10 @@ pub struct SqlSchemaEvent {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SqlSchemaEventKind {
+    BeginTransaction,
+    CommitTransaction {
+        chain: bool,
+    },
     SearchPath {
         schemas: Vec<String>,
         default: bool,
@@ -70,7 +74,7 @@ pub enum SqlSchemaEventKind {
         name: SqlQualifiedName,
         if_not_exists: bool,
         temporary: bool,
-        owned_by: Option<Vec<String>>,
+        owned_by: Option<Option<Vec<String>>>,
     },
     CommentTable {
         table: SqlQualifiedName,
@@ -141,6 +145,7 @@ pub enum SqlSchemaConstraintDef {
     },
     Check {
         name: Option<String>,
+        column: Option<String>,
         definition: String,
         validated: bool,
         line: usize,

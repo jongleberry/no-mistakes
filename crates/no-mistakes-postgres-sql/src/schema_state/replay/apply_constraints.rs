@@ -101,13 +101,20 @@ pub(super) fn apply_to_key(
         }
         SqlSchemaConstraintDef::Check {
             name,
+            column,
             definition,
             validated,
             line,
         } => {
             let prov = SchemaProvenance::new(fallback.file.clone(), *line);
-            let cname = name.clone().unwrap_or_else(|| format!("{}_check", key.1));
             if let Some(rel) = state.relations.get_mut(key) {
+                let cname = name.clone().unwrap_or_else(|| {
+                    let base = match column {
+                        Some(col) => format!("{}_{col}_check", key.1),
+                        None => format!("{}_check", key.1),
+                    };
+                    unique_constraint_name(rel, &base)
+                });
                 rel.check_constraints.insert(
                     cname.clone(),
                     SchemaCheckConstraint {
@@ -119,6 +126,29 @@ pub(super) fn apply_to_key(
                 );
             }
         }
+    }
+}
+
+fn unique_constraint_name(rel: &SchemaRelation, base: &str) -> String {
+    let taken = |candidate: &str| {
+        rel.check_constraints.contains_key(candidate)
+            || rel.unique_constraints.contains_key(candidate)
+            || rel.foreign_keys.contains_key(candidate)
+            || rel
+                .primary_key
+                .as_ref()
+                .is_some_and(|pk| pk.name == candidate)
+    };
+    if !taken(base) {
+        return base.to_string();
+    }
+    let mut suffix = 1usize;
+    loop {
+        let candidate = format!("{base}{suffix}");
+        if !taken(&candidate) {
+            return candidate;
+        }
+        suffix += 1;
     }
 }
 

@@ -20,6 +20,7 @@ fn split_sql(
             if let Some(end) = super::copy_data::psql_restrict_end(bytes, index) {
                 data.push((index, end, end));
                 index = end;
+                start = end;
                 continue;
             }
         }

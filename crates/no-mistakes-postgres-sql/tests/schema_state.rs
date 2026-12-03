@@ -335,3 +335,127 @@ fn covers_pg_types_alter_categories_inheritance_and_reserved_names() {
     assert!(fk_child.foreign_keys.is_empty());
     assert!(state.relation("public", "Order").is_some());
 }
+
+#[test]
+fn review_regressions_replay_and_coverage() {
+    let dir = fixture_dir("edge-cases");
+    let loaded = load_sql_files(&dir, &["03_review_regressions.sql"]);
+    let refs: Vec<(&str, &_)> = loaded.iter().map(|(p, f)| (p.as_str(), f)).collect();
+    let state = SchemaState::from_named_files(&refs);
+
+    // 1. OWNED BY NONE detaches sequence so DROP TABLE keeps it.
+    assert!(state.relation("public", "detached_tbl").is_none());
+    let detached = state
+        .sequences
+        .get(&("public".to_string(), "detached_tbl_id_seq".to_string()))
+        .unwrap();
+    assert_eq!(detached.owned_by, None);
+
+    // 2. Parsed CREATE POLICY and CREATE TRIGGER mark only target Rls / Triggers unknown.
+    assert!(!state
+        .coverage("public", "policy_target", SchemaCoverageCategory::Rls)
+        .unwrap()
+        .is_proven());
+    assert!(state
+        .coverage("public", "policy_target", SchemaCoverageCategory::Triggers)
+        .unwrap()
+        .is_proven());
+    assert!(!state
+        .coverage("public", "trig_target", SchemaCoverageCategory::Triggers)
+        .unwrap()
+        .is_proven());
+    assert!(state
+        .coverage("public", "trig_target", SchemaCoverageCategory::Rls)
+        .unwrap()
+        .is_proven());
+
+    // 3. Unsupported EXCLUDE constraint poisons target Constraints and Indexes only.
+    assert!(state
+        .coverage("public", "excl_tbl", SchemaCoverageCategory::Columns)
+        .unwrap()
+        .is_proven());
+    assert!(!state
+        .coverage("public", "excl_tbl", SchemaCoverageCategory::Constraints)
+        .unwrap()
+        .is_proven());
+    assert!(!state
+        .coverage("public", "excl_tbl", SchemaCoverageCategory::Indexes)
+        .unwrap()
+        .is_proven());
+
+    // 4. SET LOCAL expires at COMMIT.
+    assert!(state.relation("billing", "inside_tx").is_some());
+    assert!(state.relation("public", "after_tx").is_some());
+    assert!(state.relation("billing", "after_tx").is_none());
+
+    // 5. Self-referencing inline FK resolves table-level PRIMARY KEY.
+    let node = state.relation("public", "node").unwrap();
+    let fk = node.foreign_keys.values().next().unwrap();
+    assert_eq!(fk.referenced_columns, vec!["id"]);
+
+    // 6. Unnamed CHECK constraints receive distinct names.
+    let multi = state.relation("public", "multi_check").unwrap();
+    assert_eq!(multi.check_constraints.len(), 4);
+    assert!(multi.check_constraints.contains_key("multi_check_a_check"));
+    assert!(multi.check_constraints.contains_key("multi_check_b_check"));
+    assert!(multi.check_constraints.contains_key("multi_check_check"));
+    assert!(multi.check_constraints.contains_key("multi_check_check1"));
+
+    // 7. INHERITS marks child Columns and Constraints unknown, keeping Indexes proven.
+    assert!(!state
+        .coverage("public", "inh_child", SchemaCoverageCategory::Columns)
+        .unwrap()
+        .is_proven());
+    assert!(!state
+        .coverage("public", "inh_child", SchemaCoverageCategory::Constraints)
+        .unwrap()
+        .is_proven());
+    assert!(state
+        .coverage("public", "inh_child", SchemaCoverageCategory::Indexes)
+        .unwrap()
+        .is_proven());
+
+    // 8. DROP TABLE CASCADE removes transitive inheritance descendants.
+    assert!(state.relation("public", "drop_parent").is_none());
+    assert!(state.relation("public", "drop_child").is_none());
+    assert!(state.relation("public", "drop_grandchild").is_none());
+
+    // 9. Unnamed indexes allocate non-conflicting names.
+    let idx_dup = state.relation("public", "idx_dup").unwrap();
+    assert_eq!(idx_dup.indexes.len(), 2);
+    assert!(idx_dup.indexes.contains_key("idx_dup_id_idx"));
+    assert!(idx_dup.indexes.contains_key("idx_dup_id_idx1"));
+
+    // 10. Unqualified DROP TABLE does not remove tables outside search_path.
+    assert!(state.relation("private", "secret_tbl").is_some());
+}
+
+#[test]
+fn review_regressions_restrict_copy_and_conditional_set_config() {
+    let dir = fixture_dir("edge-cases");
+    let copy_loaded = load_sql_files(&dir, &["04_restrict_copy.sql"]);
+    assert!(
+        copy_loaded[0]
+            .1
+            .ddl_facts()
+            .unanalyzable_statements
+            .is_empty(),
+        "{:#?}",
+        copy_loaded[0].1.ddl_facts().unanalyzable_statements
+    );
+    let refs: Vec<(&str, &_)> = copy_loaded.iter().map(|(p, f)| (p.as_str(), f)).collect();
+    let copy_state = SchemaState::from_named_files(&refs);
+    assert!(copy_state.relation("public", "after_copy").is_some());
+
+    let cond_loaded = load_sql_files(&dir, &["05_conditional_set_config.sql"]);
+    let refs: Vec<(&str, &_)> = cond_loaded.iter().map(|(p, f)| (p.as_str(), f)).collect();
+    let cond_state = SchemaState::from_named_files(&refs);
+    assert!(cond_state.relation("public", "after_cond_cfg").is_some());
+    assert!(cond_state
+        .relation("wrong_schema", "after_cond_cfg")
+        .is_none());
+    assert!(!cond_state
+        .coverage("public", "before_cond_cfg", SchemaCoverageCategory::Columns)
+        .unwrap()
+        .is_proven());
+}

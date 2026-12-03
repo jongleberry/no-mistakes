@@ -1,0 +1,69 @@
+use std::borrow::Cow;
+
+macro_rules! diagnostic_line {
+    ($($args:tt)*) => {
+        $crate::check::output::text::print(format_args!($($args)*))
+    };
+}
+pub(super) use diagnostic_line;
+
+pub(super) fn print(args: std::fmt::Arguments<'_>) {
+    let line = args.to_string();
+    println!("{}", escaped(&line));
+}
+
+fn escaped(line: &str) -> Cow<'_, str> {
+    if !line.contains(escape_required) && !line.starts_with("::") {
+        return Cow::Borrowed(line);
+    }
+    let mut output = String::with_capacity(line.len());
+    let command = line.starts_with("::");
+    for (index, character) in line.chars().enumerate() {
+        if escape_required(character) || (command && index == 0) {
+            output.extend(character.escape_default());
+        } else {
+            output.push(character);
+        }
+    }
+    Cow::Owned(output)
+}
+
+fn escape_required(character: char) -> bool {
+    character.is_control() || matches!(character, '\u{2028}' | '\u{2029}')
+}
+
+pub(super) fn site_location(
+    site: &no_mistakes::check_ratchet::BaselineSite,
+) -> std::borrow::Cow<'_, str> {
+    match site.line {
+        Some(line) => std::borrow::Cow::Owned(format!("{}:{line}", site.file)),
+        None => std::borrow::Cow::Borrowed(&site.file),
+    }
+}
+
+pub(super) fn print_baseline(report: &no_mistakes::check_ratchet::BaselineReport) {
+    if report.baseline_updated {
+        diagnostic_line!("Updated check baseline {}", report.baseline_file);
+    }
+    for site in &report.new {
+        let detail = match site.kind.as_str() {
+            "unanalyzable" => {
+                "Make the SQL statically recoverable or add a no-mistakes-unanalyzable reason"
+            }
+            "unproven-query" => "Declare the executor or add a no-mistakes-unanalyzable reason",
+            _ => site.message.as_deref().unwrap_or_default(),
+        };
+        diagnostic_line!("New {} at {} — {detail}", site.kind, site_location(site));
+    }
+    for entry in &report.stale {
+        diagnostic_line!(
+            "Stale {} in {} ({}); prune with no-mistakes check --write-baseline",
+            entry.kind,
+            entry.file,
+            entry.count
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests;

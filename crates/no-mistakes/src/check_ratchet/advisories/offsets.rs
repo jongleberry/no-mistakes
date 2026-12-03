@@ -38,7 +38,7 @@ impl SqlFingerprints {
                     )
                 })
             } else {
-                native_finding_digest(facts, finding)
+                None
             };
             if let Some(statement) = statement {
                 let detail = without_helper_lines(detail(
@@ -53,21 +53,6 @@ impl SqlFingerprints {
             }
         }
         saved
-    }
-}
-
-fn native_finding_digest(facts: &CheckFactMap, finding: &RuleFinding) -> Option<String> {
-    let sink = facts.baseline_sql_gaps.as_ref()?;
-    let digests = sink.native_findings.get(&(
-        finding.rule.clone(),
-        finding.file.clone(),
-        finding.line,
-        finding.message.clone(),
-    ))?;
-    if digests.len() == 1 {
-        digests.first().cloned()
-    } else {
-        Some(fingerprint(digests.iter()))
     }
 }
 

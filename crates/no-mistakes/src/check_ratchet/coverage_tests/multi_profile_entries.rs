@@ -37,9 +37,9 @@ fn distinct_profile_buckets_preserve_disjoint_profile_on_partial_refresh() {
         entry("fp-zero", 0, &["ts-a"]),
     ]);
 
-    assert!(index.consume(&site("fp-shared", &["ts-a"])));
-    assert!(!index.consume(&site("fp-shared", &["ts-a"])));
-    assert!(!index.consume(&site("fp-zero", &["ts-a"])));
+    assert!(index.consume(&site("fp-shared", &["ts-a"])).is_some());
+    assert!(index.consume(&site("fp-shared", &["ts-a"])).is_none());
+    assert!(index.consume(&site("fp-zero", &["ts-a"])).is_none());
 
     let remaining = index.into_entries();
     assert_eq!(remaining.len(), 1);
@@ -58,15 +58,24 @@ fn consume_ranks_exact_then_subset_then_overlap_then_legacy_and_rejects_empty_si
         entry("fp-rank", 1, &["a", "b", "retired"]),
     ]);
 
-    assert!(index.consume(&site("fp-rank", &["a", "b"])));
-    assert!(index.consume(&site("fp-rank", &["a", "b"])));
-    assert!(index.consume(&site("fp-rank", &["a", "d"])));
-    assert!(index.consume(&site("fp-rank", &["z"])));
-    assert!(!index.consume(&site("fp-rank", &["z"])));
+    assert_eq!(
+        index.consume(&site("fp-rank", &["a", "b"])),
+        Some(profiles(&["a", "b"]))
+    );
+    assert_eq!(
+        index.consume(&site("fp-rank", &["a", "b"])),
+        Some(profiles(&["a", "b", "retired"]))
+    );
+    assert_eq!(
+        index.consume(&site("fp-rank", &["a", "d"])),
+        Some(profiles(&["a", "c"]))
+    );
+    assert_eq!(index.consume(&site("fp-rank", &["z"])), Some(profiles(&[])));
+    assert!(index.consume(&site("fp-rank", &["z"])).is_none());
 
     let mut only_profiled = EntryIndex::default();
     only_profiled.extend(vec![entry("fp-only", 1, &["ts-a"])]);
-    assert!(!only_profiled.consume(&site("fp-only", &[])));
+    assert!(only_profiled.consume(&site("fp-only", &[])).is_none());
 
     let mut recorded = EntryIndex::default();
     recorded.record(&site("fp-rec", &["ts-a"]));
@@ -79,7 +88,7 @@ fn consume_ranks_exact_then_subset_then_overlap_then_legacy_and_rejects_empty_si
 fn matching_one_of_two_occurrences_keeps_the_other_allowance() {
     let mut index = EntryIndex::default();
     index.extend(vec![entry("fp-shared", 2, &["a"])]);
-    assert!(index.consume(&site("fp-shared", &["a"])));
+    assert!(index.consume(&site("fp-shared", &["a"])).is_some());
     let remaining = index.into_entries();
     assert_eq!(remaining.len(), 1);
     assert_eq!(remaining[0].count, 1);

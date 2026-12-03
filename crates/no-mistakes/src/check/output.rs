@@ -6,6 +6,9 @@ use no_mistakes::integration_tests::IntegrationFinding;
 use no_mistakes::queue::CheckFinding;
 use no_mistakes::react_traits;
 
+mod text;
+use text::{diagnostic_line, print_baseline, site_location};
+
 pub(super) fn print(results: &CheckResults, format: Format) {
     match format {
         Format::Json => print_check_json(results),
@@ -28,33 +31,36 @@ fn print_check_yml(results: &CheckResults) {
 }
 
 fn print_check_md(results: &CheckResults) {
-    println!("# no-mistakes check");
-    println!("## react");
+    diagnostic_line!("# no-mistakes check");
+    diagnostic_line!("## react");
     for v in &results.react {
-        println!("- `{}` `{}`: {}", v.file, v.component, v.rule);
+        diagnostic_line!("- `{}` `{}`: {}", v.file, v.component, v.rule);
     }
-    println!("## queues");
+    diagnostic_line!("## queues");
     for f in &results.queues {
-        println!("- `{}`:{} {}", f.file, f.line, f.message);
+        diagnostic_line!("- `{}`:{} {}", f.file, f.line, f.message);
     }
-    println!("## rules");
+    diagnostic_line!("## rules");
     for f in &results.rules {
-        println!("- `{}`:{} {} {}", f.file, f.line, f.rule, f.message);
+        diagnostic_line!("- `{}`:{} {} {}", f.file, f.line, f.rule, f.message);
     }
-    println!("## integration");
+    diagnostic_line!("## integration");
     for f in &results.integration {
-        println!("- `{}`:{} {}", f.file, f.line, f.message);
+        diagnostic_line!("- `{}`:{} {}", f.file, f.line, f.message);
     }
-    println!("## codebase");
+    diagnostic_line!("## codebase");
     for f in &results.codebase {
-        println!(
+        diagnostic_line!(
             "- `{}`:{} `{}` {}",
-            f.file, f.line, f.export_name, f.message
+            f.file,
+            f.line,
+            f.export_name,
+            f.message
         );
     }
-    println!("## advisories");
+    diagnostic_line!("## advisories");
     for f in &results.advisories {
-        println!("- `{}`:{} {} {}", f.file, f.line, f.rule, f.message);
+        diagnostic_line!("- `{}`:{} {} {}", f.file, f.line, f.rule, f.message);
     }
     if !results.skipped_rules.is_empty() {
         println!("## skippedRules");
@@ -63,33 +69,33 @@ fn print_check_md(results: &CheckResults) {
         }
     }
     if let Some(report) = &results.baseline_ratchet {
-        println!("## Baseline ratchet");
+        diagnostic_line!("## Baseline ratchet");
         print_baseline(report);
     }
 }
 
 fn print_check_paths(results: &CheckResults) {
     for v in &results.react {
-        println!("{}", v.file);
+        diagnostic_line!("{}", v.file);
     }
     for f in &results.queues {
-        println!("{}:{}", f.file, f.line);
+        diagnostic_line!("{}:{}", f.file, f.line);
     }
     for f in &results.rules {
-        println!("{}:{}", f.file, f.line);
+        diagnostic_line!("{}:{}", f.file, f.line);
     }
     for f in &results.integration {
-        println!("{}:{}", f.file, f.line);
+        diagnostic_line!("{}:{}", f.file, f.line);
     }
     for f in &results.codebase {
-        println!("{}:{}:{}", f.file, f.line, f.export_name);
+        diagnostic_line!("{}:{}:{}", f.file, f.line, f.export_name);
     }
     if let Some(report) = &results.baseline_ratchet {
         for site in &report.new {
-            println!("{}", site_location(site));
+            diagnostic_line!("{}", site_location(site));
         }
         for entry in &report.stale {
-            println!("{}", entry.file);
+            diagnostic_line!("{}", entry.file);
         }
     }
 }
@@ -111,7 +117,7 @@ fn print_check_human(results: &CheckResults) {
 
 fn print_queue_human(findings: &[CheckFinding]) {
     for f in findings {
-        println!(
+        diagnostic_line!(
             "{}[{}] {}:{} {}",
             f.kind,
             f.job.as_deref().unwrap_or("*"),
@@ -124,31 +130,39 @@ fn print_queue_human(findings: &[CheckFinding]) {
 
 fn print_rules_human(findings: &[RuleFinding]) {
     for f in findings {
-        println!("{} {}:{} {}", f.rule, f.file, f.line, f.message);
+        diagnostic_line!("{} {}:{} {}", f.rule, f.file, f.line, f.message);
     }
 }
 
 fn print_integration_human(findings: &[IntegrationFinding]) {
     for f in findings {
-        println!(
+        diagnostic_line!(
             "integration[{}:{}] {}:{} {}",
-            f.framework, f.suite, f.file, f.line, f.message
+            f.framework,
+            f.suite,
+            f.file,
+            f.line,
+            f.message
         );
     }
 }
 
 fn print_codebase_human(findings: &[UniqueExportFinding]) {
     for f in findings {
-        println!(
+        diagnostic_line!(
             "{}[{}] {}:{} {}",
-            f.rule, f.export_name, f.file, f.line, f.message
+            f.rule,
+            f.export_name,
+            f.file,
+            f.line,
+            f.message
         );
     }
 }
 
 fn print_advisories_human(findings: &[RuleFinding]) {
     for f in findings {
-        println!("advisory {} {}:{} {}", f.rule, f.file, f.line, f.message);
+        diagnostic_line!("advisory {} {}:{} {}", f.rule, f.file, f.line, f.message);
     }
 }
 
@@ -207,34 +221,5 @@ pub(super) fn print_incomplete(results: &CheckResults) {
             "incomplete {}{file}{property}: {}",
             failure.consumer, failure.message
         ));
-    }
-}
-
-fn print_baseline(report: &no_mistakes::check_ratchet::BaselineReport) {
-    if report.baseline_updated {
-        println!("Updated check baseline {}", report.baseline_file);
-    }
-    for site in &report.new {
-        let detail = match site.kind.as_str() {
-            "unanalyzable" => {
-                "Make the SQL statically recoverable or add a no-mistakes-unanalyzable reason"
-            }
-            "unproven-query" => "Declare the executor or add a no-mistakes-unanalyzable reason",
-            _ => site.message.as_deref().unwrap_or_default(),
-        };
-        println!("New {} at {} — {detail}", site.kind, site_location(site));
-    }
-    for entry in &report.stale {
-        println!(
-            "Stale {} in {} ({}); prune with no-mistakes check --write-baseline",
-            entry.kind, entry.file, entry.count
-        );
-    }
-}
-
-fn site_location(site: &no_mistakes::check_ratchet::BaselineSite) -> std::borrow::Cow<'_, str> {
-    match site.line {
-        Some(line) => std::borrow::Cow::Owned(format!("{}:{line}", site.file)),
-        None => std::borrow::Cow::Borrowed(&site.file),
     }
 }

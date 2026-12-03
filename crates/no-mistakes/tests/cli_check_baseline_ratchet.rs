@@ -257,6 +257,11 @@ fn baseline_ratchet_gates_shared_sql_gaps_and_preserves_definite_violations() {
     assert_eq!(exempted[1]["line"], 5);
 }
 
+#[path = "cli_check_baseline_ratchet/native_occurrences.rs"]
+mod native_occurrences;
+
+#[path = "cli_check_baseline_ratchet/native_rule_scopes.rs"]
+mod native_rule_scopes;
 #[path = "cli_check_baseline_ratchet/sql_advisories.rs"]
 mod sql_advisories;
 
@@ -272,6 +277,14 @@ fn baseline_ratchet_rejects_invalid_paths_and_documents_before_writing() {
         ),
         ("none.yml", "requires baselineRatchet"),
         ("directory.yml", "must be a regular file"),
+        (
+            "config-fragment.yml",
+            "baselineRatchet destination must be outside config discovery",
+        ),
+        (
+            "git-metadata.yml",
+            "baseline destination must be outside Git metadata",
+        ),
     ] {
         let output = invoke(&root, "json", &["--config", config, "--write-baseline"]);
         assert!(!output.status.success());
@@ -370,4 +383,41 @@ fn baseline_ratchet_advisory_identity_ignores_the_line_directive() {
     assert_eq!(new["line"], 1, "{baseline}");
     assert_eq!(exempt["line"], 2, "{baseline}");
     assert_eq!(new["fingerprint"], exempt["fingerprint"], "{baseline}");
+}
+
+#[test]
+fn baseline_ratchet_prunes_resolved_catalog_advisory() {
+    let root = super::saved_fixture::materialize_path(&fixture("catalog-advisory"));
+    let (status, initial) = check(root.path(), &["--write-baseline"]);
+    assert_eq!(status, 0, "{initial}");
+    let kind = "advisory:postgres-redundant-index";
+    assert_eq!(
+        initial["baselineRatchet"]["counts"][kind]["baselined"], 1,
+        "{initial}"
+    );
+
+    let catalog = root.path().join("schema.json");
+    fs::copy(root.path().join("resolved.json"), &catalog).unwrap();
+    let (status, report) = check(root.path(), &[]);
+    assert_eq!(status, 1, "{report}");
+    assert_eq!(
+        report["baselineRatchet"]["counts"][kind]["stale"], 1,
+        "{report}"
+    );
+    assert_eq!(report["baselineRatchet"]["stale"][0]["file"], "schema.json");
+
+    let (status, report) = check(root.path(), &["--write-baseline"]);
+    assert_eq!(status, 0, "{report}");
+    let baseline: Value =
+        serde_json::from_slice(&fs::read(root.path().join(".no-mistakes-baseline.json")).unwrap())
+            .unwrap();
+    assert_eq!(baseline["entries"], json!([]));
+
+    fs::copy(fixture("catalog-advisory").join("schema.json"), &catalog).unwrap();
+    let (status, report) = check(root.path(), &[]);
+    assert_eq!(status, 1, "{report}");
+    assert_eq!(
+        report["baselineRatchet"]["counts"][kind]["new"], 1,
+        "{report}"
+    );
 }

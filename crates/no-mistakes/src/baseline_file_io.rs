@@ -13,6 +13,7 @@ pub(crate) fn publish(
     existing: bool,
 ) -> Result<()> {
     let relative = Path::new(relative);
+    ensure_outside_git_metadata(relative)?;
     let parent = root.join(relative.parent().expect("baseline path was validated"));
     let content = serde_json::to_vec_pretty(baseline)?;
     crate::invocation::commit_timeout()?;
@@ -72,6 +73,16 @@ pub(crate) fn staged_deletion(root: &Path, relative: &str) -> Result<bool> {
         .any(|path| path == relative.as_bytes()))
 }
 
+pub(crate) fn ensure_outside_git_metadata(relative: &Path) -> Result<()> {
+    ensure!(
+        !relative
+            .components()
+            .any(|component| { component.as_os_str().eq_ignore_ascii_case(".git") }),
+        "baseline destination must be outside Git metadata"
+    );
+    Ok(())
+}
+
 fn prepare_parent(root: &Path, parent: &Path) -> Result<PathBuf> {
     let canonical_root = root.canonicalize().context("resolve repository root")?;
     let mut ancestor = parent;
@@ -89,10 +100,10 @@ fn prepare_parent(root: &Path, parent: &Path) -> Result<PathBuf> {
             Err(error) => return Err(error).context("resolve baseline directory"),
         }
     };
-    ensure!(
-        canonical.starts_with(&canonical_root),
-        "baselineFile parent must stay inside the repository"
-    );
+    let relative = canonical
+        .strip_prefix(&canonical_root)
+        .context("baselineFile parent must stay inside the repository")?;
+    ensure_outside_git_metadata(relative)?;
     if ancestor == parent {
         return Ok(canonical);
     }
@@ -101,10 +112,10 @@ fn prepare_parent(root: &Path, parent: &Path) -> Result<PathBuf> {
     let directory = directory
         .canonicalize()
         .context("resolve baseline directory")?;
-    ensure!(
-        directory.starts_with(&canonical_root),
-        "baselineFile parent must stay inside the repository"
-    );
+    let relative = directory
+        .strip_prefix(&canonical_root)
+        .context("baselineFile parent must stay inside the repository")?;
+    ensure_outside_git_metadata(relative)?;
     Ok(directory)
 }
 

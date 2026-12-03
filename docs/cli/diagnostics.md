@@ -176,7 +176,9 @@ PostgreSQL embedded-SQL checks can also emit
 whose receiver has no configured proof after relative-import resolution.
 They remain outside the SQL candidate set. The work counter is collected only
 with `--verbose-timings`. The same count is printed by default as one stderr
-warning, including when timings are off:
+warning, including when timings are off. Enabling the
+[baseline ratchet](../configuration/baseline-ratchet.md) omits this warning
+and reports the gate findings under `baselineRatchet`.
 
 ```text
 warning: N SQL-looking member .query calls lack executor proof (use --format json to list sites)

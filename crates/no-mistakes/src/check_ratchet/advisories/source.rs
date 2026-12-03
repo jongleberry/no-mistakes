@@ -26,7 +26,10 @@ pub(in crate::check_ratchet) fn line_at<'a>(
     line: usize,
 ) -> (&'a str, Option<(u32, u32)>) {
     let file = files.entry(file.to_owned()).or_insert_with(|| {
-        let Ok(source) = sources.read_source_path(&root.join(file)) else {
+        let Some(path) = sources.validated_regular_path(root, &root.join(file)) else {
+            return Lines::default();
+        };
+        let Ok(source) = sources.read_source_path(&path) else {
             return Lines::default();
         };
         let starts = std::iter::once(0)
@@ -43,3 +46,6 @@ pub(in crate::check_ratchet) fn line_at<'a>(
         Some((*start as u32, end as u32)),
     )
 }
+
+#[cfg(all(test, unix, any(nm_shard_all, nm_shard_0)))]
+mod tests;

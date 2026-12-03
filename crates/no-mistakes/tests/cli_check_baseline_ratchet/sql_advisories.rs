@@ -368,7 +368,7 @@ fn baseline_ratchet_gates_executor_only_member_queries_without_warning() {
 }
 
 #[test]
-fn baseline_ratchet_retains_low_profile_on_max_and_low_member_overlap() {
+fn baseline_ratchet_refresh_preserves_both_profiles_for_one_shared_occurrence() {
     let root = crate::saved_fixture::materialize_path(&fixture("max-low-member-overlap"));
     let (status, init_report) = check(root.path(), &["--write-baseline"]);
     assert_eq!(status, 0, "{init_report}");
@@ -384,12 +384,57 @@ fn baseline_ratchet_retains_low_profile_on_max_and_low_member_overlap() {
         "{baseline}"
     );
 
-    let (status, low_report) = check(root.path(), &["--config", "low-only.yml"]);
+    let (status, low_report) = check(
+        root.path(),
+        &["--config", "low-only.yml", "--write-baseline"],
+    );
     assert_eq!(status, 0, "{low_report}");
     assert_eq!(
-        low_report["baselineRatchet"]["stale"],
-        json!([]),
+        low_report["baselineRatchet"]["counts"]["unproven-query"],
+        json!({"new": 0, "baselined": 1, "exempted": 0, "stale": 0}),
         "{low_report}"
+    );
+    let refreshed: serde_json::Value =
+        serde_json::from_slice(&fs::read(root.path().join(".no-mistakes-baseline.json")).unwrap())
+            .unwrap();
+    assert_eq!(refreshed, baseline);
+
+    let (status, max_report) = check(root.path(), &["--config", "max-only.yml"]);
+    assert_eq!(status, 0, "{max_report}");
+    assert_eq!(
+        max_report["baselineRatchet"]["counts"]["unproven-query"],
+        json!({"new": 0, "baselined": 1, "exempted": 0, "stale": 0}),
+        "{max_report}"
+    );
+}
+
+#[test]
+fn baseline_ratchet_refresh_preserves_python_debt_outside_the_active_language() {
+    let root = crate::saved_fixture::materialize_path(&fixture("python-language-coverage"));
+    let (status, initial) = check(root.path(), &["--write-baseline"]);
+    assert_eq!(status, 0, "{initial}");
+    assert_eq!(
+        initial["baselineRatchet"]["counts"]["unanalyzable"]["baselined"], 1,
+        "{initial}"
+    );
+
+    let baseline = root.path().join(".no-mistakes-baseline.json");
+    let before = fs::read(&baseline).unwrap();
+    let (status, report) = check(root.path(), &["--config", "typescript-only.yml"]);
+    assert_eq!(status, 0, "{report}");
+    assert_eq!(report["baselineRatchet"]["stale"], json!([]));
+    let (status, report) = check(
+        root.path(),
+        &["--config", "typescript-only.yml", "--write-baseline"],
+    );
+    assert_eq!(status, 0, "{report}");
+    assert_eq!(fs::read(&baseline).unwrap(), before);
+
+    let (status, restored) = check(root.path(), &[]);
+    assert_eq!(status, 0, "{restored}");
+    assert_eq!(
+        restored["baselineRatchet"]["counts"]["unanalyzable"]["baselined"], 1,
+        "{restored}"
     );
 }
 

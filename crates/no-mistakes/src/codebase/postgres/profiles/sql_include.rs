@@ -1,46 +1,76 @@
 use super::NoMistakesConfig;
+use crate::codebase::postgres_analysis::scans::NativeSqlRatchetScope;
+use crate::config::v2::schema::RuleDef;
 use anyhow::Result;
 use serde::Deserialize;
+use std::{collections::BTreeSet, path::Path};
 
 #[derive(Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
-pub(super) struct SqlOptions {
-    pub(super) sql_include: Vec<String>,
-    #[serde(default)]
-    pub(super) sql_include_locked: bool,
+struct SqlOptions {
+    sql_include: Vec<String>,
+    sql_include_locked: bool,
+    include: Vec<String>,
+    exclude: Vec<String>,
+}
+
+impl SqlOptions {
+    fn for_rule(rule: &RuleDef) -> Result<Option<Self>> {
+        if match rule.rule.as_str() {
+            "postgres-no-test-state-mutation" => true,
+            "postgres-catalog-counts" => {
+                !crate::codebase::rules::postgres_catalog_counts::sql_shapes_requested(rule)
+            }
+            "postgres-lock-written-rows-only" => !matches!(
+                rule.options
+                    .get("checks")
+                    .and_then(|checks| checks.get("row-lock-in-trigger-function"))
+                    .and_then(serde_yaml::Value::as_str),
+                Some("advise" | "fail")
+            ),
+            _ => false,
+        } {
+            return Ok(None);
+        }
+        let mut options: Self = rule.try_rule_options()?;
+        if rule.rule != "postgres-conflict-ordering" {
+            options.sql_include = crate::codebase::postgres::profile_sql_include(
+                &rule.rule,
+                options.sql_include,
+                options.sql_include_locked,
+            );
+        }
+        Ok((!options.sql_include.is_empty()).then_some(options))
+    }
+
+    fn native_filters(&self, rule_id: &str) -> (&[String], &[String]) {
+        match rule_id {
+            "postgres-no-offset"
+            | "postgres-no-duplicate-keyed-lookups"
+            | "postgres-conflict-ordering" => (&[], &self.exclude),
+            "postgres-idempotent-insert"
+            | "postgres-sql-statement-policy"
+            | "postgres-required-predicates"
+            | "postgres-sql-shape-policy" => (&self.include, &self.exclude),
+            _ => (&[], &[]),
+        }
+    }
 }
 
 pub(super) fn sql_patterns(config: &NoMistakesConfig, rule_ids: &[&str]) -> Result<Vec<String>> {
-    let mut patterns = Vec::new();
+    let mut patterns = BTreeSet::new();
     for id in rule_ids {
-        // Trigger SQL selection is owned by trigger_sql_patterns.
-        if matches!(
-            *id,
-            "postgres-no-test-state-mutation" | "postgres-lock-written-rows-only"
-        ) {
-            continue;
-        }
         for rule in config.rule_applications(id) {
-            if *id == "postgres-catalog-counts"
-                && !crate::codebase::rules::postgres_catalog_counts::sql_shapes_requested(rule)
-            {
-                continue;
+            if let Some(options) = SqlOptions::for_rule(rule)? {
+                patterns.extend(options.sql_include);
             }
-            let options: SqlOptions = rule.try_rule_options()?;
-            patterns.extend(crate::codebase::postgres::profile_sql_include(
-                id,
-                options.sql_include,
-                options.sql_include_locked,
-            ));
         }
     }
-    patterns.sort();
-    patterns.dedup();
-    Ok(patterns)
+    Ok(patterns.into_iter().collect())
 }
 
 pub(super) fn record_native_ratchet_scopes(
-    root: &std::path::Path,
+    root: &Path,
     config: &NoMistakesConfig,
     schema_rules: &[&str],
     dml_rules: &[&str],
@@ -50,47 +80,27 @@ pub(super) fn record_native_ratchet_scopes(
         return Ok(());
     }
     let scopes = std::sync::Arc::make_mut(&mut plan.postgres_native_ratchet_scopes);
-    for rules in [
-        schema_rules,
-        dml_rules,
-        &["postgres-table-shape", "postgres-catalog-counts"][..],
-    ] {
-        scopes.extend(sql_ratchet_scopes(root, config, rules)?);
-    }
-    scopes.extend(super::plan::write_ratchet_scopes(root, config)?);
-    Ok(())
-}
-
-fn sql_ratchet_scopes(
-    root: &std::path::Path,
-    config: &NoMistakesConfig,
-    rule_ids: &[&str],
-) -> Result<Vec<crate::codebase::postgres_analysis::scans::NativeSqlRatchetScope>> {
-    let mut scopes = Vec::new();
-    for id in rule_ids {
-        if *id == "postgres-no-test-state-mutation" {
-            continue;
-        }
+    let ids: BTreeSet<_> = schema_rules
+        .iter()
+        .chain(dml_rules)
+        .copied()
+        .chain([
+            "postgres-table-shape",
+            "postgres-catalog-counts",
+            "postgres-lock-written-rows-only",
+        ])
+        .collect();
+    for id in ids {
         for rule in config.rule_applications(id) {
-            if *id == "postgres-catalog-counts"
-                && !crate::codebase::rules::postgres_catalog_counts::sql_shapes_requested(rule)
-            {
-                continue;
-            }
-            let options: SqlOptions = rule.try_rule_options()?;
-            let include = crate::codebase::postgres::profile_sql_include(
-                id,
-                options.sql_include,
-                options.sql_include_locked,
-            );
-            if !include.is_empty() {
+            if let Some(options) = SqlOptions::for_rule(rule)? {
+                let (include, exclude) = options.native_filters(id);
                 scopes.push(
-                    crate::codebase::postgres_analysis::scans::NativeSqlRatchetScope::new(
-                        id, &include, root, config, rule,
-                    )?,
+                    NativeSqlRatchetScope::new(id, &options.sql_include, root, config, rule)?
+                        .with_filters(include, exclude)?,
                 );
             }
         }
     }
-    Ok(scopes)
+    scopes.extend(super::plan::write_ratchet_scopes(root, config)?);
+    Ok(())
 }

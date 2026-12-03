@@ -245,7 +245,8 @@ also supports `low` for selected test SQL, bounded source helpers, and finite
 inline Vitest row selections. Complete banned statements before
 opaque SQL remain findings; unresolved tails follow `unanalyzable`.
 A rule application with `severity: advisory` reports its findings under
-`advisories` and does not affect the exit code; see
+`advisories`. New advisories can fail the check when the
+[baseline ratchet](../configuration/baseline-ratchet.md) is enabled. See
 [rule severity](../configuration/rules.md#severity). An unknown key on a rule
 entry is a configuration error.
 `--include-suppressed` is opt-in and adds deterministic directive accounting to

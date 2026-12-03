@@ -110,6 +110,9 @@ impl NoMistakesConfig {
             if sql_policy_rule(&rule.rule) && (rule.options.is_null() || rule.options.is_mapping())
             {
                 validate_low_alias(rule)?;
+                if rule.rule == "postgres-lock-written-rows-only" {
+                    continue;
+                }
                 rule.options["unanalyzableSql"] = "ignore".into();
             }
             if let Some(policy) = &mut rule.resolved_analysis {

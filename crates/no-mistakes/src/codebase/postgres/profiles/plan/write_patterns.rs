@@ -26,15 +26,9 @@ pub(in super::super) fn write_ratchet_scopes(
     let mut scopes = Vec::new();
     for rule in config.rule_applications("postgres-no-generated-column-writes") {
         let options: WriteOptions = rule.try_rule_options()?;
-        let include = if options.include.is_empty() {
-            vec!["**/*.sql".into()]
-        } else {
-            options.include
-        };
         scopes.push(
-            crate::codebase::postgres_analysis::scans::NativeSqlRatchetScope::new(
-                "postgres-no-generated-column-writes",
-                &include,
+            crate::codebase::postgres_analysis::scans::NativeSqlRatchetScope::for_writes(
+                &options.include,
                 root,
                 config,
                 rule,

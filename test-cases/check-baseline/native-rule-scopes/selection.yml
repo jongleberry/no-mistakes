@@ -1,0 +1,13 @@
+baselineRatchet: baseline.json
+reportUnusedDisableDirectives: ignore
+rules:
+  - rule: postgres-identifier-length
+    scope: repository
+    options:
+      sqlInclude: [name-only.sql]
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ['offset/*.sql']
+      exclude: [offset/ignored.sql]

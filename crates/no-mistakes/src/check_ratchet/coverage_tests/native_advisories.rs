@@ -38,8 +38,9 @@ fn native_advisory_fingerprint_includes_every_statement_digest() {
         let mut sql =
             advisories::SqlFingerprints::for_rule_findings(root, &facts, &config, &findings);
         advisories::sites(root, &sources, &facts, &config, &findings, &[], &mut sql)
-            .remove(0)
-            .fingerprint
+            .into_iter()
+            .map(|site| site.fingerprint)
+            .collect::<Vec<_>>()
     };
     let without_evidence = render();
     let finding = &findings[0];
@@ -53,14 +54,16 @@ fn native_advisory_fingerprint_includes_every_statement_digest() {
     sink.native_findings
         .entry(key.clone())
         .or_default()
-        .insert("first".into());
+        .insert((1, 1), "first".into());
     let with_one_statement = render();
     sink.native_findings
         .entry(key)
         .or_default()
-        .insert("second".into());
+        .insert((1, 2), "second".into());
     let with_both_statements = render();
 
     assert_ne!(without_evidence, with_one_statement);
-    assert_ne!(with_one_statement, with_both_statements);
+    assert_eq!(with_both_statements.len(), 2);
+    assert_eq!(&with_both_statements[..1], &with_one_statement);
+    assert_ne!(with_both_statements[0], with_both_statements[1]);
 }

@@ -15,13 +15,22 @@ impl CheckFactMap {
         path: &Path,
         (line, column): (usize, usize),
     ) -> Option<String> {
+        self.native_statement_at(path, (line, column))
+            .map(|(_, digest)| digest.clone())
+    }
+
+    fn native_statement_at(
+        &self,
+        path: &Path,
+        (line, column): (usize, usize),
+    ) -> Option<&(sqlparser::tokenizer::Span, String)> {
         let native = self.postgres().ratchet_native_files.get(path)?;
         let point = (line as u64, column as u64).into();
         let index = native
             .statements
             .partition_point(|(span, _)| span.end <= point);
-        let (span, digest) = native.statements.get(index)?;
-        (span.start <= point && point < span.end).then(|| digest.clone())
+        let statement = native.statements.get(index)?;
+        (statement.0.start <= point && point < statement.0.end).then_some(statement)
     }
 
     pub(crate) fn record_baseline_offset(&self, finding: &RuleFinding, sql: &str) {
@@ -51,7 +60,7 @@ impl CheckFactMap {
         let Some(sink) = &self.baseline_sql_gaps else {
             return;
         };
-        let Some(digest) = self.baseline_native_statement(path, position) else {
+        let Some((span, digest)) = self.native_statement_at(path, position) else {
             return;
         };
         sink.native_findings
@@ -62,7 +71,8 @@ impl CheckFactMap {
                 finding.message.clone(),
             ))
             .or_default()
-            .insert(digest);
+            .entry((span.start.line, span.start.column))
+            .or_insert_with(|| digest.clone());
     }
 }
 

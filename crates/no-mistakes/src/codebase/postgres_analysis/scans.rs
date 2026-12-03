@@ -49,10 +49,19 @@ impl EmbeddedSqlRuleScan {
         Ok(())
     }
 
-    pub(crate) fn includes_ratchet_site(&self, path: &Path, relative: &str) -> bool {
-        self.ratchet_scope
-            .as_ref()
-            .is_some_and(|scope| scope.is_match(path))
+    pub(crate) fn includes_ratchet_site(
+        &self,
+        profile: &EmbeddedSqlOptions,
+        path: &Path,
+        relative: &str,
+    ) -> bool {
+        (crate::codebase::dependencies::extract::is_indexable(path)
+            || (self.non_ts_application.is_some()
+                && crate::codebase::postgres::prepared::supports_non_ts_sql(path, profile)))
+            && self
+                .ratchet_scope
+                .as_ref()
+                .is_some_and(|scope| scope.is_match(path))
             && self.paths.includes(relative)
     }
 
@@ -80,7 +89,8 @@ pub type EmbeddedSqlRuleScans = BTreeMap<EmbeddedSqlOptions, Vec<EmbeddedSqlRule
 #[derive(Clone)]
 pub struct NativeSqlRatchetScope {
     pub(crate) rule_id: String,
-    globs: Arc<crate::codebase::rules::RuleGlobFilter>,
+    sql_include: Option<Arc<globset::GlobSet>>,
+    filters: Option<Arc<crate::codebase::rules::RuleGlobFilter>>,
     scope: Arc<crate::codebase::rules::path_filter::RulePathFilter>,
 }
 
@@ -94,18 +104,57 @@ impl NativeSqlRatchetScope {
     ) -> Result<Self> {
         Ok(Self {
             rule_id: rule_id.to_string(),
-            globs: Arc::new(crate::codebase::rules::RuleGlobFilter::new(
-                rule_id,
+            sql_include: Some(Arc::new(crate::codebase::postgres::compile_sql_include(
                 include,
-                &[],
-            )?),
+            )?)),
+            filters: None,
             scope: Arc::new(crate::codebase::rules::path_filter::RulePathFilter::new(
                 root, config, rule,
             )?),
         })
     }
 
+    pub(crate) fn for_writes(
+        include: &[String],
+        root: &Path,
+        config: &crate::config::v2::NoMistakesConfig,
+        rule: &RuleDef,
+    ) -> Result<Self> {
+        let rule_id = &rule.rule;
+        Ok(Self {
+            rule_id: rule_id.clone(),
+            sql_include: None,
+            filters: Some(Arc::new(crate::codebase::rules::RuleGlobFilter::new(
+                rule_id,
+                include,
+                &[],
+            )?)),
+            scope: Arc::new(crate::codebase::rules::path_filter::RulePathFilter::new(
+                root, config, rule,
+            )?),
+        })
+    }
+
+    pub(crate) fn with_filters(mut self, include: &[String], exclude: &[String]) -> Result<Self> {
+        if !include.is_empty() || !exclude.is_empty() {
+            self.filters = Some(Arc::new(crate::codebase::rules::RuleGlobFilter::new(
+                &self.rule_id,
+                include,
+                exclude,
+            )?));
+        }
+        Ok(self)
+    }
+
     pub(crate) fn includes(&self, path: &Path, relative: &str) -> bool {
-        self.globs.includes(relative) && self.scope.is_match(path)
+        path.extension().is_some_and(|ext| ext == "sql")
+            && self.sql_include.as_ref().is_none_or(|globs| {
+                crate::codebase::postgres::matches_sql_include_relative(path, relative, globs)
+            })
+            && self
+                .filters
+                .as_ref()
+                .is_none_or(|filters| filters.includes(relative))
+            && self.scope.is_match(path)
     }
 }

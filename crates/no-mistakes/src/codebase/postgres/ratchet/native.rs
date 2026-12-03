@@ -10,10 +10,11 @@ use std::{
     path::Path,
 };
 
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub(crate) struct RatchetNativeFile {
     pub(crate) statements: Vec<(Span, String)>,
     reasons: BTreeMap<usize, String>,
+    pub(crate) ddl_only: bool,
 }
 
 pub(crate) fn input_failures(facts: &CheckFactMap) -> Vec<CheckFailure> {
@@ -31,6 +32,7 @@ pub(crate) fn input_failures(facts: &CheckFactMap) -> Vec<CheckFailure> {
         .collect();
     failed
         .into_iter()
+        .filter(|(path, _)| postgres.ratchet_native_files.contains_key(*path))
         .map(|(path, error)| CheckFailure {
             consumer: "check.baselineRatchet".to_string(),
             file: Some(path.clone()),
@@ -40,18 +42,24 @@ pub(crate) fn input_failures(facts: &CheckFactMap) -> Vec<CheckFailure> {
         .collect()
 }
 
-pub(crate) fn in_scope(
+pub(crate) fn ddl_only_scope(
     plan: &crate::codebase::check_facts::CheckFactPlan,
     root: &Path,
     path: &Path,
-) -> bool {
+) -> Option<bool> {
     if plan.postgres_native_ratchet_scopes.is_empty() {
-        return true;
+        return Some(false);
     }
     let relative = relative_slash_path(root, path);
-    plan.postgres_native_ratchet_scopes
+    let mut matching = plan
+        .postgres_native_ratchet_scopes
         .iter()
-        .any(|scope| scope.includes(path, &relative))
+        .filter(|scope| scope.includes(path, &relative))
+        .peekable();
+    matching.peek()?;
+    Some(matching.all(|scope| {
+        crate::codebase::rules::postgres_unanalyzable_schema::uses_ddl_projection(&scope.rule_id)
+    }))
 }
 
 pub(crate) fn prepare(
@@ -75,6 +83,7 @@ pub(crate) fn prepare(
         tokens
     };
     RatchetNativeFile {
+        ddl_only: false,
         statements: fingerprint_text::statements(tokens)
             .map(|(lines, parts)| (lines, crate::check_ratchet::fingerprint(parts)))
             .collect(),
@@ -90,10 +99,15 @@ pub(super) fn collect(root: &Path, facts: &CheckFactMap) -> Vec<RatchetSqlSite> 
     let postgres = facts.postgres();
     let mut files = BTreeMap::<_, BTreeSet<_>>::new();
     for (path, file) in &postgres.schema {
-        if !postgres.ratchet_native_files.contains_key(path) {
+        let Some(prepared) = postgres.ratchet_native_files.get(path) else {
             continue;
-        }
+        };
         if let Ok(file) = file {
+            let file = if prepared.ddl_only {
+                file.ddl_facts()
+            } else {
+                file
+            };
             files.entry(path).or_default().extend(
                 file.unanalyzable_statements
                     .iter()
@@ -102,7 +116,11 @@ pub(super) fn collect(root: &Path, facts: &CheckFactMap) -> Vec<RatchetSqlSite> 
         }
     }
     for (path, rows) in &postgres.statements {
-        if !postgres.ratchet_native_files.contains_key(path) {
+        if !postgres
+            .ratchet_native_files
+            .get(path)
+            .is_some_and(|file| !file.ddl_only)
+        {
             continue;
         }
         if let Ok(rows) = rows {

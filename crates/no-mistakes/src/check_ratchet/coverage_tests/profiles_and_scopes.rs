@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 #[test]
-fn profile_ids_retired_profiles_helper_lines_and_policy_validation() {
+fn profile_ids_unchecked_memberships_helper_lines_and_policy_validation() {
     let base = EmbeddedSqlOptions::default();
     let max_id = profile_id(&base, false);
     let low_id = profile_id(&base, true);
@@ -46,8 +46,6 @@ fn profile_ids_retired_profiles_helper_lines_and_policy_validation() {
     };
     assert_ne!(profile_id(&full, false), max_id);
 
-    // Entry with a retired profile alongside an active profile is checked (and stale when absent),
-    // and matching a site retires the old profile ID from the baseline.
     let root = Path::new("/repo");
     let rule: RuleDef =
         serde_yaml::from_str("rule: postgres-no-offset\nscope: repository\n").unwrap();
@@ -72,12 +70,13 @@ fn profile_ids_retired_profiles_helper_lines_and_policy_validation() {
         .unwrap()],
     );
     let coverage = BaselineCoverage::planned(root, &config, &plan).unwrap();
+    let profiles = BTreeSet::from([profile_id(&full, false), profile_id(&full, true)]);
     let mixed = BaselineEntry {
         kind: "unproven-query".to_string(),
         file: "src/a.ts".to_string(),
         fingerprint: "a".repeat(32),
         count: 1,
-        analysis_profiles: BTreeSet::from(["retired".to_string(), profile_id(&full, true)]),
+        analysis_profiles: profiles.clone(),
     };
     assert!(coverage.checked(&mixed));
     let native_fallback = BaselineEntry {
@@ -101,10 +100,9 @@ fn profile_ids_retired_profiles_helper_lines_and_policy_validation() {
     let (report, unchecked) =
         super::super::BaselineReport::compare("b.json".into(), vec![mixed], vec![site], &coverage);
     let doc = report.document(false, unchecked);
-    assert_eq!(
-        doc.entries[0].analysis_profiles,
-        BTreeSet::from([profile_id(&full, true)])
-    );
+    assert_eq!(doc.entries.len(), 1);
+    assert_eq!(doc.entries[0].count, 1);
+    assert_eq!(doc.entries[0].analysis_profiles, profiles);
 
     // Helper line numbers do not change fallback advisory fingerprints.
     let sources = crate::codebase::rules::source_store_for_files(&[]);

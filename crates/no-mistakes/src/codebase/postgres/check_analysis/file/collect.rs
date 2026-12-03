@@ -158,10 +158,10 @@ fn ratchet_facts(
     let profiles = plan
         .embedded_sql_rule_ids
         .iter()
-        .filter(|(_, scans)| {
+        .filter(|(profile, scans)| {
             scans
                 .iter()
-                .any(|scan| scan.includes_ratchet_site(path, &relative))
+                .any(|scan| scan.includes_ratchet_site(profile, path, &relative))
         })
         .map(|(profile, _)| profile.clone())
         .collect();

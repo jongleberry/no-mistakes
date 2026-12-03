@@ -170,17 +170,18 @@ pub(crate) fn write_sql_paths(
     files: &[PathBuf],
     plan: &CheckFactPlan,
 ) -> Vec<PathBuf> {
-    let candidates: Vec<_> = files
+    let Ok(include) = crate::codebase::rules::path_filter::GlobMatcher::new(
+        &plan.postgres_write_sql_include,
+        "postgres-no-generated-column-writes include",
+    ) else {
+        return Vec::new();
+    };
+    files
         .iter()
-        .filter(|path| path.extension().and_then(|ext| ext.to_str()) == Some("sql"))
+        .filter(|path| path.extension().is_some_and(|ext| ext == "sql"))
+        .filter(|path| {
+            include.is_match(&crate::codebase::ts_source::relative_slash_path(root, path))
+        })
         .cloned()
-        .collect();
-    super::postgres_sql_paths(
-        root,
-        &candidates,
-        &super::PostgresSchemaOptions {
-            sql_include: plan.postgres_write_sql_include.clone(),
-        },
-    )
-    .unwrap_or_default()
+        .collect()
 }

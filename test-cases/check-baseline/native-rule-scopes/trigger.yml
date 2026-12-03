@@ -1,0 +1,15 @@
+baselineRatchet: empty-baseline.json
+reportUnusedDisableDirectives: ignore
+rules:
+  - rule: postgres-lock-written-rows-only
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ['body/*.sql']
+      checks:
+        row-lock-in-trigger-function: fail
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ['another-directory/*.sql']

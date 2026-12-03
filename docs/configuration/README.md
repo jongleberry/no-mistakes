@@ -69,7 +69,9 @@ rule runs at `max`.
 
 Set [`baselineRatchet`](baseline-ratchet.md) to the repository-relative path
 of a committed check baseline to fail on new SQL analysis gaps and advisory
-findings.
+findings. For PostgreSQL gaps delegated to the baseline, a new gap fails and
+an existing allowance passes regardless of the per-rule SQL gap policy. Use
+the [baseline exemption directive](baseline-ratchet.md) for an intentional gap.
 
 `unanalyzable` sets the repository policy for inputs a
 rule cannot analyze (`report`, `advise`, or `ignore`); a rule's

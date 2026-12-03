@@ -1,0 +1,7 @@
+baselineRatchet: empty-baseline.json
+reportUnusedDisableDirectives: ignore
+rules:
+  - rule: postgres-fk-index
+    scope: repository
+    options:
+      sqlInclude: ['body/*.sql']

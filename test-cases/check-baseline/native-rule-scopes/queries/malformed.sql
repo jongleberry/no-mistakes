@@ -1,0 +1,1 @@
+INSERT INTO items (id) SELECT id FROM candidates ON CONFLICT (id) DO UPDATE SET;

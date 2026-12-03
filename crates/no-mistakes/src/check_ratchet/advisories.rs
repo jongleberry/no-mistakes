@@ -9,6 +9,7 @@ use std::{
     path::Path,
 };
 
+mod native;
 pub(super) mod offsets;
 pub(super) mod source;
 use source::{line_at, without_line_directive};
@@ -76,7 +77,7 @@ pub fn sites(
         .iter()
         .map(|finding| {
             let file = relative_slash_path(root, Path::new(&finding.file));
-            let (source, span) = line_at(&mut files, sources, root, &file, finding.line);
+            let (source, span) = line_at(&mut files, sources, root, &finding.file, finding.line);
             site(
                 &finding.rule,
                 file,
@@ -105,12 +106,13 @@ pub fn sites(
         let track_quotes =
             !no_mistakes_rule_kernel::suppression::markdown_prose(&finding.source_file);
         let reason = sources
-            .suppressions_for_path(&source_path)
+            .validated_regular_path(root, &source_path)
+            .and_then(|path| sources.suppressions_for_path(&path))
             .and_then(|index| {
                 index.directive_reason(&finding.rule, &finding.directive, track_quotes)
             });
         let (source, sql_digest) = if let Some(line) = line {
-            let (mut source, span) = line_at(&mut files, sources, root, &file, line);
+            let (mut source, span) = line_at(&mut files, sources, root, &finding.file, line);
             if finding.directive.kind == SuppressionDirectiveKind::Line
                 && finding.directive.line == line
                 && finding.source_file == finding.file
@@ -138,7 +140,7 @@ pub fn sites(
             sql_digest,
         ));
     }
-    sites
+    native::expand_findings(facts, sites)
 }
 
 fn site(

@@ -31,6 +31,14 @@ impl BaselineRun {
         };
         let relative = relative_baseline_path("baselineRatchet", "file", file)?;
         let path = root.join(&relative);
+        crate::baseline_file_io::ensure_outside_git_metadata(&relative)?;
+        ensure!(
+            !crate::config::v2::discover::automatic_v2_config_paths(root).contains(&path)
+                && crate::config::v2::discover::classify_fragment(root, &path)
+                    .context("baselineRatchet destination must be outside config discovery")?
+                    .is_none(),
+            "baselineRatchet destination must be outside config discovery"
+        );
         let context = || format!("read check baseline `{file}`");
         let baseline = match crate::baseline_file_io::check_path(root, &path)? {
             true => {

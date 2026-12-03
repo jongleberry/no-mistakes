@@ -1,0 +1,12 @@
+baselineRatchet: .no-mistakes-baseline.json
+unanalyzableSql: report
+rules:
+  - rule: postgres-required-predicates
+    scope: repository
+    options:
+      include: ['src/*.ts']
+      importSpecifier: '@example/db'
+      executorNames: [execute]
+      relations:
+        - table: users
+          requireColumns: [id]

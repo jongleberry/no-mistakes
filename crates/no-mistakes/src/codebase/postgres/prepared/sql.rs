@@ -80,10 +80,12 @@ pub(super) fn collect(
                 };
                 (statements, functions, failures, failed, prepared, statement_sources, statement_complete)
             });
-            let ratchet_file = parsed.as_ref().ok().and_then(|(_, _, failures, _, prepared, _, _)| {
-                (plan.baseline_ratchet && super::super::ratchet::native::in_scope(plan, root, path)).then(|| {
+            let ratchet_file = plan.baseline_ratchet.then(|| super::super::ratchet::native::ddl_only_scope(plan, root, path)).flatten().map(|ddl_only| {
+                let mut file = parsed.as_ref().ok().map(|(_, _, failures, _, prepared, _, _)| {
                     super::super::ratchet::native::prepare(source.as_ref().unwrap(), prepared.tokens(), !failures.is_empty())
-                })
+                }).unwrap_or_default();
+                file.ddl_only = ddl_only;
+                file
             });
             let write_plans = (explain_selected && !explain_absent).then(|| {
                 parsed

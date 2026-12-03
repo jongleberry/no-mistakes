@@ -176,8 +176,11 @@ pub(crate) fn compile_sql_include(patterns: &[String]) -> Result<GlobSet, Postgr
 }
 
 pub(crate) fn matches_sql_include(root: &Path, path: &Path, globs: &GlobSet) -> bool {
-    let relative = relative_slash_path(root, path);
-    globs.is_match(&relative)
+    matches_sql_include_relative(path, &relative_slash_path(root, path), globs)
+}
+
+pub(crate) fn matches_sql_include_relative(path: &Path, relative: &str, globs: &GlobSet) -> bool {
+    globs.is_match(relative)
         || path
             .file_name()
             .and_then(|name| name.to_str())

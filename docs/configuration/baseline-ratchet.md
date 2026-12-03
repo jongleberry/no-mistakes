@@ -4,7 +4,9 @@
 
 Use a check baseline to adopt failure-on-growth for existing PostgreSQL analysis
 gaps and advisory findings. Commit the baseline with the repository
-configuration.
+configuration. Upgrade CLI and Node config readers before committing
+`baselineRatchet`. Remove the key before downgrading to a version that lacks
+baseline support.
 
 ```yaml
 baselineRatchet: .no-mistakes/.baseline.json
@@ -22,7 +24,9 @@ The first write captures active debt. Subsequent writes prune stale entries and
 preserve the ceilings for entries still present. New sites still fail. A
 missing baseline fails ordinary checks. Baseline writes require enabled checks
 and a complete report. A run preserves SQL entries when the corresponding SQL
-profile does not cover that file. Generate the baseline with the same
+profile does not cover that file. When an occurrence matches during refresh,
+its single slot retains profile memberships that the run did not check.
+Generate the baseline with the same
 configuration and analysis effort as CI.
 
 Each entry records a kind, a repository-relative file, a fingerprint, and an

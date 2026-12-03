@@ -1,0 +1,10 @@
+baselineRatchet: .no-mistakes-baseline.json
+rules:
+  - rule: postgres-required-predicates
+    scope: repository
+    options:
+      importSpecifier: psycopg
+      executorNames: [execute]
+      relations:
+        - table: users
+          requireColumns: [id]

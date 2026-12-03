@@ -25,14 +25,9 @@ pub(crate) fn prepare_rule_sql_facts(
     );
     let low_annotation = rule_ids.contains(&"postgres-require-query-annotation")
         && super::annotation_effort::low_requested(config)?;
-    let mut patterns = sql_patterns(config, rule_ids)?;
-    let trigger_patterns = if rule_ids.contains(&"postgres-lock-written-rows-only") {
-        super::plan::trigger_sql_patterns(config)?
-    } else {
-        Vec::new()
-    };
-    let trigger_schema = !trigger_patterns.is_empty();
-    patterns.extend(trigger_patterns);
+    let patterns = sql_patterns(config, rule_ids)?;
+    let trigger_schema = rule_ids.contains(&"postgres-lock-written-rows-only")
+        && !super::plan::trigger_sql_patterns(config)?.is_empty();
     let lock_inventory_helpers = lock_helper_paths(root, files, config, rule_ids)?;
     let low_plan = prepare_low_sql_plan(root, config, rule_ids)?;
     let low_sql = low_plan.is_some();

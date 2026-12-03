@@ -31,7 +31,7 @@ pub struct BaselineDocument {
     pub entries: Vec<BaselineEntry>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BaselineSite {
     pub kind: String,
@@ -93,14 +93,16 @@ impl BaselineReport {
             baseline_file: file,
             ..Self::default()
         };
-        for site in sites {
+        for mut site in sites {
             let counts = report.counts.entry(site.kind.clone()).or_default();
             if site.exemption.is_some() {
                 counts.exempted += 1;
                 report.exempted.push(site);
                 continue;
             }
-            if remaining.consume(&site) {
+            if let Some(mut matched_profiles) = remaining.consume(&site) {
+                coverage.retain_unchecked_profiles(&site, &mut matched_profiles);
+                site.analysis_profiles.extend(matched_profiles);
                 counts.baselined += 1;
                 report.baselined.push(site);
             } else {

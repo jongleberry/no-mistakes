@@ -90,10 +90,9 @@ pub(super) fn collect(
                             ..Default::default()
                         };
                         if parsed_ok
-                            && scans.iter().any(|scan| {
-                                scan.non_ts_application.is_some()
-                                    && scan.includes_ratchet_site(path, &rel)
-                            })
+                            && scans
+                                .iter()
+                                .any(|scan| scan.includes_ratchet_site(profile, path, &rel))
                         {
                             out.ratchet_non_ts.insert((path.clone(), profile.clone()));
                         }

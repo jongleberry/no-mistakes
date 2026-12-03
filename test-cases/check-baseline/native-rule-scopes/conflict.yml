@@ -1,0 +1,9 @@
+baselineRatchet: empty-baseline.json
+reportUnusedDisableDirectives: ignore
+rules:
+  - rule: postgres-conflict-ordering
+    scope: repository
+    options:
+      executorNames: []
+      schemaCatalogPath: schema.json
+      sqlInclude: ['queries/*.sql']

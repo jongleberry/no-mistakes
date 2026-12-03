@@ -136,24 +136,5 @@ pub(crate) fn catalog_usage_requested(config: &NoMistakesConfig) -> bool {
 pub(in crate::codebase::postgres::profiles) fn trigger_sql_patterns(
     config: &NoMistakesConfig,
 ) -> Result<Vec<String>> {
-    config
-        .rule_applications("postgres-lock-written-rows-only")
-        .into_iter()
-        .filter(|rule| {
-            matches!(
-                rule.options
-                    .get("checks")
-                    .and_then(|checks| checks.get("row-lock-in-trigger-function"))
-                    .and_then(serde_yaml::Value::as_str),
-                Some("advise" | "fail")
-            )
-        })
-        .try_fold(Vec::new(), |mut patterns, rule| {
-            let options: super::super::sql_include::SqlOptions = rule.try_rule_options()?;
-            patterns.extend(crate::codebase::postgres::effective_sql_include(
-                &options.sql_include,
-                options.sql_include_locked,
-            ));
-            Ok(patterns)
-        })
+    super::super::sql_include::sql_patterns(config, &["postgres-lock-written-rows-only"])
 }

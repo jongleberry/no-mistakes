@@ -89,7 +89,7 @@ fn byte_cap_drops_suppressed_candidates_without_a_false_overflow_blocker() {
 }
 
 #[test]
-fn configured_text_is_charged_for_retained_diagnostics() {
+fn budget_charges_original_and_configured_text_for_retained_diagnostics() {
     use crate::codebase::ts_source::{FileInventory, SourceStore};
     use std::sync::Arc;
 
@@ -98,16 +98,18 @@ fn configured_text_is_charged_for_retained_diagnostics() {
     let rel = ".github/workflows/action-budget-step-suppression.yml";
     let path = root.join(rel);
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[path])));
-    let custom = "custom".repeat(256);
-    let mut budget = DiagnosticBudget::new(&root, &sources, Some(&custom));
-    budget.remaining = Some(300);
-    let mut diagnostics = AnalysisDiagnostics::default();
-    diagnostics
-        .findings
-        .push(finding(rel, 12, "visible", "short".into()));
-    budget.retain_new(&mut diagnostics);
-    assert!(diagnostics.findings.is_empty());
-    assert!(budget.dropped_findings);
+    let long = "diagnostic".repeat(256);
+    for (original, configured) in [("short", long.as_str()), (long.as_str(), "short")] {
+        let mut budget = DiagnosticBudget::new(&root, &sources, Some(configured));
+        budget.remaining = Some(300);
+        let mut diagnostics = AnalysisDiagnostics::default();
+        diagnostics
+            .findings
+            .push(finding(rel, 12, "visible", original.into()));
+        budget.retain_new(&mut diagnostics);
+        assert!(diagnostics.findings.is_empty());
+        assert!(budget.dropped_findings);
+    }
 }
 
 #[test]

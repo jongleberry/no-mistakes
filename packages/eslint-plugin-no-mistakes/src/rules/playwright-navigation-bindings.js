@@ -81,14 +81,26 @@ function valueOf(node, context, bindings, seen = new Set()) {
   if (isDefinitelyUndefinedValue(node, context.sourceCode)) return { kind: "undefined" };
   if (node?.type === "ObjectExpression") {
     const fixtures = new Map();
+    let exact = true;
     for (const property of node.properties) {
-      if (property.type !== "Property" || property.kind !== "init" || property.method) return null;
-      const key = property.computed ? staticString(property.key, context) : patternKey(property);
-      if (key === null) return null;
-      const value = valueOf(property.value, context, bindings, new Set(seen));
-      fixtures.set(key, value);
+      const key =
+        property.type === "Property"
+          ? property.computed
+            ? staticString(property.key, context)
+            : patternKey(property)
+          : null;
+      if (key === null) {
+        fixtures.clear();
+        exact = false;
+      } else {
+        const value =
+          property.kind === "init" && !property.method
+            ? valueOf(property.value, context, bindings, new Set(seen))
+            : null;
+        fixtures.set(key, value);
+      }
     }
-    return { kind: "fixtures", fixtures, exact: true };
+    return { kind: "fixtures", fixtures, exact };
   }
   if (node?.type === "Identifier") {
     const variable = variableFor(node, context);

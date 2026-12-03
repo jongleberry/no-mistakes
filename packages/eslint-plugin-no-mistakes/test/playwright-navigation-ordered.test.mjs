@@ -32,6 +32,12 @@ it("snapshots repeated awaited actions and inline spread members", async () => {
   );
 });
 
+it("snapshots ordered clicks from explicitly awaited helpers", async () => {
+  await expect(groupSnapshot("helper-action-order")).toMatchFileSnapshot(
+    "snapshots/playwright-navigation-helper-action-order.snap",
+  );
+});
+
 it("bounds states across consecutive conditional promise groups and keeps all obligations", () => {
   const members = [{ type: "AwaitExpression" }];
   const report = () => {};

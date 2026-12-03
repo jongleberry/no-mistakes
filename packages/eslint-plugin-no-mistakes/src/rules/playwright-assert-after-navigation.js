@@ -80,6 +80,7 @@ module.exports = rule(
           );
         }
         if (node?.type === "AssignmentExpression") {
+          if (!skipOperands) current = awaitedOperand(node.left, current, member, expression);
           return expression(node.right, current, waits, member, skipOperands);
         }
         if (node?.type === "SequenceExpression") {

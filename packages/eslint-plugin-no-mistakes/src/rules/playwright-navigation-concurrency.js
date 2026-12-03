@@ -23,7 +23,11 @@ function promiseAllMembers(call, context) {
 function reconcileActions(complete, rows, latestAwaitedActions) {
   for (const { baseline, after, index } of rows) {
     for (const page of new Set([...baseline.actions, ...baseline.possibleActions])) {
-      if (after.actions.has(page) || (latestAwaitedActions.get(page)?.index ?? -1) > index) {
+      if (
+        after.actions.has(page) ||
+        (baseline.possibleActions.has(page) && after.possibleActions.has(page)) ||
+        (latestAwaitedActions.get(page)?.index ?? -1) > index
+      ) {
         continue;
       }
       const wasDefinite = complete.actions.delete(page);
@@ -66,8 +70,9 @@ function filterPending(pendingSet, confirmPending) {
   return next;
 }
 
-function evaluateMember(entries, baselineFlows, evaluate, isAwaited, advance) {
+function evaluateMember(entries, baselineFlows, evaluate, isAwaited, advance, prepareTrace) {
   const trace = { expired: new Set(), confirmations: new Map(), actionStarts: new Map() };
+  prepareTrace?.(trace);
   const baseline = summarizeFlows(baselineFlows);
   const paths = evaluate(baselineFlows.map(copyFlow), trace);
   const after = paths.length ? summarizeFlows(paths) : baseline;
@@ -81,7 +86,7 @@ function evaluateMember(entries, baselineFlows, evaluate, isAwaited, advance) {
     isAwaited,
   };
   entries.push(entry);
-  advance(entry, paths);
+  advance(entry);
   return paths;
 }
 
@@ -106,7 +111,8 @@ function collectMembers(members, before, evaluate, entries, advance, context) {
         sequential,
         (flows, trace) => evaluate(member, flows, true, trace),
         true,
-        (entry, flows) => advance(entry, flows, unwrapExpression(member.argument)),
+        advance,
+        advance.begin,
       );
       if (sequential.length === 0) return [];
       continue;
@@ -176,10 +182,12 @@ function completeMembers(members, before, evaluate, report, parent, context) {
     settleTraces(entries, matched, confirmPending, report, parent);
     return sequential;
   }
-  const complete = mergeMembers(sequential, entries, earlyMatches);
-  settleTraces(entries, matched, confirmPending, report, parent, complete);
-  complete.pending = filterPending(complete.pending, confirmPending);
-  return [complete];
+  const complete = sequential.map((flow) => mergeMembers([flow], entries, earlyMatches));
+  for (const flow of complete) {
+    settleTraces(entries, matched, confirmPending, report, parent, flow);
+    flow.pending = filterPending(flow.pending, confirmPending);
+  }
+  return complete.reduce((joined, flow) => joinFlows(joined, [flow]), []);
 }
 
 function completePromiseAll(members, flows, evaluate, report, parent, context) {

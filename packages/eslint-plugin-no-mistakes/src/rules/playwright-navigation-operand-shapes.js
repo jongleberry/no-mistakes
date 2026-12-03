@@ -23,6 +23,7 @@ function shortCircuitOperator(node) {
 
 function eagerOperands(node) {
   switch (node?.type) {
+    case "AssignmentExpression":
     case "BinaryExpression":
       return [node.left, node.right];
     case "UnaryExpression":

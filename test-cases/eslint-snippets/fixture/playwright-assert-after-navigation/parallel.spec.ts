@@ -64,7 +64,10 @@ test("waits through a helper that also checks the destination", async ({ page })
 });
 
 test("waits for a URL with neither an action nor a navigation", async ({ page }) => {
-  await Promise.all([waitForOrders(page), page.title()]);
+  async function waitWithoutAction() {
+    await page.waitForURL("/orders");
+  }
+  await Promise.all([waitWithoutAction(), page.title()]);
 });
 
 test("reaches a second page from the URL confirmation helper", async ({ page }) => {

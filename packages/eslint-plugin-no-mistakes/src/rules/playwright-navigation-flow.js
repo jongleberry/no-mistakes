@@ -24,8 +24,8 @@ function copyFlow({ pending, actions, possibleActions }) {
 function applyEvents(flows, event, site, report, member) {
   const confirmation = { page: event.page };
   if (member && event.kind === "action") {
-    const pending = new Set(flows.flatMap((flow) => [...flow.pending]));
-    member.actionStarts.set(event.page, { site, pending });
+    member.actionStarts.set(event.page, new Set(flows.flatMap((flow) => [...flow.pending])));
+    if (member.confirmAction?.(event.page, flows)) return;
   }
   for (const flow of flows) applyEvent(flow, event, site, report, member, confirmation);
 }
@@ -153,9 +153,6 @@ function awaitedOperand(node, current, member, evaluate) {
     return shortCircuitFlows(operator, node.left, afterLeft, (rightFlow) =>
       awaitedOperand(node.right, rightFlow, member, evaluate),
     );
-  }
-  if (node?.type === "AssignmentExpression") {
-    return awaitedOperand(node.right, current, member, evaluate);
   }
   if (node?.type === "ConditionalExpression") {
     const afterTest = awaitedOperand(node.test, current, member, evaluate);

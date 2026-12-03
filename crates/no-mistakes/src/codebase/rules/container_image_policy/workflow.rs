@@ -77,7 +77,7 @@ pub(super) fn scan_document(
     let mut current_root: Option<usize> = None;
     let mut retained_bytes: usize = 0;
     let mut clean_ids: FxHashSet<usize> = FxHashSet::default();
-    visit_images_from_root(document, start_root, |event| match event {
+    visit_images_from_root(document, start_root, Document::scalar_or_primitive, |event| match event {
         YamlImageEvent::Image(item) => {
             if current_root != Some(item.root_index) {
                 current_root = Some(item.root_index);

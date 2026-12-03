@@ -8,6 +8,7 @@ use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
 mod dockerfile;
+mod dockerfile_budget;
 mod dockerfile_expand;
 mod dockerfile_param;
 mod dockerfile_walk;

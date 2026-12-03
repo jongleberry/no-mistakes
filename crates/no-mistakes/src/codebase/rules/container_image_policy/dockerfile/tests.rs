@@ -157,7 +157,7 @@ fn expanded_image_findings_are_bounded_per_dockerfile() {
     let last = diagnostics.findings.last().expect("the disallowed image must be reported");
     assert_eq!(last.target.as_deref(), Some("unanalyzable"));
     assert!(last.line < 22, "the byte budget must bound retained diagnostics");
-    assert!(super::super::policy::diagnostic_bytes(&diagnostics.findings) <= super::MAX_DIAGNOSTIC_BYTES);
+    assert!(super::super::policy::diagnostic_bytes(&diagnostics.findings) <= super::super::dockerfile_budget::MAX_DIAGNOSTIC_BYTES);
 }
 
 #[test]

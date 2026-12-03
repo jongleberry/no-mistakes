@@ -254,6 +254,8 @@ fn unknown_partition_edges_do_not_hide_relations_or_prove_descendant_absence() {
         .is_none());
     assert_eq!(catalog.has_descendants("partition_parent"), None);
     assert_eq!(catalog.has_descendants("inheritance_parent"), None);
+    assert!(state.relation("public", "dropped_parent").is_none());
+    assert!(state.relation("public", "dropped_partition").is_none());
 
     let proven_state = load_state("ordered-migrations", &["1_init.sql"]);
     let proven = SchemaCatalog::from_schema_state(&proven_state, Some("public")).unwrap();

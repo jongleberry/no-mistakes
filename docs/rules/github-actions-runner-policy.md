@@ -73,9 +73,11 @@ exact spelling checks.
   their numeric representation. Actions treats binary-looking values such as
   `0b10` and signed radix-prefixed values such as `+0x10` as text. Matrices that exceed the static analysis limits follow the
   same `unanalyzable` policy. On exclusion comparison exhaustion, the rule keeps
-  verified labels when includes cannot change them. When matrix membership is
-  unresolved, the rule still checks a literal runner label against the allowlist
-  and restrictions. A matrix with no surviving rows contributes no labels.
+  verified labels when includes cannot change them. Dynamic includes preserve
+  labels derived entirely from original matrix axes. When matrix membership is
+  unresolved, the rule checks a literal runner label against the allowlist,
+  restrictions, and prohibited job assignments. Expected assignments require
+  a verified surviving row. A proven-empty matrix contributes no labels.
   Restricted-action checks use workflow-wide work and finding limits across
   reused jobs and step lists. The separate limit on retained suppression records
   does not stop action checks.

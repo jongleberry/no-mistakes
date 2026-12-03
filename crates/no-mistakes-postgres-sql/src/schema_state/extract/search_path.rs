@@ -58,7 +58,7 @@ fn extract_schema_expr(expr: &Expr) -> Vec<String> {
         Expr::Identifier(ident) => vec![ident_key(ident)],
         Expr::Value(value) => match &value.value {
             Value::SingleQuotedString(text) | Value::DoubleQuotedString(text) => {
-                parse_search_path_list(text)
+                vec![text.clone()]
             }
             _ => Vec::new(),
         },

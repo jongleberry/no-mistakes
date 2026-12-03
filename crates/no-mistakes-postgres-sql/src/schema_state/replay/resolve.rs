@@ -163,3 +163,30 @@ pub(super) fn descendant_closure(
     }
     dropped
 }
+
+pub(super) fn schema_name_taken(state: &SchemaState, schema: &str, name: &str) -> bool {
+    state
+        .relations
+        .contains_key(&(schema.to_string(), name.to_string()))
+        || state
+            .sequences
+            .contains_key(&(schema.to_string(), name.to_string()))
+        || state
+            .relations
+            .iter()
+            .any(|((s, _), rel)| s == schema && rel.indexes.contains_key(name))
+}
+
+pub(super) fn allocate_schema_name(state: &SchemaState, schema: &str, base: &str) -> String {
+    if !schema_name_taken(state, schema, base) {
+        return base.to_string();
+    }
+    let mut suffix = 1usize;
+    loop {
+        let candidate = format!("{base}{suffix}");
+        if !schema_name_taken(state, schema, &candidate) {
+            return candidate;
+        }
+        suffix += 1;
+    }
+}

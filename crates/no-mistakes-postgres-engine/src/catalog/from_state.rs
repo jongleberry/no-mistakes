@@ -165,7 +165,7 @@ fn convert_column(col: &SchemaColumn, ordinal_position: u32) -> SnapshotColumn {
 
 fn convert_index(index: &SchemaIndex) -> SnapshotIndex {
     SnapshotIndex {
-        immediate: Some(true),
+        immediate: Some(index.immediate),
         live: Some(true),
         access_method: index.access_method.clone(),
         unique: index.unique,

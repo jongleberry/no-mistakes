@@ -5,7 +5,8 @@ use super::{
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::{SchemaCatalog, SqlBranchJudgment, SqlStatementFileFacts};
 use crate::codebase::rules::{
-    native_sql_advice::NativeSqlAdvice, PostgresFindings, VariantFindingDedup,
+    native_sql_advice::{NativeSqlAdvice, NativeSqlAdviceCache},
+    PostgresFindings, VariantFindingDedup,
 };
 use no_mistakes_postgres_sql::statement_facts::{SqlFactSite, SqlViewUseFact};
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -70,7 +71,7 @@ impl<'a> ViewReport<'a> {
         statement: &SqlStatementFileFacts,
         dedup: &mut VariantFindingDedup<'_>,
         findings: &mut PostgresFindings,
-        advice: Option<&NativeSqlAdvice>,
+        mut advice: Option<&mut NativeSqlAdviceCache>,
     ) {
         for (index, usage) in statement.view_uses.iter().enumerate() {
             let line = usage.line.max(1);
@@ -85,22 +86,24 @@ impl<'a> ViewReport<'a> {
                     message
                 }
                 Verdict::Uncertain(reason) if self.opts.advise_unanalyzable => {
-                    if let Some(advice) = advice {
+                    if let Some(advice) = advice.as_deref_mut() {
                         let reason = format!("{}: {target}", reason.description());
                         let site = SqlFactSite::ViewUse(index);
-                        if let Some((advice_file, advice_line, advice_source)) =
-                            dedup.foreign_advice_source(statement, site, RULE_ID)
-                        {
-                            NativeSqlAdvice::new(&advice_source).record_subcheck(
-                                self.facts, RULE_ID, &self.opts.embedded,
-                                &advice_file, advice_line, (CHECK, &reason),
+                        let attributed = dedup.attributed_advice_source(statement, site, RULE_ID);
+                        let (file, line, source) = attributed.as_ref().map_or(
+                            (file, line, source.unwrap_or_default()),
+                            |(file, line, source)| (file.as_str(), *line, source.as_ref()),
+                        );
+                        advice
+                            .for_file(file, || NativeSqlAdvice::new(source))
+                            .record_subcheck(
+                                self.facts,
+                                RULE_ID,
+                                &self.opts.embedded,
+                                file,
+                                line,
+                                (CHECK, &reason),
                             );
-                        } else {
-                            advice.record_subcheck(
-                                self.facts, RULE_ID, &self.opts.embedded,
-                                file, line, (CHECK, &reason),
-                            );
-                        }
                     }
                     continue;
                 }

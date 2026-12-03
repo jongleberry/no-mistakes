@@ -86,6 +86,9 @@ impl<'a> Ctes<'a> {
         {
             return cached;
         }
+        if !self.cache.take_visit() {
+            return None;
+        }
         let active = ActiveCte {
             definition: cte,
             previous: self.active,

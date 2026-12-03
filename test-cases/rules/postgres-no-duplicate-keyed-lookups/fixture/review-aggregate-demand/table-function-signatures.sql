@@ -24,3 +24,8 @@ SELECT 1 FROM jsonb_each(from_json => '{}'::jsonb);
 SELECT 1 FROM jsonb_each(wrong => '{}'::jsonb);
 SELECT 1 FROM regexp_matches(pattern => '.'::text, string => 'a'::text);
 SELECT 1 FROM regexp_matches(string => 'a'::text, flags => 'g'::text);
+CREATE FUNCTION public.generate_series(integer, date) RETURNS TABLE(score integer)
+LANGUAGE sql AS 'SELECT $1';
+SELECT 1 FROM generate_series(1, date '2024-01-02') AS g;
+SELECT 1 FROM generate_series(date '2024-01-01', date '2024-01-02', 1);
+SELECT 1 FROM generate_series(1, 5::numeric, 1);

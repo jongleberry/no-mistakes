@@ -45,7 +45,6 @@ struct QueryFrame {
     ctes: super::query::cte_scope::CteScope,
     sort_names: FxHashSet<*const Expr>,
     set_output_only: bool,
-    wrapped_outputs: FxHashSet<String>,
     values_width: Option<std::sync::Arc<SqlViewValuesWidth>>,
     direct_select: Option<*const Select>,
     wrapped_body: Option<*const Query>,

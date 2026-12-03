@@ -211,3 +211,34 @@ fn lateral_layouts_follow_preceding_bindings_and_natural_left_column_owners() {
     let (known, _) = outputs.next().unwrap();
     assert_eq!(known.derived_columns["d"], ["score"]);
 }
+
+#[test]
+fn named_lateral_arguments_preserve_value_dependencies() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/named-lateral-arguments.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let proofs: Vec<_> = statements
+        .iter()
+        .map(|statement| {
+            let Statement::Query(query) = statement else {
+                panic!("expected a saved SELECT");
+            };
+            let mut candidates = Vec::new();
+            collect_bindings(
+                query.body.as_select().unwrap(),
+                false,
+                &(),
+                &[],
+                &mut candidates,
+                &mut FxHashSet::default(),
+            );
+            let [view] = candidates.as_slice() else {
+                panic!("expected one physical view input");
+            };
+            view.key_proof == super::super::super::key::KeyProof::Qualified
+        })
+        .collect();
+    assert_eq!(proofs, [true, false, true, false]);
+}

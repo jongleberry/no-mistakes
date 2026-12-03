@@ -14,7 +14,6 @@ impl Audit {
         let is_output_alias = self.queries.last().is_some_and(|query| {
             query.sort_names.contains(&expr)
                 && (query.set_output_only
-                    || query.wrapped_outputs.contains(name)
                     || query.retained_scope
                         && self
                             .selects

@@ -2,7 +2,7 @@ use super::{view_report, CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::statements::{SqlDuplicateKeyedLookupFact, SqlFactSite};
 use crate::codebase::postgres::{EmbeddedSqlCall, SqlBranchJudgment, SqlPolicyVerdictContext};
-use crate::codebase::rules::native_sql_advice::NativeSqlAdvice;
+use crate::codebase::rules::native_sql_advice::NativeSqlAdviceCache;
 use crate::codebase::rules::{PostgresFindings, RuleFinding, VariantFindingDedup};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use anyhow::Result;
@@ -21,6 +21,8 @@ pub(super) fn scan(
     let view_check = [view_report::CHECK.to_owned()];
     let mut findings = PostgresFindings::default();
     let mut dedup = VariantFindingDedup::for_root(root, sources);
+    let mut view_advice =
+        (opts.advise_unanalyzable && views.is_some()).then(NativeSqlAdviceCache::default);
     for path in files {
         let rel = relative_slash_path(root, path);
         let profile = (!rel.ends_with(".sql")).then_some(&opts.embedded);
@@ -82,8 +84,6 @@ pub(super) fn scan(
             }
         }
         let source = crate::codebase::rules::read_language_source(sources, path);
-        let view_advice = (opts.advise_unanalyzable && views.is_some())
-            .then(|| NativeSqlAdvice::new(source.as_deref().unwrap_or_default()));
         for statement in statements {
             if let Some(views) = &views {
                 views.report(
@@ -92,7 +92,7 @@ pub(super) fn scan(
                     statement,
                     &mut dedup,
                     &mut findings,
-                    view_advice.as_ref(),
+                    view_advice.as_mut(),
                 );
             }
             if opts.advise_unanalyzable && profile.is_none() {

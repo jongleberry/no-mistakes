@@ -30,7 +30,11 @@ pub(super) fn collect_bindings<'a>(
         bindings.join_root(root, scalar || !sole_input);
     }
     let mut scope = bindings.finish(select.selection.as_ref());
-    super::query_frame::collect_output_labels(&mut scope, select, outer);
+    let cte_output = |name: &str| {
+        ctes.resolve(name)
+            .and_then(|entry| entry.single_output.clone())
+    };
+    super::query_frame::collect_output_labels(&mut scope, select, outer, Some(&cte_output));
     if let Some(Distinct::On(expressions)) = &select.distinct {
         scope.distinct_names.extend(
             expressions

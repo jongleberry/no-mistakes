@@ -1,7 +1,9 @@
 use super::{Ctes, SingleOutput};
 use crate::fx::FxHashMap;
 use sqlparser::ast::{Cte, TableFactor, TableWithJoins};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
+
+const MAX_CTE_LAYOUT_VISITS: usize = 512;
 
 #[derive(Hash, PartialEq, Eq)]
 pub(super) struct LayoutKey {
@@ -20,8 +22,20 @@ pub(super) type Layouts<T> = RefCell<FxHashMap<LayoutKey, Option<T>>>;
 
 #[derive(Default)]
 pub(in crate::output_label) struct LayoutCache {
+    visits: Cell<usize>,
     pub(super) output: Layouts<SingleOutput>,
     pub(super) columns: Layouts<Vec<String>>,
+}
+
+impl LayoutCache {
+    pub(super) fn take_visit(&self) -> bool {
+        let visits = self.visits.get();
+        if visits == MAX_CTE_LAYOUT_VISITS {
+            return false;
+        }
+        self.visits.set(visits + 1);
+        true
+    }
 }
 
 impl LayoutKey {
@@ -41,5 +55,20 @@ impl LayoutKey {
             definition: std::ptr::from_ref(definition),
             enclosing,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{LayoutCache, MAX_CTE_LAYOUT_VISITS};
+
+    #[test]
+    fn take_visit_stays_exhausted_at_the_inference_limit() {
+        let cache = LayoutCache::default();
+        for _ in 0..MAX_CTE_LAYOUT_VISITS {
+            assert!(cache.take_visit());
+        }
+        assert!(!cache.take_visit());
+        assert!(!cache.take_visit());
     }
 }

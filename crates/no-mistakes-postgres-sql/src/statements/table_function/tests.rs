@@ -86,15 +86,16 @@ fn table_function_signature_types_cover_supported_and_rejected_forms() {
     let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
     let columns: Vec<_> = statements
         .iter()
-        .map(|statement| {
+        .filter_map(|statement| {
             let Statement::Query(query) = statement else {
-                panic!("expected a saved SELECT");
+                assert!(matches!(statement, Statement::CreateFunction(_)));
+                return None;
             };
             let [TableWithJoins { relation, .. }] = query.body.as_select().unwrap().from.as_slice()
             else {
                 panic!("expected one function source");
             };
-            scalar_factor_columns(relation)
+            Some(scalar_factor_columns(relation))
         })
         .collect();
     let names = |cols: &[&str]| Some(cols.iter().map(ToString::to_string).collect());
@@ -104,7 +105,7 @@ fn table_function_signature_types_cover_supported_and_rejected_forms() {
             names(&["generate_series"]),
             None,
             names(&["generate_series"]),
-            names(&["generate_series"]),
+            None,
             names(&["generate_subscripts"]),
             names(&["generate_subscripts"]),
             None,
@@ -127,6 +128,9 @@ fn table_function_signature_types_cover_supported_and_rejected_forms() {
             None,
             names(&["regexp_matches"]),
             None,
+            None,
+            None,
+            names(&["generate_series"]),
         ]
     );
 }

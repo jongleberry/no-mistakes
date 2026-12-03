@@ -4,7 +4,6 @@ use crate::fx::FxHashSet;
 use crate::idents::{relation_suffix_key, unwrap_expr};
 use crate::statement_facts::SqlBareViewRowScope;
 use crate::statements::keyed_lookups::query::outputs::wildcard_owners::local_relation_key;
-use crate::statements::keyed_lookups::table::output_label;
 use sqlparser::ast::{Expr, OrderByKind, Query, Select, SelectItem, SetExpr};
 
 impl QueryFrame {
@@ -38,24 +37,10 @@ impl QueryFrame {
             }
             _ => None,
         };
-        let wrapped_outputs = if matches!(query.body.as_ref(), SetExpr::Query(_)) {
-            body.as_select()
-                .into_iter()
-                .flat_map(|select| {
-                    select
-                        .projection
-                        .iter()
-                        .filter_map(move |item| output_label(item, &select.from))
-                })
-                .collect()
-        } else {
-            FxHashSet::default()
-        };
         Self {
             ctes: super::super::query::cte_scope::CteScope::new_with_outer(query, outer_ctes),
             sort_names,
             set_output_only: matches!(body, SetExpr::SetOperation { .. }),
-            wrapped_outputs,
             values_width,
             direct_select: query.body.as_select().map(std::ptr::from_ref),
             wrapped_body: match query.body.as_ref() {
@@ -69,13 +54,19 @@ impl QueryFrame {
     }
 }
 
-pub(super) fn collect_output_labels(current: &mut Scope, select: &Select, outer: &[Scope]) {
+pub(super) fn collect_output_labels(
+    current: &mut Scope,
+    select: &Select,
+    outer: &[Scope],
+    outer_ctes: Option<crate::output_label::OuterCteOutputs<'_>>,
+) {
     use sqlparser::ast::SelectItemQualifiedWildcardKind::ObjectName;
     let mut aliases = FxHashSet::default();
     let mut relations = SqlBareViewRowScope::default();
     let scopes = std::iter::once(&*current).chain(outer.iter().rev());
-    for item in &select.projection {
-        if let Some(label) = output_label(item, &select.from) {
+    let labels = crate::output_label::select_projection_labels_with_ctes(select, outer_ctes);
+    for (item, label) in select.projection.iter().zip(labels) {
+        if let Some(label) = label {
             aliases.insert(label);
             continue;
         }

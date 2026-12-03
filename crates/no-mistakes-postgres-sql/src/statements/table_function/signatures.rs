@@ -15,6 +15,9 @@ enum ArgKind {
 }
 
 pub(super) fn compatible_builtin_args(function: &str, args: &[FunctionArg]) -> bool {
+    if function == "generate_series" {
+        return compatible_series_args(args);
+    }
     let (parameters, required): (&[&str], usize) = match function {
         "jsonb_path_query" | "jsonb_path_query_tz" => (&["target", "path", "vars", "silent"], 2),
         "regexp_matches" | "regexp_split_to_table" => (&["string", "pattern", "flags"], args.len()),
@@ -40,9 +43,6 @@ pub(super) fn compatible_builtin_args(function: &str, args: &[FunctionArg]) -> b
             return true;
         };
         match (function, index) {
-            ("generate_series", 0 | 1) => matches!(kind, ArgKind::Numeric | ArgKind::Timestamp),
-            ("generate_series", 2) => matches!(kind, ArgKind::Numeric | ArgKind::Interval),
-            ("generate_series", 3) => kind == ArgKind::Text,
             ("generate_subscripts", 0) => kind == ArgKind::Array,
             ("generate_subscripts", 1) => kind == ArgKind::Numeric,
             ("generate_subscripts", 2) => kind == ArgKind::Bool,
@@ -72,6 +72,26 @@ pub(super) fn compatible_builtin_args(function: &str, args: &[FunctionArg]) -> b
             _ => false,
         }
     }) && seen[..required].iter().all(|present| *present)
+}
+
+fn compatible_series_args(args: &[FunctionArg]) -> bool {
+    use ArgKind::{Interval, Numeric, Text, Timestamp};
+
+    let signatures: &[&[ArgKind]] = &[
+        &[Numeric, Numeric],
+        &[Numeric, Numeric, Numeric],
+        &[Timestamp, Timestamp, Interval],
+        &[Timestamp, Timestamp, Interval, Text],
+    ];
+    args.iter().all(|arg| matches!(arg, FunctionArg::Unnamed(_)))
+        && signatures.iter().any(|signature| {
+            signature.len() == args.len()
+                && args.iter().zip(*signature).all(|(arg, expected)| {
+                    function_arg_expr(arg)
+                        .and_then(expr_kind)
+                        .is_none_or(|actual| actual == *expected)
+                })
+        })
 }
 
 fn parameter_index(arg: &FunctionArg, position: usize, parameters: &[&str]) -> Option<usize> {
@@ -131,12 +151,7 @@ fn type_kind(data_type: &DataType) -> Option<ArgKind> {
         | DataType::Int8(_)
         | DataType::Numeric(_)
         | DataType::Decimal(_)
-        | DataType::Dec(_)
-        | DataType::Real
-        | DataType::Float4
-        | DataType::DoublePrecision
-        | DataType::Float8
-        | DataType::Float(_) => ArgKind::Numeric,
+        | DataType::Dec(_) => ArgKind::Numeric,
         DataType::Date | DataType::Timestamp(..) => ArgKind::Timestamp,
         DataType::Interval { .. } => ArgKind::Interval,
         DataType::JSON => ArgKind::Json,

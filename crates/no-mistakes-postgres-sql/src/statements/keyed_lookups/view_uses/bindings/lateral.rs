@@ -1,19 +1,18 @@
 use super::Scope;
 use crate::erased_visit::VisitErased;
 use crate::fx::FxHashSet;
-use crate::idents::{dot_field_names, ident_key};
+use crate::idents::table_factor_named_argument_labels;
 use crate::statements::keyed_lookups::{
     query::cte_scope::{CteResolver, CteScope, ScopedCtes},
     query::outputs::wildcard_owners::{
-        factor_wildcards, function_wildcards, local_relation_key, projection_wildcards,
-        WildcardOwners,
+        factor_wildcards, local_relation_key, projection_wildcards, WildcardOwners,
     },
-    table::column_reference,
 };
 use sqlparser::ast::{Expr, Query, Select, TableFactor, Visitor};
 use std::ops::ControlFlow;
 mod bare;
 mod dependencies;
+mod expressions;
 mod outputs;
 mod qualified;
 mod windows;
@@ -57,7 +56,7 @@ struct References<'a> {
     nested: WildcardOwners,
     candidates: RowDependencies,
     outputs: outputs::OutputUses,
-    field_names: FxHashSet<*const Expr>,
+    ignored_names: FxHashSet<*const Expr>,
     windows: windows::NamedWindows<'a>,
 }
 
@@ -77,7 +76,7 @@ impl<'a> References<'a> {
             nested: WildcardOwners::default(),
             candidates: RowDependencies::default(),
             outputs: outputs::OutputUses::default(),
-            field_names: FxHashSet::default(),
+            ignored_names: FxHashSet::default(),
             windows: windows::NamedWindows::default(),
         }
     }
@@ -141,6 +140,8 @@ impl Visitor for References<'_> {
         let ctes = ScopedCtes::new(&self.ctes, self.outer_ctes);
         self.nested
             .enter_catalog_factor(factor, Some(&|name| ctes.contains(name)));
+        self.ignored_names
+            .extend(table_factor_named_argument_labels(factor).map(std::ptr::from_ref));
         for name in factor_wildcards(factor) {
             self.qualified(&local_relation_key(name), None);
         }
@@ -153,47 +154,12 @@ impl Visitor for References<'_> {
     }
 
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
-        self.windows.enter(expr, &mut self.candidates);
-        self.outputs.enter(expr, &mut self.candidates);
-        self.nested.enter_expression(expr);
-        match expr {
-            Expr::Identifier(name)
-                if !self.outputs.labels.contains(&std::ptr::from_ref(expr))
-                    && !self.field_names.remove(&std::ptr::from_ref(expr)) =>
-            {
-                let name = ident_key(name);
-                if !self.nested.contains_column(&name) {
-                    self.bare(&name);
-                }
-            }
-            Expr::CompoundIdentifier(parts) => {
-                if let Some((name, qualifier)) = column_reference(parts) {
-                    self.qualified(&qualifier, Some(&ident_key(name)));
-                }
-            }
-            Expr::CompoundFieldAccess { access_chain, .. } => {
-                self.field_names
-                    .extend(dot_field_names(access_chain).map(std::ptr::from_ref));
-            }
-            Expr::QualifiedWildcard(name, _) => self.qualified(&local_relation_key(name), None),
-            Expr::Function(function) => {
-                self.read_named_window(function);
-                let nested = self.ctes.len() > self.outputs.projection_depth.max(1);
-                self.outputs
-                    .include_row_function(function, &self.nested, nested);
-                for name in function_wildcards(function) {
-                    self.qualified(&local_relation_key(name), None);
-                }
-            }
-            _ => {}
-        }
+        self.enter_expr(expr);
         ControlFlow::Continue(())
     }
 
     fn post_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
-        self.nested.leave_expression(expr);
-        self.outputs.leave(expr, &mut self.candidates);
-        self.windows.leave(expr, &mut self.candidates);
+        self.leave_expr(expr);
         ControlFlow::Continue(())
     }
 }

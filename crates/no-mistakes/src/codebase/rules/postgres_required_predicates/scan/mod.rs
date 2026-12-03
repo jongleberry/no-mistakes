@@ -76,7 +76,8 @@ pub(super) fn scan(
     }
     for (file_index, file) in statements.into_iter().enumerate() {
         let rel = relative_slash_path(root, &file.path);
-        let source = no_mistakes_rule_kernel::source_access::read_language_source(sources, &file.path);
+        let source =
+            no_mistakes_rule_kernel::source_access::read_language_source(sources, &file.path);
         if opts.advise_unanalyzable && file_index < native_statement_count {
             crate::codebase::rules::native_sql_advice::record_parse_failures(
                 context,
@@ -104,7 +105,44 @@ pub(super) fn scan(
                 );
             }
         }
-        for (site, finding) in check::statement_findings(&rel, file, opts, catalog) {
+        let native_advice = std::cell::OnceCell::new();
+        for (
+            site,
+            check::Finding {
+                mut finding,
+                uncertain_subcheck,
+            },
+        ) in check::statement_findings(&rel, file, opts, catalog)
+        {
+            if let Some(subcheck) = uncertain_subcheck {
+                if file_index >= native_statement_count {
+                    continue;
+                }
+                if opts.advise_unanalyzable {
+                    native_advice
+                        .get_or_init(|| {
+                            crate::codebase::rules::native_sql_advice::NativeSqlAdvice::new(
+                                source.as_deref().unwrap_or_default(),
+                            )
+                        })
+                        .record_subcheck(
+                            context,
+                            RULE_ID,
+                            &opts.embedded,
+                            &rel,
+                            finding.line,
+                            (&subcheck, "unknown-relation-owner"),
+                        );
+                }
+                if !opts.fail_unanalyzable {
+                    continue;
+                }
+                finding.message = format!(
+                    "{rel}:{}: could not prove which relation the predicate constrains for {subcheck} (unknown-relation-owner)",
+                    finding.line,
+                );
+                finding.target = Some("unanalyzable".into());
+            }
             dedup.push_merged(&mut findings, file, site, source.as_deref(), finding);
         }
     }

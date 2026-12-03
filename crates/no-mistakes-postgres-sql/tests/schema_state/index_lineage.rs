@@ -120,3 +120,6 @@ mod partition_scope_matrix;
 
 #[path = "inherited_partial_evidence.rs"]
 mod inherited_partial_evidence;
+
+#[path = "partition_final_evidence.rs"]
+mod partition_final_evidence;

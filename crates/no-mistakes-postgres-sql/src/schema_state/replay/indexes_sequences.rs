@@ -44,9 +44,7 @@ pub(super) fn create_index(
         return;
     }
     let creation_order = state.allocate_index_order();
-    let Some(rel) = state.relations.get_mut(&key) else {
-        return;
-    };
+    let rel = state.relations.get_mut(&key).expect("resolved index owner");
     let keys = index
         .keys
         .iter()
@@ -100,19 +98,19 @@ pub(super) fn drop_index(
         None => resolve::effective_search_path(state),
     };
     let dropped_owner = index_owner(state, name);
-    if let Some(relation) = dropped_owner
-        .as_ref()
-        .and_then(|owner| state.relations.get_mut(owner))
-    {
-        relation.indexes.remove(&name.name);
-        if let Some(owner) = &dropped_owner {
-            let partition_keys = super::alter::drop_partition_indexes(state, owner, &name.name);
-            if cascade {
-                for (partition, columns) in partition_keys {
-                    super::alter::drop_referencing_foreign_keys(
-                        state, &partition, &columns, provenance,
-                    );
-                }
+    if let Some(owner) = &dropped_owner {
+        state
+            .relations
+            .get_mut(owner)
+            .expect("resolved index owner")
+            .indexes
+            .remove(&name.name);
+        let partition_keys = super::alter::drop_partition_indexes(state, owner, &name.name);
+        if cascade {
+            for (partition, columns) in partition_keys {
+                super::alter::drop_referencing_foreign_keys(
+                    state, &partition, &columns, provenance,
+                );
             }
         }
     }

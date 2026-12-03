@@ -114,3 +114,32 @@ fn regclass_assignment_null_numeric_and_runtime_shapes_keep_distinct_proof() {
         .default_expression
         .is_some());
 }
+
+#[test]
+fn scoped_regprocedure_candidates_withhold_ambiguous_defaults_without_removing_them() {
+    let state = replay("9_regprocedure_candidates.sql");
+    let table = |name| state.relation("public", name).unwrap();
+    for name in ["typed_pointer", "numeric_pointer", "external_pointer"] {
+        assert!(!table(name).coverage.columns.is_proven(), "{name}");
+        assert!(
+            table(name).columns[0].default_expression.is_some(),
+            "{name}"
+        );
+    }
+    for name in ["null_pointer", "known_survivor"] {
+        assert!(table(name).coverage.columns.is_proven(), "{name}");
+    }
+    assert!(table("known_survivor").columns[0]
+        .default_expression
+        .is_some());
+}
+
+#[test]
+fn zero_argument_routines_and_database_qualified_text_are_not_relation_references() {
+    let state = replay("10_dropped_name_controls.sql");
+    for name in ["zero_arg_control", "database_qualified_text"] {
+        let table = state.relation("public", name).unwrap();
+        assert!(table.coverage.columns.is_proven(), "{name}");
+        assert!(table.columns[0].default_expression.is_some(), "{name}");
+    }
+}

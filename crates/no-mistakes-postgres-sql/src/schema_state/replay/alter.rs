@@ -42,13 +42,13 @@ pub(super) fn apply(
         Mutation::SetColumnType { column, data_type } => {
             let enum_type = super::auxiliary::enum_reference(state, data_type);
             for target in mutation_targets(state, key, only) {
-                if let Some(relation) = state.relations.get_mut(&target) {
-                    if let Some(column) =
-                        relation.columns.iter_mut().find(|col| col.name == *column)
-                    {
-                        column.data_type.clone_from(data_type);
-                        column.enum_type.clone_from(&enum_type);
-                    }
+                let relation = state
+                    .relations
+                    .get_mut(&target)
+                    .expect("resolved ALTER target");
+                if let Some(column) = relation.columns.iter_mut().find(|col| col.name == *column) {
+                    column.data_type.clone_from(data_type);
+                    column.enum_type.clone_from(&enum_type);
                 }
             }
         }

@@ -158,11 +158,10 @@ pub(super) fn invalidate_partition_triggers(
         .into_iter()
         .skip(1)
     {
-        if let Some(partition) = state.relations.get_mut(&key) {
-            partition
-                .coverage
-                .mark_unknown(SchemaCoverageCategory::Triggers, reason, provenance);
-        }
+        let partition = state.relations.get_mut(&key).expect("known partition");
+        partition
+            .coverage
+            .mark_unknown(SchemaCoverageCategory::Triggers, reason, provenance);
     }
 }
 

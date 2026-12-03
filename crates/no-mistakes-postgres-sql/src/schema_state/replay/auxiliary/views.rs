@@ -78,7 +78,7 @@ pub(in crate::schema_state::replay) fn create(
     let direct_columns = if dependencies.len() == 1 {
         dependencies
             .first()
-            .and_then(|key| columns::direct_columns(&create.query, state.relations.get(key)?))
+            .and_then(|key| columns::direct_columns(&create.query, &state.relations[key]))
     } else {
         None
     };

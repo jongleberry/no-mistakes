@@ -31,7 +31,11 @@ pub(super) fn drop_column_dependents(
 pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenance) {
     match event {
         Event::CreateView(view) => views::create(state, view, at),
-        Event::RenameFunction { .. } => routine_rename::apply(state, event, true, at),
+        Event::RenameFunction {
+            target,
+            new,
+            conditional,
+        } => routine_rename::apply(state, target, new, *conditional, true, at),
         Event::RenameView { .. } => views::rename(state, event, at),
         Event::DropView {
             name,

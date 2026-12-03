@@ -53,13 +53,16 @@ pub(super) fn attach(
     provenance: &SchemaProvenance,
 ) {
     let Some(child) = resolve::relation_key(state, name) else {
-        if let Some(relation) = state.relations.get_mut(&parent) {
-            relation.coverage.mark_unknown(
+        state
+            .relations
+            .get_mut(&parent)
+            .expect("existing partition parent")
+            .coverage
+            .mark_unknown(
                 Cat::Partitions,
                 "partition target cannot be resolved",
                 provenance,
             );
-        }
         resolve::apply_opaque(
             state,
             Some(name),
@@ -81,9 +84,11 @@ pub(super) fn attach(
         .into_iter()
         .skip(1)
     {
-        if let Some(parent) = state.relations[&descendant].partition_of.clone() {
-            inherit_partition_facts(state, &parent, &descendant, provenance);
-        }
+        let parent = state.relations[&descendant]
+            .partition_of
+            .clone()
+            .expect("partition descendant has a parent");
+        inherit_partition_facts(state, &parent, &descendant, provenance);
     }
 }
 
@@ -101,21 +106,20 @@ fn inherit_partition_facts(
         .keys()
         .cloned()
         .collect();
-    if let Some(relation) = state.relations.get_mut(child) {
-        for check in relation.check_constraints.values_mut() {
-            if parent_checks.contains(&check.name) {
-                check.local = false;
-                check.inheritance_count = 1;
-            }
+    let relation = state.relations.get_mut(child).expect("existing partition");
+    for check in relation.check_constraints.values_mut() {
+        if parent_checks.contains(&check.name) {
+            check.local = false;
+            check.inheritance_count = 1;
         }
-        for category in [Cat::Columns, Cat::Constraints, Cat::Indexes, Cat::Triggers] {
-            if !parent_coverage.category(category).is_proven() {
-                relation.coverage.mark_unknown(
-                    category,
-                    "attached parent facts are unproven",
-                    provenance,
-                );
-            }
+    }
+    for category in [Cat::Columns, Cat::Constraints, Cat::Indexes, Cat::Triggers] {
+        if !parent_coverage.category(category).is_proven() {
+            relation.coverage.mark_unknown(
+                category,
+                "attached parent facts are unproven",
+                provenance,
+            );
         }
     }
 }
@@ -167,10 +171,12 @@ pub(super) fn detach(
         fk.partition_of = None;
     }
     for descendant in resolve::descendant_closure(state, key.clone(), false) {
-        if let Some(relation) = state.relations.get_mut(&descendant) {
-            for column in &mut relation.columns {
-                column.identity = None;
-            }
+        let relation = state
+            .relations
+            .get_mut(&descendant)
+            .expect("existing partition");
+        for column in &mut relation.columns {
+            column.identity = None;
         }
     }
     super::super::auxiliary::detach_partition_triggers(state, &parent, &key);

@@ -201,3 +201,59 @@ fn compatibility_guards_keep_non_like_tables_and_malformed_comments_separate() {
         }
     }
 }
+
+#[test]
+fn incomplete_analyze_and_identity_options_are_not_rewritten_as_complete_ddl() {
+    use sqlparser::dialect::PostgreSqlDialect;
+    use sqlparser::tokenizer::{Token, Tokenizer};
+
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/incomplete_utility_operands.sql"
+    ));
+    for statement in sql.lines() {
+        let tokens: Vec<_> = Tokenizer::new(&PostgreSqlDialect {}, statement)
+            .tokenize_with_location()
+            .unwrap()
+            .into_iter()
+            .filter(|token| !matches!(token.token, Token::Whitespace(_) | Token::SemiColon))
+            .collect();
+        let rewritten = if statement.starts_with("ANALYZE") {
+            super::analyze::rewrite(&tokens)
+        } else {
+            super::sequence::rewrite(&tokens)
+        };
+        assert!(rewritten.is_none(), "{statement}");
+        assert!(parse_postgres_sql(statement).is_err(), "{statement}");
+    }
+}
+
+#[test]
+fn incomplete_located_materialized_view_suffix_does_not_prove_no_data() {
+    use sqlparser::dialect::PostgreSqlDialect;
+    use sqlparser::tokenizer::Tokenizer;
+
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/materialized_data_evidence.sql"
+    ));
+    let statements = parse_postgres_sql(sql).unwrap();
+    let [Statement::CreateView(view)] = statements.as_slice() else {
+        panic!("{statements:?}");
+    };
+    let tokens = Tokenizer::new(&PostgreSqlDialect {}, sql)
+        .tokenize_with_location()
+        .unwrap();
+    assert!(super::materialized_view::without_data(view, &tokens));
+    assert!(!super::materialized_view::without_data(view, &[]));
+    for first in ["NO", "DATA"] {
+        let start = tokens
+            .iter()
+            .position(|token| super::word(token, first))
+            .unwrap();
+        assert!(
+            !super::materialized_view::without_data(view, &tokens[start..]),
+            "{first}"
+        );
+    }
+}

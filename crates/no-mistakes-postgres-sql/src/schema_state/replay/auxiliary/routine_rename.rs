@@ -1,20 +1,14 @@
-use super::{named, uncertain, Event};
-use crate::schema_state::{SchemaProvenance, SchemaState};
+use super::{named, uncertain};
+use crate::schema_state::{SchemaProvenance, SchemaState, SqlSchemaFunctionRef};
 
 pub(super) fn apply(
     state: &mut SchemaState,
-    event: &Event,
+    target: &SqlSchemaFunctionRef,
+    new: &str,
+    conditional: bool,
     known_path: bool,
     at: &SchemaProvenance,
 ) {
-    let Event::RenameFunction {
-        target,
-        new,
-        conditional,
-    } = event
-    else {
-        unreachable!("only routine renames are routed here");
-    };
     let keys = uncertain::routine_targets(state, target, false, known_path);
     let exact = known_path
         && !conditional
@@ -26,7 +20,7 @@ pub(super) fn apply(
     named::invalidate_functions(state, keys.clone(), at);
     for key in keys {
         let mut destination = key.clone();
-        destination.name.clone_from(new);
+        destination.name = new.to_owned();
         if state.functions.contains_key(&destination) {
             continue;
         }

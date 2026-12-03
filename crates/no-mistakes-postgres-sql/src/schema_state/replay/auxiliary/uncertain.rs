@@ -8,8 +8,13 @@ pub(in crate::schema_state::replay) fn invalidate_skipped_mutation(
     event: &Event,
     at: &SchemaProvenance,
 ) {
-    if let Event::RenameFunction { .. } = event {
-        super::routine_rename::apply(state, event, false, at);
+    if let Event::RenameFunction {
+        target,
+        new,
+        conditional,
+    } = event
+    {
+        super::routine_rename::apply(state, target, new, *conditional, false, at);
     }
     if let Event::Comment {
         object_type: sqlparser::ast::CommentObject::Function,

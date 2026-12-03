@@ -158,3 +158,31 @@ fn legacy_column_facts_remain_locally_defined() {
     assert!(column.local);
     assert_eq!(column.inheritance_count, 0);
 }
+
+#[test]
+fn built_in_alter_types_are_independent_of_runtime_search_path() {
+    let state = replay("11_builtin_type_replay.sql");
+    let root = state.relation("public", "omitted_column_parent").unwrap();
+    let child = state.relation("public", "omitted_column_child").unwrap();
+    assert_eq!(root.columns[0].data_type, "bigint");
+    assert!(!child.coverage.columns.is_proven());
+    assert!(child.columns.is_empty());
+
+    let relation = state.relation("public", "builtin_type_replay").unwrap();
+    assert!(relation.coverage.columns.is_proven());
+    let types = relation
+        .columns
+        .iter()
+        .map(|column| column.data_type.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        types,
+        [
+            "character varying(7)",
+            "bit(5)",
+            "numeric(6,-2)",
+            "timestamp(3) without time zone",
+            "time(2) without time zone",
+        ]
+    );
+}

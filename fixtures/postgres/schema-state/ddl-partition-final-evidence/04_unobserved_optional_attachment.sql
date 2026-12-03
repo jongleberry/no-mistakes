@@ -1,0 +1,2 @@
+CREATE TABLE independent (id int PRIMARY KEY);
+ALTER TABLE IF EXISTS unseen_root ATTACH PARTITION unseen_child DEFAULT;

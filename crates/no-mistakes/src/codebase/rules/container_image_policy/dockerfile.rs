@@ -1,9 +1,9 @@
+use self::dockerfile_directives::check_directives;
+use super::RULE_ID;
 use super::dockerfile_budget::DockerfileBudget;
 use super::dockerfile_walk::{DockerfileState, ScanCtx};
-use self::dockerfile_directives::check_directives;
 use super::options::CompiledOptions;
 use super::policy::finding;
-use super::RULE_ID;
 use crate::codebase::dockerfile_document::DockerfileDocument;
 use crate::codebase::rules::source_access;
 use crate::codebase::ts_source::SourceStore;
@@ -22,6 +22,7 @@ mod tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod heredoc_tests;
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 pub(super) fn scan_dockerfile(
     root: &Path,
     path: &Path,
@@ -29,6 +30,18 @@ pub(super) fn scan_dockerfile(
     sources: &SourceStore,
     opts: &CompiledOptions,
     policy: Unanalyzable,
+) -> AnalysisDiagnostics {
+    scan_dockerfile_with_custom_message(root, path, rel, sources, opts, policy, None)
+}
+
+pub(super) fn scan_dockerfile_with_custom_message(
+    root: &Path,
+    path: &Path,
+    rel: &str,
+    sources: &SourceStore,
+    opts: &CompiledOptions,
+    policy: Unanalyzable,
+    custom_message: Option<&str>,
 ) -> AnalysisDiagnostics {
     let mut diagnostics = AnalysisDiagnostics::default();
     let content = match source_access::checked_source(sources, path, root, RULE_ID) {
@@ -41,7 +54,15 @@ pub(super) fn scan_dockerfile(
     let document = sources.dockerfile_document(path, content);
     let index = sources.suppressions_for_path(path);
     let index = index.as_ref().map(|index| index as &dyn SuppressionIndex);
-    scan_document(rel, &document, opts, policy, &mut diagnostics, index);
+    scan_document(
+        rel,
+        &document,
+        opts,
+        policy,
+        &mut diagnostics,
+        index,
+        custom_message,
+    );
     diagnostics
 }
 
@@ -54,7 +75,7 @@ pub(super) fn scan_dockerfile_source(
     diagnostics: &mut AnalysisDiagnostics,
 ) {
     let document = DockerfileDocument::parse(content.into());
-    scan_document(rel, &document, opts, policy, diagnostics, None);
+    scan_document(rel, &document, opts, policy, diagnostics, None, None);
 }
 
 fn scan_document(
@@ -64,6 +85,7 @@ fn scan_document(
     policy: Unanalyzable,
     diagnostics: &mut AnalysisDiagnostics,
     index: Option<&dyn SuppressionIndex>,
+    custom_message: Option<&str>,
 ) {
     check_directives(rel, document, opts, policy, diagnostics);
     let Some(tree) = &document.tree else {
@@ -85,18 +107,22 @@ fn scan_document(
         );
     }
 
-    let mut state = DockerfileState::with_all_stages(collect_literal_stage_names(root_node, normalized));
-    let mut budget = DockerfileBudget::new(rel, index);
+    let mut state =
+        DockerfileState::with_all_stages(collect_literal_stage_names(root_node, normalized));
+    let mut budget = DockerfileBudget::new_with_custom_message(rel, index, custom_message);
     let mut cursor = root_node.walk();
     for child in root_node.named_children(&mut cursor) {
         let mut staged = AnalysisDiagnostics::default();
-        state.visit_instruction(child, &mut ScanCtx {
-            source: normalized,
-            rel,
-            opts,
-            policy,
-            diagnostics: &mut staged,
-        });
+        state.visit_instruction(
+            child,
+            &mut ScanCtx {
+                source: normalized,
+                rel,
+                opts,
+                policy,
+                diagnostics: &mut staged,
+            },
+        );
         if !budget.append(staged, diagnostics) {
             break;
         }
@@ -123,7 +149,9 @@ fn collect_literal_stage_names(root: Node<'_>, source: &str) -> crate::fx::FxHas
 fn first_error_line(mut node: Node<'_>) -> Option<usize> {
     while !node.is_error() && !node.is_missing() {
         let mut cursor = node.walk();
-        node = node.children(&mut cursor).find(|child| child.is_missing() || child.has_error())?;
+        node = node
+            .children(&mut cursor)
+            .find(|child| child.is_missing() || child.has_error())?;
     }
     Some(node.start_position().row + 1)
 }

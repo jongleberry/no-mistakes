@@ -1,11 +1,10 @@
-use super::policy::diagnostic_bytes;
+use super::policy::diagnostic_bytes_with_custom_message;
 use crate::fx::FxHashSet;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::suppression::DisableDirective;
 
-pub(super) const SUPPRESSION_AUDIT_MESSAGE: &str =
-    "A container image diagnostic matched this directive after the suppression audit detail budget was exhausted.";
+pub(super) const SUPPRESSION_AUDIT_MESSAGE: &str = "A container image diagnostic matched this directive after the suppression audit detail budget was exhausted.";
 
 #[derive(Default)]
 pub(super) struct SuppressedBudget {
@@ -18,17 +17,25 @@ impl SuppressedBudget {
         self.bytes >= budget && self.used.contains(&directive_key(directive))
     }
 
-    pub(super) fn retain(
+    pub(super) fn retain_with_custom_message(
         &mut self,
         directive: DisableDirective,
         mut staged: AnalysisDiagnostics,
         budget: usize,
+        custom_message: Option<&str>,
         diagnostics: &mut AnalysisDiagnostics,
     ) {
         let first_use = self.used.insert(directive_key(directive));
-        self.bytes = self.bytes
-            .saturating_add(diagnostic_bytes(&staged.findings))
-            .saturating_add(diagnostic_bytes(&staged.advisories));
+        self.bytes = self
+            .bytes
+            .saturating_add(diagnostic_bytes_with_custom_message(
+                &staged.findings,
+                custom_message,
+            ))
+            .saturating_add(diagnostic_bytes_with_custom_message(
+                &staged.advisories,
+                custom_message,
+            ));
         if self.bytes <= budget {
             diagnostics.append(staged);
         } else if first_use {

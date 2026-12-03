@@ -1,4 +1,6 @@
-use super::{scan_document, AnalysisDiagnostics, Document, Unanalyzable, MAX_ALIAS_FINDING_BYTES};
+use super::{scan_document, AnalysisDiagnostics, Unanalyzable};
+use crate::codebase::rules::github_actions_workflow_files::yaml_images::MAX_ALIAS_FINDING_BYTES;
+use crate::codebase::yaml_document::Document;
 use crate::codebase::rules::container_image_policy::tests::compiled;
 
 #[test]

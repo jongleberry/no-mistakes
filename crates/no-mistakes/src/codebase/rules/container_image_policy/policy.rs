@@ -1,5 +1,5 @@
-use super::options::CompiledOptions;
 use super::RULE_ID;
+use super::options::CompiledOptions;
 use crate::codebase::rules::github_actions_workflow_files::yaml_images::is_sha256_pinned;
 use crate::config::v2::Unanalyzable;
 use no_mistakes_rule_kernel::{file_diagnostics::AnalysisDiagnostics, finding::RuleFinding};
@@ -20,12 +20,20 @@ pub(super) fn normalize_host_case(reference: &str) -> String {
     match reference.split_once('/') {
         Some((host, rest)) => {
             let lower = host.to_ascii_lowercase();
-            let host = if lower == "index.docker.io" { "docker.io" } else { lower.as_str() };
+            let host = if lower == "index.docker.io" {
+                "docker.io"
+            } else {
+                lower.as_str()
+            };
             format!("{host}/{rest}")
         }
         None => {
             let lower = reference.to_ascii_lowercase();
-            if lower == "index.docker.io" { "docker.io".to_owned() } else { lower }
+            if lower == "index.docker.io" {
+                "docker.io".to_owned()
+            } else {
+                lower
+            }
         }
     }
 }
@@ -60,7 +68,10 @@ pub(super) fn registry_allowed(image: &str, allowed_registries: &[String]) -> bo
             matches_repository_prefix(&normalized_image, &prefix)
                 || prefix.strip_prefix("docker.io/").is_some_and(|name| {
                     !name.contains('/')
-                        && matches_repository_prefix(&normalized_image, &format!("docker.io/library/{name}"))
+                        && matches_repository_prefix(
+                            &normalized_image,
+                            &format!("docker.io/library/{name}"),
+                        )
                 })
         } else {
             normalized_image
@@ -71,9 +82,9 @@ pub(super) fn registry_allowed(image: &str, allowed_registries: &[String]) -> bo
 }
 
 fn matches_repository_prefix(image: &str, prefix: &str) -> bool {
-    image.strip_prefix(prefix).is_some_and(|rest| {
-        rest.is_empty() || rest.starts_with(['/', ':', '@'])
-    })
+    image
+        .strip_prefix(prefix)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with(['/', ':', '@']))
 }
 
 pub(super) fn evaluate_image(
@@ -142,13 +153,31 @@ pub(super) fn evaluate_image(
     emitted_bytes
 }
 
-
 pub(super) fn diagnostic_bytes(findings: &[RuleFinding]) -> usize {
-    findings.iter().map(|finding| {
-        std::mem::size_of::<RuleFinding>()
-            + finding.file.len()
-            + finding.rule.len()
-            + finding.message.len()
-            + finding.target.as_ref().map_or(0, String::len)
-    }).sum()
+    findings
+        .iter()
+        .map(|finding| {
+            std::mem::size_of::<RuleFinding>()
+                + finding.file.len()
+                + finding.rule.len()
+                + finding.message.len()
+                + finding.target.as_ref().map_or(0, String::len)
+        })
+        .sum()
+}
+
+pub(super) fn diagnostic_bytes_with_custom_message(
+    findings: &[RuleFinding],
+    custom_message: Option<&str>,
+) -> usize {
+    let bytes = diagnostic_bytes(findings);
+    let Some(custom_message) = custom_message else {
+        return bytes;
+    };
+    bytes.saturating_add(
+        findings
+            .iter()
+            .map(|finding| custom_message.len().saturating_sub(finding.message.len()))
+            .sum::<usize>(),
+    )
 }

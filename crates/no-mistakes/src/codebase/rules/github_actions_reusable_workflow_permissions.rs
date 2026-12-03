@@ -180,3 +180,6 @@ fn finding(rel: &str, line: usize, job: &str, detail: String) -> RuleFinding {
         target: Some(job.into()),
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

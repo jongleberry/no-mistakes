@@ -4,7 +4,7 @@ use super::scan::{finding, WorkflowScan};
 use crate::codebase::yaml_document::Document;
 use crate::config::v2::Unanalyzable;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use std::collections::BTreeSet;
+use std::{borrow::Cow, collections::BTreeSet};
 
 #[path = "policy_actions.rs"]
 mod actions;
@@ -25,15 +25,17 @@ pub(super) fn check_allowed_labels(
     let Some(allowed) = &opts.allowed_labels else {
         return;
     };
-    let allowed_list = allowed.iter().cloned().collect::<Vec<_>>().join(", ");
+    let mut allowed_list = None;
     for label in labels {
         if !allowed.contains(label) {
+            let allowed_list = allowed_list.get_or_insert_with(|| label_summary(allowed));
+            let shown = display_label(label);
             diagnostics.findings.push(finding(
                 rel,
                 line,
                 job_id,
                 format!(
-                    "job `{job_id}` runs on disallowed runner label `{label}`. Use one of the allowed labels: {allowed_list}."
+                    "job `{job_id}` runs on disallowed runner label `{shown}`. Use one of the allowed labels: {allowed_list}."
                 ),
             ));
         }
@@ -61,7 +63,7 @@ pub(super) fn check_required_jobs(
         };
         out.matched_required.insert(key);
         if labels.iter().any(|label| label != required) {
-            let found = labels.iter().cloned().collect::<Vec<_>>().join(", ");
+            let found = label_summary(labels);
             out.diagnostics.findings.push(finding(
                 rel,
                 line,
@@ -72,6 +74,26 @@ pub(super) fn check_required_jobs(
                 ),
             ));
         }
+    }
+}
+
+fn label_summary(labels: &BTreeSet<String>) -> String {
+    const MAX_SHOWN: usize = 16;
+    let mut summary = labels.iter().take(MAX_SHOWN).map(|label| display_label(label))
+        .collect::<Vec<_>>().join(", ");
+    if labels.len() > MAX_SHOWN {
+        summary.push_str(", …");
+    }
+    summary
+}
+
+fn display_label(label: &str) -> Cow<'_, str> {
+    const MAX_LABEL_BYTES: usize = 256;
+    if label.len() <= MAX_LABEL_BYTES {
+        Cow::Borrowed(label)
+    } else {
+        let end = label.floor_char_boundary(MAX_LABEL_BYTES);
+        Cow::Owned(format!("{}…", &label[..end]))
     }
 }
 

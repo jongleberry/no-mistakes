@@ -58,3 +58,36 @@ fn runner_projection_handles_mappings_arrays_and_only_relevant_matrix_fields() {
         assert_eq!(project(name).unwrap_err(), reason);
     }
 }
+
+#[test]
+fn literal_runner_membership_depends_on_matrix_survival() {
+    use crate::codebase::rules::github_actions_runner_policy::matrix::{resolve_runs_on, RunsOn};
+    use std::collections::BTreeSet;
+
+    let root = crate::test_support::rule_fixture_root(RULE_ID);
+    let source = std::fs::read_to_string(root.join("matrix/projection.yml")).unwrap();
+    let doc = Document::parse_single_with_scalars(&source).ok().unwrap();
+    let root = doc.roots()[0];
+    let resolve = |name| {
+        let job = doc.field(root, name).unwrap();
+        let runner = doc.field(job, "runs-on").unwrap();
+        let (projected, runner) = runner_values(&doc, job, runner).unwrap();
+        resolve_runs_on(&projected, &runner)
+    };
+    assert!(matches!(resolve("literal-matrix-excluded"), RunsOn::Labels(labels) if labels.is_empty()));
+    for name in [
+        "literal-matrix-uncertain-with-survivor",
+        "literal-matrix-uncertain-with-include",
+        "literal-strategy-without-matrix",
+    ] {
+        assert!(matches!(resolve(name), RunsOn::Labels(labels)
+            if labels == BTreeSet::from(["fleet-small".to_owned()])), "{name}");
+    }
+    for (name, expected) in [
+        ("literal-matrix-uncertain", "exclude"),
+        ("literal-strategy-merge", "YAML merge key"),
+        ("literal-invalid-include", "non-mapping entry"),
+    ] {
+        assert!(matches!(resolve(name), RunsOn::Unanalyzable(reason) if reason.contains(expected)), "{name}");
+    }
+}

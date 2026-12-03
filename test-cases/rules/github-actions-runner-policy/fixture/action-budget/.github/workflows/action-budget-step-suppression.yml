@@ -1,0 +1,8 @@
+name: action budget suppression
+jobs:
+  build: &shared_job
+    runs-on: fleet
+    steps: &shared_steps
+      # no-mistakes-disable-next-line github-actions-runner-policy: action finding is intentionally suppressed
+      - uses: docker://first
+  copied: *shared_job

@@ -7,3 +7,9 @@ jobs:
         runner: [fleet-small]
         exclude: [{runner: fleet-small}]
     runs-on: ${{ matrix.runner }}
+  verify-literal:
+    strategy:
+      matrix:
+        shard: [only]
+        exclude: [{shard: only}]
+    runs-on: fleet-small

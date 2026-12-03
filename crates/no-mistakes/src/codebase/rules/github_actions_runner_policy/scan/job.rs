@@ -131,12 +131,7 @@ pub(super) fn check_job(
         &mut out.restricted_action_budget,
         &mut out.diagnostics,
     );
-    let restricted = labels
-        .iter()
-        .any(|label| opts.restricted_label_index.contains_key(&label.to_ascii_lowercase()));
-    if restricted && out.restricted_action_budget.exhausted() {
-        out.unresolved_jobs.insert(wj);
-    }
+    out.report_restricted_action_budget(rel, policy);
 }
 
 fn reusable_reference(value: &str) -> bool {

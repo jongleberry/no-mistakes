@@ -1,4 +1,4 @@
-use super::matrix_expand::{expand_matrix_for_paths, unoverwritten_base_rows};
+use super::matrix_expand::{expand_matrix_for_paths, literal_matrix_survives, unoverwritten_base_rows};
 use crate::codebase::rules::github_actions_workflow_files::interpolated_expression_end;
 use serde_yaml::{Mapping, Value};
 use std::collections::BTreeSet;
@@ -45,7 +45,11 @@ fn resolve_string(job: &Mapping, raw: &str) -> RunsOn {
         return RunsOn::Unanalyzable("`runs-on` is empty".into());
     }
     if !trimmed.contains("${{") {
-        return RunsOn::Labels(BTreeSet::from([trimmed.to_string()]));
+        return match literal_matrix_survives(job) {
+            Ok(true) => RunsOn::Labels(BTreeSet::from([trimmed.to_string()])),
+            Ok(false) => RunsOn::Labels(BTreeSet::new()),
+            Err(reason) => RunsOn::Unanalyzable(reason),
+        };
     }
     let segments = match parse_template(trimmed) {
         Ok(segments) => segments,

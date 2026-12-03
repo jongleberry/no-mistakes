@@ -47,3 +47,41 @@ repeated-labels-field:
   runs-on:
     labels: fleet-allowed
     labels: [fleet-denied]
+literal-matrix-excluded:
+  runs-on: fleet-small
+  strategy:
+    matrix:
+      gate: [stable]
+      exclude: [{ gate: stable }]
+literal-matrix-uncertain:
+  runs-on: fleet-small
+  strategy:
+    matrix:
+      gate: ["${{ inputs.gate }}"]
+      exclude: [{ gate: stable }]
+literal-matrix-uncertain-with-survivor:
+  runs-on: fleet-small
+  strategy:
+    matrix:
+      gate: [other, "${{ inputs.gate }}"]
+      exclude: [{ gate: stable }]
+literal-matrix-uncertain-with-include:
+  runs-on: fleet-small
+  strategy:
+    matrix:
+      gate: ["${{ inputs.gate }}"]
+      exclude: [{ gate: stable }]
+      include: [{ note: additional }]
+literal-strategy-without-matrix:
+  runs-on: fleet-small
+  strategy: { fail-fast: false }
+literal-strategy-merge:
+  runs-on: fleet-small
+  strategy:
+    <<: { matrix: { gate: [stable] } }
+literal-invalid-include:
+  runs-on: fleet-small
+  strategy:
+    matrix:
+      gate: [stable]
+      include: [invalid]

@@ -3,7 +3,7 @@ use super::super::options::{compile, Options, RestrictedLabelPolicy, WorkflowJob
 use super::super::scan::WorkflowScan;
 use super::{
     check_allowed_labels, check_required_jobs, check_restricted_labels,
-    check_restricted_labels_with_budget, RestrictedActionBudget, RestrictedJobCtx,
+    RestrictedActionBudget, RestrictedJobCtx,
 };
 use crate::codebase::yaml_document::Document;
 use crate::config::v2::Unanalyzable;
@@ -183,6 +183,18 @@ fn restricted_action_prefixes_match_case_and_ignore_nonmatching_values() {
 
 #[test]
 fn restricted_action_budget_is_shared_across_aliased_jobs_and_preserves_findings() {
+    use crate::codebase::rules::github_actions_runner_policy::scan::scan_workflow_with_budget;
+    use crate::codebase::ts_source::{FileInventory, SourceStore};
+    use std::sync::Arc;
+
+    let root = crate::test_support::rule_fixture_root(super::super::RULE_ID).join("action-budget");
+    let names = [
+        "action-budget-step-suppression.yml",
+        "action-budget-file-suppression.yml",
+    ];
+    let step_suppression_name = names[0];
+    let paths = names.map(|name| root.join(".github/workflows").join(name));
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&paths)));
     let opts = compile(Options {
         restricted_labels: BTreeMap::from([(
             "fleet".into(),
@@ -194,80 +206,80 @@ fn restricted_action_budget_is_shared_across_aliased_jobs_and_preserves_findings
         ..Options::default()
     })
     .unwrap();
-    let path = crate::test_support::rule_fixture_root(super::super::RULE_ID)
-        .join("services/action-budget.yml");
-    let doc = Document::parse_with_scalars(&std::fs::read_to_string(path).unwrap()).unwrap();
-    let locations = WorkflowLocations::collect("");
-    let jobs = doc.field(doc.roots()[0], "jobs").unwrap();
-    let mut budget = RestrictedActionBudget::with_limits(55, 4);
-    let mut diagnostics = AnalysisDiagnostics::default();
 
-    for name in ["first", "second", "third"] {
-        let ctx = RestrictedJobCtx {
-            rel: ".github/workflows/ci.yml",
-            job_id: name,
-            doc: &doc,
-            job: doc.field(jobs, name).unwrap(),
-            locations: &locations,
-            unanalyzable: Unanalyzable::Report,
-        };
-        check_restricted_labels_with_budget(
-            &ctx,
-            &BTreeSet::from(["FLEET".into()]),
+    for name in names {
+        let rel = format!(".github/workflows/{name}");
+        let scan = scan_workflow_with_budget(
+            &root,
+            &root.join(&rel),
+            &rel,
+            &sources,
             &opts,
-            &mut budget,
-            &mut diagnostics,
+            Unanalyzable::Report,
+            RestrictedActionBudget::with_limits(32, 4),
         );
+        assert!(scan.unresolved_jobs.is_empty(), "known runner labels stay resolved: {name}");
+        assert_eq!(
+            scan.diagnostics
+                .findings
+                .iter()
+                .filter(|finding| finding.line == 0 && finding.target.as_deref() == Some("unanalyzable"))
+                .count(),
+            1,
+            "one workflow-scoped budget diagnostic: {name}"
+        );
+        assert_eq!(
+            scan.diagnostics
+                .findings
+                .iter()
+                .filter(|finding| finding.message.contains("uses disallowed action"))
+                .count(),
+            1,
+            "findings before exhaustion are preserved: {name}"
+        );
+        let mut findings = scan.diagnostics.findings;
+        no_mistakes_rule_kernel::suppression::suppress_rule_findings_with_sources(
+            &root,
+            &mut findings,
+            &sources,
+        );
+        if name.contains("step-suppression") {
+            assert_eq!(findings.len(), 1, "the step action is suppressed");
+            assert_eq!(findings[0].line, 0, "a step directive cannot suppress a workflow diagnostic");
+        } else {
+            assert!(findings.is_empty(), "file suppression still applies");
+        }
     }
 
-    assert_eq!(
-        diagnostics
-            .findings
-            .iter()
-            .filter(|finding| finding.message.contains("uses disallowed action"))
-            .count(),
-        1
-    );
-    assert_eq!(
-        diagnostics
-            .findings
-            .iter()
-            .filter(|finding| finding.message.contains("exceeded their per-workflow budget"))
-            .count(),
-        1
-    );
-
-    let ctx = RestrictedJobCtx {
-        rel: ".github/workflows/ci.yml",
-        job_id: "first",
-        doc: &doc,
-        job: doc.field(jobs, "first").unwrap(),
-        locations: &locations,
-        unanalyzable: Unanalyzable::Report,
-    };
-    let mut diagnostics = AnalysisDiagnostics::default();
-    let mut budget = RestrictedActionBudget::with_limits(usize::MAX, 1);
-    check_restricted_labels_with_budget(
-        &ctx,
-        &BTreeSet::from(["FLEET".into()]),
+    let rel = format!(".github/workflows/{step_suppression_name}");
+    let scan = scan_workflow_with_budget(
+        &root,
+        &root.join(&rel),
+        &rel,
+        &sources,
         &opts,
-        &mut budget,
-        &mut diagnostics,
+        Unanalyzable::Report,
+        RestrictedActionBudget::with_limits(usize::MAX, 1),
     );
     assert_eq!(
-        diagnostics
+        scan.diagnostics
             .findings
             .iter()
-            .filter(|finding| finding.message.contains("uses disallowed action"))
+            .filter(|finding| finding.line == 0)
             .count(),
-        1
+        1,
+        "diagnostic cap emits one workflow-scoped report"
     );
-    assert_eq!(
-        diagnostics
-            .findings
-            .iter()
-            .filter(|finding| finding.message.contains("exceeded their per-workflow budget"))
-            .count(),
-        1
-    );
+    assert!(scan.unresolved_jobs.is_empty());
+}
+
+#[test]
+fn displayed_label_summaries_stay_bounded_at_unicode_boundaries() {
+    let large = "€".repeat(90);
+    let display = super::display_label(&large);
+    assert_eq!(display, format!("{}…", "€".repeat(85)));
+    let labels = (0..20).map(|index| format!("label-{index:02}")).collect();
+    let summary = super::label_summary(&labels);
+    assert!(summary.ends_with("label-15, …"));
+    assert!(!summary.contains("label-16"));
 }

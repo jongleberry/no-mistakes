@@ -40,6 +40,16 @@ impl RestrictedActionBudget {
         self.exhausted
     }
 
+    pub(in crate::codebase::rules::github_actions_runner_policy) fn mark_incomplete_reported(
+        &mut self,
+    ) -> bool {
+        if self.incomplete_reported {
+            return false;
+        }
+        self.incomplete_reported = true;
+        true
+    }
+
     fn examine(&mut self, work: usize) -> bool {
         let Some(remaining) = self.remaining_work.checked_sub(work) else {
             self.exhausted = true;
@@ -109,17 +119,23 @@ fn check_restricted_label(
     };
     for (index, &step) in steps.iter().enumerate() {
         if !budget.examine(1) {
-            return report_incomplete(ctx, job_id, step, steps_id, budget, diagnostics);
+            return exhaust(budget);
+        }
+        let mapping_width = doc
+            .mapping(step)
+            .map_or(1, |fields| fields.len().saturating_add(1));
+        if !budget.examine(mapping_width) {
+            return exhaust(budget);
         }
         if let Some(raw_uses) = doc.field(step, "uses").and_then(|id| doc.scalar(id)) {
             if !budget.examine(raw_uses.len().saturating_add(1)) {
-                return report_incomplete(ctx, job_id, step, steps_id, budget, diagnostics);
+                return exhaust(budget);
             }
             let uses = raw_uses.trim();
             let mut matched = None;
             for prefix in &policy.disallowed_action_prefixes {
                 if !budget.examine(prefix.len().saturating_add(1)) {
-                    return report_incomplete(ctx, job_id, step, steps_id, budget, diagnostics);
+                    return exhaust(budget);
                 }
                 if uses
                     .get(..prefix.len())
@@ -131,32 +147,37 @@ fn check_restricted_label(
             }
             if let Some(prefix) = matched {
                 if budget.findings >= budget.max_findings {
-                    return report_incomplete(ctx, job_id, step, steps_id, budget, diagnostics);
+                    return exhaust(budget);
                 }
                 budget.findings += 1;
-                let shown = &uses[..uses.floor_char_boundary(1024)];
+                let shown_job = bounded_text(job_id, 128);
+                let shown_label = bounded_text(label, 128);
+                let shown_action = bounded_text(uses, 256);
+                let shown_prefix = bounded_text(prefix, 128);
                 diagnostics.findings.push(finding(
                     rel,
                     WorkflowLocations::step_uses_line(doc, job, steps_id, step),
-                    job_id,
+                    &shown_job,
                     format!(
-                        "job `{job_id}` runs on restricted runner label `{label}` and uses disallowed action `{shown}` (matches prefix `{prefix}`). Move the job to an unrestricted runner or replace the action."
+                        "job `{shown_job}` runs on restricted runner label `{shown_label}` and uses disallowed action `{shown_action}` (matches prefix `{shown_prefix}`). Move the job to an unrestricted runner or replace the action."
                     ),
                 ));
             }
         } else if doc.field(step, "<<").is_some() {
             if budget.findings >= budget.max_findings {
-                return report_incomplete(ctx, job_id, step, steps_id, budget, diagnostics);
+                return exhaust(budget);
             }
             budget.findings += 1;
+            let shown_job = bounded_text(job_id, 128);
             diagnostics.unanalyzable(
                 ctx.unanalyzable,
                 finding(
                     rel,
                     WorkflowLocations::step_uses_line(doc, job, steps_id, step),
-                    job_id,
+                    &shown_job,
                     format!(
-                        "job `{job_id}` runs on restricted runner label `{label}` and step {} uses a YAML merge key that may supply `uses`.",
+                        "job `{shown_job}` runs on restricted runner label `{}` and step {} uses a YAML merge key that may supply `uses`.",
+                        bounded_text(label, 128),
                         index + 1
                     ),
                 ),
@@ -165,26 +186,14 @@ fn check_restricted_label(
     }
 }
 
-fn report_incomplete(
-    ctx: &RestrictedJobCtx<'_>,
-    job_id: &str,
-    step: usize,
-    steps_id: usize,
-    budget: &mut RestrictedActionBudget,
-    diagnostics: &mut AnalysisDiagnostics,
-) {
+fn exhaust(budget: &mut RestrictedActionBudget) {
     budget.exhausted = true;
-    if budget.incomplete_reported {
-        return;
+}
+
+fn bounded_text(value: &str, max_bytes: usize) -> String {
+    if value.len() <= max_bytes {
+        return value.to_owned();
     }
-    budget.incomplete_reported = true;
-    diagnostics.unanalyzable(
-        ctx.unanalyzable,
-        finding(
-            ctx.rel,
-            WorkflowLocations::step_uses_line(ctx.doc, ctx.job, steps_id, step),
-            job_id,
-            format!("job `{job_id}` restricted action checks exceeded their per-workflow budget; remaining actions could not be checked."),
-        ),
-    );
+    let end = value.floor_char_boundary(max_bytes.saturating_sub(3));
+    format!("{}…", &value[..end])
 }

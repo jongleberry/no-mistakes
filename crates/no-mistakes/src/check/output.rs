@@ -2,6 +2,9 @@ use crate::check_runner::{self, CheckResults};
 use no_mistakes::cli::{print_json, Format};
 
 mod human;
+mod markdown;
+
+use markdown::{MarkdownCode, MarkdownText};
 
 struct SafeText<'a>(&'a str);
 
@@ -56,29 +59,51 @@ fn print_check_md(results: &CheckResults) {
     }
     diagnostic_line!("## queues");
     for f in &results.queues {
-        diagnostic_line!("- `{}`:{} {}", f.file, f.line, f.message);
+        diagnostic_line!(
+            "- {}:{} {}",
+            MarkdownCode(&f.file),
+            f.line,
+            MarkdownText(&f.message)
+        );
     }
     diagnostic_line!("## rules");
     for f in &results.rules {
-        diagnostic_line!("- `{}`:{} {} {}", f.file, f.line, f.rule, f.message);
+        diagnostic_line!(
+            "- {}:{} {} {}",
+            MarkdownCode(&f.file),
+            f.line,
+            MarkdownText(&f.rule),
+            MarkdownText(&f.message)
+        );
     }
     diagnostic_line!("## integration");
     for f in &results.integration {
-        diagnostic_line!("- `{}`:{} {}", f.file, f.line, f.message);
+        diagnostic_line!(
+            "- {}:{} {}",
+            MarkdownCode(&f.file),
+            f.line,
+            MarkdownText(&f.message)
+        );
     }
     diagnostic_line!("## codebase");
     for f in &results.codebase {
         diagnostic_line!(
-            "- `{}`:{} `{}` {}",
-            f.file,
+            "- {}:{} {} {}",
+            MarkdownCode(&f.file),
             f.line,
-            f.export_name,
-            f.message
+            MarkdownCode(&f.export_name),
+            MarkdownText(&f.message)
         );
     }
     diagnostic_line!("## advisories");
     for f in &results.advisories {
-        diagnostic_line!("- `{}`:{} {} {}", f.file, f.line, f.rule, f.message);
+        diagnostic_line!(
+            "- {}:{} {} {}",
+            MarkdownCode(&f.file),
+            f.line,
+            MarkdownText(&f.rule),
+            MarkdownText(&f.message)
+        );
     }
     if !results.skipped_rules.is_empty() {
         println!("## skippedRules");

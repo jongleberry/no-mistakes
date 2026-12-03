@@ -6,6 +6,7 @@ use crate::schema::index_column_name;
 use crate::schema_state::events::{
     SqlSchemaCreateIndex, SqlSchemaCreateTable, SqlSchemaIndexKeyDef,
 };
+use crate::schema_state::model::SchemaCoverageCategory;
 use sqlparser::ast::{CreateIndex, CreateTable, IndexType};
 
 pub(super) fn extract_create_table(
@@ -28,7 +29,7 @@ pub(super) fn extract_create_table(
             unsupported_constraints = true;
         }
     }
-    let opaque_column_reason = opaque_create_reason(table);
+    let (opaque_categories, opaque_column_reason) = opaque_create_info(table);
     Some((
         SqlSchemaCreateTable {
             table: name,
@@ -44,6 +45,7 @@ pub(super) fn extract_create_table(
                 .filter_map(qualified_name)
                 .collect(),
             columns_complete: opaque_column_reason.is_none(),
+            opaque_categories,
             opaque_column_reason,
             columns,
             constraints,
@@ -52,19 +54,38 @@ pub(super) fn extract_create_table(
     ))
 }
 
-fn opaque_create_reason(table: &CreateTable) -> Option<String> {
+fn opaque_create_info(table: &CreateTable) -> (Vec<SchemaCoverageCategory>, Option<String>) {
+    use SchemaCoverageCategory as Cat;
     if table.query.is_some() {
-        Some("CREATE TABLE AS SELECT columns are not statically enumerated".to_string())
+        (
+            vec![Cat::Columns],
+            Some("CREATE TABLE AS SELECT columns are not statically enumerated".to_string()),
+        )
     } else if table.like.is_some() {
-        Some("CREATE TABLE LIKE copies columns from another relation".to_string())
+        (
+            vec![Cat::Columns, Cat::Constraints, Cat::Indexes],
+            Some("CREATE TABLE LIKE copies definitions from another relation".to_string()),
+        )
     } else if table.clone.is_some() {
-        Some("CREATE TABLE CLONE copies columns from another relation".to_string())
+        (
+            vec![Cat::Columns, Cat::Constraints, Cat::Indexes],
+            Some("CREATE TABLE CLONE copies definitions from another relation".to_string()),
+        )
     } else if table.inherits.is_some() {
-        Some("CREATE TABLE INHERITS copies parent columns".to_string())
+        (
+            vec![Cat::Columns, Cat::Constraints],
+            Some("CREATE TABLE INHERITS copies parent columns and constraints".to_string()),
+        )
     } else if table.partition_of.is_some() {
-        Some("CREATE TABLE PARTITION OF inherits parent columns".to_string())
+        (
+            vec![Cat::Columns, Cat::Constraints, Cat::Indexes],
+            Some(
+                "CREATE TABLE PARTITION OF inherits parent columns, constraints, and indexes"
+                    .to_string(),
+            ),
+        )
     } else {
-        None
+        (Vec::new(), None)
     }
 }
 

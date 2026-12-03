@@ -41,7 +41,10 @@ pub(super) fn extract_alter_table(
                 },
                 None => opaque_alter(
                     &table,
-                    vec![SchemaCoverageCategory::Constraints],
+                    vec![
+                        SchemaCoverageCategory::Constraints,
+                        SchemaCoverageCategory::Indexes,
+                    ],
                     "unmodeled ADD CONSTRAINT",
                 ),
             },

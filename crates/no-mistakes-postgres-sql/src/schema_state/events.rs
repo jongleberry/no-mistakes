@@ -90,6 +90,10 @@ pub enum SqlSchemaEventKind {
         categories: Vec<SchemaCoverageCategory>,
         reason: String,
     },
+    OpaqueIndex {
+        name: SqlQualifiedName,
+        reason: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -102,6 +106,7 @@ pub struct SqlSchemaCreateTable {
     pub partition_of: Option<SqlQualifiedName>,
     pub inherits: Vec<SqlQualifiedName>,
     pub columns_complete: bool,
+    pub opaque_categories: Vec<SchemaCoverageCategory>,
     pub opaque_column_reason: Option<String>,
     pub columns: Vec<SqlSchemaColumnDef>,
     pub constraints: Vec<SqlSchemaConstraintDef>,
@@ -125,11 +130,13 @@ pub enum SqlSchemaConstraintDef {
     PrimaryKey {
         name: Option<String>,
         columns: Vec<String>,
+        deferrable: bool,
         line: usize,
     },
     Unique {
         name: Option<String>,
         columns: Vec<String>,
+        deferrable: bool,
         line: usize,
     },
     ForeignKey {

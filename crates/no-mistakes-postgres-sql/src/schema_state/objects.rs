@@ -82,6 +82,7 @@ pub struct SchemaIndex {
     pub unique: bool,
     pub primary: bool,
     pub constraint_backed: bool,
+    pub immediate: bool,
     pub keys: Vec<SchemaIndexKey>,
     pub include_columns: Vec<String>,
     pub predicate: Option<String>,

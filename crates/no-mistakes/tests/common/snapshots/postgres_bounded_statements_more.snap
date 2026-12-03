@@ -10625,6 +10625,14 @@ assertion_line: 108
       "rules": [
         {
           "file": "sql/projected-column-coverage.sql",
+          "line": 15,
+          "message": "sql/projected-column-coverage.sql:15: DELETE can remove every row of accounts; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM accounts WHERE id IN (",
+          "target": "table:accounts"
+        },
+        {
+          "file": "sql/projected-column-coverage.sql",
           "line": 2,
           "message": "sql/projected-column-coverage.sql:2: DELETE can remove every row of accounts; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
           "rule": "postgres-bounded-statements",

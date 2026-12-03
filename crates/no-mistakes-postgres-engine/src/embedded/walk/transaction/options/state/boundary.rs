@@ -54,7 +54,14 @@ pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>
                     }
                 }
                 Expression::CallExpression(call)
-                    if unwrap_ts_wrappers(&call.callee).is_member_expression() =>
+                    if unwrap_ts_wrappers(&call.callee)
+                        .as_member_expression()
+                        .is_some_and(|member| {
+                            !matches!(
+                                member.static_property_name().and_then(|name| name.as_str()),
+                                Some("bind" | "call" | "apply")
+                            )
+                        }) =>
                 {
                     self.visit_arguments(&call.arguments);
                 }

@@ -1,7 +1,7 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::postgres::EmbeddedSqlOptions;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
@@ -31,6 +31,7 @@ pub(crate) struct Options {
 #[serde(rename_all = "camelCase")]
 pub(crate) enum UnanalyzableSql {
     #[default]
+    #[serde(alias = "error")]
     Report,
     Ignore,
     Advise,

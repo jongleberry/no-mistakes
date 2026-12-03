@@ -1,7 +1,6 @@
 use super::ident_parts;
 use crate::idents::ident_key;
 use crate::schema_state::events::SqlSchemaEventKind;
-use crate::schema_state::model::SchemaCoverageCategory;
 use sqlparser::ast::{
     ContextModifier, Expr, FunctionArg, FunctionArgExpr, FunctionArguments, GroupByExpr, Reset,
     SelectItem, Set, SetExpr, Statement, Value,
@@ -60,6 +59,7 @@ fn extract_schema_expr(expr: &Expr) -> Vec<String> {
             Value::SingleQuotedString(text) | Value::DoubleQuotedString(text) => {
                 vec![text.clone()]
             }
+            Value::DollarQuotedString(text) => vec![text.value.clone()],
             _ => Vec::new(),
         },
         _ => Vec::new(),
@@ -107,16 +107,20 @@ fn extract_set_config_search_path(query: &sqlparser::ast::Query) -> Option<SqlSc
         && select.qualify.is_none()
         && select.distinct.is_none()
         && empty_group_by;
-    if !unconditional {
-        return Some(SqlSchemaEventKind::Opaque {
-            target: None,
-            categories: SchemaCoverageCategory::ALL.to_vec(),
-            reason: "conditional set_config('search_path', ...) cannot be evaluated statically"
-                .to_string(),
-        });
+    if matches!(select.selection.as_ref(), Some(Expr::Value(value)) if value.value == Value::Boolean(false))
+        && select.from.is_empty()
+    {
+        return None;
     }
-    let value = string_arg(list.args.get(1)?)?;
-    let local = list.args.get(2).and_then(bool_arg).unwrap_or(false);
+    if !unconditional {
+        return Some(SqlSchemaEventKind::UnknownSearchPath);
+    }
+    let (Some(value), Some(local)) = (
+        list.args.get(1).and_then(string_arg),
+        list.args.get(2).and_then(bool_arg),
+    ) else {
+        return Some(SqlSchemaEventKind::UnknownSearchPath);
+    };
     Some(SqlSchemaEventKind::SearchPath {
         schemas: parse_search_path_list(&value),
         default: false,

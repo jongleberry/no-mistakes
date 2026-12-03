@@ -25,6 +25,50 @@ fn load_sql_files(
 }
 
 #[test]
+fn migration_generated_columns_preserve_storage() {
+    use no_mistakes_postgres_sql::SchemaGeneratedKind::{Stored, Virtual};
+
+    let loaded = load_sql_files(&fixture_dir("edge-cases"), &["generated_storage.sql"]);
+    let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
+    let relation = state.relation("public", "generated_storage").unwrap();
+    assert_eq!(
+        relation
+            .columns
+            .iter()
+            .map(|column| column.generated)
+            .collect::<Vec<_>>(),
+        vec![
+            None,
+            Some(Virtual),
+            Some(Virtual),
+            Some(Stored),
+            Some(Virtual)
+        ]
+    );
+}
+
+#[test]
+fn static_execute_schema_definitions_keep_migration_lines() {
+    let loaded = load_sql_files(&fixture_dir("edge-cases"), &["dynamic_provenance.sql"]);
+    let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
+    let relation = state.relation("public", "dynamic_provenance").unwrap();
+    assert_eq!(relation.provenance.line, 5);
+    assert_eq!(relation.columns[0].provenance.line, 6);
+    assert_eq!(relation.primary_key.as_ref().unwrap().provenance.line, 6);
+    assert_eq!(relation.columns[1].provenance.line, 8);
+    assert_eq!(
+        relation.unique_constraints["dynamic_provenance_code_key"]
+            .provenance
+            .line,
+        8
+    );
+    assert_eq!(
+        relation.check_constraints["nonempty_code"].provenance.line,
+        9
+    );
+}
+
+#[test]
 fn replays_migrations_in_cmp_sql_rel_order_with_provenance() {
     let dir = fixture_dir("ordered-migrations");
     // Deliberately pass files in scrambled order to prove cmp_sql_rel sorts them.
@@ -296,7 +340,14 @@ fn covers_pg_types_alter_categories_inheritance_and_reserved_names() {
     assert!(types.contains(&("c_interval", "interval")));
     assert!(types.contains(&("c_char", "character(4)")));
     assert!(types.contains(&("c_num", "numeric")));
-    assert!(types.contains(&("c_num_p", "numeric(10)")));
+    assert!(types.contains(&("c_num_p", "numeric(10,0)")));
+    assert!(types.contains(&("c_matrix", "integer[]")));
+    assert!(types.contains(&("c_interval_mod", "interval day to second(3)")));
+    assert!(types.contains(&("c_interval_precision", "interval(3)")));
+    assert!(types.contains(&("c_custom_quoted", r#""CaseSchema"."Case""Type""#)));
+    assert!(types.contains(&("c_float_default", "double precision")));
+    assert!(types.contains(&("c_float_low", "real")));
+    assert!(types.contains(&("c_float_high", "double precision")));
     assert!(types.contains(&("c_arr", "text[]")));
     assert!(types.contains(&("c_custom", "public.my_domain")));
     assert_eq!(
@@ -431,62 +482,5 @@ fn review_regressions_replay_and_coverage() {
     assert!(state.relation("private", "secret_tbl").is_some());
 }
 
-#[test]
-fn review_regressions_restrict_copy_and_conditional_set_config() {
-    let dir = fixture_dir("edge-cases");
-    let copy_loaded = load_sql_files(&dir, &["04_restrict_copy.sql"]);
-    assert!(
-        copy_loaded[0]
-            .1
-            .ddl_facts()
-            .unanalyzable_statements
-            .is_empty(),
-        "{:#?}",
-        copy_loaded[0].1.ddl_facts().unanalyzable_statements
-    );
-    let refs: Vec<(&str, &_)> = copy_loaded.iter().map(|(p, f)| (p.as_str(), f)).collect();
-    let copy_state = SchemaState::from_named_files(&refs);
-    assert!(copy_state.relation("public", "after_copy").is_some());
-
-    let cond_loaded = load_sql_files(&dir, &["05_conditional_set_config.sql"]);
-    let refs: Vec<(&str, &_)> = cond_loaded.iter().map(|(p, f)| (p.as_str(), f)).collect();
-    let cond_state = SchemaState::from_named_files(&refs);
-    assert!(cond_state.relation("public", "after_cond_cfg").is_some());
-    assert!(cond_state
-        .relation("wrong_schema", "after_cond_cfg")
-        .is_none());
-    assert!(!proven(
-        &cond_state,
-        "before_cond_cfg",
-        SchemaCoverageCategory::Columns
-    ));
-
-    use SchemaCoverageCategory as Cat;
-    let r2 = load_sql_files(&dir, &["06_review_round2.sql"]);
-    let refs: Vec<(&str, &_)> = r2.iter().map(|(p, f)| (p.as_str(), f)).collect();
-    let s = SchemaState::from_named_files(&refs);
-    let has_seq = |name: &str| {
-        s.sequences
-            .contains_key(&("public".to_string(), name.to_string()))
-    };
-    let defer = s.relation("public", "defer_tbl").unwrap();
-    assert!(!defer.indexes["defer_tbl_code_key"].immediate);
-    assert!(defer.indexes["defer_tbl_pkey"].immediate);
-    assert!(!proven(&s, "idx_owner", Cat::Indexes));
-    assert_eq!(
-        s.coverage("public", "idx_sibling", Cat::Indexes),
-        Some(&CategoryCoverage::Proven)
-    );
-    assert!(!proven(&s, "alter_excl", Cat::Indexes));
-    assert!(s.relation("App", "case_tbl").is_some());
-    assert!(s.relation("app", "case_tbl").is_none());
-    for tbl in ["like_dst", "part_child"] {
-        for cat in [Cat::Columns, Cat::Constraints, Cat::Indexes] {
-            assert!(!proven(&s, tbl, cat), "{tbl}.{cat:?}");
-        }
-    }
-    assert!(s.relation("public", "seq_collision").is_none());
-    assert!(has_seq("ser_tbl_id_seq") && has_seq("ser_tbl_id_seq1"));
-    assert!(s.relation("public", "idx_b").unwrap().indexes.is_empty());
-    assert!(!has_seq("tbl_seq_clash"));
-}
+#[path = "schema_state/review_regressions.rs"]
+mod review_regressions;

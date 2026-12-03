@@ -1,5 +1,5 @@
 //! Normalize sqlparser `DataType` AST nodes to PostgreSQL `format_type` spellings.
-use crate::idents::ident_key;
+use crate::idents::{ident_key, pg_quote_ident};
 use sqlparser::ast::{ArrayElemTypeDef, CharacterLength, DataType, ExactNumberInfo, TimezoneInfo};
 
 pub(super) fn is_serial_type(data_type: &DataType) -> bool {
@@ -7,25 +7,26 @@ pub(super) fn is_serial_type(data_type: &DataType) -> bool {
         data_type,
         DataType::Custom(name, _) if name.0.len() == 1 && name.0[0].as_ident().is_some_and(|ident| {
             let lower = ident_key(ident);
-            matches!(lower.as_str(), "serial" | "serial4" | "bigserial" | "serial8" | "smallserial" | "serial2")
+            ident.quote_style.is_none() && matches!(lower.as_str(), "serial" | "serial4" | "bigserial" | "serial8" | "smallserial" | "serial2")
         })
     )
 }
 
 pub(super) fn format_pg_type(data_type: &DataType) -> String {
-    match data_type {
-        DataType::Array(ArrayElemTypeDef::SquareBracket(inner, _))
-        | DataType::Array(ArrayElemTypeDef::AngleBracket(inner))
-        | DataType::Array(ArrayElemTypeDef::Parenthesis(inner))
-        | DataType::Array(ArrayElemTypeDef::ParenthesisNotNull(inner))
-        | DataType::Array(ArrayElemTypeDef::Qualified(inner, _)) => {
-            format!("{}[]", format_pg_type(inner))
+    if let Some(mut inner) = array_element(data_type) {
+        while let Some(nested) = array_element(inner) {
+            inner = nested;
         }
+        return format!("{}[]", format_pg_type(inner));
+    }
+    match data_type {
         DataType::SmallInt(_) | DataType::Int2(_) => "smallint".to_string(),
         DataType::Int(_) | DataType::Integer(_) | DataType::Int4(_) => "integer".to_string(),
         DataType::BigInt(_) | DataType::Int8(_) => "bigint".to_string(),
-        DataType::Real | DataType::Float4 => "real".to_string(),
-        DataType::Double(_) | DataType::DoublePrecision | DataType::Float8 => {
+        DataType::Float(ExactNumberInfo::Precision(1..=24)) | DataType::Real | DataType::Float4 => {
+            "real".to_string()
+        }
+        DataType::Float(_) | DataType::Double(_) | DataType::DoublePrecision | DataType::Float8 => {
             "double precision".to_string()
         }
         DataType::Boolean | DataType::Bool => "boolean".to_string(),
@@ -35,7 +36,6 @@ pub(super) fn format_pg_type(data_type: &DataType) -> String {
         DataType::JSON => "json".to_string(),
         DataType::JSONB => "jsonb".to_string(),
         DataType::Date => "date".to_string(),
-        DataType::Interval { .. } => "interval".to_string(),
         DataType::Varchar(len) | DataType::CharacterVarying(len) => {
             format_char("character varying", *len)
         }
@@ -50,6 +50,17 @@ pub(super) fn format_pg_type(data_type: &DataType) -> String {
     }
 }
 
+fn array_element(data_type: &DataType) -> Option<&DataType> {
+    match data_type {
+        DataType::Array(ArrayElemTypeDef::SquareBracket(inner, _))
+        | DataType::Array(ArrayElemTypeDef::AngleBracket(inner))
+        | DataType::Array(ArrayElemTypeDef::Parenthesis(inner))
+        | DataType::Array(ArrayElemTypeDef::ParenthesisNotNull(inner))
+        | DataType::Array(ArrayElemTypeDef::Qualified(inner, _)) => Some(inner),
+        _ => None,
+    }
+}
+
 fn format_char(base: &str, length: Option<CharacterLength>) -> String {
     match length {
         Some(CharacterLength::IntegerLength { length, .. }) => format!("{base}({length})"),
@@ -60,7 +71,7 @@ fn format_char(base: &str, length: Option<CharacterLength>) -> String {
 fn format_numeric(info: &ExactNumberInfo) -> String {
     match info {
         ExactNumberInfo::None => "numeric".to_string(),
-        ExactNumberInfo::Precision(p) => format!("numeric({p})"),
+        ExactNumberInfo::Precision(p) => format!("numeric({p},0)"),
         ExactNumberInfo::PrecisionAndScale(p, s) => format!("numeric({p},{s})"),
     }
 }
@@ -80,41 +91,35 @@ fn format_custom(
     name: &sqlparser::ast::ObjectName,
     modifiers: &[sqlparser::ast::TypeModifier],
 ) -> String {
-    let parts: Vec<_> = name
-        .0
-        .iter()
-        .filter_map(|part| part.as_ident().map(ident_key))
-        .collect();
+    let parts: Vec<_> = name.0.iter().filter_map(|part| part.as_ident()).collect();
     let mods = modifiers
         .iter()
         .map(ToString::to_string)
         .collect::<Vec<_>>()
         .join(",");
-    if parts.len() == 1 {
-        let base = match parts[0].as_str() {
-            "serial" | "serial4" | "int4" => "integer",
-            "bigserial" | "serial8" | "int8" => "bigint",
-            "smallserial" | "serial2" | "int2" => "smallint",
-            "timestamptz" => "timestamp with time zone",
-            "timetz" => "time with time zone",
-            "bool" => "boolean",
-            "float4" => "real",
-            "float8" => "double precision",
-            "bpchar" => "character",
-            "varchar" => "character varying",
-            other => other,
-        };
-        if mods.is_empty() {
-            base.to_string()
-        } else {
-            format!("{base}({mods})")
-        }
+    let base = match parts.as_slice() {
+        [ident] if ident.quote_style.is_none() => match ident_key(ident).as_str() {
+            "serial" | "serial4" | "int4" => "integer".to_string(),
+            "bigserial" | "serial8" | "int8" => "bigint".to_string(),
+            "smallserial" | "serial2" | "int2" => "smallint".to_string(),
+            "timestamptz" => "timestamp with time zone".to_string(),
+            "timetz" => "time with time zone".to_string(),
+            "bool" => "boolean".to_string(),
+            "float4" => "real".to_string(),
+            "float8" => "double precision".to_string(),
+            "bpchar" => "character".to_string(),
+            "varchar" => "character varying".to_string(),
+            other => pg_quote_ident(other),
+        },
+        _ => parts
+            .iter()
+            .map(|ident| pg_quote_ident(&ident_key(ident)))
+            .collect::<Vec<_>>()
+            .join("."),
+    };
+    if mods.is_empty() {
+        base
     } else {
-        let joined = parts.join(".");
-        if mods.is_empty() {
-            joined
-        } else {
-            format!("{joined}({mods})")
-        }
+        format!("{base}({mods})")
     }
 }

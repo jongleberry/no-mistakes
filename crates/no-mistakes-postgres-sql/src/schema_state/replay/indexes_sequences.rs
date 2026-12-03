@@ -1,8 +1,10 @@
+pub(super) mod ownership;
 use super::resolve;
 use crate::schema_state::events::{SqlQualifiedName, SqlSchemaCreateIndex, SqlSchemaIndexKeyDef};
 use crate::schema_state::model::{SchemaCoverageCategory, SchemaProvenance};
 use crate::schema_state::objects::{SchemaIndex, SchemaIndexKey, SchemaSequence};
 use crate::schema_state::SchemaState;
+use ownership::resolve_owner;
 
 pub(super) fn create_index(
     state: &mut SchemaState,
@@ -11,6 +13,21 @@ pub(super) fn create_index(
 ) {
     let key = resolve::relation_key(state, &index.table);
     if !state.relations.contains_key(&key) {
+        return;
+    }
+    if index.name.is_none()
+        && index
+            .keys
+            .iter()
+            .any(|key| key.column.is_none() && key.inferred_name.is_none())
+    {
+        resolve::apply_opaque(
+            state,
+            Some(&index.table),
+            &[SchemaCoverageCategory::Indexes],
+            "unnamed expression index name cannot be inferred statically",
+            provenance,
+        );
         return;
     }
     let name = index
@@ -59,28 +76,30 @@ pub(super) fn create_index(
     );
 }
 
-pub(super) fn drop_index(state: &mut SchemaState, name: &SqlQualifiedName) {
-    if let Some(schema) = &name.schema {
-        for ((rel_schema, _), rel) in &mut state.relations {
-            if rel_schema == schema {
-                rel.indexes.remove(&name.name);
-            }
-        }
-        return;
-    }
-    for schema in std::iter::once("pg_temp")
-        .chain(state.search_path.iter().map(String::as_str))
-        .collect::<Vec<_>>()
-    {
-        let mut removed = false;
-        for ((rel_schema, _), rel) in &mut state.relations {
+pub(super) fn drop_index(
+    state: &mut SchemaState,
+    name: &SqlQualifiedName,
+    cascade: bool,
+    provenance: &SchemaProvenance,
+) {
+    let schemas = match &name.schema {
+        Some(schema) => vec![schema.clone()],
+        None => resolve::effective_search_path(state),
+    };
+    let mut dropped_owner = None;
+    for schema in &schemas {
+        for ((rel_schema, rel_name), rel) in &mut state.relations {
             if rel_schema == schema && rel.indexes.remove(&name.name).is_some() {
-                removed = true;
+                dropped_owner = Some((rel_schema.clone(), rel_name.clone()));
+                break;
             }
         }
-        if removed {
-            return;
+        if dropped_owner.is_some() {
+            break;
         }
+    }
+    if cascade {
+        super::columns::invalidate_dropped_index_cascade(state, dropped_owner, provenance);
     }
 }
 
@@ -98,32 +117,9 @@ pub(super) fn create_sequence(
         resolve::creation_schema(state, name.schema.as_deref())
     };
     let key = (schema.clone(), name.name.clone());
-    let resolved_change = owned_by.map(|target| {
-        target.and_then(|parts| match parts {
-            [table, column] => {
-                let (s, t) = resolve::relation_key(
-                    state,
-                    &SqlQualifiedName {
-                        schema: None,
-                        name: table.clone(),
-                    },
-                );
-                Some((s, t, column.clone()))
-            }
-            [.., owner_schema, table, column] => {
-                Some((owner_schema.clone(), table.clone(), column.clone()))
-            }
-            _ => None,
-        })
-    });
-    if let Some(existing) = state.sequences.get_mut(&key) {
-        if let Some(owner) = resolved_change {
-            existing.owned_by = owner;
-        } else if !if_not_exists {
-            existing.provenance = provenance.clone();
-        }
-        return;
-    }
+    let resolved_change = owned_by
+        .flatten()
+        .and_then(|parts| resolve_owner(state, parts));
     if if_not_exists && resolve::schema_name_taken(state, &schema, &name.name) {
         return;
     }
@@ -132,7 +128,7 @@ pub(super) fn create_sequence(
         SchemaSequence {
             schema,
             name: name.name.clone(),
-            owned_by: resolved_change.flatten(),
+            owned_by: resolved_change,
             provenance: provenance.clone(),
         },
     );
@@ -144,11 +140,9 @@ pub(super) fn opaque_index(
     reason: &str,
     provenance: &SchemaProvenance,
 ) {
-    let schemas: Vec<String> = match &name.schema {
+    let schemas = match &name.schema {
         Some(schema) => vec![schema.clone()],
-        None => std::iter::once("pg_temp".to_string())
-            .chain(state.search_path.iter().cloned())
-            .collect(),
+        None => resolve::effective_search_path(state),
     };
     let owner = schemas.iter().find_map(|schema| {
         state
@@ -172,7 +166,7 @@ pub(super) fn opaque_index(
 fn default_index_name(table: &str, keys: &[SqlSchemaIndexKeyDef]) -> String {
     let parts: Vec<&str> = keys
         .iter()
-        .filter_map(|key| key.column.as_deref())
+        .filter_map(|key| key.column.as_deref().or(key.inferred_name.as_deref()))
         .collect();
     if parts.is_empty() {
         format!("{table}_expr_idx")

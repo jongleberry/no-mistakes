@@ -110,6 +110,7 @@ fn static_expression(
                     .unwrap_or(origin)
             })
             .collect();
+        value.source_lines = source_lines(&value.sql, &value.source_bytes, origin.line);
         return Some(value);
     }
     if let Some(argument_start) = format_argument_start(tokens) {

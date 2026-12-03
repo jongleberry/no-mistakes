@@ -15,7 +15,7 @@ pub(super) fn extract_alter_table(
         return;
     };
     for operation in &alter.operations {
-        let kind = match operation {
+        let mut kind = match operation {
             AlterTableOperation::AddColumn {
                 column_def,
                 if_not_exists,
@@ -42,6 +42,7 @@ pub(super) fn extract_alter_table(
                 None => opaque_alter(
                     &table,
                     vec![
+                        SchemaCoverageCategory::Columns,
                         SchemaCoverageCategory::Constraints,
                         SchemaCoverageCategory::Indexes,
                     ],
@@ -60,6 +61,25 @@ pub(super) fn extract_alter_table(
             AlterTableOperation::OwnerTo { .. } => continue,
             other => unmodeled_alter_operation(&table, other),
         };
+        if let SqlSchemaEventKind::Opaque {
+            categories, reason, ..
+        } = kind
+        {
+            let partition = match operation {
+                AlterTableOperation::AttachPartitionOf { partition, .. }
+                | AlterTableOperation::DetachPartitionOf { partition, .. } => {
+                    qualified_name(partition)
+                }
+                _ => None,
+            };
+            kind = SqlSchemaEventKind::OpaqueAlter {
+                table: table.clone(),
+                if_exists: alter.if_exists,
+                categories,
+                reason,
+                partition,
+            };
+        }
         out.push(SqlSchemaEvent {
             line,
             source_order: source_order.to_vec(),

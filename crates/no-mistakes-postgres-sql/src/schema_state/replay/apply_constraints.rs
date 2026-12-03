@@ -1,11 +1,13 @@
+mod index;
 use super::resolve;
 use crate::schema_state::events::SqlSchemaConstraintDef;
 use crate::schema_state::model::SchemaProvenance;
 use crate::schema_state::objects::{
-    SchemaCheckConstraint, SchemaForeignKey, SchemaIndex, SchemaIndexKey, SchemaPrimaryKey,
-    SchemaRelation, SchemaUniqueConstraint,
+    SchemaCheckConstraint, SchemaForeignKey, SchemaPrimaryKey, SchemaRelation,
+    SchemaUniqueConstraint,
 };
 use crate::schema_state::SchemaState;
+use index::insert_constraint_index;
 
 pub(super) fn apply_to_key(
     state: &mut SchemaState,
@@ -18,10 +20,13 @@ pub(super) fn apply_to_key(
             name,
             columns,
             deferrable,
+            include_columns,
             line,
         } => {
             let prov = SchemaProvenance::new(fallback.file.clone(), *line);
-            let cname = name.clone().unwrap_or_else(|| format!("{}_pkey", key.1));
+            let cname = name
+                .clone()
+                .unwrap_or_else(|| index_backed_name(state, key, &format!("{}_pkey", key.1)));
             if let Some(rel) = state.relations.get_mut(key) {
                 for pk_col in columns {
                     if let Some(col) = rel.columns.iter_mut().find(|c| &c.name == pk_col) {
@@ -33,19 +38,28 @@ pub(super) fn apply_to_key(
                     columns: columns.clone(),
                     provenance: prov.clone(),
                 });
-                insert_constraint_index(rel, &cname, columns, true, !*deferrable, &prov);
+                insert_constraint_index(
+                    rel,
+                    &cname,
+                    columns,
+                    include_columns,
+                    true,
+                    !*deferrable,
+                    &prov,
+                );
             }
         }
         SqlSchemaConstraintDef::Unique {
             name,
             columns,
             deferrable,
+            include_columns,
             line,
         } => {
             let prov = SchemaProvenance::new(fallback.file.clone(), *line);
-            let cname = name
-                .clone()
-                .unwrap_or_else(|| format!("{}_{}_key", key.1, columns.join("_")));
+            let cname = name.clone().unwrap_or_else(|| {
+                index_backed_name(state, key, &format!("{}_{}_key", key.1, columns.join("_")))
+            });
             if let Some(rel) = state.relations.get_mut(key) {
                 rel.unique_constraints.insert(
                     cname.clone(),
@@ -55,7 +69,15 @@ pub(super) fn apply_to_key(
                         provenance: prov.clone(),
                     },
                 );
-                insert_constraint_index(rel, &cname, columns, false, !*deferrable, &prov);
+                insert_constraint_index(
+                    rel,
+                    &cname,
+                    columns,
+                    include_columns,
+                    false,
+                    !*deferrable,
+                    &prov,
+                );
             }
         }
         SqlSchemaConstraintDef::ForeignKey {
@@ -80,10 +102,10 @@ pub(super) fn apply_to_key(
             } else {
                 referenced_columns.clone()
             };
-            let cname = name
-                .clone()
-                .unwrap_or_else(|| format!("{}_{}_fkey", key.1, columns.join("_")));
             if let Some(rel) = state.relations.get_mut(key) {
+                let cname = name.clone().unwrap_or_else(|| {
+                    unique_constraint_name(rel, &format!("{}_{}_fkey", key.1, columns.join("_")))
+                });
                 rel.foreign_keys.insert(
                     cname.clone(),
                     SchemaForeignKey {
@@ -131,68 +153,26 @@ pub(super) fn apply_to_key(
     }
 }
 
-fn unique_constraint_name(rel: &SchemaRelation, base: &str) -> String {
-    let taken = |candidate: &str| {
-        rel.check_constraints.contains_key(candidate)
-            || rel.unique_constraints.contains_key(candidate)
-            || rel.foreign_keys.contains_key(candidate)
-            || rel
-                .primary_key
-                .as_ref()
-                .is_some_and(|pk| pk.name == candidate)
-    };
-    if !taken(base) {
-        return base.to_string();
-    }
-    let mut suffix = 1usize;
-    loop {
-        let candidate = format!("{base}{suffix}");
-        if !taken(&candidate) {
-            return candidate;
-        }
-        suffix += 1;
-    }
+fn index_backed_name(state: &SchemaState, key: &(String, String), base: &str) -> String {
+    resolve::allocate_name(base, |candidate| {
+        resolve::schema_name_taken(state, &key.0, candidate)
+            || state
+                .relations
+                .get(key)
+                .is_some_and(|rel| constraint_name_taken(rel, candidate))
+    })
 }
 
-fn insert_constraint_index(
-    rel: &mut SchemaRelation,
-    name: &str,
-    columns: &[String],
-    primary: bool,
-    immediate: bool,
-    provenance: &SchemaProvenance,
-) {
-    let keys = columns
-        .iter()
-        .map(|col| SchemaIndexKey {
-            column: Some(col.clone()),
-            expression: col.clone(),
-            opclass: None,
-            descending: false,
-            nulls_first: false,
-            ordering_supported: true,
-        })
-        .collect();
-    rel.indexes.insert(
-        name.to_string(),
-        SchemaIndex {
-            name: name.to_string(),
-            access_method: "btree".to_string(),
-            unique: true,
-            primary,
-            constraint_backed: true,
-            immediate,
-            keys,
-            include_columns: Vec::new(),
-            predicate: None,
-            definition: format!(
-                "CREATE UNIQUE INDEX {} ON {}.{} USING btree ({})",
-                name,
-                rel.schema,
-                rel.name,
-                columns.join(", ")
-            ),
-            provenance: provenance.clone(),
-        },
-    );
+fn unique_constraint_name(rel: &SchemaRelation, base: &str) -> String {
+    resolve::allocate_name(base, |candidate| constraint_name_taken(rel, candidate))
+}
+
+fn constraint_name_taken(rel: &SchemaRelation, candidate: &str) -> bool {
+    rel.check_constraints.contains_key(candidate)
+        || rel.unique_constraints.contains_key(candidate)
+        || rel.foreign_keys.contains_key(candidate)
+        || rel
+            .primary_key
+            .as_ref()
+            .is_some_and(|pk| pk.name == candidate)
 }

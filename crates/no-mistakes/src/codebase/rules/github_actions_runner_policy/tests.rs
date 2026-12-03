@@ -135,7 +135,6 @@ fn locations_and_scan_handle_malformed_and_edge_workflows() {
     assert_eq!(locs.job_line("missing"), 1);
     assert_eq!(locs.runs_on_line("missing"), 1);
     assert_eq!(locs.services_line("missing"), 1);
-    assert_eq!(locs.step_uses_line("missing", 0), 1);
 
     let root = crate::test_support::rule_fixture_root(RULE_ID).join("main");
     let config_path = crate::test_support::rule_fixture_root(RULE_ID)
@@ -336,32 +335,24 @@ fn restricted_and_exact_label_jobs_match_runner_identity_case_insensitively() {
     })
     .unwrap();
 
-    let job = yaml_job(
-        r#"
-runs-on: FLEET-SMALL
-services:
-  db:
-    image: postgres:16
-steps:
-  - uses: docker://alpine:3.20
-"#,
-    );
-    let locs = WorkflowLocations::collect(
-        "jobs:\n  build:\n    runs-on: FLEET-SMALL\n    services:\n      db:\n        image: postgres:16\n    steps:\n      - uses: docker://alpine:3.20\n",
-    );
+    let source = "jobs:\n  build:\n    runs-on: FLEET-SMALL\n    services:\n      db:\n        image: postgres:16\n    steps:\n      - uses: docker://alpine:3.20\n";
+    let doc = crate::codebase::yaml_document::Document::parse_with_scalars(source).unwrap();
+    let locs = WorkflowLocations::from_document(&doc);
+    let job = doc.field(doc.field(doc.roots()[0], "jobs").unwrap(), "build").unwrap();
     let mut diag = AnalysisDiagnostics::default();
     let rctx = policy::RestrictedJobCtx {
         rel: ".github/workflows/ci.yml",
         job_id: "build",
-        job: &job,
+        doc: &doc,
+        job,
         locations: &locs,
         unanalyzable: crate::config::v2::Unanalyzable::Report,
     };
     policy::check_restricted_labels(&rctx, &BTreeSet::from(["FLEET-SMALL".to_string()]), &compiled, &mut diag);
     assert_eq!(diag.findings.len(), 2, "{:?}", diag.findings);
-    let merge_step = yaml_job("runs-on: fleet-small\nsteps:\n  - \"<<\": { uses: third-party/action@v1 }\n  - \"<<\": { env: { A: '1' } }\n    uses: docker://alpine:3.20\n");
+    let merge_step = crate::codebase::yaml_document::Document::parse_with_scalars("runs-on: fleet-small\nsteps:\n  - \"<<\": { uses: third-party/action@v1 }\n  - \"<<\": { env: { A: '1' } }\n    uses: docker://alpine:3.20\n").unwrap();
     let mut step_diag = AnalysisDiagnostics::default();
-    let mctx = policy::RestrictedJobCtx { job: &merge_step, ..rctx };
+    let mctx = policy::RestrictedJobCtx { doc: &merge_step, job: merge_step.roots()[0], ..rctx };
     policy::check_restricted_labels(&mctx, &BTreeSet::from(["fleet-small".to_string()]), &compiled, &mut step_diag);
     assert_eq!(step_diag.findings.len(), 2, "{:?}", step_diag.findings);
     let mut ign_diag = AnalysisDiagnostics::default();
@@ -401,7 +392,6 @@ steps:
     for unanalyzable in [
         "strategy:\n  matrix:\n    os: [linux]\n    include: [{os: linux, runner: a}, {os: \"${{ inputs.os }}\", runner: b}]\nruns-on: ${{ matrix.runner }}\n",
         "strategy:\n  matrix:\n    runner: [fleet-small, fleet-large]\n    exclude: [{runner: \"${{ inputs.skipRunner }}\"}]\nruns-on: ${{ matrix.runner }}\n",
-        "strategy:\n  matrix:\n    runner: [fleet-small, fleet-large]\n    gate: [\"${{ inputs.gate }}\"]\n    exclude: [{runner: fleet-large, gate: skip}]\nruns-on: ${{ matrix.runner }}\n",
         "strategy:\n  matrix:\n    gate: [\"${{ inputs.gate }}\"]\n    include: [{gate: skip, runner: fleet-small}]\nruns-on: ${{ matrix.runner }}\n",
         "strategy:\n  matrix:\n    runner: [{ \"<<\": { suffix: small } }]\nruns-on: fleet-${{ matrix.runner.suffix }}\n",
         "strategy:\n  matrix:\n    runner: [\"${{ fromJSON('{\\\"suffix\\\":\\\"-gpu\\\"}') }}\"]\nruns-on: fleet${{ matrix.runner.suffix }}\n",
@@ -414,6 +404,7 @@ steps:
     ] {
         assert!(matches!(resolve(unanalyzable), RunsOn::Unanalyzable(_)), "{unanalyzable}");
     }
+    assert!(matches!(resolve("strategy:\n  matrix:\n    runner: [fleet-small, fleet-large]\n    gate: [\"${{ inputs.gate }}\"]\n    exclude: [{runner: fleet-large, gate: skip}]\nruns-on: ${{ matrix.runner }}\n"), RunsOn::Partial { labels, reason } if labels == BTreeSet::from(["fleet-small".to_owned()]) && reason.contains("exclude")));
     for array_yaml in [
         "strategy:\n  matrix:\n    runner: [[self-hosted, linux]]\n    include: [{note: \"${{ inputs.note }}\"}]\nruns-on: ${{ matrix.runner }}\n",
         "strategy:\n  matrix:\n    runner: [[self-hosted, linux]]\n    os: [linux]\n    include: [{os: \"${{ inputs.os }}\", note: example}]\nruns-on: ${{ matrix.runner }}\n",
@@ -457,6 +448,13 @@ steps:
     let sources = SourceStore::new(std::sync::Arc::new(crate::codebase::ts_source::FileInventory::from_paths(&ci)));
     let arr_cfg: NoMistakesConfig = serde_yaml::from_str("rules:\n  - rule: github-actions-runner-policy\n    scope: repository\n    options:\n      requiredJobs:\n        array-runner: fleet-small\n").unwrap();
     let arr_diag = diagnostics_with_files_and_sources(&root, &arr_cfg, &ci, &sources, false).unwrap();
+    assert!(
+        arr_diag.findings.iter().any(|f| {
+            f.target.as_deref() == Some("array-runner") && f.line == 21
+        }),
+        "expected a finding on the array declaration: {:?}",
+        arr_diag.findings
+    );
     assert!(arr_diag.findings.iter().all(|f| !f.message.contains("was not found")), "{:?}", arr_diag.findings);
 
     let rm_root = crate::test_support::rule_fixture_root(RULE_ID).join("root-merge");

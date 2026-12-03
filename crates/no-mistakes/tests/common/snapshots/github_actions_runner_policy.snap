@@ -133,6 +133,36 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "partial_matrix_exclusion": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/uncertain-exclude.yml",
+          "line": 8,
+          "message": ".github/workflows/uncertain-exclude.yml:8: cannot verify runner label for job `verify` (`strategy.matrix.exclude` compares a dynamic matrix value).",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.runner }}",
+          "target": "verify"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/uncertain-exclude.yml",
+          "line": 8,
+          "message": ".github/workflows/uncertain-exclude.yml:8: job `verify` runs on disallowed runner label `fleet-large`. Use one of the allowed labels: fleet-small.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.runner }}",
+          "target": "verify"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "report": {
     "exitCode": 1,
     "report": {

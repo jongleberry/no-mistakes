@@ -14,7 +14,7 @@ fn fixture_case(name: &str) -> Mapping {
 #[test]
 fn exclusions_keep_only_192_of_576_rows() {
     let job = fixture_case("excluded-product");
-    let rows = expand_matrix(&job).unwrap();
+    let rows = expand_matrix(&job).unwrap().rows;
     assert_eq!(rows.len(), 192);
     assert!(rows.iter().all(|row| row["runner"].as_str() == Some("fleet-small")));
 }
@@ -32,16 +32,21 @@ fn retained_rows_and_traversal_work_have_separate_caps() {
 
 #[test]
 fn pruning_preserves_exclusion_precedence_and_include_originals() {
-    let reason = expand_matrix(&fixture_case("uncertain-first")).unwrap_err();
-    assert!(reason.contains("dynamic matrix value"), "{reason}");
+    let uncertain = fixture_case("uncertain-first");
+    let expanded = expand_matrix(&uncertain).unwrap();
+    assert_eq!(expanded.rows.len(), 1);
+    assert_eq!(expanded.rows[0]["runner"].as_str(), Some("fleet-small"));
+    assert!(expanded.reason.unwrap().contains("dynamic matrix value"));
 
-    let rows = expand_matrix(&fixture_case("reintroduced")).unwrap();
+    let job = fixture_case("reintroduced");
+    let rows = expand_matrix(&job).unwrap().rows;
     assert_eq!(rows.len(), 2);
     assert_eq!(rows[0]["runner"].as_str(), Some("fleet-small"));
     assert_eq!(rows[1]["runner"].as_str(), Some("fleet-large"));
     assert!(!rows[1].contains_key("replica"));
 
-    let rows = expand_matrix(&fixture_case("case-alias")).unwrap();
+    let job = fixture_case("case-alias");
+    let rows = expand_matrix(&job).unwrap().rows;
     assert_eq!(rows.len(), 2);
     assert!(rows.iter().all(|row| row["runner"].as_str() == Some("fleet-small")));
 }

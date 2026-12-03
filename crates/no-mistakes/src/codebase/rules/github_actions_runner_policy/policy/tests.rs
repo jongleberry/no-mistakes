@@ -3,6 +3,7 @@ use super::super::options::{compile, Options, RestrictedLabelPolicy, WorkflowJob
 use super::super::scan::WorkflowScan;
 use super::{check_allowed_labels, check_required_jobs, check_restricted_labels, RestrictedJobCtx};
 use crate::config::v2::Unanalyzable;
+use crate::codebase::yaml_document::Document;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -29,8 +30,7 @@ fn restricted_services_and_action_prefixes_respect_empty_and_case_boundaries() {
     let locations = WorkflowLocations::collect("");
     let path = crate::test_support::rule_fixture_root(super::super::RULE_ID)
         .join("services/boundaries.yml");
-    let cases: serde_yaml::Value =
-        serde_yaml::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let doc = Document::parse_with_scalars(&std::fs::read_to_string(path).unwrap()).unwrap();
     for (name, expected) in [
         ("absent", 0),
         ("null", 1),
@@ -38,11 +38,12 @@ fn restricted_services_and_action_prefixes_respect_empty_and_case_boundaries() {
         ("with_action", 2),
         ("invalid", 1),
     ] {
-        let mapping = cases[name].as_mapping().unwrap();
+        let job = doc.field(doc.roots()[0], name).unwrap();
         let ctx = RestrictedJobCtx {
             rel: ".github/workflows/ci.yml",
             job_id: "build",
-            job: mapping,
+            doc: &doc,
+            job,
             locations: &locations,
             unanalyzable: Unanalyzable::Report,
         };

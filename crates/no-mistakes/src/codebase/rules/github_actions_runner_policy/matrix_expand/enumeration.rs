@@ -1,18 +1,19 @@
-use super::{entry_matches_row, matrix_entry_pairs, MAX_MATRIX_ROWS};
+use super::{entry_matches_row, matrix_entry_pairs, Expansion, Pairs, Row, RowBudget, MAX_MATRIX_ROWS};
 use serde_yaml::{Mapping, Value};
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, sync::Arc};
 
 const MAX_MATRIX_WORK: usize = (MAX_MATRIX_ROWS + 1) * 64;
 const MAX_MATRIX_AXES: usize = 256;
 
-type Row = BTreeMap<String, Value>;
-
 struct Exclusion<'a> {
     ready_at: usize,
-    pairs: Vec<(String, &'a Value)>,
+    pairs: Pairs<'a>,
 }
 
-pub(super) fn base_matrix_rows(matrix: &Mapping) -> Result<Vec<Row>, String> {
+pub(super) fn base_matrix_rows<'a>(
+    matrix: &'a Mapping,
+    budget: &mut RowBudget,
+) -> Result<Expansion<'a>, String> {
     let mut axes = Vec::new();
     let mut assignment_depth = BTreeMap::new();
     for (key, value) in matrix {
@@ -28,35 +29,37 @@ pub(super) fn base_matrix_rows(matrix: &Mapping) -> Result<Vec<Row>, String> {
         if axes.len() == MAX_MATRIX_AXES {
             return Err("`strategy.matrix` exceeds static expansion axis limit".into());
         }
-        let key = name.to_ascii_lowercase();
-        assignment_depth.insert(key.clone(), axes.len() + 1);
+        let key = budget.key(name)?;
+        assignment_depth.insert(Arc::clone(&key), axes.len() + 1);
         axes.push((key, items.as_slice()));
     }
     let mut work = MAX_MATRIX_WORK;
-    let exclusions = static_exclusions(matrix.get("exclude"), &assignment_depth, &mut work)?;
+    let exclusions = static_exclusions(matrix.get("exclude"), &assignment_depth, &mut work, budget)?;
     if axes.is_empty() || axes.iter().any(|(_, choices)| choices.is_empty()) {
-        return Ok(Vec::new());
+        return Ok(Expansion::default());
     }
     let mut traversal = Traversal {
         axes,
         exclusions,
         work,
-        rows: Vec::new(),
+        expanded: Expansion::default(),
+        budget,
     };
     traversal.collect(0, 0, &mut Row::new())?;
-    Ok(traversal.rows)
+    Ok(traversal.expanded)
 }
 
 fn static_exclusions<'a>(
     exclude: Option<&'a Value>,
-    assignment_depth: &BTreeMap<String, usize>,
+    assignment_depth: &BTreeMap<Arc<str>, usize>,
     work: &mut usize,
+    budget: &mut RowBudget,
 ) -> Result<Vec<Exclusion<'a>>, String> {
     let Some(exclude) = exclude else { return Ok(Vec::new()) };
     let items = exclude.as_sequence().ok_or("`strategy.matrix.exclude` is not a static sequence")?;
     let mut exclusions = Vec::new();
     for entry in items {
-        let pairs = matrix_entry_pairs(entry, "exclude")?;
+        let pairs = matrix_entry_pairs(entry, "exclude", budget)?;
         consume_work(work, pairs.len().max(1))?;
         let ready_at = pairs.iter().try_fold(0, |depth, (key, _)| {
             assignment_depth.get(key).map(|&end| depth.max(end))
@@ -68,15 +71,16 @@ fn static_exclusions<'a>(
     Ok(exclusions)
 }
 
-struct Traversal<'a> {
-    axes: Vec<(String, &'a [Value])>,
+struct Traversal<'a, 'budget> {
+    axes: Vec<(Arc<str>, &'a [Value])>,
     exclusions: Vec<Exclusion<'a>>,
     work: usize,
-    rows: Vec<Row>,
+    expanded: Expansion<'a>,
+    budget: &'budget mut RowBudget,
 }
 
-impl Traversal<'_> {
-    fn collect(&mut self, depth: usize, mut first_pending: usize, assigned: &mut Row) -> Result<(), String> {
+impl<'a> Traversal<'a, '_> {
+    fn collect(&mut self, depth: usize, mut first_pending: usize, assigned: &mut Row<'a>) -> Result<(), String> {
         consume_work(&mut self.work, 1)?;
         for exclusion in &self.exclusions[first_pending..] {
             // Keep earlier exclusions first, including ones that could be unanalyzable.
@@ -84,23 +88,29 @@ impl Traversal<'_> {
                 break;
             }
             consume_work(&mut self.work, exclusion.pairs.len().max(1))?;
-            if entry_matches_row(assigned, &exclusion.pairs, false)? {
-                return Ok(());
+            match entry_matches_row(assigned, &exclusion.pairs, false) {
+                Ok(true) => return Ok(()),
+                Ok(false) => {}
+                Err(reason) => {
+                    self.expanded.reason.get_or_insert(reason);
+                    return Ok(());
+                }
             }
             first_pending += 1;
         }
         let Some((key, choices)) = self.axes.get(depth) else {
-            if self.rows.len() == MAX_MATRIX_ROWS {
+            if self.expanded.rows.len() == MAX_MATRIX_ROWS {
                 return Err("`strategy.matrix` exceeds static expansion limit".into());
             }
-            self.rows.push(assigned.clone());
+            self.budget.entries(assigned.len())?;
+            self.expanded.rows.push(assigned.clone());
             return Ok(());
         };
-        let key = key.clone();
+        let key = Arc::clone(key);
         let choices = *choices;
         let previous = assigned.remove(&key);
         for choice in choices {
-            assigned.insert(key.clone(), choice.clone());
+            assigned.insert(Arc::clone(&key), choice);
             self.collect(depth + 1, first_pending, assigned)?;
         }
         if let Some(previous) = previous {

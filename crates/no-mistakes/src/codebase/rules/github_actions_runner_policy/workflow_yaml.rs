@@ -27,19 +27,55 @@ pub(super) fn load(
         })
 }
 
-pub(super) fn mapping(document: &Document, id: usize, remaining: &mut usize) -> Option<Mapping> {
-    match value(document, id, 0, remaining)? {
-        Value::Mapping(mapping) => Some(mapping),
-        _ => None,
+pub(super) fn runner_values(
+    document: &Document,
+    job: usize,
+    runner: usize,
+) -> Option<(Mapping, Value)> {
+    let mut remaining = 1024 * 1024;
+    let key = Value::String("labels".into());
+    let labels = document.field(runner, "labels");
+    let runs_on = if document.mapping(runner).is_some() {
+        let mut map = Mapping::new();
+        if let Some(labels) = labels {
+            map.insert(key, runner_value(document, labels, &mut remaining)?);
+        }
+        Value::Mapping(map)
+    } else {
+        runner_value(document, runner, &mut remaining)?
+    };
+    let mut projected_job = Mapping::new();
+    if document.scalar(labels.unwrap_or(runner)).is_some_and(|value| value.contains("${{")) {
+        if let Some(strategy) = document.field(job, "strategy") {
+            let mut map = Mapping::new();
+            if document.field(strategy, "<<").is_some() {
+                map.insert(Value::String("<<".into()), Value::Null);
+            } else if let Some(matrix) = document.field(strategy, "matrix") {
+                map.insert(Value::String("matrix".into()), value(document, matrix, 0, &mut remaining)?);
+            }
+            projected_job.insert(Value::String("strategy".into()), Value::Mapping(map));
+        }
     }
+    Some((projected_job, runs_on))
+}
+
+fn runner_value(document: &Document, id: usize, remaining: &mut usize) -> Option<Value> {
+    if document.sequence(id).is_some() {
+        return Some(Value::Sequence(Vec::new()));
+    }
+    value(document, id, 0, remaining)
 }
 
 fn value(document: &Document, id: usize, depth: usize, remaining: &mut usize) -> Option<Value> {
     if depth >= 128 {
         return None;
     }
-    *remaining = remaining.checked_sub(1)?;
     let node = document.resolved(id);
+    let bytes = match &node.kind {
+        Kind::String(text) => text.len(),
+        _ => 0,
+    };
+    *remaining = remaining.checked_sub(std::mem::size_of::<Value>() + bytes)?;
     let mut child = |id| value(document, id, depth + 1, remaining);
     Some(match &node.kind {
         Kind::Mapping(children) => {
@@ -55,9 +91,11 @@ fn value(document: &Document, id: usize, depth: usize, remaining: &mut usize) ->
             Value::Sequence(children.iter().copied().map(child).collect::<Option<_>>()?)
         }
         Kind::String(text) => Value::String(text.clone()),
-        Kind::Other => node.primitive.as_deref().map_or(Some(Value::Null), |text| {
-            serde_yaml::from_str::<Value>(text).ok().filter(|value| value.is_bool() || value.is_number())
-        })?,
+        Kind::Other if node.primitive.is_none() => Value::Null,
+        Kind::Other => document.primitive_value(id)?.clone(),
         Kind::Alias(_) => return None,
     })
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

@@ -59,3 +59,58 @@ fn missing_and_exact_jobs_honor_unresolved_and_excluded_boundaries() {
     assert_eq!(diag.findings.len(), 2);
     assert!(diag.findings[1].message.contains("other.yml:rogue"));
 }
+
+#[test]
+fn exact_label_jobs_report_empty_allowlists_and_missing_expected_jobs() {
+    let empty = compile(Options {
+        exact_label_jobs: BTreeMap::from([("fleet".into(), Vec::new())]),
+        ..Options::default()
+    })
+    .unwrap();
+    let actual = BTreeMap::from([(
+        "fleet".into(),
+        BTreeMap::from([(job("ci.yml", "unexpected"), 12)]),
+    )]);
+    let workflows = BTreeSet::new();
+    let excluded_workflows = BTreeSet::new();
+    let jobs = BTreeSet::new();
+    let unresolved = UnresolvedContext {
+        workflows: &workflows,
+        excluded_workflows: &excluded_workflows,
+        jobs: &jobs,
+    };
+    let mut diag = AnalysisDiagnostics::default();
+    check_exact_label_jobs(
+        &empty,
+        &actual,
+        &BTreeMap::new(),
+        &BTreeMap::new(),
+        &unresolved,
+        &mut diag,
+    );
+    assert_eq!(diag.findings.len(), 1);
+    assert!(diag.findings[0].message.contains("restricted by exactLabelJobs to no jobs"));
+
+    let expected = compile(Options {
+        exact_label_jobs: BTreeMap::from([(
+            "fleet".into(),
+            vec!["ci.yml:build".into(), "nightly.yml:eval".into()],
+        )]),
+        ..Options::default()
+    })
+    .unwrap();
+    diag.findings.clear();
+    check_exact_label_jobs(
+        &expected,
+        &BTreeMap::new(),
+        &BTreeMap::from([(job("ci.yml", "build"), 23)]),
+        &BTreeMap::from([("nightly.yml".into(), 8)]),
+        &unresolved,
+        &mut diag,
+    );
+    assert_eq!(diag.findings.len(), 2);
+    assert_eq!(diag.findings[0].file, ".github/workflows/ci.yml");
+    assert_eq!(diag.findings[0].line, 23);
+    assert_eq!(diag.findings[1].file, ".github/workflows/nightly.yml");
+    assert_eq!(diag.findings[1].line, 8);
+}

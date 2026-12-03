@@ -1,25 +1,40 @@
 use super::{finding, CompiledOptions, Unanalyzable, WorkflowJob, WorkflowLocations, WorkflowScan};
 use crate::codebase::rules::github_actions_runner_policy::{
     matrix::{resolve_runs_on, RunsOn},
+    workflow_yaml,
     policy::{check_allowed_labels, check_required_jobs, check_restricted_labels, RestrictedJobCtx},
 };
-use serde_yaml::Mapping;
+use crate::codebase::yaml_document::Document;
+
+pub(super) struct JobInput<'a> {
+    pub(super) rel: &'a str,
+    pub(super) job_id: &'a str,
+    pub(super) doc: &'a Document,
+    pub(super) job: usize,
+    pub(super) locations: &'a WorkflowLocations,
+}
 
 pub(super) fn check_job(
-    rel: &str,
-    job_id: &str,
-    job: &Mapping,
-    locations: &WorkflowLocations,
+    input: JobInput<'_>,
     opts: &CompiledOptions,
     policy: Unanalyzable,
     out: &mut WorkflowScan,
 ) {
+    let JobInput { rel, job_id, doc, job, locations } = input;
     let runs_on_line = locations.runs_on_line(job_id);
     let wj = WorkflowJob {
         workflow: out.workflow.clone(),
         job: job_id.to_string(),
     };
-    if job.contains_key("<<") {
+    if doc.mapping(job).is_none() {
+        out.unresolved_jobs.insert(wj);
+        out.diagnostics.unanalyzable(
+            policy,
+            finding(rel, locations.job_line(job_id), job_id, format!("job `{job_id}` is not a supported YAML mapping.")),
+        );
+        return;
+    }
+    if doc.field(job, "<<").is_some() {
         out.unresolved_jobs.insert(wj);
         out.diagnostics.unanalyzable(
             policy,
@@ -32,22 +47,29 @@ pub(super) fn check_job(
         );
         return;
     }
-    let Some(runs_on) = job.get("runs-on") else {
-        if !job.contains_key("uses") {
+    let Some(runner) = doc.field(job, "runs-on") else {
+        let uses = doc.field(job, "uses");
+        let callable = uses.and_then(|id| doc.scalar(id)).is_some_and(reusable_reference);
+        if !callable {
+            let line = locations.job_line(job_id);
+            let detail = if uses.is_some() {
+                format!("job `{job_id}` has no `runs-on` and its `uses` is not a static workflow reference.")
+            } else {
+                format!("job `{job_id}` declares neither `runs-on` nor `uses`.")
+            };
             out.unresolved_jobs.insert(wj);
             out.diagnostics.unanalyzable(
                 policy,
-                finding(
-                    rel,
-                    locations.job_line(job_id),
-                    job_id,
-                    format!("job `{job_id}` declares neither `runs-on` nor `uses`."),
-                ),
+                finding(rel, line, job_id, detail),
             );
         }
         return;
     };
-    let (labels, uncertainty) = match resolve_runs_on(job, runs_on) {
+    let resolved = workflow_yaml::runner_values(doc, job, runner).map_or_else(
+        || RunsOn::Unanalyzable("runner YAML exceeds the projection limit or contains an unsupported value".into()),
+        |(job, runs_on)| resolve_runs_on(&job, &runs_on),
+    );
+    let (labels, uncertainty) = match resolved {
         RunsOn::Labels(labels) => (Some(labels), None),
         RunsOn::Array => {
             out.unresolved_jobs.insert(wj);
@@ -80,6 +102,34 @@ pub(super) fn check_job(
     }
     check_allowed_labels(rel, job_id, runs_on_line, &labels, opts, &mut out.diagnostics);
     check_required_jobs(rel, &wj, runs_on_line, &labels, opts, out);
-    let rctx = RestrictedJobCtx { rel, job_id, job, locations, unanalyzable: policy };
+    let rctx = RestrictedJobCtx { rel, job_id, doc, job, locations, unanalyzable: policy };
     check_restricted_labels(&rctx, &labels, opts, &mut out.diagnostics);
+}
+
+fn reusable_reference(value: &str) -> bool {
+    let value = value.trim();
+    if value.contains("${{") || value.chars().any(char::is_whitespace) {
+        return false;
+    }
+    let filename = if let Some(filename) = value.strip_prefix("./.github/workflows/") {
+        if filename.contains('@') {
+            return false;
+        }
+        filename
+    } else {
+        let Some((path, reference)) = value.rsplit_once('@') else {
+            return false;
+        };
+        let Some((repository, filename)) = path.split_once("/.github/workflows/") else {
+            return false;
+        };
+        let Some((owner, name)) = repository.split_once('/') else {
+            return false;
+        };
+        if owner.is_empty() || name.is_empty() || name.contains('/') || reference.is_empty() {
+            return false;
+        }
+        filename
+    };
+    !filename.contains('/') && (filename.ends_with(".yml") || filename.ends_with(".yaml"))
 }

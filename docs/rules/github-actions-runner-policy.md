@@ -64,7 +64,9 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   Unresolved dynamic expressions (such as `${{ inputs.runner }}`), non-string
   `runs-on` mappings, YAML merge keys (`<<`), or invalid workflow YAML follow
   the `unanalyzable` policy. When some matrix rows can be resolved, the rule
-  still checks their known runner labels.
+  still checks their known runner labels. Static exclusions prune rows before
+  the expansion limit is applied. Matrices that exceed the static analysis
+  limits follow the same `unanalyzable` policy.
 - Reusable workflow caller jobs (`uses:` with no `runs-on:`) are skipped; called
   workflows present in the scanned scope are checked directly (remote workflows
   in other repositories are not fetched).
@@ -147,7 +149,9 @@ jobs:
 
 Use `no-mistakes-disable-file github-actions-runner-policy` for a workflow
 file, or `no-mistakes-disable-line` / `no-mistakes-disable-next-line` on the
-offending `runs-on:`, `services:`, or `uses:` line:
+offending `runs-on:`, `services:`, or `uses:` line. To suppress a restricted
+action from a reused step or step list, place the directive at the alias
+occurrence:
 
 ```yaml
 jobs:

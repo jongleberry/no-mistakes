@@ -1,0 +1,28 @@
+name: Unrelated aliases
+jobs:
+  budgeted:
+    runs-on: fleet-allowed
+    steps: &shared
+      - name: Anchored step data
+        run: echo fixtures
+        env: &env
+          A: one
+          B: two
+          C: three
+          D: four
+      - {run: echo one, env: *env}
+      - {run: echo two, env: *env}
+      - {run: echo three, env: *env}
+      - {run: echo four, env: *env}
+      - {run: echo five, env: *env}
+      - {run: echo six, env: *env}
+      - {run: echo seven, env: *env}
+      - {run: echo eight, env: *env}
+  another:
+    runs-on: fleet-allowed
+    steps: *shared
+  yet-another:
+    runs-on: fleet-allowed
+    steps: *shared
+  denied:
+    runs-on: fleet-denied

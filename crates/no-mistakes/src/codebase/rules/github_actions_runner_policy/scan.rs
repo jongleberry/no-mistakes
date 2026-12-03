@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 mod job;
-use job::check_job;
+use job::{check_job, JobInput};
 
 pub(super) struct WorkflowScan {
     pub(super) workflow: String,
@@ -54,22 +54,27 @@ pub(super) fn scan_workflow(
     let locations = WorkflowLocations::from_document(&doc);
     out.jobs_line = locations.jobs_line;
     let root_id = doc.roots()[0];
-    if doc.mapping(root_id).is_none() {
-        out.unresolved_workflow = true;
-        out.diagnostics.unanalyzable(
-            policy,
-            finding(rel, 1, "unanalyzable", "workflow root is not a mapping.".into()),
-        );
+    let Some(root_fields) = doc.mapping(root_id) else {
+        out.report_workflow(rel, 1, "workflow root is not a mapping.", policy);
         return out;
     };
-    if doc.field(root_id, "<<").is_some() {
-        out.unresolved_workflow = true;
-        out.diagnostics.unanalyzable(
-            policy,
-            finding(rel, 1, "unanalyzable", "workflow root uses a YAML merge key.".into()),
-        );
+    let mut seen = BTreeSet::new();
+    for &[key, _] in root_fields.as_chunks::<2>().0 {
+        if let Some(name) = doc.scalar_or_primitive(key) {
+            if !seen.insert(name) {
+                let detail = format!("workflow root repeats the `{name}` key.");
+                out.report_workflow(rel, doc.nodes[key].line, &detail, policy);
+                return out;
+            }
+        }
+    }
+    if seen.contains("<<") {
+        out.report_workflow(rel, 1, "workflow root uses a YAML merge key.", policy);
     }
     let Some(jobs_id) = doc.field(root_id, "jobs") else {
+        if !out.unresolved_workflow {
+            out.report_workflow(rel, 1, "workflow does not declare `jobs`.", policy);
+        }
         return out;
     };
     let Some(jobs) = doc.mapping(jobs_id) else {
@@ -86,32 +91,32 @@ pub(super) fn scan_workflow(
         out.diagnostics
             .unanalyzable(policy, finding(rel, locations.jobs_line, "unanalyzable", msg));
     }
-    // Expanding aliases can amplify a workflow. Share the limit across its jobs.
-    let mut remaining = doc.nodes.len().saturating_mul(8);
+    let mut seen = BTreeSet::new();
     for &[key, value] in jobs.as_chunks::<2>().0 {
-        let Some(job_id) = doc.scalar_or_primitive(key) else {
+        let Some(job_id) = doc.scalar_or_primitive(key).filter(|name| !name.is_empty()) else {
+            out.report_workflow(rel, doc.nodes[key].line, "`jobs` contains an unsupported job key.", policy);
             continue;
         };
         if job_id == "<<" {
             continue;
         }
-        let job_line = locations.job_line(job_id);
+        if !seen.insert(job_id) {
+            out.report_workflow(rel, doc.nodes[key].line, "a job key is repeated.", policy);
+            continue;
+        }
         let runs_on_line = locations.runs_on_line(job_id);
         out.job_lines.insert(job_id.to_string(), runs_on_line);
-        let Some(job) = workflow_yaml::mapping(&doc, value, &mut remaining) else {
-            out.unresolved_jobs.insert(WorkflowJob {
-                workflow: out.workflow.clone(),
-                job: job_id.to_string(),
-            });
-            out.diagnostics.unanalyzable(
-                policy,
-                finding(rel, job_line, job_id, format!("job `{job_id}` is not a supported YAML mapping.")),
-            );
-            continue;
-        };
-        check_job(rel, job_id, &job, &locations, opts, policy, &mut out);
+        let input = JobInput { rel, job_id, doc: &doc, job: value, locations: &locations };
+        check_job(input, opts, policy, &mut out);
     }
     out
+}
+
+impl WorkflowScan {
+    fn report_workflow(&mut self, rel: &str, line: usize, detail: &str, policy: Unanalyzable) {
+        self.unresolved_workflow = true;
+        self.diagnostics.unanalyzable(policy, finding(rel, line, "unanalyzable", detail.into()));
+    }
 }
 
 pub(super) fn finding(rel: &str, line: usize, target: &str, detail: String) -> RuleFinding {

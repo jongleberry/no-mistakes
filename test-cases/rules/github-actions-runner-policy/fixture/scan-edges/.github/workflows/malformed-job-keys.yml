@@ -1,0 +1,18 @@
+name: Malformed job keys and references
+jobs:
+  ? [invalid]
+  : runs-on: fleet-allowed
+  null-call:
+    uses: null
+  sequence-call:
+    uses: [invalid]
+  local-call:
+    uses: ./.github/workflows/child.yml
+  remote-call:
+    uses: owner/repo/.github/workflows/child.yaml@v1
+  unpinned-call:
+    uses: owner/repo/.github/workflows/child.yml
+  plain-action:
+    uses: actions/checkout@v4
+  good:
+    runs-on: fleet-denied

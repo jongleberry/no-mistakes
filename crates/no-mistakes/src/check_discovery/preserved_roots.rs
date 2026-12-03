@@ -112,7 +112,7 @@ fn normalized_project_root(
         .map(|root| no_mistakes::codebase::ts_resolver::normalize_path(&root))
 }
 
-fn push_include_preserved_roots_from_files(
+pub(crate) fn push_include_preserved_roots_from_files(
     roots: &mut Vec<PathBuf>,
     base: &Path,
     include: &str,

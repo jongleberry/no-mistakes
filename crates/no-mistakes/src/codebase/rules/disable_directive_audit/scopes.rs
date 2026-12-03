@@ -53,7 +53,7 @@ pub(super) fn comment_scopes<'a>(
         let mut selected_rule = rule.clone();
         selected_rule.enabled = true;
         if rule.selector_skipped && !rule.include.is_empty() {
-            audit_only_files.extend(super::super::selected_rule_files(
+            audit_only_files.extend(reopened_comment_files(
                 root,
                 config,
                 &selected_rule,
@@ -95,6 +95,38 @@ pub(super) fn comment_scopes<'a>(
         });
     }
     Ok(scopes)
+}
+
+fn reopened_comment_files(
+    root: &Path,
+    config: &NoMistakesConfig,
+    rule: &RuleDef,
+    candidates: &[PathBuf],
+) -> Result<Vec<PathBuf>> {
+    use super::super::target_roots::{file_allowed_by_roots_and_skip, skip_dir_set, target_roots};
+    let mut roots = target_roots(root, config, rule);
+    let mut preserved = Vec::new();
+    for base in std::iter::once(root).chain(roots.iter().map(PathBuf::as_path)) {
+        for include in &rule.include {
+            crate::check_discovery::preserved_roots::push_include_preserved_roots_from_files(
+                &mut preserved,
+                base,
+                include,
+                &config.filesystem.skip_directories,
+                candidates,
+            );
+        }
+    }
+    roots.extend(preserved);
+    let skip = skip_dir_set(config);
+    let filter = super::super::path_filter::RulePathFilter::new(root, config, rule)?;
+    Ok(candidates
+        .iter()
+        .filter(|path| {
+            file_allowed_by_roots_and_skip(root, &skip, path, &roots) && filter.is_match(path)
+        })
+        .cloned()
+        .collect())
 }
 
 fn coverage_patch_comment_files(

@@ -190,11 +190,12 @@ fn analyze_project_audits_skipped_applications_explicit_includes() {
     let standalone = check_json_impl(json!({"root": root, "only": only})).unwrap();
     let standalone: serde_json::Value = serde_json::from_str(&standalone).unwrap();
     let findings = standalone["rules"].as_array().unwrap();
-    assert_eq!(findings.len(), 2);
+    assert_eq!(findings.len(), 3);
     assert!(findings
         .iter()
         .all(|finding| finding["rule"] == "invalid-disable-directive"));
     assert_eq!(findings[1]["file"], "web/dist/source/notes.ts");
+    assert_eq!(findings[2]["file"], "web/legacy/source/notes.ts");
     let batched = crate::analyze_project::analyze_project_json_impl(json!({
         "root": root,
         "reports": [{"type": "check", "only": only}],

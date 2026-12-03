@@ -1,0 +1,8 @@
+name: Caller
+on: workflow_dispatch
+jobs:
+  0: {uses: ./.github/workflows/unavailable.yml}
+  invoke:
+    uses: ./.github/workflows/unavailable.yml
+  unrelated:
+    uses: ./outside/workflow.yml

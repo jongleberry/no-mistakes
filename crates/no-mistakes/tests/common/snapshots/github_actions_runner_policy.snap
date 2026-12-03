@@ -123,6 +123,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": ".github/workflows/ci.yml",
+          "line": 15,
+          "message": ".github/workflows/ci.yml:15: exactLabelJobs expects `ci.yml:verify-literal` to run on `fleet-small`, but it does not. Assign `runs-on: fleet-small` or update exactLabelJobs.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-small",
+          "target": "verify-literal"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 3,
+          "message": ".github/workflows/ci.yml:3: required job `ci.yml:verify-literal` (expected on `fleet-small`) was not found with a static `runs-on` label.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "jobs:",
+          "target": "verify-literal"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
           "line": 3,
           "message": ".github/workflows/ci.yml:3: required job `ci.yml:verify` (expected on `fleet-small`) was not found with a static `runs-on` label.",
           "rule": "github-actions-runner-policy",

@@ -52,6 +52,51 @@ pub(super) fn expand_matrix_for_paths<'a>(
     job: &'a Mapping,
     referenced_paths: &[&[&str]],
 ) -> Result<Expansion<'a>, String> {
+    let matrix = checked_matrix(job)?;
+    let mut budget = RowBudget(MAX_ROW_BYTES);
+    let mut comparisons = ComparisonBudget::default();
+    let base = base_matrix_rows(matrix, &mut budget, &mut comparisons)?;
+    let mut expanded = base.definite;
+    apply_includes(&mut expanded, &base.possible, matrix.get("include"), referenced_paths, &mut budget, &mut comparisons)?;
+    (base.had_product || expanded.reason.is_some() || !expanded.rows.is_empty())
+        .then_some(expanded)
+        .ok_or_else(|| "`strategy.matrix` produces no combinations".into())
+}
+
+pub(super) fn literal_matrix_survives(job: &Mapping) -> Result<bool, String> {
+    let declares_matrix = job.get("strategy").and_then(Value::as_mapping).is_some_and(|strategy| {
+        strategy.contains_key("matrix") || strategy.contains_key("<<")
+    });
+    if !declares_matrix {
+        return Ok(true);
+    }
+    let matrix = checked_matrix(job)?;
+    let mut budget = RowBudget(MAX_ROW_BYTES);
+    let base = base_matrix_rows(matrix, &mut budget, &mut ComparisonBudget::default())?;
+    if let Some(include) = matrix.get("include") {
+        let items = include.as_sequence().ok_or("`strategy.matrix.include` is not a static sequence")?;
+        for item in items {
+            let _ = matrix_entry_pairs(item, "include", &mut budget)?;
+        }
+        // A valid include either attaches to an existing row or creates one.
+        if !items.is_empty() {
+            return Ok(true);
+        }
+    }
+    if !base.definite.rows.is_empty() {
+        return Ok(true);
+    }
+    if let Some(reason) = base.definite.reason {
+        return Err(reason);
+    }
+    if base.had_product {
+        Ok(false)
+    } else {
+        Err("`strategy.matrix` produces no combinations".into())
+    }
+}
+
+fn checked_matrix(job: &Mapping) -> Result<&Mapping, String> {
     let missing = "`strategy.matrix` is missing or not a static mapping";
     let strategy = job.get("strategy").and_then(Value::as_mapping).ok_or(missing)?;
     if strategy.contains_key("<<") {
@@ -61,14 +106,7 @@ pub(super) fn expand_matrix_for_paths<'a>(
     if matrix.contains_key("<<") {
         return Err("`strategy.matrix` uses a YAML merge key".into());
     }
-    let mut budget = RowBudget(MAX_ROW_BYTES);
-    let mut comparisons = ComparisonBudget::default();
-    let base = base_matrix_rows(matrix, &mut budget, &mut comparisons)?;
-    let mut expanded = base.definite;
-    apply_includes(&mut expanded, &base.possible, matrix.get("include"), referenced_paths, &mut budget, &mut comparisons)?;
-    (base.had_product || expanded.reason.is_some() || !expanded.rows.is_empty())
-        .then_some(expanded)
-        .ok_or_else(|| "`strategy.matrix` produces no combinations".into())
+    Ok(matrix)
 }
 
 pub(super) fn unoverwritten_base_rows<'a>(

@@ -8,7 +8,9 @@ use no_mistakes_rule_kernel::{file_diagnostics::AnalysisDiagnostics, finding::Ru
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+mod diagnostic_budget;
 mod job;
+use diagnostic_budget::DiagnosticBudget;
 use job::{check_job, JobInput};
 
 pub(super) struct WorkflowScan {
@@ -31,6 +33,26 @@ pub(super) fn scan_workflow(
     opts: &CompiledOptions,
     policy: Unanalyzable,
 ) -> WorkflowScan {
+    scan_workflow_with_budget(
+        root,
+        path,
+        rel,
+        sources,
+        opts,
+        policy,
+        RestrictedActionBudget::default(),
+    )
+}
+
+pub(super) fn scan_workflow_with_budget(
+    root: &Path,
+    path: &Path,
+    rel: &str,
+    sources: &SourceStore,
+    opts: &CompiledOptions,
+    policy: Unanalyzable,
+    restricted_action_budget: RestrictedActionBudget,
+) -> WorkflowScan {
     let workflow = rel
         .strip_prefix(".github/workflows/")
         .unwrap_or(rel)
@@ -43,7 +65,7 @@ pub(super) fn scan_workflow(
         matched_required: BTreeSet::new(),
         unresolved_workflow: false,
         unresolved_jobs: BTreeSet::new(),
-        restricted_action_budget: RestrictedActionBudget::default(),
+        restricted_action_budget,
         diagnostics: AnalysisDiagnostics::default(),
     };
     let doc = match workflow_yaml::load(root, path, sources) {
@@ -94,8 +116,10 @@ pub(super) fn scan_workflow(
         out.diagnostics
             .unanalyzable(policy, finding(rel, locations.jobs_line, "unanalyzable", msg));
     }
+    let mut diagnostic_budget = DiagnosticBudget::default();
     let mut seen = BTreeSet::new();
     for &[key, value] in jobs.as_chunks::<2>().0 {
+        diagnostic_budget.retain_new(&mut out.diagnostics);
         let Some(job_id) = doc.scalar_or_primitive(key).filter(|name| !name.is_empty()) else {
             out.report_workflow(rel, doc.nodes[key].line, "`jobs` contains an unsupported job key.", policy);
             continue;
@@ -112,10 +136,34 @@ pub(super) fn scan_workflow(
         let input = JobInput { rel, job_id, doc: &doc, job: value, locations: &locations };
         check_job(input, opts, policy, &mut out);
     }
+    diagnostic_budget.retain_new(&mut out.diagnostics);
+    if diagnostic_budget.exhausted() {
+        out.diagnostics.unanalyzable(
+            policy,
+            finding(rel, 0, "unanalyzable", "runner policy reached the workflow diagnostic size limit.".into()),
+        );
+    }
     out
 }
 
 impl WorkflowScan {
+    pub(super) fn report_restricted_action_budget(&mut self, rel: &str, policy: Unanalyzable) {
+        if !self.restricted_action_budget.exhausted()
+            || !self.restricted_action_budget.mark_incomplete_reported()
+        {
+            return;
+        }
+        self.diagnostics.unanalyzable(
+            policy,
+            finding(
+                rel,
+                0,
+                "unanalyzable",
+                "restricted action checks reached their per-workflow work or diagnostic limit; remaining actions were not checked.".into(),
+            ),
+        );
+    }
+
     fn report_workflow(&mut self, rel: &str, line: usize, detail: &str, policy: Unanalyzable) {
         self.unresolved_workflow = true;
         self.diagnostics.unanalyzable(policy, finding(rel, line, "unanalyzable", detail.into()));

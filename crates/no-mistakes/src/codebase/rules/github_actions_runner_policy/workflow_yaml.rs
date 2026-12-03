@@ -46,7 +46,9 @@ pub(super) fn runner_values(
         runner_value(document, runner, &mut remaining).ok_or(PROJECTION_LIMIT)?
     };
     let mut projected_job = Mapping::new();
-    if document.scalar(labels.unwrap_or(runner)).is_some_and(|value| value.contains("${{")) {
+    if matches!(&runs_on, Value::String(_))
+        || labels.and_then(|id| document.scalar(id)).is_some_and(|value| value.contains("${{"))
+    {
         if let Some(strategy) = document.field(job, "strategy") {
             let mut map = Mapping::new();
             if document.field(strategy, "<<").is_some() {

@@ -1,0 +1,8 @@
+# no-mistakes-disable-file github-actions-runner-policy: runner action checks are intentionally suppressed
+name: action budget file suppression
+jobs:
+  build:
+    runs-on: fleet
+    steps:
+      - uses: docker://first
+      - uses: docker://second

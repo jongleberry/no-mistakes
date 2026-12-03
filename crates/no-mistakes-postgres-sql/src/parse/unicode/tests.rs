@@ -53,3 +53,21 @@ fn source_tokens_decode_continuations_after_an_escape_literal() {
         .collect();
     assert_eq!(escaped, ["first line\nsecond"]);
 }
+
+#[test]
+fn unicode_tokenization_preserves_quotes_and_multiline_content() {
+    use sqlparser::tokenizer::Token;
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/unicode-location-controls.sql"
+    ));
+    assert!(tokenize(sql).contains(&Token::UnicodeStringLiteral("a'b\nc".to_owned())));
+    assert_eq!(
+        super::location_offset(sql, 1, u64::MAX),
+        Some(sql.find('\n').unwrap())
+    );
+    assert_eq!(
+        super::location_offset(sql, 2, 2),
+        Some(sql.find('\n').unwrap() + 2)
+    );
+}

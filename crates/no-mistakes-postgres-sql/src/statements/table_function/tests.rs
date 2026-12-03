@@ -121,6 +121,12 @@ fn table_function_signature_types_cover_supported_and_rejected_forms() {
             None,
             None,
             None,
+            None,
+            None,
+            names(&["key", "value"]),
+            None,
+            names(&["regexp_matches"]),
+            None,
         ]
     );
 }

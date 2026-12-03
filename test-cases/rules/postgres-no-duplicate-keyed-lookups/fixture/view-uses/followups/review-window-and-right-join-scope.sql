@@ -54,3 +54,10 @@ CROSS JOIN LATERAL (
     LIMIT 1
 ) d
 WHERE v.id = d.id;
+
+SELECT to_jsonb(v.*)
+FROM view_ids v,
+     (SELECT * FROM (VALUES (0)) p(marker)) l
+     NATURAL LEFT JOIN LATERAL (SELECT v.id AS k) r
+     CROSS JOIN LATERAL (SELECT k AS lookup) d
+WHERE v.id = d.lookup;

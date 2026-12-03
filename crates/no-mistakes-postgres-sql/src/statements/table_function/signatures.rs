@@ -15,20 +15,27 @@ enum ArgKind {
 }
 
 pub(super) fn compatible_builtin_args(function: &str, args: &[FunctionArg]) -> bool {
-    let json_path = matches!(function, "jsonb_path_query" | "jsonb_path_query_tz");
+    let (parameters, required): (&[&str], usize) = match function {
+        "jsonb_path_query" | "jsonb_path_query_tz" => (&["target", "path", "vars", "silent"], 2),
+        "regexp_matches" | "regexp_split_to_table" => (&["string", "pattern", "flags"], args.len()),
+        "json_array_elements"
+        | "json_array_elements_text"
+        | "json_each"
+        | "json_each_text"
+        | "jsonb_array_elements"
+        | "jsonb_array_elements_text"
+        | "jsonb_each"
+        | "jsonb_each_text" => (&["from_json"], 1),
+        _ => (&[], 0),
+    };
     let mut seen = [false; 4];
-    args.iter().enumerate().all(|(index, arg)| {
-        let index = if json_path {
-            let Some(index) = json_path_arg_index(arg, index) else {
-                return false;
-            };
-            if std::mem::replace(&mut seen[index], true) {
-                return false;
-            }
-            index
-        } else {
-            index
+    args.iter().enumerate().all(|(position, arg)| {
+        let Some(index) = parameter_index(arg, position, parameters) else {
+            return false;
         };
+        if !parameters.is_empty() && std::mem::replace(&mut seen[index], true) {
+            return false;
+        }
         let Some(kind) = function_arg_expr(arg).and_then(expr_kind) else {
             return true;
         };
@@ -64,10 +71,10 @@ pub(super) fn compatible_builtin_args(function: &str, args: &[FunctionArg]) -> b
             ("jsonb_path_query" | "jsonb_path_query_tz", 3) => kind == ArgKind::Bool,
             _ => false,
         }
-    }) && (!json_path || (seen[0] && seen[1]))
+    }) && seen[..required].iter().all(|present| *present)
 }
 
-fn json_path_arg_index(arg: &FunctionArg, position: usize) -> Option<usize> {
+fn parameter_index(arg: &FunctionArg, position: usize, parameters: &[&str]) -> Option<usize> {
     let name = match arg {
         FunctionArg::Unnamed(_) => return (position < 4).then_some(position),
         FunctionArg::Named { name, .. } => name,
@@ -78,9 +85,7 @@ fn json_path_arg_index(arg: &FunctionArg, position: usize) -> Option<usize> {
         FunctionArg::ExprNamed { .. } => return None,
     };
     let name = ident_key(name);
-    ["target", "path", "vars", "silent"]
-        .iter()
-        .position(|parameter| *parameter == name)
+    parameters.iter().position(|parameter| *parameter == name)
 }
 
 fn expr_kind(expr: &Expr) -> Option<ArgKind> {

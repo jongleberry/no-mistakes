@@ -20,7 +20,12 @@ pub(in super::super::super) fn merge<'a>(
 ) -> FxHashMap<String, RowDependencies> {
     let (left_layout, right_layout) = layouts;
     let right_deps = &right.dependencies;
-    for (column, (mut dependencies, left_absent)) in left {
+    for (column, (mut dependencies, mut left_absent)) in left {
+        if left_layout.is_some_and(|layout| {
+            layout.peers.opaque && !explicit_names(layout).any(|name| name == &column)
+        }) {
+            left_absent.push(SqlViewKeyCondition::Unknown);
+        }
         match &join.join_operator {
             JoinOperator::Left(JoinConstraint::Natural)
             | JoinOperator::LeftOuter(JoinConstraint::Natural)
@@ -83,16 +88,6 @@ pub(in super::super::super) fn merge<'a>(
                         null_matches.iter().cloned(),
                         &left_absent,
                     );
-                } else if let Some(layout) =
-                    left_layout.filter(|layout| !explicit_names(layout).any(|name| name == &column))
-                {
-                    if layout.peers.opaque {
-                        extend_guarded(
-                            &mut dependencies,
-                            null_matches.iter().cloned(),
-                            &[SqlViewKeyCondition::Unknown],
-                        );
-                    }
                 }
                 if let Some(layout) = right_layout
                     .filter(|layout| !explicit_names(layout).any(|name| name == &column))

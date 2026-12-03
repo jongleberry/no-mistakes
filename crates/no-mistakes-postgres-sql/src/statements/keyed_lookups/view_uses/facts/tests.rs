@@ -34,8 +34,8 @@ fn lookup_proofs_use_the_window_owner_and_the_retained_natural_right_column() {
     for statement in &statements {
         super::collect(statement, &mut view_uses);
     }
-    let [wrapped, cte, right, full, opaque, sort] = view_uses.as_slice() else {
-        panic!("expected six saved view uses");
+    let [wrapped, cte, right, full, opaque, sort, natural_opaque] = view_uses.as_slice() else {
+        panic!("expected seven saved view uses");
     };
     assert!(!wrapped.proven_id);
     assert!(cte.proven_id);
@@ -43,6 +43,7 @@ fn lookup_proofs_use_the_window_owner_and_the_retained_natural_right_column() {
     assert!(!full.proven_id);
     assert!(!opaque.proven_id);
     assert!(!sort.proven_id);
+    assert!(!natural_opaque.proven_id);
 }
 
 #[test]

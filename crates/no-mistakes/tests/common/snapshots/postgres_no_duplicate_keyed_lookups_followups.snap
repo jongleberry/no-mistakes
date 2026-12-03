@@ -2251,6 +2251,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "view_people"
         },
         {
+          "file": "followups/review-window-and-right-join-scope.sql",
+          "line": 59,
+          "message": "followups/review-window-and-right-join-scope.sql:59: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_ids v,",
+          "target": "view_ids"
+        },
+        {
           "file": "followups/review-wrapped-inputs.sql",
           "line": 11,
           "message": "followups/review-wrapped-inputs.sql:11: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",

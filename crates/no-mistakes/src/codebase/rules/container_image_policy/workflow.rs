@@ -3,7 +3,7 @@ use super::options::CompiledOptions;
 use crate::codebase::rules::source_access;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::Unanalyzable;
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::{file_diagnostics::AnalysisDiagnostics, suppression::SuppressionIndex};
 use std::path::Path;
 
 mod scan;
@@ -11,6 +11,14 @@ mod scan;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 pub(super) use scan::scan_document;
 use scan::scan_document_with_custom_message;
+
+struct ScanOptions<'a> {
+    rel: &'a str,
+    policy: Unanalyzable,
+    compiled: &'a CompiledOptions,
+    suppression: Option<&'a dyn SuppressionIndex>,
+    custom_message: Option<&'a str>,
+}
 
 pub(super) const YAML_IMAGE_FINDING_BUDGET_MESSAGE: &str = "YAML image findings exceeded their byte budget; simplify the registry allowlist or repeated image references.";
 pub(super) const YAML_IMAGE_ADVISORY_BUDGET_MESSAGE: &str =
@@ -47,31 +55,22 @@ pub(super) fn scan_workflow_file_with_custom_message(
         }
     };
     let positional = sources.positional_yaml(path, &content);
-    let suppression_index = sources.suppressions_for_path(path);
-    let suppression_index = suppression_index
-        .as_ref()
-        .map(|index| index as &dyn no_mistakes_rule_kernel::suppression::SuppressionIndex);
-    scan_document_with_custom_message(
-        &positional.document,
-        0,
+    let suppression = sources.suppressions_for_path(path);
+    let scan_opts = ScanOptions {
         rel,
-        opts,
         policy,
-        &mut diagnostics,
-        suppression_index,
+        compiled: opts,
+        suppression: suppression.as_ref().map(|index| index as &dyn SuppressionIndex),
         custom_message,
-    );
+    };
+    scan_document_with_custom_message(&positional.document, 0, &scan_opts, &mut diagnostics);
     if positional.incomplete_line.is_some() {
         if let Some(recovery) = &positional.recovery {
             scan_document_with_custom_message(
                 recovery,
                 positional.document.roots().len(),
-                rel,
-                opts,
-                policy,
+                &scan_opts,
                 &mut diagnostics,
-                suppression_index,
-                custom_message,
             );
         }
         diagnostics.unanalyzable(

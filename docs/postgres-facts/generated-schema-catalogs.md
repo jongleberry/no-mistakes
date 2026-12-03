@@ -10,9 +10,11 @@ additional evidence for categories that remain unknown. Known migration facts
 retain their source provenance when a supplement disagrees with them.
 
 The live input generates a catalog in-process for the request. A saved catalog
-must match the format expected by the installed no-mistakes version. An
-incompatible or invalid file fails with a diagnostic that directs you to
-regenerate it. [Catalog generation](../cli/postgres-catalog.md)
+must match the format expected by the installed no-mistakes version. An older
+format causes a fatal error that names the file and gives the command to
+regenerate it. Set `DATABASE_URL` to the database whose schema you want to
+capture before running that command. Invalid catalogs also fail to load.
+[Catalog generation](../cli/postgres-catalog.md)
 
 Conflicts name the object, migration file and line, and supplied catalog value.
 `check --catalog-conflicts warn` is the default. `error` fails a check with

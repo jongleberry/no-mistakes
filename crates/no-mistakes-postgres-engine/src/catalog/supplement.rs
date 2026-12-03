@@ -143,7 +143,7 @@ pub fn supplement_from_value(
     value: serde_json::Value,
 ) -> Result<CatalogSupplement> {
     let reference = "<database>";
-    let source = load::parse_snapshot(reference, value)?;
+    let source = load::parse_snapshot(reference, value, false)?;
     merge::merge(state, schema, reference.into(), source, Default::default())
 }
 

@@ -19,15 +19,31 @@ pub(super) fn jsonc_parse_options() -> jsonc_parser::ParseOptions {
 }
 
 /// Read the single catalog format that `no-mistakes postgres catalog` writes.
-pub(super) fn parse_snapshot(path: &str, value: serde_json::Value) -> Result<Snapshot> {
+pub(super) fn parse_snapshot(
+    path: &str,
+    value: serde_json::Value,
+    saved: bool,
+) -> Result<Snapshot> {
     if value
         .get("formatVersion")
         .and_then(serde_json::Value::as_u64)
         != Some(2)
     {
-        bail!(
-            "schemaCatalogPath {path} must be a no-mistakes schema catalog with formatVersion 2; {HINT}"
-        );
+        let hint = if saved {
+            let schema = value
+                .get("schema")
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("public");
+            let quote = |argument: &str| format!("'{}'", argument.replace('\'', "'\\''"));
+            format!(
+                "regenerate the catalog with `no-mistakes postgres catalog --connection-env DATABASE_URL --schema {} --coverage complete --output {}`",
+                quote(schema),
+                quote(path),
+            )
+        } else {
+            HINT.to_owned()
+        };
+        bail!("schemaCatalogPath {path} must be a no-mistakes schema catalog with formatVersion 2; {hint}");
     }
     serde_path_to_error::deserialize(value).map_err(|error| {
         let field = error.path().to_string();
@@ -69,6 +85,6 @@ pub(super) fn read_snapshot(
         .value
         .ok_or_else(|| anyhow::anyhow!("schemaCatalogPath {} is empty", path.display()))?;
     let locations = super::locations::catalog_locations(&value, &source);
-    let snapshot = parse_snapshot(&path.display().to_string(), value.into())?;
+    let snapshot = parse_snapshot(&path.display().to_string(), value.into(), true)?;
     Ok((path, snapshot, locations))
 }

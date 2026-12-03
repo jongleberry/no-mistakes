@@ -1,0 +1,9 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "old_catalog": {
+    "exitCode": 2,
+    "stderr": "error: schemaCatalogPath archived catalogs/audit.json must be a no-mistakes schema catalog with formatVersion 2; regenerate the catalog with `no-mistakes postgres catalog --connection-env DATABASE_URL --schema 'audit' --coverage complete --output 'archived catalogs/audit.json'`\n"
+  }
+}

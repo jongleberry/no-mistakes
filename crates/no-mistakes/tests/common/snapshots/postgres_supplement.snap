@@ -20,7 +20,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   },
   "old_format": {
     "exitCode": 2,
-    "stderr": "error: schemaCatalogPath old.json must be a no-mistakes schema catalog with formatVersion 2; generate the catalog with `no-mistakes postgres catalog`\n"
+    "stderr": "error: schemaCatalogPath old.json must be a no-mistakes schema catalog with formatVersion 2; regenerate the catalog with `no-mistakes postgres catalog --connection-env DATABASE_URL --schema 'public' --coverage complete --output 'old.json'`\n"
   },
   "saved": {
     "exitCode": 1,

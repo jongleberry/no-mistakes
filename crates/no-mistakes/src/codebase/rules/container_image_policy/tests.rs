@@ -273,3 +273,73 @@ fn dockerfile_handles_operator_in_word_quoted_from_forward_stage_and_arg_budget(
     assert_eq!(bomb_diag.advisories.len(), 1, "{:?}", bomb_diag.advisories);
     assert!(bomb_diag.advisories[0].message.contains("size budget"));
 }
+
+#[test]
+fn onbuild_parent_alias_global_arg_redecl_and_workflow_normalization() {
+    let opts = compiled(&["ghcr.io/acme/"], true);
+    let mut diag = AnalysisDiagnostics::default();
+    let df = format!(
+        concat!(
+            "ARG REG=docker.io\n",
+            "ARG REG\n",
+            "FROM $REG/library/alpine:3.22\n",
+            "FROM ghcr.io/acme/base:1@sha256:{d} AS ubuntu\n",
+            "ONBUILD COPY --from=ubuntu /bin/sh /sh\n",
+        ),
+        d = DIGEST
+    );
+    scan_dockerfile_source("Dockerfile", &df, &opts, Unanalyzable::Advise, &mut diag);
+    assert!(diag.advisories.is_empty(), "{:?}", diag.advisories);
+    assert_eq!(diag.findings.len(), 4, "{:?}", diag.findings);
+    assert_eq!(diag.findings.iter().filter(|f| f.line == 3).count(), 2);
+    assert_eq!(diag.findings.iter().filter(|f| f.line == 5).count(), 2);
+
+    let wf = format!(
+        concat!(
+            "x-steps: &shared\n",
+            "  - uses: docker://ubuntu:24.04\n",
+            "jobs:\n",
+            "  a:\n",
+            "    container: docker://ghcr.io/acme/ci:1@sha256:{d}\n",
+            "    services:\n",
+            "      db:\n",
+            "        image: docker://ghcr.io/acme/pg:16@sha256:{d}\n",
+            "      disabled:\n",
+            "        image: \"\"\n",
+            "    steps: *shared\n",
+        ),
+        d = DIGEST
+    );
+    let (doc, _) = crate::codebase::yaml_document::Document::parse_with_comments(&wf);
+    let mut wf_diag = AnalysisDiagnostics::default();
+    super::workflow::scan_document(
+        &doc,
+        0,
+        ".github/workflows/ci.yml",
+        &opts,
+        Unanalyzable::Advise,
+        &mut wf_diag,
+    );
+    assert!(wf_diag.advisories.is_empty(), "{:?}", wf_diag.advisories);
+    assert_eq!(wf_diag.findings.len(), 2, "{:?}", wf_diag.findings);
+    assert!(
+        wf_diag.findings.iter().all(|f| f.line == 11),
+        "aliased steps sequence must report on alias line 11: {:?}",
+        wf_diag.findings
+    );
+
+    let huge = format!("docker://evil.io/{}:1", "a".repeat(600_000));
+    let overflow_wf = format!("x-img: &big {huge}\njobs:\n  j:\n    container: *big\n");
+    let (ov_doc, _) = crate::codebase::yaml_document::Document::parse_with_comments(&overflow_wf);
+    let mut ov_diag = AnalysisDiagnostics::default();
+    super::workflow::scan_document(
+        &ov_doc,
+        0,
+        ".github/workflows/overflow.yml",
+        &opts,
+        Unanalyzable::Advise,
+        &mut ov_diag,
+    );
+    assert!(ov_diag.findings.is_empty(), "overflowing aliased findings must not be retained: {:?}", ov_diag.findings);
+    assert_eq!(ov_diag.advisories.len(), 1, "{:?}", ov_diag.advisories);
+}

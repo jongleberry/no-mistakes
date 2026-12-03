@@ -9,14 +9,21 @@ pub(super) fn create_index(
     index: &SqlSchemaCreateIndex,
     provenance: &SchemaProvenance,
 ) {
-    let Some(rel) = resolve::existing_mut(state, &index.table) else {
+    let key = resolve::relation_key(state, &index.table);
+    if !state.relations.contains_key(&key) {
         return;
-    };
+    }
     let name = index
         .name
         .as_ref()
         .map(|n| n.name.clone())
-        .unwrap_or_else(|| default_index_name(&rel.name, &index.keys));
+        .unwrap_or_else(|| {
+            let base = default_index_name(&key.1, &index.keys);
+            allocate_index_name(state, &key.0, &base)
+        });
+    let Some(rel) = state.relations.get_mut(&key) else {
+        return;
+    };
     if index.if_not_exists && rel.indexes.contains_key(&name) {
         return;
     }
@@ -60,7 +67,10 @@ pub(super) fn drop_index(state: &mut SchemaState, name: &SqlQualifiedName) {
         }
         return;
     }
-    for schema in &state.search_path {
+    for schema in std::iter::once("pg_temp")
+        .chain(state.search_path.iter().map(String::as_str))
+        .collect::<Vec<_>>()
+    {
         let mut removed = false;
         for ((rel_schema, _), rel) in &mut state.relations {
             if rel_schema == schema && rel.indexes.remove(&name.name).is_some() {
@@ -71,9 +81,6 @@ pub(super) fn drop_index(state: &mut SchemaState, name: &SqlQualifiedName) {
             return;
         }
     }
-    for rel in state.relations.values_mut() {
-        rel.indexes.remove(&name.name);
-    }
 }
 
 pub(super) fn create_sequence(
@@ -81,7 +88,7 @@ pub(super) fn create_sequence(
     name: &SqlQualifiedName,
     if_not_exists: bool,
     temporary: bool,
-    owned_by: Option<&[String]>,
+    owned_by: Option<Option<&[String]>>,
     provenance: &SchemaProvenance,
 ) {
     let schema = if temporary {
@@ -90,25 +97,27 @@ pub(super) fn create_sequence(
         resolve::creation_schema(state, name.schema.as_deref())
     };
     let key = (schema.clone(), name.name.clone());
-    let resolved_owner = owned_by.and_then(|parts| match parts {
-        [table, column] => {
-            let (s, t) = resolve::relation_key(
-                state,
-                &SqlQualifiedName {
-                    schema: None,
-                    name: table.clone(),
-                },
-            );
-            Some((s, t, column.clone()))
-        }
-        [.., owner_schema, table, column] => {
-            Some((owner_schema.clone(), table.clone(), column.clone()))
-        }
-        _ => None,
+    let resolved_change = owned_by.map(|target| {
+        target.and_then(|parts| match parts {
+            [table, column] => {
+                let (s, t) = resolve::relation_key(
+                    state,
+                    &SqlQualifiedName {
+                        schema: None,
+                        name: table.clone(),
+                    },
+                );
+                Some((s, t, column.clone()))
+            }
+            [.., owner_schema, table, column] => {
+                Some((owner_schema.clone(), table.clone(), column.clone()))
+            }
+            _ => None,
+        })
     });
     if let Some(existing) = state.sequences.get_mut(&key) {
-        if resolved_owner.is_some() {
-            existing.owned_by = resolved_owner;
+        if let Some(owner) = resolved_change {
+            existing.owned_by = owner;
         } else if !if_not_exists {
             existing.provenance = provenance.clone();
         }
@@ -119,10 +128,36 @@ pub(super) fn create_sequence(
         SchemaSequence {
             schema,
             name: name.name.clone(),
-            owned_by: resolved_owner,
+            owned_by: resolved_change.flatten(),
             provenance: provenance.clone(),
         },
     );
+}
+
+fn allocate_index_name(state: &SchemaState, schema: &str, base: &str) -> String {
+    let taken = |candidate: &str| {
+        state
+            .relations
+            .contains_key(&(schema.to_string(), candidate.to_string()))
+            || state
+                .sequences
+                .contains_key(&(schema.to_string(), candidate.to_string()))
+            || state
+                .relations
+                .iter()
+                .any(|((s, _), rel)| s == schema && rel.indexes.contains_key(candidate))
+    };
+    if !taken(base) {
+        return base.to_string();
+    }
+    let mut suffix = 1usize;
+    loop {
+        let candidate = format!("{base}{suffix}");
+        if !taken(&candidate) {
+            return candidate;
+        }
+        suffix += 1;
+    }
 }
 
 fn default_index_name(table: &str, keys: &[SqlSchemaIndexKeyDef]) -> String {

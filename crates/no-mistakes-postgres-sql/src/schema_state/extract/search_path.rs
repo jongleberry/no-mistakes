@@ -1,11 +1,10 @@
-use super::{ident_parts, qualified_name};
+use super::ident_parts;
 use crate::idents::ident_key;
-use crate::order_by_ascending;
-use crate::schema::index_column_name;
-use crate::schema_state::events::{SqlSchemaCreateIndex, SqlSchemaEventKind, SqlSchemaIndexKeyDef};
+use crate::schema_state::events::SqlSchemaEventKind;
+use crate::schema_state::model::SchemaCoverageCategory;
 use sqlparser::ast::{
-    ContextModifier, CreateIndex, Expr, FunctionArg, FunctionArgExpr, FunctionArguments, IndexType,
-    Reset, SelectItem, Set, SetExpr, Statement, Value,
+    ContextModifier, Expr, FunctionArg, FunctionArgExpr, FunctionArguments, GroupByExpr, Reset,
+    SelectItem, Set, SetExpr, Statement, Value,
 };
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::tokenizer::{Token, Tokenizer};
@@ -95,6 +94,27 @@ fn extract_set_config_search_path(query: &sqlparser::ast::Query) -> Option<SqlSc
     if !setting.eq_ignore_ascii_case("search_path") {
         return None;
     }
+    let empty_group_by = matches!(
+        &select.group_by,
+        GroupByExpr::Expressions(exprs, mods) if exprs.is_empty() && mods.is_empty()
+    );
+    let unconditional = query.with.is_none()
+        && query.limit_clause.is_none()
+        && query.fetch.is_none()
+        && select.from.is_empty()
+        && select.selection.is_none()
+        && select.having.is_none()
+        && select.qualify.is_none()
+        && select.distinct.is_none()
+        && empty_group_by;
+    if !unconditional {
+        return Some(SqlSchemaEventKind::Opaque {
+            target: None,
+            categories: SchemaCoverageCategory::ALL.to_vec(),
+            reason: "conditional set_config('search_path', ...) cannot be evaluated statically"
+                .to_string(),
+        });
+    }
     let value = string_arg(list.args.get(1)?)?;
     let local = list.args.get(2).and_then(bool_arg).unwrap_or(false);
     Some(SqlSchemaEventKind::SearchPath {
@@ -148,38 +168,4 @@ fn parse_search_path_list(value: &str) -> Vec<String> {
             _ => None,
         })
         .collect()
-}
-
-pub(super) fn extract_create_index(index: &CreateIndex) -> Option<SqlSchemaCreateIndex> {
-    let table = qualified_name(&index.table_name)?;
-    let keys = index
-        .columns
-        .iter()
-        .map(|col| SqlSchemaIndexKeyDef {
-            column: index_column_name(col),
-            expression: col.column.expr.to_string(),
-            opclass: col
-                .operator_class
-                .as_ref()
-                .map(|op| ident_parts(op).join(".")),
-            descending: order_by_ascending(&col.column.options) == Some(false),
-            nulls_first: col.column.options.nulls_first.unwrap_or(false),
-        })
-        .collect();
-    let access_method = match index.using.as_ref() {
-        None | Some(IndexType::BTree) => "btree".to_string(),
-        Some(IndexType::Hash) => "hash".to_string(),
-        Some(other) => other.to_string().to_ascii_lowercase(),
-    };
-    Some(SqlSchemaCreateIndex {
-        name: index.name.as_ref().and_then(qualified_name),
-        table,
-        unique: index.unique,
-        access_method,
-        keys,
-        include_columns: index.include.iter().map(ident_key).collect(),
-        predicate: index.predicate.as_ref().map(ToString::to_string),
-        definition: index.to_string(),
-        if_not_exists: index.if_not_exists,
-    })
 }

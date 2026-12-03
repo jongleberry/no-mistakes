@@ -54,7 +54,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - MUST NOT raise or remove a timeout to hide slowness; fix the wait condition.
 - SHOULD NOT let a healthy run use so much of a test's or CI step's timeout that normal variance crosses the limit; cut or split the work instead of raising the limit.
 - MUST NOT use fixed identities in a shared store, or reset shared state broadly; randomize ids and clean only what the test owns.
-- MUST NOT insert a row with an extreme ordering key (the maximum UUID or timestamp, a date centuries ahead or at the epoch, an all-zero hash) into a table shared by tests unless their ordered reads exclude the row and the inserting test deletes it afterward, even on failure. A key range or a per-test tenant filter can isolate those reads. An unscoped ordered read can return the row ahead of the expected fixtures.
+- MUST NOT insert a row with an extreme ordering key (the maximum UUID or timestamp, a date centuries ahead or at the epoch, an all-zero hash) into a table that other tests read in order unless those reads exclude the row and the inserting test deletes it afterward, even on failure. A key range or a per-test tenant filter can isolate those reads. An unscoped ordered read can return the row ahead of the expected fixtures.
 - MUST NOT reserve a time or ID window for a test that overlaps rows written to the same table by other tests or by fixtures outside the reserving test's setup. The reserving test may seed its own fixtures inside the window.
 - SHOULD NOT scan the live repository checkout from a unit test when a saved fixture can cover the behavior.
 - MUST NOT change shared database schema or server settings inside tests; migrate before the suite.

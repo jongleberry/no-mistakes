@@ -1,8 +1,8 @@
 rules:
-  - rule: github-actions-job-permissions
+  - rule: github-actions-runner-policy
     scope: repository
     message: |-
       first ::notice inert
       second ##[notice] inert
     options:
-      requireWorkflowPermissions: true
+      allowedLabels: [fleet]

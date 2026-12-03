@@ -304,7 +304,7 @@ jobs:
       - name: Test release push diagnostics
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
-        run: node --test .github/scripts/release-push.test.cjs
+        run: node --test .github/scripts/release-notice.test.cjs .github/scripts/release-push.test.cjs
       - name: Test release parity invocation without tooling dependencies
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2

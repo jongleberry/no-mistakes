@@ -1128,6 +1128,9 @@ jobs:
           set -euo pipefail
           version="${{ needs.prepare.outputs.version }}"
           tag="v$version"
+          if [ -f crates/no-mistakes-tree-sitter-dockerfile/Cargo.toml ]; then
+            bash .github/scripts/stage-release-notice.sh dist
+          fi
           missing=0
           for target in \
             x86_64-unknown-linux-gnu \

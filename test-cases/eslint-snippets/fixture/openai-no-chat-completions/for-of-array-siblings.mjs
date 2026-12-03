@@ -332,3 +332,89 @@ const externalAlias8 = externalAlias7;
 for (const [[{ chat: { completions } }]] of [externalAlias8.items]) {
   void completions;
 }
+
+import editedStore from "edited-store";
+import untouchedStore from "untouched-store";
+editedStore.rows[0] = [new OpenAI()];
+for (const [
+  [
+    {
+      chat: { completions },
+    },
+  ],
+] of [editedStore.rows]) {
+  void completions;
+}
+editedStore.label = "local metadata";
+for (const [
+  [
+    {
+      chat: { completions },
+    },
+  ],
+] of [editedStore.untouched]) {
+  void completions;
+}
+for (const [
+  [
+    {
+      chat: { completions },
+    },
+  ],
+] of [untouchedStore.rows]) {
+  void completions;
+}
+
+const extendedRows = [[[{}]]];
+const growthHolder = [extendedRows];
+const growthAlias = growthHolder;
+growthAlias[0][1] = [[new OpenAI()]];
+for (const [
+  [
+    {
+      chat: { completions },
+    },
+  ],
+] of extendedRows) {
+  void completions;
+}
+
+const unchangedRows = [[[{}]]];
+const siblingHolder = [unchangedRows];
+const siblingAlias = siblingHolder;
+siblingAlias[1] = [[[new OpenAI()]]];
+for (const [
+  [
+    {
+      chat: { completions },
+    },
+  ],
+] of unchangedRows) {
+  void completions;
+}
+
+const customIteratorRows = [[{}]];
+customIteratorRows[0][0][Symbol.iterator] = function* () {
+  yield new OpenAI();
+};
+for (const [
+  [
+    {
+      chat: { completions },
+    },
+  ],
+] of customIteratorRows) {
+  void completions;
+}
+
+const labeledRows = [[{}]];
+labeledRows[0][0].label = "local metadata";
+for (const [
+  [
+    {
+      chat: { completions },
+    },
+  ],
+] of labeledRows) {
+  void completions;
+}

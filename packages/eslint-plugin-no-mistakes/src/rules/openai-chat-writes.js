@@ -69,8 +69,10 @@ function collectAliases(target, context, aliases, prefix, depth = 0, complete = 
   }
 }
 
-function blocksGrowth(write, minIndex) {
-  return minIndex != null && arrayIndex(write[0]) && Number(write[0]) >= minIndex;
+function blocksGrowth(write, minIndex, base) {
+  if (minIndex == null || !base || !blocksProperty(write, base)) return false;
+  const slot = write[base.length];
+  return arrayIndex(slot) && Number(slot) >= minIndex;
 }
 
 function addAliasReferences(chain, context, aliases) {
@@ -119,34 +121,29 @@ function referenceFacts(variable, context) {
 }
 
 function containedArrayWritten(variable, path, context, { base, shallowOnly, minIndex }) {
-  return referenceFacts(variable, context).holders.some(({ variable: holder, key }) => {
-    const { writes } = referenceFacts(holder, context);
-    return (
-      propertyBlocked(
-        holder,
-        [key, ...path],
-        context,
-        new Set(),
-        false,
-        shallowOnly,
-        { remaining: 64 },
-        null,
-        [key, ...base],
-        2,
-      ) ||
-      (minIndex != null &&
-        writes.some(
-          ({ path: [head, slot] }) =>
-            (head === key || head === null) && blocksGrowth([slot], minIndex),
-        ))
-    );
-  });
+  return referenceFacts(variable, context).holders.some(({ variable: holder, key }) =>
+    propertyBlocked(
+      holder,
+      [key, ...path],
+      context,
+      new Set(),
+      false,
+      shallowOnly,
+      { remaining: 64 },
+      minIndex,
+      [key, ...base],
+      2,
+    ),
+  );
 }
 
-function writeBlocks(written, path, shallowOnly, minIndex) {
+function writeBlocks(written, path, shallowOnly, minIndex, arrayPath) {
+  const mayInstallIterator =
+    shallowOnly === "iterator" && written.length === path.length + 1 && written.at(-1) === null;
   return (
-    ((!shallowOnly || written.length <= path.length) && blocksProperty(written, path)) ||
-    blocksGrowth(written, minIndex)
+    ((!shallowOnly || written.length <= path.length || mayInstallIterator) &&
+      blocksProperty(written, path)) ||
+    blocksGrowth(written, minIndex, arrayPath)
   );
 }
 
@@ -180,7 +177,7 @@ function propertyBlocked(
       ({ path: written, rebinding }) =>
         written.length >= minWriteDepth &&
         (!isAlias || !rebinding) &&
-        writeBlocks(written, path, shallowOnly, minIndex),
+        writeBlocks(written, path, shallowOnly, minIndex, arrayPath),
     )
   ) {
     return true;
@@ -198,7 +195,7 @@ function propertyBlocked(
           true,
           shallowOnly && complete,
           budget,
-          complete && prefix.length === 0 ? minIndex : null,
+          complete ? minIndex : null,
           complete && arrayPath && prefix.length <= arrayPath.length && blocksProperty(prefix, arrayPath)
             ? arrayPath.slice(prefix.length)
             : null,

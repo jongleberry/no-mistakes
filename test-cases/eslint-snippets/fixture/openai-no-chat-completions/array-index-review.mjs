@@ -30,3 +30,11 @@ const localRows = [[{ chat: { completions: {} } }, []]];
 const tail = localRows[0][1];
 tail.reverse();
 for (const [{ chat: { completions } }] of localRows) {}
+
+const localComputed = [
+  {
+    chat: { completions: { create() {} } },
+    [(Date.now(), "metadata")]: "value",
+  },
+];
+localComputed[0].chat.completions.create();

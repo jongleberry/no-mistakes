@@ -30,15 +30,18 @@ function nestedObjectPatterns(pattern, found = []) {
   return found;
 }
 
-function memberIterableOrigin(node, context, modules, seen, classify, depth = 0) {
-  const peeled = pathOf(node, context, false);
-  const root = unwrap(peeled.root);
-  if (
+function memberIterableWritten(node, context, path = pathOf(node, context, false)) {
+  const root = unwrap(path.root);
+  return (
     root?.type === "Identifier" &&
-    propertyBlocked(resolveVariable(root, context), peeled.segments, context)
-  ) {
-    return unknown();
-  }
+    propertyBlocked(resolveVariable(root, context), path.segments, context)
+  );
+}
+
+function memberIterableOrigin(node, context, modules, seen, classify, depth = 0) {
+  const path = pathOf(node, context, false);
+  if (memberIterableWritten(node, context, path)) return unknown();
+  const root = unwrap(path.root);
   const target =
     root?.type === "NewExpression" || root?.type === "CallExpression" ? unwrap(root.callee) : root;
   const targetRoot =
@@ -141,6 +144,7 @@ module.exports = {
   arrayElementOrigin,
   bindingPattern,
   elementOrigin,
+  memberIterableWritten,
   nestedObjectPatterns,
   patternSegment,
 };

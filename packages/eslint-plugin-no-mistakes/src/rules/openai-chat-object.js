@@ -69,7 +69,7 @@ function tracksBlocked(tracks, tail, context, checkLength = false) {
 }
 
 function staticKey(prop, context) {
-  if (prop.computed) return computedName(prop.key, context) ?? undefined;
+  if (prop.computed) return computedName(unwrap(prop.key), context) ?? undefined;
   const key = prop.key;
   if (key.type === "Identifier") return key.name;
   if (

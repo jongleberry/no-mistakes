@@ -85,8 +85,13 @@ fn observation_qualifies_nonpublic_relations_in_a_multischema_projection() {
     let name = "review-scope.sql";
     let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
     let state = SchemaState::from_named_files(&[(name, &facts)]);
-    let result =
-        supplement_from_file(&state, None, &root, "review-audit-scope.json", &FsSources).unwrap();
+    let result = super::supplement_from_value(
+        &state,
+        None,
+        serde_json::from_reader(std::fs::File::open(root.join("review-audit-scope.json")).unwrap())
+            .unwrap(),
+    )
+    .unwrap();
     let catalog = result.project(CatalogTreatment::Sql).unwrap();
     assert!(catalog.relation("public.entries").is_some());
     let inherited = catalog.table("audit.inherited_entries").unwrap();

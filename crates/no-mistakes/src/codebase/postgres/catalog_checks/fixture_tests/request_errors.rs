@@ -9,7 +9,6 @@ fn ordering_catalog_binds_only_ordering_rules_and_read_errors_do_not_cache() {
         root: &root,
         sources: &sources,
         schema: Some("public"),
-        live_schema: "public",
         live: None,
         treatment: CatalogConflictTreatment::Sql,
         severity: CatalogConflicts::Warn,

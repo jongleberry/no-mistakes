@@ -134,7 +134,14 @@ pub fn supplement_from_file(
     sources: &dyn SourceAccess,
 ) -> Result<CatalogSupplement> {
     let (path, source, locations) = load::read_snapshot(root, raw_path, sources)?;
-    merge::merge(state, schema, path.display().to_string(), source, locations)
+    let observed_schema = source.schema.clone();
+    merge::merge(
+        state,
+        schema.or(observed_schema.as_deref()),
+        path.display().to_string(),
+        source,
+        locations,
+    )
 }
 
 pub enum SavedCatalogProjection {
@@ -159,7 +166,14 @@ pub fn load_saved_projection(
         catalog.locations = locations;
         return Ok(SavedCatalogProjection::Standalone(Box::new(catalog)));
     }
-    let supplement = merge::merge(state, schema, reference, source, locations)?;
+    let observed_schema = source.schema.clone();
+    let supplement = merge::merge(
+        state,
+        schema.or(observed_schema.as_deref()),
+        reference,
+        source,
+        locations,
+    )?;
     Ok(SavedCatalogProjection::Supplement(Box::new(supplement)))
 }
 

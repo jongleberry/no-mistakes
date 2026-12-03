@@ -89,6 +89,7 @@ fn required_and_allowed_labels_report_only_actual_mismatches() {
         &labels,
         &opts,
         &mut out,
+        true,
     );
     assert_eq!(out.diagnostics.findings.len(), 2);
     assert!(out

@@ -49,6 +49,7 @@ pub(super) fn check_required_jobs(
     labels: &BTreeSet<String>,
     opts: &CompiledOptions,
     out: &mut WorkflowScan,
+    membership_known: bool,
 ) {
     if opts.required_jobs.is_empty() || labels.is_empty() {
         return;
@@ -61,7 +62,9 @@ pub(super) fn check_required_jobs(
         let Some(required) = opts.required_jobs.get(&key) else {
             continue;
         };
-        out.matched_required.insert(key);
+        if membership_known {
+            out.matched_required.insert(key);
+        }
         if labels.iter().any(|label| label != required) {
             let found = label_summary(labels);
             out.diagnostics.findings.push(finding(

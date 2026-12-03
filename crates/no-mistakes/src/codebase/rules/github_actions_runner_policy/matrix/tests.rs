@@ -324,7 +324,7 @@ rules:
         fleet-dynamic: {{ disallowServices: true }}
 "#)).unwrap();
         let report = diagnostics_with_files_and_sources(&root, &config, &files, &sources, false).unwrap();
-        assert_eq!(report.findings.len(), 3, "{mode}: {:?}", report.findings);
+        assert_eq!(report.findings.len(), 5, "{mode}: {:?}", report.findings);
         assert!(report.findings.iter().any(|item| item.message.contains("disallowed runner label `fleet-denied`")));
         assert!(report.findings.iter().any(|item| item.message.contains("disallowed runner label `fleet-dynamic`")));
         assert!(report.findings.iter().any(|item| item.message.contains("must not declare `services`")));
@@ -333,5 +333,66 @@ rules:
             assert!(report.advisories.iter().any(|item| item.message.contains("static comparison work limit")));
             assert!(report.advisories.iter().any(|item| item.message.contains("missing or not a static mapping")));
         }
+    }
+}
+
+#[test]
+fn dynamic_include_keeps_runners_anchored_in_original_axes() {
+    use crate::codebase::rules::github_actions_runner_policy::diagnostics_with_files_and_sources;
+    use crate::codebase::ts_source::{FileInventory, SourceStore};
+    use std::sync::Arc;
+
+    let root = crate::test_support::rule_fixture_root(RULE_ID)
+        .join("matrix-membership-review")
+        .canonicalize()
+        .unwrap();
+    let files = [root.join(".github/workflows/dynamic-include.yml")];
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
+    let config = serde_yaml::from_str(r"
+rules:
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      unanalyzable: advise
+      allowedLabels: [fleet-allowed]
+").unwrap();
+    let report = diagnostics_with_files_and_sources(&root, &config, &files, &sources, false).unwrap();
+    assert_eq!(report.findings.len(), 1, "{:?}", report.findings);
+    assert!(report.findings[0].message.contains("disallowed runner label `fleet-denied`"));
+    assert_eq!(report.advisories.len(), 2);
+    assert!(report.advisories.iter().all(|item| item.message.contains("include")));
+}
+
+#[test]
+fn unknown_literal_membership_checks_wrong_assignments_without_counting_jobs() {
+    use crate::codebase::rules::github_actions_runner_policy::diagnostics_with_files_and_sources;
+    use crate::codebase::ts_source::{FileInventory, SourceStore};
+    use std::sync::Arc;
+
+    let root = crate::test_support::rule_fixture_root(RULE_ID)
+        .join("matrix-membership-review")
+        .canonicalize()
+        .unwrap();
+    let files = [root.join(".github/workflows/dynamic-assignment.yml")];
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
+    for mode in ["advise", "ignore"] {
+        let config = serde_yaml::from_str(&format!(r"
+rules:
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      unanalyzable: {mode}
+      requiredJobs:
+        dynamic-assignment.yml:dynamic: fleet-allowed
+        dynamic-assignment.yml:expected: fleet-dynamic
+      exactLabelJobs:
+        Fleet-Dynamic: [dynamic-assignment.yml:expected]
+")).unwrap();
+        let report = diagnostics_with_files_and_sources(&root, &config, &files, &sources, false).unwrap();
+        assert_eq!(report.findings.len(), 2, "{mode}: {:?}", report.findings);
+        assert!(report.findings.iter().all(|item| item.message.contains("`dynamic")));
+        assert!(report.findings.iter().any(|item| item.message.contains("must run on `fleet-allowed`")));
+        assert!(report.findings.iter().any(|item| item.message.contains("restricted by exactLabelJobs")));
+        assert_eq!(report.advisories.len(), 2 * usize::from(mode == "advise"));
     }
 }

@@ -1,0 +1,14 @@
+on: push
+jobs:
+  anchored:
+    runs-on: ${{ matrix.runner.name }}
+    strategy:
+      matrix:
+        runner: [{ name: fleet-denied }]
+        include: ${{ fromJSON(inputs.include) }}
+  unanchored:
+    runs-on: fleet-${{ matrix.runner }}
+    strategy:
+      matrix:
+        gate: [stable]
+        include: ${{ fromJSON(inputs.include) }}

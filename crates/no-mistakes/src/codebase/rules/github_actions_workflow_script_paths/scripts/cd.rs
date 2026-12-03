@@ -63,13 +63,10 @@ impl DirectoryHistory {
                     }
                 }
             }
-            "pushd"
-                if command
-                    .words
-                    .get(at + 1)
-                    .is_some_and(|word| word.text == "-n") =>
-            {
-                self.stack.clear();
+            "pushd" if command.words.get(at + 1).is_some_and(|w| w.text == "-n") => {
+                if command.words.get(at + 2).is_some() {
+                    self.stack.clear();
+                }
                 return dir.clone();
             }
             "pushd" if command.words.get(at + 1).is_some_and(is_stack_rotation) => {
@@ -186,6 +183,7 @@ fn resolve_cd_path(current: &WorkingDir, raw: &str) -> WorkingDir {
             resolve_rel_path(base, raw).map_or(WorkingDir::OutsideRepo, WorkingDir::Known)
         }
         WorkingDir::Dynamic(raw_dir) => WorkingDir::Dynamic(raw_dir.clone()),
+        WorkingDir::OutsideRepo if matches!(raw, "." | "./") => WorkingDir::OutsideRepo,
         WorkingDir::OutsideRepo => WorkingDir::Dynamic(raw.to_string()),
     }
 }

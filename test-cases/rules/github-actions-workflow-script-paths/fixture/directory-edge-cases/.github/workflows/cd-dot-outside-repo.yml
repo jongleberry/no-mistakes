@@ -1,0 +1,19 @@
+on:
+  push:
+    paths: ['src/**']
+jobs:
+  outside:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          cd /tmp
+          cd .
+          bash local-tool.sh
+      - run: |
+          cd /tmp
+          cd ./
+          bash local-tool-slash.sh
+      - run: |
+          cd /tmp
+          cd ../repo
+          bash maybe-repo.sh

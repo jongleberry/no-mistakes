@@ -71,36 +71,41 @@ pub(in super::super) fn enables_monitor<'a>(options: impl Iterator<Item = &'a st
 }
 
 fn monitor_may_be_enabled<'a>(mut options: impl Iterator<Item = (&'a str, bool, bool)>) -> bool {
+    let mut enabled = false;
     while let Some((option, dynamic, may_split)) = options.next() {
         if dynamic || may_split {
             return true;
         }
         if matches!(option, "--" | "-") || !option.starts_with(['-', '+']) {
-            return false;
+            break;
         }
-        if matches!(option, "--rcfile" | "--init-file") {
-            let _ = options.next();
-            continue;
-        }
-        if option
-            .strip_prefix('-')
-            .is_some_and(|flags| !flags.starts_with('-') && flags.contains('m'))
-        {
-            return true;
+        if let Some(flags) = option.strip_prefix('-').filter(|flags| !flags.starts_with('-')) {
+            if flags.contains('m') {
+                enabled = true;
+            }
+        } else if let Some(flags) = option.strip_prefix('+').filter(|flags| !flags.starts_with('+')) {
+            if flags.contains('m') {
+                enabled = false;
+            }
         }
         if shell_cmd::takes_option_name(option) {
             if let Some((name, name_dynamic, name_may_split)) = options.next() {
-                if name_may_split
-                    || (option.starts_with('-')
-                        && option.ends_with('o')
-                        && (name_dynamic || name == "monitor"))
-                {
+                if name_may_split || name_dynamic {
+                    return true;
+                }
+                if name == "monitor" && option.ends_with('o') {
+                    enabled = option.starts_with('-');
+                }
+            }
+        } else if matches!(option, "--rcfile" | "--init-file") {
+            if let Some((_, dynamic, may_split)) = options.next() {
+                if dynamic || may_split {
                     return true;
                 }
             }
         }
     }
-    false
+    enabled
 }
 
 pub(in super::super) fn pipeline_setting(

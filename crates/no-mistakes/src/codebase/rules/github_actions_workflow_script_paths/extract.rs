@@ -1,9 +1,9 @@
 use crate::codebase::rules::github_actions_download_integrity::words::{self, Word};
 mod options;
 use options::{
-    NODE_INLINE_FLAGS, NODE_VAL_FLAGS, PERL_VAL_FLAGS, PYTHON_VAL_FLAGS, RUBY_VAL_FLAGS,
-    SHELL_INLINE_FLAGS, SHELL_VAL_FLAGS, SUBCMD_VAL_FLAGS, TSX_INLINE_FLAGS, TSX_VAL_FLAGS,
-    TS_NODE_VAL_FLAGS,
+    directory_flag, noop_directory_flag, NODE_INLINE_FLAGS, NODE_VAL_FLAGS, PERL_VAL_FLAGS,
+    PYTHON_VAL_FLAGS, RUBY_VAL_FLAGS, SHELL_INLINE_FLAGS, SHELL_VAL_FLAGS, SUBCMD_VAL_FLAGS,
+    TSX_INLINE_FLAGS, TSX_VAL_FLAGS, TS_NODE_VAL_FLAGS,
 };
 
 pub(super) enum ScriptArg<'a> {
@@ -24,9 +24,7 @@ pub(super) fn interpreter_script_arg<'a>(
         "node" => {
             first_script_arg(words, start, NODE_VAL_FLAGS, NODE_INLINE_FLAGS).map(ScriptArg::Path)
         }
-        "ts-node" => {
-            first_script_arg(words, start, TS_NODE_VAL_FLAGS, TSX_INLINE_FLAGS).map(ScriptArg::Path)
-        }
+        "ts-node" => unwrap_ts_node(words, start),
         "tsx" => {
             first_script_arg(words, start, TSX_VAL_FLAGS, TSX_INLINE_FLAGS).map(ScriptArg::Path)
         }
@@ -82,11 +80,11 @@ fn unwrap_package_runner<'a>(name: &str, words: &'a [Word], start: usize) -> Opt
             idx += 1;
             break;
         }
-        if let Some(skip) = noop_directory_flag(words, idx) {
+        if let Some(skip) = noop_directory_flag(words, idx, true) {
             idx += skip;
             continue;
         }
-        if directory_flag(text) {
+        if directory_flag(text, true) {
             return Some(ScriptArg::DirectoryFlag(word));
         }
         if text.starts_with('-') {
@@ -111,26 +109,35 @@ fn unwrap_package_runner<'a>(name: &str, words: &'a [Word], start: usize) -> Opt
         .flatten()
 }
 
-fn directory_flag(text: &str) -> bool {
-    matches!(text, "-C" | "--dir" | "--prefix" | "--cwd")
-        || text.starts_with("--dir=")
-        || text.starts_with("--prefix=")
-        || text.starts_with("--cwd=")
-        || (text.starts_with("-C") && text.len() > 2)
-}
-
-fn noop_directory_flag(words: &[Word], idx: usize) -> Option<usize> {
-    let text = words.get(idx)?.text.as_str();
-    if matches!(text, "-C" | "--dir" | "--prefix" | "--cwd") {
-        let value = words.get(idx + 1)?.text.as_str();
-        return (value == "." || value == "./").then_some(2);
+fn unwrap_ts_node<'a>(words: &'a [Word], mut index: usize) -> Option<ScriptArg<'a>> {
+    while let Some(word) = words.get(index) {
+        let text = word.text.as_str();
+        if text == "--" {
+            return words.get(index + 1).map(ScriptArg::Path);
+        }
+        if TSX_INLINE_FLAGS.contains(&text) {
+            return None;
+        }
+        if let Some(skip) = noop_directory_flag(words, index, false) {
+            index += skip;
+            continue;
+        }
+        if directory_flag(text, false) {
+            return Some(ScriptArg::DirectoryFlag(word));
+        }
+        if TS_NODE_VAL_FLAGS.contains(&text)
+            || super::shell_cmd::clustered_value_option(text, "PrCOID", Some("HTshiv"))
+        {
+            index += 2;
+            continue;
+        }
+        if text.starts_with('-') {
+            index += 1;
+            continue;
+        }
+        return Some(ScriptArg::Path(word));
     }
-    let attached = text
-        .strip_prefix("--dir=")
-        .or_else(|| text.strip_prefix("--prefix="))
-        .or_else(|| text.strip_prefix("--cwd="))
-        .or_else(|| text.strip_prefix("-C").filter(|value| !value.is_empty()))?;
-    (attached == "." || attached == "./").then_some(1)
+    None
 }
 
 fn first_script_arg<'a>(
@@ -153,8 +160,6 @@ fn first_script_arg<'a>(
                 && super::shell_cmd::clustered_value_option(text, "WX", Some("bBdEiIOPqRsSuvx")))
             || (value_flags == RUBY_VAL_FLAGS
                 && super::shell_cmd::ruby_clustered_value_option(text))
-            || (value_flags == TS_NODE_VAL_FLAGS
-                && super::shell_cmd::clustered_value_option(text, "PrCOID", Some("HTshiv")))
             || (value_flags == PERL_VAL_FLAGS
                 && super::shell_cmd::clustered_value_option(text, "IMm", Some("acflnpstuUvwWTX")))
         {

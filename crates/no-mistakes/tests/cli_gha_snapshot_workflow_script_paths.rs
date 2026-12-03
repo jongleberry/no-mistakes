@@ -23,6 +23,11 @@ fn github_actions_workflow_script_paths_json_matches_snapshot() {
                 policy.clone(),
             ),
             (
+                "directory-edge-cases",
+                rules_path(RULE, "fixture", "directory-edge-cases"),
+                policy.clone(),
+            ),
+            (
                 "shell-edge-coverage",
                 rules_path(RULE, "fixture", "shell-edge-coverage"),
                 rules_path(RULE, "configs", "shell-edge-coverage.yml"),

@@ -1,0 +1,13 @@
+on:
+  push:
+    paths: ['src/**']
+jobs:
+  piped:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          : | if cd scripts; then ./build.sh; fi
+          ./scripts/after-piped-if.sh
+      - run: |
+          : | cd scripts
+          ./scripts/after-plain-pipe-cd.sh

@@ -1,0 +1,12 @@
+on:
+  push:
+    paths: ['src/**']
+jobs:
+  ts-node:
+    runs-on: ubuntu-latest
+    steps:
+      - run: ts-node --cwd=scripts ./build.ts
+      - run: ts-node --cwd scripts ./build.ts
+      - run: ts-node --dir scripts ./build.ts
+      - run: ts-node --cwd . ./scripts/noop-cwd.ts
+      - run: ts-node --cwd=./ ./scripts/noop-cwd-eq.ts

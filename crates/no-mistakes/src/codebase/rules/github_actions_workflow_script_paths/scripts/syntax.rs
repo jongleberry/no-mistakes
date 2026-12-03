@@ -103,32 +103,66 @@ pub(super) fn syntax_abstention(parsed: &words::Parse) -> Option<&'static str> {
         .then_some("an unterminated shell expansion")
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum CompoundKind {
+    Brace,
+    If,
+    Loop,
+    Case,
+}
+
 pub(super) fn pipeline_groups(
     commands: &[words::Command],
     subshells: &[(usize, usize)],
 ) -> Vec<Vec<(usize, bool)>> {
-    let mut starts = Vec::new();
+    let mut starts: Vec<(CompoundKind, usize, bool)> = Vec::new();
     let mut groups = vec![Vec::new(); commands.len()];
     for (index, command) in commands.iter().enumerate() {
-        let words = command
-            .words
-            .iter()
-            .skip_while(|word| matches!(word.text.as_str(), "time" | "!"));
-        for (slot, word) in words.enumerate() {
-            match word.text.as_str() {
-                "{" => {
-                    let receives_pipe = slot == 0 && index > 0 && commands[index - 1].pipes_to_next;
-                    starts.push((index, receives_pipe));
-                }
-                "}" => {
-                    if let Some((start, receives_pipe)) = starts.pop() {
+        let mut seen_prefix = false;
+        for word in &command.words {
+            let text = word.text.as_str();
+            if matches!(text, "time" | "!") {
+                continue;
+            }
+            if matches!(text, "then" | "do" | "else" | "elif") {
+                seen_prefix = true;
+                continue;
+            }
+            let open = match text {
+                "{" => Some(CompoundKind::Brace),
+                "if" => Some(CompoundKind::If),
+                "while" | "until" | "for" => Some(CompoundKind::Loop),
+                "case" => Some(CompoundKind::Case),
+                _ => None,
+            };
+            if let Some(kind) = open {
+                let receives_pipe = !seen_prefix && index > 0 && commands[index - 1].pipes_to_next;
+                starts.push((kind, index, receives_pipe));
+                seen_prefix = true;
+                continue;
+            }
+            let close = match text {
+                "}" => Some(CompoundKind::Brace),
+                "fi" => Some(CompoundKind::If),
+                "done" => Some(CompoundKind::Loop),
+                "esac" => Some(CompoundKind::Case),
+                _ => None,
+            };
+            if let Some(kind) = close {
+                if starts
+                    .last()
+                    .is_some_and(|&(open_kind, _, _)| open_kind == kind)
+                {
+                    if let Some((_, start, receives_pipe)) = starts.pop() {
                         if command.pipes_to_next || receives_pipe {
                             groups[start].push((index, !command.pipes_to_next));
                         }
                     }
                 }
-                _ => break,
+                seen_prefix = true;
+                continue;
             }
+            break;
         }
     }
     for ending in &mut groups {

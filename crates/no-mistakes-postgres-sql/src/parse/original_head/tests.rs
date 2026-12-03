@@ -153,15 +153,22 @@ fn chunk_end_drift_after_head_preserves_normalized_head_and_ratchet_text() {
         .iter()
         .map(|item| item.recovery_failure.clone())
         .collect();
-    let mut drifted = Tokenizer::new(&PostgreSqlDialect {}, &tokenized)
+    let mut drifted_chunk = false;
+    for statement in &mut statements {
+        if let Some(last) = statement
+            .chunk_tokens
+            .as_deref_mut()
+            .and_then(|chunk| chunk.last_mut())
+        {
+            last.span.end.line = 999;
+            drifted_chunk = true;
+        }
+    }
+    assert!(drifted_chunk);
+    let tokens = Tokenizer::new(&PostgreSqlDialect {}, &tokenized)
         .tokenize_with_location()
         .unwrap();
-    let last_semi = drifted
-        .iter()
-        .rposition(|t| t.to_string() == ";")
-        .expect("trailing semicolon");
-    drifted[last_semi].span.end.line = 999;
-    OriginalHeads::capture(&drifted).restore(sql, sql, &tokenized, &map, &mut statements);
+    OriginalHeads::capture(&tokens).restore(sql, sql, &tokenized, &map, &mut statements);
     let after: Vec<_> = statements
         .iter()
         .map(|item| item.recovery_failure.clone())

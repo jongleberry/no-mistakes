@@ -144,6 +144,42 @@ fn python_call_fingerprints_trim_nested_call_commas_but_keep_single_tuples() {
         fingerprint_call("client.query(&sql, &(@, @,))", 0, true, None),
         fingerprint_call("client.query(&sql, &(@, @))", 0, true, None)
     );
+    assert_ne!(
+        fingerprint_call(
+            "cur.execute(make_sql((lambda x=lambda a, b: a, y=0: x,)))",
+            0,
+            false,
+            None,
+        ),
+        fingerprint_call(
+            "cur.execute(make_sql((lambda x=lambda a, b: a, y=0: x)))",
+            0,
+            false,
+            None,
+        ),
+    );
+    assert_eq!(
+        fingerprint_call(
+            "cur.execute(make_sql((lambda x=lambda a, b: a: x, y)))",
+            0,
+            false,
+            None,
+        ),
+        fingerprint_call(
+            "cur.execute(make_sql((lambda x=lambda a, b: a: x, y,)))",
+            0,
+            false,
+            None,
+        ),
+    );
+    assert_eq!(
+        fingerprint_call("client.query(生成(value), &[])", 0, true, None),
+        fingerprint_call("client.query(生成(value,), &[])", 0, true, None),
+    );
+    assert_eq!(
+        fingerprint_call("client.query(r#match(value), &[])", 0, true, None),
+        fingerprint_call("client.query(r#match(value,), &[])", 0, true, None),
+    );
 
     let py_reasons = exemptions(
         "# no-mistakes-unanalyzable: dynamic\ncur.execute(sql)\n",

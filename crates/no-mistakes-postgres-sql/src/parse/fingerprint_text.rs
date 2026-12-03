@@ -53,9 +53,12 @@ pub(crate) fn canonical(
                     if newline
                         && !block_comment
                         && prev.is_some_and(is_string_literal)
-                        && slice
-                            .get(index)
-                            .is_some_and(|next| is_string_literal(&next.token))
+                        && slice.get(index).is_some_and(|next| {
+                            matches!(
+                                next.token,
+                                sqlparser::tokenizer::Token::SingleQuotedString(_)
+                            )
+                        })
                     {
                         return Some("\n".to_string());
                     }
@@ -116,6 +119,7 @@ fn lex_with_prefix(sql: &str) -> (Vec<TokenWithSpan>, bool) {
     let mut parsed = Vec::new();
     let prepared = super::operator_boundary::Prepared::new(sql);
     let failed = Tokenizer::new(&PostgreSqlDialect {}, prepared.sql())
+        .with_unescape(false)
         .tokenize_with_location_into_buf(&mut parsed)
         .is_err();
     prepared.restore(&mut parsed);

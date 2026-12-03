@@ -147,7 +147,12 @@ pub(super) fn validate(doc: &BaselineDocument) -> Result<()> {
             entry.file
         );
         ensure!(
-            keys.insert((&entry.kind, &entry.file, &entry.fingerprint)),
+            keys.insert((
+                &entry.kind,
+                &entry.file,
+                &entry.fingerprint,
+                &entry.analysis_profiles,
+            )),
             "duplicate check baseline entry for `{}`",
             entry.file
         );

@@ -2,17 +2,17 @@ use super::{BaselineEntry, BaselineSite};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default)]
-pub(super) struct EntryIndex(BTreeMap<(String, String, String), (usize, BTreeSet<String>)>);
+pub(super) struct EntryIndex(BTreeMap<(String, String, String), BTreeMap<BTreeSet<String>, usize>>);
 
 impl EntryIndex {
     pub(super) fn extend(&mut self, entries: Vec<BaselineEntry>) {
         for entry in entries {
-            let (count, profiles) = self
+            *self
                 .0
                 .entry((entry.kind, entry.file, entry.fingerprint))
-                .or_default();
-            *count += entry.count;
-            profiles.extend(entry.analysis_profiles);
+                .or_default()
+                .entry(entry.analysis_profiles)
+                .or_default() += entry.count;
         }
     }
 
@@ -22,37 +22,81 @@ impl EntryIndex {
             site.file.clone(),
             site.fingerprint.clone(),
         );
-        let Some((count, _)) = self.0.get_mut(&key).filter(|(count, _)| *count > 0) else {
+        let Some(buckets) = self.0.get_mut(&key) else {
             return false;
         };
-        *count -= 1;
+        if !take_best_profile_bucket(buckets, &site.analysis_profiles) {
+            return false;
+        }
+        if buckets.is_empty() {
+            self.0.remove(&key);
+        }
         true
     }
 
     pub(super) fn record(&mut self, site: &BaselineSite) {
-        let key = (
-            site.kind.clone(),
-            site.file.clone(),
-            site.fingerprint.clone(),
-        );
-        let (count, profiles) = self.0.entry(key).or_default();
-        *count += 1;
-        profiles.extend(site.analysis_profiles.iter().cloned());
+        *self
+            .0
+            .entry((
+                site.kind.clone(),
+                site.file.clone(),
+                site.fingerprint.clone(),
+            ))
+            .or_default()
+            .entry(site.analysis_profiles.clone())
+            .or_default() += 1;
     }
 
     pub(super) fn into_entries(self) -> Vec<BaselineEntry> {
         self.0
             .into_iter()
-            .filter(|(_, (count, _))| *count > 0)
-            .map(
-                |((kind, file, fingerprint), (count, analysis_profiles))| BaselineEntry {
-                    kind,
-                    file,
-                    fingerprint,
-                    count,
-                    analysis_profiles,
-                },
-            )
+            .flat_map(|((kind, file, fingerprint), buckets)| {
+                buckets.into_iter().filter(|(_, count)| *count > 0).map(
+                    move |(analysis_profiles, count)| BaselineEntry {
+                        kind: kind.clone(),
+                        file: file.clone(),
+                        fingerprint: fingerprint.clone(),
+                        count,
+                        analysis_profiles,
+                    },
+                )
+            })
             .collect()
     }
+}
+
+fn take_best_profile_bucket(
+    buckets: &mut BTreeMap<BTreeSet<String>, usize>,
+    site_profiles: &BTreeSet<String>,
+) -> bool {
+    let mut best: Option<(u8, usize, &mut usize)> = None;
+    for (entry_profiles, count) in buckets.iter_mut() {
+        if *count == 0 {
+            continue;
+        }
+        let rank = if entry_profiles == site_profiles {
+            0
+        } else if !site_profiles.is_empty() && site_profiles.is_subset(entry_profiles) {
+            1
+        } else if entry_profiles.intersection(site_profiles).next().is_some() {
+            2
+        } else if entry_profiles.is_empty() {
+            3
+        } else {
+            continue;
+        };
+        let len = entry_profiles.len();
+        if best
+            .as_ref()
+            .is_none_or(|(best_rank, best_len, _)| (rank, len) < (*best_rank, *best_len))
+        {
+            best = Some((rank, len, count));
+        }
+    }
+    let Some((_, _, count)) = best else {
+        return false;
+    };
+    *count -= 1;
+    buckets.retain(|_, remaining| *remaining > 0);
+    true
 }

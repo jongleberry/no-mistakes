@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 enum PyComma {
     Drop,
     Keep,
-    Tuple { commas: usize, in_lambda: bool },
+    Tuple { commas: usize, lambda_depth: usize },
 }
 
 pub(super) fn fingerprint_call(
@@ -34,7 +34,7 @@ pub(super) fn fingerprint_call(
                 } else {
                     PyComma::Tuple {
                         commas: 0,
-                        in_lambda: false,
+                        lambda_depth: 0,
                     }
                 },
             )),
@@ -48,18 +48,25 @@ pub(super) fn fingerprint_call(
             )),
             TokenKind::Lbrace => open_delims.push((TokenKind::Rbrace, PyComma::Drop)),
             TokenKind::Lambda => {
-                if let Some((_, PyComma::Tuple { in_lambda, .. })) = open_delims.last_mut() {
-                    *in_lambda = true;
+                if let Some((_, PyComma::Tuple { lambda_depth, .. })) = open_delims.last_mut() {
+                    *lambda_depth += 1;
                 }
             }
             TokenKind::Colon => {
-                if let Some((_, PyComma::Tuple { in_lambda, .. })) = open_delims.last_mut() {
-                    *in_lambda = false;
+                if let Some((_, PyComma::Tuple { lambda_depth, .. })) = open_delims.last_mut() {
+                    *lambda_depth = lambda_depth.saturating_sub(1);
                 }
             }
             TokenKind::Comma => {
-                if let Some((_, PyComma::Tuple { commas, in_lambda })) = open_delims.last_mut() {
-                    if !*in_lambda {
+                if let Some((
+                    _,
+                    PyComma::Tuple {
+                        commas,
+                        lambda_depth,
+                    },
+                )) = open_delims.last_mut()
+                {
+                    if *lambda_depth == 0 {
                         *commas += 1;
                     }
                 }

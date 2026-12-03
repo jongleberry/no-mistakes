@@ -38,4 +38,12 @@ fn unicode_quoted_identifiers_stay_distinct_from_bitwise_expressions() {
         from_source("SELECT E'a'\n'b', 'unterminated", true),
         from_source("SELECT E'a' 'b', 'unterminated", true)
     );
+    assert_eq!(
+        from_source("SELECT 'a'\n E'b', 'unterminated", true),
+        from_source("SELECT 'a' E'b', 'unterminated", true)
+    );
+    assert_ne!(
+        from_source("SELECT X'\\1', 'unterminated", true),
+        from_source("SELECT X'1', 'unterminated", true)
+    );
 }

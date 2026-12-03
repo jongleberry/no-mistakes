@@ -1,5 +1,7 @@
 name: Test CI
 
+# Paired measurement baseline for coverage build and shard timings.
+
 on:
   workflow_dispatch:
     inputs:

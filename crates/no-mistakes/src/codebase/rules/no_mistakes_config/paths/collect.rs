@@ -1,6 +1,7 @@
 use super::{Field, Kind, Ref};
 use crate::config::v2::schema::{StringOrList, TestPlanFrameworkConfig};
 use crate::config::v2::NoMistakesConfig;
+use serde_yaml::Value;
 mod rule_options;
 mod test_paths;
 mod test_plan_paths;
@@ -78,5 +79,17 @@ pub(super) fn push(refs: &mut Vec<Ref>, field: Field, kind: Kind, value: &str) {
             kind,
             value: value.to_string(),
         });
+    }
+}
+
+fn string_values(value: &Value) -> Vec<(usize, &str)> {
+    match value {
+        Value::String(value) => vec![(0, value)],
+        Value::Sequence(values) => values
+            .iter()
+            .enumerate()
+            .filter_map(|(index, value)| value.as_str().map(|value| (index, value)))
+            .collect(),
+        _ => Vec::new(),
     }
 }

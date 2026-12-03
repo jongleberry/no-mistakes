@@ -19,6 +19,28 @@ fn no_mistakes_preset_reports_unmatched_dockerfile_globs() {
 }
 
 #[test]
+fn no_mistakes_preset_matches_container_policy_dockerfile_globs() {
+    let root = case_root("no-mistakes-dockerfile-glob-parity");
+    let files = listed(
+        &root,
+        &[".no-mistakes.yml", "docker/Dockerfile.a", "docker/Dockerfile"],
+    );
+    let config: NoMistakesConfig =
+        serde_yaml::from_str(&std::fs::read_to_string(&files[0]).unwrap()).unwrap();
+
+    let path_findings = check_with_files(&root, &config, &files).unwrap();
+    assert_eq!(path_findings.len(), 1, "{path_findings:?}");
+    assert_eq!(path_findings[0].target.as_deref(), Some("docker"));
+
+    let policy_findings = crate::codebase::rules::container_image_policy::check_with_files(
+        &root, &config, &files,
+    )
+    .unwrap();
+    assert_eq!(policy_findings.len(), 1, "{policy_findings:?}");
+    assert_eq!(policy_findings[0].file, "docker/Dockerfile.a");
+}
+
+#[test]
 fn unknown_presets_are_rejected() {
     let root = fixture_root("presets-fail");
     let files = listed(&root, &[".oxlintrc.json", "knip.jsonc"]);

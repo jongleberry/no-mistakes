@@ -14,5 +14,3 @@ function stageReleaseNotice(directory) {
 if (require.main === module) {
   stageReleaseNotice(process.argv[2]);
 }
-
-module.exports = { stageReleaseNotice };

@@ -26,6 +26,7 @@ pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState
             .collect(),
         search_path: default_search_path(),
         relations: BTreeMap::new(),
+        dropped_tables: BTreeMap::new(),
         sequences: BTreeMap::new(),
         opaque_statements: Vec::new(),
     };

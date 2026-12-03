@@ -1,0 +1,85 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "index_drift": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "index-drift.json",
+          "line": 37,
+          "message": "inventory.inventory_present_idx: vacuous-partial-predicate — id is NOT NULL; remove its IS NOT NULL conjunct from the index predicate",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"inventory\": {",
+          "target": "inventory.inventory_present_idx"
+        }
+      ],
+      "warnings": [
+        "PostgreSQL catalog conflict index:public.disputed.disputed_idx (structure), index-drift.sql:2: migration value [redacted], catalog value [redacted]",
+        "postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env"
+      ]
+    }
+  },
+  "mixed_shapes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "incomplete-columns.json",
+          "line": 1,
+          "message": "incomplete-columns.json: column:accounts.sqlName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "{",
+          "target": "column:accounts.sqlName"
+        },
+        {
+          "file": "partial-evidence.ts",
+          "line": 5,
+          "message": "partial-evidence.ts:5: NOT IN (SELECT …) returns no rows when the subquery yields a NULL and cannot become an anti-join; use NOT EXISTS (SELECT 1 FROM … WHERE …)",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "await query(\"SELECT id FROM accounts WHERE id NOT IN (SELECT id FROM account_archive)\");",
+          "target": "not-in-subquery"
+        }
+      ],
+      "warnings": [
+        "PostgreSQL catalog conflict table:public.account_archive (relationKind), 01_accounts.sql:5: migration value \"table\", catalog value null",
+        "postgres-column-naming checked available columns; some PostgreSQL column inventories are unavailable",
+        "postgres-sql-shape-policy skipped catalog-dependent shapes because PostgreSQL evidence is unavailable"
+      ]
+    }
+  },
+  "ordering": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "partial-evidence.ts",
+          "line": 4,
+          "message": "partial-evidence.ts:4: postgres-lock-written-rows-only application #0 reports an advisory violation for table-lock: LOCK TABLE widens contention; lock only the row being written",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"LOCK TABLE accounts IN EXCLUSIVE MODE\");",
+          "target": "table-lock"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-column-naming: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  }
+}

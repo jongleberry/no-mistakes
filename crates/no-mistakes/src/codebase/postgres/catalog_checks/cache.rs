@@ -55,8 +55,14 @@ impl Projections {
         )
     }
 
-    pub(super) fn index_state_complete(&self, key: &str) -> bool {
-        self.evidence[key].database_indexes_complete
+    pub(super) fn report_partial_evidence(&self, key: &str, rule: &RuleDef, reports: &mut Reports) {
+        let evidence = self.evidence[key];
+        if scope::local_column_rule(rule) && !evidence.columns_complete {
+            reports.warnings.insert("postgres-column-naming checked available columns; some PostgreSQL column inventories are unavailable".into());
+        }
+        if rule.rule == "postgres-redundant-index" && !evidence.database_indexes_complete {
+            reports.partial_indexes();
+        }
     }
 
     pub(super) fn can_bind_alternate(&mut self, key: &str, rule: &RuleDef) -> bool {
@@ -79,7 +85,7 @@ fn can_bind(
     rule: &RuleDef,
     partial: &mut BTreeSet<String>,
 ) -> bool {
-    if rule.rule == "postgres-redundant-index" && catalog.coverage() == CatalogCoverage::Partial {
+    if rule.rule == "postgres-redundant-index" && !evidence.database_indexes_complete {
         let has_usable_index = catalog.tables().any(|table| {
             table
                 .indexes
@@ -99,17 +105,51 @@ fn can_bind(
         CatalogCoverage::Ordering => {
             return matches!(
                 rule.rule.as_str(),
-                "postgres-conflict-ordering" | "postgres-lock-ordering"
+                "postgres-conflict-ordering"
+                    | "postgres-lock-ordering"
+                    | "postgres-lock-written-rows-only"
             );
         }
         CatalogCoverage::Partial => {}
     }
-    let local_columns = scope::local_column_rule(rule)
-        || (rule.rule == "postgres-status-with-lifecycle-timestamps"
-            && evidence.partitions_complete);
-    if evidence.columns_complete && local_columns {
+    let has_local_columns =
+        scope::local_column_rule(rule) && catalog.tables().any(|table| !table.columns.is_empty());
+    let has_lifecycle_facts = rule.rule == "postgres-status-with-lifecycle-timestamps"
+        && evidence.columns_complete
+        && evidence.partitions_complete;
+    if has_local_columns || has_lifecycle_facts {
         partial.insert(key.to_owned());
         return true;
     }
     false
+}
+
+pub(super) fn retain_syntax_shapes(rule: &mut RuleDef) -> bool {
+    if rule.rule != "postgres-sql-shape-policy" {
+        return false;
+    }
+    let Some(shapes) = rule
+        .options
+        .get("bannedShapes")
+        .and_then(serde_yaml::Value::as_sequence)
+    else {
+        return false;
+    };
+    let shapes: Vec<_> = shapes
+        .iter()
+        .filter(|shape| {
+            shape.as_str().is_some_and(|shape| {
+                !crate::codebase::rules::postgres_sql_shape_policy::catalog_shapes_configured(&[
+                    shape.to_owned(),
+                ])
+            })
+        })
+        .cloned()
+        .collect();
+    if shapes.is_empty() {
+        return false;
+    }
+    rule.options["bannedShapes"] = serde_yaml::Value::Sequence(shapes);
+    rule.options["schemaCatalogPath"] = serde_yaml::Value::String(String::new());
+    true
 }

@@ -11,6 +11,12 @@ rules:
     options:
       executorNames: []
       schemaCatalogPath: ordering-with-migrations.json
+  - rule: postgres-lock-written-rows-only
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      schemaCatalogPath: ordering-with-migrations.json
   - rule: postgres-column-naming
     scope: repository
     options:

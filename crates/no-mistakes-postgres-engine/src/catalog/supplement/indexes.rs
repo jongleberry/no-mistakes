@@ -2,7 +2,7 @@ use super::{columns::expression, table::Comparison};
 use crate::catalog::snapshot::{SnapshotIndex, SnapshotTable};
 use crate::catalog::{bounded::nulls_not_distinct, normalize_expression};
 use no_mistakes_postgres_sql::{
-    idents::pg_quote_ident, SchemaCoverageCategory as Category, SchemaRelation,
+    idents::pg_quote_ident, SchemaCoverageCategory as Category, SchemaIndex, SchemaRelation,
 };
 
 pub(super) fn merge(
@@ -23,7 +23,7 @@ pub(super) fn merge(
             index
         });
         let supplied = candidate.indexes.get(&key);
-        let matched = supplied.filter(|supplied| equivalent(known, supplied));
+        let matched = supplied.filter(|supplied| equivalent(index, known, supplied));
         if matched.is_none() {
             context.record(
                 ("index", Some(&key)),
@@ -39,6 +39,9 @@ pub(super) fn merge(
             known.ready = supplied.ready;
             known.live = supplied.live;
             known.attached_partition = supplied.attached_partition;
+            for (left, right) in known.keys.iter_mut().zip(&supplied.keys) {
+                left.ordering_supported = right.ordering_supported.or(left.ordering_supported);
+            }
         }
     }
     for (name, supplied) in candidate
@@ -57,7 +60,7 @@ pub(super) fn merge(
     }
 }
 
-fn equivalent(known: &SnapshotIndex, supplied: &SnapshotIndex) -> bool {
+fn equivalent(index: &SchemaIndex, known: &SnapshotIndex, supplied: &SnapshotIndex) -> bool {
     known.access_method == supplied.access_method
         && known.unique == supplied.unique
         && known.primary == supplied.primary
@@ -71,18 +74,25 @@ fn equivalent(known: &SnapshotIndex, supplied: &SnapshotIndex) -> bool {
         && known.include_columns == supplied.include_columns
         && expression(&known.predicate) == expression(&supplied.predicate)
         && known.keys.len() == supplied.keys.len()
-        && known.keys.iter().zip(&supplied.keys).all(|(left, right)| {
-            left.column == right.column
-                && (left.column.is_some()
-                    || normalize_expression(&left.expression)
-                        == normalize_expression(&right.expression))
-                && left.descending == right.descending
-                && left.nulls_first == right.nulls_first
-                && left
-                    .ordering_supported
-                    .zip(right.ordering_supported)
-                    .is_none_or(|(left, right)| left == right)
-        })
+        && known
+            .keys
+            .iter()
+            .zip(&supplied.keys)
+            .zip(&index.keys)
+            .all(|((left, right), key)| {
+                left.column == right.column
+                    && (left.column.is_some()
+                        || normalize_expression(&left.expression)
+                            == normalize_expression(&right.expression))
+                    && left.descending == right.descending
+                    && left.nulls_first == right.nulls_first
+                    // Replay cannot determine comparator support for an implicit expression key.
+                    && (key.column.is_none() && key.opclass.is_none()
+                        || left
+                            .ordering_supported
+                            .zip(right.ordering_supported)
+                            .is_none_or(|(left, right)| left == right))
+            })
 }
 
 fn shape(index: &SnapshotIndex) -> serde_json::Value {

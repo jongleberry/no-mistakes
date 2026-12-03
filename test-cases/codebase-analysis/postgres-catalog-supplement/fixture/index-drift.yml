@@ -1,0 +1,8 @@
+postgresCatalog:
+  sqlInclude: [index-drift.sql]
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      useSchemaCatalog: true
+      schemaCatalogPath: index-drift.json

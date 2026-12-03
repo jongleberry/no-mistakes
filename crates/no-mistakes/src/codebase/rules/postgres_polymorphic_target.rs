@@ -40,7 +40,11 @@ pub(crate) fn check_with_files_sources_and_facts(
         else {
             return Ok(Vec::new());
         };
-        Ok(scan::scan(compiled, catalog, &options.schema_catalog_path))
+        Ok(scan::scan(
+            compiled,
+            catalog,
+            facts.catalog_report_path(&options.schema_catalog_path),
+        ))
     })
 }
 

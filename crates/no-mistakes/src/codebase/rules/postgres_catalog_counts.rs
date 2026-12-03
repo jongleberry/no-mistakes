@@ -53,7 +53,7 @@ pub(crate) fn check_with_files_sources_and_facts(
     facts: &CheckFactMap,
 ) -> Result<Vec<RuleFinding>> {
     super::run_rule_applications(config, RULE_ID, |rule| {
-        let configured = options::compile(rule.try_rule_options()?)?;
+        let mut configured = options::compile(rule.try_rule_options()?)?;
         let path = &configured.schema_catalog_path;
         let Some(catalog) = super::selected_schema_catalog(root, config, rule, facts, path)? else {
             return Ok(Vec::new());
@@ -81,6 +81,7 @@ pub(crate) fn check_with_files_sources_and_facts(
         } else {
             Vec::new()
         };
+        configured.schema_catalog_path = facts.catalog_report_path(path).into();
         compare(root, sources, catalog, &sql, configured)
     })
 }

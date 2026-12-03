@@ -32,6 +32,9 @@ pub struct SchemaState {
     pub search_path: Vec<String>,
     /// Live persistent relations keyed by `(schema, name)`.
     pub relations: BTreeMap<(String, String), SchemaRelation>,
+    /// Persistent tables proven removed, with their last drop location.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub dropped_tables: BTreeMap<(String, String), SchemaProvenance>,
     /// Live persistent sequences keyed by `(schema, name)`.
     pub sequences: BTreeMap<(String, String), SchemaSequence>,
     /// Opaque statements encountered during replay, in replay order.

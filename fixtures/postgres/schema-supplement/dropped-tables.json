@@ -1,0 +1,10 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "retired": {"columns": {"id": {"dataType": "integer", "nullable": true, "ordinalPosition": 1}}},
+    "rebuilt": {"columns": {"new_id": {"dataType": "integer", "nullable": true, "ordinalPosition": 1}}},
+    "ephemeral": {"columns": {"id": {"dataType": "integer", "nullable": true, "ordinalPosition": 1}}}
+  }
+}

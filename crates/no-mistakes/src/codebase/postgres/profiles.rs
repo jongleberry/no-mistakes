@@ -164,13 +164,13 @@ pub(crate) fn load_schema_catalogs(
     root: &Path,
     sources: &crate::codebase::ts_source::SourceStore,
     paths: &[String],
-) -> std::collections::BTreeMap<String, Result<Arc<super::SchemaCatalog>, Arc<str>>> {
+) -> std::collections::BTreeMap<String, Result<Arc<super::SchemaCatalog>, Arc<anyhow::Error>>> {
     paths
         .iter()
         .map(|path| {
             let catalog = super::SchemaCatalog::load(root, path, sources)
                 .map(Arc::new)
-                .map_err(|error| Arc::<str>::from(error.to_string()));
+                .map_err(Arc::new);
             (path.clone(), catalog)
         })
         .collect()

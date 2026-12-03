@@ -23,7 +23,7 @@ pub(crate) struct PostgresMapFacts {
     pub(crate) prepared: PreparedPostgresFacts,
     pub(crate) catalog_projection_paths: BTreeMap<String, Option<String>>,
     pub(crate) partial_catalogs: std::collections::BTreeSet<String>,
-    pub(crate) catalogs: BTreeMap<String, Result<Arc<SchemaCatalog>, Arc<str>>>,
+    pub(crate) catalogs: BTreeMap<String, Result<Arc<SchemaCatalog>, Arc<anyhow::Error>>>,
 }
 
 static EMPTY: LazyLock<PostgresMapFacts> = LazyLock::new(PostgresMapFacts::default);

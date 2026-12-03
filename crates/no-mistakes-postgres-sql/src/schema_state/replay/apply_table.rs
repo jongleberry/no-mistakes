@@ -23,6 +23,7 @@ pub(super) fn create_table(
     if create.if_not_exists && resolve::schema_name_taken(state, &schema, &create.table.name) {
         return;
     }
+    state.dropped_tables.remove(&key);
     let partition_of = create
         .partition_of
         .as_ref()
@@ -173,6 +174,11 @@ pub(super) fn drop_table(
     let dropped = resolve::descendant_closure(state, key, cascade);
     for rel_key in &dropped {
         state.relations.remove(rel_key);
+        if rel_key.0 != "pg_temp" {
+            state
+                .dropped_tables
+                .insert(rel_key.clone(), provenance.clone());
+        }
     }
     super::dependencies::remove_owned_sequences(state, &dropped);
     if cascade {

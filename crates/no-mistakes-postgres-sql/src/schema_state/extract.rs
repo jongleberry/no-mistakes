@@ -155,13 +155,13 @@ pub(crate) fn record_statement(
             out,
         ),
         Statement::Drop {
-            object_type: ObjectType::Schema,
+            object_type: ObjectType::Schema | ObjectType::Type,
             cascade: true,
             ..
         } => comment::push_opaque(
             line,
             source_order,
-            "DROP SCHEMA CASCADE has schema-wide effects",
+            "cascading schema or type drop has schema-wide effects",
             out,
         ),
         Statement::Execute { .. } => comment::push_opaque(

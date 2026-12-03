@@ -21,6 +21,19 @@ fn postgres_supplement_check_json_snapshot() {
 }
 
 #[test]
+fn postgres_supplement_old_catalog_reports_the_regeneration_command() {
+    let root = fixture();
+    super::check_json_snapshot::assert_saved_fixture(
+        "postgres_supplement_old_catalog",
+        &[(
+            "old_catalog",
+            root.clone(),
+            root.join("old-catalog-path.yml"),
+        )],
+    );
+}
+
+#[test]
 fn postgres_supplement_check_conflict_treatments_snapshot() {
     let root = fixture();
     let error = super::check_json_snapshot::assert_saved_fixture_report(

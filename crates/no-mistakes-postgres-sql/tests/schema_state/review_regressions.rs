@@ -92,4 +92,7 @@ fn replays_statement_dependencies_and_namespace_changes() {
         shadowed.columns[0].default_expression.as_deref(),
         Some("nextval('public.shadow_seq_id_seq'::regclass)")
     );
+    assert!(state
+        .sequences
+        .contains_key(&("public".into(), "shadow_seq_id_seq".into())));
 }

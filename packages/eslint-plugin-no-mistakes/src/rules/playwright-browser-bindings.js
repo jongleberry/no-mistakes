@@ -2,6 +2,7 @@
 
 const { isFunction, unwrapExpression } = require("./async-ast");
 const {
+  isLocalRequire,
   isReassigned,
   resolveVariable,
   stableConstInitializer,
@@ -9,6 +10,7 @@ const {
 const { requireSource } = require("./async-target-sources");
 const { importRegistrar, untracedCall } = require("./playwright-import-registrar");
 const { literalString } = require("./module-mock-helpers");
+const { identityCallback } = require("./playwright-navigation-bindings");
 
 const MODIFIERS = new Set(["only", "skip", "fixme", "fail"]);
 const HOOKS = new Set(["beforeAll", "beforeEach", "afterAll", "afterEach"]);
@@ -70,7 +72,13 @@ function createBrowserBindings(context, modules) {
       return memberApi(owner, memberKey(node), allowSteps);
     }
     if (node.type === "CallExpression") {
-      const cjs = requireSource(node, context);
+      const cjs = allowSteps
+        ? requireSource(node, context)
+        : node.callee.type === "Identifier" &&
+            node.callee.name === "require" &&
+            !isLocalRequire(node.callee, context)
+          ? literalString(node.arguments[0])
+          : null;
       if (cjs && modules.has(cjs)) return { kind: "namespace", source: cjs };
       const api = resolveRegistrar(node.callee, seen, allowSteps);
       return api?.kind === "extend" || api?.kind === "mergeTests" ? { kind: "test" } : null;
@@ -160,7 +168,7 @@ function createBrowserBindings(context, modules) {
   }
 
   function extractCallTarget(callNode, { includeHooks = true } = {}) {
-    const api = resolveRegistrar(callNode.callee);
+    const api = resolveRegistrar(callNode.callee, new Set(), !includeHooks);
     if (!api) return null;
     if (api.kind === "opaque") return { kind: "opaque", node: callNode, reason: api.reason };
     const args = callNode.arguments;
@@ -205,7 +213,7 @@ function createBrowserBindings(context, modules) {
     )
       return null;
     const target = resolveCallback(call.arguments[1]);
-    return target.kind === "fn" ? target.fn : null;
+    return target.kind === "fn" ? target.fn : identityCallback(call.arguments[1], context);
   }
 
   return { extractCallTarget, extractStepTarget, memberKey, propertyKey };

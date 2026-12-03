@@ -114,6 +114,35 @@
       "options": null
     },
     {
+      "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/wrapped-step.spec.ts",
+      "findings": [
+        {
+          "column": 13,
+          "endColumn": 33,
+          "endLine": 9,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/wrapped-step.spec.ts",
+          "line": 9,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 29,
+          "endLine": 25,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/wrapped-step.spec.ts",
+          "line": 25,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
       "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/external-invalid.spec.ts",
       "findings": [
         {

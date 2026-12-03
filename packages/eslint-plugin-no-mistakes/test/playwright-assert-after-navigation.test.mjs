@@ -23,6 +23,7 @@ it("snapshots missing web-first assertions after navigation", async () => {
           valid: [spec("suppressed"), spec("suppressed-file"), spec("external-valid")],
           invalid: [
             spec("direct"),
+            spec("wrapped-step"),
             spec("external-invalid"),
             spec("actions"),
             spec("helpers"),

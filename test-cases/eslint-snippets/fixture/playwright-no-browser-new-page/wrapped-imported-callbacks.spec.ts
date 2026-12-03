@@ -9,3 +9,9 @@ import { runHook, runTest } from "./imported-callbacks";
     await browser.newPage();
   },
 );
+
+import { test } from "@playwright/test";
+
+test("direct local callback", async ({ browser }) => {
+  await browser.newPage();
+});

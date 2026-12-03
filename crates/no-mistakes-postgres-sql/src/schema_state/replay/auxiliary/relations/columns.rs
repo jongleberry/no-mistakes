@@ -1,6 +1,7 @@
 use super::RelationKey;
 use crate::erased_visit::VisitErased;
 use crate::idents::ident_key;
+use crate::schema_state::regclass::{self, Reference};
 use crate::schema_state::replay::alter::expressions;
 use crate::schema_state::{
     SchemaCoverageCategory as Cat, SchemaProvenance, SchemaRelation, SchemaState, SchemaTrigger,
@@ -83,13 +84,35 @@ impl Visitor for PolicyRelations<'_> {
             .map(ident_key);
         let table = parts.next();
         let schema = parts.next();
-        if self.0.iter().any(|key| {
-            table.as_ref() == Some(&key.1) && schema.as_ref().is_none_or(|schema| schema == &key.0)
-        }) {
+        if table
+            .as_deref()
+            .is_some_and(|table| self.matches(schema.as_deref(), table))
+        {
             ControlFlow::Break(())
         } else {
             ControlFlow::Continue(())
         }
+    }
+
+    fn pre_visit_expr(&mut self, expression: &Expr) -> ControlFlow<()> {
+        let affected = match regclass::reference(expression) {
+            Some(Reference::Name(name)) => self.matches(name.schema.as_deref(), &name.name),
+            Some(Reference::UnresolvedLiteral) => true,
+            None => false,
+        };
+        if affected {
+            ControlFlow::Break(())
+        } else {
+            ControlFlow::Continue(())
+        }
+    }
+}
+
+impl PolicyRelations<'_> {
+    fn matches(&self, schema: Option<&str>, table: &str) -> bool {
+        self.0
+            .iter()
+            .any(|key| table == key.1 && schema.is_none_or(|schema| schema == key.0))
     }
 }
 

@@ -57,6 +57,7 @@ fn differential_ddl_events_match_real_postgres_at_each_migration() {
         let live = generate_catalog(&database, SCHEMA);
         let static_catalog = project_catalog(path, &state, SCHEMA);
         compare_catalogs(path, &live, &static_catalog);
+        compare_quota_default(path, &state, &database);
         compare_functions(path, &live, &static_catalog);
         compare_views(path, &live, &static_catalog);
         compare_relation_security(path, &live, &static_catalog);
@@ -96,6 +97,24 @@ fn differential_ddl_events_match_real_postgres_at_each_migration() {
              ) AS comments WHERE comment IS NOT NULL ORDER BY name"
         ), "{path}: function and enum comments");
     }
+}
+
+fn compare_quota_default(path: &str, state: &SchemaState, database: &Database) {
+    let replayed = ["accounts", "customers"]
+        .into_iter()
+        .find_map(|name| state.relation(SCHEMA, name))
+        .and_then(|relation| relation.columns.iter().find(|column| column.name == "quota"))
+        .and_then(|column| column.default_expression.as_deref())
+        .unwrap_or_default();
+    let live = database.query(
+        "SELECT pg_get_expr(d.adbin, d.adrelid)
+         FROM pg_attrdef d
+         JOIN pg_attribute a ON a.attrelid = d.adrelid AND a.attnum = d.adnum
+         JOIN pg_class c ON c.oid = d.adrelid
+         WHERE c.relnamespace = 'app_ddl'::regnamespace
+           AND c.relname IN ('accounts', 'customers') AND a.attname = 'quota'",
+    );
+    assert_eq!(replayed, live.trim(), "{path}: quota default");
 }
 
 fn compare_functions(label: &str, live: &SchemaCatalog, static_catalog: &SchemaCatalog) {
@@ -157,18 +176,26 @@ fn compare_views(label: &str, live: &SchemaCatalog, static_catalog: &SchemaCatal
 }
 
 fn qualified_live_view_definition(catalog: &SchemaCatalog, name: &str) -> String {
-    use sqlparser::ast::{visit_relations_mut, Ident, ObjectNamePart};
+    use no_mistakes_postgres_sql::erased_visit_mut::VisitMutErased;
+    use sqlparser::ast::{Ident, ObjectName, ObjectNamePart, VisitorMut};
     use std::ops::ControlFlow;
 
-    let mut query = (*catalog.try_view_query(name).unwrap()).clone();
-    let _ = visit_relations_mut(&mut query, |relation| {
-        if relation.0.len() == 1 {
-            relation
-                .0
-                .insert(0, ObjectNamePart::Identifier(Ident::new(SCHEMA)));
+    struct QualifyRelations;
+    impl VisitorMut for QualifyRelations {
+        type Break = ();
+
+        fn post_visit_relation(&mut self, relation: &mut ObjectName) -> ControlFlow<()> {
+            if relation.0.len() == 1 {
+                relation
+                    .0
+                    .insert(0, ObjectNamePart::Identifier(Ident::new(SCHEMA)));
+            }
+            ControlFlow::Continue(())
         }
-        ControlFlow::<()>::Continue(())
-    });
+    }
+
+    let mut query = (*catalog.try_view_query(name).unwrap()).clone();
+    let _ = query.visit_mut_erased(&mut QualifyRelations);
     query.to_string()
 }
 

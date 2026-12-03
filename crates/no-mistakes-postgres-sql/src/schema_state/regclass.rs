@@ -1,5 +1,5 @@
 use super::SqlQualifiedName;
-use sqlparser::ast::{Expr, Value};
+use sqlparser::ast::{Expr, Value, ValueWithSpan};
 
 pub(super) enum Reference {
     Name(SqlQualifiedName),
@@ -7,7 +7,10 @@ pub(super) enum Reference {
 }
 
 pub(super) fn reference(expression: &Expr) -> Option<Reference> {
-    let value = super::oid_literals::literal(expression, "regclass")?;
+    literal_reference(super::oid_literals::literal(expression, "regclass")?)
+}
+
+pub(super) fn literal_reference(value: &ValueWithSpan) -> Option<Reference> {
     let literal = value.clone().into_string();
     if matches!(value.value, Value::Null) || literal.as_deref() == Some("-") {
         return None;

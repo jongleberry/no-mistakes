@@ -36,7 +36,7 @@ pub(in crate::schema_state::replay) fn invalidate_skipped_mutation(
         }
     }
     invalidate_named_mutation(state, event, false, at);
-    views::invalidate_view_mutation(state, event, at);
+    views::invalidate_view_mutation(state, event, false, at);
 }
 
 pub(super) fn invalidate_named_mutation(

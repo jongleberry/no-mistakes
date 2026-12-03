@@ -116,20 +116,31 @@ pub(super) use expressions::dependencies as expression_dependencies;
 pub(super) fn rename(
     alter: &sqlparser::ast::AlterFunction,
 ) -> Option<crate::schema_state::SqlSchemaAuxiliaryEvent> {
-    use crate::schema_state::{SqlSchemaAuxiliaryEvent as Event, SqlSchemaFunctionRef};
-    use sqlparser::ast::{AlterFunctionKind, AlterFunctionOperation};
-    let AlterFunctionOperation::RenameTo { new_name } = &alter.operation else {
-        return None;
+    use crate::schema_state::{
+        SqlQualifiedName, SqlSchemaAuxiliaryEvent as Event, SqlSchemaFunctionRef,
     };
+    use sqlparser::ast::{AlterFunctionKind, AlterFunctionOperation};
     if alter.kind != AlterFunctionKind::Function {
         return None;
     }
-    Some(Event::RenameFunction {
-        target: SqlSchemaFunctionRef {
-            name: super::qualified_name(&alter.function.name)?,
-            argument_types: alter.function.args.as_deref().map(argument_types),
+    let target = SqlSchemaFunctionRef {
+        name: super::qualified_name(&alter.function.name)?,
+        argument_types: alter.function.args.as_deref().map(argument_types),
+    };
+    let new = match &alter.operation {
+        AlterFunctionOperation::RenameTo { new_name } => SqlQualifiedName {
+            schema: None,
+            name: ident_key(new_name),
         },
-        new: ident_key(new_name),
+        AlterFunctionOperation::SetSchema { schema_name } => SqlQualifiedName {
+            schema: Some(ident_key(crate::idents::object_name_ident(schema_name)?)),
+            name: target.name.name.clone(),
+        },
+        _ => return None,
+    };
+    Some(Event::RenameFunction {
+        target,
+        new,
         conditional: false,
     })
 }

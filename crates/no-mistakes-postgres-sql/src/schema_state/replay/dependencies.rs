@@ -2,7 +2,7 @@ use crate::schema_state::{
     SchemaCoverageCategory, SchemaProvenance, SchemaState, SqlQualifiedName,
 };
 
-mod expressions;
+pub(super) mod expressions;
 
 pub(super) fn invalidate_referencing_constraints(
     state: &mut SchemaState,

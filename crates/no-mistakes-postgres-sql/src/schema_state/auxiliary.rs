@@ -126,6 +126,13 @@ pub struct SchemaTrigger {
     pub provenance: SchemaProvenance,
 }
 
+impl SchemaTrigger {
+    /// The trigger definition with bound relation and routine names.
+    pub fn syntax(&self) -> &sqlparser::ast::CreateTrigger {
+        &self.ast
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SchemaPolicyCommand {
     All,

@@ -1,10 +1,10 @@
 use super::{named, uncertain};
-use crate::schema_state::{SchemaProvenance, SchemaState, SqlSchemaFunctionRef};
+use crate::schema_state::{SchemaProvenance, SchemaState, SqlQualifiedName, SqlSchemaFunctionRef};
 
 pub(super) fn apply(
     state: &mut SchemaState,
     target: &SqlSchemaFunctionRef,
-    new: &str,
+    new: &SqlQualifiedName,
     conditional: bool,
     known_path: bool,
     at: &SchemaProvenance,
@@ -20,7 +20,10 @@ pub(super) fn apply(
     named::invalidate_functions(state, keys.clone(), at);
     for key in keys {
         let mut destination = key.clone();
-        destination.name = new.to_owned();
+        destination.name.clone_from(&new.name);
+        if let Some(schema) = &new.schema {
+            destination.schema.clone_from(schema);
+        }
         if state.functions.contains_key(&destination) {
             continue;
         }

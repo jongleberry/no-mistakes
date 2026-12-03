@@ -22,6 +22,7 @@ pub enum SqlSchemaConstraintDef {
         columns: Vec<String>,
         referenced_table: SqlQualifiedName,
         referenced_columns: Vec<String>,
+        match_kind: sqlparser::ast::ConstraintReferenceMatchKind,
         on_delete: String,
         on_update: String,
         validated: bool,

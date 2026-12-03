@@ -70,7 +70,7 @@ pub(in crate::schema_state::replay) fn attach_index(
     );
 }
 
-pub(super) fn retain_incomplete_parent_coverage(
+pub(in crate::schema_state::replay) fn retain_incomplete_parent_coverage(
     state: &mut SchemaState,
     parent: &(String, String),
     provenance: &SchemaProvenance,
@@ -100,7 +100,7 @@ pub(super) fn retain_incomplete_parent_coverage(
                 .coverage
                 .mark_unknown(
                     Cat::Indexes,
-                    "partitioned index may remain invalid after detaching a partition",
+                    "partitioned index may remain invalid after removing a partition",
                     provenance,
                 );
         }

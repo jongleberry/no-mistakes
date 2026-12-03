@@ -8,6 +8,7 @@ use crate::schema_state::objects::{
     SchemaUniqueConstraint,
 };
 use crate::schema_state::{SchemaProvenance, SchemaState, SqlSchemaConstraintDef};
+pub(super) use checks::check_definition;
 use checks::insert_check;
 use index::{insert_constraint_index, ConstraintIndex};
 pub(super) use names::constraint_name_taken;
@@ -20,6 +21,7 @@ pub(super) fn apply_to_key(
     constraint: &SqlSchemaConstraintDef,
     fallback: &SchemaProvenance,
 ) -> Option<String> {
+    use sqlparser::ast::ConstraintReferenceMatchKind as MatchKind;
     match constraint {
         SqlSchemaConstraintDef::PrimaryKey {
             name,
@@ -111,6 +113,7 @@ pub(super) fn apply_to_key(
             columns,
             referenced_table,
             referenced_columns,
+            match_kind,
             on_delete,
             on_update,
             validated,
@@ -125,35 +128,34 @@ pub(super) fn apply_to_key(
                 super::dependencies::mark_unknown_reference(state, key, &prov);
                 return None;
             };
-            {
-                let rel = state.relations.get_mut(key).expect("known table");
-                let cname = name.clone().unwrap_or_else(|| {
-                    super::names::allocate_generated_name(
-                        &key.1,
-                        Some(&columns.join("_")),
-                        "fkey",
-                        |candidate| constraint_name_taken(rel, candidate),
-                    )
-                });
-                rel.foreign_keys.insert(
-                    cname.clone(),
-                    SchemaForeignKey {
-                        name: cname.clone(),
-                        columns: columns.clone(),
-                        referenced_schema: ref_schema,
-                        referenced_table: ref_table,
-                        referenced_columns: ref_cols,
-                        partition_of: None,
-                        on_delete: on_delete.clone(),
-                        on_update: on_update.clone(),
-                        validated: *validated,
-                        deferrable: *deferrable,
-                        initially_deferred: *initially_deferred,
-                        provenance: prov,
-                    },
-                );
-                Some(cname)
-            }
+            let rel = state.relations.get_mut(key).expect("known table");
+            let cname = name.clone().unwrap_or_else(|| {
+                super::names::allocate_generated_name(
+                    &key.1,
+                    Some(&columns.join("_")),
+                    "fkey",
+                    |candidate| constraint_name_taken(rel, candidate),
+                )
+            });
+            rel.foreign_keys.insert(
+                cname.clone(),
+                SchemaForeignKey {
+                    name: cname.clone(),
+                    columns: columns.clone(),
+                    referenced_schema: ref_schema,
+                    referenced_table: ref_table,
+                    referenced_columns: ref_cols,
+                    match_kind: (*match_kind != MatchKind::Simple).then_some(*match_kind),
+                    partition_of: None,
+                    on_delete: on_delete.clone(),
+                    on_update: on_update.clone(),
+                    validated: *validated,
+                    deferrable: *deferrable,
+                    initially_deferred: *initially_deferred,
+                    provenance: prov,
+                },
+            );
+            Some(cname)
         }
         SqlSchemaConstraintDef::Check {
             name,
@@ -185,15 +187,11 @@ pub(super) fn apply_to_key(
                         inheritance_count: 0,
                         validated: *validated,
                         provenance: prov,
+                        expression_provenance: None,
                     },
                 );
                 Some(cname)
             }
         }
     }
-}
-
-pub(super) fn check_definition(expression: &sqlparser::ast::Expr, no_inherit: bool) -> String {
-    let suffix = if no_inherit { " NO INHERIT" } else { "" };
-    format!("CHECK ({expression}){suffix}")
 }

@@ -96,6 +96,8 @@ pub struct SchemaForeignKey {
     pub referenced_table: String,
     pub referenced_columns: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) match_kind: Option<sqlparser::ast::ConstraintReferenceMatchKind>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub partition_of: Option<(String, String, String)>,
     pub on_delete: String,
     pub on_update: String,
@@ -120,6 +122,23 @@ pub struct SchemaCheckConstraint {
     pub inheritance_count: usize,
     pub validated: bool,
     pub provenance: SchemaProvenance,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) expression_provenance: Option<SchemaProvenance>,
+}
+
+impl SchemaCheckConstraint {
+    pub(super) fn copy_at(&self, provenance: &SchemaProvenance) -> Self {
+        let mut copy = self.clone();
+        copy.expression_provenance = Some(self.binding_provenance().clone());
+        copy.provenance = provenance.clone();
+        copy
+    }
+
+    pub(super) fn binding_provenance(&self) -> &SchemaProvenance {
+        self.expression_provenance
+            .as_ref()
+            .unwrap_or(&self.provenance)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

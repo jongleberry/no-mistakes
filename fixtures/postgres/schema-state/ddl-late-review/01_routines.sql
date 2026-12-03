@@ -3,8 +3,6 @@ CREATE SCHEMA comment_second;
 CREATE TYPE comment_first.mood AS ENUM ('quiet');
 CREATE TYPE comment_second.mood AS ENUM ('busy');
 
-CREATE FUNCTION public.timed(value interval second(3)) RETURNS integer LANGUAGE sql AS 'SELECT 1';
-CREATE FUNCTION public.tagged(value bit varying(5)) RETURNS integer LANGUAGE sql AS 'SELECT 2';
 DROP FUNCTION public.timed(interval);
 DROP FUNCTION public.tagged(varbit);
 

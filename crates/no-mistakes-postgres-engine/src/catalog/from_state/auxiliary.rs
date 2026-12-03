@@ -114,6 +114,7 @@ pub(super) fn triggers(rel: &SchemaRelation) -> BTreeMap<String, SnapshotTrigger
                 pg_quote_ident(name),
                 SnapshotTrigger {
                     definition: trigger.definition.clone(),
+                    parsed: super::super::trigger::ParsedTrigger::from_schema(trigger),
                 },
             )
         })

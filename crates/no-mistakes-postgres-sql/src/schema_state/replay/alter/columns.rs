@@ -178,7 +178,7 @@ fn remove_column_dependents(
     if !cascade {
         return;
     }
-    super::super::auxiliary::drop_column_dependents(state, dropped, provenance);
+    super::super::auxiliary::drop_column_dependents(state, dropped, unproven, provenance);
     if !sequences.is_empty() {
         super::super::dependencies::invalidate_dropped_relation_expressions(
             state, sequences, provenance,

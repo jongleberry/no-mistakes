@@ -119,7 +119,7 @@ fn apply_event<'a>(
             pending.apply_or_defer(state, &event.kind, &provenance)
         }
         Kind::ValidateConstraint { table, name, only } => {
-            apply_constraints::validate(state, table, name, *only)
+            pending.defer_validation(table, name, *only)
         }
         Kind::SetColumnDefault {
             table,

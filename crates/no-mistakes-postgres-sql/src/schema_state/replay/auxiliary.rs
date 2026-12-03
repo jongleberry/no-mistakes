@@ -3,6 +3,7 @@ use crate::schema_state::{
     SchemaProvenance, SchemaState, SqlSchemaAuxiliaryEvent as Event, SqlSchemaCreateFunction,
 };
 use sqlparser::ast::CommentObject;
+use std::collections::{BTreeMap, BTreeSet};
 
 mod named;
 pub(super) use named::{enum_key, type_uses_search_path};
@@ -22,15 +23,27 @@ pub(super) use views::{
 
 pub(super) fn drop_column_dependents(
     state: &mut SchemaState,
-    columns: &std::collections::BTreeMap<(String, String), std::collections::BTreeSet<String>>,
+    columns: &BTreeMap<(String, String), BTreeSet<String>>,
+    unproven: &BTreeSet<(String, String)>,
     at: &SchemaProvenance,
 ) {
     relations::drop_column_dependents(state, columns, at);
     views::column_dependents(state, columns, at);
+    let possible = columns
+        .keys()
+        .chain(unproven)
+        .cloned()
+        .collect::<BTreeSet<_>>();
+    if !possible.is_empty() {
+        named::invalidate_relation_cascade(state, &possible, at);
+    }
 }
 
 pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenance) {
     match event {
+        Event::CreateView(view) if view.conditional => {
+            conditional_view(state, event, &view.name, at)
+        }
         Event::CreateView(view) => views::create(state, view, at),
         Event::RenameFunction {
             target,
@@ -40,9 +53,15 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
         Event::RenameView { .. } => views::rename(state, event, at),
         Event::DropView {
             name,
+            conditional: true,
+            ..
+        } => conditional_view(state, event, name, at),
+        Event::DropView {
+            name,
             materialized,
             if_exists,
             cascade,
+            ..
         } => {
             views::drop(state, name, *materialized, *if_exists, *cascade, at);
         }
@@ -78,6 +97,22 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
         }
         event => named::apply(state, event, at),
     }
+}
+
+fn conditional_view(
+    state: &mut SchemaState,
+    event: &Event,
+    name: &crate::schema_state::SqlQualifiedName,
+    at: &SchemaProvenance,
+) {
+    views::invalidate_view_mutation(state, event, true, at);
+    resolve::apply_opaque(
+        state,
+        Some(name),
+        &event.affected_categories(),
+        "conditional view statement may execute",
+        at,
+    );
 }
 
 pub(super) fn depends_on_search_path(event: &Event) -> bool {

@@ -454,26 +454,6 @@ fn optional_untracked_type_drop_withholds_scalar_and_array_cast_constraints() {
 }
 
 #[test]
-fn a_later_overload_cannot_supply_the_binding_of_an_existing_check() {
-    let loaded = load_sql_files(
-        &fixture_dir("edge-cases"),
-        &["review_check_binding_time.sql"],
-    );
-    let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
-    let table = state.relation("check_overload", "checks").unwrap();
-    assert!(!table.coverage.constraints.is_proven());
-    assert!(table.coverage.columns.is_proven());
-    assert_eq!(
-        table
-            .check_constraints
-            .keys()
-            .map(String::as_str)
-            .collect::<Vec<_>>(),
-        ["checks_id_check"]
-    );
-}
-
-#[test]
 fn enum_label_renames_preserve_order_and_track_path_uncertainty() {
     let loaded = load_sql_files(
         &fixture_dir("edge-cases"),

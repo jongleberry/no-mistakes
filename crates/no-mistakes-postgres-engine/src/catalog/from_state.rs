@@ -44,6 +44,7 @@ pub(super) fn from_schema_state(
             all_proven &= rel.coverage.all_proven();
             tables.insert(key, convert_table(&partitions, rel, schema));
         } else if let Some(view) = auxiliary::view(rel) {
+            all_proven &= !view.materialized || rel.coverage.indexes.is_proven();
             views.insert(key, view);
         } else {
             all_proven = false;

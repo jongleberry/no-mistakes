@@ -5,7 +5,7 @@ use crate::schema_state::model::{
 };
 use crate::schema_state::objects::SchemaRelation;
 use crate::schema_state::SchemaState;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 mod additions;
 mod copies;
@@ -124,6 +124,9 @@ pub(super) fn drop_table(
         }
         return;
     };
+    if let Some(parent) = state.relations[&key].partition_of.clone() {
+        super::alter::partition::retain_incomplete_parent_coverage(state, &parent, provenance);
+    }
     // Partitions have an automatic dependency on the parent and are always dropped.
     // Inheritance children are dropped only with CASCADE.
     let dropped = resolve::descendant_closure(state, key, cascade);
@@ -152,6 +155,16 @@ pub(super) fn drop_table(
                 !dropped
                     .iter()
                     .any(|(ds, dt)| ds == &fk.referenced_schema && dt == &fk.referenced_table)
+            });
+        }
+    } else {
+        let dropped: BTreeSet<_> = dropped.iter().collect();
+        for rel in state.relations.values_mut() {
+            rel.triggers.retain(|_, trigger| {
+                trigger
+                    .referenced_table
+                    .as_ref()
+                    .is_none_or(|key| !dropped.contains(key))
             });
         }
     }

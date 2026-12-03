@@ -7,8 +7,22 @@ fn replay(file: &str) -> SchemaState {
 
 #[test]
 fn routine_typmods_and_comment_scope_follow_canonical_signatures() {
-    let state = replay("01_routines.sql");
-    for name in ["timed", "tagged"] {
+    let files = load_sql_files(
+        &fixture_dir("ddl-late-review"),
+        &["00_routine_signatures.sql", "01_routines.sql"],
+    );
+    let before = SchemaState::from_named_files(&[(&files[0].0, &files[0].1)]);
+    let state =
+        SchemaState::from_named_files(&[(&files[0].0, &files[0].1), (&files[1].0, &files[1].1)]);
+    for (name, signature) in [("timed", "interval"), ("tagged", "bit varying")] {
+        assert!(
+            before.functions.iter().any(|(key, routine)| {
+                key.name == name
+                    && key.argument_types == [signature]
+                    && routine.has_proven_identity()
+            }),
+            "{name}"
+        );
         assert!(state.functions.keys().all(|key| key.name != name), "{name}");
     }
     let comments = state

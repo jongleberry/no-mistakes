@@ -27,6 +27,9 @@ pub(super) fn extract_fk(
         columns,
         referenced_table,
         referenced_columns: fk.referred_columns.iter().map(ident_key).collect(),
+        match_kind: fk
+            .match_kind
+            .unwrap_or(sqlparser::ast::ConstraintReferenceMatchKind::Simple),
         on_delete: fk.on_delete.as_ref().map_or_else(
             || "no action".to_string(),
             |a| a.to_string().to_ascii_lowercase(),

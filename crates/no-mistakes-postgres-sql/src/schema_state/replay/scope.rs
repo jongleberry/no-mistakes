@@ -75,6 +75,7 @@ pub(super) struct PendingForeignKeys<'a> {
         bool,
         usize,
     )>,
+    validations: Vec<(&'a SqlQualifiedName, &'a str, bool)>,
 }
 
 impl<'a> PendingForeignKeys<'a> {
@@ -116,10 +117,22 @@ impl<'a> PendingForeignKeys<'a> {
         }
     }
 
+    pub(super) fn defer_validation(
+        &mut self,
+        table: &'a SqlQualifiedName,
+        name: &'a str,
+        only: bool,
+    ) {
+        self.validations.push((table, name, only));
+    }
+
     pub(super) fn flush(&mut self, state: &mut crate::schema_state::SchemaState, file: &str) {
         for (table, constraint, only, line) in self.items.drain(..) {
             let provenance = crate::schema_state::SchemaProvenance::new(file, line);
             super::apply_table::add_constraint(state, table, only, constraint, &provenance);
+        }
+        for (table, name, only) in self.validations.drain(..) {
+            super::apply_constraints::validate(state, table, name, only);
         }
     }
 }

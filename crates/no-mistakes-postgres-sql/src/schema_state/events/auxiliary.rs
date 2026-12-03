@@ -16,6 +16,7 @@ pub struct SqlSchemaCreateView {
     pub materialized: bool,
     pub temporary: bool,
     pub replace: bool,
+    pub conditional: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -100,6 +101,7 @@ pub enum SqlSchemaAuxiliaryEvent {
         materialized: bool,
         if_exists: bool,
         cascade: bool,
+        conditional: bool,
     },
     CreateEnum {
         name: SqlQualifiedName,
@@ -131,7 +133,7 @@ pub enum SqlSchemaAuxiliaryEvent {
     CreateFunction(SqlSchemaCreateFunction),
     RenameFunction {
         target: SqlSchemaFunctionRef,
-        new: String,
+        new: SqlQualifiedName,
         conditional: bool,
     },
     DropFunction {

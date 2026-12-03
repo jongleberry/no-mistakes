@@ -52,6 +52,7 @@ fn copy_foreign_key(
                 && fk.referenced_schema == constraint.referenced_schema
                 && fk.referenced_table == constraint.referenced_table
                 && fk.referenced_columns == constraint.referenced_columns
+                && fk.match_kind == constraint.match_kind
                 && fk.on_delete == constraint.on_delete
                 && fk.on_update == constraint.on_update
                 && fk.validated

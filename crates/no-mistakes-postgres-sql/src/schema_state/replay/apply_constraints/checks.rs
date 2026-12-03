@@ -11,7 +11,7 @@ pub(super) fn insert_check(relation: &mut SchemaRelation, mut check: SchemaCheck
             schema: &relation.schema,
             table: &relation.name,
         });
-        check.definition = super::check_definition(expression, check.no_inherit);
+        check.definition = check_definition(expression, check.no_inherit);
     }
     match relation.check_constraints.entry(check.name.clone()) {
         Entry::Vacant(entry) => {
@@ -30,6 +30,14 @@ pub(super) fn insert_check(relation: &mut SchemaRelation, mut check: SchemaCheck
             }
         }
     }
+}
+
+pub(in crate::schema_state::replay) fn check_definition(
+    expression: &Expr,
+    no_inherit: bool,
+) -> String {
+    let suffix = if no_inherit { " NO INHERIT" } else { "" };
+    format!("CHECK ({expression}){suffix}")
 }
 
 struct ColumnOwner<'a> {
@@ -77,11 +85,10 @@ pub(in crate::schema_state::replay) fn inherit(
                 );
             }
         } else {
-            let mut check = check.clone();
+            let mut check = check.copy_at(&destination.provenance);
             check.validated = true;
             check.local = false;
             check.inheritance_count = 1;
-            check.provenance = destination.provenance.clone();
             destination.check_constraints.insert(name.clone(), check);
         }
     }

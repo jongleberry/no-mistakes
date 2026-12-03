@@ -131,7 +131,7 @@ fn implicit_regclass(data_type: &str, expr: &Expr) -> bool {
     }
 }
 
-fn relation_argument(call: &Function) -> Option<&Expr> {
+pub(in crate::schema_state::replay) fn relation_argument(call: &Function) -> Option<&Expr> {
     let mut name = call
         .name
         .0

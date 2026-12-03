@@ -61,7 +61,7 @@ impl Inspection<'_> {
             !self.depends_on(
                 check.expression.iter().map(Box::as_ref),
                 &[Cat::Constraints],
-                Some(&check.provenance),
+                Some(check.binding_provenance()),
             )
         });
         relation.indexes.retain(|name, index| {

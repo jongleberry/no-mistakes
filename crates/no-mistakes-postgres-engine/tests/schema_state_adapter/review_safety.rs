@@ -191,3 +191,85 @@ fn dropping_tables_invalidates_defaults_on_owned_indexes_and_cascades_renamed_ro
     assert!(!state.functions.keys().any(|key| key.name == "rename_body"));
     assert!(state.functions.keys().any(|key| key.name == "runtime_body"));
 }
+
+#[test]
+fn column_cascades_withhold_routines_bound_to_potentially_removed_columns() {
+    let initial = load_state("review-routine-column-cascade", &["1_setup.sql"]);
+    let before = SchemaCatalog::from_schema_state(&initial, Some("public")).unwrap();
+    assert_eq!(before.functions().count(), 5);
+    assert!(before.view_query("routine_column_dependent_view").is_some());
+
+    let state = load_state(
+        "review-routine-column-cascade",
+        &["1_setup.sql", "2_drop.sql"],
+    );
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    for name in [
+        "read_removed_column",
+        "read_surviving_column",
+        "read_removed_indirectly",
+    ] {
+        let routine = state
+            .functions
+            .iter()
+            .find(|(key, _)| key.name == name)
+            .unwrap()
+            .1;
+        assert!(!routine.has_proven_identity(), "{name}");
+        assert!(catalog.functions().all(|function| function.name != name));
+    }
+    let mut remaining = catalog
+        .functions()
+        .map(|function| function.name.as_str())
+        .collect::<Vec<_>>();
+    remaining.sort_unstable();
+    assert_eq!(remaining, ["read_at_runtime", "read_unrelated_column"]);
+    assert!(catalog
+        .view_query("routine_column_dependent_view")
+        .is_none());
+}
+
+#[test]
+fn schema_moves_withhold_old_routines_and_report_uncertainty_in_the_destination() {
+    use no_mistakes_postgres_engine::CatalogCoverage;
+
+    let state = load_state(
+        "review-routine-schema-moves",
+        &["1_setup.sql", "2_move.sql"],
+    );
+    let routine = |schema: &str, name: &str, signature: &[&str]| {
+        state
+            .functions
+            .iter()
+            .find(|(key, _)| {
+                key.schema == schema && key.name == name && key.argument_types == signature
+            })
+            .map(|(_, function)| function)
+    };
+    assert!(routine("public", "moved_to_schema", &[]).is_none());
+    assert!(!routine("moved_routines", "moved_to_schema", &[])
+        .unwrap()
+        .has_proven_identity());
+    for schema in ["public", "moved_routines"] {
+        assert!(!routine(schema, "maybe_moved_to_schema", &["integer"])
+            .unwrap()
+            .has_proven_identity());
+    }
+    let old = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    assert_eq!(
+        old.functions()
+            .map(|function| function.name.as_str())
+            .collect::<Vec<_>>(),
+        ["source_schema_control"]
+    );
+    assert!(old.view_query("references_moved_function").is_none());
+    let destination = SchemaCatalog::from_schema_state(&state, Some("moved_routines")).unwrap();
+    assert_eq!(destination.coverage(), CatalogCoverage::Partial);
+    assert_eq!(
+        destination
+            .functions()
+            .map(|function| function.name.as_str())
+            .collect::<Vec<_>>(),
+        ["destination_schema_control"]
+    );
+}

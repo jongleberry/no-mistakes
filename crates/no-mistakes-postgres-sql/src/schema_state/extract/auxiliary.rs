@@ -44,6 +44,7 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
                 materialized: view.materialized,
                 temporary: view.temporary,
                 replace: view.or_replace,
+                conditional: false,
             })
         }),
         Statement::CreateType {
@@ -141,6 +142,7 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
                         materialized: *object_type == ObjectType::MaterializedView,
                         if_exists: *if_exists,
                         cascade: *cascade,
+                        conditional: false,
                     }),
                     ObjectType::Type => Some(Event::DropType {
                         name,

@@ -193,6 +193,25 @@ fn replay(fixture: &str) -> SchemaState {
 }
 
 #[test]
+fn a_later_overload_cannot_supply_the_binding_of_an_existing_check() {
+    let state = replay("review_check_binding_time.sql");
+    for name in ["checks", "inherited", "copied"] {
+        let table = state.relation("check_overload", name).unwrap();
+        assert!(!table.coverage.constraints.is_proven(), "{name}");
+        assert!(table.coverage.columns.is_proven(), "{name}");
+        assert_eq!(
+            table
+                .check_constraints
+                .keys()
+                .map(String::as_str)
+                .collect::<Vec<_>>(),
+            ["checks_id_check"],
+            "{name}"
+        );
+    }
+}
+
+#[test]
 fn routine_oid_constants_bind_in_sql_standard_bodies_and_defaults() {
     let loaded = load_sql_files(
         &fixture_dir("ddl-review-routine-oid"),

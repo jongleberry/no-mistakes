@@ -47,6 +47,7 @@ pub(in crate::schema_state::replay::auxiliary) fn rename(
 pub(in crate::schema_state::replay::auxiliary) fn invalidate_view_mutation(
     state: &mut SchemaState,
     event: &Event,
+    known_path: bool,
     at: &SchemaProvenance,
 ) {
     let (name, kind) = match event {
@@ -59,11 +60,18 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_view_mutation(
         Event::CreateView(view) if view.replace => (&view.name, view_kind(view.materialized)),
         _ => return,
     };
+    let known_key = known_path
+        .then(|| resolve::relation_key(state, name))
+        .flatten();
     let targets: Vec<RelationKey> = state
         .relations
         .iter()
         .filter(|((schema, relation), rel)| {
-            name.name == *relation
+            (!known_path
+                || known_key
+                    .as_ref()
+                    .is_some_and(|key| (&key.0, &key.1) == (schema, relation)))
+                && name.name == *relation
                 && name
                     .schema
                     .as_ref()
@@ -77,7 +85,7 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_view_mutation(
             state,
             &targets,
             *cascade,
-            "DROP VIEW target has an unresolved search_path",
+            "DROP VIEW may remove the view",
             at,
         ),
         Event::CreateView(_) => {

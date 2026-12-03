@@ -1,10 +1,11 @@
 mod cursor;
 mod lex;
+mod replay;
 
 use super::model::{TriggerEvent, TriggerTiming};
 use cursor::Cursor;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(super) struct ParsedTrigger {
     pub(super) timing: TriggerTiming,
     pub(super) events: Vec<TriggerEvent>,

@@ -18,10 +18,16 @@ pub(in crate::schema_state::replay::alter::partition) fn attach_indexes(
     }
     let children = partition_children(state);
     let mut occupied = OccupiedIndexNames::default();
-    let incomplete = super::super::index_attach::incomplete_indexes(state)
-        .into_iter()
-        .filter_map(|(schema, table, name)| (schema == child.0 && table == child.1).then_some(name))
-        .collect();
+    let incomplete = if state.relations[child].indexes.is_empty() {
+        BTreeSet::new()
+    } else {
+        super::super::index_attach::incomplete_indexes(state)
+            .into_iter()
+            .filter_map(|(schema, table, name)| {
+                (schema == child.0 && table == child.1).then_some(name)
+            })
+            .collect()
+    };
     for index in indexes {
         let constraint_backed = index.constraint_backed;
         let attachment = copy_index(

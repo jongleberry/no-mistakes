@@ -45,6 +45,17 @@ pub(super) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
             } => {
                 event.kind = conditional_table_change(table, *table_if_exists, *only);
             }
+            Kind::SetColumnDefault { table, only, .. } => {
+                event.kind = Kind::OpaqueAlter {
+                    table: table.clone(),
+                    if_exists: false,
+                    only: *only,
+                    categories: vec![Cat::Columns],
+                    reason: "conditional ALTER TABLE statement may execute".to_string(),
+                    partition: None,
+                    invalidate_incoming_foreign_keys: false,
+                };
+            }
             Kind::SetColumnNotNull { table, only, .. }
             | Kind::ValidateConstraint { table, only, .. } => {
                 event.kind = conditional_table_change(table, false, *only);
@@ -62,9 +73,14 @@ pub(super) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
             kind => {
                 if let Kind::Auxiliary(auxiliary) = kind {
                     if let Auxiliary::RenameView { conditional, .. }
+                    | Auxiliary::DropView { conditional, .. }
                     | Auxiliary::RenameFunction { conditional, .. } = auxiliary.as_mut()
                     {
                         *conditional = true;
+                        continue;
+                    }
+                    if let Auxiliary::CreateView(view) = auxiliary.as_mut() {
+                        view.conditional = true;
                         continue;
                     }
                     if let Some(conditional) = make_named_mutation_conditional(auxiliary) {
@@ -125,9 +141,9 @@ fn conditional_scope(kind: &Kind) -> (Option<&crate::schema_state::SqlQualifiedN
             Some(table),
             vec![Cat::Columns, Cat::Constraints, Cat::Indexes],
         ),
-        Kind::SetColumnDefault { table, .. }
-        | Kind::CommentTable { table, .. }
-        | Kind::CommentColumn { table, .. } => (Some(table), vec![Cat::Columns]),
+        Kind::CommentTable { table, .. } | Kind::CommentColumn { table, .. } => {
+            (Some(table), vec![Cat::Columns])
+        }
         Kind::DropTable {
             table,
             cascade: false,

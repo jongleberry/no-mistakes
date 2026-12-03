@@ -6,6 +6,7 @@ use sqlparser::ast::{Expr, Query, SelectItem, SetExpr, TableFactor, Visitor};
 use std::ops::ControlFlow;
 
 mod distinct;
+mod rows;
 
 pub(super) fn direct_columns(query: &Query, relation: &SchemaRelation) -> Option<BTreeSet<String>> {
     let SetExpr::Select(select) = query.body.as_ref() else {
@@ -70,6 +71,9 @@ impl Visitor for Columns {
     }
 
     fn pre_visit_expr(&mut self, expression: &Expr) -> ControlFlow<()> {
+        if rows::has_expanded_wildcard(expression) {
+            return ControlFlow::Break(());
+        }
         let ident = match expression {
             Expr::Identifier(ident) => Some(ident),
             Expr::CompoundIdentifier(parts) => parts.last(),

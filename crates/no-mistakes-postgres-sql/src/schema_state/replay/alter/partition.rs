@@ -11,7 +11,9 @@ pub(in crate::schema_state::replay) use foreign_keys::{
     copy_foreign_keys, invalidate_partition_foreign_keys, propagate_foreign_key,
     validate_foreign_key,
 };
-pub(in crate::schema_state::replay) use index_attach::{attach_index, finish_index_coverage};
+pub(in crate::schema_state::replay) use index_attach::{
+    attach_index, finish_index_coverage, retain_incomplete_parent_coverage,
+};
 pub(in crate::schema_state::replay) use indexes::{
     copy_indexes, propagate_index, CopyMode, OccupiedIndexNames,
 };

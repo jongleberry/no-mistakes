@@ -179,11 +179,10 @@ fn copy_like_checks(
     provenance: &SchemaProvenance,
 ) {
     for (name, check) in &source.check_constraints {
-        let mut check = check.clone();
+        let mut check = check.copy_at(provenance);
         check.local = true;
         check.validated = true;
         check.inheritance_count = 0;
-        check.provenance = provenance.clone();
         if let Some(existing) = destination.check_constraints.get(name) {
             check.inheritance_count = existing.inheritance_count;
             if existing.definition != check.definition {

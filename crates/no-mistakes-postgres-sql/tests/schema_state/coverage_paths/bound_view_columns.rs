@@ -27,6 +27,41 @@ fn absent_row_type_bindings_withhold_only_matching_views_after_cascade() {
 }
 
 #[test]
+fn column_cascades_withhold_expanded_row_constructor_views() {
+    let state = replay("review_row_constructor_columns.sql");
+    assert!(!view_is_proven(&state, "expanded_constructor"));
+    assert!(view_is_proven(&state, "whole_row_function"));
+}
+
+#[test]
+fn conditional_view_replacement_and_drop_withhold_dependent_definitions() {
+    let state = replay("review_conditional_view_mutations.sql");
+    for name in ["maybe_replaced", "maybe_dropped", "maybe_dropped_child"] {
+        assert!(!view_is_proven(&state, name), "{name}");
+    }
+    assert!(view_is_proven(&state, "retained_view"));
+}
+
+#[test]
+fn a_relation_cascade_withholds_policies_with_stored_relation_oids() {
+    let state = replay("review_policy_relation_oid.sql");
+    let matching = state.relation("public", "oid_policy_survivor").unwrap();
+    assert!(!matching.coverage.rls.is_proven());
+    let control = state.relation("public", "oid_policy_control").unwrap();
+    assert!(control.coverage.rls.is_proven());
+    assert!(control.policies.contains_key("different_oid"));
+}
+
+#[test]
+fn implicit_regclass_literals_bind_to_views_through_catalog_functions() {
+    let state = replay("review_view_implicit_regclass.sql");
+    for name in ["view_relation_size", "view_table_size"] {
+        assert!(state.relation("public", name).is_none(), "{name}");
+    }
+    assert!(view_is_proven(&state, "view_plain_text"));
+}
+
+#[test]
 fn update_target_is_bound_even_when_a_cte_has_the_same_name() {
     let state = replay("01_review_cte_update_target.sql");
     assert!(

@@ -467,3 +467,6 @@ fn renaming_a_relation_withholds_an_affected_policy_query() {
 
 #[path = "schema_state_adapter/wildcards.rs"]
 mod wildcards;
+
+#[path = "schema_state_adapter/trigger_catalog.rs"]
+mod trigger_catalog;

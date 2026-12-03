@@ -95,11 +95,12 @@ client.chat.completions.create();
 
 - `modules` lists exact package specifiers whose default export, named
   exports, or namespace construct a client. Relative, subpath, `file:`, and
-  absolute specifiers are never treated as that package. Imports stay quiet
-  unless an in-file write invalidates their iterable provenance. When
-  options are given, `modules` must list at least one package. An options
-  object without `modules`, or with an empty array, is a configuration error.
-  Setting only the severity (`"error"`) is valid and reports nothing.
+  absolute specifiers are never treated as that package. Imports from outside
+  the configured SDK packages stay quiet unless an in-file write invalidates
+  their iterable provenance. When options are given, `modules` must list at
+  least one package. An options object without `modules` or with an empty
+  array is a configuration error. Setting only the severity (`"error"`) is
+  valid and reports nothing.
 - `chain` is the member path, one property per entry. It defaults to
   `["chat", "completions"]`. A trailing call such as `.create()` may follow
   the path. A call in the middle (`client.chat().completions`) is that call's

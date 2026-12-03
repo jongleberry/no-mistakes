@@ -37,6 +37,7 @@ pub enum SqlSchemaEventKind {
         categories: Vec<SchemaCoverageCategory>,
         reason: String,
         partition: Option<SqlQualifiedName>,
+        cascade_constraints: bool,
     },
     CreateTable(SqlSchemaCreateTable),
     AddColumn {

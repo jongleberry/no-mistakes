@@ -10,3 +10,5 @@ DO $$ DECLARE assert boolean; BEGIN assert = true; END; $$;
 DO $$ BEGIN LOOP EXIT WHEN true; END LOOP; END; $$;
 DO $$ BEGIN <<retry_loop>> LOOP CONTINUE retry_loop WHEN false; EXIT retry_loop; END LOOP; END; $$;
 DO $$ DECLARE exit boolean; continue boolean; BEGIN exit := true; continue := false; END; $$;
+DO $$ DECLARE BEGIN NULL; END; $$;
+DO $$ <<outer_block>> DECLARE BEGIN NULL; END outer_block; $$;

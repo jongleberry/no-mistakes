@@ -107,11 +107,17 @@ fn extract_parsed_migration_facts(
         if !procedural_body {
             barriers.record(statement, position, &mut facts.definition_events);
         }
+        if creation_namespace.observe(statement) && !procedural_body {
+            facts.search_path_changes.insert(
+                (line, position.column.max(1) as usize),
+                creation_namespace.at_create(),
+            );
+        }
         table_events::record(
             statement,
             &mut table_positions,
             &mut facts.table_events,
-            &mut creation_namespace,
+            &creation_namespace,
         );
         match statement {
             Statement::CreateIndex(index) => {

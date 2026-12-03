@@ -1,8 +1,9 @@
 "use strict";
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
-const { resolveVariable, stableVariable } = require("./async-target-bindings");
+const { stableVariable } = require("./async-target-bindings");
 const { arrayContainer, arraySlot } = require("./openai-chat-array");
+const { isUndefinedSlot, markSlotDefault } = require("./openai-chat-default-presence");
 const { bindingPattern, elementOrigin, iterableWritten } = require("./openai-chat-iterable");
 const { isExternalBinding } = require("./openai-chat-origin");
 const { MAX_DEPTH, OTHER, SDK, UNKNOWN, merge, other, unknown } = require("./openai-chat-path");
@@ -42,16 +43,6 @@ function isNonIterableLiteral(node) {
               member.value.type === "Literal"))),
     )
   );
-}
-
-function isUndefinedSlot(value, context) {
-  if (value === null) return true;
-  const node = value ? unwrapSequence(unwrapExpression(value)) : null;
-  if (!node) return false;
-  if (node.type === "UnaryExpression") return node.operator === "void";
-  if (node.type !== "Identifier" || node.name !== "undefined") return false;
-  const variable = resolveVariable(node, context);
-  return !variable?.defs.some((def) => def.type && def.type !== "ImplicitGlobalVariable");
 }
 
 function bindingOrigin(values, { context, modules, classify }) {
@@ -138,11 +129,15 @@ function collectArrayBindings(pattern, rows, tools, bindings, start = 0) {
       continue;
     }
     const key = String(offset);
+    const valueAt = (row, shallowOnly) =>
+      row && !arrayBlocked(row.tracks, key, tools.context, shallowOnly)
+        ? arraySlot(row.array, offset)
+        : undefined;
+    markSlotDefault(element, rows, (row) => valueAt(row, true), tools);
     if (nested.type === "ArrayPattern") {
       const nextRows = rows.map((row) => {
         if (!row) return row;
-        if (arrayBlocked(row.tracks, key, tools.context, true)) return undefined;
-        const value = arraySlot(row.array, offset);
+        const value = valueAt(row, true);
         const isDefault =
           element.type === "AssignmentPattern" && isUndefinedSlot(value, tools.context);
         return arrayRow(
@@ -158,8 +153,7 @@ function collectArrayBindings(pattern, rows, tools, bindings, start = 0) {
     }
     const values = rows.map((row) => {
       if (!row) return row;
-      if (arrayBlocked(row.tracks, key, tools.context, false)) return undefined;
-      const value = arraySlot(row.array, offset);
+      const value = valueAt(row, false);
       return element.type === "AssignmentPattern" && isUndefinedSlot(value, tools.context)
         ? element.right
         : value;
@@ -169,16 +163,20 @@ function collectArrayBindings(pattern, rows, tools, bindings, start = 0) {
   }
 }
 
-function forOfBindings(statement, context, modules, classify) {
+function forOfBindings(statement, context, modules, classify, defaultStates) {
   const left = statement.left;
   const pattern = bindingPattern(
     left?.type === "VariableDeclaration" ? left.declarations[0]?.id : left,
   );
   if (!pattern) return [];
   if (pattern.type === "ArrayPattern") {
-    const container = arrayContainer(statement.right, context);
+    const right = unwrapSequence(unwrapExpression(statement.right));
+    const container = arrayContainer(
+      right.type === "AwaitExpression" ? right.argument : right,
+      context,
+    );
     if (container) {
-      const tools = { context, modules, classify };
+      const tools = { context, modules, classify, defaultStates };
       const rootTracks = container.variables.length
         ? [{ variables: container.variables, base: [] }]
         : [];

@@ -73,4 +73,30 @@ function nullishOperand(node, context) {
   return null;
 }
 
-module.exports = { defaultPresence, nullishOperand };
+function isUndefinedSlot(value, context) {
+  if (value === null) return true;
+  const node = value ? unwrapSequence(unwrapExpression(value)) : null;
+  if (!node) return false;
+  if (node.type === "UnaryExpression") return node.operator === "void";
+  if (node.type !== "Identifier" || node.name !== "undefined") return false;
+  const variable = resolveVariable(node, context);
+  return !variable?.defs.some((def) => def.type && def.type !== "ImplicitGlobalVariable");
+}
+
+function markSlotDefault(element, rows, read, { context, defaultStates }) {
+  if (element.type !== "AssignmentPattern") return;
+  let presence;
+  for (const row of rows) {
+    if (row === null) continue;
+    const value = read(row);
+    if (isUndefinedSlot(value, context)) {
+      defaultStates.delete(element);
+      return;
+    }
+    if (defaultPresence(value, context) !== "defined") presence = "uncertain";
+    else presence ??= "defined";
+  }
+  if (presence) defaultStates.set(element, presence);
+}
+
+module.exports = { defaultPresence, isUndefinedSlot, markSlotDefault, nullishOperand };

@@ -185,7 +185,7 @@ module.exports = {
         );
         if (!leftPattern || !patternMayMatch(leftPattern, chain)) return;
         markForOfDefaults(leftPattern, node.right, context, defaultStates);
-        for (const binding of forOfBindings(node, context, modules, classify)) {
+        for (const binding of forOfBindings(node, context, modules, classify, defaultStates)) {
           walk(binding.pattern, binding.segments, binding.status);
         }
       },

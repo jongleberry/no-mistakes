@@ -33,7 +33,10 @@ function literalContainer(node, context, seen, includeArray = false, variables =
   node = unwrap(node);
   if (!node) return null;
   if (depth > MAX_DEPTH) return { hitDepth: true };
-  if (node.type === "ObjectExpression" || (includeArray && node.type === "ArrayExpression")) {
+  if (
+    node.type === "ObjectExpression" ||
+    (includeArray && (node.type === "ArrayExpression" || node.type === "ConditionalExpression"))
+  ) {
     return {
       object: node,
       tracks: variables.length ? [{ variables, base: [] }] : [],
@@ -149,6 +152,7 @@ function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
     return other();
   }
   if (node.type === "ConditionalExpression") {
+    if (tracksBlocked(tracks, segments.slice(index), context, true)) return unresolved(segments);
     const left = read(unwrap(node.consequent), segments, index, tools, seen, tracks, depth + 1);
     const right = read(unwrap(node.alternate), segments, index, tools, seen, tracks, depth + 1);
     const origin = merge(left, right);
@@ -174,6 +178,8 @@ function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
     if (origin.status === UNKNOWN) return unresolved(segments);
     return other();
   }
+  if (found.object.type === "ConditionalExpression")
+    return read(found.object, segments, index, tools, seen, found.tracks, found.depth);
   if (seen.has(found.object)) return unresolved(segments);
   const next = new Set(seen).add(found.object);
   const segment = segments[index];

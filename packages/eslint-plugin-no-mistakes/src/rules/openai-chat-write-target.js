@@ -1,6 +1,8 @@
 "use strict";
 
 const { resolveVariable } = require("./async-target-bindings");
+const { propertyName } = require("./ast-property-name");
+const { MAX_DEPTH, computedName } = require("./openai-chat-path");
 
 const { unwrapExpression, unwrapSequence, unwrapTransparentParent } = require("./async-ast");
 const indicesByArray = new WeakMap();
@@ -80,6 +82,26 @@ function arrayHolder(value, context) {
   return variable ? { variable, key } : null;
 }
 
+function collectAliases(target, prefix, context, aliases, depth = 0, complete = true) {
+  if (target?.type === "Identifier") {
+    const variable = resolveVariable(target, context);
+    if (variable) aliases.push({ variable, prefix, complete });
+    return;
+  }
+  if (target?.type !== "ObjectPattern") return;
+  if (depth >= MAX_DEPTH) {
+    aliases.push({ prefix, complete: false });
+    return;
+  }
+  for (const prop of target.properties) {
+    if (prop.type !== "Property") continue;
+    const name = prop.computed ? computedName(prop.key, context) : propertyName(prop.key);
+    const known = complete && name != null;
+    const value = prop.value.type === "AssignmentPattern" ? prop.value.left : prop.value;
+    collectAliases(value, known ? prefix.concat(name) : prefix, context, aliases, depth + 1, known);
+  }
+}
+
 function valueParent(node) {
   let current = unwrapTransparentParent(node);
   while (
@@ -91,4 +113,4 @@ function valueParent(node) {
   return current;
 }
 
-module.exports = { arrayHolder, isAssigned, valueParent };
+module.exports = { arrayHolder, collectAliases, isAssigned, valueParent };

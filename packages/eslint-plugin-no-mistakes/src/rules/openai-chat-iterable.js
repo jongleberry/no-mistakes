@@ -16,7 +16,7 @@ const {
   unknown,
 } = require("./openai-chat-path");
 const { singleInit } = require("./openai-chat-callable");
-const { arrayPropertyBlocked, propertyBlocked } = require("./openai-chat-writes");
+const { arrayPropertyBlocked } = require("./openai-chat-writes");
 
 function unwrap(node) {
   return unwrapSequence(unwrapExpression(node));
@@ -55,15 +55,20 @@ function memberIterableOrigin(node, context, modules, seen, classify, depth = 0)
   const path = pathOf(node, context, false);
   if (iterableWritten(node, context, path)) return unknown();
   const root = unwrap(path.root);
+  const budget = { remaining: MAX_DEPTH - depth };
+  if (root?.type === "CallExpression") {
+    const source = resolveModuleBinding(root, context, new Set(), budget)?.source;
+    if (source && !modules.has(source)) return other();
+  }
   const target =
     root?.type === "NewExpression" || root?.type === "CallExpression" ? unwrap(root.callee) : root;
   const targetRoot =
     target?.type === "MemberExpression" ? pathOf(target, context, false).root : target;
   const binding =
     targetRoot?.type === "Identifier"
-      ? resolveModuleBinding(targetRoot, context, new Set(), { remaining: MAX_DEPTH - depth })
+      ? resolveModuleBinding(targetRoot, context, new Set(), budget)
       : null;
-  if (binding) {
+  if (binding || isExternalBinding(root, context, depth)) {
     const origin = classify(node, context, modules, seen, depth + 1);
     return origin.status === OTHER ? other() : unknown();
   }
@@ -86,13 +91,8 @@ function elementOrigin(node, context, modules, seen, classify, depth = 0) {
       return other();
   }
   if (node.type === "Identifier") {
-    const variable = resolveVariable(node, context);
+    if (arrayPropertyBlocked(resolveVariable(node, context), [], context)) return unknown();
     const init = singleInit(node, context);
-    const writes =
-      unwrap(init)?.type === "ArrayExpression"
-        ? arrayPropertyBlocked(variable, [], context)
-        : propertyBlocked(variable, [], context);
-    if (writes) return unknown();
     const binding = resolveModuleBinding(node, context, new Set(), {
       remaining: MAX_DEPTH - depth,
     });

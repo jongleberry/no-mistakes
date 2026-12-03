@@ -432,3 +432,37 @@ const untouchedRowsAlias = untouchedStore.rows;
 for (const [[{ chat: { completions } }]] of [untouchedRowsAlias]) {
   void completions;
 }
+
+import directRows from "direct-rows";
+import aliasedRows from "aliased-rows";
+import unmodifiedRows from "unmodified-rows";
+directRows.push(new OpenAI());
+const aliasedRowsBinding = aliasedRows;
+aliasedRowsBinding.push(new OpenAI());
+for (const { chat: { completions } } of directRows) {
+  void completions;
+}
+for (const { chat: { completions } } of aliasedRows) {
+  void completions;
+}
+for (const { chat: { completions } } of unmodifiedRows) {
+  void completions;
+}
+for (const [[{ chat: { completions } }]] of await [[[new OpenAI()]]]) {
+  void completions;
+}
+
+const siblingDefaultRows = [[{}, {}]];
+siblingDefaultRows[0][1] = {};
+for (const [{ chat: { completions } } = new OpenAI()] of siblingDefaultRows) {
+  void completions;
+}
+const selectedDefaultRows = [[{}, {}]];
+selectedDefaultRows[0][0] = {};
+for (const [{ chat: { completions } } = new OpenAI()] of selectedDefaultRows) {
+  void completions;
+}
+const missingDefaultRows = [[, {}]];
+for (const [{ chat: { completions } } = new OpenAI()] of missingDefaultRows) {
+  void completions;
+}

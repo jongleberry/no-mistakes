@@ -1,12 +1,15 @@
 "use strict";
 
 const { unwrapTransparentParent } = require("./async-ast");
-const { resolveVariable } = require("./async-target-bindings");
-const { propertyName } = require("./ast-property-name");
 const { ARRAY_METHODS } = require("./no-object-mutation-ast");
 const { arrayIndex } = require("./openai-chat-array");
-const { MAX_DEPTH, computedName, segmentName } = require("./openai-chat-path");
-const { arrayHolder, isAssigned, valueParent } = require("./openai-chat-write-target");
+const { segmentName } = require("./openai-chat-path");
+const {
+  arrayHolder,
+  collectAliases,
+  isAssigned,
+  valueParent,
+} = require("./openai-chat-write-target");
 
 const referenceFactsByContext = new WeakMap();
 
@@ -46,36 +49,13 @@ function blocksProperty(write, path) {
   return true;
 }
 
-function collectAliases(target, context, aliases, prefix, depth = 0, complete = true) {
-  if (target?.type === "Identifier") {
-    const variable = resolveVariable(target, context);
-    if (variable) aliases.push({ variable, prefix, complete });
-    return;
-  }
-  if (target?.type !== "ObjectPattern") return;
-  if (depth >= MAX_DEPTH) {
-    aliases.push({ prefix, complete: false });
-    return;
-  }
-  for (const property of target.properties) {
-    if (property.type !== "Property") continue;
-    const name = property.computed
-      ? computedName(property.key, context)
-      : propertyName(property.key);
-    const known = complete && name != null;
-    const value =
-      property.value.type === "AssignmentPattern" ? property.value.left : property.value;
-    collectAliases(value, context, aliases, known ? prefix.concat(name) : prefix, depth + 1, known);
-  }
-}
-
 function blocksGrowth(write, minIndex, base) {
   if (minIndex == null || !base || !blocksProperty(write, base)) return false;
   const slot = write[base.length];
   return arrayIndex(slot) && Number(slot) >= minIndex;
 }
 
-function addAliasReferences(chain, context, aliases) {
+function collectAliasReference(chain, context, aliases) {
   if (chain.names.includes(null)) return;
   const parent = chain.node.parent;
   let target = null;
@@ -88,7 +68,7 @@ function addAliasReferences(chain, context, aliases) {
   ) {
     target = parent.left;
   }
-  collectAliases(target, context, aliases, chain.names);
+  collectAliases(target, chain.names, context, aliases);
 }
 
 function referenceFacts(variable, context) {
@@ -111,7 +91,7 @@ function referenceFacts(variable, context) {
       const receiver = mutationReceiver(chain);
       if (receiver) mutations.push(receiver);
     }
-    addAliasReferences(chain, context, aliases);
+    collectAliasReference(chain, context, aliases);
     const holder = arrayHolder(valueParent(reference.identifier), context);
     if (holder) holders.push(holder);
   }

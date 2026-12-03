@@ -38,3 +38,17 @@ const localComputed = [
   },
 ];
 localComputed[0].chat.completions.create();
+
+const conditionalClients = flag ? [new OpenAI()] : [new OpenAI()];
+conditionalClients[0].chat.completions.create();
+
+const conditionalRow = flag ? [new OpenAI()] : [new OpenAI()];
+const conditionalMatrix = [conditionalRow];
+conditionalMatrix[0][0].chat.completions.create();
+
+const conditionalLocal = flag ? [localComputed[0]] : [{}];
+conditionalLocal[0]?.chat?.completions?.create?.();
+
+const rewrittenConditional = flag ? [{}] : [{}];
+rewrittenConditional[0] = new OpenAI();
+rewrittenConditional[0].chat.completions.create();

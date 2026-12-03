@@ -1,6 +1,14 @@
 use super::dockerfile_expand::{
-    eval_var_expr_depth, push_bounded, unescape_single, ArgScope, ExpandError, MAX_EXPANDED_BYTES,
+    eval_var_expr_depth, push_bounded, ArgScope, ExpandError, MAX_EXPANDED_BYTES,
 };
+
+pub(super) fn unescape_single(raw: &str) -> String {
+    raw.strip_prefix('\'')
+        .and_then(|s| s.strip_suffix('\''))
+        .unwrap_or(raw)
+        .replace("\\'", "'")
+        .replace("\\\\", "\\")
+}
 
 pub(super) fn expand_param_value(
     raw: &str,

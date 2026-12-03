@@ -122,22 +122,22 @@ jobs:
   lint:
     runs-on: fleet-small
     steps:
-      - uses: actions/checkout@v4
+      - run: echo ready
   build:
     runs-on: fleet-large
     services:
       db:
         image: postgres:16
     steps:
-      - uses: actions/checkout@v4
+      - run: echo ready
   deploy:
     runs-on: fleet-large
     steps:
-      - uses: actions/checkout@v4
+      - run: echo ready
   train:
     runs-on: fleet-gpu
     steps:
-      - uses: actions/checkout@v4
+      - run: echo ready
 ```
 
 ```yaml
@@ -148,7 +148,7 @@ jobs:
   eval:
     runs-on: fleet-gpu
     steps:
-      - uses: actions/checkout@v4
+      - run: echo ready
 ```
 
 ## Fix

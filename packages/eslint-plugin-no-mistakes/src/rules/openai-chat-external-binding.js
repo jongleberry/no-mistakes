@@ -98,4 +98,8 @@ function traceLoopBinding(variable, iterable, context, modules, seen, depth, tra
   return result ?? leaf(other());
 }
 
-module.exports = { isExternalBinding, loopIterable, traceLoopBinding };
+function externalSource(source, context) {
+  return source === "external" || isExternalBinding(source, context);
+}
+
+module.exports = { externalSource, isExternalBinding, loopIterable, traceLoopBinding };

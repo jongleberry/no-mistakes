@@ -3,9 +3,14 @@
 const { defaultPresence, recordPropertyDefault } = require("./openai-chat-default-presence");
 const { arrayContainer, arraySlot } = require("./openai-chat-array");
 const { arrayElementOrigin, bindingPattern, patternSegment } = require("./openai-chat-iterable");
-const { isProperPrefix, matchKind, missingHead, missingHeadInPath } = require("./openai-chat-match");
+const {
+  isProperPrefix,
+  matchKind,
+  missingHead,
+  missingHeadInPath,
+} = require("./openai-chat-match");
 const { conditionalProperty, literalContainer, lookup } = require("./openai-chat-object-property");
-const { isExternalBinding } = require("./openai-chat-origin");
+const { externalSource } = require("./openai-chat-external-binding");
 const { OTHER, SDK, UNKNOWN } = require("./openai-chat-path");
 const { arrayPropertyBlocked } = require("./openai-chat-writes");
 
@@ -114,10 +119,6 @@ function tracedProperty(source, name, segments, status, tools) {
   }
   const combined = tools.combine(property, tools.context, tools.modules);
   return { segments: combined.segments, status: combined.status, source: property };
-}
-
-function externalSource(source, context) {
-  return source === "external" || isExternalBinding(source, context);
 }
 
 function walkPattern(pattern, segments, status, source, tools) {

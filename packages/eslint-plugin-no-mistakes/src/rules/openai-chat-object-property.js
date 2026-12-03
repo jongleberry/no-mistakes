@@ -10,7 +10,15 @@ const {
 const { arrayIndex, arraySlot, awaitedChoices } = require("./openai-chat-array");
 const { singleInit } = require("./openai-chat-callable");
 const { defaultPresence } = require("./openai-chat-default-presence");
-const { declarationKey, MAX_DEPTH, merge, other, SDK, unknown, UNKNOWN } = require("./openai-chat-path");
+const {
+  declarationKey,
+  MAX_DEPTH,
+  merge,
+  other,
+  SDK,
+  unknown,
+  UNKNOWN,
+} = require("./openai-chat-path");
 const { arrayPropertyBlocked, propertyBlocked } = require("./openai-chat-writes");
 
 function branches(node) {
@@ -173,10 +181,16 @@ function importedAliases(receiver, context, depth) {
   return variables;
 }
 
+function indexedSuffix(segments, index) {
+  while (index < segments.length && arrayIndex(segments[index])) index += 1;
+  return segments.slice(index);
+}
+
 module.exports = {
   branches,
   conditionalProperty,
   importedAliases,
+  indexedSuffix,
   literalContainer,
   lookup,
   externalDestructureHops,

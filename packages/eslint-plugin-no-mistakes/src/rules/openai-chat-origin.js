@@ -123,7 +123,7 @@ function classifyIdentifier(node, context, modules, seen, depth) {
   const def = variable.defs[0];
   if (def.type === "ClassName") return leaf(unknown());
   if (def.type === "FunctionName") return leaf(hasLaterWrite(node, context) ? unknown() : other());
-  const budget = { remaining: MAX_DEPTH - depth, computedName: path.constString };
+  const budget = { remaining: MAX_DEPTH - depth, computedName: path.computedName };
   const fact = resolveModuleBinding(node, context, new Set(), budget);
   if (fact) {
     const origin = moduleOrigin(fact, modules);

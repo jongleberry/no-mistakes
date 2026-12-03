@@ -13,6 +13,7 @@ const {
 const {
   branches,
   importedAliases,
+  indexedSuffix,
   literalContainer,
   lookup,
   readArraySlot,
@@ -37,11 +38,6 @@ function unwrap(node) {
 
 function unresolved(segments, hitDepth = false, unresolvedTail) {
   return { status: UNKNOWN, segments, hitDepth, evidence: unresolvedTail ? [unresolvedTail] : [] };
-}
-
-function indexedSuffix(segments, index) {
-  while (index < segments.length && arrayIndex(segments[index])) index += 1;
-  return segments.slice(index);
 }
 
 function read(node, segments, index, tools, seen, tracks = [], depth = 0) {

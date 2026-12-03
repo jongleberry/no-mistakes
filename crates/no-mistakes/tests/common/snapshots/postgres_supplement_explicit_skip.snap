@@ -1,0 +1,20 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "saved": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "PostgreSQL catalog conflict column:public.accounts.\"dbName\" (presence), 01_accounts.sql:1: migration value false, catalog value true",
+        "PostgreSQL catalog conflict column:public.accounts.\"sqlName\" (presence), 01_accounts.sql:3: migration value true, catalog value false"
+      ]
+    }
+  }
+}

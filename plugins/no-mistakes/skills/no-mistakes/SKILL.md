@@ -297,8 +297,8 @@ supplement unknown facts from a live database without writing a catalog file.
 The async equivalent is `check({ root, connectionEnv: "DATABASE_URL" })`.
 `--catalog-conflicts warn|error` (`catalogConflicts`) defaults to `warn`;
 `--catalog-conflict-treatment skip|both|sql|database`
-(`catalogConflictTreatment`) defaults to `skip`. Inspect named skip warnings
-when database-only facts are unavailable. An incompatible saved catalog is an
+(`catalogConflictTreatment`) defaults to `sql` and preserves proven migration
+facts. Inspect named skip warnings when database-only facts are unavailable. An incompatible saved catalog is an
 error: regenerate it with the installed version. See
 [schema supplements](https://github.com/jongleberry/no-mistakes/blob/main/docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
 

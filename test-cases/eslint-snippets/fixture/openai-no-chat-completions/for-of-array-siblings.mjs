@@ -592,3 +592,18 @@ labeledSelectedClient.label = "other";
 for (const [[{ label, chat: { completions } }]] of [[[labeledSelectedClient]]]) {
   void [label, completions];
 }
+
+for (const [[{ chat: { completions } }]] of [[[{ chat: new OpenAI().chat }]]]) {
+  void completions;
+}
+const getterWrapper = {
+  get chat() {
+    return loadChat();
+  },
+};
+for (const [[{ chat: { completions } }]] of [[[getterWrapper]]]) {
+  void completions;
+}
+for (const [[{ chat: { completions } }]] of [[[{ chat: { completions: {} } }]]]) {
+  void completions;
+}

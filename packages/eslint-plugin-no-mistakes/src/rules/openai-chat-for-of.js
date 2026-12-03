@@ -1,14 +1,19 @@
 "use strict";
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
-const { stableVariable } = require("./async-target-bindings");
 const { arrayContainer, arraySlot } = require("./openai-chat-array");
 const { isUndefinedSlot, markSlotDefault } = require("./openai-chat-default-presence");
 const { bindingPattern, iterableWritten, loopElementOrigin } = require("./openai-chat-iterable");
-const { bindingOrigin, objectReadPaths, selectedValueWritten } = require("./openai-chat-match");
+const {
+  bindingOrigin,
+  isConstructedRow,
+  objectReadPaths,
+  selectedValueWritten,
+  singleLiteralObject,
+} = require("./openai-chat-match");
 const { isExternalBinding } = require("./openai-chat-origin");
 const { markCommonDefaults } = require("./openai-chat-pattern");
-const { MAX_DEPTH, OTHER, SDK, UNKNOWN, unknown } = require("./openai-chat-path");
+const { OTHER, SDK, UNKNOWN, unknown } = require("./openai-chat-path");
 const { arrayPropertyBlocked, propertyBlocked } = require("./openai-chat-writes");
 
 const CONCRETE_NON_ARRAY = new Set([
@@ -57,13 +62,6 @@ function arrayBlocked(tracks, key, context, shallowOnly = false, minIndex = null
         arrayPropertyBlocked(v, lengthPath, context, { base, shallowOnly: true, minIndex }),
     );
   });
-}
-
-function isConstructedRow(node, context, depth = 0) {
-  if (node?.type === "NewExpression") return true;
-  if (node?.type !== "Identifier" || depth >= MAX_DEPTH) return false;
-  const init = stableVariable(node, context)?.defs[0].node.init;
-  return isConstructedRow(unwrapSequence(unwrapExpression(init)), context, depth + 1);
 }
 
 function arrayRow(entry, { context, modules, classify }) {
@@ -155,7 +153,8 @@ function collectArrayBindings(pattern, rows, tools, bindings, start = 0) {
     });
     const origin = bindingOrigin(values, tools);
     markCommonDefaults(nested, values, tools.context, tools.defaultStates);
-    if (origin.status !== OTHER) bindings.push({ pattern: nested, ...origin });
+    const source = singleLiteralObject(values, tools.context);
+    if (origin.status !== OTHER || source) bindings.push({ pattern: nested, ...origin, source });
   }
 }
 

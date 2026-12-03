@@ -3,7 +3,7 @@
 const { resolveVariable } = require("./async-target-bindings");
 const { propertyName } = require("./ast-property-name");
 const { ARRAY_METHODS } = require("./no-object-mutation-ast");
-const { arrayIndex, isKnownLiteralArray } = require("./openai-chat-array");
+const { arrayIndex, knownArrayAliasParent } = require("./openai-chat-array");
 const { MAX_DEPTH, computedName } = require("./openai-chat-path");
 
 const { unwrapExpression, unwrapSequence, unwrapTransparentParent } = require("./async-ast");
@@ -185,10 +185,10 @@ function valueParent(node) {
 }
 
 function aliasValueParent(node, context) {
-  if (node.parent?.type !== "AwaitExpression" || !isKnownLiteralArray(node.parent, context))
-    return node;
-  for (let depth = 0; depth < MAX_DEPTH && node.parent?.type === "AwaitExpression"; depth += 1) {
-    node = valueParent(node.parent);
+  for (let depth = 0; depth < MAX_DEPTH; depth += 1) {
+    const parent = knownArrayAliasParent(node, context, depth);
+    if (!parent) break;
+    node = valueParent(parent);
   }
   return node;
 }

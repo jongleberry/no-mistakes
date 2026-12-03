@@ -1,8 +1,9 @@
 "use strict";
 
-const { unwrapExpression } = require("./async-ast");
+const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { resolveVariable, stableVariable } = require("./async-target-bindings");
 const { patternSegment } = require("./openai-chat-iterable");
+const { literalContainer } = require("./openai-chat-object-property");
 const { MAX_DEPTH, UNKNOWN, merge, other, pathOf, unknown } = require("./openai-chat-path");
 const { propertyBlocked } = require("./openai-chat-writes");
 
@@ -99,6 +100,18 @@ function bindingOrigin(values, { context, modules, classify }) {
   return acc ?? other();
 }
 
+function singleLiteralObject(values, context) {
+  const source = values.length === 1 ? values[0] : null;
+  return literalContainer(source, context, new Set())?.object ? source : null;
+}
+
+function isConstructedRow(node, context, depth = 0) {
+  if (node?.type === "NewExpression") return true;
+  if (node?.type !== "Identifier" || depth >= MAX_DEPTH) return false;
+  const init = stableVariable(node, context)?.defs[0].node.init;
+  return isConstructedRow(unwrapSequence(unwrapExpression(init)), context, depth + 1);
+}
+
 function segmentsMayMatch(segments, chain) {
   const target = chain[chain.length - 1];
   return segments.some((segment) => segment == null || segment === target);
@@ -128,6 +141,7 @@ function isProperPrefix(segments, chain) {
 
 module.exports = {
   bindingOrigin,
+  isConstructedRow,
   matchKind,
   missingHead,
   matchesUncertainChain,
@@ -135,5 +149,6 @@ module.exports = {
   isProperPrefix,
   patternMayMatch,
   selectedValueWritten,
+  singleLiteralObject,
   segmentsMayMatch,
 };

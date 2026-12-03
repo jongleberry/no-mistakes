@@ -185,3 +185,40 @@ const deepChat5 = deepChat4;
 const deepChat6 = deepChat5;
 const deepChat7 = deepChat6;
 deepChat7[0]?.completions?.create?.();
+
+const namedMixedAwaitSource = flag ? [new OpenAI().chat] : loadChats();
+const namedMixedAwait = await namedMixedAwaitSource;
+namedMixedAwait[0]?.completions?.create?.();
+
+const trackedAwaitInput = flag ? [{}, {}] : [{}, {}];
+const trackedAwaitOutput = await trackedAwaitInput;
+trackedAwaitInput[0] = new OpenAI();
+trackedAwaitOutput[0]?.chat?.completions?.create?.();
+trackedAwaitOutput[1]?.chat?.completions?.create?.();
+
+const nullishAliasSource = [{}, new OpenAI()];
+const nullishAlias = nullishAliasSource ?? [];
+nullishAlias[0] = new OpenAI();
+nullishAliasSource[0]?.chat?.completions?.create?.();
+nullishAliasSource[1].chat.completions.create();
+
+const deepChat8 = deepChat7;
+deepChat8[0]?.completions?.create?.();
+
+const nestedNamedProperty = [[]];
+nestedNamedProperty[0].chat = new OpenAI().chat;
+nestedNamedProperty[0].chat.completions.create();
+const untouchedNamedProperty = [[]];
+untouchedNamedProperty[0]?.chat?.completions?.create?.();
+
+let ordinaryHolder;
+(ordinaryHolder = { client: new OpenAI() }).client.chat.completions.create();
+
+import externallyOwnedClients from "./unavailable-clients.mjs";
+import loadExternallyOwnedClients from "./unavailable-factory.mjs";
+externallyOwnedClients[0] = new OpenAI();
+externallyOwnedClients[0].chat.completions.create();
+externallyOwnedClients[1]?.chat?.completions?.create?.();
+const factoryOwnedClients = loadExternallyOwnedClients();
+factoryOwnedClients[0] = new OpenAI();
+factoryOwnedClients[0].chat.completions.create();

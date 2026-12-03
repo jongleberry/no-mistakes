@@ -1,7 +1,8 @@
 "use strict";
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
-const { resolveVariable, stableVariable } = require("./async-target-bindings");
+const { resolveVariable } = require("./async-target-bindings");
+const { arrayPropertyBlocked, propertyBlocked } = require("./openai-chat-writes");
 const {
   arrayIndex,
   arrayOperands,
@@ -9,9 +10,12 @@ const {
   awaitedChoices,
   isKnownLiteralArray,
 } = require("./openai-chat-array");
-const { defaultPresence } = require("./openai-chat-default-presence");
-const { lookup, tracksBlocked } = require("./openai-chat-object-property");
-const { propertyBlocked } = require("./openai-chat-writes");
+const {
+  branches,
+  literalContainer,
+  lookup,
+  tracksBlocked,
+} = require("./openai-chat-object-property");
 const { isExternalBinding } = require("./openai-chat-external-binding");
 const {
   MAX_DEPTH,
@@ -22,75 +26,11 @@ const {
   other,
   unknown,
   combineReadBranches,
-  merge,
   pathOf,
 } = require("./openai-chat-path");
 
 function unwrap(node) {
   return unwrapSequence(unwrapExpression(node));
-}
-
-function branches(node) {
-  return (
-    node.type === "ConditionalExpression" ||
-    (node.type === "LogicalExpression" && node.operator === "??")
-  );
-}
-
-function literalContainer(node, context, seen, includeArray = false, variables = [], depth = 0) {
-  node = unwrap(node);
-  if (!node) return null;
-  if (depth > MAX_DEPTH) return { hitDepth: true };
-  if (includeArray && node.type === "AssignmentExpression" && node.operator === "=")
-    return literalContainer(node.right, context, seen, includeArray, variables, depth + 1);
-  if (
-    node.type === "ObjectExpression" ||
-    (includeArray &&
-      (node.type === "ArrayExpression" ||
-        branches(node) ||
-        (node.type === "AwaitExpression" && awaitedChoices(node, context, depth).some(Boolean))))
-  ) {
-    return {
-      object: node,
-      tracks: variables.length ? [{ variables, base: [] }] : [],
-      depth,
-    };
-  }
-  if (seen.has(node)) return null;
-  if (node.type !== "Identifier") return null;
-  if (depth >= MAX_DEPTH) return { hitDepth: true };
-  const resolved = stableVariable(node, context);
-  if (!resolved) return null;
-  const next = new Set(seen).add(node);
-  return literalContainer(
-    resolved.defs[0].node.init,
-    context,
-    next,
-    includeArray,
-    variables.concat(resolved),
-    depth + 1,
-  );
-}
-
-function conditionalProperty(node, name, tools) {
-  const condition = unwrap(node);
-  if (condition?.type !== "ConditionalExpression") return null;
-  const { context, modules, combine } = tools;
-  const select = (branch) => {
-    const object = literalContainer(branch, context, new Set());
-    return object?.object ? lookup(object, name, context) : null;
-  };
-  const left = select(condition.consequent);
-  const right = select(condition.alternate);
-  if (!left || !right) return null;
-  const origin = merge(combine(left, context, modules), combine(right, context, modules));
-  const leftPresence = defaultPresence(left, context);
-  const rightPresence = defaultPresence(right, context);
-  return {
-    ...origin,
-    presence: leftPresence === rightPresence ? leftPresence : "uncertain",
-    source: origin.status === UNKNOWN ? "unresolved" : null,
-  };
 }
 
 function unresolved(segments, hitDepth = false, unresolvedTail) {
@@ -118,25 +58,32 @@ function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
     const choices =
       node.type === "AwaitExpression"
         ? awaitedChoices(node, context, depth)
-        : arrayOperands(node, context);
+        : arrayOperands(node, context).map((node) => ({ node, depth: depth + 1, variables: [] }));
     const fromArraySlot =
       tools.fromArraySlot ||
       (arrayIndex(segments[index]) &&
-        choices.some((choice) => isKnownLiteralArray(choice, context, depth + 1)));
-    const [left, right] = choices.map((choice) =>
-      choice
-        ? read(
-            unwrap(choice),
-            segments,
-            index,
-            { ...tools, fromArraySlot },
-            seen,
-            tracks,
-            depth + 1,
-          )
-        : unresolved(segments, false, fromArraySlot ? indexedSuffix(segments, index) : undefined),
-    );
-    return combineReadBranches(left, right, segments);
+        choices.some((choice) => isKnownLiteralArray(choice.node, context, choice.depth)));
+    const results = choices.map((choice) => {
+      if (!choice.node)
+        return unresolved(
+          segments,
+          false,
+          fromArraySlot ? indexedSuffix(segments, index) : undefined,
+        );
+      const nextTracks = choice.variables.length
+        ? tracks.concat({ variables: choice.variables, base: [] })
+        : tracks;
+      return read(
+        unwrap(choice.node),
+        segments,
+        index,
+        { ...tools, fromArraySlot },
+        seen,
+        nextTracks,
+        choice.depth,
+      );
+    });
+    return results.reduce((left, right) => combineReadBranches(left, right, segments));
   }
   const inner = literalContainer(node, context, seen, true, [], depth);
   if (inner?.hitDepth) return unresolved(segments, true, tailEvidence);
@@ -186,23 +133,34 @@ function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
 
 function readArraySlot(found, segment, context) {
   if (segment == null) return undefined;
-  if (!arrayIndex(segment)) return null;
-  if (tracksBlocked(found.tracks, [segment], context, true, true)) return undefined;
-  return arraySlot(found.object, Number(segment));
+  const indexed = arrayIndex(segment);
+  if (tracksBlocked(found.tracks, [segment], context, indexed, true)) return undefined;
+  return indexed ? arraySlot(found.object, Number(segment)) : null;
 }
 
 function objectPath(root, segments, seen, tools, depth = 0) {
-  const found = literalContainer(root, tools.context, seen, true, [], depth);
+  const { context } = tools;
+  const found = literalContainer(root, context, seen, true, [], depth);
   if (!found) {
-    const { context } = tools;
-    const variable = root?.type === "Identifier" ? resolveVariable(root, context) : null;
-    return variable &&
-      isExternalBinding(root, context) &&
-      propertyBlocked(variable, segments, context)
+    const receiver = unwrap(root);
+    if (
+      arrayIndex(segments[0]) &&
+      receiver?.type === "Identifier" &&
+      arrayPropertyBlocked(resolveVariable(receiver, context), segments, context)
+    )
+      return unresolved(segments, false, indexedSuffix(segments, 0));
+    return receiver?.type === "Identifier" &&
+      isExternalBinding(receiver, context) &&
+      propertyBlocked(resolveVariable(receiver, context), segments, context)
       ? unresolved(segments)
       : null;
   }
-  if (found.hitDepth) return unresolved(segments, true);
+  if (found.hitDepth)
+    return unresolved(
+      segments,
+      true,
+      arrayIndex(segments[0]) ? indexedSuffix(segments, 0) : undefined,
+    );
   return read(found.object, segments, 0, tools, seen, found.tracks, found.depth);
 }
 
@@ -227,4 +185,4 @@ function memberOrigin(node, context, modules, seen, classify, depth = 0, observe
     : origin;
 }
 
-module.exports = { conditionalProperty, literalContainer, memberOrigin, objectPath };
+module.exports = { memberOrigin, objectPath };

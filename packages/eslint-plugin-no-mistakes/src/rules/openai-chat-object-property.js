@@ -1,10 +1,60 @@
 "use strict";
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
-const { isReassigned, resolveVariable, staticImportSource } = require("./async-target-bindings");
+const {
+  isReassigned,
+  resolveVariable,
+  stableVariable,
+  staticImportSource,
+} = require("./async-target-bindings");
+const { awaitedChoices } = require("./openai-chat-array");
 const { singleInit } = require("./openai-chat-callable");
-const { declarationKey } = require("./openai-chat-path");
-const { arrayPropertyBlocked, propertyBlocked } = require("./openai-chat-writes");
+const { defaultPresence } = require("./openai-chat-default-presence");
+const { declarationKey, MAX_DEPTH, merge, UNKNOWN } = require("./openai-chat-path");
+>>>>>>> 058d158d80 (Retain array evidence through named awaits and deep aliases)const { arrayPropertyBlocked, propertyBlocked } = require("./openai-chat-writes");
+
+function branches(node) {
+  return (
+    node.type === "ConditionalExpression" ||
+    (node.type === "LogicalExpression" && node.operator === "??")
+  );
+}
+
+function literalContainer(node, context, seen, includeArray = false, variables = [], depth = 0) {
+  node = unwrapSequence(unwrapExpression(node));
+  if (!node) return null;
+  if (depth > MAX_DEPTH) return { hitDepth: true };
+  if (includeArray && node.type === "AssignmentExpression" && node.operator === "=")
+    return literalContainer(node.right, context, seen, includeArray, variables, depth + 1);
+  if (
+    node.type === "ObjectExpression" ||
+    (includeArray &&
+      (node.type === "ArrayExpression" ||
+        branches(node) ||
+        (node.type === "AwaitExpression" &&
+          awaitedChoices(node, context, depth).some((choice) => choice.node))))
+  ) {
+    return {
+      object: node,
+      tracks: variables.length ? [{ variables, base: [] }] : [],
+      depth,
+    };
+  }
+  if (seen.has(node)) return null;
+  if (node.type !== "Identifier") return null;
+  if (depth >= MAX_DEPTH) return { hitDepth: true };
+  const resolved = stableVariable(node, context);
+  if (!resolved) return null;
+  const next = new Set(seen).add(node);
+  return literalContainer(
+    resolved.defs[0].node.init,
+    context,
+    next,
+    includeArray,
+    variables.concat(resolved),
+    depth + 1,
+  );
+}
 
 function tracksBlocked(tracks, tail, context, checkLength = false, shallowOnly = false) {
   return tracks.some(({ variables, base }) => {
@@ -54,8 +104,29 @@ function lookup(found, name, context, shallowOnly = false) {
   return blocked ? undefined : (value ?? null);
 }
 
+function conditionalProperty(node, name, tools) {
+  const condition = unwrapSequence(unwrapExpression(node));
+  if (condition?.type !== "ConditionalExpression") return null;
+  const { context, modules, combine } = tools;
+  const select = (branch) => {
+    const object = literalContainer(branch, context, new Set());
+    return object?.object ? lookup(object, name, context) : null;
+  };
+  const left = select(condition.consequent);
+  const right = select(condition.alternate);
+  if (!left || !right) return null;
+  const origin = merge(combine(left, context, modules), combine(right, context, modules));
+  const leftPresence = defaultPresence(left, context);
+  const rightPresence = defaultPresence(right, context);
+  return {
+    ...origin,
+    presence: leftPresence === rightPresence ? leftPresence : "uncertain",
+    source: origin.status === UNKNOWN ? "unresolved" : null,
+  };
+}
+
 function externalDestructureHops(node, def, context, modules, remaining) {
-  const prop = def.name?.parent;
+>>>>>>> 058d158d80 (Retain array evidence through named awaits and deep aliases)  const prop = def.name?.parent;
   if (prop?.type !== "Property" || prop.parent?.type !== "ObjectPattern" || prop.value !== def.name)
     return null;
   if (def.node?.id !== prop.parent || isReassigned(node, context)) return null;
@@ -72,4 +143,12 @@ function externalDestructureHops(node, def, context, modules, remaining) {
   return null;
 }
 
-module.exports = { lookup, externalDestructureHops, tracksBlocked };
+module.exports = {
+  branches,
+  conditionalProperty,
+  literalContainer,
+  lookup,
+  externalDestructureHops,
+  tracksBlocked,
+};
+>>>>>>> 058d158d80 (Retain array evidence through named awaits and deep aliases)

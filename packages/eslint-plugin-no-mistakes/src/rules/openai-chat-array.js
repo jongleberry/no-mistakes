@@ -61,10 +61,59 @@ function arrayOperands(node, context) {
     : [node];
 }
 
+function collectAwaitedChoices(node, context, depth, variables, choices) {
+  node = unwrapSequence(unwrapExpression(node));
+  if (node && depth <= MAX_DEPTH) {
+    if (node.type === "ArrayExpression") {
+      choices.push({ node, depth, variables });
+      return;
+    }
+    if (depth < MAX_DEPTH && node.type === "Identifier") {
+      const variable = stableVariable(node, context);
+      if (variable) {
+        collectAwaitedChoices(
+          variable.defs[0].node.init,
+          context,
+          depth + 1,
+          variables.concat(variable),
+          choices,
+        );
+        return;
+      }
+    }
+    if (depth < MAX_DEPTH && node.type === "AwaitExpression") {
+      collectAwaitedChoices(node.argument, context, depth + 1, variables, choices);
+      return;
+    }
+    if (
+      depth < MAX_DEPTH &&
+      (node.type === "ConditionalExpression" ||
+        (node.type === "LogicalExpression" && node.operator === "??"))
+    ) {
+      for (const choice of arrayOperands(node, context)) {
+        collectAwaitedChoices(choice, context, depth + 1, variables, choices);
+      }
+      return;
+    }
+  }
+  choices.push({ node: null, depth, variables });
+}
+
 function awaitedChoices(node, context, depth) {
-  return arrayOperands(unwrapSequence(unwrapExpression(node.argument)), context).map((choice) =>
-    isKnownLiteralArray(choice, context, depth + 1) ? choice : null,
-  );
+  const choices = [];
+  collectAwaitedChoices(node.argument, context, depth + 1, [], choices);
+  return choices;
+}
+
+function knownArrayAliasParent(node, context, depth) {
+  const parent = node.parent;
+  if (parent?.type === "AwaitExpression" && isKnownLiteralArray(parent, context, depth))
+    return parent;
+  if (parent?.type !== "LogicalExpression" || parent.operator !== "??") return null;
+  const choices = nullishOperands(parent, context);
+  return choices.length === 1 && choices[0] === node && isKnownLiteralArray(node, context, depth)
+    ? parent
+    : null;
 }
 
 function arraySlot(array, index) {
@@ -84,4 +133,5 @@ module.exports = {
   arraySlot,
   awaitedChoices,
   isKnownLiteralArray,
+  knownArrayAliasParent,
 };

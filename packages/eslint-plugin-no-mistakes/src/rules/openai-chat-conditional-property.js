@@ -2,8 +2,7 @@
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { defaultPresence } = require("./openai-chat-default-presence");
-const { literalContainer } = require("./openai-chat-object");
-const { lookup } = require("./openai-chat-object-property");
+const { literalContainer, lookup } = require("./openai-chat-object-property");
 const { merge, other, unknown } = require("./openai-chat-path");
 
 function conditionalProperty(node, name, tools) {

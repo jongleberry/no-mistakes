@@ -41,6 +41,7 @@ pub(super) fn format_pg_type(data_type: &DataType) -> String {
         }
         DataType::Char(None) | DataType::Character(None) => "character(1)".to_string(),
         DataType::Char(len) | DataType::Character(len) => format_char("character", *len),
+        DataType::Bit(None) => "bit(1)".to_string(),
         DataType::VarBit(Some(len)) => format!("bit varying({len})"),
         DataType::VarBit(None) => "bit varying".to_string(),
         DataType::Numeric(info) | DataType::Decimal(info) | DataType::Dec(info) => {

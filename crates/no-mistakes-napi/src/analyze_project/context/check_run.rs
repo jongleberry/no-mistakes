@@ -91,10 +91,8 @@ impl SharedCheckContext {
             false,
         )?;
         let baseline_checks_enabled = baseline.is_some()
-            && config
-                .rules
-                .iter()
-                .any(|rule| config.rule_configured(&rule.rule));
+            && (self.queues_enabled
+                || config.rules.iter().any(|rule| config.rule_configured(&rule.rule)));
         if self.fact_files.is_empty()
             && self.graph_files.is_empty()
             && !self.filesystem_rules_enabled
@@ -178,9 +176,11 @@ impl SharedCheckContext {
             include_sql_verdicts,
         })?;
         results.incomplete.extend(session.check_failures());
-        if baseline.is_some() {
-            let coverage = BaselineCoverage::planned(&self.root, config, &self.plan)?;
-            results.finish_baseline(baseline, coverage)?;
+        if let Some(baseline) = baseline {
+            let coverage = baseline.coverage(
+                config, &self.plan, &self.fs_files, &session, &self.disable_directives,
+            )?;
+            results.finish_baseline(Some(baseline), coverage)?;
         }
         Ok(results)
     }

@@ -88,6 +88,11 @@ execute(loadImportStatement());
 
 ## Advisory examples
 
+The CLI and batched Node checks use the same scope for queue and disable
+directive advisories. Deleting an in-scope file makes its advisory allowance
+stale, so a refresh prunes it. Files excluded by the producer configuration
+keep their allowances.
+
 A rule application with `severity: advisory` can produce a new gate failure
 through its ordinary advisory finding. Fix the finding as you would the same
 rule at error severity. For an intentional exception, give a reason in the

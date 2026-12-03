@@ -111,27 +111,29 @@ impl ObservedAdvisories {
 
 impl BaselineCoverage {
     #[doc(hidden)]
-    pub fn with_observed_advisories(
+    pub(in crate::check_ratchet) fn with_observed_advisories(
         mut self,
         config: &NoMistakesConfig,
         files: &[PathBuf],
+        deleted: &[PathBuf],
         session: &crate::codebase::analysis_session::AnalysisSession,
         directives: &crate::codebase::rules::disable_directive_audit::PreparedDisableDirectives,
-    ) -> Self {
+    ) -> Result<Self> {
         if let Self::Complete { scopes, .. } = &mut self {
             scopes.observed_advisories = ObservedAdvisories {
                 queues: crate::queue::job_state_baseline_paths(
                     &scopes.root,
                     config,
                     files,
+                    deleted,
                     session,
                 ),
-                directives: directives.baseline_paths().clone(),
+                directives: directives.baseline_paths_with_deleted(config, deleted, session)?,
                 unused_directives_enabled: config.report_unused_disable_directives
                     == crate::config::v2::DisableDirectivePolicy::Advise,
             };
         }
-        self
+        Ok(self)
     }
 }
 

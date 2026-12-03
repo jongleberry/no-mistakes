@@ -7,7 +7,6 @@ use no_mistakes::codebase::rules::disable_directive_audit::PreparedDisableDirect
 use no_mistakes::diagnostics::{measure_if_enabled, TimingKind};
 use no_mistakes::invocation::{check_timeout, set_timeout_phase};
 use std::{path::PathBuf, sync::Arc};
-mod baseline;
 mod entry;
 mod playwright;
 mod setup;
@@ -107,13 +106,17 @@ fn run(
         &mut check_plan.plan,
     )?;
     let needs_shared_facts = check_plan.fact_demand.needs_shared_facts();
-    let coverage = baseline::coverage(
-        baseline.is_some(),
-        &root,
-        config,
-        &check_plan.plan,
-        (&views.filesystem, &session, &disable_directives),
-    )?;
+    let coverage = baseline
+        .as_ref()
+        .map_or(Ok(BaselineCoverage::Incomplete), |baseline| {
+            baseline.coverage(
+                config,
+                &check_plan.plan,
+                &views.filesystem,
+                &session,
+                &disable_directives,
+            )
+        })?;
     let (discovered, graph_files) = select_graph_files(
         views,
         needs_shared_facts,

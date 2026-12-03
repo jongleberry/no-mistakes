@@ -138,3 +138,47 @@ fn baseline_ratchet_refresh_prunes_resolved_producer_advisories() {
         );
     }
 }
+
+#[test]
+fn baseline_ratchet_refresh_prunes_deleted_advisory_sources_in_scope() {
+    for (config, excluded, file, kind) in [
+        (
+            "directive.yml",
+            "directive-excluded.yml",
+            "src/directive.ts",
+            "advisory:unused-disable-directive",
+        ),
+        (
+            "queue.yml",
+            "queue-excluded.yml",
+            "usage.ts",
+            "advisory:queues-check",
+        ),
+    ] {
+        let saved = super::super::saved_fixture::materialize_path(&fixture("producer-coverage"));
+        let root = saved.path();
+        let (status, initial) = check(root, &["--config", config, "--write-baseline"]);
+        assert_eq!(status, 0, "{initial}");
+        let path = root.join(initial["baselineRatchet"]["baselineFile"].as_str().unwrap());
+        let before = fs::read(&path).unwrap();
+        fs::remove_file(root.join(file)).unwrap();
+        let (status, skipped) = check(root, &["--config", excluded, "--write-baseline"]);
+        assert_eq!(status, 0, "{skipped}");
+        assert_eq!(fs::read(&path).unwrap(), before);
+        let (status, stale) = check(root, &["--config", config]);
+        assert_eq!(status, 1, "{stale}");
+        assert_eq!(
+            stale["baselineRatchet"]["counts"][kind]["stale"], 1,
+            "{stale}"
+        );
+        let (status, updated) = check(root, &["--config", config, "--write-baseline"]);
+        assert_eq!(status, 0, "{updated}");
+        fs::copy(fixture("producer-coverage").join(file), root.join(file)).unwrap();
+        let (status, recurred) = check(root, &["--config", config]);
+        assert_eq!(status, 1, "{recurred}");
+        assert_eq!(
+            recurred["baselineRatchet"]["counts"][kind]["new"], 1,
+            "{recurred}"
+        );
+    }
+}

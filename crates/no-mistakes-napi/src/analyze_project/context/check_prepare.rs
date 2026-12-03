@@ -164,11 +164,12 @@ impl SharedCheckContext {
         };
         let supplemental_call_site_files =
             fact_demand.supplemental_call_site_files(&fact_files, &graph_files);
-        let fs_files = if filesystem_rules_enabled || config.audits_disable_directives() {
-            discovered
-        } else {
-            Default::default()
-        };
+        let fs_files =
+            if filesystem_rules_enabled || config.audits_disable_directives() || config.baseline_ratchet.is_some() {
+                discovered
+            } else {
+                Default::default()
+            };
         Ok(Self {
             session,
             disable_directives,

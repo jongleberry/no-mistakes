@@ -121,6 +121,7 @@ pub(crate) fn job_state_baseline_paths(
     root: &Path,
     config: &NoMistakesConfig,
     files: &[PathBuf],
+    deleted: &[PathBuf],
     session: &AnalysisSession,
 ) -> std::collections::BTreeSet<PathBuf> {
     let Some(policy) = config
@@ -135,6 +136,7 @@ pub(crate) fn job_state_baseline_paths(
     let allow = policy.allow_globset();
     files
         .iter()
+        .chain(deleted)
         .filter(|path| {
             crate::codebase::dependencies::extract::is_indexable(path)
                 && !test_scope.is_match(root, path)

@@ -1,3 +1,5 @@
+mod coverage;
+
 use super::{BaselineCoverage, BaselineDocument, BaselineReport, BaselineSite, VERSION};
 use crate::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
 use anyhow::{ensure, Context, Result};

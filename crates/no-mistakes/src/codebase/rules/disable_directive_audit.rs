@@ -103,8 +103,23 @@ impl PreparedDisableDirectives {
         self.comments.is_empty()
     }
 
-    pub(crate) fn baseline_paths(&self) -> &BTreeSet<PathBuf> {
-        &self.baseline_paths
+    pub(crate) fn baseline_paths_with_deleted(
+        &self,
+        config: &NoMistakesConfig,
+        deleted: &[PathBuf],
+        session: &crate::codebase::analysis_session::AnalysisSession,
+    ) -> Result<BTreeSet<PathBuf>> {
+        let mut paths = self.baseline_paths.clone();
+        if !deleted.is_empty()
+            && config.report_unused_disable_directives != DisableDirectivePolicy::Report
+        {
+            let audit_hygiene = config.audits_disable_directives() && !config.rules.is_empty();
+            paths.extend(
+                scopes::comment_scopes(&self.root, config, deleted, audit_hygiene, Some(session))?
+                    .into_keys(),
+            );
+        }
+        Ok(paths)
     }
 
     /// Finalization only matches retained comments to consumed provenance.

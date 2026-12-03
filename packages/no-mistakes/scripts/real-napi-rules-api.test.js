@@ -39,6 +39,7 @@ require("./postgres-detached-executors-api.test.js");
 require("./postgres-executor-obligations-api.test.js");
 require("./postgres-lock-written-rows-api.test.js");
 require("./materialized-view-shape-api.test.js");
+require("./check-baseline-advisory-api.test.js");
 require("./postgres-statement-policy-options-api.test.js");
 require("./postgres-returned-entrypoints-api.test.js");
 require("./postgres-helper-tracing-api.test.js");

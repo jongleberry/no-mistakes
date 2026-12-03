@@ -3,8 +3,8 @@ use super::{Audit, Candidate};
 use crate::fx::FxHashSet;
 use crate::statements::keyed_lookups::query::cte_scope::CteResolver;
 use sqlparser::ast::{
-    Assignment, Expr, FromTable, MergeAction, MergeClauseKind, MergeInsertKind, MergeUpdateKind,
-    OutputClause, SelectItem, Statement, UpdateTableFromKind,
+    Assignment, Expr, FromTable, MergeAction, MergeClauseKind, MergeUpdateKind, OutputClause,
+    SelectItem, Statement, UpdateTableFromKind,
 };
 
 impl Audit {
@@ -20,8 +20,20 @@ impl Audit {
             visit_action_values(statement, |value| {
                 super::embedding::projection_functions(value, &mut self.projection_calls);
             });
+            let returning_has_unmatched_rows = matches!(statement, Statement::Merge(merge)
+            if merge.clauses.iter().any(|clause| {
+                clause.clause_kind != MergeClauseKind::Matched
+                    && !matches!(clause.action, MergeAction::DoNothing { .. })
+            }));
             for item in returning {
-                self.inspect_projection(item, &scope);
+                if !returning_has_unmatched_rows
+                    || !matches!(
+                        item,
+                        SelectItem::UnnamedExpr(_) | SelectItem::ExprWithAlias { .. }
+                    )
+                {
+                    self.inspect_projection(item, &scope);
+                }
             }
             self.selects.push(scope);
         }
@@ -71,13 +83,7 @@ fn collect<'s>(
                 Some(OutputClause::Returning { select_items, .. }) => Some(select_items.as_slice()),
                 _ => None,
             };
-            let inserts_unmatched = merge.clauses.iter().any(|clause| {
-                matches!(
-                    clause.clause_kind,
-                    MergeClauseKind::NotMatched | MergeClauseKind::NotMatchedByTarget
-                ) && !matches!(clause.action, MergeAction::DoNothing { .. })
-            });
-            (returning, (!inserts_unmatched).then_some(merge.on.as_ref()))
+            (returning, Some(merge.on.as_ref()))
         }
         _ => return None,
     };
@@ -89,20 +95,12 @@ fn visit_action_values(statement: &Statement, mut visit: impl FnMut(&Expr)) {
         Statement::Update(update) => visit_assignment_values(&update.assignments, &mut visit),
         Statement::Merge(merge) => {
             for clause in &merge.clauses {
-                match &clause.action {
-                    MergeAction::Update(update) => {
+                if clause.clause_kind == MergeClauseKind::Matched {
+                    if let MergeAction::Update(update) = &clause.action {
                         if let MergeUpdateKind::Set(values) = &update.kind {
                             visit_assignment_values(values, &mut visit);
                         }
                     }
-                    MergeAction::Insert(insert) => {
-                        if let MergeInsertKind::Values(values) = &insert.kind {
-                            for value in values.rows.iter().flat_map(|row| row.iter()) {
-                                visit(value);
-                            }
-                        }
-                    }
-                    _ => {}
                 }
             }
         }

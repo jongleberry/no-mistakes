@@ -211,3 +211,7 @@ CROSS JOIN ((VALUES (1)) n(dummy) CROSS JOIN LATERAL (SELECT 1 AS lookup_id) p) 
 WHERE v.id = j.lookup_id;
 SELECT to_jsonb(v.*) FROM view_people v
 CROSS JOIN LATERAL (SELECT v.id FROM (VALUES (1)) v(id)) k WHERE v.id = k.id;
+
+MERGE INTO merge_payloads p USING view_people v ON id = 1
+WHEN MATCHED THEN UPDATE SET payload = to_jsonb(v.*)
+WHEN NOT MATCHED THEN INSERT (payload) VALUES ('{}'::jsonb);

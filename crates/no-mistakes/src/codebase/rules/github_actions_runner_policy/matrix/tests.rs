@@ -73,6 +73,7 @@ fn malformed_matrix_axes_and_entries_preserve_the_reason() {
         ("matrix-merge", "`strategy.matrix` uses a YAML merge key"),
         ("non-string-axis", "has a non-string key"),
         ("scalar-axis", "`strategy.matrix.runner` is not a static sequence"),
+        ("dynamic-axis-name", "`strategy.matrix` uses a dynamic axis name"),
         ("scalar-include", "`strategy.matrix.include` is not a static sequence"),
         ("non-string-include-key", "`strategy.matrix.include` has a non-string key"),
         ("scalar-exclude-item", "contains a non-mapping entry"),
@@ -292,7 +293,9 @@ fn a_comparison_limit_preserves_definite_runners_from_unchanged_base_rows() {
     job["strategy"]["matrix"]["include"][0]["runner"] = Value::from("fleet-allowed");
     assert!(matches!(
         resolve_runs_on(job.as_mapping().unwrap(), &job["runs-on"]),
-        RunsOn::Unanalyzable(reason) if reason.contains("comparison work limit")
+        RunsOn::Partial { labels, reason }
+            if labels == BTreeSet::from(["fleet-denied".to_owned()])
+                && reason.contains("comparison work limit")
     ));
 }
 

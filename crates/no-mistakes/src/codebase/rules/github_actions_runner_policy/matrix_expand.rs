@@ -33,8 +33,14 @@ impl RowBudget {
         Ok(())
     }
 
-    fn key(&mut self, name: &str) -> Result<Arc<str>, String> {
+    fn key(&mut self, name: &str, entry: Option<&str>) -> Result<Arc<str>, String> {
         self.reserve(name.len().saturating_mul(2))?;
+        if name.contains("${{") {
+            return Err(match entry {
+                Some(kind) => format!("`strategy.matrix.{kind}` uses a dynamic key"),
+                None => "`strategy.matrix` uses a dynamic axis name".to_owned(),
+            });
+        }
         Ok(Arc::from(name.to_ascii_lowercase()))
     }
 
@@ -155,11 +161,7 @@ fn matrix_entry_pairs<'a>(item: &'a Value, kind: &str, budget: &mut RowBudget) -
         .iter()
         .map(|(k, v)| {
             let key = k.as_str().ok_or_else(|| format!("`strategy.matrix.{kind}` has a non-string key"))?;
-            let key = budget.key(key)?;
-            if key.contains("${{") {
-                return Err(format!("`strategy.matrix.{kind}` uses a dynamic key"));
-            }
-            Ok((key, v))
+            Ok((budget.key(key, Some(kind))?, v))
         })
         .collect()
 }

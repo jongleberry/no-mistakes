@@ -1,0 +1,7 @@
+final-runner-overlay:
+  strategy:
+    matrix:
+      axis: [a, b, c]
+      include:
+        - note: processed
+        - runner: fleet-denied

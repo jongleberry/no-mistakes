@@ -363,3 +363,9 @@ nested-mixed-runner-keys:
         - { '${{ vars.RUNNER_FIELD }}': -denied, runner: -shadowed }
         - { RuNnEr: -literal, '${{ vars.RUNNER_FIELD }}': -later }
         - { unrelated: -unused }
+
+dynamic-axis-name:
+  runs-on: fleet${{ matrix.runner }}
+  strategy:
+    matrix:
+      "${{ vars.AXIS }}": [-denied]

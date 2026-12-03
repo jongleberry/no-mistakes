@@ -21,6 +21,9 @@ impl ComparisonBudget {
     }
 
     fn compare_mappings(&self, left: &Mapping, right: &Mapping) -> Match {
+        if left.keys().chain(right.keys()).any(|key| self.uncertainty(key).is_some()) {
+            return Match::Uncertain("a dynamic matrix key");
+        }
         let left_merges = left.contains_key("<<");
         let right_merges = right.contains_key("<<");
         if !left_merges && right.keys().any(|key| key.as_str() != Some("<<") && !left.contains_key(key)) {

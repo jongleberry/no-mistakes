@@ -32,7 +32,7 @@ function memberApi(owner, key, allowSteps) {
 function importedBindingName(node) {
   if (node.type === "ImportDefaultSpecifier") return "default";
   if (node.type === "ImportNamespaceSpecifier") return "*";
-  return node.imported?.name ?? node.imported?.value ?? null;
+  return node.imported.name ?? node.imported.value;
 }
 
 function importRegistrar(def, modules, namespaceMember) {

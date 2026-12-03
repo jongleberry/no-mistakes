@@ -116,3 +116,79 @@ test("reports one sibling confirmation after a helper branches on a different pa
 
   await Promise.all([waitForOrders(), page.getByRole("link", { name: "Orders" }).click()]);
 });
+
+test("follows a computed fixture property in a helper", async ({ page }) => {
+  const key = "destination";
+  async function open({ [key]: destination }: { destination: Page }) {
+    await destination.goto("/computed-pattern");
+  }
+  await open({ destination: page });
+});
+
+test("does not infer a page from an object method", async ({ page }) => {
+  async function open({ destination }: { destination: Page | (() => Page) }) {
+    if (typeof destination !== "function") await destination.goto("/unreachable");
+  }
+  await open({
+    destination() {
+      return page;
+    },
+  });
+});
+
+test("does not follow an async identity wrapper", async ({ page }) => {
+  const wrap = async <T>(callback: T) => callback;
+  await page.goto("/async-wrapper");
+  test(
+    "nested",
+    wrap(async () => {}),
+  );
+});
+
+test("does not treat a dynamic Promise.all iterable as a static group", async ({ page }) => {
+  await page.goto("/dynamic-group");
+  const promises = [expect(page).toHaveTitle("Orders")];
+  await Promise.all(promises);
+});
+
+test("reports navigation in a spread array nested in Promise.all", async ({ page }) => {
+  await Promise.all([...[page.goto("/spread-group")]]);
+});
+
+test("reports navigation inside nested conditional operands", async ({ page }) => {
+  console.log([true ? await page.goto("/literal-true") : 0]);
+  console.log([false ? 0 : await page.goto("/literal-false")]);
+});
+
+test("preserves a navigation through a conditional page action", async ({ page }) => {
+  await page.goto("/conditional-action");
+  if (process.env.CLICK) await page.getByRole("button").click();
+  await page.waitForURL("/orders");
+});
+
+test("leaves a navigation unresolved after an unrecognized assertion binding", async ({ page }) => {
+  const unknown = externalExpect;
+  await page.goto("/unknown-assertion");
+  await unknown(page).toHaveTitle("Orders");
+});
+
+async function inspectBoundPage({ page }: { page: Page }) {
+  await page.goto("/bound");
+}
+
+test("recognizes a callback bound without arguments", inspectBoundPage.bind(undefined));
+
+test("accepts a soft assertion that checks the destination", async ({ page }) => {
+  await page.goto("/orders");
+  await expect.soft(page.getByRole("heading")).toBeVisible();
+});
+
+test("stops after an awaited helper throws during declaration evaluation", async ({ page }) => {
+  async function stopBeforeNavigation() {
+    throw new Error("setup failed");
+  }
+  const failing = await stopBeforeNavigation(),
+    unreachable = await page.goto("/unreachable");
+  void failing;
+  void unreachable;
+});

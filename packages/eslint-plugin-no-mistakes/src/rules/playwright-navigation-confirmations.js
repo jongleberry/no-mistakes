@@ -14,7 +14,7 @@ function orderedConfirmations(matched) {
 
   function advance(entry) {
     if (entry.isAwaited) {
-      for (const confirmation of entry.trace.orderedMatches ?? []) {
+      for (const confirmation of entry.trace.orderedMatches) {
         matched.set(confirmation, entry);
       }
       return;

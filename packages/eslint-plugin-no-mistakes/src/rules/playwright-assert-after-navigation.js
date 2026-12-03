@@ -68,8 +68,9 @@ module.exports = rule(
       let returned = [];
 
       function expression(node, current, waits = false, member = concurrent, skipOperands = false) {
-        if (node?.type !== "ChainExpression") node = unwrapExpression(node);
-        if (node?.type === "AwaitExpression") {
+        if (!node) return current;
+        if (node.type !== "ChainExpression") node = unwrapExpression(node);
+        if (node.type === "AwaitExpression") {
           return skipOperands ? current : expression(node.argument, current, true, member);
         }
         const operator = shortCircuitOperator(node);
@@ -79,11 +80,11 @@ module.exports = rule(
             expression(node.right, rightFlow, waits, member, skipOperands),
           );
         }
-        if (node?.type === "AssignmentExpression") {
+        if (node.type === "AssignmentExpression") {
           if (!skipOperands) current = awaitedOperand(node.left, current, member, expression);
           return expression(node.right, current, waits, member, skipOperands);
         }
-        if (node?.type === "SequenceExpression") {
+        if (node.type === "SequenceExpression") {
           const last = node.expressions.length - 1;
           if (skipOperands) {
             return expression(node.expressions[last], current, waits, member, true);
@@ -93,7 +94,7 @@ module.exports = rule(
           }
           return current;
         }
-        if (node?.type === "ConditionalExpression") {
+        if (node.type === "ConditionalExpression") {
           const afterTest = skipOperands ? current : expression(node.test, current, false, member);
           return conditionalFlows(
             node.test,
@@ -105,14 +106,14 @@ module.exports = rule(
         const emit = member
           ? (pending) => member.expired.add(pending)
           : (pending) => report(pending.site);
-        if (waits && node?.type === "Identifier") {
+        if (waits && node.type === "Identifier") {
           const event = deferredUrlWait(node, context, bindings);
           if (event) {
             applyEvents(current, event, node, emit, member);
           }
           return current;
         }
-        if (node?.type !== "CallExpression" || node.optional) {
+        if (node.type !== "CallExpression" || node.optional) {
           return skipOperands ? current : awaitedOperand(node, current, member, expression);
         }
         const members = waits && promiseAllMembers(node, context);
@@ -120,14 +121,9 @@ module.exports = rule(
         if (!skipOperands) current = awaitedCallOperands(node, current, member, expression);
         if (current.length === 0) return current;
         const event = waits && navigationEvent(node, context, bindings);
-        if (event) {
-          applyEvents(current, event, node, emit, member);
-          return current;
-        }
-        if (waits) {
-          const step = extractStepTarget(node);
-          if (step) return inspect(step, bindings, current, true, member, budget);
-        }
+        if (event) return applyEvents(current, event, node, emit, member);
+        const step = waits && extractStepTarget(node);
+        if (step) return inspect(step, bindings, current, true, member, budget);
         const callee = unwrapExpression(node.callee);
         const target = isFunction(callee) ? callee : localFunction(callee, context);
         if (!target) {
@@ -191,18 +187,12 @@ module.exports = rule(
         for (const call of calls) {
           const target = extractCallTarget(call, { includeHooks: false });
           const fn = target?.kind === "fn" ? target.fn : identityCallback(target?.node, context);
-          if (fn) {
-            const flows = inspect(
-              fn,
-              fixtureBindings(fn, context),
-              [emptyFlow()],
-              true,
-              undefined,
-              { remaining: MAX_TEST_HELPER_INSPECTIONS },
-            );
-            for (const flow of flows) {
-              for (const pending of flow.pending) report(pending.site);
-            }
+          if (!fn) continue;
+          const flows = inspect(fn, fixtureBindings(fn, context), [emptyFlow()], true, undefined, {
+            remaining: MAX_TEST_HELPER_INSPECTIONS,
+          });
+          for (const flow of flows) {
+            for (const pending of flow.pending) report(pending.site);
           }
         }
       },

@@ -97,6 +97,10 @@ check after its click. A sequential URL check consumes the latest available
 action on that page. A promise-valued member that clicks through multiple
 destinations can leave an intermediate destination unchecked by the rule.
 Use sequential click, URL check, and assertion steps for each destination.
+A conditional promise member can lose its branch association between operand
+evaluation and completion. Keep the navigation and assertion together in an
+explicitly awaited branch. Start a fresh URL wait for each group because
+reusing a settled wait can associate it with a later action.
 
 The rule skips hooks and the bodies of loops, switch statements, and
 unresolved calls. It skips the entire `try` statement, including its `catch`

@@ -14,15 +14,15 @@ function unconditionalChainReceiver(node) {
 }
 
 function shortCircuitOperator(node) {
-  if (node?.type === "LogicalExpression") return node.operator;
-  if (node?.type === "AssignmentExpression" && ["&&=", "||=", "??="].includes(node.operator)) {
+  if (node.type === "LogicalExpression") return node.operator;
+  if (node.type === "AssignmentExpression" && ["&&=", "||=", "??="].includes(node.operator)) {
     return node.operator.slice(0, -1);
   }
   return null;
 }
 
 function eagerOperands(node) {
-  switch (node?.type) {
+  switch (node.type) {
     case "AssignmentExpression":
     case "BinaryExpression":
       return [node.left, node.right];

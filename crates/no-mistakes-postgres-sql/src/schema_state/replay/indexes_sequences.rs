@@ -1,20 +1,20 @@
 pub(super) mod ownership;
 use super::resolve;
-use crate::schema_state::events::{SqlQualifiedName, SqlSchemaCreateIndex, SqlSchemaIndexKeyDef};
+use crate::schema_state::events::{SqlQualifiedName, SqlSchemaCreateIndex};
 use crate::schema_state::model::{SchemaCoverageCategory, SchemaProvenance};
 use crate::schema_state::objects::{SchemaIndex, SchemaIndexKey, SchemaSequence};
 use crate::schema_state::SchemaState;
 use ownership::resolve_owner;
+use std::collections::BTreeSet;
 
 pub(super) fn create_index(
     state: &mut SchemaState,
     index: &SqlSchemaCreateIndex,
     provenance: &SchemaProvenance,
 ) {
-    let key = resolve::relation_key(state, &index.table);
-    if !state.relations.contains_key(&key) {
+    let Some(key) = resolve::relation_key(state, &index.table) else {
         return;
-    }
+    };
     if index.name.is_none()
         && index
             .keys
@@ -35,7 +35,7 @@ pub(super) fn create_index(
         .as_ref()
         .map(|n| n.name.clone())
         .unwrap_or_else(|| {
-            let base = default_index_name(&key.1, &index.keys);
+            let base = default_index_name(&key.1, index);
             resolve::allocate_schema_name(state, &key.0, &base)
         });
     if index.if_not_exists && resolve::schema_name_taken(state, &key.0, &name) {
@@ -163,14 +163,18 @@ pub(super) fn opaque_index(
     );
 }
 
-fn default_index_name(table: &str, keys: &[SqlSchemaIndexKeyDef]) -> String {
-    let parts: Vec<&str> = keys
+fn default_index_name(table: &str, index: &SqlSchemaCreateIndex) -> String {
+    let mut occupied = BTreeSet::new();
+    let parts: Vec<_> = index
+        .keys
         .iter()
         .filter_map(|key| key.column.as_deref().or(key.inferred_name.as_deref()))
+        .chain(index.include_columns.iter().map(String::as_str))
+        .map(|base| {
+            let name = resolve::allocate_name(base, |candidate| occupied.contains(candidate));
+            occupied.insert(name.clone());
+            name
+        })
         .collect();
-    if parts.is_empty() {
-        format!("{table}_expr_idx")
-    } else {
-        format!("{table}_{}_idx", parts.join("_"))
-    }
+    format!("{table}_{}_idx", parts.join("_"))
 }

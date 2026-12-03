@@ -53,8 +53,7 @@ pub(super) fn apply_opaque(
     reason: &str,
     provenance: &SchemaProvenance,
 ) {
-    if let Some(target) = target {
-        let key = relation_key(state, target);
+    if let Some(key) = target.and_then(|target| relation_key(state, target)) {
         if let Some(rel) = state.relations.get_mut(&key) {
             for category in categories {
                 rel.coverage.mark_unknown(*category, reason, provenance);
@@ -114,24 +113,25 @@ pub(super) fn effective_search_path(state: &SchemaState) -> Vec<String> {
     }
 }
 
-pub(super) fn relation_key(state: &SchemaState, name: &SqlQualifiedName) -> (String, String) {
+pub(super) fn relation_key(
+    state: &SchemaState,
+    name: &SqlQualifiedName,
+) -> Option<(String, String)> {
     if let Some(schema) = &name.schema {
-        return (schema.clone(), name.name.clone());
+        let key = (schema.clone(), name.name.clone());
+        return state.relations.contains_key(&key).then_some(key);
     }
-    for schema in effective_search_path(state) {
-        let candidate = (schema, name.name.clone());
-        if state.relations.contains_key(&candidate) {
-            return candidate;
-        }
-    }
-    (creation_schema(state, None), name.name.clone())
+    effective_search_path(state)
+        .into_iter()
+        .map(|schema| (schema, name.name.clone()))
+        .find(|key| state.relations.contains_key(key))
 }
 
 pub(super) fn existing_mut<'a>(
     state: &'a mut SchemaState,
     name: &SqlQualifiedName,
 ) -> Option<&'a mut SchemaRelation> {
-    let key = relation_key(state, name);
+    let key = relation_key(state, name)?;
     state.relations.get_mut(&key)
 }
 

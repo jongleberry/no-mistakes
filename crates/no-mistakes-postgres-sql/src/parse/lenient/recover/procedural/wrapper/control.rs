@@ -12,13 +12,55 @@ pub(in super::super) fn case_header(code: &[&Token]) -> Option<(usize, bool)> {
     case_arm_valid(&code[when + 1..when + then], simple).then_some((when + then, simple))
 }
 
-fn case_arm_valid(tokens: &[&Token], simple: bool) -> bool {
+pub(in super::super) fn case_arm_valid(tokens: &[&Token], simple: bool) -> bool {
     if simple {
         assignment::comma_parts(tokens)
             .is_some_and(|parts| !parts.is_empty() && parts.into_iter().all(assignment::expression))
     } else {
         assignment::expression(tokens)
     }
+}
+
+pub(in super::super) fn exception_conditions(tokens: &[&Token]) -> bool {
+    !tokens.is_empty()
+        && tokens
+            .split(|token| word(token, "OR"))
+            .all(|part| match part {
+                [Token::Word(name)] => {
+                    crate::source::plpgsql_label_word(name) && !word(part[0], "SQLSTATE")
+                }
+                [kw, literal @ ..] if word(kw, "SQLSTATE") => string_literal_at(literal)
+                    .is_some_and(|(used, value)| used == literal.len() && valid_sqlstate(value)),
+                _ => false,
+            })
+}
+
+pub(in super::super) fn string_literal_at<'a>(tokens: &[&'a Token]) -> Option<(usize, &'a str)> {
+    let first = *tokens.first()?;
+    let value = match first {
+        Token::SingleQuotedString(value)
+        | Token::EscapedStringLiteral(value)
+        | Token::UnicodeStringLiteral(value) => value.as_str(),
+        Token::DollarQuotedString(value) => value.value.as_str(),
+        _ => return None,
+    };
+    if matches!(first, Token::UnicodeStringLiteral(_))
+        && tokens.get(1).is_some_and(|token| word(token, "UESCAPE"))
+    {
+        let Some(Token::SingleQuotedString(escape)) = tokens.get(2) else {
+            return None;
+        };
+        crate::parse::unicode_decode::escape_char(escape)?;
+        return Some((3, value));
+    }
+    Some((1, value))
+}
+
+pub(in super::super) fn valid_sqlstate(value: &str) -> bool {
+    value.len() == 5
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || byte.is_ascii_uppercase())
 }
 
 pub(super) fn after_branch<'a>(
@@ -47,10 +89,11 @@ pub(super) fn after_branch<'a>(
         *in_exception = true;
         return Some(Some(rest));
     }
-    if word(first, "ELSIF") || word(first, "WHEN") {
+    if word(first, "ELSIF") || word(first, "ELSEIF") || word(first, "WHEN") {
         let header = &code[..next_semicolon(code)];
+        let elsif = word(first, "ELSIF") || word(first, "ELSEIF");
         let next = boundary(header, "THEN")
-            .filter(|&at| match (word(first, "ELSIF"), blocks.last()) {
+            .filter(|&at| match (elsif, blocks.last()) {
                 (true, Some(Block::If(false))) => assignment::expression(&header[1..at]),
                 (
                     false,
@@ -59,7 +102,7 @@ pub(super) fn after_branch<'a>(
                         simple,
                     }),
                 ) => case_arm_valid(&header[1..at], *simple),
-                (false, Some(Block::Begin(_, true))) => at > 1,
+                (false, Some(Block::Begin(_, true))) => exception_conditions(&header[1..at]),
                 _ => false,
             })
             .map(|at| &code[at + 1..]);

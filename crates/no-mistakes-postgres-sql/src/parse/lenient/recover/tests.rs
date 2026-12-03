@@ -269,3 +269,35 @@ fn parse_chunks_with_sources(
     .filter(|located| !located.function_projection)
     .collect()
 }
+
+#[test]
+fn decoded_literal_sql_does_not_certify_utility_recovery() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/decoded-literal-with-vacuum.sql"
+    ));
+    let parsed = crate::parse::parse_postgres_sql_with_function_sources(sql);
+    assert!(
+        !crate::parse::LocatedStatement::is_complete_utility_recovery(&parsed),
+        "{parsed:#?}"
+    );
+    assert!(
+        parsed.iter().any(
+            |item| matches!(item.statement, sqlparser::ast::Statement::Query(_))
+                && item.decoded_literal
+        ),
+        "decoded literal query facts should survive with decoded_literal = true: {parsed:#?}"
+    );
+    assert!(
+        crate::extract_sql_statement_facts(sql).parse_failed,
+        "decoded literal must fail whole-file utility certification"
+    );
+
+    let vacuum_only =
+        crate::parse::parse_postgres_sql_with_function_sources("VACUUM (VERBOSE) events;");
+    assert!(
+        crate::parse::LocatedStatement::is_complete_utility_recovery(&vacuum_only),
+        "{vacuum_only:#?}"
+    );
+    assert!(!crate::extract_sql_statement_facts("VACUUM (VERBOSE) events;").parse_failed);
+}

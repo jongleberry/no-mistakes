@@ -105,7 +105,7 @@ fn parse_chunk(
 ) -> Vec<LocatedStatement> {
     if let Some(body) = peel_do_body(&chunk) {
         let body = locations::align_do_body(&body, original);
-        let tokens = super::super::unicode::tokenize_with_location(&body, false);
+        let tokens = super::super::unicode::tokenize_escape_continuations(&body, false);
         let lexed = !body.trim().is_empty() && !tokens.is_empty();
         let produced =
             procedural::filter_body(super::parse_with_sources(&body, true, false, true), !lexed);

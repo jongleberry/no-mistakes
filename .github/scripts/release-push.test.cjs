@@ -18,7 +18,7 @@ const commands = [
   step.run.replace("${{ inputs.bump }}", "patch"),
 ].join("\n");
 
-const rerun = /::error::main moved[^\n]*Re-run the release workflow from current main/;
+const rerun = /::error::main moved[^\n]*start a new Release workflow dispatch from main; do not rerun this run/;
 const token = /::error::The release GitHub App could not push[^\n]*bypass actor on main[^\n]*branch protection/;
 const existingTag = "!\trefs/tags/v1.2.3:refs/tags/v1.2.3\t[rejected] (already exists)";
 const mainRejected = "!\tHEAD:refs/heads/main\t[rejected]";
@@ -121,7 +121,7 @@ test("release push rejects legacy and mismatched workflows before pushing", () =
     assert.equal(result.status, 1, result.stderr);
     assert.equal(result.output[3], "");
     assert.match(result.stderr, sha ? /release workflow changed/ : /release workflow revision is missing/);
-    assert.match(result.stderr, /Re-run the release workflow from current main/);
+    assert.match(result.stderr, /green Consumer check, then start a new Release workflow dispatch from main; do not rerun this run/);
   }
 });
 
@@ -151,4 +151,5 @@ test("preparation stops before tagging when the workflow changes during rebase",
   assert.equal(result.status, 1, result.stderr);
   assert.equal(result.output[3], "diff\npull\ndiff\n");
   assert.match(result.stderr, /release workflow changed/);
+  assert.match(result.stderr, /green Consumer check, then start a new Release workflow dispatch from main; do not rerun this run/);
 });

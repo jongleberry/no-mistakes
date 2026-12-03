@@ -1,4 +1,4 @@
-use super::dockerfile_param::{expand_word_depth, strip_line_continuations, unescape_single};
+use super::dockerfile_param::{expand_word_depth, matching_brace, strip_line_continuations, unescape_single};
 use crate::fx::FxHashMap;
 use tree_sitter::Node;
 
@@ -152,7 +152,9 @@ fn collect_expanded(
                     push_bounded(out, &ctx.source[c_start..c_end])?;
                 } else {
                     let raw = strip_line_continuations(&ctx.source[c_start..c_end]);
-                    if raw.strip_prefix("${").is_some_and(|inner| inner.contains("${")) {
+                    if raw.strip_prefix("${").is_some_and(|inner| {
+                        inner.contains("${") || matching_brace(inner.as_bytes()).is_none_or(|close| close + 1 != inner.len())
+                    }) {
                         return Err(ExpandError::Unresolved(raw.into_owned()));
                     }
                     let expr = strip_line_continuations(expansion_expr(child, ctx.source));

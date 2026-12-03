@@ -9,7 +9,7 @@ mod lookup;
 mod scalar;
 pub(in crate::codebase::rules::github_actions_runner_policy) use scalar::scalar_string;
 pub(in crate::codebase::rules::github_actions_runner_policy) use lookup::{
-    lookup_value_path, has_array_value, LookupBudget, LookupError, MAX_LOOKUP_WORK,
+    lookup_value_path, LookupBudget, LookupError, MAX_LOOKUP_WORK,
 };
 use lookup::lookup_path;
 

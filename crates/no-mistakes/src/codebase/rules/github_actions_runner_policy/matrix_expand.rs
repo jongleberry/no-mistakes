@@ -1,10 +1,9 @@
-use super::matrix::{LookupBudget, MAX_LOOKUP_WORK};
 use serde_yaml::{Mapping, Value};
 use std::{collections::BTreeMap, sync::Arc};
 
 use self::comparison::ComparisonBudget;
 use self::enumeration::base_matrix_rows;
-use self::includes::{apply_includes, last_referenced_overlay};
+use self::includes::apply_includes;
 
 mod comparison;
 mod enumeration;
@@ -127,25 +126,6 @@ fn checked_matrix(job: &Mapping) -> Result<&Mapping, String> {
         return Err("`strategy.matrix` uses a YAML merge key".into());
     }
     Ok(matrix)
-}
-
-pub(super) fn unoverwritten_base_rows<'a>(
-    job: &'a Mapping,
-    referenced_paths: &[&[&str]],
-) -> Option<Vec<Row<'a>>> {
-    let matrix = checked_matrix(job).ok()?;
-    if matrix.get("exclude").is_some_and(|exclude| {
-        !exclude.as_sequence().is_some_and(Vec::is_empty)
-    }) {
-        return None;
-    }
-    if let Some(include) = matrix.get("include") {
-        let mut lookups = LookupBudget::with_limit(MAX_LOOKUP_WORK);
-        if last_referenced_overlay(include.as_sequence()?, referenced_paths, &mut lookups).ok()?.is_some() {
-            return None;
-        }
-    }
-    base_matrix_rows(matrix, &mut RowBudget(MAX_ROW_BYTES), &mut ComparisonBudget::default()).ok().map(|base| base.definite.rows).filter(|rows| !rows.is_empty())
 }
 
 fn matrix_entry_pairs<'a>(item: &'a Value, kind: &str, budget: &mut RowBudget) -> Result<Pairs<'a>, String> {

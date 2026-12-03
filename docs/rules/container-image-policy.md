@@ -39,7 +39,7 @@ rules:
 | `allowedRegistries` | `string[]` (required) | Non-empty list of allowed registry or repository prefixes (for example `ghcr.io/`, `ghcr.io/acme/`, `gcr.io/distroless/`, or `docker.io`). Matching respects path and host boundaries so `ghcr.io` never matches `ghcr.io.evil.com/...`. Docker Hub shorthand without an explicit host is canonicalized to `docker.io/library/<image>` (single segment) or `docker.io/<org>/<repo>` (multiple segments without a registry host), and `index.docker.io` is normalized to `docker.io`. |
 | `requireDigest` | `boolean` (default `false`) | When `true`, every checked image reference must include an `@sha256:<64-hex>` digest. |
 | `allowedExpressions` | `string[]` (default `[]`) | Exact `${{ ... }}` workflow image expressions allowed without static registry or digest verification. Any other `${{ ... }}` image expression follows `options.unanalyzable`. |
-| `dockerfileGlobs` | `string[]` (default `["**/Dockerfile", "**/Dockerfile.*"]`) | Repository-relative globs selecting discovered Dockerfiles to parse and check. Pass `[]` to skip Dockerfiles. |
+| `dockerfileGlobs` | `string[]` (default `["**/Dockerfile", "**/Dockerfile.*"]`) | Repository-relative globs selecting discovered Dockerfiles to parse and check. A leading `./` is optional. Pass `[]` to skip Dockerfiles. |
 | `excludePaths` | `string[]` (default `[]`) | Repository-relative globs excluded from container image policy checks. |
 
 The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
@@ -70,9 +70,9 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   be downstream stage names, external frontend semantics, and non-default
   escape directives. Quote numeric YAML image names to specify their exact
   spelling. Build arguments and frontend overrides supplied outside the file
-  are outside this static check. The rule caps retained diagnostics for aliased
-  YAML images and repeated Dockerfile image references, including suppressed
-  rows collected for auditing.
+  are outside this static check. Aliased YAML images and repeated Dockerfile
+  references have separate diagnostic budgets for failures, advisories, and
+  suppressed rows. The audit retains a finding for each directive that matched.
 
 ## Counterexample
 

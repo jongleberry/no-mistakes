@@ -1,13 +1,15 @@
+use super::dockerfile_budget::DockerfileBudget;
 use super::dockerfile_walk::{DockerfileState, ScanCtx};
 use self::dockerfile_directives::check_directives;
 use super::options::CompiledOptions;
-use super::policy::{diagnostic_bytes, finding};
+use super::policy::finding;
 use super::RULE_ID;
 use crate::codebase::dockerfile_document::DockerfileDocument;
 use crate::codebase::rules::source_access;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::Unanalyzable;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::suppression::SuppressionIndex;
 use std::path::Path;
 use tree_sitter::Node;
 
@@ -16,8 +18,6 @@ mod dockerfile_directives;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
-
-const MAX_DIAGNOSTIC_BYTES: usize = 1024 * 1024;
 
 pub(super) fn scan_dockerfile(
     root: &Path,
@@ -36,7 +36,9 @@ pub(super) fn scan_dockerfile(
         }
     };
     let document = sources.dockerfile_document(path, content);
-    scan_document(rel, &document, opts, policy, &mut diagnostics);
+    let index = sources.suppressions_for_path(path);
+    let index = index.as_ref().map(|index| index as &dyn SuppressionIndex);
+    scan_document(rel, &document, opts, policy, &mut diagnostics, index);
     diagnostics
 }
 
@@ -49,7 +51,7 @@ pub(super) fn scan_dockerfile_source(
     diagnostics: &mut AnalysisDiagnostics,
 ) {
     let document = DockerfileDocument::parse(content.into());
-    scan_document(rel, &document, opts, policy, diagnostics);
+    scan_document(rel, &document, opts, policy, diagnostics, None);
 }
 
 fn scan_document(
@@ -58,6 +60,7 @@ fn scan_document(
     opts: &CompiledOptions,
     policy: Unanalyzable,
     diagnostics: &mut AnalysisDiagnostics,
+    index: Option<&dyn SuppressionIndex>,
 ) {
     check_directives(rel, document, opts, policy, diagnostics);
     let Some(tree) = &document.tree else {
@@ -80,8 +83,7 @@ fn scan_document(
     }
 
     let mut state = DockerfileState::with_all_stages(collect_literal_stage_names(root_node, normalized));
-    let mut retained_bytes = diagnostic_bytes(&diagnostics.findings)
-        .saturating_add(diagnostic_bytes(&diagnostics.advisories));
+    let mut budget = DockerfileBudget::new(rel, index);
     let mut cursor = root_node.walk();
     for child in root_node.named_children(&mut cursor) {
         let mut staged = AnalysisDiagnostics::default();
@@ -92,20 +94,9 @@ fn scan_document(
             policy,
             diagnostics: &mut staged,
         });
-        retained_bytes = retained_bytes
-            .saturating_add(diagnostic_bytes(&staged.findings))
-            .saturating_add(diagnostic_bytes(&staged.advisories));
-        if retained_bytes > MAX_DIAGNOSTIC_BYTES {
-            let limit_policy = if staged.has_failures() { Unanalyzable::Report } else { policy };
-            diagnostics.unanalyzable(limit_policy, finding(
-                rel,
-                child.start_position().row + 1,
-                "unanalyzable",
-                "Dockerfile image diagnostics exceeded their byte budget; simplify repeated image references.".to_owned(),
-            ));
+        if !budget.append(staged, diagnostics) {
             break;
         }
-        diagnostics.append(staged);
     }
 }
 

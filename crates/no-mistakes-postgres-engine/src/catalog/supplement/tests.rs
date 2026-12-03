@@ -477,4 +477,4 @@ fn index_null_distinctness_must_match_before_reusing_runtime_state() {
     }
 }
 
-mod skip_columns;
+mod skip;

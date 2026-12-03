@@ -306,8 +306,7 @@ fn handles_search_path_rollback_temp_tables_and_drop_cascade() {
     assert!(!invoices.indexes.contains_key("invoices_amount_idx"));
     assert!(invoices.indexes.contains_key("invoices_pkey"));
     assert!(invoices.indexes.contains_key("invoices_code_key"));
-    // DROP TABLE IF EXISTS never_existed CASCADE poisoned invoices defined before it.
-    assert!(!invoices.coverage.columns.is_proven());
+    assert!(invoices.coverage.all_proven());
 
     // Table created after RESET search_path lives in public and stays Proven.
     let public_table = state.relation("public", "public_after_reset").unwrap();

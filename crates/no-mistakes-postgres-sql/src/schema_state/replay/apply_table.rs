@@ -145,12 +145,12 @@ pub(super) fn add_constraint(
 pub(super) fn drop_table(
     state: &mut SchemaState,
     table: &SqlQualifiedName,
-    _if_exists: bool,
+    if_exists: bool,
     cascade: bool,
     provenance: &SchemaProvenance,
 ) {
     let Some(key) = resolve::relation_key(state, table) else {
-        if cascade {
+        if cascade && (!if_exists || !state.opaque_statements.is_empty()) {
             resolve::apply_opaque(
                 state,
                 None,

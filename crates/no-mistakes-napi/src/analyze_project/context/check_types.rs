@@ -58,16 +58,16 @@ struct SharedCheckContext {
 fn prepare_selected_config(
     session: &no_mistakes::codebase::analysis_session::AnalysisSession,
     root: &Path,
-    config: &no_mistakes::config::v2::NoMistakesConfig,
-    config_path: Option<&Path>,
-    effort: Option<no_mistakes::config::v2::Effort>,
-    selection: &no_mistakes::codebase::rules::rule_selectors::RuleSelection,
-) -> Result<no_mistakes::config::v2::NoMistakesConfig> {
-    let mut config = config.clone();
-    config.effort_override = effort;
-    selection.apply_to_config(&mut config);
+    mut config: std::sync::Arc<no_mistakes::config::v2::NoMistakesConfig>,
+    check: &SharedCheckPreparationOptions<'_>,
+) -> Result<std::sync::Arc<no_mistakes::config::v2::NoMistakesConfig>> {
+    if !check.selection.is_empty() || check.effort.is_some() {
+        let selected = std::sync::Arc::make_mut(&mut config);
+        selected.effort_override = check.effort;
+        check.selection.apply_to_config(selected);
+    }
     no_mistakes::codebase::rules::validate_rule_options_for_session(
-        session, root, config_path, &config,
+        session, root, check.config_path, &config,
     )?;
     Ok(config)
 }

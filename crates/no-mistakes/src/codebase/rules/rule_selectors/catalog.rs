@@ -11,7 +11,12 @@ pub(super) fn application_requires_schema_catalog(rule: &RuleDef) -> bool {
         "postgres-redundant-index" => {
             options.get("useSchemaCatalog").and_then(Value::as_bool) == Some(true)
         }
-        "postgres-lock-ordering" | "postgres-lock-written-rows-only" => !path.is_empty(),
+        "postgres-lock-ordering" | "postgres-column-check-constraints" => !path.is_empty(),
+        "postgres-lock-written-rows-only" => {
+            !path.is_empty()
+                && super::super::postgres_lock_written_rows_only::embedded_checks_enabled_for(rule)
+                    .unwrap_or(false)
+        }
         "postgres-required-predicates" => {
             !path.trim().is_empty()
                 || options.get("partitionKeys").and_then(Value::as_str) == Some("require")
@@ -26,26 +31,12 @@ pub(super) fn application_requires_schema_catalog(rule: &RuleDef) -> bool {
                     .get("fingerprintNamePattern")
                     .is_some_and(|pattern| !pattern.is_null())
         }
-        "postgres-no-duplicate-keyed-lookups" => !path.trim().is_empty(),
-        "postgres-sql-shape-policy" => sql_shapes_require_schema_catalog(options),
+        "postgres-no-duplicate-keyed-lookups" | "postgres-grouping-not-aggregation" => {
+            !path.trim().is_empty()
+        }
+        "postgres-sql-shape-policy" => {
+            super::super::postgres_sql_shape_policy::requires_schema_catalog(rule).unwrap_or(false)
+        }
         id => crate::codebase::postgres::SCHEMA_CATALOG_RULE_IDS.contains(&id),
     }
-}
-
-fn sql_shapes_require_schema_catalog(options: &Value) -> bool {
-    options
-        .get("bannedShapes")
-        .and_then(Value::as_sequence)
-        .into_iter()
-        .flatten()
-        .filter_map(Value::as_str)
-        .any(|shape| {
-            [
-                "disjoint-target-or",
-                "vacuous-not-null-or",
-                "upsert-overwrites-all",
-            ]
-            .iter()
-            .any(|catalog_shape| shape.eq_ignore_ascii_case(catalog_shape))
-        })
 }

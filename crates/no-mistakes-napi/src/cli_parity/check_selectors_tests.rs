@@ -17,6 +17,14 @@ fn check(input: Value) -> Value {
     serde_json::from_str(&check_json_impl(input).unwrap()).expect("valid JSON report")
 }
 
+fn analyze(input: Value) -> Value {
+    serde_json::from_str(&analyze_project_json_impl(input).unwrap()).expect("valid JSON report")
+}
+
+fn check_report(root: &str, report: Value) -> Value {
+    analyze(json!({ "root": root, "reports": [report] }))["reports"][0]["result"].take()
+}
+
 fn rule_ids(report: &Value) -> Vec<&str> {
     report["rules"]
         .as_array()
@@ -123,10 +131,9 @@ fn analyze_project_isolates_check_selector_scopes_and_rejects_invalid_inputs() {
     let mixed = fixture_root("mixed");
     let standalone_only = check(json!({ "root": mixed, "only": ["requires:schemaCatalogPath"] }));
     let standalone_skip = check(json!({ "root": mixed, "skip": ["requires:schemaCatalogPath"] }));
-    let batched: Value = serde_json::from_str(
-        &analyze_project_json_impl(json!({
-            "root": mixed,
-            "reports": [
+    let batched = analyze(json!({
+        "root": mixed,
+        "reports": [
                 { "id": "catalog", "type": "check", "only": ["requires:schemaCatalogPath"] },
                 { "id": "static", "type": "check", "skip": ["requires:schemaCatalogPath"] },
                 {
@@ -135,10 +142,7 @@ fn analyze_project_isolates_check_selector_scopes_and_rejects_invalid_inputs() {
                     "skip": ["agents-md-max-size", "requires:schemaCatalogPath"]
                 }
             ]
-        }))
-        .unwrap(),
-    )
-    .unwrap();
+    }));
     let reports = batched["reports"].as_array().unwrap();
     assert_eq!(reports[0]["result"], standalone_only);
     assert_eq!(reports[1]["result"], standalone_skip);
@@ -166,17 +170,12 @@ fn analyze_project_validates_selected_rule_options() {
     let root = fixture_root("../../rules/no-cross-package-relative-imports/fixture");
     let config = "allow-unknown-target.yml";
     let skip = ["no-cross-package-relative-imports"];
-    let input = json!({ "root": root, "config": config, "skip": skip });
-    let standalone = check(input);
-    let batched: Value = serde_json::from_str(
-        &analyze_project_json_impl(json!({
-            "root": root,
-            "config": config,
-            "reports": [{ "type": "check", "skip": skip }],
-        }))
-        .unwrap(),
-    )
-    .unwrap();
+    let standalone = check(json!({ "root": root, "config": config, "skip": skip }));
+    let batched = analyze(json!({
+        "root": root,
+        "config": config,
+        "reports": [{ "type": "check", "skip": skip }],
+    }));
     assert_eq!(batched["reports"][0]["result"], standalone);
     assert_eq!(standalone["skippedRules"][0]["rule"], skip[0]);
 }
@@ -197,14 +196,18 @@ fn standalone_and_batched_checks_select_assert_no_fetch() {
         if expected_findings == 0 {
             assert_eq!(standalone["skippedRules"][0]["rule"], "assert-no-fetch");
         }
-        let batched: Value = serde_json::from_str(
-            &analyze_project_json_impl(json!({
-                "root": root,
-                "reports": [{ "type": "check", (key): [selector] }],
-            }))
-            .unwrap(),
-        )
-        .unwrap();
-        assert_eq!(batched["reports"][0]["result"], standalone);
+        let batched = check_report(&root, json!({ "type": "check", (key): [selector] }));
+        assert_eq!(batched, standalone);
     }
+}
+
+#[test]
+fn analyze_project_skips_graph_prerequisites_for_excluded_rules() {
+    let root = fixture_root("../../../fixtures/check/graph-root-failure");
+    let skip = ["forbidden-dependencies"];
+    let standalone = check(json!({ "root": root, "skip": skip }));
+    assert!(standalone.get("incomplete").is_none(), "{standalone}");
+    assert_eq!(standalone["skippedRules"][0]["rule"], skip[0]);
+    let batched = check_report(&root, json!({ "type": "check", "skip": skip }));
+    assert_eq!(batched, standalone);
 }

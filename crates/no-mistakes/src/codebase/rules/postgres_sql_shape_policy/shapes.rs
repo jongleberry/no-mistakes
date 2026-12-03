@@ -1,4 +1,5 @@
-use super::RULE_ID;
+use super::{Options, RULE_ID};
+use crate::config::v2::schema::RuleDef;
 use anyhow::Result;
 
 pub(super) const CORRELATED_EXISTS_SET_OP: &str = "correlated-exists-set-operation";
@@ -36,7 +37,16 @@ pub(crate) struct BannedShapes {
     pub(super) lookup_insert_before_read: bool,
 }
 
+pub(crate) fn requires_schema_catalog(rule: &RuleDef) -> Result<bool> {
+    let options: Options = rule.try_rule_options()?;
+    Ok(banned_shapes(&options.banned_shapes)?.requires_schema_catalog())
+}
+
 impl BannedShapes {
+    pub(super) fn requires_schema_catalog(&self) -> bool {
+        self.disjoint_target_or || self.vacuous_not_null_or || self.upsert_overwrites_all
+    }
+
     pub(super) fn unanalyzable_target(&self) -> &'static str {
         if self.correlated_exists_set_operation {
             CORRELATED_EXISTS_SET_OP

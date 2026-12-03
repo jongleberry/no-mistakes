@@ -6,6 +6,7 @@ mod known_rules;
 mod postgres;
 mod scan;
 mod scopes;
+mod selector_exclusions;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::{DisableDirectivePolicy, NoMistakesConfig};
 use anyhow::Result;
@@ -58,8 +59,11 @@ impl PreparedDisableDirectives {
         session: Option<&crate::codebase::analysis_session::AnalysisSession>,
     ) -> Result<Self> {
         let audit_hygiene = config.audits_disable_directives() && !config.rules.is_empty();
-        let scopes = scopes::comment_scopes(root, config, files, audit_hygiene, session)?;
-        let (comments, read_failures) = scan_scopes(root, config, &scopes, sources, audit_hygiene);
+        let exclusions = selector_exclusions::SelectorExclusions::from_config(config);
+        let scopes =
+            scopes::comment_scopes(root, config, files, audit_hygiene, session, &exclusions)?;
+        let (comments, read_failures) =
+            scan_scopes(root, &exclusions, &scopes, sources, audit_hygiene);
         Ok(Self {
             root: root.to_path_buf(),
             comments,

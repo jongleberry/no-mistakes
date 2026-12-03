@@ -1,0 +1,12 @@
+projects:
+  queues:
+    type: library
+    root: .
+    queues:
+      enqueues: [src/queues.ts]
+      workers: [src/queues.ts]
+reportUnusedDisableDirectives: report
+rules:
+  - rule: no-empty-or-comments-only-files
+    scope: repository
+    include: [src/queues.ts]

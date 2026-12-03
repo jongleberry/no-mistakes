@@ -9,6 +9,7 @@ use std::{
 };
 mod policy;
 mod scan;
+pub(crate) use policy::embedded_checks_enabled_for;
 use policy::{Allow, Mode, WriteSet};
 pub const RULE_ID: &str = "postgres-lock-written-rows-only";
 pub(crate) const SHARE_LOCK_THEN_WRITE: &str = "share-lock-then-write";
@@ -44,13 +45,7 @@ pub(crate) fn is_opt_in_check(check: &str) -> bool {
 
 impl CompiledOptions {
     fn mode(&self, check: &str) -> Mode {
-        self.checks.get(check).copied().unwrap_or_else(|| {
-            if is_opt_in_check(check) {
-                Mode::Ignore
-            } else {
-                Mode::default()
-            }
-        })
+        policy::check_mode(&self.checks, check)
     }
 }
 #[derive(Default, Deserialize)]

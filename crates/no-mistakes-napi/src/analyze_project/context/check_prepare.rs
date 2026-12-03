@@ -17,19 +17,17 @@ impl SharedCheckContext {
             config_path,
             tsconfig_path,
             deadlines,
-            effort,
-            selection,
+            ..
         } = options;
         let session = session.scoped_checks();
         session.enable_partial_checks();
         let root = root.to_path_buf();
-        let config = prepare_selected_config(&session, &root, config, config_path, effort, &selection)?;
         let prepared = no_mistakes::check_runner::prepared::prepare_from_shared(
             &root,
             config_path,
             tsconfig_path,
             visible_paths,
-            config,
+            config.clone(),
             tsconfig.clone(),
             no_mistakes::check_runner::prepared::SharedWorkspace {
                 map: Some(workspace),

@@ -102,8 +102,6 @@ fn apply_to_config_skips_only_active_rules_and_deduplicates_by_rule_id() {
             application_index: None,
         }]
     );
-    assert!(config.is_selector_skipped("postgres-object-naming"));
-    assert!(!config.is_selector_skipped("agents-md-max-size"));
 }
 
 #[test]

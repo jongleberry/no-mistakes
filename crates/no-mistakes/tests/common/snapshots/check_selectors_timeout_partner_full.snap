@@ -1,0 +1,26 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "timeout_partner": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 8,
+          "message": ".github/workflows/ci.yml: job \"test\" step \"step #1\" timeout-minutes is 12, over the 5-minute cap",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- run: make test",
+          "target": ".github/workflows/ci.yml#test#1"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

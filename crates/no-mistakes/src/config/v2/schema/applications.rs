@@ -104,11 +104,6 @@ impl NoMistakesConfig {
         !self.rule_applications(rule_id).is_empty()
     }
 
-    pub fn is_selector_skipped(&self, rule_id: &str) -> bool {
-        self.skipped_rules.iter().any(|entry| entry.rule == rule_id)
-            && !self.rule_configured(rule_id)
-    }
-
     pub fn rule_application_options<T: for<'de> serde::Deserialize<'de> + Default>(
         &self,
         rule_id: &str,

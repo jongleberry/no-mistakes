@@ -1,4 +1,5 @@
 use super::known_rules::known_rule;
+use super::selector_exclusions::SelectorExclusions;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::config::v2::schema::{NoMistakesConfig, RuleDef, RuleScope};
 use anyhow::Result;
@@ -19,6 +20,7 @@ pub(super) fn comment_scopes<'a>(
     files: &[PathBuf],
     audit_hygiene: bool,
     session: Option<&AnalysisSession>,
+    exclusions: &SelectorExclusions<'_>,
 ) -> Result<BTreeMap<PathBuf, FileCommentScope<'a>>> {
     if config.rules.is_empty() {
         let scope = RuleDef {
@@ -40,13 +42,10 @@ pub(super) fn comment_scopes<'a>(
     for rule in &config.rules {
         let index = application_indices.entry(rule.rule.as_str()).or_insert(0);
         *index += 1;
-        if config.is_selector_skipped(&rule.rule) {
-            continue;
-        }
-        let selector_skipped = config
-            .skipped_rules
-            .iter()
-            .any(|entry| entry.rule == rule.rule && entry.application_index == Some(*index));
+        let selector_skipped = exclusions
+            .applications
+            .get(rule.rule.as_str())
+            .is_some_and(|indices| indices.contains(index));
         let mut selected_rule = rule.clone();
         selected_rule.enabled = true;
         let enabled = audit_hygiene

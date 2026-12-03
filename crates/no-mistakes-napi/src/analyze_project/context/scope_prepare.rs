@@ -19,8 +19,15 @@ impl PreparedScopePlan {
         session.insert_visible_paths(&root, visible_paths.clone());
         let has_non_check_report = options.reports.iter().any(|r| r.report_type != "check");
         let include_check_plan = options.reports.iter().any(|r| r.report_type == "check");
-        let (config, _) =
+        let (config, config_path) =
             session.config_with_path(&root, options.config.as_deref().map(Path::new))?;
+        let check_options = include_check_plan
+            .then(|| requested_check_preparation(options, config_path.as_deref()))
+            .transpose()?;
+        let config = match &check_options {
+            Some(check) => prepare_selected_config(&session, &root, config, check)?,
+            None => config,
+        };
         let (import_usages, import_usage_files) =
             prepare_import_usage_views(options, &root, &session)?;
         let ordinary_calls = prepare_ordinary_call_sites(options, &root, session.clone())?;
@@ -51,15 +58,12 @@ impl PreparedScopePlan {
         traversal.set_ordinary_excluded_files(ordinary_excluded, &authoritative_report_files);
         apply_exclusive_candidate_inventory(options, &mut traversal)?;
         traversal.add_explicit_roots(&authoritative_report_files);
-        let check = options
-            .reports
-            .iter()
-            .any(|request| request.report_type == "check")
-            .then(|| {
+        let check = check_options
+            .map(|check_options| {
                 SharedCheckContext::prepare(
                     &session,
                     &root,
-                    requested_check_preparation(options, traversal.config_path())?,
+                    check_options,
                     traversal.visible_paths_arc(),
                     traversal.config(),
                     traversal.tsconfig(),

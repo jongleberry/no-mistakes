@@ -1,5 +1,6 @@
 use super::known_rules::known_rule;
 use super::scopes::FileCommentScope;
+use super::selector_exclusions::SelectorExclusions;
 use crate::codebase::rules::source_access::read_failure;
 use crate::codebase::rules::suppression::{SuppressionDirective, SuppressionDirectiveKind};
 use crate::codebase::rules::RuleFinding;
@@ -29,7 +30,7 @@ pub(super) enum DirectiveStatus {
 
 pub(super) fn scan_scopes(
     root: &Path,
-    config: &crate::config::v2::NoMistakesConfig,
+    exclusions: &SelectorExclusions<'_>,
     scopes: &BTreeMap<PathBuf, FileCommentScope<'_>>,
     sources: &SourceStore,
     audit_hygiene: bool,
@@ -51,7 +52,7 @@ pub(super) fn scan_scopes(
             let comments = audit_directives_for_path(&source, path)
                 .into_iter()
                 .filter_map(|(named, ineffective)| {
-                    if config.is_selector_skipped(&named.rule)
+                    if exclusions.rules.contains(named.rule.as_str())
                         || (scope.selector_skipped.contains(named.rule.as_str())
                             && !scope.enabled.contains(named.rule.as_str()))
                     {

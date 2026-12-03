@@ -1,5 +1,5 @@
 use super::{
-    policy::{relation_matches, Mode},
+    policy::{embedded_checks_enabled, relation_matches, Mode},
     CompiledOptions, RuleFinding, CHECKS, RULE_ID,
 };
 use crate::codebase::{
@@ -30,9 +30,7 @@ pub(super) fn scan(
     sources: &SourceStore,
     facts: &dyn SqlFactContext,
 ) -> anyhow::Result<crate::codebase::rules::PostgresFindings> {
-    let embedded_enabled = CHECKS
-        .iter()
-        .any(|check| *check != super::TRIGGER_LOCK && options.mode(check) != Mode::Ignore);
+    let embedded_enabled = embedded_checks_enabled(&options.checks);
     let catalog = options
         .schema_catalog_path
         .as_deref()

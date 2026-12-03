@@ -16,9 +16,13 @@ const CRATE_JOBS = [
     ["no-mistakes-metrics", "no-mistakes-rules-quality"],
   ],
   ["coverage-tests", "rust-coverage", "COVERAGE_REQUIRED", ["no-mistakes-coverage"]],
+  [
+    "postgres-tests",
+    "rust-postgres",
+    "POSTGRES_REQUIRED",
+    ["no-mistakes-postgres-sql", "no-mistakes-postgres-engine", "no-mistakes-postgres-rules"],
+  ],
 ].map(([job, output, env, crates]) => ({ job, output, env, crates }));
-
-const SHARED_CRATE_PREFIXES = ["crates/no-mistakes/fixtures/"];
 
 const RUST_INDEPENDENT_PREFIXES = [
   "packages/eslint-plugin-no-mistakes/",
@@ -135,7 +139,7 @@ function extraOwnersForPath(filePath) {
 
 function ownersForPath(filePath, graph) {
   const normalized = String(filePath).replace(/\\/g, "/").replace(/^\.\//, "");
-  if (SHARED_CRATE_PREFIXES.some((prefix) => normalized.startsWith(prefix))) return null;
+  if (normalized.startsWith("crates/no-mistakes/fixtures/")) return null;
 
   const extra = extraOwnersForPath(normalized);
   if (extra.length > 0) return [...new Set(extra)];
@@ -209,8 +213,6 @@ function formatScopeOutputs(selection) {
 
 module.exports = {
   CRATE_JOBS,
-  EXTRA_PATH_OWNERS,
-  SHARED_CRATE_PREFIXES,
   allJobs,
   buildGraph,
   expandReverseDeps,

@@ -177,9 +177,9 @@ test("required names and every full test family remain in the aggregate", () => 
     "invocation-tests",
     "complexity-tests",
     "coverage-tests",
+    "postgres-tests",
     "rule-kernel-tests",
     "napi-tests",
-    "ts-analysis-tests",
     "ts-facts-tests",
     "timeout-policy-browser-tests",
   ])

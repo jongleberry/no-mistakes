@@ -247,7 +247,9 @@ When Rust validation runs, the [crate selector](../../.github/scripts/rust-crate
 maps changed paths and crate-owned fixtures onto Cargo workspace members,
 expands transitive reverse dependencies from the Cargo manifests, and gates
 each per-crate job (`lockfile-tests`, `invocation-tests`, `complexity-tests`,
-`coverage-tests`) on its crates being selected. Workspace-level inputs, shared
+`coverage-tests`, `postgres-tests`) on its crates being selected. The PostgreSQL
+job runs the SQL, engine, and rules suites alongside TS analysis to share
+compilation of their common dependencies. Workspace-level inputs, shared
 fixtures, unmapped paths, and manifest read failures fail open to running every
 crate job, while `tests-gate` only accepts a skipped per-crate job when its
 selection output is explicitly `false`.
@@ -723,8 +725,10 @@ MiB.
 Each PR shard uses the same compiler flags, package selection and Cargo workspace
 cache as the archive producer. It restores verified input timestamps when a
 cache matches, starts the isolated PostgreSQL fixture server and runs
-`cargo nextest run --lib` on the build runner. Shard 1 includes the whole
-workspace's library targets. Shards 2 and 3 select only `no-mistakes`.
+`cargo nextest run --locked -p no-mistakes --lib` on the build runner. The
+scoped PostgreSQL job runs the default-feature PostgreSQL suites separately
+from the standalone shards. The instrumented workspace suites run the
+PostgreSQL crate tests and their consumer contracts.
 
 ### PR Rust profiles and caches
 

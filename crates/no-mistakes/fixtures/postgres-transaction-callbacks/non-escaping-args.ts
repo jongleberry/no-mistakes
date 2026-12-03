@@ -31,3 +31,24 @@ export async function blockShadowEscape(other: unknown) {
     await tx.query('SELECT id FROM invoices');
   });
 }
+
+export async function boundClosureEscape() {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder((() => tx).bind(null));
+    await tx.query('SELECT id FROM payments');
+  });
+}
+
+export async function calledClosureEscape() {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder((() => tx).call(null));
+    await tx.query('SELECT id FROM refunds');
+  });
+}
+
+export async function appliedClosureEscape() {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder((() => tx).apply(null, []));
+    await tx.query('SELECT id FROM credits');
+  });
+}

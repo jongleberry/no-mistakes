@@ -72,7 +72,7 @@ not confirm a navigation. An unrelated imported call or an
 imported call without `await` does not clear a known obligation. Use a direct
 same-file assertion when the test needs a definite result.
 
-The rule analyzes statement order, assignments, awaited call arguments and
+The rule analyzes statement order, assignments, awaited call arguments, arrays, and
 object properties, deferred `waitForURL()` promises bound to `const` identifiers,
 and conditional and short-circuit expressions.
 A stable same-file constant can identify a Playwright method on a tracked page

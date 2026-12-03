@@ -122,7 +122,7 @@ function evaluateMember(entries, baselineFlows, evaluate, isAwaited) {
   return paths;
 }
 
-function collectMembers(members, before, evaluate, entries) {
+function collectMembers(members, before, evaluate, entries, context) {
   let sequential = [copyFlow(before)];
   let rejected = false;
   for (const member of members) {
@@ -136,10 +136,11 @@ function collectMembers(members, before, evaluate, entries) {
       if (sequential.length === 0) return [];
       continue;
     }
+    const nestedGroup = promiseAllMembers(member, context);
     sequential = evaluateMember(
       entries,
       sequential,
-      (flows, trace) => awaitedOperand(member, flows, trace, evaluate),
+      (flows, trace) => (nestedGroup ? flows : awaitedOperand(member, flows, trace, evaluate)),
       true,
     );
     if (sequential.length === 0) return [];
@@ -158,8 +159,7 @@ function mergeMembers(sequential, entries) {
   const complete = summarizeFlows(sequential);
   const rows = entries.filter((entry) => !entry.isAwaited);
   const latestAwaitedActions = new Map();
-  for (const { isAwaited, actions, consumed } of entries) {
-    if (!isAwaited) continue;
+  for (const { actions, consumed } of entries.filter((entry) => entry.isAwaited)) {
     for (const page of actions) latestAwaitedActions.set(page, consumed.has(page));
   }
   for (const [page, consumed] of latestAwaitedActions) {
@@ -186,9 +186,9 @@ function mergeMembers(sequential, entries) {
   return complete;
 }
 
-function completeMembers(members, before, evaluate, report, parent) {
+function completeMembers(members, before, evaluate, report, parent, context) {
   const entries = [];
-  const sequential = collectMembers(members, before, evaluate, entries);
+  const sequential = collectMembers(members, before, evaluate, entries, context);
   const matched = matchConfirmations(entries);
   function confirmPending(pending) {
     if (!pending.concurrent) return pending;
@@ -208,8 +208,8 @@ function completeMembers(members, before, evaluate, report, parent) {
   return [complete];
 }
 
-function completePromiseAll(members, flows, evaluate, report, parent) {
-  return flows.flatMap((flow) => completeMembers(members, flow, evaluate, report, parent));
+function completePromiseAll(members, flows, evaluate, report, parent, context) {
+  return flows.flatMap((flow) => completeMembers(members, flow, evaluate, report, parent, context));
 }
 
 module.exports = { completePromiseAll, promiseAllMembers };

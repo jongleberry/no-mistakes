@@ -110,6 +110,8 @@ module.exports = rule(
           return current;
         }
         if (node?.type !== "CallExpression" || node.optional) return current;
+        const members = waits && promiseAllMembers(node, context);
+        if (members) return completePromiseAll(members, current, expression, emit, member, context);
         if (!skipOperands) current = awaitedCallOperands(node, current, member, expression);
         if (current.length === 0) return current;
         const event = waits && navigationEvent(node, context, bindings);
@@ -118,8 +120,6 @@ module.exports = rule(
           return current;
         }
         if (waits) {
-          const members = promiseAllMembers(node, context);
-          if (members) return completePromiseAll(members, current, expression, emit, member);
           const step = extractStepTarget(node);
           if (step) return inspect(step, bindings, current, true, member, budget);
         }

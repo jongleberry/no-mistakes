@@ -150,8 +150,10 @@ function awaitedOperand(node, current, member, evaluate) {
       awaitedOperand(node.alternate, alternate, member, evaluate),
     );
   }
-  if (node?.type === "SequenceExpression") {
-    for (const item of node.expressions) current = awaitedOperand(item, current, member, evaluate);
+  if (node?.type === "SequenceExpression" || node?.type === "ArrayExpression") {
+    for (const item of node.expressions ?? node.elements) {
+      current = awaitedOperand(item, current, member, evaluate);
+    }
     return current;
   }
   if (node?.type === "MemberExpression" && !node.optional) {

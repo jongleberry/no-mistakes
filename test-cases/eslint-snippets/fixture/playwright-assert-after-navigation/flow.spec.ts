@@ -242,3 +242,17 @@ pw.test("evaluates only the reachable side of a literal logical expression", asy
 pw.test("reports navigation inside a computed property key", async ({ page }) => {
   console.log({ [String(await page.goto("/orders"))]: "orders" });
 });
+
+pw.test("reports navigation inside a spread array argument", async ({ page }) => {
+  console.log([, ...[await page.goto("/orders")]]);
+});
+
+pw.test("accepts an assertion after the navigation inside an array argument", async ({ page }) => {
+  console.log([await page.goto("/orders"), await pw.expect(page).toHaveTitle("Orders")]);
+});
+
+pw.test("evaluates explicit awaits inside nested promise groups once", async ({ page }) => {
+  await Promise.all([
+    Promise.all([await page.goto("/orders"), await pw.expect(page).toHaveTitle("Orders")]),
+  ]);
+});

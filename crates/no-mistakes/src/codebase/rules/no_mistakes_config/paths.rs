@@ -13,6 +13,7 @@ pub(crate) enum Kind {
     File,
     Directory,
     Glob,
+    RepositoryFileGlob,
     Selector,
 }
 
@@ -46,6 +47,12 @@ pub(super) fn lint(
 fn missing(item: Ref, tracked: &BTreeSet<String>, context: &Context<'_>) -> Option<RuleFinding> {
     let present = match item.kind {
         Kind::Glob => glob_matches(&item.value, tracked),
+        Kind::RepositoryFileGlob => super::super::file_matching::repository_glob(&item.value)
+            .map(|glob| {
+                let matcher = glob.compile_matcher();
+                tracked.iter().any(|rel| matcher.is_match(rel))
+            })
+            .unwrap_or(false),
         Kind::File => tracked.contains(item.value.trim_start_matches("./")),
         Kind::Directory => directory_present(&item.value, tracked),
         Kind::Selector => {
@@ -64,7 +71,7 @@ fn kind_label(kind: Kind) -> &'static str {
     match kind {
         Kind::File => "file",
         Kind::Directory => "directory",
-        Kind::Glob | Kind::Selector => "path",
+        Kind::Glob | Kind::RepositoryFileGlob | Kind::Selector => "path",
     }
 }
 

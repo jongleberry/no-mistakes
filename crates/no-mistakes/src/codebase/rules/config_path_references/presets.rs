@@ -14,7 +14,7 @@ mod tests;
 mod types;
 
 pub(crate) use extract::{extract, is_supported_preset, matches_preset};
-use types::Extracted;
+use types::{Extracted, PathMatch};
 
 struct ScanContext<'a> {
     root: &'a Path,
@@ -159,11 +159,18 @@ fn push_missing(
     extracted: Extracted,
 ) -> Result<()> {
     let opts = Options {
-        allow_globs: extracted.allow_globs,
+        allow_globs: matches!(extracted.matching, PathMatch::PathOrGlob),
         base_dir: extracted.base_dir,
         ..Default::default()
     };
-    if !reference_exists(root, path, &opts, &extracted.value, rel_files)? {
+    let exists = if matches!(extracted.matching, PathMatch::RepositoryFileGlob) {
+        let matcher = super::super::file_matching::repository_glob(&extracted.value)?
+            .compile_matcher();
+        rel_files.iter().any(|rel| matcher.is_match(rel))
+    } else {
+        reference_exists(root, path, &opts, &extracted.value, rel_files)?
+    };
+    if !exists {
         findings.push(RuleFinding {
             causes: Vec::new(),
             uncovered_lines: Vec::new(),

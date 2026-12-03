@@ -35,19 +35,40 @@ fn natural_join_lookup_keeps_catalog_and_opaque_match_guards() {
             scope.lateral_outputs["d"]
                 .for_column(Some("lookup"))
                 .filter(|dependency| dependency.index == view)
-                .flat_map(|dependency| dependency.conditions)
+                .map(|dependency| dependency.conditions)
                 .collect::<Vec<_>>()
         })
         .collect();
     for case in &conditions[..2] {
         assert!(
-            case.contains(&SqlViewKeyCondition::Unknown),
+            case.iter()
+                .any(|conjunction| conjunction.contains(&SqlViewKeyCondition::Unknown)),
             "{conditions:?}"
         );
     }
     for case in &conditions[2..] {
-        assert!(case.iter().any(|guard| matches!(guard, SqlViewKeyCondition::Column { peer, column, present: false, .. } if peer.relation == "notes" && column == "k")), "{conditions:?}");
+        assert!(
+            case.iter()
+                .any(|conjunction| conjunction.iter().any(|guard| matches!(
+                    guard,
+                    SqlViewKeyCondition::Column { peer, column, present: false }
+                        if peer.relation == "notes" && column == "k"
+                ))),
+            "{conditions:?}"
+        );
     }
+    for case in &conditions[1..3] {
+        assert!(
+            case.iter().any(Vec::is_empty),
+            "NATURAL FULL JOIN lookup still reads the view's k: {conditions:?}"
+        );
+    }
+    assert!(
+        conditions[3]
+            .iter()
+            .all(|conjunction| !conjunction.is_empty()),
+        "NATURAL LEFT JOIN lookup is independent when notes owns k: {conditions:?}"
+    );
 }
 
 #[test]

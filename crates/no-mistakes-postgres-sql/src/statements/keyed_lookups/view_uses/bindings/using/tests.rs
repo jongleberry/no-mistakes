@@ -35,6 +35,20 @@ fn sources_of_a_merged_column_share_one_operand_layout() {
 }
 
 #[test]
+fn merged_id_predicates_require_equality_preserving_peers() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/merged-id-equality.sql"
+    ));
+    assert_eq!(
+        fixture_key_proofs(sql, |view| view.key_proof != KeyProof::None
+            || !view.column_keys.is_empty()
+            || !view.qualified_peer_keys.is_empty()),
+        [false, true, false, false, true]
+    );
+}
+
+#[test]
 fn predicates_constrain_the_retained_using_source() {
     let sql = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),

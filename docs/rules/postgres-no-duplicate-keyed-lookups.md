@@ -34,7 +34,10 @@ Use `pg_catalog.to_jsonb(v)`, `pg_catalog.row_to_json(v)`, or
 Qualifying the call selects the built-in and bypasses the custom overload, which can change the returned JSON. Qualify only when the built-in representation is intended.
 A `COALESCE` key can depend on whether an outer join matched when it reads
 the side that receives NULLs for unmatched rows.
-A full join can constrain a view ID through a separate predicate on the merged key.
+A separate predicate on a merged join key can constrain a view ID when the
+merge preserves ID equality. The rule can verify this for a peer ID projected
+from an exact numeric literal or cast. It withholds the inference for an
+unknown peer ID type or a floating-point merge that can collapse distinct IDs.
 A view without an alias can use a schema-qualified ID when the qualifier names
 the catalog's default schema.
 The optional formatting argument to `row_to_json` is supported. Use a qualified

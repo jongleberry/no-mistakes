@@ -1,5 +1,7 @@
+use super::catalog::visible_cte;
 use crate::statements::keyed_lookups::{
     join::{column_name, join_constraint},
+    query::cte_scope::CteResolver,
     table::{derived_columns, factor_alias},
 };
 use crate::{fx::FxHashSet, idents::ident_key};
@@ -11,7 +13,15 @@ pub(super) struct Layout {
     pub(super) complete: bool,
 }
 
-pub(super) fn factor_layout(factor: &TableFactor) -> Layout {
+pub(super) fn factor_layout(factor: &TableFactor, ctes: Option<&dyn CteResolver>) -> Layout {
+    if let Some(entry) = ctes.and_then(|ctes| visible_cte(factor, ctes)) {
+        let alias = factor_alias(factor);
+        let resolved = entry.resolved_columns(alias);
+        return Layout {
+            complete: resolved.is_some(),
+            columns: resolved.unwrap_or_else(|| entry.alias_columns(alias)),
+        };
+    }
     if let Some(columns) = derived_columns(factor) {
         return Layout {
             columns,
@@ -31,10 +41,10 @@ pub(super) fn factor_layout(factor: &TableFactor) -> Layout {
             complete: false,
         };
     };
-    let mut layout = factor_layout(&table_with_joins.relation);
+    let mut layout = factor_layout(&table_with_joins.relation, ctes);
     for join in &table_with_joins.joins {
         layout.append(
-            factor_layout(&join.relation),
+            factor_layout(&join.relation, ctes),
             join_constraint(&join.join_operator),
         );
     }

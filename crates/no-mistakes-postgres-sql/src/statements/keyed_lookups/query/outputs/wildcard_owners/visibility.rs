@@ -1,6 +1,7 @@
 use super::bindings::Inputs;
 use super::WildcardOwners;
 use crate::fx::FxHashMap;
+use crate::statements::keyed_lookups::query::cte_scope::CteResolver;
 use sqlparser::ast::{Expr, Query, Select, TableFactor};
 
 #[derive(Default)]
@@ -47,9 +48,9 @@ impl WildcardOwners {
     pub(in crate::statements::keyed_lookups) fn enter_catalog_factor(
         &mut self,
         factor: &TableFactor,
-        is_cte: Option<&dyn Fn(&str) -> bool>,
+        ctes: Option<&dyn CteResolver>,
     ) {
-        enter_factor(self, factor, is_cte);
+        enter_factor(self, factor, ctes);
     }
 
     pub(in crate::statements::keyed_lookups) fn leave_factor(&mut self, factor: &TableFactor) {
@@ -63,11 +64,7 @@ impl WildcardOwners {
     }
 }
 
-fn enter_factor(
-    owners: &mut WildcardOwners,
-    factor: &TableFactor,
-    is_cte: Option<&dyn Fn(&str) -> bool>,
-) {
+fn enter_factor(owners: &mut WildcardOwners, factor: &TableFactor, ctes: Option<&dyn CteResolver>) {
     let pointer = std::ptr::from_ref(factor);
     if matches!(factor, TableFactor::Derived { lateral: false, .. }) {
         let depth = owners.select_depth();
@@ -101,7 +98,7 @@ fn enter_factor(
         alias: Some(_),
     } = factor
     {
-        owners.enter_chains(std::slice::from_ref(table_with_joins), is_cte);
+        owners.enter_chains(std::slice::from_ref(table_with_joins), ctes);
     }
 }
 

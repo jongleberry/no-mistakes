@@ -6,7 +6,7 @@ use super::{
 };
 use crate::fx::{FxHashMap, FxHashSet};
 use crate::idents::{ident_key, relation_part_key};
-use crate::statements::keyed_lookups::table::factor_qualifier;
+use crate::statements::keyed_lookups::{query::cte_scope::CteResolver, table::factor_qualifier};
 use sqlparser::ast::{JoinConstraint, TableFactor, TableWithJoins};
 
 #[derive(Clone, Default)]
@@ -44,10 +44,10 @@ impl LocalScope {
     pub(super) fn register_chain(
         &mut self,
         chain: &TableWithJoins,
-        is_cte: Option<&dyn Fn(&str) -> bool>,
+        ctes: Option<&dyn CteResolver>,
     ) {
         let preceding = std::mem::take(&mut self.inputs);
-        let current = self.join_inputs(chain, &preceding, is_cte);
+        let current = self.join_inputs(chain, &preceding, ctes);
         self.inputs = preceding;
         self.inputs.extend(current);
     }
@@ -56,12 +56,12 @@ impl LocalScope {
         &mut self,
         chain: &TableWithJoins,
         preceding: &Inputs,
-        is_cte: Option<&dyn Fn(&str) -> bool>,
+        ctes: Option<&dyn CteResolver>,
     ) -> Inputs {
         let mut current = Inputs::default();
-        self.register_factor(&chain.relation, preceding, &mut current, is_cte);
+        self.register_factor(&chain.relation, preceding, &mut current, ctes);
         for join in &chain.joins {
-            self.register_factor(&join.relation, preceding, &mut current, is_cte);
+            self.register_factor(&join.relation, preceding, &mut current, ctes);
             match crate::statements::keyed_lookups::join::join_constraint(&join.join_operator) {
                 Some(JoinConstraint::UsingAlias(columns, alias)) => {
                     let qualifier = relation_part_key(&ident_key(alias));
@@ -92,7 +92,7 @@ impl LocalScope {
         factor: &TableFactor,
         preceding: &Inputs,
         current: &mut Inputs,
-        is_cte: Option<&dyn Fn(&str) -> bool>,
+        ctes: Option<&dyn CteResolver>,
     ) {
         if matches!(
             factor,
@@ -113,13 +113,13 @@ impl LocalScope {
             alias: None,
         } = factor
         {
-            current.extend(self.join_inputs(table_with_joins, &preceding.with(current), is_cte));
+            current.extend(self.join_inputs(table_with_joins, &preceding.with(current), ctes));
             return;
         }
         current
             .catalog
-            .extend(is_cte.and_then(|is_cte| CatalogInput::new(factor, is_cte)));
-        let layout = factor_layout(factor);
+            .extend(ctes.and_then(|ctes| CatalogInput::new(factor, ctes)));
+        let layout = factor_layout(factor, ctes);
         current.columns.extend(layout.columns.iter().cloned());
         current.unknown_columns |= !layout.complete;
         if let TableFactor::Table {

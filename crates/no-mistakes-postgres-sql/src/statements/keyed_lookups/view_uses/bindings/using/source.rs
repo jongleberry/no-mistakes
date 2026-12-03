@@ -12,6 +12,7 @@ pub(in crate::statements::keyed_lookups::view_uses) struct UsingSource {
     pub(super) operand: Arc<UsingOperand>,
     own_relation: Option<usize>,
     replaces: Vec<Arc<SqlNaturalJoinPeers>>,
+    pub(in crate::statements::keyed_lookups::view_uses) preserves_id_equality: bool,
 }
 
 pub(super) struct UsingOperand {
@@ -135,6 +136,7 @@ impl Bindings<'_> {
                     operand: Arc::clone(&shared),
                     own_relation,
                     replaces: Vec::new(),
+                    preserves_id_equality: true,
                 })
             })
             .collect()

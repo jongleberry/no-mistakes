@@ -7,7 +7,6 @@ use crate::statements::keyed_lookups::join::join_constraint;
 pub(super) use peers::JoinColumns;
 use peers::{append, evidence, limited_sides, renamed_join_output};
 use sqlparser::ast::{JoinConstraint, JoinOperator, TableWithJoins};
-
 impl<'a> Bindings<'a> {
     pub(super) fn join_chain(
         &mut self,
@@ -155,9 +154,7 @@ impl<'a> Bindings<'a> {
                             ));
                         }
                     }
-                    Some(
-                        constraint @ (JoinConstraint::Using(_) | JoinConstraint::UsingAlias(_, _)),
-                    ) => {
+                    Some(JoinConstraint::Using(_) | JoinConstraint::UsingAlias(_, _)) => {
                         let left_sources = self.record_using(
                             first_candidate..right_start,
                             left,
@@ -174,10 +171,17 @@ impl<'a> Bindings<'a> {
                         );
                         output =
                             using::merged_sources(&join.join_operator, left_sources, right_sources);
-                        self.register_using_alias(constraint, &output, &value_dependencies);
                     }
                     _ => {}
                 }
+                using::finish_merged_ids(
+                    self,
+                    &mut output,
+                    right_start,
+                    (left, &right),
+                    constraint,
+                    &value_dependencies,
+                );
                 append(left, right);
                 renamed_left |= renamed_right;
             }

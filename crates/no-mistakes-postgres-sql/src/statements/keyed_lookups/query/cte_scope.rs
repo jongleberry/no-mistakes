@@ -144,10 +144,6 @@ impl<'a> ScopedCtes<'a> {
         Self { local, outer }
     }
 
-    pub(in crate::statements::keyed_lookups) fn contains(&self, name: &str) -> bool {
-        self.resolve(name).is_some()
-    }
-
     pub(in crate::statements::keyed_lookups) fn single_output(
         &self,
         name: &str,

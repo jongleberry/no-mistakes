@@ -2,6 +2,7 @@ use super::{local_relation_key, LocalScope, WildcardOwners};
 use crate::{
     idents::{ident_key, relation_suffix_key},
     statement_facts::{SqlAliasedViewPeer, SqlSchemaQualifiedViewRead, SqlViewKeyCondition},
+    statements::keyed_lookups::query::cte_scope::{CteEntry, CteResolver},
 };
 use sqlparser::ast::{Select, TableFactor, TableWithJoins};
 
@@ -12,7 +13,7 @@ pub(super) struct CatalogInput {
 }
 
 impl CatalogInput {
-    pub(super) fn new(factor: &TableFactor, is_cte: &dyn Fn(&str) -> bool) -> Option<Self> {
+    pub(super) fn new(factor: &TableFactor, ctes: &dyn CteResolver) -> Option<Self> {
         let TableFactor::Table {
             name,
             alias,
@@ -24,11 +25,7 @@ impl CatalogInput {
         };
         let bare = name.0.len() == 1;
         let relation = local_relation_key(name);
-        if bare
-            && name.0[0]
-                .as_ident()
-                .is_some_and(|ident| is_cte(&ident_key(ident)))
-        {
+        if visible_cte(factor, ctes).is_some() {
             return None;
         }
         Some(Self {
@@ -45,13 +42,29 @@ impl CatalogInput {
     }
 }
 
+pub(super) fn visible_cte<'a>(
+    factor: &TableFactor,
+    ctes: &'a dyn CteResolver,
+) -> Option<&'a CteEntry> {
+    let TableFactor::Table {
+        name, args: None, ..
+    } = factor
+    else {
+        return None;
+    };
+    let [part] = name.0.as_slice() else {
+        return None;
+    };
+    ctes.resolve(&ident_key(part.as_ident()?))
+}
+
 impl WildcardOwners {
     pub(in crate::statements::keyed_lookups) fn enter_catalog_select(
         &mut self,
         select: &Select,
-        is_cte: Option<&dyn Fn(&str) -> bool>,
+        ctes: Option<&dyn CteResolver>,
     ) {
-        self.enter_chains(&select.from, is_cte);
+        self.enter_chains(&select.from, ctes);
     }
 
     pub(in crate::statements::keyed_lookups) fn missing_columns(
@@ -92,11 +105,11 @@ impl WildcardOwners {
     pub(super) fn enter_chains(
         &mut self,
         chains: &[TableWithJoins],
-        is_cte: Option<&dyn Fn(&str) -> bool>,
+        ctes: Option<&dyn CteResolver>,
     ) {
         let mut scope = LocalScope::default();
         for chain in chains {
-            scope.register_chain(chain, is_cte);
+            scope.register_chain(chain, ctes);
         }
         self.local.push(scope);
     }

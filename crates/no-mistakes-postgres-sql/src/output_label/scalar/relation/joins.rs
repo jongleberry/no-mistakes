@@ -66,9 +66,14 @@ pub(super) fn nested_join_output(
 }
 
 fn joined_columns(table: &TableWithJoins, ctes: &Ctes<'_>) -> Option<Vec<String>> {
-    let mut left = factor_columns(&table.relation, ctes)?;
+    let visible = Ctes {
+        relations: std::slice::from_ref(table),
+        before: None,
+        ..*ctes
+    };
+    let mut left = factor_columns(&table.relation, &visible)?;
     for join in &table.joins {
-        let right = factor_columns(&join.relation, ctes)?;
+        let right = factor_columns(&join.relation, &visible)?;
         let constraint = crate::statements::join_constraint(&join.join_operator);
         let merged = match constraint {
             Some(JoinConstraint::Natural) => left

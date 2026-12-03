@@ -207,6 +207,30 @@ fn review_output_labels_and_cte_single_output_paths() {
 }
 
 #[test]
+fn nested_join_output_labels_resolve_only_preceding_lateral_operands() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-aggregate-demand/lateral-join-output-labels.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let labels: Vec<_> = statements
+        .iter()
+        .map(|statement| {
+            let Statement::Query(query) = statement else {
+                panic!("expected a saved SELECT");
+            };
+            let [SelectItem::UnnamedExpr(expr)] =
+                query.body.as_select().unwrap().projection.as_slice()
+            else {
+                panic!("expected one scalar subquery");
+            };
+            implicit_output_label(expr)
+        })
+        .collect();
+    assert_eq!(labels, [Some("k".into()), None, None]);
+}
+
+#[test]
 fn nested_joins_ctes_and_using_aliases_resolve_only_proven_output_labels() {
     let sql = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),

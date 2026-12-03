@@ -97,7 +97,7 @@ fn record_id_key(
     source: &UsingSource,
     dependencies: SqlViewKeyDependencies,
 ) {
-    if candidate.key_proof == key::KeyProof::Qualified {
+    if candidate.key_proof == key::KeyProof::Qualified || !source.preserves_id_equality {
         return;
     }
     if !dependencies.is_empty() {
@@ -113,6 +113,31 @@ fn record_id_key(
         if !candidate.column_keys.contains(&read) {
             candidate.column_keys.push(read);
         }
+    }
+}
+
+pub(super) fn finish_merged_ids(
+    bindings: &mut Bindings<'_>,
+    sources: &mut UsingSources,
+    right_start: usize,
+    peers: (&super::natural::JoinColumns, &super::natural::JoinColumns),
+    constraint: Option<&JoinConstraint>,
+    dependencies: &FxHashMap<String, RowDependencies>,
+) {
+    let natural = matches!(constraint, Some(JoinConstraint::Natural));
+    let (left_preserves, right_preserves) = (
+        peers.0.preserves_peer_id_equality(natural),
+        peers.1.preserves_peer_id_equality(natural),
+    );
+    for source in sources.get_mut("id").into_iter().flatten() {
+        source.preserves_id_equality &= if source.index < right_start {
+            right_preserves
+        } else {
+            left_preserves
+        };
+    }
+    if let Some(constraint) = constraint {
+        bindings.register_using_alias(constraint, sources, dependencies);
     }
 }
 

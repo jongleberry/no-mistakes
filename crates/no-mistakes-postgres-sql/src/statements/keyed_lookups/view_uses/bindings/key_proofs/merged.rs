@@ -45,7 +45,7 @@ pub(super) fn record(
                 },
             };
             let proof = key::proof(predicate, &target, id_refs);
-            if !constrained.contains(&index) {
+            if !constrained.contains(&index) || !source.preserves_id_equality {
                 continue;
             }
             if proof.key != key::KeyProof::None {

@@ -4,6 +4,21 @@ use sqlparser::dialect::{PostgreSqlDialect, SnowflakeDialect};
 use sqlparser::parser::Parser;
 
 #[test]
+fn lateral_cte_columns_resolve_locally_and_preserve_correlated_definitions() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/lateral-cte-column-owners.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let mut views = Vec::new();
+    for statement in &statements {
+        super::super::facts::collect(statement, &mut views);
+    }
+    let keys: Vec<_> = views.iter().map(|view| view.proven_id).collect();
+    assert_eq!(keys, [true, true, true, false]);
+}
+
+#[test]
 fn expression_wildcard_keeps_unknown_output_ownership() {
     let sql = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),

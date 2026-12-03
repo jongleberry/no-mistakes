@@ -113,8 +113,7 @@ impl Visitor for References<'_> {
     fn pre_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
         let ctes = ScopedCtes::new(&self.ctes, self.outer_ctes);
         let cte_output = |name: &str| ctes.single_output(name);
-        self.nested
-            .enter_catalog_select(select, Some(&|name| ctes.contains(name)));
+        self.nested.enter_catalog_select(select, Some(&ctes));
         self.windows.register_inactive(select, &[]);
         self.outputs.add_distinct_labels(select, Some(&cte_output));
         self.outputs
@@ -138,8 +137,7 @@ impl Visitor for References<'_> {
 
     fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
         let ctes = ScopedCtes::new(&self.ctes, self.outer_ctes);
-        self.nested
-            .enter_catalog_factor(factor, Some(&|name| ctes.contains(name)));
+        self.nested.enter_catalog_factor(factor, Some(&ctes));
         self.ignored_names
             .extend(table_factor_named_argument_labels(factor).map(std::ptr::from_ref));
         for name in factor_wildcards(factor) {

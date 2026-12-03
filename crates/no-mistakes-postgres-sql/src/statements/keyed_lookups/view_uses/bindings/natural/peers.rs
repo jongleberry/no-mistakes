@@ -5,11 +5,25 @@ use crate::statements::keyed_lookups::query::outputs::wildcard_owners::local_rel
 use crate::statements::keyed_lookups::table::{derived_columns, factor_alias};
 use sqlparser::ast::{JoinOperator, Spanned, TableFactor};
 
+mod key_type;
+
 #[derive(Default)]
 pub(in super::super) struct JoinColumns {
     pub(in super::super) peers: SqlNaturalJoinPeers,
     pub(in super::super) relation_sites: Vec<(usize, usize)>,
     pub(in super::super) aliased_sites: Vec<(usize, usize)>,
+    pub(in super::super) exact_numeric_id: bool,
+}
+
+impl JoinColumns {
+    pub(in super::super) fn preserves_peer_id_equality(&self, natural: bool) -> bool {
+        self.exact_numeric_id
+            || (natural
+                && !self.peers.opaque
+                && self.peers.relations.is_empty()
+                && self.peers.aliased_relations.is_empty()
+                && !self.peers.known_columns.iter().any(|column| column == "id"))
+    }
 }
 
 impl Bindings<'_> {
@@ -69,8 +83,9 @@ impl Bindings<'_> {
                 }
             }
             _ => {
-                if let Some(columns) = derived_columns(factor) {
-                    peers.known_columns.extend(columns);
+                if let Some(names) = derived_columns(factor) {
+                    columns.exact_numeric_id = key_type::exact_numeric_id(factor, &names);
+                    peers.known_columns.extend(names);
                     peers.known_columns.sort_unstable();
                 } else {
                     peers.opaque = true;
@@ -87,6 +102,7 @@ impl Bindings<'_> {
 }
 
 pub(super) fn append(left: &mut JoinColumns, right: JoinColumns) {
+    left.exact_numeric_id = false;
     left.relation_sites.extend(right.relation_sites);
     left.aliased_sites.extend(right.aliased_sites);
     let (left, right) = (&mut left.peers, right.peers);

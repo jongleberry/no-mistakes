@@ -5,7 +5,7 @@ mod bash_scope;
 mod groups;
 mod options;
 pub(super) use bash_scope::BashScope;
-pub(super) use groups::{mask_subshell_delimiters, pipeline_groups};
+pub(super) use groups::{mask_shell_delimiters, pipeline_groups};
 pub(super) use options::{enables_monitor, pipeline_setting, uncertain_pipeline};
 
 pub(super) fn control_depth(words: &[words::Word]) -> (usize, usize) {

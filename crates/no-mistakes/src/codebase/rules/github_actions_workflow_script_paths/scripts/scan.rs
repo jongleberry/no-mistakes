@@ -1,7 +1,7 @@
 mod context;
 
 use self::context::ScanContext;
-use super::cd::is_directory_command;
+use super::cd::{directory_noop, is_directory_command};
 use super::paths::unanalyzable;
 use super::pipeline::{PipelineSettings, PipelineUncertainty};
 use super::syntax::{self, control_depth, pipeline_groups, syntax_abstention};
@@ -19,7 +19,7 @@ pub(super) fn scan_nested(
     } else {
         syntax::BashScope::default()
     };
-    let source = syntax::mask_subshell_delimiters(script, &bash_scope.subshells);
+    let source = syntax::mask_shell_delimiters(script, &bash_scope.subshells, &bash_scope.case_patterns);
     let parsed = words::parse_with_quoted_variadics(&source);
     if let Some(reason) = syntax_abstention(&parsed) {
         hits.push(unanalyzable(
@@ -77,8 +77,8 @@ pub(super) fn scan_nested(
             }
             let is_conditional = ctx.depth > 0
                 || (plain_pipeline_stage && parent.is_none())
-                || (name == "pushd" && bash_scope.guards_pushd(command.anchor, next_anchor));
-            if name != "dirs" {
+                || bash_scope.guards_directory(command.anchor, next_anchor);
+            if name != "dirs" && !directory_noop(&name, command, at) {
                 ctx.conditional_cd = is_conditional;
             }
             ctx.dir = ctx

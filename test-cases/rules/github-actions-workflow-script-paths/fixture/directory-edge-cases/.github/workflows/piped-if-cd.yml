@@ -46,3 +46,13 @@ jobs:
           shopt -s lastpipe
           : | cd ..
           ./scripts/build.sh
+      - run: |
+          : | case a in a) cd scripts; ./build.sh ;; esac
+          ./scripts/after-case.sh
+      - working-directory: scripts
+        run: |
+          shopt -s lastpipe
+          set -m +r
+          : | cd ..
+          ./build.sh
+      - run: set -o -m

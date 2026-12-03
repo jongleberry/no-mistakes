@@ -15,3 +15,9 @@ jobs:
           pushd -n extra
           popd
           ./scripts/after-pushd-n-operand.sh
+      - run: |
+          pushd other
+          if true; then pushd -n; fi
+          pushd -n --
+          popd
+          ./scripts/build.sh

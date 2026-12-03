@@ -17,3 +17,7 @@ jobs:
           cd /tmp
           cd ../repo
           bash maybe-repo.sh
+      - run: |
+          cd /dev/null || :
+          cd .
+          ./scripts/build.sh

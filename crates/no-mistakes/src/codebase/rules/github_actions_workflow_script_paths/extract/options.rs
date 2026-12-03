@@ -45,6 +45,9 @@ pub(super) const TS_NODE_VAL_FLAGS: &[&str] = &[
     "--ignore-diagnostics",
     "--scopeDir",
     "--scope-dir",
+    "--transpiler",
+    "--experimentalSpecifierResolution",
+    "--experimental-specifier-resolution",
 ];
 pub(super) const TSX_INLINE_FLAGS: &[&str] = &["-e", "--eval", "-p", "--print"];
 pub(super) const SUBCMD_VAL_FLAGS: &[&str] = &["--cwd", "--config", "-c", "--env-file"];

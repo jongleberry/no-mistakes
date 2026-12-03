@@ -19,3 +19,7 @@ jobs:
       - run: ts-node --cwd=scripts -Te 'console.log(1)'
       - run: ts-node --cwd=scripts --scopeDir src -e 'console.log(1)'
       - run: ts-node --cwd=scripts --scope-dir src -e 'console.log(1)'
+      - run: ts-node --cwd=scripts --transpiler ts-node/transpilers/swc -e 'console.log(1)'
+      - run: ts-node --cwd=scripts --experimentalSpecifierResolution node -pe 'console.log(1)'
+      - run: ts-node --cwd=scripts --experimental-specifier-resolution node ./build.ts
+      - run: ts-node -pP tsconfig.json ./scripts/build.ts

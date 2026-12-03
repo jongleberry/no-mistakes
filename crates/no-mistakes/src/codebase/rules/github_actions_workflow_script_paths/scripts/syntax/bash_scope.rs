@@ -3,11 +3,15 @@ use super::{options::pipeline_setting, words};
 use std::collections::VecDeque;
 use tree_sitter::{Node, Parser};
 
+mod locations;
+use locations::{case_pattern, guarded_directory};
+
 #[derive(Default)]
 pub(in super::super) struct BashScope {
     pub(in super::super) subshells: Vec<(usize, usize)>,
     plain_offsets: Vec<usize>,
-    guarded_pushd: Vec<usize>,
+    guarded_directories: Vec<usize>,
+    pub(in super::super) case_patterns: Vec<(usize, usize)>,
     uncertain: VecDeque<(usize, PipelineUncertainty, bool)>,
 }
 
@@ -48,9 +52,12 @@ impl BashScope {
                     .subshells
                     .push((char_offset(node.start_byte()), char_offset(node.end_byte())));
             }
+            if let Some((start, end)) = case_pattern(script, node) {
+                scope.case_patterns.push((char_offset(start), char_offset(end)));
+            }
             if node.kind() == "command" {
-                if let Some(byte) = guarded_pushd(script, node) {
-                    scope.guarded_pushd.push(char_offset(byte));
+                if let Some(byte) = guarded_directory(script, node) {
+                    scope.guarded_directories.push(char_offset(byte));
                 }
                 match inspect_command(script, node, line_offset) {
                     Ok(Some(byte)) => scope.plain_offsets.push(char_offset(byte)),
@@ -74,8 +81,8 @@ impl BashScope {
         contains_offset(&self.plain_offsets, start, end)
     }
 
-    pub(in super::super) fn guards_pushd(&self, start: usize, end: usize) -> bool {
-        contains_offset(&self.guarded_pushd, start, end)
+    pub(in super::super) fn guards_directory(&self, start: usize, end: usize) -> bool {
+        contains_offset(&self.guarded_directories, start, end)
     }
 
     pub(in super::super) fn take_uncertainty_before(
@@ -104,13 +111,6 @@ fn affects_current_shell(mut node: Node<'_>) -> bool {
 fn contains_offset(offsets: &[usize], start: usize, end: usize) -> bool {
     let index = offsets.partition_point(|offset| *offset < start);
     offsets.get(index).is_some_and(|offset| *offset < end)
-}
-
-fn guarded_pushd(script: &str, node: Node<'_>) -> Option<usize> {
-    let name = node.child_by_field_name("name")?;
-    (node.parent().is_some_and(|parent| parent.kind() == "list")
-        && &script[name.byte_range()] == "pushd")
-        .then(|| name.start_byte())
 }
 
 fn inspect_command(

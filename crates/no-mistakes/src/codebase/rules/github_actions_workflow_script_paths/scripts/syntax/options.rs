@@ -100,7 +100,7 @@ fn monitor_may_be_enabled<'a>(
         };
         for flag in flags.chars() {
             // Bash validates short flag spellings before applying any of them.
-            if set_builtin && !"abefhkmnoptuvxBCEHPT".contains(flag) {
+            if set_builtin && !"abefhkmnoprtuvxBCEHPT".contains(flag) {
                 return false;
             }
             match flag {

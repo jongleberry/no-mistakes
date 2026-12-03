@@ -145,6 +145,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": ".github/workflows/cd-dot-outside-repo.yml",
+          "line": 23,
+          "message": ".github/workflows/cd-dot-outside-repo.yml:23: job `outside` step 4 runs `./scripts/build.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/build.sh",
+          "target": "unanalyzable"
+        },
+        {
           "file": ".github/workflows/nested-bash-monitor-order.yml",
           "line": 10,
           "message": ".github/workflows/nested-bash-monitor-order.yml:10: job `monitor` step 3 invokes Bash with unresolved options or job control, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
@@ -218,6 +226,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/piped-if-cd.yml",
+          "line": 50,
+          "message": ".github/workflows/piped-if-cd.yml:50: job `piped` step 9 runs `./build.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": ": | case a in a) cd scripts; ./build.sh ;; esac",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/piped-if-cd.yml",
+          "line": 55,
+          "message": ".github/workflows/piped-if-cd.yml:55: job `piped` step 10 may enable Bash job control, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "set -m +r",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/piped-if-cd.yml",
+          "line": 57,
+          "message": ".github/workflows/piped-if-cd.yml:57: job `piped` step 10 runs `./build.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./build.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/piped-if-cd.yml",
+          "line": 58,
+          "message": ".github/workflows/piped-if-cd.yml:58: job `piped` step 11 may enable Bash job control, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: set -o -m",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/piped-if-cd.yml",
           "line": 9,
           "message": ".github/workflows/piped-if-cd.yml:9: job `piped` step 1 runs `./build.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
           "rule": "github-actions-workflow-script-paths",
@@ -238,6 +278,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/ts-node-cwd.yml:10: job `ts-node` step 3 runs `ts-node` with `--dir`, which changes the working directory, so the script path cannot be proven against workflow path filters. Invoke the script from the repository root or a literal working-directory.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "- run: ts-node --dir scripts ./build.ts",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/ts-node-cwd.yml",
+          "line": 24,
+          "message": ".github/workflows/ts-node-cwd.yml:24: job `ts-node` step 17 runs `ts-node` with `--cwd=scripts`, which changes the working directory, so the script path cannot be proven against workflow path filters. Invoke the script from the repository root or a literal working-directory.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: ts-node --cwd=scripts --experimental-specifier-resolution node ./build.ts",
           "target": "unanalyzable"
         },
         {
@@ -335,12 +383,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "scripts/build.sh"
         },
         {
+          "file": ".github/workflows/piped-if-cd.yml",
+          "line": 51,
+          "message": ".github/workflows/piped-if-cd.yml:51: job `piped` step 9 runs repository script `scripts/after-case.sh`, which is not covered by on.push.paths. Add `scripts/after-case.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/after-case.sh",
+          "target": "scripts/after-case.sh"
+        },
+        {
           "file": ".github/workflows/pushd-no-operand.yml",
           "line": 12,
           "message": ".github/workflows/pushd-no-operand.yml:12: job `pushd` step 1 runs repository script `scripts/after-pushd-n.sh`, which is not covered by on.push.paths. Add `scripts/after-pushd-n.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "./scripts/after-pushd-n.sh",
           "target": "scripts/after-pushd-n.sh"
+        },
+        {
+          "file": ".github/workflows/pushd-no-operand.yml",
+          "line": 23,
+          "message": ".github/workflows/pushd-no-operand.yml:23: job `pushd` step 3 runs repository script `scripts/build.sh`, which is not covered by on.push.paths. Add `scripts/build.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/build.sh",
+          "target": "scripts/build.sh"
         },
         {
           "file": ".github/workflows/ts-node-cwd.yml",
@@ -373,6 +437,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "- run: ts-node --cwd=scripts --cwd=. ./scripts/override-cwd-dot.ts",
           "target": "scripts/override-cwd-dot.ts"
+        },
+        {
+          "file": ".github/workflows/ts-node-cwd.yml",
+          "line": 25,
+          "message": ".github/workflows/ts-node-cwd.yml:25: job `ts-node` step 18 runs repository script `scripts/build.ts`, which is not covered by on.push.paths. Add `scripts/build.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: ts-node -pP tsconfig.json ./scripts/build.ts",
+          "target": "scripts/build.ts"
         }
       ],
       "warnings": []

@@ -148,22 +148,33 @@ pub(in super::super) fn pipeline_groups(
     groups
 }
 
-pub(in super::super) fn mask_subshell_delimiters<'a>(
+pub(in super::super) fn mask_shell_delimiters<'a>(
     script: &'a str,
     subshells: &[(usize, usize)],
+    case_patterns: &[(usize, usize)],
 ) -> std::borrow::Cow<'a, str> {
-    if subshells.is_empty() {
+    if subshells.is_empty() && case_patterns.is_empty() {
         return script.into();
     }
     let delimiters: crate::fx::FxHashSet<_> = subshells
         .iter()
         .flat_map(|&(start, end)| [start, end - 1])
         .collect();
+    let mut patterns = case_patterns.iter().peekable();
     script
         .chars()
         .enumerate()
         .map(|(offset, ch)| {
-            if delimiters.contains(&offset) && matches!(ch, '(' | ')') {
+            while patterns.peek().is_some_and(|(_, end)| *end <= offset) {
+                patterns.next();
+            }
+            if patterns.peek().is_some_and(|(_, end)| *end == offset + 1) {
+                return ';';
+            }
+            let case_pattern = patterns.peek().is_some_and(|(start, _)| *start <= offset);
+            if (case_pattern && ch != '\n')
+                || (delimiters.contains(&offset) && matches!(ch, '(' | ')'))
+            {
                 ' '
             } else {
                 ch

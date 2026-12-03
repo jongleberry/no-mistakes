@@ -1,6 +1,8 @@
 use super::paths::{is_dynamic_word, resolve_rel_path};
 use super::WorkingDir;
 use crate::codebase::rules::github_actions_download_integrity::words::{Command, Word};
+mod noops;
+pub(super) use noops::directory_noop;
 
 pub(super) fn is_directory_command(name: &str, args: &[Word], dynamic: bool) -> bool {
     matches!(name, "cd" | "pushd" | "popd")
@@ -27,6 +29,9 @@ impl DirectoryHistory {
     ) -> WorkingDir {
         if name == "dirs" {
             self.stack.clear();
+            return dir.clone();
+        }
+        if self.apply_noop(name, dir, command, at, conditional) {
             return dir.clone();
         }
         if conditional {

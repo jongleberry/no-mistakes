@@ -492,3 +492,6 @@ mod paths_output;
 
 #[path = "cli_check_baseline_ratchet/held_review.rs"]
 mod held_review;
+
+#[path = "cli_check_baseline_ratchet/producer_coverage.rs"]
+mod producer_coverage;

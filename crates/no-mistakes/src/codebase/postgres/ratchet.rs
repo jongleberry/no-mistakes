@@ -36,16 +36,19 @@ pub(crate) fn collect(
             let mut proven = BTreeSet::new();
             let mut unproven = SqlGapSites::new();
             for (profile, embedded) in &postgres.embedded_sql {
-                let Some(&independent) = postgres.ratchet_profiles.get(profile) else {
+                let Some(&(full, independent)) = postgres.ratchet_profiles.get(profile) else {
                     continue;
                 };
-                let head_only = postgres.ratchet_head_profiles.contains(profile);
-                let statements = (!head_only).then(|| {
+                let statements = full.then(|| {
                     facts
                         .postgres_statements(path, Some(profile))
                         .unwrap_or_default()
                 });
-                let profile = profile_id(profile, false);
+                let profile = if full {
+                    profile_id(profile, false)
+                } else {
+                    crate::check_ratchet::annotation_head_profile_id(profile)
+                };
                 if let Some(statements) = statements {
                     record_queries(
                         embedded,

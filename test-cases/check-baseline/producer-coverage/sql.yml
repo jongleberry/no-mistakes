@@ -1,0 +1,7 @@
+baselineRatchet: native-baseline.json
+rules:
+  - rule: postgres-lock-reason
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ['db/*.sql']

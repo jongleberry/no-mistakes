@@ -50,30 +50,114 @@ impl NoEmptyScope {
     }
 }
 
-pub(super) fn redundant_index_catalogs(
+pub(super) fn catalogs(
     root: &Path,
     config: &NoMistakesConfig,
     plan: &CheckFactPlan,
-) -> Result<BTreeSet<PathBuf>> {
-    let mut paths = BTreeSet::new();
-    for rule in config.rule_applications(REDUNDANT_INDEX) {
-        let options: postgres_redundant_index::Options = rule.try_rule_options()?;
-        if !options.use_schema_catalog
-            || !options.advise_narrower_partial_twins
-            || options.schema_catalog_path.is_empty()
-        {
-            continue;
-        }
-        let catalog =
-            crate::codebase::postgres::normalize_schema_catalog_path(&options.schema_catalog_path)?;
-        if plan
-            .postgres_schema_catalog_paths
-            .iter()
-            .any(|planned| Path::new(planned) == catalog.as_path())
-            && RulePathFilter::matches_path(root, config, rule, &options.schema_catalog_path)?
-        {
-            paths.insert(root.join(catalog));
+) -> Result<BTreeMap<String, BTreeSet<PathBuf>>> {
+    let mut paths: BTreeMap<String, BTreeSet<PathBuf>> = BTreeMap::new();
+    for id in [postgres_redundant_index::RULE_ID, "postgres-table-shape"] {
+        for rule in config.rule_applications(id) {
+            if id == postgres_redundant_index::RULE_ID {
+                let options: postgres_redundant_index::Options = rule.try_rule_options()?;
+                if !options.use_schema_catalog || !options.advise_narrower_partial_twins {
+                    continue;
+                }
+            }
+            let Some(path) = rule
+                .options
+                .get("schemaCatalogPath")
+                .and_then(serde_yaml::Value::as_str)
+                .filter(|path| !path.is_empty())
+            else {
+                continue;
+            };
+            let catalog = crate::codebase::postgres::normalize_schema_catalog_path(path)?;
+            if plan
+                .postgres_schema_catalog_paths
+                .iter()
+                .any(|planned| Path::new(planned) == catalog.as_path())
+                && RulePathFilter::matches_path(root, config, rule, path)?
+            {
+                paths
+                    .entry(id.to_string())
+                    .or_default()
+                    .insert(root.join(catalog));
+            }
         }
     }
     Ok(paths)
+}
+
+#[derive(Default)]
+pub(super) struct ObservedAdvisories {
+    queues: BTreeSet<PathBuf>,
+    directives: BTreeSet<PathBuf>,
+    unused_directives_enabled: bool,
+}
+
+impl ObservedAdvisories {
+    pub(super) fn covers(&self, kind: &str, path: &Path) -> Option<bool> {
+        match kind {
+            "queues-check" => Some(self.queues.contains(path)),
+            "invalid-disable-directive" => Some(self.directives.contains(path)),
+            "unused-disable-directive" => {
+                Some(self.unused_directives_enabled && self.directives.contains(path))
+            }
+            _ => None,
+        }
+    }
+}
+
+impl BaselineCoverage {
+    #[doc(hidden)]
+    pub fn with_observed_advisories(
+        mut self,
+        config: &NoMistakesConfig,
+        files: &[PathBuf],
+        session: &crate::codebase::analysis_session::AnalysisSession,
+        directives: &crate::codebase::rules::disable_directive_audit::PreparedDisableDirectives,
+    ) -> Self {
+        if let Self::Complete { scopes, .. } = &mut self {
+            scopes.observed_advisories = ObservedAdvisories {
+                queues: crate::queue::job_state_baseline_paths(
+                    &scopes.root,
+                    config,
+                    files,
+                    session,
+                ),
+                directives: directives.baseline_paths().clone(),
+                unused_directives_enabled: config.report_unused_disable_directives
+                    == crate::config::v2::DisableDirectivePolicy::Advise,
+            };
+        }
+        self
+    }
+}
+
+impl SqlScopes {
+    pub(super) fn native_covers(
+        &self,
+        rule: Option<&str>,
+        path: &Path,
+        relative: &str,
+        full: bool,
+    ) -> bool {
+        use crate::codebase::rules::postgres_unanalyzable_schema::uses_ddl_projection;
+        if self.native_scopes_planned || !self.native.is_empty() {
+            return self.native.iter().any(|scope| {
+                rule.is_none_or(|rule| scope.rule_id == rule)
+                    && (!full || !uses_ddl_projection(&scope.rule_id))
+                    && scope.includes(path, relative)
+            });
+        }
+        match rule {
+            Some(rule) => self.rule_covers(rule, path),
+            None => self.rules.iter().any(|(name, filters)| {
+                name.starts_with("postgres-")
+                    && (!full || !uses_ddl_projection(name))
+                    && filters.iter().any(|filter| filter.is_match(path))
+            }),
+        }
+    }
 }

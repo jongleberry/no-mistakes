@@ -1,0 +1,10 @@
+baselineRatchet: queue-baseline.json
+version: 2
+projects:
+  dispatch:
+    root: .
+    queues:
+      enqueues: [usage.ts]
+      workers: [usage.ts]
+queues:
+  jobStateAsRecord: true

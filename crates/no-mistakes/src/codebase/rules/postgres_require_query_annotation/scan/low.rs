@@ -58,11 +58,11 @@ pub(super) fn scan(
                 SqlVerdictStatus::Abstain
             };
             if status == SqlVerdictStatus::Abstain {
-                prepared.record_baseline_sql_gap(
+                prepared.record_annotation_head_gap(
                     path,
                     *span,
                     call.line,
-                    (&opts.embedded, false),
+                    &opts.embedded,
                     call.sql_text.as_deref().into_iter().chain(
                         call.variants
                             .iter()

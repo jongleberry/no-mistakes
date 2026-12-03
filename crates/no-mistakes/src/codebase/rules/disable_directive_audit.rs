@@ -38,6 +38,7 @@ pub struct PreparedDisableDirectives {
     root: PathBuf,
     comments: Vec<PreparedComment>,
     read_failures: Vec<RuleFinding>,
+    baseline_paths: BTreeSet<PathBuf>,
 }
 
 impl PreparedDisableDirectives {
@@ -75,16 +76,35 @@ impl PreparedDisableDirectives {
         )?;
         let (comments, read_failures) =
             scan_scopes(root, &exclusions, &scopes, sources, audit_hygiene);
+        let baseline_paths = if config.baseline_ratchet.is_some()
+            && config.report_unused_disable_directives != DisableDirectivePolicy::Report
+        {
+            let failed: BTreeSet<_> = read_failures
+                .iter()
+                .map(|finding| root.join(&finding.file))
+                .collect();
+            scopes
+                .into_keys()
+                .filter(|path| !failed.contains(path))
+                .collect()
+        } else {
+            BTreeSet::new()
+        };
         Ok(Self {
             root: root.to_path_buf(),
             comments,
             read_failures,
+            baseline_paths,
         })
     }
 
     #[doc(hidden)]
     pub fn is_empty(&self) -> bool {
         self.comments.is_empty()
+    }
+
+    pub(crate) fn baseline_paths(&self) -> &BTreeSet<PathBuf> {
+        &self.baseline_paths
     }
 
     /// Finalization only matches retained comments to consumed provenance.

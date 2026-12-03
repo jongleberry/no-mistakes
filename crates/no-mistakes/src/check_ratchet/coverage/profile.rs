@@ -2,10 +2,15 @@ use crate::check_ratchet::fingerprint;
 use crate::codebase::postgres_analysis::options::EmbeddedSqlOptions;
 
 pub(crate) fn profile_id(profile: &EmbeddedSqlOptions, low_effort: bool) -> String {
-    let mut parts = vec![
-        "v1".to_string(),
-        if low_effort { "low" } else { "max" }.to_string(),
-    ];
+    projection_id(profile, if low_effort { "low" } else { "max" })
+}
+
+pub(crate) fn annotation_head_profile_id(profile: &EmbeddedSqlOptions) -> String {
+    projection_id(profile, "annotation-head")
+}
+
+fn projection_id(profile: &EmbeddedSqlOptions, projection: &str) -> String {
+    let mut parts = vec!["v1".to_string(), projection.to_string()];
     push_text(&mut parts, "importSpecifier", &profile.import_specifier);
     push_list(&mut parts, "executorNames", &profile.executor_names);
     push_list(

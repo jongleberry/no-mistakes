@@ -1,0 +1,140 @@
+use super::*;
+
+#[test]
+fn baseline_ratchet_preserves_sql_allowances_in_skipped_directories() {
+    let saved = super::super::saved_fixture::materialize_path(&fixture("producer-coverage"));
+    let root = saved.path();
+    let (status, initial) = check(root, &["--config", "sql.yml", "--write-baseline"]);
+    assert_eq!(status, 0, "{initial}");
+    assert!(
+        initial["baselineRatchet"]["baselined"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|site| { site["kind"] == "unanalyzable" && site["file"] == "db/broken.sql" }),
+        "{initial}"
+    );
+    let path = root.join("native-baseline.json");
+    let before = fs::read(&path).unwrap();
+    let (status, skipped) = check(root, &["--config", "sql-skipped.yml", "--write-baseline"]);
+    assert_eq!(status, 0, "{skipped}");
+    assert_eq!(skipped["baselineRatchet"]["stale"], json!([]), "{skipped}");
+    assert_eq!(fs::read(path).unwrap(), before);
+    let (status, restored) = check(root, &["--config", "sql.yml"]);
+    assert_eq!(status, 0, "{restored}");
+}
+
+#[test]
+fn baseline_ratchet_keeps_annotation_effort_allowances_separate() {
+    for (first, second) in [
+        ("annotation-max.yml", "annotation-low.yml"),
+        ("annotation-low.yml", "annotation-max.yml"),
+    ] {
+        let saved = super::super::saved_fixture::materialize_path(&fixture("producer-coverage"));
+        let root = saved.path();
+        let (status, initial) = check(root, &["--config", first, "--write-baseline"]);
+        assert_eq!(status, 0, "{first}: {initial}");
+        assert!(
+            !initial["baselineRatchet"]["baselined"]
+                .as_array()
+                .unwrap()
+                .is_empty(),
+            "{initial}"
+        );
+        let path = root.join("annotation-baseline.json");
+        let before = fs::read(&path).unwrap();
+        fs::remove_file(root.join("src/annotation.ts")).unwrap();
+        let (status, refreshed) = check(root, &["--config", second, "--write-baseline"]);
+        assert_eq!(status, 0, "{second}: {refreshed}");
+        assert_eq!(
+            refreshed["baselineRatchet"]["stale"],
+            json!([]),
+            "{refreshed}"
+        );
+        assert_eq!(fs::read(path).unwrap(), before);
+    }
+}
+
+#[test]
+fn baseline_ratchet_preserves_columnless_insert_diagnostics() {
+    let (status, report) = check(
+        &fixture("producer-coverage"),
+        &["--config", "columnless.yml"],
+    );
+    assert_eq!(status, 1, "{report}");
+    assert!(
+        report["rules"].as_array().unwrap().iter().any(|finding| {
+            finding["message"]
+                .as_str()
+                .unwrap()
+                .contains("column order is unknown")
+        }),
+        "{report}"
+    );
+}
+
+#[test]
+fn baseline_ratchet_refresh_prunes_resolved_producer_advisories() {
+    for (config, excluded, file, replacement, kind) in [
+        (
+            "catalog.yml",
+            None,
+            "schema.json",
+            "replacement/schema.json",
+            "advisory:postgres-table-shape",
+        ),
+        (
+            "directive.yml",
+            Some("directive-excluded.yml"),
+            "src/directive.ts",
+            "replacement/directive.ts",
+            "advisory:unused-disable-directive",
+        ),
+        (
+            "queue.yml",
+            Some("queue-excluded.yml"),
+            "usage.ts",
+            "replacement/usage.ts",
+            "advisory:queues-check",
+        ),
+    ] {
+        let saved = super::super::saved_fixture::materialize_path(&fixture("producer-coverage"));
+        let root = saved.path();
+        let (status, initial) = check(root, &["--config", config, "--write-baseline"]);
+        assert_eq!(status, 0, "{config}: {initial}");
+        assert_eq!(
+            initial["baselineRatchet"]["counts"][kind]["baselined"], 1,
+            "{config}: {initial}"
+        );
+        if let Some(excluded) = excluded {
+            let (status, skipped) = check(root, &["--config", excluded, "--write-baseline"]);
+            assert_eq!(status, 0, "{excluded}: {skipped}");
+            let (status, covered) = check(root, &["--config", config]);
+            assert_eq!(status, 0, "{config}: {covered}");
+            assert_eq!(
+                covered["baselineRatchet"]["counts"][kind]["baselined"], 1,
+                "{covered}"
+            );
+        }
+        fs::copy(root.join(replacement), root.join(file)).unwrap();
+        let (status, updated) = check(root, &["--config", config, "--write-baseline"]);
+        assert_eq!(status, 0, "{config}: {updated}");
+        let path = root.join(updated["baselineRatchet"]["baselineFile"].as_str().unwrap());
+        let document: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+        assert!(
+            document["entries"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|entry| { entry["kind"] != kind }),
+            "{config}: {document}"
+        );
+        fs::copy(fixture("producer-coverage").join(file), root.join(file)).unwrap();
+        let (status, recurred) = check(root, &["--config", config]);
+        assert_eq!(status, 1, "{config}: {recurred}");
+        assert_eq!(
+            recurred["baselineRatchet"]["counts"][kind]["new"], 1,
+            "{config}: {recurred}"
+        );
+    }
+}

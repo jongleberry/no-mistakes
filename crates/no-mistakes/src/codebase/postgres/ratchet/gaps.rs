@@ -38,6 +38,43 @@ impl CheckFactMap {
         sql: impl IntoIterator<Item = &'a str>,
         exemption: Option<String>,
     ) {
+        self.record_sql_gap_profile(
+            path,
+            span,
+            line,
+            crate::check_ratchet::profile_id(profile, low_effort),
+            sql,
+            exemption,
+        );
+    }
+
+    pub(crate) fn record_annotation_head_gap<'a>(
+        &self,
+        path: &Path,
+        span: (u32, u32),
+        line: u32,
+        profile: &EmbeddedSqlOptions,
+        sql: impl IntoIterator<Item = &'a str>,
+    ) {
+        self.record_sql_gap_profile(
+            path,
+            span,
+            line,
+            crate::check_ratchet::annotation_head_profile_id(profile),
+            sql,
+            None,
+        );
+    }
+
+    fn record_sql_gap_profile<'a>(
+        &self,
+        path: &Path,
+        span: (u32, u32),
+        line: u32,
+        profile: String,
+        sql: impl IntoIterator<Item = &'a str>,
+        exemption: Option<String>,
+    ) {
         let Some(sink) = &self.baseline_sql_gaps else {
             return;
         };
@@ -49,8 +86,7 @@ impl CheckFactMap {
         let site = file.entry(span).or_insert_with(|| SqlGapSite::new(line));
         site.line = site.line.min(line.max(1) as usize);
         site.prefixes.extend(prefixes);
-        site.analysis_profiles
-            .insert(crate::check_ratchet::profile_id(profile, low_effort));
+        site.analysis_profiles.insert(profile);
         if let Some(reason) = exemption {
             if site
                 .exemption

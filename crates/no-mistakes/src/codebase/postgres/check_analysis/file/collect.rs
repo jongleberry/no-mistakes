@@ -89,7 +89,6 @@ pub(crate) fn collect_program(
         );
         PostgresFileFacts {
             ratchet_profiles,
-            ratchet_head_profiles: plan.embedded_sql_head_calls_only.clone(),
             ratchet_calls,
             embedded_sql,
             query_annotation,
@@ -129,7 +128,6 @@ pub(crate) fn recover_program(input: FileInput<'_, '_>, recovery: RecoveryPath) 
     );
     PostgresFileFacts {
         ratchet_profiles,
-        ratchet_head_profiles: plan.embedded_sql_head_calls_only.clone(),
         ratchet_calls,
         embedded_sql,
         sql_identifier_syntax,
@@ -150,7 +148,7 @@ fn ratchet_facts(
     )],
     sql_identifier_syntax: Option<&crate::codebase::postgres::sql_identifier_syntax::FileFacts>,
 ) -> (
-    std::collections::BTreeMap<crate::codebase::postgres::EmbeddedSqlOptions, bool>,
+    std::collections::BTreeMap<crate::codebase::postgres::EmbeddedSqlOptions, (bool, bool)>,
     super::super::super::ratchet::CallFingerprints,
 ) {
     if !plan.baseline_ratchet {

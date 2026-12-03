@@ -115,6 +115,7 @@ impl PreparedDisableDirectives {
         }
         findings.extend(
             Self {
+                baseline_paths: Default::default(),
                 root: self.root.clone(),
                 comments,
                 read_failures: Vec::new(),

@@ -4,8 +4,8 @@ use std::collections::{BTreeMap, BTreeSet};
 #[doc(hidden)]
 pub mod advisories;
 mod coverage;
-pub(crate) use coverage::profile_id;
 pub use coverage::BaselineCoverage;
+pub(crate) use coverage::{annotation_head_profile_id, profile_id};
 mod entries;
 use entries::EntryIndex;
 mod io;

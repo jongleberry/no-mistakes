@@ -115,6 +115,7 @@ impl NoMistakesConfig {
                     "postgres-lock-written-rows-only"
                         | "postgres-lock-reason"
                         | "postgres-sql-shape-policy"
+                        | "postgres-no-generated-column-writes"
                 ) {
                     rule.delegate_sql_gaps = true;
                     continue;

@@ -76,7 +76,13 @@ fn diagnostics_for_ids(
     let mut output = AnalysisDiagnostics::default();
     for rule_id in rule_ids {
         for rule in config.rule_applications(rule_id) {
-            let policy = config.effective_rule_analysis(rule)?.unanalyzable;
+            let policy = if rule.delegate_sql_gaps
+                && *rule_id == "postgres-no-generated-column-writes"
+            {
+                Unanalyzable::Ignore
+            } else {
+                config.effective_rule_analysis(rule)?.unanalyzable
+            };
             if policy == Unanalyzable::Ignore && !strict_read_errors {
                 continue;
             }

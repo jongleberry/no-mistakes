@@ -48,6 +48,7 @@ pub(in crate::codebase::rules) struct CompiledOptions {
     trigger_maintained_columns: Vec<String>,
     fail_unanalyzable: bool,
     advise_unanalyzable: bool,
+    delegate_sql_gaps: bool,
 }
 
 impl CompiledOptions {
@@ -80,16 +81,15 @@ pub(crate) fn check_with_files_sources_and_facts(
         .into_par_iter()
         .enumerate()
         .map(|(index, rule)| -> Result<super::PostgresFindings> {
-            let opts: Options = rule.try_rule_options()?;
-            let compiled = compile_options(&opts)?;
-            let files = super::selected_rule_files(root, config, rule, all_files)?;
+            let mut compiled = compile_options(&rule.try_rule_options()?)?;
+            compiled.delegate_sql_gaps = rule.delegate_sql_gaps;
             let view = facts.for_sql_application(index, rule.name.as_deref());
             let anchor =
                 super::config_diagnostic::ConfigAnchor::resolve(root, config, Some(sources), rule);
             scan::scan(
                 root,
                 &compiled,
-                &files,
+                &super::selected_rule_files(root, config, rule, all_files)?,
                 sources,
                 view.as_ref()
                     .map_or(facts as &dyn SqlFactContext, |view| view),
@@ -116,6 +116,7 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
         trigger_maintained_columns: trigger_columns(&opts.trigger_maintained_columns)?,
         fail_unanalyzable: fail_unanalyzable_sql(RULE_ID, &opts.unanalyzable_sql)?,
         advise_unanalyzable: opts.unanalyzable_sql.trim().eq_ignore_ascii_case("advise"),
+        delegate_sql_gaps: false,
     })
 }
 

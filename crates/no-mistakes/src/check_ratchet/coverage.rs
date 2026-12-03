@@ -7,9 +7,7 @@ use crate::{
             identifier_plan::SqlIdentifierScan, options::EmbeddedSqlOptions,
             scans::EmbeddedSqlRuleScan,
         },
-        rules::{
-            path_filter::RulePathFilter, postgres_redundant_index::RULE_ID as REDUNDANT_INDEX,
-        },
+        rules::path_filter::RulePathFilter,
     },
     config::v2::NoMistakesConfig,
 };
@@ -35,13 +33,14 @@ pub struct SqlScopes {
     native: std::sync::Arc<Vec<crate::codebase::postgres_analysis::scans::NativeSqlRatchetScope>>,
     rules: BTreeMap<String, Vec<RulePathFilter>>,
     native_scopes_planned: bool,
-    redundant_index_catalogs: BTreeSet<PathBuf>,
+    catalogs: BTreeMap<String, BTreeSet<PathBuf>>,
+    observed_advisories: advisory_scope::ObservedAdvisories,
     no_empty: advisory_scope::NoEmptyScope,
 }
 
 mod advisory_scope;
 mod profile;
-pub(crate) use profile::profile_id;
+pub(crate) use profile::{annotation_head_profile_id, profile_id};
 
 impl BaselineCoverage {
     pub fn planned(root: &Path, config: &NoMistakesConfig, plan: &CheckFactPlan) -> Result<Self> {
@@ -59,8 +58,18 @@ impl BaselineCoverage {
                 max: plan
                     .embedded_sql_rule_ids
                     .iter()
-                    .map(|(profile, scans)| {
-                        (profile_id(profile, false), (profile.clone(), scans.clone()))
+                    .flat_map(|(profile, scans)| {
+                        let (heads, full): (Vec<_>, Vec<_>) = scans
+                            .iter()
+                            .cloned()
+                            .partition(EmbeddedSqlRuleScan::is_annotation_head);
+                        [
+                            (
+                                annotation_head_profile_id(profile),
+                                (profile.clone(), heads),
+                            ),
+                            (profile_id(profile, false), (profile.clone(), full)),
+                        ]
                     })
                     .collect(),
                 low: plan
@@ -71,9 +80,8 @@ impl BaselineCoverage {
                 native: std::sync::Arc::clone(&plan.postgres_native_ratchet_scopes),
                 native_scopes_planned: plan.baseline_ratchet,
                 rules,
-                redundant_index_catalogs: advisory_scope::redundant_index_catalogs(
-                    root, config, plan,
-                )?,
+                catalogs: advisory_scope::catalogs(root, config, plan)?,
+                observed_advisories: Default::default(),
                 no_empty: advisory_scope::NoEmptyScope::new(root, config)?,
             }),
         })
@@ -103,7 +111,12 @@ impl BaselineCoverage {
         }
         let kind = entry.kind.as_str();
         let advisory = kind.strip_prefix("advisory:");
-        if advisory == Some(REDUNDANT_INDEX) && scopes.redundant_index_catalogs.contains(&path) {
+        if advisory.is_some_and(|rule| {
+            scopes
+                .catalogs
+                .get(rule)
+                .is_some_and(|catalogs| catalogs.contains(&path))
+        }) {
             return true;
         }
         let postgres_advisory = kind.starts_with("advisory:postgres-");
@@ -146,10 +159,11 @@ impl SqlScopes {
                 .iter()
                 .any(|scan| scan.includes_ratchet_site(options, path, relative))
         }) || (is_indexable(path)
-            && self
-                .low
-                .get(profile)
-                .is_some_and(|scans| scans.iter().any(|scan| scan.includes(&self.root, path))))
+            && self.low.get(profile).is_some_and(|scans| {
+                scans
+                    .iter()
+                    .any(|scan| scan.covers_ratchet(&self.root, path))
+            }))
     }
 
     fn embedded_covers(&self, rule: Option<&str>, path: &Path, relative: &str) -> bool {
@@ -160,30 +174,14 @@ impl SqlScopes {
             })
         }) || (is_indexable(path)
             && self.low.values().flatten().any(|scan| {
-                rule.is_none_or(|rule| scan.rule == rule) && scan.includes(&self.root, path)
+                rule.is_none_or(|rule| scan.rule == rule) && scan.covers_ratchet(&self.root, path)
             }))
     }
 
-    fn native_covers(&self, rule: Option<&str>, path: &Path, relative: &str, full: bool) -> bool {
-        use crate::codebase::rules::postgres_unanalyzable_schema::uses_ddl_projection;
-        if self.native_scopes_planned || !self.native.is_empty() {
-            return self.native.iter().any(|scope| {
-                rule.is_none_or(|rule| scope.rule_id == rule)
-                    && (!full || !uses_ddl_projection(&scope.rule_id))
-                    && scope.includes(path, relative)
-            });
-        }
-        match rule {
-            Some(rule) => self.rule_covers(rule, path),
-            None => self.rules.iter().any(|(name, filters)| {
-                name.starts_with("postgres-")
-                    && (!full || !uses_ddl_projection(name))
-                    && filters.iter().any(|filter| filter.is_match(path))
-            }),
-        }
-    }
-
     fn rule_covers(&self, rule: &str, path: &Path) -> bool {
+        if let Some(covered) = self.observed_advisories.covers(rule, path) {
+            return covered;
+        }
         if rule == crate::codebase::rules::no_empty_or_comments_only_files::RULE_ID {
             return self.no_empty.includes(&self.root, path);
         }

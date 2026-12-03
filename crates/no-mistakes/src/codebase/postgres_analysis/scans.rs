@@ -1,4 +1,5 @@
 use super::options::EmbeddedSqlOptions;
+use crate::codebase::rules::target_roots::RuleDiscoveryScope;
 use crate::config::v2::schema::RuleDef;
 use anyhow::Result;
 use std::collections::BTreeMap;
@@ -13,6 +14,7 @@ pub struct EmbeddedSqlRuleScan {
     pub(crate) non_ts_application: Option<Arc<RuleDef>>,
     pub(crate) suppression_audit: bool,
     ratchet_application: Option<Arc<RuleDef>>,
+    ratchet_discovery: Option<Arc<RuleDiscoveryScope>>,
     ratchet_scope: Option<Arc<crate::codebase::rules::path_filter::RulePathFilter>>,
     include: Vec<String>,
     exclude: Vec<String>,
@@ -28,6 +30,7 @@ impl EmbeddedSqlRuleScan {
             suppression_audit: false,
             ratchet_application: None,
             ratchet_scope: None,
+            ratchet_discovery: None,
             include: include.to_vec(),
             exclude: exclude.to_vec(),
             paths: Arc::new(crate::codebase::rules::RuleGlobFilter::new(
@@ -45,8 +48,13 @@ impl EmbeddedSqlRuleScan {
         self.ratchet_scope = Some(Arc::new(
             crate::codebase::rules::path_filter::RulePathFilter::new(root, config, rule)?,
         ));
+        self.ratchet_discovery = Some(Arc::new(RuleDiscoveryScope::new(root, config, rule)));
         self.ratchet_application = Some(Arc::new(rule.clone()));
         Ok(())
+    }
+
+    pub(crate) fn is_annotation_head(&self) -> bool {
+        self.rule_id == "postgres-require-query-annotation" && !self.annotation_seed
     }
 
     pub(crate) fn includes_ratchet_site(
@@ -62,6 +70,10 @@ impl EmbeddedSqlRuleScan {
                 .ratchet_scope
                 .as_ref()
                 .is_some_and(|scope| scope.is_match(path))
+            && self
+                .ratchet_discovery
+                .as_ref()
+                .is_some_and(|scope| scope.includes(path))
             && self.paths.includes(relative)
     }
 
@@ -92,6 +104,7 @@ pub struct NativeSqlRatchetScope {
     sql_include: Option<Arc<globset::GlobSet>>,
     filters: Option<Arc<crate::codebase::rules::RuleGlobFilter>>,
     scope: Arc<crate::codebase::rules::path_filter::RulePathFilter>,
+    discovery: Arc<RuleDiscoveryScope>,
 }
 
 impl NativeSqlRatchetScope {
@@ -108,6 +121,7 @@ impl NativeSqlRatchetScope {
                 include,
             )?)),
             filters: None,
+            discovery: Arc::new(RuleDiscoveryScope::new(root, config, rule)),
             scope: Arc::new(crate::codebase::rules::path_filter::RulePathFilter::new(
                 root, config, rule,
             )?),
@@ -129,6 +143,7 @@ impl NativeSqlRatchetScope {
                 include,
                 &[],
             )?)),
+            discovery: Arc::new(RuleDiscoveryScope::new(root, config, rule)),
             scope: Arc::new(crate::codebase::rules::path_filter::RulePathFilter::new(
                 root, config, rule,
             )?),
@@ -156,6 +171,7 @@ impl NativeSqlRatchetScope {
                 .as_ref()
                 .is_none_or(|filters| filters.includes(relative))
             && self.scope.is_match(path)
+            && self.discovery.includes(path)
     }
 }
 
@@ -164,10 +180,15 @@ pub(crate) fn ratchet_profile_scoped(
     profile: &EmbeddedSqlOptions,
     path: &Path,
     relative: &str,
-) -> Option<bool> {
+) -> Option<(bool, bool)> {
     scans
         .iter()
         .filter(|scan| scan.includes_ratchet_site(profile, path, relative))
-        .map(|scan| scan.rule_id != "postgres-require-query-annotation")
+        .map(|scan| {
+            (
+                !scan.is_annotation_head(),
+                scan.rule_id != "postgres-require-query-annotation",
+            )
+        })
         .max()
 }

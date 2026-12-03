@@ -261,6 +261,17 @@
         "endLine": 126,
         "file": "array-binding.mjs",
         "line": 126,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 28,
+        "endColumn": 55,
+        "endLine": 131,
+        "file": "array-binding.mjs",
+        "line": 131,
         "message": "Use the Responses API (responses.create) instead of chat.completions.",
         "messageId": "chatCompletions",
         "ruleId": "no-mistakes/openai-no-chat-completions",
@@ -3609,6 +3620,50 @@
       }
     ],
     "name": "object-member.mjs",
+    "options": {
+      "modules": [
+        "openai"
+      ]
+    }
+  },
+  {
+    "file": "object-numeric-keys.mjs",
+    "findings": [
+      {
+        "column": 1,
+        "endColumn": 37,
+        "endLine": 8,
+        "file": "object-numeric-keys.mjs",
+        "line": 8,
+        "message": "Use the Responses API (responses.create) instead of chat.completions.",
+        "messageId": "chatCompletions",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 41,
+        "endLine": 10,
+        "file": "object-numeric-keys.mjs",
+        "line": 10,
+        "message": "Use the Responses API (responses.create) instead of chat.completions.",
+        "messageId": "chatCompletions",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 40,
+        "endLine": 13,
+        "file": "object-numeric-keys.mjs",
+        "line": 13,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      }
+    ],
+    "name": "object-numeric-keys.mjs",
     "options": {
       "modules": [
         "openai"

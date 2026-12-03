@@ -34,18 +34,17 @@ function objectExpression(node, context, seen, variables = [], base = [], depth 
 }
 
 function staticKey(prop) {
-  if (prop.computed) {
-    const literal = literalString(unwrap(prop.key));
-    return literal == null ? undefined : literal;
-  }
-  if (prop.key.type === "Identifier") return prop.key.name;
+  const key = prop.computed ? unwrap(prop.key) : prop.key;
+  if (!prop.computed && key.type === "Identifier") return key.name;
   if (
-    prop.key.type === "Literal" &&
-    (typeof prop.key.value === "string" || typeof prop.key.value === "number")
+    key.type === "Literal" &&
+    (typeof key.value === "string" ||
+      typeof key.value === "number" ||
+      typeof key.value === "bigint")
   ) {
-    return String(prop.key.value);
+    return String(key.value);
   }
-  return undefined;
+  return prop.computed ? (literalString(key) ?? undefined) : undefined;
 }
 
 // A later data property wins. A spread, `__proto__`, getter, write, or unknown key does not.

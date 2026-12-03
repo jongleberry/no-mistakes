@@ -127,3 +127,6 @@ const [{ client: { chat: { completions: cappedDefault } } = new OpenAI() }] = [
   { client: alias8 },
 ];
 cappedDefault.create({});
+
+const [{ client: { chat: { completions: appliedDefault } } = new OpenAI() }] = [{}];
+appliedDefault.create({});

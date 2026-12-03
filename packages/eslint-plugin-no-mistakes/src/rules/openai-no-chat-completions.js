@@ -1,6 +1,6 @@
 "use strict";
 
-const { isTransparentExpression, unwrapExpression } = require("./async-ast");
+const { isFunction, isTransparentExpression, unwrapExpression } = require("./async-ast");
 const { ruleSuppression } = require("../rule-suppression");
 const {
   bindingPattern,
@@ -8,7 +8,12 @@ const {
   forOfBinding,
   nestedObjectPatterns,
 } = require("./openai-chat-iterable");
-const { markDefinedDefaults, markForOfDefaults, walkPattern } = require("./openai-chat-pattern");
+const {
+  markDefinedDefaults,
+  markForOfDefaults,
+  uncertainDefaultTools,
+  walkPattern,
+} = require("./openai-chat-pattern");
 const { objectPath } = require("./openai-chat-object");
 const { OTHER, SDK, UNKNOWN, classify, pathOf } = require("./openai-chat-origin");
 const {
@@ -137,37 +142,27 @@ module.exports = {
       emit(node, kind, combined.status);
     }
 
-    const skippedDefaults = new WeakSet();
-    const tools = { chain, emit, context, modules, classify, combine, skippedDefaults };
+    const defaultStates = new WeakMap();
+    const tools = { chain, emit, context, modules, classify, combine, defaultStates };
 
     function walk(pattern, segments, status, source = null) {
       walkPattern(pattern, segments, status, source, tools);
     }
 
-    function checkPattern(pattern, receiver) {
-      const combined = combine(receiver, context, modules);
-      if (matchKind(combined.segments, chain) !== "none") return;
-      walk(pattern, combined.segments, combined.status, receiver);
-    }
-
-    function checkBinding(id, receiver) {
+    function checkBinding(id, receiver, patternTools = tools) {
       const pattern = bindingPattern(id);
       if (!pattern || !patternMayMatch(pattern, chain)) return;
-      if (pattern.type === "ObjectPattern") return checkPattern(pattern, receiver);
-      const origin = elementOrigin(receiver, context, modules, new Set(), classify);
-      markDefinedDefaults(pattern, receiver, context, skippedDefaults);
-      if (origin.status === OTHER) return;
-      walk(pattern, origin.segments, origin.status, receiver);
+      const isArray = pattern.type === "ArrayPattern";
+      const origin = isArray
+        ? elementOrigin(receiver, context, modules, new Set(), classify)
+        : combine(receiver, context, modules);
+      if (isArray) markDefinedDefaults(pattern, receiver, context, defaultStates);
+      if (isArray ? origin.status === OTHER : matchKind(origin.segments, chain) !== "none") return;
+      walkPattern(pattern, origin.segments, origin.status, receiver, patternTools);
     }
 
     function isParameter(node) {
-      const parent = node.parent;
-      return (
-        (parent?.type === "FunctionDeclaration" ||
-          parent?.type === "FunctionExpression" ||
-          parent?.type === "ArrowFunctionExpression") &&
-        parent.params.includes(node)
-      );
+      return isFunction(node.parent) && node.parent.params.includes(node);
     }
 
     // A parameter's default is not the receiver: callers can pass the SDK.
@@ -192,7 +187,7 @@ module.exports = {
         if (!pattern || !patternMayMatch(pattern, chain)) return;
         const binding = forOfBinding(node, context, modules, classify);
         if (!binding) return;
-        markForOfDefaults(binding.pattern, node.right, context, skippedDefaults);
+        markForOfDefaults(binding.pattern, node.right, context, defaultStates);
         if (binding.status === OTHER) return;
         walk(binding.pattern, binding.segments, binding.status);
       },
@@ -201,8 +196,13 @@ module.exports = {
         checkBinding(node.left, node.right);
       },
       AssignmentPattern(node) {
-        if (isParameter(node) || skippedDefaults.has(node)) return;
-        checkBinding(node.left, node.right);
+        const state = defaultStates.get(node);
+        if (isParameter(node) || state === "defined") return;
+        checkBinding(
+          node.left,
+          node.right,
+          state === "depth-limit" ? uncertainDefaultTools(tools) : tools,
+        );
       },
       CatchClause(node) {
         for (const pattern of nestedObjectPatterns(node.param)) walk(pattern, [], UNKNOWN);

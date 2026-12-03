@@ -25,17 +25,18 @@ const DEFINED_TYPES = new Set([
   "UpdateExpression",
 ]);
 
-function isDefinedValue(node, context, seen = new Set(), depth = 0) {
+function defaultPresence(node, context, seen = new Set(), depth = 0) {
   node = unwrapSequence(unwrapExpression(node));
-  if (!node || seen.has(node) || depth >= MAX_DEPTH) return false;
-  if (DEFINED_TYPES.has(node.type)) return true;
-  if (node.type === "UnaryExpression") return node.operator !== "void";
-  if (node.type !== "Identifier") return false;
+  if (!node || seen.has(node)) return "unknown";
+  if (depth >= MAX_DEPTH) return "depth-limit";
+  if (DEFINED_TYPES.has(node.type)) return "defined";
+  if (node.type === "UnaryExpression" && node.operator !== "void") return "defined";
+  if (node.type !== "Identifier") return "unknown";
   const variable = resolveVariable(node, context);
-  if (!variable || variable.defs.length !== 1 || isReassigned(node, context)) return false;
+  if (!variable || variable.defs.length !== 1 || isReassigned(node, context)) return "unknown";
   const def = variable.defs[0];
-  if (def.type !== "Variable" || def.node?.id?.type !== "Identifier") return false;
-  return isDefinedValue(def.node.init, context, new Set(seen).add(node), depth + 1);
+  if (def.type !== "Variable" || def.node?.id?.type !== "Identifier") return "unknown";
+  return defaultPresence(def.node.init, context, new Set(seen).add(node), depth + 1);
 }
 
 function arrayElementNode(source, index, context) {
@@ -57,16 +58,20 @@ function propertyValue(root, name, context) {
   return value || "missing";
 }
 
-function markDefinedDefaults(pattern, source, context, skippedDefaults) {
+function markDefinedDefaults(pattern, source, context, defaultStates) {
   if (!pattern || !source) return;
   if (pattern.type === "ArrayPattern") {
     for (let index = 0; index < pattern.elements.length; index += 1) {
       const element = pattern.elements[index];
       if (!element || element.type === "RestElement") continue;
       const value = arrayElementNode(source, index, context);
-      if (!value || !isDefinedValue(value, context)) continue;
-      if (element.type === "AssignmentPattern") skippedDefaults.add(element);
-      markDefinedDefaults(bindingPattern(element), value, context, skippedDefaults);
+      const presence = defaultPresence(value, context);
+      if (presence !== "unknown" && element.type === "AssignmentPattern") {
+        defaultStates.set(element, presence);
+      }
+      if (presence === "defined") {
+        markDefinedDefaults(bindingPattern(element), value, context, defaultStates);
+      }
     }
     return;
   }
@@ -75,26 +80,37 @@ function markDefinedDefaults(pattern, source, context, skippedDefaults) {
     const name = patternSegment(prop, context);
     if (name == null) continue;
     const value = propertyValue(source, name, context);
-    if (typeof value !== "object" || !value || !isDefinedValue(value, context)) continue;
-    if (prop.value.type === "AssignmentPattern") skippedDefaults.add(prop.value);
-    markDefinedDefaults(bindingPattern(prop.value), value, context, skippedDefaults);
+    if (typeof value !== "object" || !value) continue;
+    const presence = defaultPresence(value, context);
+    if (presence !== "unknown" && prop.value.type === "AssignmentPattern") {
+      defaultStates.set(prop.value, presence);
+    }
+    if (presence === "defined") {
+      markDefinedDefaults(bindingPattern(prop.value), value, context, defaultStates);
+    }
   }
 }
 
-function markForOfDefaults(pattern, right, context, skippedDefaults) {
+function markForOfDefaults(pattern, right, context, defaultStates) {
   if (!pattern) return;
   const array = arrayExpression(right, context, new Set());
   if (!array || array.elements.length === 0) return;
   let common = null;
   for (const element of array.elements) {
     if (!element || element.type === "SpreadElement") return;
-    const elementSkipped = new Set();
-    markDefinedDefaults(pattern, element, context, elementSkipped);
-    if (common == null) common = elementSkipped;
-    else for (const node of common) if (!elementSkipped.has(node)) common.delete(node);
+    const elementStates = new Map();
+    markDefinedDefaults(pattern, element, context, elementStates);
+    if (common == null) common = elementStates;
+    else {
+      for (const node of common.keys()) {
+        const state = elementStates.get(node);
+        if (!state) common.delete(node);
+        else if (state === "depth-limit") common.set(node, state);
+      }
+    }
     if (common.size === 0) return;
   }
-  for (const node of common) skippedDefaults.add(node);
+  for (const [node, state] of common) defaultStates.set(node, state);
 }
 
 function tracedProperty(source, name, segments, status, tools) {
@@ -109,7 +125,7 @@ function tracedProperty(source, name, segments, status, tools) {
 
 function walkPattern(pattern, segments, status, source, tools) {
   if (pattern.type === "ArrayPattern") {
-    markDefinedDefaults(pattern, source, tools.context, tools.skippedDefaults);
+    markDefinedDefaults(pattern, source, tools.context, tools.defaultStates);
     const array = source ? arrayExpression(source, tools.context, new Set()) : null;
     if (source && !array && tools.combine(source, tools.context, tools.modules).status === SDK) {
       return;
@@ -163,12 +179,9 @@ function walkPattern(pattern, segments, status, source, tools) {
     }
     const traced = tracedProperty(source, name, segments, status, tools);
     if (!traced) continue;
-    if (
-      prop.value.type === "AssignmentPattern" &&
-      traced.source &&
-      isDefinedValue(traced.source, tools.context)
-    ) {
-      tools.skippedDefaults.add(prop.value);
+    if (prop.value.type === "AssignmentPattern" && traced.source) {
+      const presence = defaultPresence(traced.source, tools.context);
+      if (presence !== "unknown") tools.defaultStates.set(prop.value, presence);
     }
     const kind = matchKind(traced.segments, tools.chain);
     if (kind === "none" && traced.status === UNKNOWN && missingHead(traced.segments, tools.chain)) {
@@ -183,4 +196,13 @@ function walkPattern(pattern, segments, status, source, tools) {
   }
 }
 
-module.exports = { markDefinedDefaults, markForOfDefaults, walkPattern };
+function uncertainDefaultTools(tools) {
+  return {
+    ...tools,
+    emit(node, kind, status) {
+      tools.emit(node, kind, status === SDK ? UNKNOWN : status);
+    },
+  };
+}
+
+module.exports = { markDefinedDefaults, markForOfDefaults, uncertainDefaultTools, walkPattern };

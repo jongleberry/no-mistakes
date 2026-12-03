@@ -1,0 +1,13 @@
+import OpenAI from "openai";
+
+const localClient = { chat: { completions: { create() {} } } };
+const local = { [0]: localClient };
+local[0].chat.completions.create();
+
+const clients = { [0]: new OpenAI() };
+clients[0].chat.completions.create();
+const bigIntKey = { 0n: new OpenAI() };
+bigIntKey["0"].chat.completions.create();
+
+const dynamicKey = { [key]: localClient };
+dynamicKey[0].chat.completions.create();

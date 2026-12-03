@@ -93,3 +93,17 @@ fn malformed_paths_and_unverified_scalar_values_are_not_runner_labels() {
         );
     }
 }
+
+#[test]
+fn partial_matrix_resolution_keeps_known_labels_and_first_unresolved_reason() {
+    assert!(matches!(
+        resolve_case("partial-unresolved-after-label"),
+        RunsOn::Partial { labels, reason }
+            if labels == BTreeSet::from(["fleet-large".to_owned(), "fleet-small".to_owned()])
+                && reason.contains("not a static scalar")
+    ));
+    assert!(matches!(
+        resolve_case("partial-all-unresolved"),
+        RunsOn::Unanalyzable(reason) if reason.contains("not a static scalar")
+    ));
+}

@@ -141,3 +141,10 @@ uncertain-large-number:
 uncertain-small-fraction:
   strategy: {matrix: {suffix: [0.0000001]}}
   runs-on: 'fleet-${{ matrix.suffix }}'
+
+partial-unresolved-after-label:
+  strategy: {matrix: {runner: [fleet-small, "${{ inputs.runner }}", fleet-large]}}
+  runs-on: ${{ matrix.runner }}
+partial-all-unresolved:
+  strategy: {matrix: {runner: ["${{ inputs.runner }}"]}}
+  runs-on: ${{ matrix.runner }}

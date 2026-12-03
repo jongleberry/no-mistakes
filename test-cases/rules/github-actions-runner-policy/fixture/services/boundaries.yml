@@ -1,0 +1,14 @@
+absent:
+  steps: []
+"null":
+  services: null
+  steps: []
+empty:
+  services: {}
+  steps: [null, {uses: actions/checkout@v1}]
+with_action:
+  services: {db: {image: postgres}}
+  steps: [{uses: " docker://alpine "}]
+invalid:
+  services: invalid
+  steps: invalid

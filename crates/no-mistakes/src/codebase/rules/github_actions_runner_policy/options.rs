@@ -192,3 +192,6 @@ fn parse_required_job_key(raw: &str) -> Option<RequiredJobKey> {
         Some(RequiredJobKey::AnyWorkflow(trimmed.to_string()))
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

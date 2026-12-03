@@ -94,11 +94,7 @@ fn check_restricted_label(
     diagnostics: &mut AnalysisDiagnostics,
 ) {
     let (rel, job_id, job, locations) = (ctx.rel, ctx.job_id, ctx.job, ctx.locations);
-    if policy.disallow_services
-        && job
-            .get("services")
-            .is_some_and(|v| !v.is_null() && v.as_mapping().is_none_or(|m| !m.is_empty()))
-    {
+    if policy.disallow_services && job.contains_key("services") {
         diagnostics.findings.push(finding(
             rel,
             locations.services_line(job_id),
@@ -151,3 +147,6 @@ fn check_restricted_label(
         }
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

@@ -10,6 +10,7 @@ mod disable_comments;
 mod json;
 pub use json::{JsonLoadError, JsonParseOutcome};
 mod optional;
+mod positional_yaml;
 mod read;
 mod regular_paths;
 mod roots;
@@ -43,6 +44,7 @@ pub struct SourceStore {
     json_parses: JsonParseSlots,
     yaml_documents: OnceLock<YamlDocumentSlots>,
     structured_yaml: OnceLock<structured_yaml::StructuredYamlSlots>,
+    positional_yaml: OnceLock<positional_yaml::Slots>,
     config_locations: config_locations::LocationCache,
     supplemental_reads: SupplementalReadSlots,
     source_projections: SupplementalReadSlots,
@@ -76,6 +78,7 @@ impl SourceStore {
             json_parses: DashMap::new(),
             yaml_documents: OnceLock::new(),
             structured_yaml: OnceLock::new(),
+            positional_yaml: OnceLock::new(),
             config_locations: OnceLock::new(),
             supplemental_reads: DashMap::new(),
             source_projections: DashMap::new(),

@@ -47,6 +47,24 @@ impl Document {
         failure.is_none().then_some(document)
     }
 
+    pub(crate) fn parse_single_with_scalars(source: &str) -> Result<Self, usize> {
+        let (document, failure) = parse::parse_internal(
+            source,
+            parse::ParseOptions {
+                decode_scalars: true,
+                emit_comments: false,
+            },
+        );
+        if let Some((_, line)) = failure {
+            return Err(line);
+        }
+        match document.roots.as_slice() {
+            [_] => Ok(document),
+            [_, additional, ..] => Err(document.nodes[*additional].line),
+            [] => Err(1),
+        }
+    }
+
     pub(crate) fn parse_with_comments(source: &str) -> (Self, Option<usize>) {
         let (mut document, failure) = parse::parse_internal(
             source,

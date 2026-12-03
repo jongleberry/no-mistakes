@@ -172,13 +172,17 @@ fn inactive_and_malformed_frontend_headers_do_not_select_an_image() {
         "# check=skip=all\n# check=error=true\n# syntax=registry.example/frontend:1\nFROM scratch\n",
         "# metadata=release\n# escape=`\nFROM scratch\n",
         "# syntax=   \n# syntax=registry.example/frontend:1\nFROM scratch\n",
+        "# syntax=\n# syntax=registry.example/frontend:1\nFROM scratch\n",
     ];
     for (index, source) in cases.into_iter().enumerate() {
         let mut diagnostics = AnalysisDiagnostics::default();
         scan_dockerfile_source("Dockerfile", source, &opts, Unanalyzable::Advise, &mut diagnostics);
         assert!(diagnostics.findings.is_empty(), "{source}: {:?}", diagnostics.findings);
         let frontend = diagnostics.advisories.iter().any(|item| item.message.contains("external frontend"));
-        assert_eq!(frontend, index == 4, "{source}: {:?}", diagnostics.advisories);
+        assert_eq!(frontend, matches!(index, 4 | 7), "{source}: {:?}", diagnostics.advisories);
+        if index == 7 {
+            assert!(diagnostics.advisories.iter().any(|item| item.line == 1 && item.message.contains("image reference is empty")));
+        }
     }
 }
 
@@ -320,7 +324,11 @@ fn overlapping_rule_applications_share_the_dockerfile_parse() {
         .canonicalize()
         .unwrap();
     let files = [root.join("Dockerfile.from-continued")];
-    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let sources = SourceStore::new_observed(
+        Arc::new(FileInventory::from_paths(&files)),
+        Some(Arc::clone(&observer)),
+    );
     let config = serde_yaml::from_str(concat!(
         "rules:\n  - rule: container-image-policy\n    scope: repository\n",
         "    options: { allowedRegistries: [external.example], requireDigest: false }\n",
@@ -334,5 +342,7 @@ fn overlapping_rule_applications_share_the_dockerfile_parse() {
     assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
     assert_eq!(diagnostics.findings[0].line, 2);
     assert_eq!(diagnostics.findings[1].line, 4);
-    assert_eq!(sources.dockerfile_parse_count(), 1);
+    let work = observer.snapshot().work;
+    assert_eq!(work["dockerfile.requests"], 2);
+    assert_eq!(work["dockerfile.parses"], 1);
 }

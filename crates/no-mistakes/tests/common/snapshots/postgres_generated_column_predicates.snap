@@ -859,6 +859,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "SELECT \"ID\" FROM \"Orders\" o JOIN tags t ON \"CreatedAt\" > $1;",
           "target": "CreatedAt"
+        },
+        {
+          "file": "sql/quoted.sql",
+          "line": 3,
+          "message": "sql/quoted.sql:3: WHERE filters public.QualifiedOrders.CreatedAt, which is generated from uuid_extract_timestamp(ID); consider using ID directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT \"ID\" FROM public.\"QualifiedOrders\" WHERE public.\"QualifiedOrders\".\"CreatedAt\" > $1;",
+          "target": "CreatedAt"
         }
       ],
       "warnings": []

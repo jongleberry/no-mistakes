@@ -100,7 +100,7 @@ impl ColumnIndex {
 }
 
 pub(super) fn column_index(live: &LiveColumns) -> ColumnIndex {
-    use crate::codebase::postgres::idents::{relation_suffix_key, relation_suffix_name};
+    use crate::codebase::postgres::idents::relation_suffix_key;
     let mut counts = BTreeMap::new();
     for identity in live.keys() {
         *counts.entry(relation_suffix_key(identity)).or_insert(0) += 1;
@@ -114,14 +114,8 @@ pub(super) fn column_index(live: &LiveColumns) -> ColumnIndex {
             .iter()
             .filter_map(|(identity, table)| {
                 let suffix = relation_suffix_key(identity);
-                let quoted_bare = suffix == identity && suffix.starts_with('"');
-                if quoted_bare || (table.created_unqualified && counts[suffix] == 1) {
-                    // Predicate facts carry decoded names, so a dotted bare name is ambiguous.
-                    let base = relation_suffix_name(identity);
-                    (!base.contains('.')).then(|| (base, identity.clone()))
-                } else {
-                    None
-                }
+                (suffix != identity && table.created_unqualified && counts[suffix] == 1)
+                    .then(|| (suffix.to_owned(), identity.clone()))
             })
             .collect(),
     }

@@ -27,50 +27,52 @@ function mergeActions(before, after, complete) {
   for (const page of complete.actions) complete.possibleActions.delete(page);
 }
 
-function actionCount(counts, page) {
-  return counts.get(page) ?? { all: 0, definite: 0 };
-}
-
-function buildSiblingCheckers(awaited, rows, unawaitedActions, awaitedActions) {
-  const checkers = new Map();
-  for (const { trace, priorActions } of awaited) {
-    checkers.set(trace, (page) => actionCount(priorActions, page));
-  }
-  for (const { trace, actions, after, priorAwaited } of rows) {
-    checkers.set(trace, (page) => {
-      const concurrent = actionCount(unawaitedActions, page);
-      const sequential = actionCount(awaitedActions, page);
-      const prior = actionCount(priorAwaited, page);
-      const own = actions.has(page);
-      return {
-        all: concurrent.all - Number(own) + sequential.all - prior.all,
-        definite:
-          concurrent.definite -
-          Number(own && after.actions.has(page)) +
-          sequential.definite -
-          prior.definite,
-      };
-    });
-  }
-  return checkers;
-}
-
-function memberActions(baseline, after, counts) {
-  const added = new Set();
+function memberActions(baseline, after) {
+  const actions = new Set();
   for (const page of after.actions) {
-    if (!baseline.actions.has(page)) added.add(page);
+    if (!baseline.actions.has(page)) actions.add(page);
   }
   for (const page of after.possibleActions) {
-    if (!baseline.actions.has(page) && !baseline.possibleActions.has(page)) added.add(page);
+    if (!baseline.actions.has(page) && !baseline.possibleActions.has(page)) actions.add(page);
   }
-  for (const page of added) {
-    const count = actionCount(counts, page);
-    counts.set(page, {
-      all: count.all + 1,
-      definite: count.definite + Number(after.actions.has(page)),
-    });
+  return actions;
+}
+
+function eligibleSibling(member, candidate) {
+  if (member.isAwaited) return !candidate.isAwaited && candidate.index < member.index;
+  if (candidate.isAwaited) return candidate.index > member.index;
+  return candidate !== member;
+}
+
+function matchConfirmations(entries) {
+  const actionsByPage = new Map();
+  for (const entry of entries) {
+    for (const page of entry.actions) {
+      const candidates = actionsByPage.get(page) ?? [];
+      candidates.push(entry);
+      actionsByPage.set(page, candidates);
+    }
   }
-  return added;
+  const matched = new Map();
+  const awaited = entries.filter((entry) => entry.isAwaited);
+  const concurrent = entries.filter((entry) => !entry.isAwaited);
+  for (const member of [...awaited, ...concurrent]) {
+    const pages = new Map();
+    for (const page of member.trace.confirmations.keys()) {
+      const candidates = actionsByPage
+        .get(page)
+        ?.filter(
+          (candidate) => !candidate.consumed.has(page) && eligibleSibling(member, candidate),
+        );
+      const action =
+        candidates?.find((candidate) => candidate.after.actions.has(page)) ?? candidates?.[0];
+      if (!action) continue;
+      pages.set(page, action.after.actions.has(page));
+      action.consumed.add(page);
+    }
+    if (pages.size) matched.set(member.trace, pages);
+  }
+  return matched;
 }
 
 function filterPending(pendingSet, confirmPending) {
@@ -82,104 +84,96 @@ function filterPending(pendingSet, confirmPending) {
   return next;
 }
 
-function settleTraces(
-  traces,
-  checkers,
-  confirmPending,
-  report,
-  parent,
-  complete,
-  remainingActions,
-) {
-  for (const { trace, isAwaited, priorActions } of traces) {
+function settleTraces(entries, matched, confirmPending, report, parent, complete) {
+  for (const { trace } of entries) {
     for (const pending of trace.expired) {
       const obligation = confirmPending(pending);
       if (obligation) report(obligation);
     }
     for (const [page, earlier] of trace.confirmations) {
-      const matched = checkers.get(trace)?.(page);
-      if (!matched?.all) {
+      const definite = matched.get(trace)?.get(page);
+      if (definite === undefined) {
         if (parent) recordConfirmation(parent, page, earlier);
-        continue;
-      }
-      if (matched.definite) {
+      } else if (definite) {
         for (const pending of earlier) {
           const obligation = confirmPending(pending);
           if (obligation) report(obligation);
           complete?.pending.delete(pending);
         }
       }
-      const preserve =
-        isAwaited &&
-        (remainingActions.sequential?.has(page) ||
-          actionCount(remainingActions.unawaited, page).all > actionCount(priorActions, page).all);
-      if (!preserve) {
-        complete?.actions.delete(page);
-        complete?.possibleActions.delete(page);
-      }
     }
   }
 }
 
-function completeMembers(members, before, evaluate, report, parent) {
-  let sequential = [copyFlow(before)];
-  const rows = [];
-  const awaited = [];
-  const unawaitedActions = new Map();
-  const awaitedActions = new Map();
+function evaluateMember(entries, baselineFlows, evaluate, isAwaited) {
+  const trace = { expired: new Set(), confirmations: new Map() };
+  const baseline = summarizeFlows(baselineFlows);
+  const paths = evaluate(baselineFlows.map(copyFlow), trace);
+  const after = paths.length ? summarizeFlows(paths) : baseline;
+  entries.push({
+    index: entries.length,
+    trace,
+    baseline,
+    after,
+    actions: memberActions(baseline, after),
+    consumed: new Set(),
+    isAwaited,
+  });
+  return paths;
+}
 
+function collectMembers(members, before, evaluate, entries) {
+  let sequential = [copyFlow(before)];
+  let rejected = false;
   for (const member of members) {
-    const trace = { expired: new Set(), confirmations: new Map() };
     if (member?.type === "AwaitExpression") {
-      const baseline = summarizeFlows(sequential);
-      const paths = evaluate(member, sequential.map(copyFlow), true, trace);
-      if (paths.length === 0) return null;
-      awaited.push({ trace, priorActions: new Map(unawaitedActions), isAwaited: true });
-      memberActions(baseline, summarizeFlows(paths), awaitedActions);
-      sequential = paths;
+      sequential = evaluateMember(
+        entries,
+        sequential,
+        (flows, trace) => evaluate(member, flows, true, trace),
+        true,
+      );
+      if (sequential.length === 0) return [];
       continue;
     }
-    const operandBaseline = summarizeFlows(sequential);
-    const operandTrace = { expired: new Set(), confirmations: new Map() };
-    sequential = awaitedOperand(member, sequential.map(copyFlow), operandTrace, evaluate);
-    if (sequential.length === 0) return null;
-    awaited.push({ trace: operandTrace, priorActions: new Map(unawaitedActions), isAwaited: true });
-    memberActions(operandBaseline, summarizeFlows(sequential), awaitedActions);
-    const baseline = summarizeFlows(sequential);
-    const paths = evaluate(member, sequential.map(copyFlow), true, trace, true);
-    if (paths.length === 0) return null;
-    const after = summarizeFlows(paths);
-    const actions = memberActions(baseline, after, unawaitedActions);
-    rows.push({
-      trace,
-      baseline,
-      after,
-      actions,
-      priorAwaited: new Map(awaitedActions),
-      isAwaited: false,
-    });
+    sequential = evaluateMember(
+      entries,
+      sequential,
+      (flows, trace) => awaitedOperand(member, flows, trace, evaluate),
+      true,
+    );
+    if (sequential.length === 0) return [];
+    const paths = evaluateMember(
+      entries,
+      sequential,
+      (flows, trace) => evaluate(member, flows, true, trace, true),
+      false,
+    );
+    rejected ||= paths.length === 0;
   }
+  return rejected ? [] : sequential;
+}
 
-  const checkers = buildSiblingCheckers(awaited, rows, unawaitedActions, awaitedActions);
-  function confirmPending(pending) {
-    if (!pending.concurrent) return pending;
-    if (checkers.get(pending.concurrent)?.(pending.page).all)
-      return { ...pending, concurrent: undefined };
-    return parent ? { ...pending, concurrent: parent } : null;
-  }
-
-  if (rows.length === 0) {
-    for (const flow of sequential) flow.pending = filterPending(flow.pending, confirmPending);
-    settleTraces(awaited, checkers, confirmPending, report, parent, null, {
-      unawaited: unawaitedActions,
-    });
-    return sequential;
-  }
-
+function mergeMembers(sequential, entries) {
   const complete = summarizeFlows(sequential);
-  const sequentialActions = new Set([...complete.actions, ...complete.possibleActions]);
-  for (const { baseline, after } of rows) mergeActions(baseline, after, complete);
-  for (const { baseline, after } of rows) {
+  const rows = entries.filter((entry) => !entry.isAwaited);
+  const latestAwaitedActions = new Map();
+  for (const { isAwaited, actions, consumed } of entries) {
+    if (!isAwaited) continue;
+    for (const page of actions) latestAwaitedActions.set(page, consumed.has(page));
+  }
+  for (const [page, consumed] of latestAwaitedActions) {
+    if (!consumed) continue;
+    complete.actions.delete(page);
+    complete.possibleActions.delete(page);
+  }
+  for (const { baseline, after, consumed } of rows) {
+    const retained = copyFlow(after);
+    for (const page of consumed) {
+      retained.actions.delete(page);
+      retained.possibleActions.delete(page);
+    }
+    mergeActions(baseline, retained, complete);
     for (const pending of baseline.pending) {
       if (!after.pending.has(pending)) complete.pending.delete(pending);
     }
@@ -189,16 +183,33 @@ function completeMembers(members, before, evaluate, report, parent) {
       if (!baseline.pending.has(pending)) complete.pending.add(pending);
     }
   }
-  settleTraces([...awaited, ...rows], checkers, confirmPending, report, parent, complete, {
-    sequential: sequentialActions,
-    unawaited: unawaitedActions,
-  });
+  return complete;
+}
+
+function completeMembers(members, before, evaluate, report, parent) {
+  const entries = [];
+  const sequential = collectMembers(members, before, evaluate, entries);
+  const matched = matchConfirmations(entries);
+  function confirmPending(pending) {
+    if (!pending.concurrent) return pending;
+    if (matched.get(pending.concurrent)?.has(pending.page))
+      return { ...pending, concurrent: undefined };
+    return parent ? { ...pending, concurrent: parent } : null;
+  }
+
+  if (sequential.length === 0 || entries.every((entry) => entry.isAwaited)) {
+    for (const flow of sequential) flow.pending = filterPending(flow.pending, confirmPending);
+    settleTraces(entries, matched, confirmPending, report, parent);
+    return sequential;
+  }
+  const complete = mergeMembers(sequential, entries);
+  settleTraces(entries, matched, confirmPending, report, parent, complete);
   complete.pending = filterPending(complete.pending, confirmPending);
   return [complete];
 }
 
 function completePromiseAll(members, flows, evaluate, report, parent) {
-  return flows.flatMap((flow) => completeMembers(members, flow, evaluate, report, parent) ?? []);
+  return flows.flatMap((flow) => completeMembers(members, flow, evaluate, report, parent));
 }
 
 module.exports = { completePromiseAll, promiseAllMembers };

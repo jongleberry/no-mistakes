@@ -32,6 +32,16 @@ function scenario(t) {
   mkdirSync(dirname(executable), { recursive: true });
   mkdirSync(dirname(manifest));
   copyFileSync(join(fixture, "harness.fixture"), executable);
+  const metadata = "target/nextest/binaries-metadata.json";
+  mkdirSync(dirname(join(root, metadata)), { recursive: true });
+  copyFileSync(join(fixture, "binaries-metadata.json"), join(root, metadata));
+  const archive = join(root, "rust-tests.tar.zst");
+  const pack = spawnSync("tar", ["--zstd", "--create", "--file", archive, metadata], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  if (pack.error) throw pack.error;
+  assert.equal(pack.status, 0, pack.stderr);
   copyFileSync(join(fixture, "cargo-cache-inputs.json"), manifest);
   const mtime = new Date("2026-01-01T01:00:00Z");
   utimesSync(executable, mtime, mtime);
@@ -45,7 +55,7 @@ function scenario(t) {
     return result;
   }
 
-  const save = invoke("save", target, root, join(fixture, "rust-tests.tar.zst"));
+  const save = invoke("save", target, root, archive);
   assert.equal(save.status, 0, save.stderr);
   rmSync(executable);
   return { root, target, executable, manifest, identity, mtime, invoke };

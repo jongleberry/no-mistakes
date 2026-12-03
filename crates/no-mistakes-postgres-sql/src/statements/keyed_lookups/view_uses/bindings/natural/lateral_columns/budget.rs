@@ -2,9 +2,9 @@ use super::super::super::lateral::{RowDependencies, RowDependency};
 use crate::fx::FxHashMap;
 use crate::statement_facts::SqlViewKeyCondition;
 
-pub(super) fn bound_alternatives(mut dependencies: RowDependencies) -> RowDependencies {
-    const MAX_ALTERNATIVES_PER_CANDIDATE: usize = 32;
+const MAX_ALTERNATIVES_PER_CANDIDATE: usize = 32;
 
+pub(super) fn bound_alternatives(mut dependencies: RowDependencies) -> RowDependencies {
     dependencies.retain(|dependency| {
         !dependency
             .conditions
@@ -49,3 +49,6 @@ fn contradictory(left: &SqlViewKeyCondition, right: &SqlViewKeyCondition) -> boo
                 && left.matches_default_schema != right.matches_default_schema
     )
 }
+
+#[cfg(test)]
+mod tests;

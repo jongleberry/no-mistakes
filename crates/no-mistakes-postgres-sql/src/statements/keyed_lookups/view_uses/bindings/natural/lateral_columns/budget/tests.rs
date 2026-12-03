@@ -1,4 +1,6 @@
-use super::{collect_bindings, FxHashSet};
+use super::super::super::super::collect_bindings;
+use super::MAX_ALTERNATIVES_PER_CANDIDATE;
+use crate::fx::FxHashSet;
 use crate::statement_facts::SqlViewKeyCondition;
 use sqlparser::{ast::Statement, dialect::PostgreSqlDialect, parser::Parser};
 
@@ -31,7 +33,7 @@ fn natural_full_join_work_stays_bounded_per_candidate() {
             .collect();
         assert!(dependencies.iter().any(Vec::is_empty));
         assert!(
-            dependencies.len() <= 32,
+            dependencies.len() <= MAX_ALTERNATIVES_PER_CANDIDATE,
             "retained alternatives: {}",
             dependencies.len()
         );

@@ -264,11 +264,12 @@ jobs:
 #[test]
 fn parallel_image_alias_byte_budget_stops_and_reports_unanalyzable() {
     let huge_image = format!("docker://example.com/{}:latest", "a".repeat(40_000));
-    let mut source = format!("x-defs:\n  base: &base\n    - uses: {huge_image}\njobs:\n  build:\n    steps:\n");
+    let mut source = format!("x-defs:\n  base: &base\n    - uses: {huge_image}\n  container: &container postgres:17\njobs:\n  build:\n    steps:\n");
     for _ in 0..40 {
         source.push_str("      - parallel: *base\n");
     }
     source.push_str("  later:\n    container: redis:7\n    services:\n      cache:\n        image: memcached:1\n    steps:\n      - uses: docker://alpine:3\n      - uses: docker://skipped:1\n");
+    source.push_str("  later-alias:\n    container: *container\n");
     let (doc, incomplete) = Document::parse_with_comments(&source);
     assert_eq!(incomplete, None);
     let mut findings = Vec::new();
@@ -284,8 +285,9 @@ fn parallel_image_alias_byte_budget_stops_and_reports_unanalyzable() {
     assert!(findings.iter().any(|finding| finding.message.contains("redis:7")));
     assert!(findings.iter().any(|finding| finding.message.contains("memcached:1")));
     assert!(findings.iter().any(|finding| finding.message.contains("alpine:3")));
+    assert!(findings.iter().any(|finding| finding.message.contains("postgres:17")));
     assert!(!findings.iter().any(|finding| finding.message.contains("skipped:1")));
-    let image_findings = findings.len() - unanalyzable.len() - 3;
+    let image_findings = findings.len() - unanalyzable.len() - 4;
     assert!(
         (20..40).contains(&image_findings),
         "got {image_findings}"

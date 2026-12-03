@@ -65,30 +65,17 @@ fn hooks_parse_cache_and_reexports_bridge_ts_facts_into_no_mistakes() {
 
 fn extract_fixture_literals(text: &str, repo_root: &Path, probes: &mut BTreeSet<String>) {
     for prefix in ["test-cases/", "fixtures/"] {
-        let mut offset = 0;
-        while let Some(rel_idx) = text[offset..].find(prefix) {
-            let start = offset + rel_idx;
-            offset = start + prefix.len();
-            let before = &text[..start];
-            let Some(quote) = before.rfind('"') else {
-                continue;
-            };
-            if !before[quote + 1..]
-                .bytes()
-                .all(|byte| matches!(byte, b'.' | b'/'))
-            {
+        for (start, _) in text.match_indices(prefix) {
+            let quoted = text[..start].rsplit_once('"').map_or(" ", |(_, tail)| tail);
+            if !quoted.bytes().all(|byte| matches!(byte, b'.' | b'/')) {
                 continue;
             }
-            let Some(end_rel) = text[start..].find('"') else {
-                continue;
-            };
-            let candidate = &text[start..start + end_rel];
+            let candidate = text[start..].split('"').next().unwrap();
             if candidate.contains("..")
-                || candidate
-                    .bytes()
-                    .any(|b| b.is_ascii_whitespace() || b == b'\\')
-                || candidate == "test-cases/rules"
-                || candidate == "fixtures/metrics/duplication"
+                || matches!(
+                    candidate,
+                    "test-cases/rules" | "fixtures/metrics/duplication"
+                )
             {
                 continue;
             }
@@ -100,48 +87,32 @@ fn extract_fixture_literals(text: &str, repo_root: &Path, probes: &mut BTreeSet<
             }
         }
     }
-    let marker = "rule_fixture_root(\"";
-    let mut offset = 0;
-    while let Some(rel_idx) = text[offset..].find(marker) {
-        let start = offset + rel_idx + marker.len();
-        offset = start;
-        let Some(end_rel) = text[start..].find('"') else {
-            continue;
-        };
-        let rule = &text[start..start + end_rel];
+    for chunk in text.split("rule_fixture_root(\"").skip(1) {
+        let (rule, rest) = chunk.split_once('"').unwrap();
         if rule.contains("..") {
             continue;
         }
-        let after_call = text[start + end_rel + 1..].trim_start();
-        let after_paren = after_call
+        let subdir = rest
+            .trim_start()
             .strip_prefix(')')
-            .unwrap_or(after_call)
-            .trim_start();
-        let subdir = after_paren
+            .unwrap()
+            .trim_start()
             .strip_prefix(".with_file_name(\"")
-            .and_then(|rest| rest.split('"').next())
-            .unwrap_or("fixture");
+            .map_or("fixture", |tail| tail.split('"').next().unwrap());
         let base = format!("test-cases/rules/{}", rule.trim_end_matches('/'));
-        let full = repo_root.join(&base);
-        if full.join(subdir).is_dir() {
-            probes.insert(format!("{base}/{subdir}/probe.ts"));
-        } else if full.is_dir() {
-            probes.insert(format!("{base}/probe.ts"));
-        }
-    }
-    let crate_fixture_marker = "test_support::fixture_root(\"";
-    let mut offset = 0;
-    while let Some(rel_idx) = text[offset..].find(crate_fixture_marker) {
-        let start = offset + rel_idx + crate_fixture_marker.len();
-        offset = start;
-        let Some(end_rel) = text[start..].find('"') else {
-            continue;
+        let probe = if repo_root.join(&base).join(subdir).is_dir() {
+            format!("{base}/{subdir}/probe.ts")
+        } else {
+            format!("{base}/probe.ts")
         };
-        let name = &text[start..start + end_rel];
-        let base = format!("crates/no-mistakes/fixtures/{}", name.trim_end_matches('/'));
-        if repo_root.join(&base).is_dir() {
-            probes.insert(format!("{base}/probe.ts"));
-        }
+        probes.insert(probe);
+    }
+    for chunk in text.split("test_support::fixture_root(\"").skip(1) {
+        let name = chunk.split('"').next().unwrap();
+        probes.insert(format!(
+            "crates/no-mistakes/fixtures/{}/probe.ts",
+            name.trim_end_matches('/')
+        ));
     }
 }
 
@@ -153,13 +124,10 @@ fn collect_ts_facts_fixture_probes(repo_root: &Path) -> BTreeSet<String> {
             let path = entry.unwrap().path();
             if path.is_dir() {
                 stack.push(path);
-                continue;
+            } else {
+                let text = std::fs::read_to_string(&path).unwrap();
+                extract_fixture_literals(&text, repo_root, &mut probes);
             }
-            if path.extension().and_then(|ext| ext.to_str()) != Some("rs") {
-                continue;
-            }
-            let text = std::fs::read_to_string(&path).unwrap();
-            extract_fixture_literals(&text, repo_root, &mut probes);
         }
     }
     probes

@@ -1,0 +1,17 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "app.items": {
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "g": { "dataType": "integer", "ordinalPosition": 2, "generated": "stored", "generatedExpression": "id + 1" }
+      }
+    },
+    "malformed identity": {
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 }
+      }
+    }
+  }
+}

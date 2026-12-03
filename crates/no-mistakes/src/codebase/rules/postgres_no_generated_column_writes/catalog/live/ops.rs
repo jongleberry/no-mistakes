@@ -24,7 +24,8 @@ pub(super) fn create<'a>(
     temporary: bool,
     complete: bool,
 ) {
-    let key = if temporary && !key.starts_with("pg_temp.") {
+    let temporary_namespace = key.starts_with("pg_temp.");
+    let key = if temporary && !temporary_namespace {
         format!("pg_temp.{key}")
     } else {
         key.to_string()
@@ -50,7 +51,7 @@ pub(super) fn create<'a>(
             ordered: complete,
             catalog_order: None,
             unreplayed_drops: Default::default(),
-            temporary,
+            temporary: temporary || temporary_namespace,
             can_qualify,
         },
     );

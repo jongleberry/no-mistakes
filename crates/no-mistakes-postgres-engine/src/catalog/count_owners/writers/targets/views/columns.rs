@@ -105,3 +105,6 @@ fn matches_qualified(schema: &Ident, table: &Ident, source_name: &ObjectName) ->
             .as_ident()
             .is_some_and(|id| ident_key(id) == ident_key(table))
 }
+
+#[cfg(test)]
+mod tests;

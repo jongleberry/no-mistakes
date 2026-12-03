@@ -23,8 +23,9 @@ pub(super) fn record(
             if !positions.executed(&source_order) {
                 return;
             }
+            let relation_key = object_name_identity(&table.name);
             out.push(SqlTableSchemaEvent::Create {
-                temporary: table.temporary,
+                temporary: table.temporary || relation_key.starts_with("pg_temp."),
                 if_not_exists: table.if_not_exists,
                 columns_complete: table.query.is_none()
                     && table.like.is_none()
@@ -35,7 +36,7 @@ pub(super) fn record(
                 position_column: positions.column(&source_order),
                 source_order,
                 table: object_name_key(&table.name),
-                relation_key: object_name_identity(&table.name),
+                relation_key,
                 unqualified_table: super::relation(&table.name),
                 columns: table
                     .columns

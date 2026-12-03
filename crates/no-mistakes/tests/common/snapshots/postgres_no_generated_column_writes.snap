@@ -243,6 +243,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "permanent-create.sql",
+          "import": "pg_temp.explicit_temp.derived",
+          "line": 10,
+          "message": "permanent-create.sql:10: do not write generated column `pg_temp.explicit_temp.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE explicit_temp SET derived = 2;",
+          "target": "derived"
+        },
+        {
+          "file": "permanent-create.sql",
           "import": "temp_shadow.derived",
           "line": 4,
           "message": "permanent-create.sql:4: do not write generated column `temp_shadow.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",

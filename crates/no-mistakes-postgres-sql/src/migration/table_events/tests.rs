@@ -5,6 +5,35 @@ fn fixture(file: &str) -> String {
 }
 
 #[test]
+fn ordered_creates_record_explicit_temporary_namespace() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-generated-column-writes/unit-fixture/catalog-replay-lifetimes/permanent-create.sql"
+    ));
+    let facts = super::super::extract_migration_facts(sql);
+    let creates: Vec<_> = facts
+        .table_events
+        .iter()
+        .filter_map(|event| match event {
+            SqlTableSchemaEvent::Create {
+                relation_key,
+                temporary,
+                ..
+            } => Some((relation_key.as_str(), *temporary)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        creates,
+        [
+            ("temp_shadow", true),
+            ("temp_shadow", false),
+            ("pg_temp.explicit_temp", true),
+        ]
+    );
+}
+
+#[test]
 fn ordered_events_keep_quoted_names_function_arguments_and_table_primary_keys() {
     let facts = super::super::extract_migration_facts(&fixture("schema.sql"));
     assert_eq!(facts.table_events.len(), 6, "{facts:?}");

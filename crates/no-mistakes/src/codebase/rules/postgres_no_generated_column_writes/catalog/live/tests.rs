@@ -52,3 +52,25 @@ fn cascade_keeps_dependencies_of_columns_added_by_migrations() {
         .collect();
     assert_eq!(columns, [("A", false), ("other", true), ("g", false)]);
 }
+
+#[test]
+fn replay_preserves_generated_guards_across_repeated_and_ambiguous_ddl() {
+    let root = fixture();
+    let schema = "guarded-replay-schema.json";
+    let sources = crate::codebase::rules::source_store_for_files(&[root.join(schema)]);
+    let catalog = SchemaCatalog::load(&root, schema, &sources).unwrap();
+    let facts = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-generated-column-writes/unit-fixture/cascade-columns/guarded-replay.sql"
+    )));
+    let baseline = super::super::snapshot::before_migrations(&catalog, &[&facts]).unwrap();
+    assert_eq!(baseline.len(), 1);
+    let replayed = live_tables(&[&facts], &baseline);
+    assert!(replayed["app.items"].columns[1].generated);
+    assert!(replayed["app.items"].has_known_order());
+    assert!(replayed.contains_key("pg_temp.session_items"));
+    assert!(!replayed.contains_key("absent_items"));
+    for name in ["first_schema.shared_items", "second_schema.shared_items"] {
+        assert_eq!(replayed[name].columns[0].name, "id");
+    }
+}

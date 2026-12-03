@@ -9,8 +9,8 @@ test(
   "standalone and batched checks mark resolved producer advisories stale",
   { skip: !addon?.endsWith(".node") },
   async () => {
-    const { analyzeProject, check, writeCheckBaseline } = require("../index.js");
-    const fixture = join(__dirname, "../../../test-cases/check-baseline/producer-coverage");
+    const { analyzeProject, check, writeCheckBaseline } = require("../../index.js");
+    const fixture = join(__dirname, "../../../../test-cases/check-baseline/producer-coverage");
     const root = await mkdtemp(join(tmpdir(), "check-baseline-"));
     try {
       await cp(fixture, root, { recursive: true });

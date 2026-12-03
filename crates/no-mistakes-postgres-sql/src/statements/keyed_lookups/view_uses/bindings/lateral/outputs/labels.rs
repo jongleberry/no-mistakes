@@ -19,7 +19,7 @@ impl OutputUses {
         query: &Query,
         outer_ctes: Option<CteOutput<'_>>,
     ) {
-        let limits_rows = crate::statements::keyed_lookups::query::selects_rows(query)
+        let limits_rows = crate::statements::keyed_lookups::query::chain_selects_rows(query)
             || self.inherited_limits.contains(&std::ptr::from_ref(query));
         let selection = leftmost_output(&query.body).as_select();
         if let Some(select) = selection.filter(|select| {

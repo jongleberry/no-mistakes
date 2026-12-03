@@ -30,7 +30,7 @@ pub(super) fn record_predicate(
         && !scope
             .join_outputs
             .values()
-            .any(|output| output.known_columns.contains("id"));
+            .any(|output| output.exposes("id"));
     for input in &scope.physical_inputs {
         let Some(index) = input.candidate.filter(|index| inputs.contains(index)) else {
             continue;

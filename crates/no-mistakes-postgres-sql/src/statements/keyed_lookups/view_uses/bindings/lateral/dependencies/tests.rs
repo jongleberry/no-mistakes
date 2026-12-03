@@ -91,3 +91,34 @@ fn named_natural_output_retains_catalog_presence_in_lateral_key() {
         }] if peer.relation == "view_ids" && column == "k")
     ));
 }
+
+#[test]
+fn unattributed_lateral_column_guards_other_columns_dependencies_with_physical_absence() {
+    use crate::statement_facts::SqlViewKeyCondition;
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/conditional-lateral-column-guard.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let [Statement::Query(query)] = statements.as_slice() else {
+        panic!("expected one saved SELECT");
+    };
+    let mut candidates = Vec::new();
+    let scope = collect_bindings(
+        query.body.as_select().unwrap(),
+        false,
+        &(),
+        &[],
+        &mut candidates,
+        &mut FxHashSet::default(),
+    );
+    let output = &scope.lateral_outputs["d"];
+    assert_eq!(output.independence("k", 0), None);
+    let id_deps = output.independence("id", 0).unwrap();
+    assert!(matches!(
+        id_deps.as_slice(),
+        [conditions] if matches!(conditions.as_slice(), [SqlViewKeyCondition::Column {
+            peer, column, present: false
+        }] if peer.relation == "unknown_peer" && column == "id")
+    ));
+}

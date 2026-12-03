@@ -48,12 +48,13 @@ impl<'a> VariantFindingDedup<'a> {
     ) -> Option<(String, usize, std::sync::Arc<str>)> {
         let locations = facts.variant_locations.as_ref()?;
         let position = locations.position(site)?;
-        let file = self.foreign_file(facts, position)?;
+        let sources = self.sources?;
+        let (file, foreign_path) = self.foreign_target(facts, position)?;
         let (file, line, source_path) = match self.caller_suppression(facts, locations, rule) {
             Some((file, line)) => (file, line, facts.path.as_path()),
-            None => (file, position.source_line, position.source_path.as_deref()?),
+            None => (file, position.source_line, foreign_path),
         };
-        let source = crate::codebase::rules::read_language_source(self.sources?, source_path)?;
+        let source = crate::codebase::rules::read_language_source(sources, source_path)?;
         Some((file, line, source))
     }
 
@@ -65,12 +66,23 @@ impl<'a> VariantFindingDedup<'a> {
         facts: &SqlStatementFileFacts,
         position: &crate::codebase::postgres::statements::SqlFactPosition,
     ) -> Option<String> {
+        self.foreign_target(facts, position).map(|(file, _)| file)
+    }
+
+    fn foreign_target<'b>(
+        &self,
+        facts: &SqlStatementFileFacts,
+        position: &'b crate::codebase::postgres::statements::SqlFactPosition,
+    ) -> Option<(String, &'b std::path::Path)> {
         let path = position
             .source_path
-            .as_ref()
-            .filter(|path| **path != facts.path)?;
+            .as_deref()
+            .filter(|path| *path != facts.path)?;
         let root = self.root.as_deref()?;
-        Some(crate::codebase::ts_source::relative_slash_path(root, path))
+        Some((
+            crate::codebase::ts_source::relative_slash_path(root, path),
+            path,
+        ))
     }
 }
 

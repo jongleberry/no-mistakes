@@ -1,7 +1,5 @@
-use super::super::super::input::Operand;
-use super::{
-    explicit_names, right_columns, Candidate, LeftDependencies, RowDependencies, RowDependency,
-};
+use super::super::super::{input::Operand, lateral::RowDependency, Candidate};
+use super::{explicit_names, right_columns, LeftDependencies, RowDependencies};
 use crate::statement_facts::{SqlAliasedViewPeer, SqlViewKeyCondition};
 
 pub(in super::super) fn match_dependencies<'a>(
@@ -23,9 +21,10 @@ pub(in super::super) fn match_dependencies<'a>(
                     .merged_value_dependencies
                     .get(column)
                     .into_iter()
-                    .flatten(),
+                    .flatten()
+                    .cloned(),
             );
-        let mut right_side: Vec<RowDependency> = right_values.cloned().collect();
+        let mut right_side: Vec<RowDependency> = right_values.collect();
         if let Some(layout) = right_layout {
             right_side.extend(physical_right_candidates(
                 right,

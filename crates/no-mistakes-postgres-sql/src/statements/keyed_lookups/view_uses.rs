@@ -4,6 +4,7 @@ mod facts;
 pub(crate) use facts::collect;
 mod join_scopes;
 mod key;
+pub(crate) use key::using_columns;
 mod mutation;
 mod query_frame;
 mod refs;

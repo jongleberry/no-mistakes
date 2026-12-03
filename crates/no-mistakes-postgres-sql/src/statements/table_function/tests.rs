@@ -76,3 +76,45 @@ fn json_each_and_incompatible_builtin_argument_signatures() {
         ]
     );
 }
+
+#[test]
+fn table_function_signature_types_cover_supported_and_rejected_forms() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-aggregate-demand/table-function-signatures.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let columns: Vec<_> = statements
+        .iter()
+        .map(|statement| {
+            let Statement::Query(query) = statement else {
+                panic!("expected a saved SELECT");
+            };
+            let [TableWithJoins { relation, .. }] = query.body.as_select().unwrap().from.as_slice()
+            else {
+                panic!("expected one function source");
+            };
+            scalar_factor_columns(relation)
+        })
+        .collect();
+    let names = |cols: &[&str]| Some(cols.iter().map(ToString::to_string).collect());
+    assert_eq!(
+        columns,
+        [
+            names(&["generate_series"]),
+            None,
+            names(&["generate_series"]),
+            names(&["generate_series"]),
+            names(&["generate_subscripts"]),
+            names(&["generate_subscripts"]),
+            None,
+            names(&["string_to_table"]),
+            None,
+            names(&["string_to_table"]),
+            None,
+            names(&["jsonb_path_query"]),
+            None,
+            None,
+        ]
+    );
+}

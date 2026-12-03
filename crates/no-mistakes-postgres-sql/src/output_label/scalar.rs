@@ -73,7 +73,7 @@ fn select_item_label(item: &SelectItem, visible: &Ctes<'_>) -> Option<Option<Str
     )
 }
 
-fn projection_labels(body: &SetExpr, ctes: &Ctes<'_>) -> Option<Vec<Option<String>>> {
+pub(super) fn projection_labels(body: &SetExpr, ctes: &Ctes<'_>) -> Option<Vec<Option<String>>> {
     match body {
         SetExpr::Query(query) => {
             return projection_labels(&query.body, &query_scope(query, Some(ctes), None))

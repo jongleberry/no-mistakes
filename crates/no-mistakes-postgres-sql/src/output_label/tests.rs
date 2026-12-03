@@ -178,3 +178,47 @@ fn review_output_labels_and_cte_single_output_paths() {
         ]
     );
 }
+
+#[test]
+fn nested_joins_ctes_and_using_aliases_resolve_only_proven_output_labels() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-aggregate-demand/output-labels-joins-and-ctes.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let query = |index: usize| match &statements[index] {
+        Statement::Query(query) => query,
+        _ => panic!("expected SELECT"),
+    };
+    let expr_at = |stmt: usize| match &query(stmt).body.as_select().unwrap().projection[0] {
+        SelectItem::UnnamedExpr(expr) => expr,
+        _ => panic!("expected unnamed expr"),
+    };
+    let labels: Vec<_> = (0..=13)
+        .map(|index| implicit_output_label(expr_at(index)))
+        .collect();
+    assert_eq!(
+        labels,
+        [
+            None,
+            Some("x".into()),
+            Some("x".into()),
+            Some("x".into()),
+            Some("renamed".into()),
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("id".into()),
+            None,
+            Some("column1".into()),
+            Some("id".into()),
+        ]
+    );
+    assert!(cte_single_outputs(query(14), None).is_empty());
+    assert_eq!(
+        query_projection_labels_with_ctes(query(15), None),
+        Some(vec![Some("k".into())])
+    );
+}

@@ -35,7 +35,7 @@ pub(super) fn record(
             let candidate = &mut candidates[index];
             let target = key::KeyTarget {
                 qualifiers: qualifier.as_slice(),
-                unaliased: candidate.unaliased.as_deref(),
+                unaliased: None,
                 allow_bare: qualifier.is_none(),
                 depends_on_view: &|qualifier, column, conditions| {
                     depends_on(scope, index, qualifier, column, conditions)

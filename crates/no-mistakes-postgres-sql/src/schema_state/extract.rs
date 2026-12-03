@@ -87,7 +87,9 @@ pub(crate) fn record_statement(
                 }
             }
         }
-        Statement::AlterTable(alter) => alter::extract_alter_table(alter, line, &source_order, out),
+        Statement::AlterTable(alter) => {
+            alter::extract_alter_table(alter, tokens, line, &source_order, out)
+        }
         Statement::Drop {
             object_type: ObjectType::Table,
             names,

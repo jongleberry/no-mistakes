@@ -6,9 +6,7 @@ use crate::erased_visit::VisitErased;
 use crate::idents::ident_key;
 use crate::schema_state::call_arguments::{known_argument_types, known_signature};
 use crate::statements::TableTokenIndex;
-use sqlparser::ast::{
-    Expr, ObjectName, Query, Spanned, Statement, TableFactor, TableObject, Visitor,
-};
+use sqlparser::ast::{Expr, ObjectName, Query, Spanned, Statement, TableFactor, Visitor};
 use sqlparser::tokenizer::Span;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -17,6 +15,7 @@ use std::{
 
 mod facts;
 mod table_arms;
+use facts::relation_name_key;
 pub(crate) use facts::{DdlDependencies, DdlFunctionReference};
 
 struct Scope {
@@ -43,13 +42,11 @@ pub(super) fn collect(
     impl Visitor for Dependencies<'_, '_> {
         type Break = ();
         fn pre_visit_statement(&mut self, statement: &Statement) -> ControlFlow<()> {
-            if let Statement::Insert(insert) = statement {
-                if let TableObject::TableName(name) = &insert.table {
-                    let fact = expressions::name(name);
-                    self.relations
-                        .entry(relation_name_key(&fact))
-                        .or_insert(fact);
-                }
+            if let Some(name) = facts::mutation_target(statement) {
+                let fact = expressions::name(name);
+                self.relations
+                    .entry(relation_name_key(&fact))
+                    .or_insert(fact);
             }
             ControlFlow::Continue(())
         }
@@ -189,11 +186,4 @@ pub(super) fn collect(
         complete: dependencies.complete,
         functions: dependencies.functions,
     }
-}
-
-fn relation_name_key(fact: &PostgresSqlName) -> Vec<String> {
-    fact.parts
-        .iter()
-        .map(|part| part.identity.clone())
-        .collect()
 }

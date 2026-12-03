@@ -14,6 +14,8 @@ fn views_bind_regclass_literals_without_rewriting_query_relations() {
         ("untracked_regclass_view", false),
         ("null_regclass_view", true),
         ("numeric_regclass_view", false),
+        ("no_object_regclass_view", true),
+        ("quoted_dash_regclass_view", true),
     ] {
         assert_eq!(
             created
@@ -36,10 +38,13 @@ fn views_bind_regclass_literals_without_rewriting_query_relations() {
         "typed_regclass_view",
         "bare_regclass_view",
         "indirect_regclass_view",
+        "quoted_dash_regclass_view",
     ] {
         assert!(dropped.relation("public", view).is_none(), "{view}");
     }
-    assert!(dropped.relation("public", "null_regclass_view").is_some());
+    for view in ["null_regclass_view", "no_object_regclass_view"] {
+        assert!(dropped.relation("public", view).is_some(), "{view}");
+    }
 }
 
 #[test]
@@ -95,6 +100,8 @@ fn dropped_enums_withhold_column_and_partition_evidence_for_generated_array_name
         "implicit_array_name",
         "array_name_collision",
         "clipped_array_name",
+        "relocated_array_name",
+        "twice_relocated_array_name",
     ] {
         let relation = state.relation("public", name).unwrap();
         assert!(relation.primary_key.is_some());
@@ -114,7 +121,113 @@ fn dropped_enums_withhold_column_and_partition_evidence_for_generated_array_name
     }
 }
 
+#[test]
+fn quoted_sql_type_alias_resolves_through_the_active_path() {
+    let state = replay("review_quoted_type_alias.sql");
+    let table = state.relation("public", "typed_values").unwrap();
+    assert!(table.coverage.columns.is_proven());
+    assert_eq!(
+        table
+            .columns
+            .iter()
+            .map(|column| column.name.as_str())
+            .collect::<Vec<_>>(),
+        ["keyword_alias"]
+    );
+    assert_eq!(table.columns[0].data_type, "integer");
+    assert!(state.relation("public", "quoted_type_view").is_none());
+}
+
+#[test]
+fn type_binding_distinguishes_builtin_syntax_and_shadowable_names() {
+    let state = replay("review_shadowable_builtin_names.sql");
+    let columns = &state.relation("public", "known_type_path").unwrap().columns;
+    assert_eq!(
+        columns
+            .iter()
+            .map(|column| column.name.as_str())
+            .collect::<Vec<_>>(),
+        [
+            "syntax_type",
+            "catalog_type",
+            "qualified_alias",
+            "temporal_syntax",
+            "bit_syntax"
+        ],
+    );
+    let type_target = state.relation("public", "unknown_alter_target").unwrap();
+    assert!(type_target
+        .columns
+        .iter()
+        .all(|column| column.name != "unknown_column"));
+    assert!(!type_target.coverage.columns.is_proven());
+    assert!(state.relation("public", "unknown_type_path").is_none());
+    let independent = state.relation("public", "independent_type_path").unwrap();
+    assert!(independent.coverage.columns.is_proven());
+    assert_eq!(independent.columns.len(), 4);
+}
+
+#[test]
+fn bpchar_routine_signatures_follow_catalog_visibility() {
+    let state = replay("review_bpchar_routine_signature.sql");
+    assert!(!state
+        .functions
+        .keys()
+        .any(|key| key.name == "drop_character"));
+    assert!(!state
+        .functions
+        .keys()
+        .any(|key| key.name == "drop_character_array"));
+    let routine_key = state
+        .functions
+        .keys()
+        .find(|key| key.name == "keep_character")
+        .unwrap();
+    assert_eq!(routine_key.argument_types, ["character"]);
+    assert!(state.functions[routine_key].has_proven_identity());
+}
+
 fn replay(fixture: &str) -> SchemaState {
     let loaded = load_sql_files(&fixture_dir("edge-cases"), &[fixture]);
     SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)])
+}
+
+#[test]
+fn routine_oid_constants_bind_in_sql_standard_bodies_and_defaults() {
+    let loaded = load_sql_files(
+        &fixture_dir("ddl-review-routine-oid"),
+        &["1_setup.sql", "2_drop.sql"],
+    );
+    let before = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    for name in ["bound_by_oid", "bound_oid_default"] {
+        assert!(before.functions.keys().any(|key| key.name == name));
+    }
+    let after = SchemaState::from_named_files(&[
+        (&loaded[0].0, &loaded[0].1),
+        (&loaded[1].0, &loaded[1].1),
+    ]);
+    for name in ["bound_by_oid", "bound_oid_default"] {
+        assert!(
+            !after.functions.keys().any(|key| key.name == name),
+            "{name}"
+        );
+    }
+    for name in [
+        "oid_name_candidate",
+        "oid_signature_candidate",
+        "oid_numeric_candidate",
+        "oid_null_control",
+        "oid_sentinel_control",
+        "oid_zero_control",
+        "oid_string_control",
+    ] {
+        let proven = after
+            .functions
+            .iter()
+            .find(|(key, _)| key.name == name)
+            .unwrap()
+            .1
+            .has_proven_identity();
+        assert_eq!(proven, name.ends_with("_control"), "{name}");
+    }
 }

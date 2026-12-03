@@ -1,5 +1,5 @@
 use super::SqlQualifiedName;
-use sqlparser::ast::{Expr, Value, ValueWithSpan};
+use sqlparser::ast::{Expr, Value};
 
 pub(super) enum Reference {
     Name(SqlQualifiedName),
@@ -8,18 +8,23 @@ pub(super) enum Reference {
 
 pub(super) fn reference(expression: &Expr) -> Option<Reference> {
     let value = super::oid_literals::literal(expression, "regclass")?;
-    if matches!(value.value, Value::Null) {
+    let literal = value.clone().into_string();
+    if matches!(value.value, Value::Null) || literal.as_deref() == Some("-") {
         return None;
     }
-    Some(literal_relation(value).map_or(Reference::UnresolvedLiteral, Reference::Name))
+    Some(
+        literal
+            .as_deref()
+            .and_then(literal_relation)
+            .map_or(Reference::UnresolvedLiteral, Reference::Name),
+    )
 }
 
-fn literal_relation(value: &ValueWithSpan) -> Option<SqlQualifiedName> {
-    let literal = value.clone().into_string()?;
+fn literal_relation(literal: &str) -> Option<SqlQualifiedName> {
     if literal.trim().parse::<u32>().is_ok() {
         return None;
     }
-    let parts = crate::decoded_parts(&literal);
+    let parts = crate::decoded_parts(literal);
     match parts.as_slice() {
         [name] => Some(SqlQualifiedName {
             schema: None,

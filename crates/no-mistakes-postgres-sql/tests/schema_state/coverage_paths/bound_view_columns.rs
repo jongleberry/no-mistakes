@@ -1,0 +1,67 @@
+use super::{fixture_dir, load_sql_files, SchemaState};
+
+#[test]
+fn grouping_names_bind_to_creation_time_inputs_before_output_aliases() {
+    let state = replay("review_bound_view_columns.sql");
+    assert!(view_is_proven(&state, "group_alias_output"));
+    assert!(state.relation("public", "group_shadow_output").is_none());
+    assert!(!view_is_proven(&state, "group_set_output"));
+    assert!(state.relation("public", "group_set_output").is_some());
+}
+
+#[test]
+fn table_row_types_follow_relation_rename_and_cascade() {
+    let state = replay("review_bound_view_columns.sql");
+    assert!(state.relation("public", "cast_row_output").is_none());
+    assert!(state.relation("public", "cast_bare_row_output").is_none());
+    assert!(view_is_proven(&state, "cast_integer_output"));
+    assert!(view_is_proven(&state, "cast_enum_output"));
+}
+
+#[test]
+fn absent_row_type_bindings_withhold_only_matching_views_after_cascade() {
+    let state = replay("review_external_row_types.sql");
+    assert!(!view_is_proven(&state, "external_row_view"));
+    assert!(!view_is_proven(&state, "later_known_row_view"));
+    assert!(view_is_proven(&state, "external_builtin_view"));
+}
+
+#[test]
+fn update_target_is_bound_even_when_a_cte_has_the_same_name() {
+    let state = replay("01_review_cte_update_target.sql");
+    assert!(
+        state.opaque_statements.is_empty(),
+        "{:#?}",
+        state.opaque_statements
+    );
+    let (key, routine) = state.functions.iter().next().expect("function survives");
+    assert_eq!(key.name, "update_with_cte");
+    assert!(routine.has_proven_identity());
+    let loaded = load_sql_files(
+        &fixture_dir("edge-cases"),
+        &[
+            "01_review_cte_update_target.sql",
+            "02_review_cte_update_drop_target.sql",
+        ],
+    );
+    let dropped = SchemaState::from_named_files(&[
+        (&loaded[0].0, &loaded[0].1),
+        (&loaded[1].0, &loaded[1].1),
+    ]);
+    assert!(!dropped.functions[key].has_proven_identity());
+}
+
+fn replay(file: &str) -> SchemaState {
+    let loaded = load_sql_files(&fixture_dir("edge-cases"), &[file]);
+    SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)])
+}
+
+fn view_is_proven(state: &SchemaState, name: &str) -> bool {
+    state
+        .relation("public", name)
+        .expect("view survives")
+        .view
+        .as_ref()
+        .unwrap()
+        .has_proven_definition()
+}

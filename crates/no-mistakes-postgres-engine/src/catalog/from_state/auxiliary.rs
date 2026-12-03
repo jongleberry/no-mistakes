@@ -18,7 +18,7 @@ pub(super) fn functions(
         .iter()
         .filter(|(key, _)| schema.is_none_or(|schema| schema == key.schema))
         .filter_map(|(key, function)| {
-            if !function.has_proven_identity() {
+            if !function.has_proven_definition() {
                 all_proven = false;
                 return None;
             }

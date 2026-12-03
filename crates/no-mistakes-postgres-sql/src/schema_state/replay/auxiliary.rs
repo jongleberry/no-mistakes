@@ -5,10 +5,11 @@ use crate::schema_state::{
 use sqlparser::ast::CommentObject;
 
 mod named;
-pub(super) use named::{enum_reference, type_uses_search_path};
+pub(super) use named::{enum_key, type_uses_search_path};
 mod relations;
 mod routine_rename;
 mod type_references;
+pub(super) use type_references::invalidate_view_candidates;
 mod uncertain;
 mod views;
 pub(super) use relations::{

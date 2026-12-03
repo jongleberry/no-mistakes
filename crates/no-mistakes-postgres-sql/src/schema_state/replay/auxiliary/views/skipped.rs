@@ -98,6 +98,7 @@ fn forget_replacement_dependencies(state: &mut SchemaState, targets: &[RelationK
         view.dependencies_complete = false;
         view.dependencies.clear();
         view.regclass_dependencies.clear();
+        view.row_type_dependencies.clear();
         view.direct_columns = None;
         view.function_dependencies.clear();
         view.function_candidates.clear();

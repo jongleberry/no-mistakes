@@ -82,14 +82,16 @@ pub(in crate::schema_state::replay::auxiliary) fn rename_relation(
 ) {
     for function in state.functions.values_mut() {
         let deps = &mut function.relation_dependencies;
-        if deps.exact.remove(old) {
+        let exact = deps.exact.remove(old);
+        if exact {
             deps.exact.insert(new.clone());
         }
-        if deps
+        let candidate = deps
             .candidates
             .iter()
-            .any(|name| matches_relation(name, old))
-        {
+            .any(|name| matches_relation(name, old));
+        function.definition_stale |= exact || candidate || deps.incomplete;
+        if candidate {
             deps.candidates.insert(SqlQualifiedName {
                 schema: Some(new.0.clone()),
                 name: new.1.clone(),

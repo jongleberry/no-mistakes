@@ -47,7 +47,9 @@ pub(in crate::parse) fn original_sources(
                     }));
             (has_modifier
                 || rewritten_objects
-                || (word(head, "ALTER") && word(next, "INDEX"))
+                || (word(head, "ALTER")
+                    && (word(next, "INDEX")
+                        || (word(next, "TABLE") && super::inline_not_null::has_qualifier(chunk))))
                 || (word(head, "ALTER")
                     && word(next, "SEQUENCE")
                     && sequence_owner(chunk).is_some()))

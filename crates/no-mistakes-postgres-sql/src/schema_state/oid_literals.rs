@@ -79,6 +79,30 @@ pub(super) fn regtype_literal(node: &sqlparser::ast::Expr) -> Option<sqlparser::
 }
 
 pub(super) fn routine_name(value: &ValueWithSpan) -> Option<(super::SqlQualifiedName, bool)> {
+    parse_routine_name(value, true)
+}
+
+pub(super) fn regproc_name(value: &ValueWithSpan) -> Option<super::SqlQualifiedName> {
+    parse_routine_name(value, false).map(|(name, _)| name)
+}
+
+pub(super) fn explicitly_catalog_qualified(expression: &Expr, type_name: &str) -> bool {
+    match expression {
+        Expr::Cast { data_type, .. } => qualified_type(data_type, type_name),
+        Expr::TypedString(typed) => qualified_type(&typed.data_type, type_name),
+        Expr::Function(call) => catalog_name(&call.name, type_name),
+        _ => false,
+    }
+}
+
+fn qualified_type(data_type: &DataType, type_name: &str) -> bool {
+    matches!(data_type, DataType::Custom(name, _) if catalog_name(name, type_name))
+}
+
+fn parse_routine_name(
+    value: &ValueWithSpan,
+    signature: bool,
+) -> Option<(super::SqlQualifiedName, bool)> {
     use sqlparser::dialect::PostgreSqlDialect;
     use sqlparser::parser::Parser;
     use sqlparser::tokenizer::Token;
@@ -88,8 +112,15 @@ pub(super) fn routine_name(value: &ValueWithSpan) -> Option<(super::SqlQualified
         .try_with_sql(&text)
         .ok()?;
     let name = parser.parse_object_name(false).ok()?;
-    parser.expect_token(&Token::LParen).ok()?;
-    let zero_args = parser.consume_token(&Token::RParen) && parser.peek_token().token == Token::EOF;
+    let zero_args = if signature {
+        parser.expect_token(&Token::LParen).ok()?;
+        parser.consume_token(&Token::RParen) && parser.peek_token().token == Token::EOF
+    } else {
+        if parser.peek_token().token != Token::EOF {
+            return None;
+        }
+        false
+    };
     let (schema, name) = match name.0.as_slice() {
         [name] => (None, ident_key(name.as_ident()?)),
         [schema, name] => (

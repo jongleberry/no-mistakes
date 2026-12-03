@@ -1,4 +1,26 @@
 use super::{PostgresSqlFunctionReference, PostgresSqlName};
+use sqlparser::ast::{ObjectName, Statement, TableFactor, TableObject};
+
+pub(super) fn mutation_target(statement: &Statement) -> Option<&ObjectName> {
+    match statement {
+        Statement::Insert(insert) => match &insert.table {
+            TableObject::TableName(name) => Some(name),
+            _ => None,
+        },
+        Statement::Update(update) => match &update.table.relation {
+            TableFactor::Table { name, .. } => Some(name),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+pub(super) fn relation_name_key(fact: &PostgresSqlName) -> Vec<String> {
+    fact.parts
+        .iter()
+        .map(|part| part.identity.clone())
+        .collect()
+}
 
 pub(crate) struct DdlDependencies {
     pub(crate) relations: Vec<PostgresSqlName>,

@@ -9,12 +9,13 @@ pub(super) fn candidate_callers(
         .functions
         .iter()
         .filter(|(_, function)| {
-            function.function_call_candidates.iter().any(|candidate| {
-                candidate.name == name.name
-                    && (candidate.schema.is_none()
-                        || name.schema.is_none()
-                        || candidate.schema == name.schema)
-            })
+            function.function_calls_incomplete
+                || function.function_call_candidates.iter().any(|candidate| {
+                    candidate.name == name.name
+                        && (candidate.schema.is_none()
+                            || name.schema.is_none()
+                            || candidate.schema == name.schema)
+                })
         })
         .map(|(key, _)| key.clone())
         .collect()
@@ -38,6 +39,9 @@ pub(super) fn dependent_functions(
                 .push(key.clone());
         }
         if include_candidates {
+            if function.function_calls_incomplete {
+                pending.push(key.clone());
+            }
             for candidate in &function.function_call_candidates {
                 candidate_calls
                     .entry(candidate.clone())

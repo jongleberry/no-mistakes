@@ -1,6 +1,6 @@
 use crate::idents::{ident_key, unwrap_expr};
 use crate::schema_state::pg_type::{array_element, format_function_type};
-use sqlparser::ast::{AccessExpr, DataType, Expr};
+use sqlparser::ast::{AccessExpr, DataType, Expr, TrimWhereField};
 
 pub(super) fn index_column_name(expr: &Expr) -> Option<String> {
     suggested_name(expr).map(|(name, _)| name)
@@ -11,6 +11,13 @@ fn suggested_name(expr: &Expr) -> Option<(String, bool)> {
         Expr::Identifier(ident) => ident_key(ident),
         Expr::CompoundIdentifier(parts) => ident_key(parts.last()?),
         Expr::Function(function) => ident_key(function.name.0.last()?.as_ident()?),
+        Expr::Substring { shorthand, .. } => if *shorthand { "substr" } else { "substring" }.into(),
+        Expr::Trim { trim_where, .. } => match trim_where {
+            Some(TrimWhereField::Leading) => "ltrim",
+            Some(TrimWhereField::Trailing) => "rtrim",
+            Some(TrimWhereField::Both) | None => "btrim",
+        }
+        .into(),
         Expr::Cast {
             expr, data_type, ..
         } => {

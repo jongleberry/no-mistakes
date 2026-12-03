@@ -9,6 +9,7 @@ mod mutations;
 
 pub(super) fn extract_alter_table(
     alter: &AlterTable,
+    tokens: &[sqlparser::tokenizer::TokenWithSpan],
     line: usize,
     source_order: &[usize],
     out: &mut Vec<SqlSchemaEvent>,
@@ -16,6 +17,7 @@ pub(super) fn extract_alter_table(
     let Some(table) = qualified_name(&alter.name) else {
         return;
     };
+    let noninheritable = crate::parse::noninheritable_inline_not_null_columns(tokens);
     for operation in mutations::in_execution_order(&alter.operations) {
         if let Some(event) =
             super::auxiliary::relation::alter(&table, alter.if_exists, alter.only, operation)
@@ -46,7 +48,8 @@ pub(super) fn extract_alter_table(
                 if_not_exists,
                 ..
             } => {
-                let (column, constraints) = extract_column(column_def, line);
+                let (mut column, constraints) = extract_column(column_def, line);
+                column.not_null_no_inherit = noninheritable.contains(&column_def.name.span.start);
                 SqlSchemaEventKind::AddColumn {
                     table: table.clone(),
                     table_if_exists: alter.if_exists,

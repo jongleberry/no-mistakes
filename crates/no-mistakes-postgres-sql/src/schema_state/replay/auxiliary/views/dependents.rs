@@ -28,6 +28,7 @@ pub(in crate::schema_state::replay) fn cascade_relation_dependents(
                 .is_none_or(|key| !deleted.contains(key))
         });
     }
+    let deleted_names: BTreeSet<_> = deleted.iter().map(|(_, name)| name.as_str()).collect();
     let uncertain: Vec<_> = state
         .relations
         .iter()
@@ -35,7 +36,13 @@ pub(in crate::schema_state::replay) fn cascade_relation_dependents(
             relation
                 .view
                 .as_ref()
-                .filter(|view| !view.dependencies_complete)
+                .filter(|view| {
+                    !view.dependencies_complete
+                        || view.type_candidates.iter().any(|name| match &name.schema {
+                            Some(schema) => deleted.contains(&(schema.clone(), name.name.clone())),
+                            None => deleted_names.contains(name.name.as_str()),
+                        })
+                })
                 .map(|_| key.clone())
         })
         .collect();
@@ -104,7 +111,12 @@ pub(super) fn dependent_view_keys(
         .iter()
         .filter_map(|(key, rel)| rel.view.as_ref().map(|view| (key, view)))
     {
-        for dependency in view.dependencies.iter().chain(&view.regclass_dependencies) {
+        for dependency in view
+            .dependencies
+            .iter()
+            .chain(&view.regclass_dependencies)
+            .chain(&view.row_type_dependencies)
+        {
             by_dependency
                 .entry(dependency.clone())
                 .or_default()

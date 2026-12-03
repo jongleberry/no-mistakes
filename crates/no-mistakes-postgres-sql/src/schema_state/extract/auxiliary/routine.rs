@@ -110,55 +110,8 @@ fn argument_bindings(
     types
 }
 
-pub(super) fn expression_dependencies(
-    function: &sqlparser::ast::CreateFunction,
-) -> (Vec<String>, Vec<crate::schema_state::SqlQualifiedName>) {
-    use crate::erased_visit_fn::visit_expressions;
-    use sqlparser::ast::{CreateFunctionBody, DataType, Expr};
-    use std::ops::ControlFlow;
-
-    let mut types = std::collections::BTreeSet::new();
-    let mut relations = std::collections::BTreeSet::new();
-    let mut collect = |node: &Expr| -> ControlFlow<()> {
-        if let Some(reference) = crate::schema_state::regclass::reference(node) {
-            if let crate::schema_state::regclass::Reference::Name(relation) = reference {
-                relations.insert(relation);
-            }
-            return ControlFlow::Continue(());
-        }
-        if let Some(data_type) = crate::schema_state::oid_literals::regtype_literal(node) {
-            types.insert(format_function_type(&data_type));
-            return ControlFlow::Continue(());
-        }
-        let data_type = match node {
-            Expr::Cast { data_type, .. } => data_type,
-            Expr::TypedString(typed) => &typed.data_type,
-            _ => return ControlFlow::Continue(()),
-        };
-        let mut element = data_type;
-        while let Some(nested) = crate::schema_state::pg_type::array_element(element) {
-            element = nested;
-        }
-        if matches!(element, DataType::Custom(..)) {
-            types.insert(format_function_type(data_type));
-        }
-        ControlFlow::Continue(())
-    };
-    if let Some(body @ (CreateFunctionBody::Return(_) | CreateFunctionBody::BeginAtomic(_))) =
-        function.function_body.as_ref()
-    {
-        let _ = visit_expressions(body, &mut collect);
-    }
-    for default in function
-        .args
-        .iter()
-        .flatten()
-        .filter_map(|arg| arg.default_expr.as_ref())
-    {
-        let _ = visit_expressions(default, &mut collect);
-    }
-    (types.into_iter().collect(), relations.into_iter().collect())
-}
+mod expressions;
+pub(super) use expressions::dependencies as expression_dependencies;
 
 pub(super) fn rename(
     alter: &sqlparser::ast::AlterFunction,
@@ -179,4 +132,19 @@ pub(super) fn rename(
         new: ident_key(new_name),
         conditional: false,
     })
+}
+
+pub(super) fn function_refs(
+    functions: Vec<crate::source::ddl::DdlFunctionReference>,
+) -> Vec<crate::schema_state::SqlSchemaFunctionRef> {
+    use crate::schema_state::SqlSchemaFunctionRef;
+    functions
+        .into_iter()
+        .filter_map(|function| {
+            Some(SqlSchemaFunctionRef {
+                name: super::qualified_fact(function.reference.name)?,
+                argument_types: function.argument_types,
+            })
+        })
+        .collect()
 }

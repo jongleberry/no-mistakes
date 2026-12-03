@@ -110,10 +110,13 @@ pub(super) fn build_column(
         SchemaColumn {
             name: col.name.clone(),
             data_type: col.data_type.clone(),
-            enum_type: super::auxiliary::enum_reference(state, &col.data_type),
+            enum_type: col
+                .type_name
+                .as_ref()
+                .and_then(|name| super::auxiliary::enum_key(state, name)),
             nullable: col.nullable,
             local_not_null: !col.nullable,
-            not_null_no_inherit: false,
+            not_null_no_inherit: col.not_null_no_inherit,
             default_expression,
             default_ast: col.default_expression.clone(),
             default_provenance: col.default_expression.as_ref().map(|_| col_prov.clone()),

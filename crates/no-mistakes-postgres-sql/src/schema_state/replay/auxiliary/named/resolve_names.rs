@@ -18,7 +18,7 @@ fn schemas(state: &SchemaState, name: &SqlQualifiedName) -> Vec<String> {
     }
 }
 
-pub(in crate::schema_state::replay::auxiliary) fn enum_key(
+pub(in crate::schema_state::replay) fn enum_key(
     state: &SchemaState,
     name: &SqlQualifiedName,
 ) -> Option<(String, String)> {
@@ -40,6 +40,7 @@ pub(in crate::schema_state::replay) fn type_uses_search_path(data_type: &str) ->
     let data_type = data_type.strip_suffix("[]").unwrap_or(data_type);
     let parts = crate::decoded_parts(data_type);
     matches!(parts.as_slice(), [name] if data_type.starts_with('"')
+        || name == "bpchar"
         || (!builtin_catalog_type(name) && !builtin_display_type(data_type)))
 }
 
@@ -47,7 +48,23 @@ fn builtin_display_type(data_type: &str) -> bool {
     let Some((base, rest)) = data_type.split_once('(') else {
         return matches!(
             data_type,
-            "timestamp without time zone" | "time without time zone"
+            "boolean"
+                | "smallint"
+                | "integer"
+                | "bigint"
+                | "real"
+                | "double precision"
+                | "numeric"
+                | "character"
+                | "character varying"
+                | "bit"
+                | "bit varying"
+                | "json"
+                | "interval"
+                | "timestamp with time zone"
+                | "timestamp without time zone"
+                | "time with time zone"
+                | "time without time zone"
         );
     };
     let Some((modifiers, suffix)) = rest.split_once(')') else {
@@ -61,8 +78,13 @@ fn builtin_display_type(data_type: &str) -> bool {
     }
     matches!(
         (base, suffix),
-        ("timestamp" | "time", " without time zone")
-            | ("numeric" | "character varying" | "bit", "")
+        (
+            "timestamp" | "time",
+            " without time zone" | " with time zone"
+        ) | (
+            "numeric" | "character" | "character varying" | "bit" | "bit varying",
+            ""
+        )
     )
 }
 
@@ -104,6 +126,9 @@ pub(in crate::schema_state::replay) fn enum_reference(
     data_type: &str,
 ) -> Option<(String, String)> {
     let bare = data_type.strip_suffix("[]").unwrap_or(data_type);
+    if builtin_display_type(bare) {
+        return None;
+    }
     let parts = crate::decoded_parts(bare);
     let qualified = match parts.as_slice() {
         [name] => SqlQualifiedName {
@@ -127,7 +152,18 @@ pub(in crate::schema_state::replay::auxiliary) fn canonical_arguments(
         .iter()
         .map(|data_type| {
             enum_reference(state, data_type).map_or_else(
-                || data_type.clone(),
+                || {
+                    let builtin = builtin_argument_display(data_type).filter(|_| {
+                        catalog_type_is_first(
+                            state,
+                            &SqlQualifiedName {
+                                schema: None,
+                                name: "bpchar".into(),
+                            },
+                        )
+                    });
+                    builtin.map_or_else(|| data_type.clone(), str::to_string)
+                },
                 |(schema, name)| {
                     let array = if data_type.ends_with("[]") { "[]" } else { "" };
                     format!(
@@ -139,6 +175,16 @@ pub(in crate::schema_state::replay::auxiliary) fn canonical_arguments(
             )
         })
         .collect()
+}
+
+pub(in crate::schema_state::replay::auxiliary) fn builtin_argument_display(
+    data_type: &str,
+) -> Option<&'static str> {
+    match data_type {
+        "bpchar" => Some("character"),
+        "bpchar[]" => Some("character[]"),
+        _ => None,
+    }
 }
 
 pub(super) fn known_type_dependencies(

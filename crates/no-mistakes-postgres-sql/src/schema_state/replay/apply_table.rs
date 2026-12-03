@@ -120,18 +120,32 @@ pub(super) fn drop_table(
                 "DROP TABLE CASCADE on unknown target",
                 provenance,
             );
+            super::auxiliary::invalidate_view_candidates(state, table, provenance);
         }
         return;
     };
     // Partitions have an automatic dependency on the parent and are always dropped.
     // Inheritance children are dropped only with CASCADE.
     let dropped = resolve::descendant_closure(state, key, cascade);
+    let indexes: Vec<_> = if cascade {
+        dropped
+            .iter()
+            .flat_map(|key| owned_index_keys(&state.relations[key]))
+            .collect()
+    } else {
+        Vec::new()
+    };
     for rel_key in &dropped {
         state.relations.remove(rel_key);
     }
     let sequences = super::dependencies::remove_owned_sequences(state, &dropped);
     if cascade {
-        let roots: Vec<_> = dropped.iter().cloned().chain(sequences).collect();
+        let roots: Vec<_> = dropped
+            .iter()
+            .cloned()
+            .chain(sequences)
+            .chain(indexes)
+            .collect();
         super::auxiliary::cascade_relation_dependents(state, &roots, provenance);
         for rel in state.relations.values_mut() {
             rel.foreign_keys.retain(|_, fk| {
@@ -141,4 +155,13 @@ pub(super) fn drop_table(
             });
         }
     }
+}
+
+fn owned_index_keys(relation: &SchemaRelation) -> impl Iterator<Item = (String, String)> + '_ {
+    relation
+        .indexes
+        .keys()
+        .chain(relation.unique_constraints.keys())
+        .chain(relation.primary_key.iter().map(|primary| &primary.name))
+        .map(|name| (relation.schema.clone(), name.clone()))
 }

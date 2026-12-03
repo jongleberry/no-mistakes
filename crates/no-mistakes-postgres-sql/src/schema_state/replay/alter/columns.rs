@@ -1,11 +1,34 @@
 use super::{expressions, RelationKey};
-use crate::schema_state::{SchemaCoverageCategory as Cat, SchemaProvenance, SchemaState};
+use crate::schema_state::{
+    SchemaCoverageCategory as Cat, SchemaProvenance, SchemaState, SqlQualifiedName,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod indexes;
 mod rename;
 pub(super) use indexes::referenced_key_columns;
 pub(super) use rename::rename;
+
+pub(super) fn set_type(
+    state: &mut SchemaState,
+    targets: Vec<RelationKey>,
+    name: &str,
+    data_type: &str,
+    type_name: Option<&SqlQualifiedName>,
+) {
+    let enum_type = type_name.and_then(|name| super::super::auxiliary::enum_key(state, name));
+    for target in targets {
+        let relation = state.relations.get_mut(&target).expect("ALTER target");
+        let column = relation
+            .columns
+            .iter_mut()
+            .find(|column| column.name == name);
+        if let Some(column) = column {
+            data_type.clone_into(&mut column.data_type);
+            column.enum_type.clone_from(&enum_type);
+        }
+    }
+}
 
 pub(super) fn drop(
     state: &mut SchemaState,
@@ -29,6 +52,7 @@ pub(super) fn drop_column(
     provenance: &SchemaProvenance,
 ) {
     let mut dropped = BTreeMap::new();
+    let mut unproven = BTreeSet::new();
     let mut dropped_keys = Vec::new();
     let targets = super::resolve::inheritance_order(state, root);
     for key in targets {
@@ -43,16 +67,19 @@ pub(super) fn drop_column(
         let removed_parents = parents.filter(|p| dropped.contains_key(*p)).count();
         let Some(index) = relation.columns.iter().position(|col| col.name == column) else {
             if !relation.coverage.columns.is_proven() {
-                relation.coverage.mark_unknown(
-                    Cat::Indexes,
-                    "DROP COLUMN target is unproven",
-                    provenance,
-                );
-                relation.coverage.mark_unknown(
-                    Cat::Constraints,
-                    "DROP COLUMN target is unproven",
-                    provenance,
-                );
+                let categories = if only && key != *root {
+                    &[Cat::Indexes, Cat::Constraints][..]
+                } else {
+                    unproven.insert(key);
+                    &[Cat::Indexes, Cat::Constraints, Cat::Triggers, Cat::Rls][..]
+                };
+                for &category in categories {
+                    relation.coverage.mark_unknown(
+                        category,
+                        "DROP COLUMN target is unproven",
+                        provenance,
+                    );
+                }
             }
             continue;
         };
@@ -116,7 +143,7 @@ pub(super) fn drop_column(
         });
         dropped.insert(key, removed);
     }
-    remove_column_dependents(state, &dropped, cascade, provenance);
+    remove_column_dependents(state, &dropped, &unproven, column, cascade, provenance);
     for (relation, columns) in dropped_keys {
         super::constraints::drop_referencing_foreign_keys(state, &relation, &columns, provenance);
     }
@@ -125,6 +152,8 @@ pub(super) fn drop_column(
 fn remove_column_dependents(
     state: &mut SchemaState,
     dropped: &BTreeMap<RelationKey, BTreeSet<String>>,
+    unproven: &BTreeSet<RelationKey>,
+    column: &str,
     cascade: bool,
     provenance: &SchemaProvenance,
 ) {
@@ -134,10 +163,12 @@ fn remove_column_dependents(
             sequence
                 .owned_by
                 .as_ref()
-                .is_some_and(|(schema, table, column)| {
+                .is_some_and(|(schema, table, owned_column)| {
+                    let owner = (schema.clone(), table.clone());
                     dropped
-                        .get(&(schema.clone(), table.clone()))
-                        .is_some_and(|removed| removed.contains(column))
+                        .get(&owner)
+                        .is_some_and(|removed| removed.contains(owned_column))
+                        || (owned_column == column && unproven.contains(&owner))
                 });
         if owned_by_dropped_column {
             sequences.push(name.clone());

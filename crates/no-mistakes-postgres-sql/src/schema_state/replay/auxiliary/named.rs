@@ -8,7 +8,8 @@ use sqlparser::ast::{AlterTypeAddValue, AlterTypeAddValuePosition, AlterTypeRena
 mod comment;
 mod expression_dependents;
 mod resolve_names;
-pub(in crate::schema_state::replay::auxiliary) use resolve_names::enum_key;
+pub(super) use resolve_names::builtin_argument_display;
+pub(in crate::schema_state::replay) use resolve_names::enum_key;
 pub(in crate::schema_state::replay::auxiliary) use resolve_names::function_keys;
 use resolve_names::known_type_dependencies;
 pub(super) use resolve_names::{canonical_arguments, catalog_type_is_first};
@@ -81,8 +82,10 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
                         ),
                         function_dependencies,
                         function_call_candidates,
+                        function_calls_incomplete: create.body_calls_incomplete,
                         relation_dependencies: routine_dependencies::bind_relations(state, create),
                         identity_uncertain: false,
+                        definition_stale: false,
                         definition: create.definition.clone(),
                         arguments: create
                             .arguments

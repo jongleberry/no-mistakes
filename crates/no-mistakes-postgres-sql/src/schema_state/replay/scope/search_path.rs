@@ -1,4 +1,3 @@
-use super::super::auxiliary::type_uses_search_path;
 use super::{Kind, SqlQualifiedName, SqlSchemaConstraintDef};
 use crate::schema_state::{SqlSchemaCreateTable, SqlSchemaTableMutation};
 
@@ -9,8 +8,12 @@ pub(in crate::schema_state::replay) fn depends_on_search_path(kind: &Kind) -> bo
         } => {
             unqualified(table)
                 || mutation.other_relation().is_some_and(unqualified)
-                || matches!(mutation, SqlSchemaTableMutation::SetColumnType { data_type, .. }
-                    if type_uses_search_path(data_type))
+                || matches!(
+                    mutation,
+                    SqlSchemaTableMutation::SetColumnType {
+                        type_name: Some(name), ..
+                    } if unqualified(name)
+                )
         }
         Kind::AttachIndex(index) => unqualified(&index.parent) || unqualified(&index.partition),
         Kind::Auxiliary(event) => super::super::auxiliary::depends_on_search_path(event),
@@ -22,7 +25,7 @@ pub(in crate::schema_state::replay) fn depends_on_search_path(kind: &Kind) -> bo
             ..
         } => {
             unqualified(table)
-                || type_uses_search_path(&column.data_type)
+                || column.type_name.as_ref().is_some_and(unqualified)
                 || constraints
                     .iter()
                     .filter_map(foreign_key_target)
@@ -55,7 +58,8 @@ fn create_table_depends_on_search_path(table: &SqlSchemaCreateTable) -> bool {
         || table
             .columns
             .iter()
-            .any(|column| type_uses_search_path(&column.data_type))
+            .filter_map(|column| column.type_name.as_ref())
+            .any(unqualified)
 }
 
 fn foreign_key_target(constraint: &SqlSchemaConstraintDef) -> Option<&SqlQualifiedName> {

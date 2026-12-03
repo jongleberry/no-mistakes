@@ -19,8 +19,12 @@ pub struct SchemaFunction {
     pub(crate) relation_dependencies: SchemaFunctionRelations,
     #[serde(default)]
     pub(crate) function_call_candidates: BTreeSet<super::SqlQualifiedName>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) function_calls_incomplete: bool,
     #[serde(default)]
     pub(crate) identity_uncertain: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) definition_stale: bool,
     pub definition: String,
     pub arguments: Vec<SchemaFunctionArgument>,
     pub body: Option<String>,
@@ -33,6 +37,10 @@ pub struct SchemaFunction {
 impl SchemaFunction {
     pub fn has_proven_identity(&self) -> bool {
         !self.identity_uncertain
+    }
+
+    pub fn has_proven_definition(&self) -> bool {
+        self.has_proven_identity() && !self.definition_stale
     }
 }
 
@@ -72,6 +80,8 @@ pub struct SchemaView {
     pub dependencies: BTreeSet<(String, String)>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub(crate) regclass_dependencies: BTreeSet<(String, String)>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub(crate) row_type_dependencies: BTreeSet<(String, String)>,
     pub(crate) direct_columns: Option<BTreeSet<String>>,
     #[serde(default)]
     pub(crate) type_dependencies: BTreeSet<(String, String)>,

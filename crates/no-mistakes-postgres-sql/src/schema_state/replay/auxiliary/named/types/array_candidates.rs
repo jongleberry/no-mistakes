@@ -76,18 +76,30 @@ fn matches_candidate(data_type: &str, dropped: &SqlQualifiedName) -> bool {
         [schema, name] if dropped.schema.as_ref().is_none_or(|owner| schema == owner) => name,
         _ => return false,
     };
-    let Some(array_name) = name.strip_prefix('_') else {
-        return false;
-    };
-    if array_name == clipped(&dropped.name, 62) {
-        return true;
+    let mut candidate = name.as_str();
+    while let Some(stem) = candidate.strip_prefix('_') {
+        if matches_stem(stem, name.len(), &dropped.name) {
+            return true;
+        }
+        candidate = stem;
     }
-    array_name
-        .rsplit_once('_')
-        .is_some_and(|(element, suffix)| {
-            suffix.parse::<u32>().is_ok_and(|number| number > 0)
-                && element == clipped(&dropped.name, 61usize.saturating_sub(suffix.len()))
-        })
+    false
+}
+
+fn matches_stem(mut stem: &str, name_len: usize, element: &str) -> bool {
+    loop {
+        let available = 63usize.saturating_sub(name_len - stem.len());
+        if stem == clipped(element, available) {
+            return true;
+        }
+        let Some((base, suffix)) = stem.rsplit_once('_') else {
+            return false;
+        };
+        if !suffix.parse::<u32>().is_ok_and(|number| number > 0) {
+            return false;
+        }
+        stem = base;
+    }
 }
 
 fn clipped(name: &str, bytes: usize) -> &str {

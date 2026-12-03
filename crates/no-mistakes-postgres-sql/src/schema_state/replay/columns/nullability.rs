@@ -34,7 +34,8 @@ pub(in crate::schema_state::replay) fn set_not_null(
     else {
         return;
     };
-    let drops_inherited_not_null = !not_null && !target.nullable && !target.not_null_no_inherit;
+    let drops_local_only_not_null = !not_null && target.not_null_no_inherit;
+    let drops_inherited_not_null = !not_null && !target.nullable && !drops_local_only_not_null;
     if target.nullable && not_null {
         target.not_null_no_inherit = !only_children.is_empty();
     } else if !not_null {
@@ -42,7 +43,7 @@ pub(in crate::schema_state::replay) fn set_not_null(
     }
     target.local_not_null = not_null;
     target.nullable = !not_null;
-    if only {
+    if only || drops_local_only_not_null {
         if drops_inherited_not_null {
             retain_local_not_null(state, &root, &only_children, column);
         }

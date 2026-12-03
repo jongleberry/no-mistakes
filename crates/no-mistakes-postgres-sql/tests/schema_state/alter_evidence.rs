@@ -81,7 +81,13 @@ fn drops_only_owned_columns_and_keeps_independent_inherited_evidence() {
     let unenumerated = state.relation("public", "unenumerated").unwrap();
     assert_eq!(
         unknown_categories(unenumerated),
-        [Cat::Columns, Cat::Constraints, Cat::Indexes]
+        [
+            Cat::Columns,
+            Cat::Constraints,
+            Cat::Indexes,
+            Cat::Triggers,
+            Cat::Rls
+        ]
     );
     for prefix in ["dropping_only", "local_column"] {
         let relation = |suffix| {

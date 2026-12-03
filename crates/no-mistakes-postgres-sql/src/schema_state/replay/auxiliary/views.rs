@@ -68,6 +68,7 @@ pub(in crate::schema_state::replay) fn create(
             .iter()
             .any(|key| !state.functions[key].has_proven_identity())
         || regclass.unqualified
+        || types.unqualified_row_type
         || types.unresolved_array
         || create
             .functions
@@ -124,6 +125,7 @@ pub(in crate::schema_state::replay) fn create(
                 definition_stale,
                 dependencies,
                 regclass_dependencies: regclass.bound,
+                row_type_dependencies: types.row_types,
                 possibly_removed: false,
                 function_candidates: function_calls.candidates,
                 function_call_candidates: function_calls.names,

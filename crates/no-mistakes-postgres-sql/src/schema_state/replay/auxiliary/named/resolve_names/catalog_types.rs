@@ -20,7 +20,7 @@ pub(in crate::schema_state::replay::auxiliary) fn catalog_type_is_first(
 }
 
 pub(super) fn catalog_type_exists(name: &str) -> bool {
-    builtin_catalog_type(name) || crate::migration::pg_catalog_type_alias(name).is_some()
+    crate::migration::pg_catalog_type_alias(name).is_some()
 }
 
 pub(super) fn builtin_catalog_type(name: &str) -> bool {

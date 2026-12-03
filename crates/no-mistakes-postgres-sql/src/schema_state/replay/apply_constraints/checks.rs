@@ -69,7 +69,6 @@ pub(in crate::schema_state::replay) fn inherit(
         }
         if let Some(existing) = destination.check_constraints.get_mut(name) {
             existing.inheritance_count += 1;
-            existing.validated &= check.validated;
             if existing.definition != check.definition {
                 destination.coverage.mark_unknown(
                     Cat::Constraints,
@@ -79,6 +78,7 @@ pub(in crate::schema_state::replay) fn inherit(
             }
         } else {
             let mut check = check.clone();
+            check.validated = true;
             check.local = false;
             check.inheritance_count = 1;
             check.provenance = destination.provenance.clone();

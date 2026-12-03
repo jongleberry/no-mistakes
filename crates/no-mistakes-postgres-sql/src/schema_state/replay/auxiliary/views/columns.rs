@@ -34,7 +34,7 @@ pub(super) fn direct_columns(query: &Query, relation: &SchemaRelation) -> Option
         visited_query: false,
         columns: BTreeSet::new(),
     };
-    if distinct::column_query(query, select)?
+    if distinct::column_query(query, select, &relation.columns)?
         .visit_erased(&mut visitor)
         .is_break()
     {
@@ -98,6 +98,10 @@ pub(in crate::schema_state::replay) fn rename_relation_dependency(
             }
             if view.regclass_dependencies.remove(old) {
                 view.regclass_dependencies.insert(new.clone());
+                view.definition_stale = true;
+            }
+            if view.row_type_dependencies.remove(old) {
+                view.row_type_dependencies.insert(new.clone());
                 view.definition_stale = true;
             }
         }

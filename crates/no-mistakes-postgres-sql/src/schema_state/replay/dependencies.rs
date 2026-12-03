@@ -71,7 +71,6 @@ pub(super) fn invalidate_dropped_relation_expressions(
     names: impl IntoIterator<Item = (String, String)>,
     at: &SchemaProvenance,
 ) {
-    use SchemaCoverageCategory as Cat;
     let names: expressions::DroppedNames = names.into_iter().collect();
     let reason = "DDL cascade may remove expressions referencing a dropped relation";
     for rel in state.relations.values_mut() {
@@ -87,38 +86,22 @@ pub(super) fn invalidate_dropped_relation_expressions(
                 col.default_sequence = None;
             }
         }
-        if rel.columns.iter().any(|col| {
-            col.default_ast
-                .as_ref()
-                .is_some_and(|ast| names.affects_default(ast, &col.data_type))
-                || col
-                    .generated_ast
-                    .as_ref()
-                    .is_some_and(|ast| names.affects(ast))
-        }) {
-            rel.coverage.mark_unknown(Cat::Columns, reason, at);
-        }
-        if rel.check_constraints.values().any(|check| {
-            check
-                .expression
-                .as_ref()
-                .is_some_and(|ast| names.affects(ast))
-        }) {
-            rel.coverage.mark_unknown(Cat::Constraints, reason, at);
-        }
-        if rel.indexes.values().any(|index| {
-            index.ast.as_ref().is_some_and(|ast| {
-                ast.predicate
-                    .as_ref()
-                    .is_some_and(|predicate| names.affects(predicate))
-                    || ast
-                        .columns
-                        .iter()
-                        .any(|col| names.affects(&col.column.expr))
-            })
-        }) {
-            rel.coverage.mark_unknown(Cat::Indexes, reason, at);
-        }
+        names.invalidate_relation(rel, reason, at);
+    }
+}
+
+pub(super) fn invalidate_renamed_relation_expressions(
+    state: &mut SchemaState,
+    name: (String, String),
+    at: &SchemaProvenance,
+) {
+    let names: expressions::DroppedNames = std::iter::once(name).collect();
+    for relation in state.relations.values_mut() {
+        names.invalidate_relation(
+            relation,
+            "relation rename may change stored expressions",
+            at,
+        );
     }
 }
 

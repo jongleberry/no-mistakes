@@ -56,20 +56,29 @@ fn inherited_column_conflicts_withhold_only_columns() {
 }
 
 #[test]
-fn unproven_check_validation_stays_separate_from_inherited_columns() {
+fn newly_created_children_validate_inherited_checks_independently() {
     let state = replay(&["02_validated_check.sql"]);
-    let source = state.relation("public", "check_parent").unwrap();
-    assert!(source.coverage.constraints.is_proven());
-    assert!(!source.check_constraints["amount_valid"].validated);
+    for table in ["check_parent", "other_parent", "check_partitioned"] {
+        let parent = state.relation("public", table).unwrap();
+        assert!(parent.coverage.constraints.is_proven());
+        assert!(
+            !parent.check_constraints["amount_valid"].validated,
+            "{table}"
+        );
+    }
 
-    let child = state.relation("public", "validated_local").unwrap();
-    assert!(child.coverage.columns.is_proven());
-    assert!(child.coverage.partitions.is_proven());
-    assert!(matches!(
-        child.coverage.constraints,
-        CategoryCoverage::Unknown { line: 3, .. }
-    ));
-    assert_eq!(child.check_constraints["amount_valid"].inheritance_count, 1);
+    for (table, count, local) in [
+        ("validated_child", 1, false),
+        ("validated_local", 2, true),
+        ("validated_partition", 1, false),
+    ] {
+        let child = state.relation("public", table).unwrap();
+        assert!(child.coverage.all_proven(), "{table}");
+        let check = &child.check_constraints["amount_valid"];
+        assert!(check.validated, "{table}");
+        assert_eq!(check.inheritance_count, count, "{table}");
+        assert_eq!(check.local, local, "{table}");
+    }
 }
 
 #[test]

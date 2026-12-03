@@ -1,5 +1,6 @@
 use crate::erased_visit_fn::visit_expressions;
 use crate::idents::ident_key;
+use crate::schema_state::{SchemaCoverageCategory as Cat, SchemaProvenance, SchemaRelation};
 use sqlparser::ast::{DataType, Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments};
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
@@ -19,6 +20,43 @@ impl DroppedNames {
             [name] => self.bare.contains(name),
             [.., schema, name] => self.qualified.contains(&(schema.clone(), name.clone())),
             [] => false,
+        }
+    }
+
+    pub(super) fn invalidate_relation(
+        &self,
+        rel: &mut SchemaRelation,
+        reason: &str,
+        at: &SchemaProvenance,
+    ) {
+        if rel.columns.iter().any(|col| {
+            col.default_ast
+                .as_ref()
+                .is_some_and(|ast| self.affects_default(ast, &col.data_type))
+                || col
+                    .generated_ast
+                    .as_ref()
+                    .is_some_and(|ast| self.affects(ast))
+        }) {
+            rel.coverage.mark_unknown(Cat::Columns, reason, at);
+        }
+        if rel.check_constraints.values().any(|check| {
+            check
+                .expression
+                .as_ref()
+                .is_some_and(|ast| self.affects(ast))
+        }) {
+            rel.coverage.mark_unknown(Cat::Constraints, reason, at);
+        }
+        if rel.indexes.values().any(|index| {
+            index.ast.as_ref().is_some_and(|ast| {
+                ast.predicate
+                    .as_ref()
+                    .is_some_and(|predicate| self.affects(predicate))
+                    || ast.columns.iter().any(|col| self.affects(&col.column.expr))
+            })
+        }) {
+            rel.coverage.mark_unknown(Cat::Indexes, reason, at);
         }
     }
 

@@ -12,7 +12,7 @@ use sqlparser::tokenizer::TokenWithSpan;
 
 pub(super) mod relation;
 mod routine;
-use routine::{argument_types, function_types, project_arguments};
+use routine::{argument_types, function_refs, function_types, project_arguments};
 
 pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Event> {
     if let Some(event) = relation::extract(statement, tokens) {
@@ -71,7 +71,7 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
         Statement::CreateFunction(function) => qualified_name(&function.name).map(|name| {
             let tables = crate::statements::TableTokenIndex::from_iter(tokens);
             let dependencies = routine::body_dependencies(function, &tables);
-            let (body_types, regclass_relations) = routine::expression_dependencies(function);
+            let expressions = routine::expression_dependencies(function);
             Event::CreateFunction(SqlSchemaCreateFunction {
                 target: SqlSchemaFunctionRef {
                     name,
@@ -84,13 +84,17 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
                     .function_body
                     .as_ref()
                     .map(crate::source::ddl::body_sql),
-                body_calls: function_refs(dependencies.functions),
-                body_types,
+                body_calls: function_refs(dependencies.functions)
+                    .into_iter()
+                    .chain(expressions.routines)
+                    .collect(),
+                body_calls_incomplete: expressions.routines_incomplete,
+                body_types: expressions.types,
                 body_relations: dependencies
                     .relations
                     .into_iter()
                     .filter_map(qualified_fact)
-                    .chain(regclass_relations)
+                    .chain(expressions.relations)
                     .collect(),
                 body_relations_complete: dependencies.complete,
                 language: function.language.as_ref().map(ident_key),
@@ -173,20 +177,6 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
         _ => None,
     };
     event.into_iter().collect()
-}
-
-fn function_refs(
-    functions: Vec<crate::source::ddl::DdlFunctionReference>,
-) -> Vec<SqlSchemaFunctionRef> {
-    functions
-        .into_iter()
-        .filter_map(|function| {
-            Some(SqlSchemaFunctionRef {
-                name: qualified_fact(function.reference.name)?,
-                argument_types: function.argument_types,
-            })
-        })
-        .collect()
 }
 
 fn qualified_fact(name: crate::source::PostgresSqlName) -> Option<SqlQualifiedName> {

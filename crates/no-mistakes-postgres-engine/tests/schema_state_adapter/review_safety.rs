@@ -101,3 +101,93 @@ fn unicode_trigger_identifiers_and_postgres_numeric_argument_spelling_survive_pr
         ["42", "00042.0", "002147483648", "00042"]
     );
 }
+
+#[test]
+fn relation_renames_withhold_old_expressions_and_only_stale_routine_definitions() {
+    use no_mistakes_postgres_engine::CatalogCoverage;
+
+    let dir = "review-oid-rename-index";
+    let initial = load_state(dir, &["1_setup.sql"]);
+    for name in ["explicit_relation_pointer", "implicit_relation_pointer"] {
+        assert!(initial
+            .relation("public", name)
+            .unwrap()
+            .coverage
+            .columns
+            .is_proven());
+    }
+    let renamed = load_state(dir, &["1_setup.sql", "2_rename.sql"]);
+    let routine = renamed
+        .functions
+        .iter()
+        .find(|(key, _)| key.name == "rename_body")
+        .unwrap()
+        .1;
+    assert!(routine.has_proven_identity());
+    assert!(!routine.has_proven_definition());
+    for name in ["explicit_relation_pointer", "implicit_relation_pointer"] {
+        assert!(!renamed
+            .relation("public", name)
+            .unwrap()
+            .coverage
+            .columns
+            .is_proven());
+    }
+    assert!(renamed
+        .relation("public", "text_relation_pointer")
+        .unwrap()
+        .coverage
+        .columns
+        .is_proven());
+    let catalog = SchemaCatalog::from_schema_state(&renamed, Some("public")).unwrap();
+    assert_eq!(catalog.coverage(), CatalogCoverage::Partial);
+    assert_eq!(
+        catalog
+            .functions()
+            .map(|function| function.name.as_str())
+            .collect::<Vec<_>>(),
+        ["runtime_body", "unaffected_body"],
+    );
+
+    let replaced = load_state(dir, &["1_setup.sql", "2_rename.sql", "3_replace.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&replaced, Some("public")).unwrap();
+    assert!(catalog
+        .functions()
+        .any(|function| function.name == "rename_body"));
+}
+
+#[test]
+fn dropping_tables_invalidates_defaults_on_owned_indexes_and_cascades_renamed_routines() {
+    let state = load_state(
+        "review-oid-rename-index",
+        &["1_setup.sql", "2_rename.sql", "4_drop.sql"],
+    );
+    for name in [
+        "index_reference",
+        "key_index_reference",
+        "explicit_relation_pointer",
+    ] {
+        assert!(
+            !state
+                .relation("public", name)
+                .unwrap()
+                .coverage
+                .columns
+                .is_proven(),
+            "{name}"
+        );
+    }
+    for name in ["text_relation_pointer", "index_text_reference"] {
+        assert!(
+            state
+                .relation("public", name)
+                .unwrap()
+                .coverage
+                .columns
+                .is_proven(),
+            "{name}"
+        );
+    }
+    assert!(!state.functions.keys().any(|key| key.name == "rename_body"));
+    assert!(state.functions.keys().any(|key| key.name == "runtime_body"));
+}

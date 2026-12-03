@@ -8,6 +8,8 @@ use std::ops::ControlFlow;
 #[derive(Default)]
 pub(super) struct ViewTypeBindings {
     pub(super) enums: BTreeSet<(String, String)>,
+    pub(super) row_types: BTreeSet<(String, String)>,
+    pub(super) unqualified_row_type: bool,
     pub(super) candidates: BTreeSet<SqlQualifiedName>,
     pub(super) unresolved_array: bool,
 }
@@ -16,10 +18,12 @@ pub(super) fn bound_types(state: &SchemaState, query: &Query) -> ViewTypeBinding
     let mut bindings = ViewTypeBindings::default();
     let _: ControlFlow<()> = visit_expressions(query, |expression| {
         if let Some(name) = cast_type(expression) {
-            if super::named::catalog_type_is_first(state, &name) {
+            if let Some(key) = row_type_key(state, &name) {
+                bindings.row_types.insert(key);
+                bindings.unqualified_row_type |= name.schema.is_none();
+            } else if super::named::catalog_type_is_first(state, &name) {
                 return ControlFlow::Continue(());
-            }
-            if let Some(key) = super::named::enum_key(state, &name) {
+            } else if let Some(key) = super::named::enum_key(state, &name) {
                 bindings.enums.insert(key);
             } else {
                 if let Some(array_element) = name.name.strip_prefix('_') {
@@ -40,7 +44,31 @@ pub(super) fn bound_types(state: &SchemaState, query: &Query) -> ViewTypeBinding
     bindings
 }
 
-pub(super) fn invalidate_view_candidates(
+fn row_type_key(state: &SchemaState, name: &SqlQualifiedName) -> Option<(String, String)> {
+    if let Some(schema) = &name.schema {
+        let key = (schema.clone(), name.name.clone());
+        return state.relations.contains_key(&key).then_some(key);
+    }
+    for schema in super::super::resolve::effective_search_path(state) {
+        let qualified = SqlQualifiedName {
+            schema: Some(schema.clone()),
+            name: name.name.clone(),
+        };
+        if super::named::catalog_type_is_first(state, &qualified) {
+            return None;
+        }
+        let key = (schema, name.name.clone());
+        if state.enums.contains_key(&key) {
+            return None;
+        }
+        if state.relations.contains_key(&key) {
+            return Some(key);
+        }
+    }
+    None
+}
+
+pub(in crate::schema_state::replay) fn invalidate_view_candidates(
     state: &mut SchemaState,
     dropped: &SqlQualifiedName,
     at: &SchemaProvenance,

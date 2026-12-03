@@ -39,18 +39,13 @@ pub(super) fn apply(
         return;
     };
     match mutation {
-        Mutation::SetColumnType { column, data_type } => {
-            let enum_type = super::auxiliary::enum_reference(state, data_type);
-            for target in mutation_targets(state, key, only) {
-                let relation = state
-                    .relations
-                    .get_mut(&target)
-                    .expect("resolved ALTER target");
-                if let Some(column) = relation.columns.iter_mut().find(|col| col.name == *column) {
-                    column.data_type.clone_from(data_type);
-                    column.enum_type.clone_from(&enum_type);
-                }
-            }
+        Mutation::SetColumnType {
+            column,
+            data_type,
+            type_name,
+        } => {
+            let targets = mutation_targets(state, key, only);
+            columns::set_type(state, targets, column, data_type, type_name.as_ref());
         }
         Mutation::DropColumns {
             columns, cascade, ..
@@ -138,6 +133,7 @@ pub(super) fn rename_relation(
     }
     state.relations.insert(new.clone(), relation);
     super::auxiliary::rename_relation_dependency(state, &old, &new, provenance);
+    super::dependencies::invalidate_renamed_relation_expressions(state, old.clone(), provenance);
 
     for relation in state.relations.values_mut() {
         for parent in relation

@@ -6,6 +6,7 @@ pub enum SqlSchemaTableMutation {
     SetColumnType {
         column: String,
         data_type: String,
+        type_name: Option<SqlQualifiedName>,
     },
     DropColumns {
         columns: Vec<String>,

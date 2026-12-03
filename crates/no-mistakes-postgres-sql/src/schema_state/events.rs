@@ -167,7 +167,9 @@ pub struct SqlSchemaCreateTable {
 pub struct SqlSchemaColumnDef {
     pub name: String,
     pub data_type: String,
+    pub type_name: Option<SqlQualifiedName>,
     pub nullable: bool,
+    pub not_null_no_inherit: bool,
     pub default_expression: Option<Box<sqlparser::ast::Expr>>,
     pub generated: Option<SchemaGeneratedKind>,
     pub generated_expression: Option<Box<sqlparser::ast::Expr>>,

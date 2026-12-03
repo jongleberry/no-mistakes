@@ -4,6 +4,8 @@ use sqlparser::ast::{ArrayElemTypeDef, CharacterLength, DataType, ExactNumberInf
 
 mod function;
 pub(super) use function::format_function_type;
+mod lookup;
+pub(super) use lookup::lookup_name;
 
 pub(super) fn is_serial_type(data_type: &DataType) -> bool {
     matches!(

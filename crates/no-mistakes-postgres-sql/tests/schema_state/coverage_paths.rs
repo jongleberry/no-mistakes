@@ -1,6 +1,8 @@
 use super::{fixture_dir, load_sql_files};
 use no_mistakes_postgres_sql::{SchemaCoverageCategory as Cat, SchemaState};
 
+#[path = "coverage_paths/bound_view_columns.rs"]
+mod bound_view_columns;
 #[path = "coverage_dependencies.rs"]
 mod coverage_dependencies;
 #[path = "coverage_extract.rs"]

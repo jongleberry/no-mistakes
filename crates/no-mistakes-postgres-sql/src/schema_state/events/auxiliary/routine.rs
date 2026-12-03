@@ -14,6 +14,7 @@ pub struct SqlSchemaCreateFunction {
     pub definition: String,
     pub body: Option<String>,
     pub(crate) body_calls: Vec<SqlSchemaFunctionRef>,
+    pub(crate) body_calls_incomplete: bool,
     pub(crate) body_types: Vec<String>,
     pub(crate) body_relations: Vec<SqlQualifiedName>,
     pub(crate) body_relations_complete: bool,

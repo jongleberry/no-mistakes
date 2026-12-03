@@ -135,18 +135,24 @@ modeled foreign keys and partition links.
 `LIKE` copies column types and nullability. Its `INCLUDING` and `EXCLUDING`
 options control defaults, generated and identity columns, comments, CHECK
 constraints, and indexes. `INHERITS` merges parent columns and inheritable
-CHECK constraints. Partition creation and attachment also track child indexes
+CHECK constraints. A newly created child validates its inherited CHECK
+constraints independently of the parent's validation state. Adding a column
+with inline `NOT NULL NO INHERIT` makes the column `NOT NULL` on existing
+descendants that receive it. Future descendants inherit the column without
+that guarantee. Partition creation and attachment also track child indexes
 and cloned row triggers. Detachment clears the links and removes the cloned
 triggers.
 
 Enums retain label order across `ADD VALUE BEFORE`, `AFTER`, and `RENAME VALUE`. Functions
 retain their bodies and resolve replacements and drops by input signature.
 Views and materialized views retain their declared column aliases and resolved
-relation, routine, and enum dependencies. Replay expands supported wildcard
-projections to the source columns in creation order. When a rename changes the names in
-a stored view query, the catalog withholds that query while retaining its
-resolved dependency links. A routine drop with an unresolved call binding
-withholds the affected view from catalog analysis. Triggers retain their
+relation, routine, and enum dependencies, including references to a table's
+composite row type. Replay expands supported wildcard projections to the source
+columns in creation order. When a rename changes the names in a stored view
+query or a parsed SQL routine body, the catalog withholds the affected
+definition while retaining its resolved dependency links. A routine drop with
+an unresolved call binding withholds the affected view from catalog analysis.
+Triggers retain their
 firing mode, including disabled and replica-only modes. Row security tracks
 each relation's enable and force flags and policies. The catalog adapter
 projects triggers that fire in a normal session.

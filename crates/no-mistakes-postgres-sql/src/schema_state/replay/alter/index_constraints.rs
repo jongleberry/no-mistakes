@@ -59,7 +59,8 @@ pub(super) fn promote(
         .indexes
         .get(old)
         .filter(|index| {
-            index.unique
+            relation.coverage.indexes.is_proven()
+                && index.unique
                 && !index.constraint_backed
                 && index.access_method == "btree"
                 && index.predicate.is_none()

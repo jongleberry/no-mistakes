@@ -1,7 +1,7 @@
 use crate::idents::ident_key;
 use crate::schema_state::events::SqlSchemaTableMutation as Mutation;
 use crate::schema_state::extract::qualified_name;
-use crate::schema_state::pg_type::format_pg_type;
+use crate::schema_state::pg_type::{format_pg_type, lookup_name};
 use sqlparser::ast::{
     AlterColumnOperation, AlterTableOperation, DropBehavior, ForValues, RenameTableNameKind,
     TableConstraint,
@@ -37,6 +37,7 @@ pub(super) fn extract(operation: &AlterTableOperation) -> Option<Mutation> {
         } => Mutation::SetColumnType {
             column: ident_key(column_name),
             data_type: format_pg_type(data_type),
+            type_name: lookup_name(data_type),
         },
         Op::DropColumn {
             column_names,

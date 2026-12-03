@@ -290,12 +290,15 @@ Changes under `crates/no-mistakes-ts-analysis/` or
 `cargo test --locked -p no-mistakes-ts-analysis` and
 `cargo test --locked -p no-mistakes --test suite_contracts ts_analysis_contract::`,
 which verifies the `AnalysisHooks`, `AnalysisSession`, `SourceStore`, resolver, and
-route-collection seam. Changes under `fixtures/gitignore/non-git-discovery/`
-select only the contract suite. The other `fixtures/tsconfig/` fixtures,
+route-collection seam. Of the two TS analysis suites, changes under
+`fixtures/gitignore/non-git-discovery/` select only the contract suite. The other
+`fixtures/tsconfig/` fixtures,
 `fixtures/test-plan/resource-impact/`,
 `crates/no-mistakes/fixtures/{fetch-http-helpers,ts-resolver,workspaces}/`, and the
 `test-cases/` inputs listed under `rust-ts-analysis-validation` in
 [`.no-mistakes.yml`](.no-mistakes.yml) select only the crate suite.
+Other checks can apply. For example, `fixtures/tsconfig/provenance-cache/`
+also selects `rust-napi-validation`.
 
 The dedicated `ts-analysis-tests` CI job feeds
 `Tests with coverage`, and instrumented workspace coverage keeps collecting

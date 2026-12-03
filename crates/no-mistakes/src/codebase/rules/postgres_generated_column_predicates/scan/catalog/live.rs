@@ -3,7 +3,7 @@ use crate::codebase::postgres::idents::{
     parse_relation_identity, relation_part_key, relation_suffix_key, resolve_live_relation_key,
 };
 use crate::codebase::postgres::{SqlColumnMetadata, SqlSchemaFileFacts, SqlTableSchemaEvent};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 struct LiveEntry {
     display: String,
@@ -132,26 +132,37 @@ fn drop_columns(
     else {
         return;
     };
-    let dropped_pk = columns.iter().any(|column| {
+    let mut removed: BTreeSet<String> = columns.iter().cloned().collect();
+    if cascade {
+        loop {
+            let before = removed.len();
+            for (name, meta) in live_table.iter() {
+                if !removed.contains(name)
+                    && meta
+                        .generated_function_arg_columns
+                        .iter()
+                        .any(|arg| removed.contains(arg))
+                {
+                    removed.insert(name.clone());
+                }
+            }
+            if removed.len() == before {
+                break;
+            }
+        }
+    }
+    let dropped_pk = removed.iter().any(|column| {
         live_table
             .get(column)
             .is_some_and(|meta| meta.is_primary_key)
     });
-    for column in columns {
+    for column in &removed {
         live_table.remove(column);
     }
     if dropped_pk {
         for meta in live_table.values_mut() {
             meta.is_primary_key = false;
         }
-    }
-    if cascade {
-        live_table.retain(|_, meta| {
-            !meta
-                .generated_function_arg_columns
-                .iter()
-                .any(|arg| columns.contains(arg))
-        });
     }
 }
 

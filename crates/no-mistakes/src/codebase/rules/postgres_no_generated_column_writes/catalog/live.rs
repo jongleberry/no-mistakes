@@ -36,7 +36,7 @@ impl LiveTable<'_> {
         self.ordered && self.guards_applied() && self.unreplayed_drops.is_empty()
     }
 
-    fn guards_applied(&self) -> bool {
+    pub(super) fn guards_applied(&self) -> bool {
         self.columns
             .iter()
             .all(|column| column.generated_after_guard.is_none())

@@ -5,7 +5,7 @@ pub(crate) fn trigger_catalog_from_tables(
     columns: &[String],
 ) -> GeneratedTableColumns {
     let mut catalog = super::empty_catalog_for_tables(tables);
-    for (key, table) in tables {
+    for (key, table) in tables.iter() {
         let maintained = table
             .columns
             .iter()

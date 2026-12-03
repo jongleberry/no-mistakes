@@ -767,6 +767,170 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "final_review_catalog_only_extra": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-no-generated-column-writes/configs/final-review-catalog-stale.yml",
+          "import": "items.derived",
+          "line": 9,
+          "message": "stale extraGeneratedColumns entry: `items.derived` is already a generated column in schema SQL",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "- table: items",
+          "target": "derived"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "final_review_creation_namespace": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migration.sql",
+          "import": "public.created.derived",
+          "line": 12,
+          "message": "migration.sql:12: do not write generated column `public.created.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO created (id, derived) VALUES (1, 2);",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "import": "public.kept.derived",
+          "line": 8,
+          "message": "migration.sql:8: do not write generated column `public.kept.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO public.kept VALUES (1, 2);",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "line": 16,
+          "message": "migration.sql:16: write to `path_choice` cannot be checked because the catalog does not establish whether CREATE TABLE IF NOT EXISTS ran; specify the table schema in the catalog and migration, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO path_choice (id, derived) VALUES (1, 2);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "final_review_explicit_creation_search_path": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migration.sql",
+          "import": "public.created.derived",
+          "line": 12,
+          "message": "migration.sql:12: do not write generated column `public.created.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO created (id, derived) VALUES (1, 2);",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "import": "public.kept.derived",
+          "line": 8,
+          "message": "migration.sql:8: do not write generated column `public.kept.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO public.kept VALUES (1, 2);",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "line": 16,
+          "message": "migration.sql:16: write to `path_choice` cannot be checked because the catalog does not establish whether CREATE TABLE IF NOT EXISTS ran; specify the table schema in the catalog and migration, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO path_choice (id, derived) VALUES (1, 2);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "final_review_legacy_replay": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migration.sql",
+          "import": "dropped.derived",
+          "line": 3,
+          "message": "migration.sql:3: do not write generated column `dropped.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE dropped SET derived = 2 WHERE id = 1;",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "import": "plain_guard.derived",
+          "line": 5,
+          "message": "migration.sql:5: do not write generated column `plain_guard.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE plain_guard SET derived = 2 WHERE id = 1;",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "import": "qualified.derived",
+          "line": 14,
+          "message": "migration.sql:14: do not write generated column `qualified.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.qualified SET derived = 2 WHERE id = 1;",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "line": 18,
+          "message": "migration.sql:18: write to `path_unknown` cannot be checked because the catalog does not establish whether CREATE TABLE IF NOT EXISTS ran; specify the table schema in the catalog and migration, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO path_unknown (id, derived) VALUES (1, 2);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migration.sql",
+          "line": 2,
+          "message": "migration.sql:2: write to `public.guarded` cannot be checked because the catalog does not establish whether CREATE TABLE IF NOT EXISTS ran; specify the table schema in the catalog and migration, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO public.guarded (id, derived) VALUES (1, 2);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migration.sql",
+          "line": 20,
+          "message": "migration.sql:20: write to `legacy_bare` cannot be checked because the catalog does not establish whether CREATE TABLE IF NOT EXISTS ran; specify the table schema in the catalog and migration, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO legacy_bare (id, derived) VALUES (1, 2);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "format_identities": {
     "exitCode": 1,
     "report": {
@@ -1335,15 +1499,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "writes.sql",
-          "import": "\"dotted.orders\".updated_at",
-          "line": 9,
-          "message": "writes.sql:9: do not write trigger-maintained column `\"dotted.orders\".updated_at`; it is listed in triggerMaintainedColumns, so the database sets it — remove it from the INSERT/UPDATE",
-          "rule": "postgres-no-generated-column-writes",
-          "sourceLine": "UPDATE public.\"dotted.orders\" SET updated_at = now();",
-          "target": "updated_at"
-        },
-        {
-          "file": "writes.sql",
           "import": "computed_orders.updated_at",
           "line": 4,
           "message": "writes.sql:4: do not write generated column `computed_orders.updated_at`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
@@ -1403,6 +1558,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "writes.sql:7: do not write trigger-maintained column `orders.updated_at`; it is listed in triggerMaintainedColumns, so the database sets it — remove it from the INSERT/UPDATE",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE orders SET note = E'continued\\",
+          "target": "updated_at"
+        },
+        {
+          "file": "writes.sql",
+          "import": "public.\"dotted.orders\".updated_at",
+          "line": 9,
+          "message": "writes.sql:9: do not write trigger-maintained column `public.\"dotted.orders\".updated_at`; it is listed in triggerMaintainedColumns, so the database sets it — remove it from the INSERT/UPDATE",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.\"dotted.orders\" SET updated_at = now();",
           "target": "updated_at"
         }
       ],

@@ -1,6 +1,6 @@
 use super::super::{finding, trigger_finding, unanalyzable_finding};
 use super::history::Catalogs;
-use super::positional::WriteScan;
+use super::positional::{UnprovenWrite, WriteScan};
 use crate::codebase::postgres::dml::writes::positional_insert_hits;
 use crate::codebase::postgres::{
     recovered_sql_may_write_columns, EmbeddedSqlFileFacts, SqlStatementFileFacts, SqlWriteColumns,
@@ -38,7 +38,18 @@ pub(super) fn extend_writes<'a>(
         let mut hits = Vec::new();
         let mut unproven = Vec::new();
         for (write_index, write) in statement.writes.iter().enumerate() {
-            let catalog = &lookup(write.line, write.column).combined;
+            let snapshot = lookup(write.line, write.column);
+            if snapshot.uncertain_creation(&write.table)
+                && !matches!(write.columns, SqlWriteColumns::Positional(Some(0)))
+            {
+                unproven.push((
+                    write.line,
+                    write.table.clone(),
+                    write_index,
+                    UnprovenWrite::CreationNamespace,
+                ));
+            }
+            let catalog = &snapshot.combined;
             let Some(meta) = catalog.get(&write.table) else {
                 continue;
             };
@@ -57,7 +68,14 @@ pub(super) fn extend_writes<'a>(
                     .collect(),
                 SqlWriteColumns::Positional(width) => {
                     if meta.column_order.is_none() && width.is_some_and(|count| count > 0) {
-                        unproven.push((write.line, meta.name.clone(), write_index));
+                        if !snapshot.uncertain_creation(&write.table) {
+                            unproven.push((
+                                write.line,
+                                meta.name.clone(),
+                                write_index,
+                                UnprovenWrite::Positional,
+                            ));
+                        }
                         Vec::new()
                     } else {
                         positional_insert_hits(&write.table, meta, *width)
@@ -83,8 +101,7 @@ pub(super) fn extend_writes<'a>(
         for (line, position, table, column, write_index) in hits {
             let generated = &lookup(line, position).catalog;
             let render = if generated
-                .get_exact(table)
-                .or_else(|| generated.get(table))
+                .get(&statement.writes[write_index].table)
                 .is_some_and(|meta| {
                     let write = &statement.writes[write_index];
                     let key = match &write.columns {

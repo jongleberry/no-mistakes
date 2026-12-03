@@ -1,6 +1,8 @@
+use super::tables::alter_key;
 use super::{LiveColumn, LiveTable, LiveTables};
-use crate::codebase::postgres::idents::resolve_live_creation_key;
+use crate::codebase::postgres::idents::relation_suffix_key;
 use crate::codebase::postgres::SqlColumnMetadata;
+use no_mistakes_postgres_sql::types::SqlCreationNamespace;
 use std::borrow::Cow;
 use std::collections::BTreeSet;
 
@@ -15,44 +17,77 @@ impl<'a> From<&'a SqlColumnMetadata> for LiveColumn<'a> {
     }
 }
 
+pub(super) struct Creation<'a> {
+    pub(super) if_not_exists: bool,
+    pub(super) temporary: bool,
+    pub(super) complete: bool,
+    pub(super) namespace: &'a SqlCreationNamespace,
+}
+
 pub(super) fn create<'a>(
     tables: &mut LiveTables<'a>,
     key: &'a str,
     name: &'a str,
     columns: &'a [SqlColumnMetadata],
-    if_not_exists: bool,
-    temporary: bool,
-    complete: bool,
+    creation: Creation<'_>,
 ) {
-    let temporary_namespace = key.starts_with("pg_temp.");
-    let key = if temporary && !temporary_namespace {
-        format!("pg_temp.{key}")
+    let Creation {
+        if_not_exists,
+        temporary,
+        complete,
+        namespace,
+    } = creation;
+    let bare = relation_suffix_key(key);
+    let temporary = temporary || key.starts_with("pg_temp.");
+    let namespace = if temporary {
+        Some("pg_temp")
     } else {
-        key.to_string()
+        namespace.schema(tables.namespace.as_deref())
     };
-    if if_not_exists
-        && resolve_live_creation_key(
-            tables.keys().map(String::as_str),
-            |base| tables.get(base).is_some_and(|table| table.can_qualify),
-            &key,
-            name,
-        )
-        .is_some_and(|existing| tables.contains_key(&existing))
-    {
-        return;
+    let visible_by_bare = !temporary && key == bare && namespace.is_some();
+    let target = match namespace {
+        Some(schema) if key == bare => format!("{schema}.{key}"),
+        _ => key.to_owned(),
+    };
+    let ambient_namespace = matches!(creation.namespace, SqlCreationNamespace::Ambient);
+    if if_not_exists {
+        if let Some(existing) = tables.get_mut(&target) {
+            if target != bare
+                || (ambient_namespace && existing.can_qualify)
+                || existing.creation_uncertain
+            {
+                existing.visible_by_bare |= visible_by_bare;
+                return;
+            }
+        }
     }
-    let can_qualify = crate::codebase::postgres::idents::relation_suffix_key(&key) == key;
+    let creation_uncertain = if_not_exists
+        && !temporary
+        && if target == bare {
+            tables.keys().any(|existing| {
+                !existing.starts_with("pg_temp.") && relation_suffix_key(existing) == bare
+            })
+        } else {
+            tables.contains_key(bare)
+        };
+    let can_qualify = ambient_namespace && target == bare && !creation_uncertain;
     tables.insert(
-        key,
+        target,
         LiveTable {
             name,
-            columns: columns.iter().map(LiveColumn::from).collect(),
+            columns: if creation_uncertain {
+                Vec::new()
+            } else {
+                columns.iter().map(LiveColumn::from).collect()
+            },
             complete,
             ordered: complete,
             catalog_order: None,
             unreplayed_drops: Default::default(),
-            temporary: temporary || temporary_namespace,
+            temporary,
             can_qualify,
+            creation_uncertain,
+            visible_by_bare,
         },
     );
 }
@@ -65,7 +100,7 @@ pub(super) fn add<'a>(
     if_not_exists: bool,
     table_if_exists: bool,
 ) {
-    let Some(key) = existing_key(tables, key, table) else {
+    let Some(key) = alter_key(tables, key, table) else {
         return;
     };
     if table_if_exists && !tables.contains_key(&key) {
@@ -79,8 +114,13 @@ pub(super) fn add<'a>(
         catalog_order: None,
         unreplayed_drops: Default::default(),
         temporary: key.starts_with("pg_temp."),
-        can_qualify: true,
+        can_qualify: key == relation_suffix_key(&key),
+        creation_uncertain: false,
+        visible_by_bare: false,
     });
+    if entry.creation_uncertain && if_not_exists {
+        return;
+    }
     let name = column.name;
     if let Some(existing) = entry.columns.iter_mut().find(|column| column.name == name) {
         if !if_not_exists {
@@ -114,7 +154,7 @@ pub(super) fn drop_columns(
     columns: &[String],
     cascade: bool,
 ) {
-    let Some(key) = existing_key(tables, key, table) else {
+    let Some(key) = alter_key(tables, key, table) else {
         return;
     };
     let Some(entry) = tables.get_mut(&key) else {
@@ -141,18 +181,4 @@ pub(super) fn drop_columns(
             std::sync::Arc::make_mut(order).remove(name);
         }
     }
-}
-
-pub(super) fn existing_key(
-    tables: &LiveTables<'_>,
-    key: &str,
-    unqualified: &str,
-) -> Option<String> {
-    let keys: Vec<_> = tables.keys().map(String::as_str).collect();
-    crate::codebase::postgres::idents::resolve_live_relation_key(
-        &keys,
-        |base| tables.get(base).is_some_and(|table| table.can_qualify),
-        key,
-        unqualified,
-    )
 }

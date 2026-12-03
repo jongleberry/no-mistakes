@@ -108,17 +108,3 @@ pub fn resolve_live_relation_key(
     }
     resolve_relation_key(keys.iter().copied(), key)
 }
-
-/// Resolve a CREATE target without applying temporary-table read precedence.
-pub fn resolve_live_creation_key<'a>(
-    keys: impl Iterator<Item = &'a str>,
-    can_qualify_unqualified: impl FnOnce(&str) -> bool,
-    key: &str,
-    unqualified: &str,
-) -> Option<String> {
-    if key.starts_with("pg_temp.") {
-        return Some(key.to_owned());
-    }
-    let permanent: Vec<_> = keys.filter(|key| !key.starts_with("pg_temp.")).collect();
-    resolve_live_relation_key(&permanent, can_qualify_unqualified, key, unqualified)
-}

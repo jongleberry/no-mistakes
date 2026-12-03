@@ -44,7 +44,7 @@ fn cascade_keeps_dependencies_of_columns_added_by_migrations() {
         env!("CARGO_MANIFEST_DIR"),
         "/../../test-cases/rules/postgres-no-generated-column-writes/unit-fixture/cascade-columns/ddl-migration.sql"
     )));
-    let replayed = live_tables(&[&facts], &LiveTables::new());
+    let replayed = live_tables(&[&facts], &LiveTables::default());
     let columns: Vec<_> = replayed["items"]
         .columns
         .iter()

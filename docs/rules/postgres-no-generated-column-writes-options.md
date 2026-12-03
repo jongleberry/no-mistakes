@@ -63,6 +63,10 @@ the check before write analysis. Supply a readable, valid complete or
 ordering catalog, or remove the setting where the project and its rules
 can run without it.
 
+A guarded `CREATE TABLE IF NOT EXISTS` with an unresolved creation namespace
+can leave the write layout unknown. Subsequent writes that need that layout
+follow `unanalyzableSql`.
+
 Remove an `extraGeneratedColumns` entry when the selected schema SQL or
 loaded catalog already establishes that column as generated. A catalog-only
 definition can now make an entry stale even when the check finds no writes.

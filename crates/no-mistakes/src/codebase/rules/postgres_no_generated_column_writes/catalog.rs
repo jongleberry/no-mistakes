@@ -5,15 +5,15 @@ use crate::codebase::rules::config_diagnostic::ConfigAnchor;
 mod configured;
 mod live;
 mod snapshot;
-pub(super) use snapshot::before_migrations;
 pub(super) use live::{live_tables, tables_before, LiveTables};
+pub(super) use snapshot::before_migrations;
 
 pub(super) fn catalog_from_tables(
     tables: &LiveTables<'_>,
     extra: &[ExtraGeneratedColumn],
 ) -> GeneratedTableColumns {
     let mut catalog = empty_catalog_for_tables(tables);
-    for (key, table) in tables {
+    for (key, table) in tables.iter() {
         let generated = table
             .columns
             .iter()
@@ -132,15 +132,20 @@ mod tests;
 
 fn empty_catalog_for_tables(tables: &LiveTables<'_>) -> GeneratedTableColumns {
     let mut catalog = GeneratedTableColumns::default();
-    for (key, table) in tables {
+    for (key, table) in tables.iter() {
         let base = crate::codebase::postgres::idents::relation_suffix_name(key);
         catalog.register_relation(key, &base);
-        if !table.can_qualify && crate::codebase::postgres::idents::relation_suffix_key(key) == key {
+        if !table.can_qualify && crate::codebase::postgres::idents::relation_suffix_key(key) == key
+        {
             catalog.restrict_to_bare_name(key);
         }
-        if table.temporary {
+        if table.visible_by_bare {
             catalog.prefer_relation(key, &base);
         }
+    }
+    for (key, _) in tables.iter().filter(|(_, table)| table.temporary) {
+        let base = crate::codebase::postgres::idents::relation_suffix_name(key);
+        catalog.prefer_relation(key, &base);
     }
     catalog
 }

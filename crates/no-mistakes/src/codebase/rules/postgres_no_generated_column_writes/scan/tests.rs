@@ -20,6 +20,8 @@ fn combined_catalog_reports_both_column_kinds() {
         catalog: generated,
         trigger,
         combined,
+        uncertain_tables: Default::default(),
+        known_visible: Default::default(),
         known_tables: tables
             .iter()
             .map(|(name, table)| (name.clone(), table.is_complete()))
@@ -69,6 +71,8 @@ fn votes_catalog(order: Option<Vec<String>>) -> Catalogs {
         catalog: columns.clone(),
         trigger: crate::codebase::postgres::GeneratedTableColumns::default(),
         combined: columns,
+        uncertain_tables: Default::default(),
+        known_visible: Default::default(),
         known_tables: std::collections::BTreeMap::new(),
     }
 }

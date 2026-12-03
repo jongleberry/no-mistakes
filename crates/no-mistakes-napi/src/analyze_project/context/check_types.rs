@@ -54,3 +54,20 @@ struct SharedCheckContext {
     playwright_rules_enabled: bool,
     graph_plan: Option<no_mistakes::codebase::dependencies::graph::GraphBuildPlan>,
 }
+
+fn prepare_selected_config(
+    session: &no_mistakes::codebase::analysis_session::AnalysisSession,
+    root: &Path,
+    config: &no_mistakes::config::v2::NoMistakesConfig,
+    config_path: Option<&Path>,
+    effort: Option<no_mistakes::config::v2::Effort>,
+    selection: &no_mistakes::codebase::rules::rule_selectors::RuleSelection,
+) -> Result<no_mistakes::config::v2::NoMistakesConfig> {
+    let mut config = config.clone();
+    config.effort_override = effort;
+    selection.apply_to_config(&mut config);
+    no_mistakes::codebase::rules::validate_rule_options_for_session(
+        session, root, config_path, &config,
+    )?;
+    Ok(config)
+}

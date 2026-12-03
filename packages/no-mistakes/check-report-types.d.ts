@@ -64,6 +64,8 @@ export interface SkippedRule {
   reason: SkippedRuleReason;
   /** Matching `skip` selector, or the `only` selector(s) the rule did not match. */
   selector: string;
+  /** One-based position among applications of this rule, when reported individually. */
+  applicationIndex?: number;
 }
 
 export interface CheckReport {

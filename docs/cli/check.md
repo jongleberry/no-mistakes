@@ -128,14 +128,21 @@ Each `<selector>` is one of:
 
 `--skip` wins over `--only`. Combine groups, requirements, and rule IDs by repeating
 flags. When `--only` is given, only matching configured rules run; non-rule domains
-(`react`, `queues`, `integration`) are skipped. Passing an unknown rule ID, unknown
+(`queues`, `integration`) are skipped. The React `assert-no-fetch` rule follows selectors. Passing an unknown rule ID, unknown
 group, or unknown requirement fails early with exit code 2 and empty stdout so a typo
 cannot silently select nothing.
+
+Requirement selectors match effective rule applications, including inherited catalog
+options and explicit catalog opt-ins. For example, a SQL-file application of
+`postgres-redundant-index` stays in the static run while its catalog application
+uses the catalog run.
 
 JSON and YAML output list every configured, enabled rule skipped by selectors under
 `skippedRules` (`{ rule, reason, selector }`, where `reason` is `"matched-skip"` or
 `"excluded-by-only"`), omitted when empty. Human output prints one summary line
-(`skipped <N> rule(s) (<selectors>): <rules>`). Disable directives targeting
+(`skipped <N> rule(s) (<selectors>): <rules>`). When applications need individual
+entries, `applicationIndex` gives the one-based position among configured
+applications of that rule. Text formats identify the application as `rule#N`. Disable directives targeting
 selector-skipped rules stay silent during the partial run.
 
 Invocation effort overrides rule and repository defaults. A rule that requires

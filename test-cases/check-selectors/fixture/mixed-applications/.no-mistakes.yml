@@ -1,0 +1,18 @@
+reportUnusedDisableDirectives: report
+projects:
+  migrations:
+    root: static
+    postgres:
+      sqlInclude: ['*.sql']
+      schemaCatalogPath: missing-schema.json
+  catalog:
+    root: catalog
+    postgres:
+      schemaCatalogPath: missing-schema.json
+rules:
+  - rule: postgres-redundant-index
+    projects: [migrations]
+  - rule: postgres-redundant-index
+    projects: [catalog]
+    options:
+      useSchemaCatalog: true

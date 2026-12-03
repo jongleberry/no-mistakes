@@ -1070,7 +1070,7 @@ test("check rule selectors and skippedRules report types are publicly exported",
   assert.match(report, /export type SkippedRuleReason = "matched-skip" \| "excluded-by-only";/);
   assert.match(
     report,
-    /export interface SkippedRule \{[\s\S]*?rule: string;[\s\S]*?reason: SkippedRuleReason;[\s\S]*?selector: string;/,
+    /export interface SkippedRule \{[\s\S]*?rule: string;[\s\S]*?reason: SkippedRuleReason;[\s\S]*?selector: string;[\s\S]*?applicationIndex\?: number;/,
   );
   assert.match(report, /skippedRules\?: SkippedRule\[\];/);
   const analyzeProject = readFileSync(join(packageRoot, "analyze-project-types.d.ts"), "utf8");

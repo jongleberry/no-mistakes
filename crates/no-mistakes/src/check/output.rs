@@ -59,7 +59,7 @@ fn print_check_md(results: &CheckResults) {
     if !results.skipped_rules.is_empty() {
         println!("## skippedRules");
         for entry in &results.skipped_rules {
-            println!("- `{}` ({})", entry.rule, entry.selector);
+            println!("- `{}` ({})", skipped_rule_label(entry), entry.selector);
         }
     }
 }
@@ -159,7 +159,7 @@ fn print_skipped_rules_human(
     }
     let rules = skipped
         .iter()
-        .map(|entry| entry.rule.as_str())
+        .map(skipped_rule_label)
         .collect::<Vec<_>>()
         .join(", ");
     println!(
@@ -167,6 +167,13 @@ fn print_skipped_rules_human(
         skipped.len(),
         selectors.join("; ")
     );
+}
+
+fn skipped_rule_label(entry: &no_mistakes::codebase::rules::rule_selectors::SkippedRule) -> String {
+    match entry.application_index {
+        Some(index) => format!("{}#{index}", entry.rule),
+        None => entry.rule.clone(),
+    }
 }
 
 pub(super) fn print_incomplete(results: &CheckResults) {

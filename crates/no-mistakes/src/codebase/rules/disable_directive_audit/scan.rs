@@ -51,7 +51,10 @@ pub(super) fn scan_scopes(
             let comments = audit_directives_for_path(&source, path)
                 .into_iter()
                 .filter_map(|(named, ineffective)| {
-                    if config.is_selector_skipped(&named.rule) {
+                    if config.is_selector_skipped(&named.rule)
+                        || (scope.selector_skipped.contains(named.rule.as_str())
+                            && !scope.enabled.contains(named.rule.as_str()))
+                    {
                         return None;
                     }
                     let status = if audit_hygiene && ineffective {

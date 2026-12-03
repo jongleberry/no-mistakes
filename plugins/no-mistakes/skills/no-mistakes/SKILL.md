@@ -40,7 +40,7 @@ no-mistakes check --format json
 ```
 
 `no-mistakes check --include-sql-verdicts --format json` adds the opt-in SQL verdict ledger and per-rule `sqlSkippedStatements` counts for unresolved executor sites.
-`no-mistakes check --only <selector> --skip <selector> --format json` filters configured rules by rule ID, `group:<name>`, or `requires:schemaCatalogPath` (both repeatable; `--skip` wins over `--only`), fails early on unknown selectors, and reports skipped rules in `skippedRules` (or one summary line in human output).
+`no-mistakes check --only <selector> --skip <selector> --format json` filters configured rules by rule ID, `group:<name>`, or `requires:schemaCatalogPath` (both repeatable; `--skip` wins over `--only`), fails early on unknown selectors, and reports skipped rules in `skippedRules` (or one summary line in human output). Requirement selectors use each rule application’s effective options. When a rule has both selected and skipped applications, `applicationIndex` identifies which one was skipped.
 `no-mistakes check --effort low --format json` requests low effort for rules
 that implement it; adoption is rule-specific and documented in each rule's
 Effort section. Examples include PostgreSQL SQL checks, Next.js checks, and

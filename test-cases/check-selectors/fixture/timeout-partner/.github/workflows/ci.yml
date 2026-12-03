@@ -1,0 +1,9 @@
+name: CI
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: make test
+        timeout-minutes: 12

@@ -2,11 +2,14 @@ pub use super::rule_groups::{
     rule_group, rule_requirements, rules_in_group, RuleGroup, RuleRequirement,
 };
 use super::rule_ids::configurable_rule_ids;
-use crate::config::v2::NoMistakesConfig;
 use anyhow::{bail, Result};
 use no_mistakes_rule_kernel::rule_ids::closest_rule_id;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+
+#[path = "rule_selectors/catalog.rs"]
+mod catalog;
+#[path = "rule_selectors/config.rs"]
+mod config;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum RuleSelector {
@@ -78,6 +81,8 @@ pub struct SkippedRule {
     pub rule: String,
     pub reason: SkippedRuleReason,
     pub selector: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub application_index: Option<usize>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -103,10 +108,17 @@ impl RuleSelection {
     }
 
     pub fn skip_decision(&self, rule_id: &str) -> Option<(SkippedRuleReason, String)> {
-        if let Some(selector) = self.skip.iter().find(|selector| selector.matches(rule_id)) {
+        self.skip_decision_for(|selector| selector.matches(rule_id))
+    }
+
+    fn skip_decision_for(
+        &self,
+        matches: impl Fn(&RuleSelector) -> bool,
+    ) -> Option<(SkippedRuleReason, String)> {
+        if let Some(selector) = self.skip.iter().find(|selector| matches(selector)) {
             return Some((SkippedRuleReason::MatchedSkip, selector.label()));
         }
-        if !self.only.is_empty() && !self.only.iter().any(|selector| selector.matches(rule_id)) {
+        if !self.only.is_empty() && !self.only.iter().any(matches) {
             let selector = self
                 .only
                 .iter()
@@ -116,38 +128,6 @@ impl RuleSelection {
             return Some((SkippedRuleReason::ExcludedByOnly, selector));
         }
         None
-    }
-
-    pub fn apply_to_config(&self, config: &mut NoMistakesConfig) {
-        if self.is_empty() {
-            return;
-        }
-        config.only_rules_selected = self.has_only();
-        let active: Vec<bool> = config
-            .rules
-            .iter()
-            .map(|rule| rule.enabled && config.rule_has_effective_target(rule))
-            .collect();
-        let mut skipped: BTreeMap<String, (SkippedRuleReason, String)> = BTreeMap::new();
-        for (rule, is_active) in config.rules.iter_mut().zip(active) {
-            if !is_active {
-                continue;
-            }
-            if let Some((reason, selector)) = self.skip_decision(&rule.rule) {
-                rule.enabled = false;
-                skipped
-                    .entry(rule.rule.clone())
-                    .or_insert((reason, selector));
-            }
-        }
-        config.skipped_rules = skipped
-            .into_iter()
-            .map(|(rule, (reason, selector))| SkippedRule {
-                rule,
-                reason,
-                selector,
-            })
-            .collect();
     }
 }
 

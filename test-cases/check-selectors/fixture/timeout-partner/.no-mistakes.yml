@@ -1,0 +1,12 @@
+effort: low
+rules:
+  - rule: github-actions-job-timeouts
+    scope: repository
+    options:
+      rejectStepExceedingJob: true
+  - rule: github-actions-step-timeouts
+    scope: repository
+    severity: advisory
+    options:
+      effort: max
+      maxMinutes: 5

@@ -99,6 +99,5 @@ fn declared_runner_configs(config: &NoMistakesConfig) -> bool {
 }
 
 fn react_enabled(config: &NoMistakesConfig) -> bool {
-    !config.only_rules_selected
-        && no_mistakes::react_traits::prepare_check_from_loaded_config(config, false).enabled()
+    no_mistakes::react_traits::prepare_check_from_loaded_config(config, false).enabled()
 }

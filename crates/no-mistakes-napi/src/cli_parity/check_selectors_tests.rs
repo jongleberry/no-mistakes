@@ -160,3 +160,6 @@ fn analyze_project_isolates_check_selector_scopes_and_rejects_invalid_inputs() {
         );
     }
 }
+
+#[path = "check_selectors_tests/review_tests.rs"]
+mod review;

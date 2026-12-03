@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 pub(super) struct FileCommentScope<'a> {
     pub(super) enabled: BTreeSet<&'a str>,
     pub(super) skipped: BTreeSet<&'a str>,
+    pub(super) selector_skipped: BTreeSet<&'a str>,
 }
 
 pub(super) fn comment_scopes<'a>(
@@ -35,10 +36,17 @@ pub(super) fn comment_scopes<'a>(
 
     let mut scopes: BTreeMap<_, FileCommentScope<'_>> = BTreeMap::new();
     let mut skipped_coverage_patch = Vec::new();
+    let mut application_indices = BTreeMap::new();
     for rule in &config.rules {
+        let index = application_indices.entry(rule.rule.as_str()).or_insert(0);
+        *index += 1;
         if config.is_selector_skipped(&rule.rule) {
             continue;
         }
+        let selector_skipped = config
+            .skipped_rules
+            .iter()
+            .any(|entry| entry.rule == rule.rule && entry.application_index == Some(*index));
         let mut selected_rule = rule.clone();
         selected_rule.enabled = true;
         let enabled = audit_hygiene
@@ -59,6 +67,8 @@ pub(super) fn comment_scopes<'a>(
             let scope = scopes.entry(file).or_default();
             if enabled {
                 scope.enabled.insert(rule.rule.as_str());
+            } else if selector_skipped {
+                scope.selector_skipped.insert(rule.rule.as_str());
             }
         }
     }

@@ -1,5 +1,6 @@
 use super::*;
 use crate::config::v2::schema::{RuleDef, RuleScope};
+use crate::config::v2::NoMistakesConfig;
 
 #[test]
 fn skip_wins_over_only_and_deduplicates_repeated_selectors() {
@@ -98,8 +99,70 @@ fn apply_to_config_skips_only_active_rules_and_deduplicates_by_rule_id() {
             rule: "postgres-object-naming".to_owned(),
             reason: SkippedRuleReason::MatchedSkip,
             selector: "requires:schemaCatalogPath".to_owned(),
+            application_index: None,
         }]
     );
     assert!(config.is_selector_skipped("postgres-object-naming"));
     assert!(!config.is_selector_skipped("agents-md-max-size"));
+}
+
+#[test]
+fn catalog_requirements_follow_application_options() {
+    use super::catalog::application_requires_schema_catalog;
+    for (id, options, requires_catalog) in [
+        ("postgres-lock-ordering", "{}", false),
+        (
+            "postgres-lock-written-rows-only",
+            "schemaCatalogPath: schema.json",
+            true,
+        ),
+        (
+            "postgres-required-predicates",
+            "partitionKeys: require",
+            true,
+        ),
+        (
+            "postgres-json-relation-ids",
+            "keyColumnMap: {items: id}",
+            true,
+        ),
+        (
+            "postgres-json-relation-ids",
+            "fingerprintNamePattern: '^id$'",
+            true,
+        ),
+        ("postgres-json-relation-ids", "{}", false),
+        (
+            "postgres-no-duplicate-keyed-lookups",
+            "schemaCatalogPath: '  '",
+            false,
+        ),
+        (
+            "postgres-no-duplicate-keyed-lookups",
+            "schemaCatalogPath: schema.json",
+            true,
+        ),
+        (
+            "postgres-sql-shape-policy",
+            "bannedShapes: [disjoint-target-or]",
+            true,
+        ),
+        (
+            "postgres-sql-shape-policy",
+            "bannedShapes: [another-shape]",
+            false,
+        ),
+        ("postgres-sql-shape-policy", "{}", false),
+    ] {
+        let rule = RuleDef {
+            rule: id.to_owned(),
+            options: serde_yaml::from_str(options).unwrap(),
+            ..Default::default()
+        };
+        assert_eq!(
+            application_requires_schema_catalog(&rule),
+            requires_catalog,
+            "{id}: {options}"
+        );
+    }
 }

@@ -1,5 +1,9 @@
 use super::rule_docs_helpers::{read, repo_root};
 use no_mistakes::codebase::rules::rule_groups::{rules_in_group, RuleGroup};
+use oxc_allocator::Allocator;
+use oxc_ast::ast::{Declaration, Statement, TSLiteral, TSType};
+use oxc_parser::Parser;
+use oxc_span::SourceType;
 use std::collections::BTreeMap;
 
 #[test]
@@ -71,27 +75,42 @@ fn parse_rule_groups_table(readme: &str) -> BTreeMap<String, Vec<String>> {
 }
 
 fn parse_dts_check_rule_group(dts: &str) -> Vec<String> {
-    let mut in_union = false;
-    let mut out = Vec::new();
-    for line in dts.lines() {
-        let trimmed = line.trim();
-        if trimmed.starts_with("export type CheckRuleGroup =") {
-            in_union = true;
-            continue;
-        }
-        if !in_union {
-            continue;
-        }
-        if let Some(rest) = trimmed.strip_prefix("| \"") {
-            if let Some((name, tail)) = rest.split_once('"') {
-                out.push(name.to_owned());
-                if tail.ends_with(';') {
-                    break;
-                }
-            }
-        } else if trimmed.is_empty() {
-            break;
-        }
-    }
-    out
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, dts, SourceType::d_ts()).parse();
+    assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
+    let union = parsed.program.body.iter().find_map(|statement| {
+        let Statement::ExportDeclaration(export) = statement else {
+            return None;
+        };
+        let Declaration::TSTypeAliasDeclaration(alias) = &export.declaration else {
+            return None;
+        };
+        (alias.id.name == "CheckRuleGroup").then_some(&alias.type_annotation)
+    });
+    let Some(TSType::TSUnionType(union)) = union else {
+        panic!("CheckRuleGroup must export a union of string literals");
+    };
+    union
+        .types
+        .iter()
+        .map(|member| {
+            let TSType::TSLiteralType(literal) = member else {
+                panic!("CheckRuleGroup union member must be a string literal: {member:?}");
+            };
+            let TSLiteral::StringLiteral(value) = &literal.literal else {
+                panic!("CheckRuleGroup union member must be a string literal: {member:?}");
+            };
+            value
+                .value
+                .as_str()
+                .expect("group name must be UTF-8")
+                .to_owned()
+        })
+        .collect()
+}
+
+#[test]
+#[should_panic(expected = "CheckRuleGroup union member must be a string literal")]
+fn rule_groups_reject_a_widened_declaration() {
+    parse_dts_check_rule_group(r#"export type CheckRuleGroup = "rust" | string;"#);
 }

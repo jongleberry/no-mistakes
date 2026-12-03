@@ -229,3 +229,6 @@ fn check_selectors_missing_catalog_and_all_skipped_and_directive_hygiene() {
         }])
     );
 }
+
+#[path = "cli_check_selectors/review.rs"]
+mod review;

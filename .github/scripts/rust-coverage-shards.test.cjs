@@ -380,13 +380,21 @@ test("split PR archives validate both groups and retain distinct profile identit
         1,
         1,
         groupEnv,
-        (_, runnerEnv) => {
+        (args, runnerEnv) => {
+          assert.deepEqual(args.slice(2, 4), ["--filterset", "all()"]);
+          assert.ok(!args.includes("--partition"));
           copyFileSync(join(fixtures, "profile.fixture"), runnerEnv.LLVM_PROFILE_FILE);
           copyFileSync(
             join(fixtures, "references.fixture"),
             runnerEnv.INSTA_SNAPSHOT_REFERENCES_FILE,
           );
           return 0;
+        },
+        (_, build, index, total) => {
+          assert.equal(build.group, group);
+          assert.equal(index, 1);
+          assert.equal(total, 1);
+          return ["--filterset", "all()"];
         },
       );
     }

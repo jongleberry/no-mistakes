@@ -47,6 +47,26 @@ test("closed PR records and older main versions are pruned while open PR and unk
   );
 });
 
+test("only the newest main instrumented library executable is retained", () => {
+  const key = "coverage-lib-executable-v2-coverage-workspace-v3-Linux-X64-";
+  const current = { ...fixture.versions[1], key: key + "current" };
+  const older = {
+    ...current,
+    id: current.id + 1000,
+    key: key + "older",
+    created_at: "2024-01-01T00:00:00Z",
+  };
+  const result = plan([older, current], {});
+  assert.deepEqual(
+    result.remove.map(({ id }) => id),
+    [older.id],
+  );
+  assert.deepEqual(
+    result.kept.map(({ id }) => id),
+    [current.id],
+  );
+});
+
 test("compatible shared dependencies retire legacy copies without merging compiler or RUSTFLAGS variants", () => {
   const result = plan(fixture.dependencies, {});
   assert.deepEqual(

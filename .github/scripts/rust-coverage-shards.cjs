@@ -1,4 +1,5 @@
 const { spawnSync } = require("node:child_process");
+const { weightedRunArgs } = require("./rust-coverage-partition.cjs");
 const { createHash } = require("node:crypto");
 const {
   closeSync,
@@ -128,7 +129,15 @@ function verify(directory, env = process.env) {
     throw new Error("Coverage archive SHA-256 mismatch");
   return build;
 }
-function shard(directory, output, index, total, env = process.env, run = command) {
+function shard(
+  directory,
+  output,
+  index,
+  total,
+  env = process.env,
+  run = command,
+  select = weightedRunArgs,
+) {
   const bucket = partition(index, total);
   const build = verify(directory, env);
   if (existsSync(output)) throw new Error(`Refusing to reuse shard output: ${output}`);
@@ -146,18 +155,24 @@ function shard(directory, output, index, total, env = process.env, run = command
     elapsedMs: 0,
   });
   try {
+    const archiveFile = join(directory, archiveName);
+    const selection = build.group
+      ? select(archiveFile, build, index, total, env)
+      : [
+          "--archive-file",
+          archiveFile,
+          "--extract-to",
+          dirname(build.target),
+          "--workspace-remap",
+          build.workspace,
+          "--partition",
+          bucket,
+        ];
     status = run(
       [
         "nextest",
         "run",
-        "--archive-file",
-        join(directory, archiveName),
-        "--extract-to",
-        dirname(build.target),
-        "--workspace-remap",
-        build.workspace,
-        "--partition",
-        bucket,
+        ...selection,
         "--no-fail-fast",
         "--retries",
         "0",

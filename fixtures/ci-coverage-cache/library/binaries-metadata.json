@@ -1,0 +1,5 @@
+{
+  "rust-binaries": {
+    "no-mistakes": { "kind": "lib", "binary-path": "target/debug/deps/no_mistakes-abcd" }
+  }
+}

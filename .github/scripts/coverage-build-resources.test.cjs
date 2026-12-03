@@ -27,7 +27,10 @@ test("instrumented compilation bounds Cargo jobs and serializes the largest unit
       .split("    steps:\n")[0]
       .includes(`CARGO_BUILD_JOBS: "${evidence.integrationCargoBuildJobs}"`),
   );
-  assert.match(producer, /RUSTC_WRAPPER: \$\{\{ format\('\{0\}\/\.github\/scripts\/coverage-rustc\.sh'/);
+  assert.match(
+    producer,
+    /RUSTC_WRAPPER: \$\{\{ format\('\{0\}\/\.github\/scripts\/coverage-rustc\.sh'/,
+  );
   const wrapper = readFileSync(join(__dirname, "coverage-rustc.sh"), "utf8");
   assert.match(wrapper, /--crate-name.*no_mistakes/);
   assert.match(wrapper, /exec flock /);
@@ -128,9 +131,29 @@ test("coverage cache restore is bounded and optional in both producers", () => {
   }
   const steps = jobs["rust-coverage-build"].steps;
   const trim = steps.findIndex((step) => step.id === "trim-coverage-cache");
-  assert.equal(steps[trim - 1].name, "Build and archive instrumented Rust tests");
+  assert.equal(steps[trim - 2].name, "Build and archive instrumented Rust tests");
+  assert.equal(steps[trim - 1].name, "Stage instrumented library test executable");
   assert.match(steps[trim].run, /drop-rust-test-executables\.sh.*--include-profile-binaries/);
   assert.match(steps[trim + 1].if, /trim-coverage-cache\.outcome == 'success'/);
+  const key = steps.find((step) => step.id === "coverage-library-key");
+  assert.match(key.if, /coverage-workspace-cache.outputs.cache-hit == 'true'/);
+  const library = steps.find((step) => step.id === "coverage-library-executable");
+  assert.match(library.if, /coverage-library-key.outcome == 'success'/);
+  assert.equal(library["continue-on-error"], true);
+  assert.equal(library.with["restore-keys"], undefined);
+  const stage = steps.find((step) => step.id === "stage-coverage-library");
+  assert.match(stage.if, /inputs.seed_coverage_cache/);
+  assert.doesNotMatch(stage.if, /workspace-cache.outputs.cache-hit != 'true'/);
+  assert.match(stage.run, /cmp -s/);
+  const save = steps.find((step) => step.name === "Save instrumented library test executable");
+  assert.equal(save.with.path, library.with.path);
+  assert.match(library.with.key, /coverage-library-key.outputs.key/);
+  assert.match(save.with.key, /stage-coverage-library.outputs.key/);
+  assert.match(
+    save.if,
+    /coverage-library-key.outputs.key == steps.stage-coverage-library.outputs.key/,
+  );
+  assert.match(save.if, /save-coverage-workspace.outcome == 'success'/);
 });
 
 test("only the timed-out workspace cache extractor matches the hosted process arguments", () => {

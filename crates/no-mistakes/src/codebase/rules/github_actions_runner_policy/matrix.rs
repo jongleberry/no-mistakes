@@ -84,7 +84,7 @@ fn render_rows(rows: &[BTreeMap<String, Value>], segments: &[Segment<'_>]) -> Ru
                     },
                     Ok(None) => {}
                     Err(()) => {
-                        let msg = format!("matrix object for `matrix.{}` uses a YAML merge key", path.join("."));
+                        let msg = format!("matrix object for `matrix.{}` cannot be resolved statically", path.join("."));
                         unresolved.get_or_insert(msg);
                         row_unresolved = true;
                     }
@@ -134,7 +134,11 @@ fn parse_template(text: &str) -> Result<Vec<Segment<'_>>, String> {
 }
 
 fn parse_matrix_path(expr: &str) -> Option<Vec<&str>> {
-    let parts: Vec<&str> = expr.strip_prefix("matrix.")?.split('.').collect();
+    let (head, tail) = expr.split_once('.')?;
+    if !head.eq_ignore_ascii_case("matrix") {
+        return None;
+    }
+    let parts: Vec<&str> = tail.split('.').collect();
     let ok = |p: &&str| !p.is_empty() && p.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-');
     (!parts.is_empty() && parts.iter().all(ok)).then_some(parts)
 }
@@ -147,6 +151,9 @@ fn lookup_path<'a>(
         return Ok(None);
     };
     for key in &path[1..] {
+        if current.as_str().is_some_and(|s| s.contains("${{")) {
+            return Err(());
+        }
         let Some(map) = current.as_mapping() else {
             return Ok(None);
         };

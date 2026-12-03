@@ -403,6 +403,7 @@ steps:
         "strategy:\n  matrix:\n    runner: [fleet-small, fleet-large]\n    gate: [\"${{ inputs.gate }}\"]\n    exclude: [{runner: fleet-large, gate: skip}]\nruns-on: ${{ matrix.runner }}\n",
         "strategy:\n  matrix:\n    gate: [\"${{ inputs.gate }}\"]\n    include: [{gate: skip, runner: fleet-small}]\nruns-on: ${{ matrix.runner }}\n",
         "strategy:\n  matrix:\n    runner: [{ \"<<\": { suffix: small } }]\nruns-on: fleet-${{ matrix.runner.suffix }}\n",
+        "strategy:\n  matrix:\n    runner: [\"${{ fromJSON('{\\\"suffix\\\":\\\"-gpu\\\"}') }}\"]\nruns-on: fleet${{ matrix.runner.suffix }}\n",
         "strategy:\n  matrix:\n    include: [{ \"<<\": { suffix: -gpu } }]\nruns-on: fleet${{ matrix.suffix }}\n",
         "strategy:\n  matrix:\n    runner: [fleet-small, fleet-large]\n    exclude: [{ \"<<\": { runner: fleet-large } }]\nruns-on: ${{ matrix.runner }}\n",
         "strategy:\n  matrix:\n    n: [1000000000000000.0]\nruns-on: fleet-${{ matrix.n }}\n",
@@ -421,7 +422,7 @@ steps:
     }
     assert!(matches!(resolve("strategy:\n  matrix:\n    include:\n      - size: small\n      - size: large\n        suffix: -gpu\n      - size: null-case\n        suffix: null\nruns-on: fleet-${{ matrix.size }}${{ matrix.suffix }}\n"), RunsOn::Labels(l) if l == BTreeSet::from(["fleet-small".into(), "fleet-large-gpu".into(), "fleet-null-case".into()])));
     assert!(matches!(resolve("strategy:\n  matrix:\n    n: [1.0, -0.0, 2.5]\nruns-on: fleet-${{ matrix.n }}\n"), RunsOn::Labels(l) if l == BTreeSet::from(["fleet-1".into(), "fleet-0".into(), "fleet-2.5".into()])));
-    assert!(matches!(resolve("strategy:\n  matrix:\n    cfg: [{ Runner: fleet-small }]\nruns-on: ${{ matrix.cfg.runner }}\n"), RunsOn::Labels(l) if l == BTreeSet::from(["fleet-small".into()])));
+    assert!(matches!(resolve("strategy:\n  matrix:\n    cfg: [{ Runner: fleet-small }]\nruns-on: ${{ MATRIX.cfg.runner }}\n"), RunsOn::Labels(l) if l == BTreeSet::from(["fleet-small".into()])));
     for conflict in [
         serde_json::json!({ "requiredJobs": { ".github/workflows/ci.yml:build": "fleet-large", "ci.yml:build": "fleet-small" } }),
         serde_json::json!({ "exactLabelJobs": { " fleet-small": ["ci.yml:build"], "fleet-small": [] } }),

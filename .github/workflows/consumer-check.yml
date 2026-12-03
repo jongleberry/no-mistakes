@@ -21,6 +21,8 @@ on:
           - opt-level-1
           - opt-level-2
           - dependencies-opt-level-2
+          - workspace-opt-level-1
+          - workspace-opt-level-2
   push:
     branches:
       - main
@@ -133,7 +135,7 @@ jobs:
         with:
           toolchain: stable
       - name: Restore Test CI Rust cache
-        if: ${{ inputs.profile == 'dev-shared' }}
+        if: ${{ inputs.profile == 'dev-shared' || startsWith(inputs.profile, 'workspace-opt-level-') }}
         timeout-minutes: 3
         uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
         env:
@@ -162,7 +164,7 @@ jobs:
           PROFILE: ${{ inputs.profile || 'thin-lto' }}
         run: |
           case "$PROFILE" in
-            dev|dev-shared)
+            dev|dev-shared|workspace-opt-level-*)
               profile=dev
               directory=debug
               ;;
@@ -188,6 +190,10 @@ jobs:
           flags=()
           if [[ "$PROFILE" == dependencies-opt-level-2 ]]; then
             flags+=(--config 'profile.consumer-check.package."*".opt-level=2')
+          fi
+          if [[ "$PROFILE" == workspace-opt-level-* ]]; then
+            export CARGO_PROFILE_DEV_OPT_LEVEL="${PROFILE##*-}"
+            flags+=(--config 'profile.dev.package."*".opt-level=0')
           fi
           echo "Profile: $PROFILE"
           cargo build --locked --profile "$profile" "${flags[@]}" -p no-mistakes --bin no-mistakes

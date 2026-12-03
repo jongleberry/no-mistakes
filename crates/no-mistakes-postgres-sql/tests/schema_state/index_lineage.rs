@@ -114,3 +114,6 @@ mod index_naming_matrix;
 
 #[path = "late_index_evidence.rs"]
 mod late_index_evidence;
+
+#[path = "partition_scope_matrix.rs"]
+mod partition_scope_matrix;

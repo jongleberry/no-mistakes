@@ -126,6 +126,7 @@ fn copy_like(
             column.generated = column.generated.filter(|_| like.generated);
             column.generated_expression = column.generated_expression.filter(|_| like.generated);
             column.generated_ast = column.generated_ast.filter(|_| like.generated);
+            column.generated_provenance = column.generated_provenance.filter(|_| like.generated);
             column.identity = column.identity.filter(|_| like.identity);
             column.comment = column.comment.filter(|_| like.comments);
             column.comment_provenance = column.comment.as_ref().map(|_| provenance.clone());

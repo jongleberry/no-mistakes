@@ -38,18 +38,24 @@ impl Inspection<'_> {
                     self.unknown.insert(Cat::Triggers);
                 }
             }
-            !self.depends_on(trigger.ast.condition.iter(), &[Cat::Triggers], None)
+            !self.depends_on(
+                trigger.ast.condition.iter(),
+                &[Cat::Triggers],
+                Some(&trigger.provenance),
+            )
         });
         relation.policies.retain(|_, policy| {
-            !self.depends_on(
-                policy
-                    .using_ast
-                    .iter()
-                    .chain(&policy.check_ast)
-                    .map(Box::as_ref),
+            let using = self.depends_on(
+                policy.using_ast.iter().map(Box::as_ref),
                 &[Cat::Rls],
-                None,
-            )
+                policy.using_provenance.as_ref(),
+            );
+            !using
+                && !self.depends_on(
+                    policy.check_ast.iter().map(Box::as_ref),
+                    &[Cat::Rls],
+                    policy.check_provenance.as_ref(),
+                )
         });
         relation.check_constraints.retain(|_, check| {
             !self.depends_on(
@@ -87,7 +93,7 @@ impl Inspection<'_> {
             if self.depends_on(
                 column.generated_ast.iter().map(Box::as_ref),
                 &[Cat::Columns, Cat::Constraints, Cat::Indexes],
-                None,
+                column.generated_provenance.as_ref(),
             ) {
                 deps.columns.push((key.clone(), column.name.clone()));
             }

@@ -80,3 +80,18 @@ fn regclass_defaults_withhold_proof_of_only_the_matching_relation_reference() {
         );
     }
 }
+
+#[test]
+fn altered_policies_and_copied_generated_expressions_keep_creation_evidence() {
+    let state = replay("6_stored_expression_chronology.sql");
+    let secured = state.relation("public", "policy_history").unwrap();
+    assert!(secured.coverage.rls.is_proven());
+    assert!(!secured.policies.contains_key("edited"));
+    assert!(secured.policies.contains_key("kept"));
+    for name in ["generated_source", "generated_copy", "generated_child"] {
+        let relation = state.relation("public", name).unwrap();
+        assert!(relation.coverage.columns.is_proven(), "{name}");
+        assert_eq!(relation.columns.len(), 1, "{name}");
+        assert_eq!(relation.columns[0].name, "id", "{name}");
+    }
+}

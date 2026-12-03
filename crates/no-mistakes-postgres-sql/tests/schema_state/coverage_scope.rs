@@ -284,3 +284,73 @@ fn opaque_index_facts_respect_qualification_and_unknown_ownership() {
         }
     }
 }
+
+#[test]
+fn physical_ddl_keeps_distinct_opaque_scopes_and_qualified_changes() {
+    let state = replay("coverage_partial_physical_ddl.sql");
+    assert_eq!(state.opaque_statements.len(), 2);
+    let table_ddl = &state.opaque_statements[0];
+    assert_eq!(table_ddl.line, 9);
+    assert_eq!(
+        table_ddl.target,
+        Some(("public".into(), "partial_physical".into()))
+    );
+    assert_eq!(
+        table_ddl.categories,
+        [Cat::Columns, Cat::Constraints, Cat::Indexes]
+    );
+    let index_ddl = &state.opaque_statements[1];
+    assert_eq!(index_ddl.line, 11);
+    assert_eq!(index_ddl.target, None);
+    assert_eq!(index_ddl.categories, [Cat::Indexes]);
+
+    let observer = state.relation("public", "physical_observer").unwrap();
+    assert_eq!(observer.columns[1].name, "score");
+    assert_eq!(
+        observer
+            .check_constraints
+            .keys()
+            .map(String::as_str)
+            .collect::<Vec<_>>(),
+        ["physical_observer_score_check", "physical_positive"]
+    );
+    assert!(observer.coverage.columns.is_proven());
+    assert!(observer.coverage.constraints.is_proven());
+    assert!(!observer.coverage.indexes.is_proven());
+    assert_eq!(
+        state.sequences[&("public".into(), "physical_owned".into())].owned_by,
+        Some(("public".into(), "physical_observer".into(), "id".into()))
+    );
+    assert!(state
+        .relation("public", "physical_later")
+        .unwrap()
+        .coverage
+        .all_proven());
+}
+
+#[test]
+fn retrying_a_conditional_routine_drop_keeps_other_overloads_proven() {
+    let state = replay("coverage_conditional_routine_drop.sql");
+    for (data_type, view, proven) in [
+        ("integer", "integer_consumer", false),
+        ("text", "text_consumer", true),
+    ] {
+        let (_, function) = state
+            .functions
+            .iter()
+            .find(|(key, _)| key.name == "coverage_overload" && key.argument_types == [data_type])
+            .unwrap();
+        assert_eq!(function.has_proven_identity(), proven, "{data_type}");
+        assert_eq!(
+            state
+                .relation("public", view)
+                .unwrap()
+                .view
+                .as_ref()
+                .unwrap()
+                .has_proven_definition(),
+            proven,
+            "{view}"
+        );
+    }
+}

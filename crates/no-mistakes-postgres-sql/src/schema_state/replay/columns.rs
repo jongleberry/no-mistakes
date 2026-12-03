@@ -123,6 +123,7 @@ pub(super) fn build_column(
             generated: col.generated,
             generated_expression: col.generated_expression.as_ref().map(ToString::to_string),
             generated_ast: col.generated_expression.clone(),
+            generated_provenance: col.generated_expression.as_ref().map(|_| col_prov.clone()),
             local: true,
             inheritance_count: 0,
             identity: col.identity,

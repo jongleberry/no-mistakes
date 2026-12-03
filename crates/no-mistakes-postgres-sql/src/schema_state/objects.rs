@@ -62,6 +62,8 @@ pub struct SchemaColumn {
     pub generated_expression: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub generated_ast: Option<Box<sqlparser::ast::Expr>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) generated_provenance: Option<SchemaProvenance>,
     #[serde(default = "locally_defined")]
     pub local: bool,
     #[serde(default)]

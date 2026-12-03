@@ -88,6 +88,18 @@
       "materialized": false,
       "definition": "SELECT * FROM (SELECT * FROM (SELECT id, label, enabled FROM entries) AS inner_rows(entry_id, display_name)) AS outer_rows(\"PublicId\")"
     },
+    "computed_derived_view": {
+      "materialized": false,
+      "definition": "SELECT * FROM (SELECT id + 1, label, enabled FROM entries) AS derived(\"NextId\", \"FullLabel\")"
+    },
+    "union_derived_view": {
+      "materialized": false,
+      "definition": "SELECT * FROM (SELECT id, label FROM entries UNION ALL SELECT id, label FROM entries) AS combined(entry_id)"
+    },
+    "unaliased_derived_view": {
+      "materialized": false,
+      "definition": "SELECT * FROM (SELECT id FROM entries)"
+    },
     "joined_wildcard_view": {
       "materialized": false,
       "definition": "SELECT * FROM (SELECT id FROM entries) AS entry_rows CROSS JOIN (SELECT enabled FROM entries) AS enabled_rows"

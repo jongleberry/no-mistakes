@@ -105,6 +105,9 @@ impl Inherited {
             {
                 existing.default_provenance = None;
             }
+            if existing.generated_provenance != column.generated_provenance {
+                existing.generated_provenance = None;
+            }
             if existing.data_type != column.data_type
                 || existing.generated != column.generated
                 || existing.generated_expression != column.generated_expression
@@ -150,6 +153,7 @@ impl Inherited {
             existing.generated = column.generated;
             existing.generated_expression = column.generated_expression;
             existing.generated_ast = column.generated_ast;
+            existing.generated_provenance = column.generated_provenance;
         }
         if column.identity.is_some() {
             existing.identity = column.identity;

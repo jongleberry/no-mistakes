@@ -129,6 +129,10 @@ pub enum SchemaPolicyCommand {
 pub struct SchemaPolicy {
     pub(crate) using_ast: Option<Box<sqlparser::ast::Expr>>,
     pub(crate) check_ast: Option<Box<sqlparser::ast::Expr>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) using_provenance: Option<SchemaProvenance>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) check_provenance: Option<SchemaProvenance>,
     pub command: SchemaPolicyCommand,
     pub permissive: bool,
     pub roles: Vec<String>,

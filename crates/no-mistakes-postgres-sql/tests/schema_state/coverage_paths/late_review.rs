@@ -68,3 +68,51 @@ fn conditional_additions_follow_descendants_and_respect_only() {
         );
     }
 }
+
+#[test]
+fn runtime_type_drop_withholds_matching_routines_across_candidate_schemas() {
+    let state = replay("05_runtime_type_path.sql");
+    for (schema, name, uncertain) in [
+        ("public", "shared_mood", true),
+        ("runtime_schema", "shared_mood", true),
+        ("public", "separate_mood", false),
+    ] {
+        let item = &state.enums[&(schema.into(), name.into())];
+        assert_eq!(!item.has_proven_values(), uncertain, "{schema}.{name}");
+    }
+    let routines = &state.functions;
+    assert_eq!(routines.len(), 3);
+    for (key, routine) in routines {
+        assert_eq!(
+            routine.has_proven_identity(),
+            key.name == "uses_separate_mood",
+            "{key:?}"
+        );
+    }
+}
+
+#[test]
+fn conditional_column_drop_and_validation_track_inheritance_scope() {
+    let state = replay("06_conditional_drops_and_validation.sql");
+    for name in ["erased_parent", "erased_child"] {
+        let relation = state.relation("public", name).unwrap();
+        assert!(!relation.coverage.columns.is_proven(), "{name}");
+        assert!(!relation.coverage.rls.is_proven(), "{name}");
+        assert!(!relation.coverage.triggers.is_proven(), "{name}");
+        assert!(relation.columns.iter().any(|column| column.name == "id"));
+    }
+    let consumer = state.relation("public", "erased_consumer").unwrap();
+    assert!(!consumer.coverage.constraints.is_proven());
+    for name in ["validation_root", "validation_child"] {
+        let relation = state.relation("public", name).unwrap();
+        assert!(!relation.coverage.constraints.is_proven(), "{name}");
+        assert!(!relation.coverage.columns.is_proven(), "{name}");
+        assert!(
+            !relation.check_constraints["positive_id"].validated,
+            "{name}"
+        );
+    }
+    let control = state.relation("public", "erasure_observer").unwrap();
+    assert!(control.coverage.all_proven());
+    assert!(state.relation("public", "historically_absent").is_none());
+}

@@ -82,27 +82,9 @@ fn policy_registry_prefix_boundaries_and_digest_pinning() {
     let mut diag = AnalysisDiagnostics::default();
     evaluate_image("f", 1, "`FROM`", "   ", &opts, Unanalyzable::Advise, &mut diag);
     assert_eq!(diag.advisories.len(), 1);
-    evaluate_image(
-        "f",
-        2,
-        "`container`",
-        "${{ matrix.approved }}",
-        &opts,
-        Unanalyzable::Report,
-        &mut diag,
-    );
-    assert!(diag.findings.is_empty());
-
+    evaluate_image("f", 2, "`container`", "${{ matrix.approved }}", &opts, Unanalyzable::Report, &mut diag);
     let no_digest_opts = compiled(&["ghcr.io/acme/"], false);
-    evaluate_image(
-        "f",
-        3,
-        "`FROM`",
-        "ghcr.io/acme/api:1",
-        &no_digest_opts,
-        Unanalyzable::Report,
-        &mut diag,
-    );
+    evaluate_image("f", 3, "`FROM`", "ghcr.io/acme/api:1", &no_digest_opts, Unanalyzable::Report, &mut diag);
     assert!(diag.findings.is_empty());
 }
 
@@ -394,23 +376,26 @@ fn yaml_images_stops_on_limit_resets_next_root_and_budgets_aliased_services() {
     );
     assert_eq!(limited_roots.len(), 1);
 
-    let mut aliased_svcs = String::from("x-svcs: &svcs\n");
-    for i in 0..250 {
-        aliased_svcs.push_str(&format!("  s{i}:\n    image: ghcr.io/acme/s:1@sha256:{DIGEST}\n"));
+    let wide_fields = (0..400).map(|i| format!("  k{i}: v\n")).collect::<String>();
+    let aliased_svcs = format!(
+        "x-svcs: &svcs\n{}jobs:\n{}",
+        (0..250).map(|i| format!("  s{i}:\n    image: ghcr.io/acme/s:1@sha256:{DIGEST}\n")).collect::<String>(),
+        (0..500).map(|j| format!("  j{j}:\n    services: *svcs\n")).collect::<String>(),
+    );
+    for (name, yaml) in [
+        ("services", aliased_svcs),
+        ("wide-job", format!("x-w: &w\n{wide_fields}jobs:\n{}", (0..400).map(|j| format!("  j{j}: *w\n")).collect::<String>())),
+        ("wide-container", format!("x-w: &w\n{wide_fields}jobs:\n{}", (0..400).map(|j| format!("  j{j}:\n    container: *w\n")).collect::<String>())),
+        ("wide-service", format!("x-w: &w\n{wide_fields}jobs:\n{}", (0..400).map(|j| format!("  j{j}:\n    services:\n      s: *w\n")).collect::<String>())),
+    ] {
+        let (doc, _) = Document::parse_with_comments(&yaml);
+        let mut limited = false;
+        visit_images_from_root(&doc, 0, |ev| {
+            limited |= matches!(ev, YamlImageEvent::Limited { .. });
+            ImageVisit::Continue
+        });
+        assert!(limited, "{name} alias expansion must hit traversal budget");
     }
-    aliased_svcs.push_str("jobs:\n");
-    for j in 0..500 {
-        aliased_svcs.push_str(&format!("  j{j}:\n    services: *svcs\n"));
-    }
-    let (svc_doc, _) = Document::parse_with_comments(&aliased_svcs);
-    let mut svc_limited = false;
-    visit_images_from_root(&svc_doc, 0, |ev| {
-        if matches!(ev, YamlImageEvent::Limited { .. }) {
-            svc_limited = true;
-        }
-        ImageVisit::Continue
-    });
-    assert!(svc_limited, "aliased services expansion must hit traversal budget");
 }
 
 #[test]
@@ -458,6 +443,12 @@ fn modifier_expansion_crlf_dockerhub_cache_and_error_paths() {
     let mut mod_q = AnalysisDiagnostics::default();
     scan_dockerfile_source("Dockerfile.mq", "ARG FLAG=${UNSET:-''}\nFROM ${FLAG:+ghcr.io/acme/}${FLAG:-evil.io/}tool:1\n", &no_digest, Unanalyzable::Advise, &mut mod_q);
     assert_eq!(mod_q.findings.len(), 1, "{:?}", mod_q.findings);
+    let mut plat = AnalysisDiagnostics::default();
+    scan_dockerfile_source("Dockerfile.plat", "FROM ${TARGETARCH:+evil.io/}${TARGETARCH:-ghcr.io/acme/}tool:1\n", &no_digest, Unanalyzable::Advise, &mut plat);
+    assert!(plat.findings.is_empty() && plat.advisories.len() == 1, "{:?} {:?}", plat.findings, plat.advisories);
+    let mut plat_def = AnalysisDiagnostics::default();
+    scan_dockerfile_source("Dockerfile.platdef", "ARG TARGETARCH=amd64\nFROM ghcr.io/acme/tool-${TARGETARCH}:1\n", &no_digest, Unanalyzable::Advise, &mut plat_def);
+    assert!(plat_def.findings.is_empty() && plat_def.advisories.is_empty(), "{:?} {:?}", plat_def.findings, plat_def.advisories);
     assert!(quoted_diag.findings.is_empty() && quoted_diag.advisories.is_empty(), "{:?} {:?}", quoted_diag.findings, quoted_diag.advisories);
 
     let big_str = "x".repeat(60_000);
@@ -486,7 +477,7 @@ fn modifier_expansion_crlf_dockerhub_cache_and_error_paths() {
     let df_d = super::dockerfile::scan_dockerfile(&pinned_root, &missing_df, "Dockerfile", &sources, &opts, Unanalyzable::Advise);
     assert_eq!(df_d.advisories.len(), 1);
 
-    let clean_wf = format!("x-img: &ok ghcr.io/acme/ci:1@sha256:{DIGEST}\njobs:\n  a:\n    container: *ok\n  b:\n    container: *ok\n");
+    let clean_wf = format!("x-img: &ok ghcr.io/acme/ci:1@sha256:{DIGEST}\njobs:\n  a:\n    container: *ok\n  b:\n    container: *ok\n  c:\n    container: \"\"\n  d:\n    container:\n      image: \"\"\n");
     let (cdoc, _) = crate::codebase::yaml_document::Document::parse_with_comments(&clean_wf);
     let mut cdiag = AnalysisDiagnostics::default();
     super::workflow::scan_document(&cdoc, 0, ".github/workflows/clean.yml", &opts, Unanalyzable::Advise, &mut cdiag);

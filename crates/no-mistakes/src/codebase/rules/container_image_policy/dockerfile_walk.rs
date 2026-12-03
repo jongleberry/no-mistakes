@@ -1,5 +1,5 @@
 use super::dockerfile_expand::{expand_ast_node, ArgScope, ArgValue, ExpandError, MAX_SCOPE_BYTES};
-use super::dockerfile_param::expand_param_value;
+use super::dockerfile_param::{auto_platform_args, expand_param_value};
 use super::options::CompiledOptions;
 use super::policy::{evaluate_image, finding};
 use crate::config::v2::Unanalyzable;
@@ -28,7 +28,11 @@ pub(super) struct DockerfileState {
 
 impl DockerfileState {
     pub(super) fn with_all_stages(all_stages: FxHashSet<String>) -> Self {
+        let global_args = auto_platform_args();
+        let scope_bytes = global_args.values().map(ArgValue::byte_len).sum();
         Self {
+            global_args,
+            scope_bytes,
             all_stages,
             ..Self::default()
         }
@@ -148,11 +152,10 @@ impl DockerfileState {
     }
 
     fn handle_copy(&mut self, node: Node<'_>, ctx: &mut ScanCtx<'_>, in_onbuild: bool) {
-        let empty = ArgScope::default();
-        let (primary, fallback) = if in_onbuild {
-            (&empty, None)
-        } else {
-            (&self.stage_args, Some(&self.global_args))
+        let onbuild_args = in_onbuild.then(auto_platform_args);
+        let (primary, fallback) = match &onbuild_args {
+            Some(args) => (args, None),
+            None => (&self.stage_args, Some(&self.global_args)),
         };
         let mut cursor = node.walk();
         for child in node.named_children(&mut cursor) {

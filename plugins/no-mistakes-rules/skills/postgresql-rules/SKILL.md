@@ -48,7 +48,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated, measured reason.
 - MUST NOT read from a replica for read-after-write, locking, or lag-sensitive reads.
 - MUST NOT add `BEGIN`/`COMMIT` inside a migration whose runner already wraps it in a transaction.
 - MUST NOT run `EXPLAIN ANALYZE` on a write outside a rolled-back transaction.
-- SHOULD NOT assert a query plan in a test on a table with more rows than `ANALYZE` samples (300 × `default_statistics_target`) unless the gated columns' statistics target is raised until the sample covers the table; each `ANALYZE` then sees a different sample and the plan can flip between runs. A change to the seeded row count changes every plan assertion that reads the table.
+- SHOULD NOT assert a query plan in a test on a table with more rows than `ANALYZE` samples (300 × the largest statistics target among the analyzed columns, which defaults to `default_statistics_target`) unless the targets are raised until the sample covers the table; each `ANALYZE` then sees a different sample and the plan can flip between runs. A change to the seeded row count changes every plan assertion that reads the table.
 - MUST NOT fold away a statement without keeping the lock or snapshot guarantee it gave.
 - MUST NOT write an ORM lock that never executes; lazy querysets take no lock until evaluated, and some ORMs drop the lock on bulk delete.
 - MUST NOT lock related tables in different orders on different paths; lock parent before child everywhere.

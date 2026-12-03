@@ -18,7 +18,11 @@ fn rewrite_alter_sequence(code: &[TokenWithSpan]) -> Option<Vec<TokenWithSpan>> 
     let _ = parser.parse_keywords(&[Keyword::IF, Keyword::EXISTS]);
     let name = parser.parse_object_name(false).ok()?;
     if parser.parse_keywords(&[Keyword::OWNED, Keyword::BY]) {
-        let owner = parser.parse_object_name(false).ok()?;
+        let owner = if parser.parse_keyword(Keyword::NONE) {
+            "NONE".to_string()
+        } else {
+            parser.parse_object_name(false).ok()?.to_string()
+        };
         expect_end(&mut parser).ok()?;
         let sql = format!("CREATE SEQUENCE IF NOT EXISTS {name} OWNED BY {owner}");
         let mut rewritten = crate::parse::unicode::tokenize_with_location(&sql, false);

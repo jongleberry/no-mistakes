@@ -120,4 +120,20 @@ fn adapter_marks_catalog_partial_when_schema_state_has_unknown_coverage() {
     );
     let unknown_catalog = SchemaCatalog::from_schema_state(&unknown, Some("public")).unwrap();
     assert_eq!(unknown_catalog.coverage(), CatalogCoverage::Partial);
+
+    // Multi-schema (schema=None) foreign keys use the target table's catalog key.
+    let multi_state = load_state("edge-cases", &["03_review_regressions.sql"]);
+    let multi_catalog = SchemaCatalog::from_schema_state(&multi_state, None).unwrap();
+    let audit_orders = multi_catalog.table("audit.orders").unwrap();
+    assert_eq!(
+        audit_orders.foreign_keys[0].referenced_table,
+        "audit.accounts"
+    );
+    assert_eq!(
+        multi_catalog
+            .relation(&audit_orders.foreign_keys[0].referenced_table)
+            .unwrap()
+            .name,
+        "audit.accounts"
+    );
 }

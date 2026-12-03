@@ -65,27 +65,31 @@ fn replay_file(state: &mut SchemaState, file: &str, facts: &SqlSchemaFileFacts) 
             .map(Step::Unanalyzable),
     );
     steps.sort_by(|left, right| left.sort_key().cmp(&right.sort_key()));
+    let mut tx = columns::TxState::default();
     for step in steps {
         match step {
-            Step::Event(event) => apply_event(state, file, event),
+            Step::Event(event) => apply_event(state, &mut tx, file, event),
             Step::Unanalyzable(stmt) => resolve::apply_unanalyzable(state, file, stmt),
         }
     }
 }
 
-fn apply_event(state: &mut SchemaState, file: &str, event: &SqlSchemaEvent) {
+fn apply_event(
+    state: &mut SchemaState,
+    tx: &mut columns::TxState,
+    file: &str,
+    event: &SqlSchemaEvent,
+) {
     use super::events::SqlSchemaEventKind as Kind;
     let provenance = SchemaProvenance::new(file, event.line);
     match &event.kind {
+        Kind::BeginTransaction => tx.begin(),
+        Kind::CommitTransaction { chain } => tx.commit(state, *chain),
         Kind::SearchPath {
-            schemas, default, ..
-        } => {
-            state.search_path = if *default {
-                default_search_path()
-            } else {
-                schemas.clone()
-            };
-        }
+            schemas,
+            default,
+            local,
+        } => tx.set_search_path(state, schemas, *default, *local, default_search_path),
         Kind::CreateTable(create) => apply_table::create_table(state, create, &provenance),
         Kind::AddColumn {
             table,
@@ -162,7 +166,7 @@ fn apply_event(state: &mut SchemaState, file: &str, event: &SqlSchemaEvent) {
             name,
             *if_not_exists,
             *temporary,
-            owned_by.as_deref(),
+            owned_by.as_ref().map(|opt| opt.as_deref()),
             &provenance,
         ),
         Kind::CommentTable { table, comment } => {

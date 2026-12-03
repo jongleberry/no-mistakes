@@ -1,6 +1,50 @@
 use crate::schema_state::events::SqlSchemaColumnDef;
 use crate::schema_state::model::SchemaProvenance;
 use crate::schema_state::objects::{SchemaColumn, SchemaSequence};
+use crate::schema_state::SchemaState;
+
+#[derive(Default)]
+pub(super) struct TxState {
+    active: bool,
+    saved_search_path: Option<Vec<String>>,
+}
+
+impl TxState {
+    pub(super) fn begin(&mut self) {
+        self.active = true;
+    }
+
+    pub(super) fn commit(&mut self, state: &mut SchemaState, chain: bool) {
+        if let Some(saved) = self.saved_search_path.take() {
+            state.search_path = saved;
+        }
+        self.active = chain;
+    }
+
+    pub(super) fn set_search_path(
+        &mut self,
+        state: &mut SchemaState,
+        schemas: &[String],
+        default: bool,
+        local: bool,
+        default_path: fn() -> Vec<String>,
+    ) {
+        if local {
+            if !self.active {
+                return;
+            }
+            self.saved_search_path
+                .get_or_insert_with(|| state.search_path.clone());
+        } else {
+            self.saved_search_path = None;
+        }
+        state.search_path = if default {
+            default_path()
+        } else {
+            schemas.to_vec()
+        };
+    }
+}
 
 pub(super) fn build_column(
     schema: &str,

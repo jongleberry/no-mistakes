@@ -355,7 +355,8 @@ fn prepared_and_recovered_vacuum_reject_unsupported_grammar() {
         env!("CARGO_MANIFEST_DIR"),
         "/../../fixtures/postgres-facts/source/regress-utilities/repeated-vacuum-option.sql"
     ));
-    for statement in sql.lines() {
+    assert!(!sql.trim().is_empty());
+    for statement in sql.lines().filter(|line| !line.trim().is_empty()) {
         assert!(
             crate::parse::PreparedSql::new(statement)
                 .parse_policy()
@@ -389,7 +390,8 @@ fn prepared_vacuum_validates_original_command_words() {
         env!("CARGO_MANIFEST_DIR"),
         "/../../fixtures/postgres-facts/source/regress-utilities/vacuum-prepared-valid.sql"
     ));
-    for statement in sql.lines() {
+    assert!(!sql.trim().is_empty());
+    for statement in sql.lines().filter(|line| !line.trim().is_empty()) {
         assert!(
             crate::parse::PreparedSql::new(statement)
                 .parse_policy()
@@ -410,6 +412,22 @@ fn relation_reads_in_function_projections_do_not_certify_do_bodies() {
         .function_calls
         .iter()
         .any(|call| call.name_parts == ["pg_sleep"]));
+}
+
+#[test]
+fn discarded_procedural_queries_block_do_certification() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/procedural-discarded-queries.sql"
+    ));
+    for (input, expected_complete) in sql.lines().map(|line| line.split_once(" -- ").unwrap()) {
+        let facts = crate::extract_sql_statement_facts(input);
+        assert_eq!(
+            !facts.parse_failed,
+            expected_complete == "complete",
+            "{input}"
+        );
+    }
 }
 
 #[test]

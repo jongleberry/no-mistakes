@@ -2,7 +2,8 @@
 
 Schema checks distinguish analyzed statements, recognized unsupported PostgreSQL
 syntax, and malformed or unknown SQL. Complete recognized unsupported statements
-produce advisories under the default policy. Explicit `options.unanalyzable`
+normally produce advisories under the default policy. The complete VACUUM and
+SET forms described below recover quietly. Explicit `options.unanalyzable`
 (`report`, `advise`, or `ignore`) retains its configured meaning. A command prefix
 or balanced parentheses alone do not prove a statement valid.
 

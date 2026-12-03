@@ -44,26 +44,27 @@ pub(super) fn parse_chunks_with_function_calls(
             procedural_body,
         );
         failure::reject_incompatible(&mut produced, original, procedural_body, recursive_views);
-        if handled_procedural.is_none() {
+        let recognized = handled_procedural.map(|(recognized, _)| recognized);
+        if recognized.is_none() {
             failure::partial_chunk(original, &mut produced);
             if produced.is_empty() && original.is_some_and(failure::quiet_utility) {
                 statements.push(LocatedStatement::utility(UtilityRecovery::Standalone));
                 continue;
             }
-        } else if handled_procedural == Some(true)
+        } else if handled_procedural == Some((true, true))
             && produced.iter().all(LocatedStatement::recovered_expression)
         {
             statements.push(LocatedStatement::certify_do_body(&mut produced));
         }
-        if produced.is_empty() || handled_procedural == Some(false) {
-            if handled_procedural == Some(true) {
+        if produced.is_empty() || recognized == Some(false) {
+            if recognized == Some(true) {
                 continue;
             }
             if let Some(tokens) = &tokens {
                 statements.push(failure::marker(
                     tokens,
                     chunk_ordinal,
-                    handled_procedural == Some(false),
+                    recognized == Some(false),
                     &produced,
                     error_line,
                 ));
@@ -101,7 +102,7 @@ fn parse_chunk(
     chunk: Vec<Token>,
     original: Option<&[TokenWithSpan]>,
     allow_concurrent_detach: bool,
-    (handled_procedural, error_line): (&mut Option<bool>, &mut Option<usize>),
+    (handled_procedural, error_line): (&mut Option<(bool, bool)>, &mut Option<usize>),
     procedural_body: bool,
 ) -> Vec<LocatedStatement> {
     if let Some(body) = peel_do_body(&chunk) {
@@ -110,11 +111,7 @@ fn parse_chunk(
         let lexed = !body.trim().is_empty() && !tokens.is_empty();
         let produced =
             procedural::filter_body(super::parse_with_sources(&body, true, false, true), !lexed);
-        *handled_procedural = Some(
-            lexed
-                && (procedural::complete_wrapper(&tokens)
-                    || produced.iter().any(|item| item.recovery_failure.is_some())),
-        );
+        *handled_procedural = Some(procedural::classify_do_body(&tokens, lexed, &produced));
         return produced;
     }
     let mut parse_tokens = original.map_or_else(
@@ -183,7 +180,7 @@ fn parse_chunk(
                 let schema =
                     schema::recover(&chunk, original, allow_concurrent_detach, procedural_body);
                 let has_schema = schema.is_some();
-                *handled_procedural = (failed && has_schema).then_some(false);
+                *handled_procedural = (failed && has_schema).then_some((false, false));
                 if schema.as_ref().is_some_and(|item| item.complete) {
                     // The complete utility also validated its IF/ELSIF guard;
                     // its synthetic condition is not partial statement recovery.

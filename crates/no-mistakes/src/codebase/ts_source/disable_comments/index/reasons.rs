@@ -4,7 +4,11 @@ use no_mistakes_rule_kernel::suppression::{SuppressionDirective, SuppressionDire
 pub(super) type FileDirective = (u32, Option<Box<str>>);
 
 pub(super) fn rule_reason<'a>(part: &'a str, rule: &str) -> Option<&'a str> {
-    let reason = part.strip_prefix(rule)?.strip_prefix(':')?.trim();
+    let suffix = part.strip_prefix(rule)?;
+    let reason = suffix
+        .strip_prefix(':')
+        .or_else(|| suffix.strip_prefix(char::is_whitespace))?
+        .trim();
     (!reason.is_empty()).then_some(reason)
 }
 

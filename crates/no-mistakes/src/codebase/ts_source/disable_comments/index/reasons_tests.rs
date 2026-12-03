@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn directive_reason_extracts_file_inline_next_line_and_rejects_mismatches() {
     let source = concat!(
-        "// no-mistakes-disable-file rule-a: file reason\n",
+        "// no-mistakes-disable-file rule-a file reason\n",
         "// no-mistakes-disable-next-line rule-b: next reason\n",
         "const x = 1;\n",
         "const y = 2; // no-mistakes-disable-line rule-c: inline reason\n",
@@ -119,5 +119,6 @@ fn directive_reason_extracts_file_inline_next_line_and_rejects_mismatches() {
         None
     );
     assert_eq!(rule_reason("rule-a", "rule-a"), None);
+    assert_eq!(rule_reason("rule-a-b explanation", "rule-a"), None);
     assert_eq!(rule_reason("other", "rule-a"), None);
 }

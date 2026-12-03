@@ -1,3 +1,11 @@
 VACUUM FULL FREEZE VERBOSE ANALYZE events;
 VACUUM (VERBOSE 'TrUe', INDEX_CLEANUP $$auto$$) events;
 VACUUM (VERBOSE "OFF", INDEX_CLEANUP E'on', ANALYZE U&'false') events;
+VACUUM VERBOSE ANALYSE events;
+VACUUM (VERBOSE, ANALYSE 'true') events;
+CREATE TABLE derived_values (
+  value integer,
+  virtual_value integer GENERATED ALWAYS AS (value + 1) VIRTUAL,
+  implicit_value integer GENERATED ALWAYS AS (value + 2),
+  stored_value integer GENERATED ALWAYS AS (value + 3) STORED
+);

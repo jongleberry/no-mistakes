@@ -4,16 +4,13 @@ const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { isFunction, unwrapExpression } = require("./async-ast");
 const { localFunction } = require("./async-consumer-local-proof");
-const { isDefinitelyUndefinedValue } = require("./imported-call-undefined");
 const { createBrowserBindings } = require("./playwright-browser-bindings");
 const {
-  bindArgument,
   fixtureBindings,
   identityCallback,
   opaqueArgumentPages,
-  valueOf,
 } = require("./playwright-navigation-bindings");
-const { argumentAt } = require("./logical-call");
+const { helperArguments } = require("./playwright-navigation-helper-arguments");
 const { completePromiseAll, promiseAllMembers } = require("./playwright-navigation-concurrency");
 const { deferredUrlWait, navigationEvent } = require("./playwright-navigation-events");
 const {
@@ -136,16 +133,7 @@ module.exports = rule(
           return current;
         }
         if (target.async && !waits) return current;
-        const args = new Map(bindings);
-        for (const [index, param] of target.params.entries()) {
-          const argument = argumentAt(node.arguments, index);
-          const value =
-            param.type === "AssignmentPattern" &&
-            (argument === undefined || isDefinitelyUndefinedValue(argument, context.sourceCode))
-              ? valueOf(param.right, context, args)
-              : valueOf(argument, context, bindings);
-          bindArgument(param, value, args, context);
-        }
+        const args = helperArguments(target, node, context, bindings);
         // A failing helper can end a path before the caller's next statement.
         return inspect(target, args, current, waits, member, budget);
       }

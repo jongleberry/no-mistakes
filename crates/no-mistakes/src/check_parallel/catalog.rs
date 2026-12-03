@@ -112,3 +112,6 @@ fn append_alternate(
         );
     }
 }
+
+#[cfg(test)]
+mod fixture_tests;

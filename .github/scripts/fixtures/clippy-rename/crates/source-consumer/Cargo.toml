@@ -1,0 +1,10 @@
+[package]
+name = "source-consumer"
+version = "0.0.0"
+edition = "2021"
+
+[dependencies]
+asset-source = { path = "../asset-source" }
+
+[lib]
+path = "../../lib.rs"

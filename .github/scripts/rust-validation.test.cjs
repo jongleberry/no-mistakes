@@ -161,12 +161,9 @@ test("release retains the shared all-feature test and doctest scopes", () => {
     assert.equal(value, '"0"');
 });
 
-test("pre-push Clippy uses the workflow scope", () => {
+test("pre-push Clippy preserves the workflow flags with a dynamic package scope", () => {
   const hook = readFileSync(path.join(root, ".husky/pre-push"), "utf8");
-  assert.match(
-    hook,
-    /cargo clippy --locked --workspace --all-targets --all-features -- -D warnings/,
-  );
+  assert.match(hook, /cargo clippy --locked "\$@" --all-targets --all-features -- -D warnings/);
 });
 
 test("pre-push requires the fetched main to be an ancestor of the branch", () => {

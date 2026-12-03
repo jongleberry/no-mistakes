@@ -374,12 +374,17 @@ machine:
   and commit and push early so a crash loses no work.
 - Delete throwaway target directories as soon as they are no longer needed.
 
-The pre-push hook runs Clippy only when a pushed branch changes Rust inputs
-since `main`: a `.rs` file, `Cargo.toml`, `Cargo.lock`, `rust-toolchain*`,
-`clippy.toml`, or `.cargo/`, and always when `main` itself is pushed. Docs,
-JS, and workflow-only branch pushes skip it and
-leave the check to CI. Its other checks (rustfmt, ast-grep, the inline fixture
-baseline, oxfmt, oxlint, CSpell) always run.
+The pre-push hook compares the pushed branch with the destination's `main`.
+It runs Clippy on affected Cargo packages and their reverse dependencies
+using the same workspace graph as CI test selection. Any file inside a
+crate counts, including a deleted or renamed asset used by `include_str!`
+or `include_bytes!`. Rust inputs outside a crate include `.rs` files,
+`Cargo.toml`, `Cargo.lock`, `rust-toolchain*`, `clippy.toml`, and `.cargo/`.
+Shared fixtures and other files with recorded Rust owners also count.
+Independent ESLint fixtures skip Clippy.
+Workspace-wide inputs, an unavailable scope, and pushes of `main` or a commit
+other than the checked-out HEAD use workspace-wide Clippy. Changes outside
+the Rust scope skip local Clippy. The hook's other checks always run.
 
 The pre-push hook accepts Cargo's usual `CARGO_TARGET_DIR`. Use one private
 target for a worktree's local validation and pushes so Cargo can reuse matching

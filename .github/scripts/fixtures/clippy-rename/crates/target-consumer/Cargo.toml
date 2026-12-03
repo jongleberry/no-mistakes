@@ -1,0 +1,10 @@
+[package]
+name = "target-consumer"
+version = "0.0.0"
+edition = "2021"
+
+[dependencies]
+asset-target = { path = "../asset-target" }
+
+[lib]
+path = "../../lib.rs"

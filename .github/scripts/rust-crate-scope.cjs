@@ -20,9 +20,20 @@ const CRATE_JOBS = [
 
 const SHARED_CRATE_PREFIXES = ["crates/no-mistakes/fixtures/"];
 
+const RUST_INDEPENDENT_PREFIXES = [
+  "packages/eslint-plugin-no-mistakes/",
+  "test-cases/eslint-snippets/",
+  "plugins/no-mistakes-rules/",
+];
+
 // Cross-crate #[path] includes and crate-owned saved fixture trees (prefix matches end with "/").
 // Any other fixtures/ or test-cases/ path fails open to all crates.
 const EXTRA_PATH_OWNERS = [
+  [".github/scripts/rust-markdown-inputs.txt", ["no-mistakes"]],
+  [".github/scripts/standalone-shards.cjs", ["no-mistakes"]],
+  ["docs/cli/diagnostics.md", ["no-mistakes"]],
+  ["fixtures/postgres/erased-visit/walk.sql", ["no-mistakes-postgres-sql"]],
+  ["fixtures/performance/postgres-annotations/src/entry-00.mts", ["no-mistakes-napi"]],
   ["crates/no-mistakes/tests/common/saved_fixture.rs", ["no-mistakes", "no-mistakes-invocation"]],
   ["fixtures/lockfile/", ["no-mistakes-lockfile"]],
   ["fixtures/rules/pnpm12-issue-1035/", ["no-mistakes-lockfile"]],
@@ -30,6 +41,7 @@ const EXTRA_PATH_OWNERS = [
   ["fixtures/test-plan/swift-resolved/fixture/", ["no-mistakes-lockfile"]],
   ["test-cases/lockfile/", ["no-mistakes-lockfile"]],
   ["test-cases/keyed-diff/", ["no-mistakes-lockfile"]],
+  ["test-cases/eslint-snippets/fixture/executor-append-chain/", ["no-mistakes"]],
   ["fixtures/invocation/", ["no-mistakes-invocation"]],
   ["fixtures/coverage/", ["no-mistakes-coverage"]],
   ["fixtures/metrics/complexity/", ["no-mistakes-metrics", "no-mistakes-rule-kernel"]],
@@ -111,16 +123,22 @@ function expandReverseDeps(initialCrates, graph) {
   return selected;
 }
 
+function isRustIndependentPath(filePath) {
+  return RUST_INDEPENDENT_PREFIXES.some((prefix) => filePath.startsWith(prefix));
+}
+
+function extraOwnersForPath(filePath) {
+  return EXTRA_PATH_OWNERS.flatMap(([pattern, crates]) =>
+    (pattern.endsWith("/") ? filePath.startsWith(pattern) : filePath === pattern) ? crates : [],
+  );
+}
+
 function ownersForPath(filePath, graph) {
   const normalized = String(filePath).replace(/\\/g, "/").replace(/^\.\//, "");
   if (SHARED_CRATE_PREFIXES.some((prefix) => normalized.startsWith(prefix))) return null;
 
-  const extra = new Set();
-  for (const [pattern, crates] of EXTRA_PATH_OWNERS) {
-    const matched = pattern.endsWith("/") ? normalized.startsWith(pattern) : normalized === pattern;
-    if (matched) for (const crate of crates) extra.add(crate);
-  }
-  if (extra.size > 0) return [...extra];
+  const extra = extraOwnersForPath(normalized);
+  if (extra.length > 0) return [...new Set(extra)];
 
   for (const member of graph.members) {
     if (normalized === member.dir || normalized.startsWith(`${member.dir}/`)) return [member.name];
@@ -136,8 +154,8 @@ function selectRustCrates(changes, { triggersRust, repoRoot = REPO_ROOT, graph }
   if (typeof triggersRust !== "function") throw new Error("Expected triggersRust predicate");
   if (changes.length === 0)
     return { rust: true, all: true, selectedCrates: null, jobs: allJobs(true) };
-  const rustChanges = changes.filter(({ path: filePath }) => triggersRust(filePath));
-  if (rustChanges.length === 0) {
+  const inputs = changes.filter(({ path: filePath }) => triggersRust(filePath));
+  if (inputs.length === 0) {
     return { rust: false, all: false, selectedCrates: new Set(), jobs: allJobs(false) };
   }
 
@@ -145,13 +163,16 @@ function selectRustCrates(changes, { triggersRust, repoRoot = REPO_ROOT, graph }
   if (!workspaceGraph) {
     try {
       workspaceGraph = loadWorkspaceGraph(repoRoot);
-    } catch {
+    } catch (error) {
+      console.error(
+        `Could not load the Cargo workspace graph; selecting all crates: ${error.stderr?.trim() || error.message}`,
+      );
       return { rust: true, all: true, selectedCrates: null, jobs: allJobs(true) };
     }
   }
 
   const direct = new Set();
-  for (const { path: filePath } of rustChanges) {
+  for (const { path: filePath } of inputs) {
     const owners = ownersForPath(filePath, workspaceGraph);
     if (
       !owners ||
@@ -193,8 +214,10 @@ module.exports = {
   allJobs,
   buildGraph,
   expandReverseDeps,
+  extraOwnersForPath,
   formatScopeOutputs,
   loadWorkspaceGraph,
+  isRustIndependentPath,
   ownersForPath,
   selectRustCrates,
 };

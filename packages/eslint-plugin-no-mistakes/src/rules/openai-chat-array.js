@@ -2,6 +2,7 @@
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { stableVariable } = require("./async-target-bindings");
+const { nullishOperands } = require("./openai-chat-default-presence");
 const { MAX_DEPTH } = require("./openai-chat-path");
 const firstSpreadByArray = new WeakMap();
 
@@ -41,6 +42,11 @@ function isKnownLiteralArray(node, context, depth = 0) {
     return (
       isKnownLiteralArray(node.consequent, context, depth + 1) &&
       isKnownLiteralArray(node.alternate, context, depth + 1)
+    );
+  }
+  if (node.type === "LogicalExpression" && node.operator === "??") {
+    return nullishOperands(node, context).every((choice) =>
+      isKnownLiteralArray(choice, context, depth + 1),
     );
   }
   if (node.type !== "Identifier") return false;

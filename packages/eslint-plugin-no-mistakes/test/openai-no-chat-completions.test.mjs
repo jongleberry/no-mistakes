@@ -79,6 +79,10 @@ const cases = [
       `135:${unknown}`,
       `138:${unknown}`,
       `141:${unknown}`,
+      `157:${unknown}`,
+      `159:${unknown}`,
+      `164:${violation}`,
+      `168:${unknown}`,
     ],
   ],
   [
@@ -458,10 +462,11 @@ const cases = [
       `504:${unknown}`,
       `513:${unknown}`,
       `517:${violation}`,
-      `529:${unknown}`,
       `535:${unknown}`,
       `542:${unknown}`,
       `547:${unknown}`,
+      `558:${unknown}`,
+      `564:${unknown}`,
     ],
   ],
   ["import-equals.ts", [`4:${violation}`, `5:${violation}`, `6:${violation}`]],
@@ -776,6 +781,10 @@ describe(id, () => {
         return `${line}:${messages[kind]}`;
       });
       assert.deepEqual(diagnostics.toSorted(), expectedDiagnostics.toSorted());
+      if (eslintSnapshotOnly.has(name)) {
+        const eslintDiagnostics = check(name).map(({ line, message }) => `${line}:${message}`);
+        assert.deepEqual(diagnostics.toSorted(), eslintDiagnostics.toSorted());
+      }
     });
   }
 });

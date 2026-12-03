@@ -69,7 +69,6 @@ function iterableWritten(
 
 function memberIterableOrigin(node, context, modules, seen, classify, depth, skipRootReorder) {
   const path = pathOf(node, context, false);
-  if (iterableWritten(node, context, { path, skipRootReorder })) return unknown();
   const root = unwrap(path.root);
   const budget = { remaining: MAX_DEPTH - depth };
   if (root?.type === "CallExpression") {
@@ -84,6 +83,8 @@ function memberIterableOrigin(node, context, modules, seen, classify, depth, ski
     targetRoot?.type === "Identifier"
       ? resolveModuleBinding(targetRoot, context, new Set(), budget)
       : null;
+  skipRootReorder ||= Boolean(binding?.source && !modules.has(binding.source));
+  if (iterableWritten(node, context, { path, skipRootReorder })) return unknown();
   if (binding || isExternalBinding(root, context, depth)) {
     const origin = classify(node, context, modules, seen, depth + 1);
     return origin.status === OTHER ? other() : unknown();
@@ -107,16 +108,17 @@ function elementOrigin(node, context, modules, seen, classify, depth = 0, skipRo
       return other();
   }
   if (node.type === "Identifier") {
-    if (arrayPropertyBlocked(resolveVariable(node, context), [], context, { skipRootReorder }))
-      return unknown();
-    const init = singleInit(node, context);
     const binding = resolveModuleBinding(node, context, new Set(), {
       remaining: MAX_DEPTH - depth,
     });
+    skipRootReorder ||= Boolean(binding?.source && !modules.has(binding.source));
+    if (arrayPropertyBlocked(resolveVariable(node, context), [], context, { skipRootReorder }))
+      return unknown();
     if (binding) {
       const origin = classify(node, context, modules, seen, depth + 1);
       return origin.status === OTHER ? other() : unknown();
     }
+    const init = singleInit(node, context);
     if (init)
       return elementOrigin(
         init,

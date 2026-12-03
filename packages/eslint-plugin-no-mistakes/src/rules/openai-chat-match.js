@@ -1,6 +1,8 @@
 "use strict";
 
 const { unwrapExpression } = require("./async-ast");
+const { patternSegment } = require("./openai-chat-iterable");
+const { MAX_DEPTH } = require("./openai-chat-path");
 
 function matchKind(segments, chain) {
   if (segments.length < chain.length) return "none";
@@ -50,6 +52,20 @@ function unwrapPattern(node) {
   return current;
 }
 
+function collectObjectReadPaths(pattern, context, prefix, paths, depth = 0) {
+  if (pattern?.type !== "ObjectPattern" || depth >= MAX_DEPTH) {
+    paths.push(prefix);
+    return;
+  }
+  for (const prop of pattern.properties) {
+    if (prop.type === "RestElement") paths.push(prefix);
+    else {
+      const path = prefix.concat(patternSegment(prop, context));
+      collectObjectReadPaths(unwrapPattern(prop.value), context, path, paths, depth + 1);
+    }
+  }
+}
+
 function segmentsMayMatch(segments, chain) {
   const target = chain[chain.length - 1];
   return segments.some((segment) => segment == null || segment === target);
@@ -81,6 +97,7 @@ module.exports = {
   matchKind,
   missingHead,
   matchesUncertainChain,
+  collectObjectReadPaths,
   isProperPrefix,
   patternMayMatch,
   segmentsMayMatch,

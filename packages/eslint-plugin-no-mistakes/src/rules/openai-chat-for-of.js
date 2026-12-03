@@ -5,6 +5,7 @@ const { stableVariable } = require("./async-target-bindings");
 const { arrayContainer, arraySlot } = require("./openai-chat-array");
 const { isUndefinedSlot, markSlotDefault } = require("./openai-chat-default-presence");
 const { bindingPattern, iterableWritten, loopElementOrigin } = require("./openai-chat-iterable");
+const { collectObjectReadPaths } = require("./openai-chat-match");
 const { isExternalBinding } = require("./openai-chat-origin");
 const { markCommonDefaults } = require("./openai-chat-pattern");
 const { MAX_DEPTH, OTHER, SDK, UNKNOWN, merge, other, unknown } = require("./openai-chat-path");
@@ -130,15 +131,15 @@ function collectArrayBindings(pattern, rows, tools, bindings, start = 0) {
       continue;
     }
     const key = String(offset);
-    const valueAt = (row, shallowOnly) =>
-      row && !arrayBlocked(row.tracks, key, tools.context, shallowOnly)
+    const valueAt = (row) =>
+      row && !arrayBlocked(row.tracks, key, tools.context, true)
         ? arraySlot(row.array, offset)
         : undefined;
-    markSlotDefault(element, rows, (row) => valueAt(row, true), tools);
+    markSlotDefault(element, rows, valueAt, tools);
     if (nested.type === "ArrayPattern") {
       const nextRows = rows.map((row) => {
         if (!row) return row;
-        const value = valueAt(row, true);
+        const value = valueAt(row);
         const isDefault =
           element.type === "AssignmentPattern" && isUndefinedSlot(value, tools.context);
         return arrayRow(
@@ -152,9 +153,12 @@ function collectArrayBindings(pattern, rows, tools, bindings, start = 0) {
       collectArrayBindings(nested, nextRows, tools, bindings);
       continue;
     }
+    const readPaths = [];
+    collectObjectReadPaths(nested, tools.context, [key], readPaths);
     const values = rows.map((row) => {
       if (!row) return row;
-      const value = valueAt(row, false);
+      if (readPaths.some((path) => arrayBlocked(row.tracks, path, tools.context))) return undefined;
+      const value = valueAt(row);
       return element.type === "AssignmentPattern" && isUndefinedSlot(value, tools.context)
         ? element.right
         : value;
@@ -192,20 +196,14 @@ function forOfBindings(statement, context, modules, classify, defaultStates) {
     }
   }
   const origin = loopElementOrigin(statement.right, context, modules, classify);
-  if (pattern.type === "ArrayPattern") {
-    if (pattern.elements.some((element) => bindingPattern(element)?.type === "ArrayPattern")) {
-      return origin.status !== OTHER ||
-        iterableWritten(statement.right, context, {
-          includeNestedRows: true,
-          skipRootReorder: true,
-        })
-        ? [{ pattern, ...unknown() }]
-        : [];
-    }
-    // An array pattern on a known client does not read that client.
-    if (origin.status !== UNKNOWN) return [];
-  }
-  return origin.status === OTHER ? [] : [{ pattern, ...origin }];
+  if (pattern.type !== "ArrayPattern")
+    return origin.status === OTHER ? [] : [{ pattern, ...origin }];
+  if (!pattern.elements.some((element) => bindingPattern(element)?.type === "ArrayPattern"))
+    return origin.status === UNKNOWN ? [{ pattern, ...origin }] : [];
+  return origin.status !== OTHER ||
+    iterableWritten(statement.right, context, { includeNestedRows: true, skipRootReorder: true })
+    ? [{ pattern, ...unknown() }]
+    : [];
 }
 
 module.exports = { forOfBindings };

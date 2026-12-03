@@ -9,7 +9,8 @@ const {
   loopIterable,
   traceLoopBinding,
 } = require("./openai-chat-external-binding");
-const { externalDestructureHops, memberOrigin } = require("./openai-chat-object");
+const { memberOrigin } = require("./openai-chat-object");
+const { externalDestructureHops } = require("./openai-chat-object-property");
 const { hasLaterWrite, localCallable, singleInit } = require("./openai-chat-callable");
 const path = require("./openai-chat-path");
 

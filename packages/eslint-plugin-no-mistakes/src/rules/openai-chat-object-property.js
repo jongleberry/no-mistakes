@@ -1,5 +1,8 @@
 "use strict";
 
+const { unwrapExpression, unwrapSequence } = require("./async-ast");
+const { isReassigned, resolveVariable, staticImportSource } = require("./async-target-bindings");
+const { singleInit } = require("./openai-chat-callable");
 const { declarationKey } = require("./openai-chat-path");
 const { arrayPropertyBlocked, propertyBlocked } = require("./openai-chat-writes");
 
@@ -51,4 +54,22 @@ function lookup(found, name, context, shallowOnly = false) {
   return blocked ? undefined : (value ?? null);
 }
 
-module.exports = { lookup, tracksBlocked };
+function externalDestructureHops(node, def, context, modules, remaining) {
+  const prop = def.name?.parent;
+  if (prop?.type !== "Property" || prop.parent?.type !== "ObjectPattern" || prop.value !== def.name)
+    return null;
+  if (def.node?.id !== prop.parent || isReassigned(node, context)) return null;
+  const name = declarationKey(prop, context);
+  let init = unwrapSequence(unwrapExpression(def.node.init));
+  for (let hops = 1; name != null && init?.type === "Identifier" && hops <= remaining; hops += 1) {
+    const variable = resolveVariable(init, context);
+    if (!variable || variable.defs.length !== 1 || propertyBlocked(variable, [name], context))
+      return null;
+    const source = staticImportSource(variable.defs[0]);
+    if (source) return modules.has(source) ? null : hops;
+    init = unwrapSequence(unwrapExpression(singleInit(init, context)));
+  }
+  return null;
+}
+
+module.exports = { lookup, externalDestructureHops, tracksBlocked };

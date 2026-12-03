@@ -1,15 +1,9 @@
 "use strict";
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
-const {
-  isReassigned,
-  resolveVariable,
-  stableVariable,
-  staticImportSource,
-} = require("./async-target-bindings");
+const { resolveVariable, stableVariable } = require("./async-target-bindings");
 const { arrayIndex, arraySlot, isKnownLiteralArray } = require("./openai-chat-array");
 const { defaultPresence, nullishOperands } = require("./openai-chat-default-presence");
-const { singleInit } = require("./openai-chat-callable");
 const { lookup, tracksBlocked } = require("./openai-chat-object-property");
 const { propertyBlocked } = require("./openai-chat-writes");
 const { isExternalBinding } = require("./openai-chat-external-binding");
@@ -18,7 +12,6 @@ const {
   OTHER,
   SDK,
   UNKNOWN,
-  declarationKey,
   sdk,
   other,
   unknown,
@@ -95,24 +88,6 @@ function conditionalProperty(node, name, tools) {
   };
 }
 
-function externalDestructureHops(node, def, context, modules, remaining) {
-  const prop = def.name?.parent;
-  if (prop?.type !== "Property" || prop.parent?.type !== "ObjectPattern" || prop.value !== def.name)
-    return null;
-  if (def.node?.id !== prop.parent || isReassigned(node, context)) return null;
-  const name = declarationKey(prop, context);
-  let init = unwrap(def.node.init);
-  for (let hops = 1; name != null && init?.type === "Identifier" && hops <= remaining; hops += 1) {
-    const variable = resolveVariable(init, context);
-    if (!variable || variable.defs.length !== 1 || propertyBlocked(variable, [name], context))
-      return null;
-    const source = staticImportSource(variable.defs[0]);
-    if (source) return modules.has(source) ? null : hops;
-    init = unwrap(singleInit(init, context));
-  }
-  return null;
-}
-
 function unresolved(segments, hitDepth = false, unresolvedTail) {
   return { status: UNKNOWN, segments, hitDepth, evidence: unresolvedTail ? [unresolvedTail] : [] };
 }
@@ -138,8 +113,12 @@ function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
       node.type === "ConditionalExpression"
         ? [node.consequent, node.alternate]
         : nullishOperands(node, context);
+    const fromArraySlot =
+      tools.fromArraySlot ||
+      (arrayIndex(segments[index]) &&
+        choices.some((choice) => isKnownLiteralArray(choice, context, depth + 1)));
     const [left, right] = choices.map((choice) =>
-      read(unwrap(choice), segments, index, tools, seen, tracks, depth + 1),
+      read(unwrap(choice), segments, index, { ...tools, fromArraySlot }, seen, tracks, depth + 1),
     );
     return combineReadBranches(left, right, segments);
   }
@@ -150,7 +129,11 @@ function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
     const origin = classify(node, context, modules, seen, depth + 1);
     const rest = segments.slice(index);
     if (origin.status === UNKNOWN || tracksBlocked(tracks, rest, context))
-      return unresolved(segments, false, tools.fromArraySlot ? rest : undefined);
+      return unresolved(
+        segments,
+        false,
+        tools.fromArraySlot ? indexedSuffix(segments, index) : undefined,
+      );
     if (origin.status === SDK) return sdk(origin.segments.concat(rest));
     return other();
   }
@@ -228,10 +211,4 @@ function memberOrigin(node, context, modules, seen, classify, depth = 0, observe
     : origin;
 }
 
-module.exports = {
-  literalContainer,
-  lookup,
-  memberOrigin,
-  objectPath,
-  externalDestructureHops,
-};
+module.exports = { conditionalProperty, literalContainer, memberOrigin, objectPath };

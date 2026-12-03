@@ -545,3 +545,21 @@ const awaitedConditionalLocal = flag ? [{}] : [{}];
 const awaitedConditionalLocalAlias = await awaitedConditionalLocal;
 awaitedConditionalLocalAlias[0] = new OpenAI();
 awaitedConditionalLocal[0]?.chat?.completions?.create?.();
+
+const siblingMetadataRows = [[[{}], [{ chat: { completions: {} } }]]];
+siblingMetadataRows[0][1][0].label = 1;
+siblingMetadataRows[0][1][0].chat.label = 2;
+for (const [[ignored], [{ chat: { completions } }]] of siblingMetadataRows) {
+  void [ignored, completions];
+}
+
+const siblingChatRows = [[[{}], [{ chat: { completions: {} } }]]];
+siblingChatRows[0][1][0].chat = new OpenAI().chat;
+for (const [[ignored], [{ chat: { completions } }]] of siblingChatRows) {
+  void [ignored, completions];
+}
+
+import replacedExternalRows from "./local-replaced-rows.mjs";
+replacedExternalRows[0] = new OpenAI();
+const [{ chat: { completions: replacedAtIndex } }] = replacedExternalRows;
+void replacedAtIndex;

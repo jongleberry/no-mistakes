@@ -152,3 +152,17 @@ const thenable = {
 };
 const resolvedThenable = await thenable;
 resolvedThenable.client?.chat?.completions?.create?.();
+
+const opaqueNullishChats = loadChats() ?? [{}];
+opaqueNullishChats[0]?.completions?.create?.();
+const opaqueConditionalChats = flag ? loadChats() : [{}];
+opaqueConditionalChats[0]?.completions?.create?.();
+const localConditionalChats = flag ? [{}] : [{}];
+localConditionalChats[0]?.completions?.create?.();
+
+const knownNullishAwaited = await (null ?? [new OpenAI()]);
+knownNullishAwaited[0].chat.completions.create();
+const knownNullishSource = null ?? [{}];
+const awaitedKnownNullishAlias = await knownNullishSource;
+awaitedKnownNullishAlias[0] = new OpenAI();
+knownNullishSource[0]?.chat?.completions?.create?.();

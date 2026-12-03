@@ -33,41 +33,40 @@ test("the release workflow stages and uploads the notice when the grammar is pre
   const { delimiter } = require("node:path");
   const { readWorkflow } = require("./workflow-contract.cjs");
   const workflow = readWorkflow(join(root, ".github/workflows/release.yml"));
-  const step = workflow.jobs["publish-github-release"].steps.find((entry) => entry.name === "Create GitHub release");
-  assert.ok(step?.run);
+  const steps = workflow.jobs["publish-github-release"].steps;
+  const stageIndex = steps.findIndex((entry) => entry.name === "Stage vendored license notice");
+  const tokenIndex = steps.findIndex((entry) => entry.id === "release-app-token");
+  const releaseIndex = steps.findIndex((entry) => entry.name === "Create GitHub release");
+  assert.ok(stageIndex >= 0 && stageIndex < tokenIndex && tokenIndex < releaseIndex);
+  assert.equal(steps[stageIndex].env?.GH_TOKEN, undefined);
+  assert.equal(steps[releaseIndex].env.GH_TOKEN, "${{ steps.release-app-token.outputs.token }}");
   const temp = mkdtempSync(join(tmpdir(), "release-notice-workflow-"));
   try {
     const source = join(root, "crates/no-mistakes-tree-sitter-dockerfile");
-    mkdirSync(join(temp, "crates"), { recursive: true });
-    cpSync(source, join(temp, "crates/no-mistakes-tree-sitter-dockerfile"), { recursive: true });
-    mkdirSync(join(temp, ".github/scripts"), { recursive: true });
-    cpSync(join(__dirname, "release-notice.cjs"), join(temp, ".github/scripts/release-notice.cjs"));
-    mkdirSync(join(temp, "dist"));
-    for (const target of ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "aarch64-apple-darwin", "x86_64-pc-windows-msvc"]) {
-      const binary = `no-mistakes-v1.2.3-${target}${target.includes("windows") ? ".exe" : ""}`;
-      for (const asset of [binary, `${binary}.sha256`, `no-mistakes-napi-v1.2.3-${target}.node`]) {
-        cpSync(join(source, "LICENSE"), join(temp, "dist", asset));
+    for (const [name, viewStatus, hasGrammar] of [["upload", "0", true], ["create", "1", true], ["legacy", "1", false]]) {
+      const work = join(temp, name);
+      mkdirSync(join(work, "crates"), { recursive: true });
+      if (hasGrammar) cpSync(source, join(work, "crates/no-mistakes-tree-sitter-dockerfile"), { recursive: true });
+      mkdirSync(join(work, ".github/scripts"), { recursive: true });
+      cpSync(join(__dirname, "release-notice.cjs"), join(work, ".github/scripts/release-notice.cjs"));
+      mkdirSync(join(work, "dist"));
+      for (const target of ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "aarch64-apple-darwin", "x86_64-pc-windows-msvc"]) {
+        const binary = `no-mistakes-v1.2.3-${target}${target.includes("windows") ? ".exe" : ""}`;
+        for (const asset of [binary, `${binary}.sha256`, `no-mistakes-napi-v1.2.3-${target}.node`]) {
+          cpSync(join(source, "LICENSE"), join(work, "dist", asset));
+        }
       }
-    }
-    const argsFile = join(temp, "gh-args");
-    const script = step.run.replaceAll("${{ needs.prepare.outputs.version }}", "1.2.3");
-    for (const viewStatus of ["0", "1"]) {
-      execFileSync("bash", ["-euo", "pipefail", "-c", script], {
-        cwd: temp,
-        env: { ...process.env, PATH: `${join(__dirname, "fixtures/release-notice/bin")}${delimiter}${process.env.PATH}`, TEST_GH_ARGS: argsFile, TEST_GH_VIEW_STATUS: viewStatus },
-      });
-      assert.equal(readFileSync(join(temp, "dist/LICENSE-tree-sitter-dockerfile"), "utf8"), notice);
+      const argsFile = join(work, "gh-args");
+      const env = { ...process.env, PATH: `${join(__dirname, "fixtures/release-notice/bin")}${delimiter}${process.env.PATH}`, TEST_GH_ARGS: argsFile, TEST_GH_VIEW_STATUS: viewStatus };
+      delete env.GH_TOKEN;
+      execFileSync("bash", ["-euo", "pipefail", "-c", steps[stageIndex].run], { cwd: work, env });
+      const script = steps[releaseIndex].run.replaceAll("${{ needs.prepare.outputs.version }}", "1.2.3");
+      execFileSync("bash", ["-euo", "pipefail", "-c", script], { cwd: work, env });
       const args = readFileSync(argsFile, "utf8").trimEnd().split("\n");
-      assert.deepEqual(args.slice(0, 3), ["release", viewStatus === "0" ? "upload" : "create", "v1.2.3"]);
-      assert.ok(args.includes("dist/LICENSE-tree-sitter-dockerfile"));
+      assert.deepEqual(args.slice(0, 3), ["release", name === "upload" ? "upload" : "create", "v1.2.3"]);
+      assert.equal(args.includes("dist/LICENSE-tree-sitter-dockerfile"), hasGrammar);
+      if (hasGrammar) assert.equal(readFileSync(join(work, "dist/LICENSE-tree-sitter-dockerfile"), "utf8"), notice);
     }
-    rmSync(join(temp, "crates/no-mistakes-tree-sitter-dockerfile"), { recursive: true });
-    rmSync(join(temp, "dist/LICENSE-tree-sitter-dockerfile"));
-    execFileSync("bash", ["-euo", "pipefail", "-c", script], {
-      cwd: temp,
-      env: { ...process.env, PATH: `${join(__dirname, "fixtures/release-notice/bin")}${delimiter}${process.env.PATH}`, TEST_GH_ARGS: argsFile },
-    });
-    assert.ok(!readFileSync(argsFile, "utf8").split("\n").includes("dist/LICENSE-tree-sitter-dockerfile"));
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }

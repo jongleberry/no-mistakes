@@ -446,11 +446,14 @@ fn modifier_expansion_crlf_dockerhub_cache_and_error_paths() {
     let mut mod_cont = AnalysisDiagnostics::default();
     scan_dockerfile_source("Dockerfile.mc", "ARG FLAG=${UNSET:-\\\n}\nFROM ${FLAG:+ghcr.io/acme/}${FLAG:-evil.io/}tool:1\n", &no_digest, Unanalyzable::Advise, &mut mod_cont);
     assert_eq!(mod_cont.findings.len(), 1, "{:?}", mod_cont.findings);
-    let mut plat = AnalysisDiagnostics::default();
-    scan_dockerfile_source("Dockerfile.plat", "FROM ${TARGETARCH:+evil.io/}${TARGETARCH:-ghcr.io/acme/}tool:1\n", &no_digest, Unanalyzable::Advise, &mut plat);
-    assert!(plat.findings.is_empty() && plat.advisories.len() == 1, "{:?} {:?}", plat.findings, plat.advisories);
+    for arg in ["TARGETARCH", "TARGETSTAGE", "TARGETOSVERSION", "BUILDOSVERSION"] {
+        let mut diag = AnalysisDiagnostics::default();
+        let source = format!("FROM ${{{arg}:-ghcr.io/acme/tool:1}}\n");
+        scan_dockerfile_source("Dockerfile.builtin", &source, &no_digest, Unanalyzable::Advise, &mut diag);
+        assert!(diag.findings.is_empty() && diag.advisories.len() == 1, "{arg}: {:?} {:?}", diag.findings, diag.advisories);
+    }
     let mut plat_def = AnalysisDiagnostics::default();
-    scan_dockerfile_source("Dockerfile.platdef", "ARG TARGETARCH=amd64\nFROM ghcr.io/acme/tool-${TARGETARCH}:1\n", &no_digest, Unanalyzable::Advise, &mut plat_def);
+    scan_dockerfile_source("Dockerfile.platdef", "ARG TARGETSTAGE=release\nFROM ghcr.io/acme/tool-${TARGETSTAGE}:1\n", &no_digest, Unanalyzable::Advise, &mut plat_def);
     assert!(plat_def.findings.is_empty() && plat_def.advisories.is_empty(), "{:?} {:?}", plat_def.findings, plat_def.advisories);
     assert!(quoted_diag.findings.is_empty() && quoted_diag.advisories.is_empty(), "{:?} {:?}", quoted_diag.findings, quoted_diag.advisories);
 
@@ -479,17 +482,16 @@ fn modifier_expansion_crlf_dockerhub_cache_and_error_paths() {
     }
     let df_d = super::dockerfile::scan_dockerfile(&pinned_root, &missing_df, "Dockerfile", &sources, &opts, Unanalyzable::Advise);
     assert_eq!(df_d.advisories.len(), 1);
-
     let clean_wf = format!("x-img: &ok \"ghcr.io/acme/ci:1@sha256:{DIGEST}   \"\njobs:\n  a:\n    container: *ok\n  b:\n    container: *ok\n  c:\n    container: \"\"\n  d:\n    container:\n      image: \"docker://\"\n");
     let (cdoc, _) = crate::codebase::yaml_document::Document::parse_with_comments(&clean_wf);
     let mut cdiag = AnalysisDiagnostics::default();
     super::workflow::scan_document(&cdoc, 0, ".github/workflows/clean.yml", &opts, Unanalyzable::Advise, &mut cdiag);
     assert!(cdiag.findings.is_empty() && cdiag.advisories.is_empty(), "{:?} {:?}", cdiag.findings, cdiag.advisories);
-    let edge_wf = "x-e: &e ${{ matrix.unlisted }}\njobs:\n  a:\n    services: ${{ matrix.svcs }}\n  b:\n    services:\n      cache: redis:7\n  c:\n    container: *e\n  d:\n    container: *e\n";
+    let edge_wf = "x-e: &e ${{ matrix.unlisted }}\njobs:\n  a:\n    services: ${{ matrix.svcs }}\n  b:\n    services:\n      cache: redis:7\n  c:\n    container: *e\n  d:\n    container: *e\n  e:\n    container: 123\n  f:\n    container:\n      image: true\n  g:\n    container: null\n";
     let (edoc, _) = crate::codebase::yaml_document::Document::parse_with_comments(edge_wf);
     let mut ediag = AnalysisDiagnostics::default();
     super::workflow::scan_document(&edoc, 0, ".github/workflows/edge.yml", &opts, Unanalyzable::Advise, &mut ediag);
-    assert_eq!(ediag.findings.iter().map(|finding| finding.line).collect::<Vec<_>>(), [7, 7]);
+    assert_eq!(ediag.findings.iter().map(|finding| finding.line).collect::<Vec<_>>(), [7, 7, 13, 13, 16, 16]);
     assert_eq!(ediag.advisories.len(), 3, "{:?}", ediag.advisories);
     let mut idiag = AnalysisDiagnostics::default();
     super::workflow::scan_document(&edoc, 0, ".github/workflows/edge.yml", &opts, Unanalyzable::Ignore, &mut idiag);

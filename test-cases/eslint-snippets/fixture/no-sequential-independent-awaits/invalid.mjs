@@ -11,3 +11,10 @@ async function refresh() {
   await second();
   await third();
 }
+async function overwrite() {
+  let result;
+  result = await first();
+  result = await second();
+  await third();
+  return result;
+}

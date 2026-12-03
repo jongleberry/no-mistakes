@@ -28,6 +28,17 @@
         "messageId": "sequential",
         "ruleId": "no-mistakes/no-sequential-independent-awaits",
         "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 26,
+        "endLine": 16,
+        "file": "test-cases/eslint-snippets/fixture/no-sequential-independent-awaits/invalid.mjs",
+        "line": 16,
+        "message": "Batch these 3 independent awaits with Promise.all, a helper, or a single query.",
+        "messageId": "sequential",
+        "ruleId": "no-mistakes/no-sequential-independent-awaits",
+        "severity": 2
       }
     ],
     "options": null

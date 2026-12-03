@@ -9,12 +9,12 @@ function awaitedStatement(statement, context) {
   if (statement.type === "VariableDeclaration" && statement.declarations.length === 1) {
     const awaited = unwrapExpression(statement.declarations[0].init);
     if (awaited?.type === "AwaitExpression") {
-      return { awaited, variables: context.sourceCode.getDeclaredVariables(statement) };
+      return context.sourceCode.getDeclaredVariables(statement);
     }
   }
   if (statement.type !== "ExpressionStatement") return null;
   const expression = unwrapExpression(statement.expression);
-  if (expression.type === "AwaitExpression") return { awaited: expression, variables: [] };
+  if (expression.type === "AwaitExpression") return [];
   if (
     expression.type !== "AssignmentExpression" ||
     expression.operator !== "=" ||
@@ -23,17 +23,20 @@ function awaitedStatement(statement, context) {
     return null;
   const awaited = unwrapExpression(expression.right);
   const variable = resolveVariable(expression.left, context);
-  return variable && awaited?.type === "AwaitExpression"
-    ? { awaited, variables: [variable] }
-    : null;
+  return variable && awaited?.type === "AwaitExpression" ? [variable] : null;
 }
 
-function inspectAwait(awaited, context) {
+function inspectStatement(statement, context) {
+  const outerAssignment = unwrapExpression(statement.expression);
   let conditional = false;
   let writes = false;
-  traverse(context, awaited.argument, (node) => {
+  traverse(context, statement, (node) => {
     if (node.type === "ConditionalExpression") conditional = true;
-    if (node.type === "AssignmentExpression" || node.type === "UpdateExpression") writes = true;
+    if (
+      node !== outerAssignment &&
+      (node.type === "AssignmentExpression" || node.type === "UpdateExpression")
+    )
+      writes = true;
   });
   return { conditional, writes };
 }
@@ -43,7 +46,10 @@ function referencesEarlierResult(written, statement) {
   for (const variable of written) {
     if (
       variable.references.some(
-        ({ identifier }) => identifier.range[0] >= start && identifier.range[1] <= end,
+        (reference) =>
+          reference.isRead() &&
+          reference.identifier.range[0] >= start &&
+          reference.identifier.range[1] <= end,
       )
     )
       return true;
@@ -86,7 +92,7 @@ module.exports = rule(
       }
       for (const statement of statements) {
         const entry = awaitedStatement(statement, context);
-        const facts = entry && inspectAwait(entry.awaited, context);
+        const facts = entry && inspectStatement(statement, context);
         if (!facts || facts.writes) {
           finish();
           continue;
@@ -96,7 +102,7 @@ module.exports = rule(
           independent = !facts.conditional && !referencesEarlierResult(written, statement);
         }
         count++;
-        for (const variable of entry.variables) written.add(variable);
+        for (const variable of entry) written.add(variable);
       }
       finish();
     }

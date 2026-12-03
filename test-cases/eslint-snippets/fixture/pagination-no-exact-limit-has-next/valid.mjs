@@ -26,3 +26,8 @@ async function memberFetch(api, limit) {
   const rows = await api.fetch({ limit: limit + 1 });
   return { hasNext: rows.length >= limit };
 }
+async function normalizedLimit(api, limit) {
+  limit = Math.min(limit, 100);
+  const rows = await api.fetch(limit + 1);
+  return { hasNext: rows.length >= limit };
+}

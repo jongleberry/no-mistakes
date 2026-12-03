@@ -401,8 +401,10 @@ Oxlint 1:27 no-mistakes(no-placeholder-never-type-exports) Do not export placeho
 eslint-snippets/fixture/no-sequential-independent-awaits/invalid.mjs
 ESLint 3:3 no-mistakes/no-sequential-independent-awaits (sequential) Batch these 4 independent awaits with Promise.all, a helper, or a single query.
 ESLint 10:3 no-mistakes/no-sequential-independent-awaits (sequential) Batch these 3 independent awaits with Promise.all, a helper, or a single query.
+ESLint 16:3 no-mistakes/no-sequential-independent-awaits (sequential) Batch these 3 independent awaits with Promise.all, a helper, or a single query.
 Oxlint 3:3 no-mistakes(no-sequential-independent-awaits) Batch these 4 independent awaits with Promise.all, a helper, or a single query.
 Oxlint 10:3 no-mistakes(no-sequential-independent-awaits) Batch these 3 independent awaits with Promise.all, a helper, or a single query.
+Oxlint 16:3 no-mistakes(no-sequential-independent-awaits) Batch these 3 independent awaits with Promise.all, a helper, or a single query.
 
 ## no-top-level-await
 eslint-snippets/fixture/no-top-level-await/await-using.ts
@@ -499,12 +501,14 @@ ESLint 5:3 no-mistakes/pagination-no-exact-limit-has-next (exactLimit) Fetch lim
 ESLint 11:19 no-mistakes/pagination-no-exact-limit-has-next (exactLimit) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
 ESLint 15:12 no-mistakes/pagination-no-exact-limit-has-next (exactLimit) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
 ESLint 19:12 no-mistakes/pagination-no-exact-limit-has-next (exactLimit) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+ESLint 24:12 no-mistakes/pagination-no-exact-limit-has-next (exactLimit) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
 Oxlint 3:9 no-mistakes(pagination-no-exact-limit-has-next) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
 Oxlint 4:20 no-mistakes(pagination-no-exact-limit-has-next) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
 Oxlint 5:3 no-mistakes(pagination-no-exact-limit-has-next) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
 Oxlint 11:19 no-mistakes(pagination-no-exact-limit-has-next) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
 Oxlint 15:12 no-mistakes(pagination-no-exact-limit-has-next) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
 Oxlint 19:12 no-mistakes(pagination-no-exact-limit-has-next) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+Oxlint 24:12 no-mistakes(pagination-no-exact-limit-has-next) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
 
 ## playwright-assertion-timeout-cap
 eslint-snippets/fixture/playwright-assertion-timeout-cap/branches.spec.ts

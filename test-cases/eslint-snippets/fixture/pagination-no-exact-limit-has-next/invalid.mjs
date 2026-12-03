@@ -18,3 +18,8 @@ async function localSlice(limit, source) {
   const rows = source.slice(0, limit + 1);
   return { hasMore: rows.length >= limit };
 }
+async function changedLimit(limit) {
+  const rows = await findRows({ limit: limit + 1 });
+  limit += 1;
+  return { hasNext: rows.length >= limit };
+}

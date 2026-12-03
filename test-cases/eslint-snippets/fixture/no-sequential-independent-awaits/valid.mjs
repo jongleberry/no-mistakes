@@ -38,3 +38,10 @@ async function nestedUpdate() {
   await third();
   return value;
 }
+async function updateInPattern() {
+  let offset = 0;
+  const { [offset++]: value } = await first();
+  await second(offset);
+  await third();
+  return value;
+}

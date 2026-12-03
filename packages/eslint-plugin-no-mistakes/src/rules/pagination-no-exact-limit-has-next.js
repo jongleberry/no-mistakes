@@ -2,7 +2,7 @@
 
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
-const { unwrapExpression } = require("./async-ast");
+const { findContainingFunction, unwrapExpression } = require("./async-ast");
 const {
   memberPropertyName,
   resolveVariable,
@@ -40,7 +40,17 @@ function overfetches(rows, limit, context) {
   const init = stableConstInitializer(unwrapExpression(rows), context, new Set());
   if (!init) return false;
   const limitVariable = resolveVariable(limit, context);
-  if (limitVariable?.references.some((reference) => reference.isWrite() && !reference.init)) {
+  const fetchFunction = findContainingFunction(init);
+  if (
+    limitVariable?.references.some((reference) => {
+      if (!reference.isWrite() || reference.init) return false;
+      const { identifier } = reference;
+      return (
+        findContainingFunction(identifier) !== fetchFunction ||
+        (identifier.range[0] >= init.range[0] && identifier.range[0] < limit.range[0])
+      );
+    })
+  ) {
     return false;
   }
 
@@ -69,7 +79,8 @@ function overfetches(rows, limit, context) {
     }
     if (
       value.arguments.length === 1 &&
-      callee.type === "Identifier" &&
+      (callee.type === "Identifier" ||
+        (callee.type === "MemberExpression" && method !== "slice")) &&
       plusOne(value.arguments[0])
     ) {
       return true;

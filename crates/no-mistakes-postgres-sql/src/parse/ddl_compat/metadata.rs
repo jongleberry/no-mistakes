@@ -12,14 +12,8 @@ pub(super) fn validate(code: &[TokenWithSpan]) -> bool {
 }
 
 fn parse(parser: &mut Parser<'_>) -> Result<(), ParserError> {
-    if parser.parse_keywords(&[Keyword::COMMENT, Keyword::ON, Keyword::TRIGGER]) {
-        parser.parse_identifier()?;
-        parser.expect_keyword_is(Keyword::ON)?;
-        parser.parse_object_name(false)?;
-        parser.expect_keyword_is(Keyword::IS)?;
-        if !parser.parse_keyword(Keyword::NULL) {
-            parser.parse_literal_string()?;
-        }
+    if parser.parse_keywords(&[Keyword::COMMENT, Keyword::ON]) {
+        super::comment::parse_relation_object(parser)?;
     } else if parser.parse_keywords(&[Keyword::ALTER, Keyword::INDEX]) {
         let _ = parser.parse_keywords(&[Keyword::IF, Keyword::EXISTS]);
         parser.parse_object_name(false)?;

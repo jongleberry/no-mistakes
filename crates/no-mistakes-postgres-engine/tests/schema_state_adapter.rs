@@ -4,6 +4,11 @@ use no_mistakes_postgres_engine::{
 use no_mistakes_postgres_sql::extract_migration_facts;
 use std::path::{Path, PathBuf};
 
+#[path = "schema_state_adapter/review_safety.rs"]
+mod review_safety;
+#[path = "schema_state_adapter/view_binding_review.rs"]
+mod view_binding_review;
+
 fn fixture_dir(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/postgres/schema-state")
@@ -259,11 +264,11 @@ fn round3_regressions_desc_nulls_fks_partitions_cascade_and_pg_temp() {
     // 5. Explicit search_path (public, pg_temp) drops public.shadow_tbl, not temp.
     assert!(state.relation("public", "shadow_tbl").is_none());
 
-    // 6. PRIMARY KEY USING INDEX marks Columns unknown.
-    assert!(!state
-        .coverage("public", "pk_using_idx", Cat::Columns)
-        .unwrap()
-        .is_proven());
+    let promoted = state.relation("public", "pk_using_idx").unwrap();
+    assert!(promoted.coverage.all_proven());
+    assert!(!promoted.columns[0].nullable);
+    assert!(promoted.indexes["pk_using_idx_pkey"].constraint_backed);
+    assert!(!promoted.indexes.contains_key("pk_using_idx_u"));
 
     // 7 & 8. Non-literal set_config scope and DROP SEQUENCE CASCADE mark coverage unknown.
     let opaque = load_state("edge-cases", &["08_review_round3_opaque.sql"]);
@@ -282,17 +287,55 @@ fn round3_regressions_desc_nulls_fks_partitions_cascade_and_pg_temp() {
 }
 
 #[test]
-fn opaque_constraint_drop_cannot_prove_uniqueness() {
+fn dropped_primary_key_cannot_prove_uniqueness() {
     let state = load_state("coverage-poisoning", &["03_dropped_primary_key.sql"]);
     let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
-    assert_eq!(catalog.coverage(), CatalogCoverage::Partial);
+    assert_eq!(catalog.coverage(), CatalogCoverage::Complete);
     let id = ["id".to_string()];
     assert!(!catalog.columns_pin_one_row("stale_key", &id));
     assert!(catalog.columns_pin_one_row("proven_key", &id));
 }
 
 #[test]
-fn unknown_partition_edges_do_not_hide_relations_or_prove_descendant_absence() {
+fn unknown_enum_mutation_withholds_only_the_affected_value_lists() {
+    let state = load_state("edge-cases", &["review_enum_scope.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, None).unwrap();
+    assert!(catalog.enum_type("enum_review.status").is_none());
+    assert!(catalog.enum_type("unchanged_status").is_some());
+}
+
+#[test]
+fn conditional_enum_mutations_withhold_selected_enums_from_the_catalog() {
+    let state = load_state("edge-cases", &["review_conditional_enum.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, None).unwrap();
+    assert!(catalog.enum_type("public.status").is_none());
+    assert!(catalog.enum_type("public.maybe_dropped_status").is_none());
+    assert!(catalog.enum_type("enum_review.status").is_some());
+}
+
+#[test]
+fn an_untracked_function_cascade_withholds_generated_key_evidence() {
+    let state = load_state("edge-cases", &["review_optional_routine_cascades.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("forgotten")).unwrap();
+    assert!(!catalog.columns_pin_one_row("generated_ids", &["id".into()]));
+}
+
+#[test]
+fn unknown_argument_type_only_withholds_candidate_routine_signatures() {
+    let state = load_state("edge-cases", &["qualified_routine_unknown_path.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    let mut signatures = catalog
+        .functions()
+        .filter(|function| function.name == "check_status");
+    assert!(signatures
+        .next()
+        .and_then(|function| function.signature.as_deref())
+        .is_some_and(|signature| signature.contains("integer")));
+    assert!(signatures.next().is_none());
+}
+
+#[test]
+fn partition_and_inheritance_edges_follow_ddl() {
     let state = load_state("edge-cases", &["partition_coverage_edges.sql"]);
     let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
     assert!(catalog
@@ -303,8 +346,8 @@ fn unknown_partition_edges_do_not_hide_relations_or_prove_descendant_absence() {
         .unwrap()
         .partition_of
         .is_none());
-    assert_eq!(catalog.has_descendants("partition_parent"), None);
-    assert_eq!(catalog.has_descendants("inheritance_parent"), None);
+    assert_eq!(catalog.has_descendants("partition_parent"), Some(false));
+    assert_eq!(catalog.has_descendants("inheritance_parent"), Some(true));
     assert!(state.relation("public", "dropped_parent").is_none());
     assert!(state.relation("public", "dropped_partition").is_none());
 
@@ -321,3 +364,109 @@ fn adapter_preserves_always_identity_storage_code() {
     assert_eq!(table.columns[0].name, "id");
     assert_eq!(table.columns[0].identity.as_deref(), Some("a"));
 }
+
+#[test]
+fn drop_function_cascade_removes_views_using_it_as_a_table() {
+    let state = load_state("ddl-view-shape", &["views.sql"]);
+    for view in [
+        "function_view",
+        "lateral_function_view",
+        "nested_function_view",
+    ] {
+        assert!(state.relation("public", view).is_none(), "{view}");
+    }
+    assert!(state.relation("public", "aliased_view").is_some());
+}
+
+#[test]
+fn skipped_search_path_mutations_only_withhold_affected_views() {
+    let state = load_state(
+        "ddl-view-bindings",
+        &["1_creation_bindings.sql", "2_unknown_mutations.sql"],
+    );
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    for name in [
+        "removed_by_unknown_path",
+        "cascade_root",
+        "cascade_child",
+        "cascade_leaf",
+        "possibly_replaced",
+    ] {
+        assert!(state.relation("public", name).is_some(), "{name}");
+        assert!(catalog.view_query(name).is_none(), "{name}");
+    }
+    assert!(catalog.view_query("surviving_control").is_some());
+    assert!(catalog.view_query("record_view").is_some());
+}
+
+#[test]
+fn cascading_view_drop_withholds_policies_referencing_the_removed_view() {
+    let state = load_state("ddl-view-bindings", &["3_policy_cascade.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    assert!(state.relation("public", "policy_source_view").is_none());
+    assert!(catalog.table("policy_target").is_some());
+    assert!(catalog.relation_row_security("policy_target").is_none());
+}
+
+#[test]
+fn an_unqualified_view_call_cannot_borrow_the_visible_catalogs_function() {
+    let state = load_state("ddl-view-bindings", &["4_routine_bindings.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    assert!(state.relation("public", "unqualified_call").is_some());
+    assert!(catalog.view_query("unqualified_call").is_none());
+    assert!(catalog
+        .try_view_query("qualified_call")
+        .unwrap()
+        .to_string()
+        .contains("routine_archive.different_count(1)"));
+}
+
+#[test]
+fn views_inheriting_temporary_sources_expire_at_the_file_boundary() {
+    let state = load_state("ddl-view-bindings", &["5_inferred_temp_views.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    for name in ["inferred_temporary", "inferred_twice"] {
+        assert!(state.relation("public", name).is_none(), "{name}");
+        assert!(state.relation("pg_temp", name).is_none(), "{name}");
+        assert!(catalog.view_query(name).is_none(), "{name}");
+    }
+    assert!(catalog.view_query("durable_view").is_some());
+    assert_eq!(
+        state.relation("public", "session_source").unwrap().columns[0].name,
+        "persistent_id"
+    );
+}
+
+#[test]
+fn attaching_a_subtree_keeps_trigger_modes_and_clones_new_parent_triggers() {
+    use no_mistakes_postgres_sql::SchemaTriggerMode::{Disabled, Origin, Replica};
+
+    let state = load_state("ddl-policy-triggers", &["14_attach_trigger_subtree.sql"]);
+    let middle = state.relation("public", "attach_middle").unwrap();
+    let leaf = state.relation("public", "attach_leaf").unwrap();
+    assert_eq!(middle.triggers["existing"].mode, Origin);
+    assert_eq!(leaf.triggers["existing"].mode, Replica);
+    for relation in [middle, leaf] {
+        assert_eq!(relation.triggers["outer_only"].mode, Disabled);
+        assert!(relation.coverage.triggers.is_proven());
+    }
+}
+
+#[test]
+fn renaming_a_relation_withholds_an_affected_policy_query() {
+    let state = load_state("ddl-policy-triggers", &["15_policy_relation_rename.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    assert!(catalog.table("policy_source_renamed").is_some());
+    assert!(catalog
+        .relation_row_security("policy_rename_target")
+        .is_none());
+    assert!(catalog
+        .relation_row_security("policy_rename_control")
+        .is_some());
+}
+
+#[path = "schema_state_adapter/wildcards.rs"]
+mod wildcards;
+
+#[path = "schema_state_adapter/trigger_catalog.rs"]
+mod trigger_catalog;

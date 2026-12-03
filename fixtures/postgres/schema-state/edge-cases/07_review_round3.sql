@@ -38,7 +38,7 @@ SET search_path TO public, pg_temp;
 DROP TABLE shadow_tbl;
 RESET search_path;
 
--- 6. PRIMARY KEY USING INDEX marks Columns unknown alongside Constraints and Indexes.
+-- 6. PRIMARY KEY USING INDEX promotes the unique index and sets its columns NOT NULL.
 CREATE TABLE pk_using_idx (id integer);
 CREATE UNIQUE INDEX pk_using_idx_u ON pk_using_idx (id);
 ALTER TABLE pk_using_idx ADD CONSTRAINT pk_using_idx_pkey PRIMARY KEY USING INDEX pk_using_idx_u;

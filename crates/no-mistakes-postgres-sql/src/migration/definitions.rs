@@ -11,6 +11,7 @@ mod session;
 mod signature;
 pub(super) use barriers::Barriers;
 use signature::function_identity;
+pub(crate) use signature::pg_catalog_type_alias;
 
 pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
     if let Some(event) = session::record(statement) {

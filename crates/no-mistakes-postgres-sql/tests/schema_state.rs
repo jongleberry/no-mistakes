@@ -1,3 +1,23 @@
+#[path = "schema_state/alter_events.rs"]
+mod alter_events;
+#[path = "schema_state/alter_evidence.rs"]
+mod alter_evidence;
+#[path = "schema_state/auxiliary_matrix.rs"]
+mod auxiliary_matrix;
+#[path = "schema_state/auxiliary_replay.rs"]
+mod auxiliary_replay;
+#[path = "schema_state/coverage_paths.rs"]
+mod coverage_paths;
+#[path = "schema_state/index_lineage.rs"]
+mod index_lineage;
+#[path = "schema_state/inherited_alter.rs"]
+mod inherited_alter;
+#[path = "schema_state/partition_dependencies.rs"]
+mod partition_dependencies;
+#[path = "schema_state/partition_index_review.rs"]
+mod partition_index_review;
+#[path = "schema_state/policy_triggers.rs"]
+mod policy_triggers;
 use no_mistakes_postgres_sql::{
     extract_migration_facts, CategoryCoverage, SchemaCoverageCategory, SchemaIdentityKind,
     SchemaState,
@@ -136,7 +156,7 @@ fn per_relation_per_category_coverage_handles_known_and_unknown_targets() {
     let refs: Vec<(&str, &_)> = first_only.iter().map(|(p, f)| (p.as_str(), f)).collect();
     let state = SchemaState::from_named_files(&refs);
 
-    // Known-target ALTER TABLE accounts DROP COLUMN marks only accounts columns/constraints/indexes.
+    // An unmodeled exclusion constraint affects only the target table's relevant categories.
     for cat in [
         SchemaCoverageCategory::Columns,
         SchemaCoverageCategory::Constraints,
@@ -167,24 +187,17 @@ fn per_relation_per_category_coverage_handles_known_and_unknown_targets() {
             Some(&CategoryCoverage::Proven)
         );
     }
-    // CREATE TABLE copied (LIKE accounts) marks columns/constraints/indexes Unknown, leaving RLS Proven.
+    assert!(matches!(
+        state.coverage("public", "copied", SchemaCoverageCategory::Columns),
+        Some(CategoryCoverage::Unknown { file, line: 16, .. }) if file == "01_known_target.sql"
+    ));
     for cat in [
-        SchemaCoverageCategory::Columns,
         SchemaCoverageCategory::Constraints,
         SchemaCoverageCategory::Indexes,
+        SchemaCoverageCategory::Rls,
     ] {
-        match state.coverage("public", "copied", cat).unwrap() {
-            CategoryCoverage::Unknown { file, line, .. } => {
-                assert_eq!(file, "01_known_target.sql");
-                assert_eq!(*line, 16);
-            }
-            CategoryCoverage::Proven => panic!("expected copied.{cat:?} Unknown"),
-        }
+        assert!(proven(&state, "copied", cat));
     }
-    assert_eq!(
-        state.coverage("public", "copied", SchemaCoverageCategory::Rls),
-        Some(&CategoryCoverage::Proven)
-    );
 
     // Now replay both files: unknown-target statement in 02_unknown_target.sql poisons
     // every relation defined before line 6, while after_opaque stays Proven.
@@ -366,24 +379,24 @@ fn covers_pg_types_alter_categories_inheritance_and_reserved_names() {
         .coverage("public", "ctas_table", SchemaCoverageCategory::Columns)
         .unwrap()
         .is_proven());
-    assert!(!state
+    assert!(state
         .coverage("public", "child_part", SchemaCoverageCategory::Columns)
         .unwrap()
         .is_proven());
-    assert!(!state
+    assert!(state
         .coverage("public", "child_inherit", SchemaCoverageCategory::Columns)
         .unwrap()
         .is_proven());
 
-    for cat in SchemaCoverageCategory::ALL {
-        assert!(
-            !state
-                .coverage("public", "alter_targets", cat)
-                .unwrap()
-                .is_proven(),
-            "alter_targets.{cat:?} should be Unknown"
-        );
-    }
+    let altered = state.relation("public", "alter_targets_renamed").unwrap();
+    assert!(altered.coverage.all_proven());
+    assert_eq!(altered.columns[1].data_type, "bigint");
+    assert!(altered.primary_key.is_none());
+    assert_eq!(
+        altered.inherited_from,
+        [("public".into(), "alter_parent".into())]
+    );
+    assert!(state.relation("public", "alter_targets").is_none());
     let fk_child = state.relation("public", "fk_child").unwrap();
     assert!(fk_child.foreign_keys.is_empty());
     assert!(state.relation("public", "Order").is_some());
@@ -408,12 +421,8 @@ fn review_regressions_replay_and_coverage() {
         .unwrap();
     assert_eq!(detached.owned_by, None);
 
-    // 2. Parsed CREATE POLICY and CREATE TRIGGER mark only target Rls / Triggers unknown.
-    assert!(!proven(
-        &state,
-        "policy_target",
-        SchemaCoverageCategory::Rls
-    ));
+    // An unresolved trigger function affects its table; the policy can be replayed.
+    assert!(proven(&state, "policy_target", SchemaCoverageCategory::Rls));
     assert!(proven(
         &state,
         "policy_target",
@@ -425,6 +434,14 @@ fn review_regressions_replay_and_coverage() {
         SchemaCoverageCategory::Triggers
     ));
     assert!(proven(&state, "trig_target", SchemaCoverageCategory::Rls));
+    assert_eq!(
+        state
+            .relation("public", "policy_target")
+            .unwrap()
+            .policies
+            .len(),
+        1
+    );
 
     // 3. Unsupported EXCLUDE constraint poisons target Constraints and Indexes only.
     assert!(proven(&state, "excl_tbl", SchemaCoverageCategory::Columns));
@@ -453,18 +470,9 @@ fn review_regressions_replay_and_coverage() {
     assert!(multi.check_constraints.contains_key("multi_check_check"));
     assert!(multi.check_constraints.contains_key("multi_check_b_check1"));
 
-    // 7. INHERITS marks child Columns and Constraints unknown, keeping Indexes proven.
-    assert!(!proven(
-        &state,
-        "inh_child",
-        SchemaCoverageCategory::Columns
-    ));
-    assert!(!proven(
-        &state,
-        "inh_child",
-        SchemaCoverageCategory::Constraints
-    ));
-    assert!(proven(&state, "inh_child", SchemaCoverageCategory::Indexes));
+    let inherited = state.relation("public", "inh_child").unwrap();
+    assert_eq!(inherited.columns[0].name, "id");
+    assert!(inherited.coverage.all_proven());
 
     // 8. DROP TABLE CASCADE removes transitive inheritance descendants.
     assert!(state.relation("public", "drop_parent").is_none());
@@ -484,11 +492,8 @@ fn review_regressions_replay_and_coverage() {
 #[path = "schema_state/review_regressions.rs"]
 mod review_regressions;
 
-#[path = "schema_state/coverage_dependencies.rs"]
-mod coverage_dependencies;
+#[path = "schema_state/table_copies.rs"]
+mod table_copies;
 
-#[path = "schema_state/coverage_scope.rs"]
-mod coverage_scope;
-
-#[path = "schema_state/coverage_extract.rs"]
-mod coverage_extract;
+#[path = "schema_state/table_copy_matrix.rs"]
+mod table_copy_matrix;

@@ -1,4 +1,4 @@
-pub(super) fn alias(name: &str) -> Option<String> {
+pub(crate) fn alias(name: &str) -> Option<String> {
     let (scalar, array) = name
         .strip_prefix('_')
         .map_or((name, false), |name| (name, true));

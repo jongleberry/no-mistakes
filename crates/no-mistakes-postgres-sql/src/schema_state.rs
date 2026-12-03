@@ -3,16 +3,23 @@ use crate::types::SqlSchemaFileFacts;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+mod auxiliary;
+pub(crate) mod call_arguments;
 mod events;
 pub(crate) mod extract;
 mod model;
 mod objects;
+mod oid_literals;
 mod pg_type;
+mod regclass;
 mod replay;
 
+pub use auxiliary::*;
+pub use events::auxiliary::*;
 pub use events::{
-    SqlQualifiedName, SqlSchemaColumnDef, SqlSchemaConstraintDef, SqlSchemaCreateIndex,
-    SqlSchemaCreateTable, SqlSchemaEvent, SqlSchemaEventKind, SqlSchemaIndexKeyDef,
+    SqlQualifiedName, SqlSchemaAttachIndex, SqlSchemaColumnDef, SqlSchemaConstraintDef,
+    SqlSchemaCreateIndex, SqlSchemaCreateTable, SqlSchemaEvent, SqlSchemaEventKind,
+    SqlSchemaIndexKeyDef, SqlSchemaRenameIndex, SqlSchemaTableMutation,
 };
 pub use model::{
     CategoryCoverage, OpaqueSchemaStatement, RelationCoverage, SchemaCoverageCategory,
@@ -34,11 +41,24 @@ pub struct SchemaState {
     pub relations: BTreeMap<(String, String), SchemaRelation>,
     /// Live persistent sequences keyed by `(schema, name)`.
     pub sequences: BTreeMap<(String, String), SchemaSequence>,
+    #[serde(default)]
+    pub functions: BTreeMap<SchemaFunctionKey, SchemaFunction>,
+    #[serde(default)]
+    pub enums: BTreeMap<(String, String), SchemaEnum>,
     /// Opaque statements encountered during replay, in replay order.
     pub opaque_statements: Vec<OpaqueSchemaStatement>,
+    #[doc(hidden)]
+    #[serde(default)]
+    pub next_index_order: usize,
 }
 
 impl SchemaState {
+    fn allocate_index_order(&mut self) -> usize {
+        let order = self.next_index_order;
+        self.next_index_order += 1;
+        order
+    }
+
     /// Replay migration files ordered by `cmp_sql_rel` on their slash-normalized `path`.
     pub fn from_migration_files(files: &[&SqlSchemaFileFacts]) -> Self {
         let owned: Vec<(String, &SqlSchemaFileFacts)> = files

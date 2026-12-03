@@ -1,12 +1,16 @@
 //! Extract ordered `SqlSchemaEvent` records from sqlparser AST statements.
 use super::events::{SqlQualifiedName, SqlSchemaEvent, SqlSchemaEventKind};
 use super::model::SchemaCoverageCategory;
-use crate::idents::ident_key;
-use sqlparser::ast::{ObjectName, ObjectType, SequenceOptions, Statement};
+use sqlparser::ast::{ObjectType, SequenceOptions, Statement};
 
 mod alter;
+mod auxiliary;
 mod columns;
 mod comment;
+mod index_attach;
+mod index_rename;
+mod names;
+use names::{ident_parts, qualified_name};
 mod expression_details;
 use expression_details::check_naming_column;
 
@@ -28,7 +32,16 @@ pub(crate) fn record_statement(
         });
         return;
     }
-    if comment::record_sequence_owner(tokens, line, &source_order, out) {
+    if index_attach::record_utility(statement, tokens, line, &source_order, out) {
+        return;
+    }
+    let auxiliary = auxiliary::events(statement, tokens);
+    if !auxiliary.is_empty() {
+        out.extend(auxiliary.into_iter().map(|event| SqlSchemaEvent {
+            line,
+            source_order: source_order.clone(),
+            kind: SqlSchemaEventKind::Auxiliary(Box::new(event)),
+        }));
         return;
     }
     match statement {
@@ -48,7 +61,9 @@ pub(crate) fn record_statement(
             kind: SqlSchemaEventKind::CommitTransaction { chain: *chain },
         }),
         Statement::CreateTable(create) => {
-            if let Some((event, has_unsupported)) = table::extract_create_table(create, line) {
+            if let Some((event, has_unsupported)) =
+                table::extract_create_table(create, tokens, line)
+            {
                 let target = event.table.clone();
                 out.push(SqlSchemaEvent {
                     line,
@@ -72,7 +87,9 @@ pub(crate) fn record_statement(
                 }
             }
         }
-        Statement::AlterTable(alter) => alter::extract_alter_table(alter, line, &source_order, out),
+        Statement::AlterTable(alter) => {
+            alter::extract_alter_table(alter, tokens, line, &source_order, out)
+        }
         Statement::Drop {
             object_type: ObjectType::Table,
             names,
@@ -152,13 +169,13 @@ pub(crate) fn record_statement(
             out,
         ),
         Statement::Drop {
-            object_type: ObjectType::Schema | ObjectType::Type,
+            object_type: ObjectType::Schema,
             cascade: true,
             ..
         } => comment::push_opaque(
             line,
             source_order,
-            "cascading schema or type drop has schema-wide effects",
+            "cascading schema drop has schema-wide effects",
             out,
         ),
         Statement::Execute { .. } => comment::push_opaque(
@@ -168,27 +185,5 @@ pub(crate) fn record_statement(
             out,
         ),
         other => comment::record_unmodeled_ddl(other, line, source_order, out),
-    }
-}
-
-pub(super) fn ident_parts(name: &ObjectName) -> Vec<String> {
-    name.0
-        .iter()
-        .filter_map(|part| part.as_ident().map(ident_key))
-        .collect()
-}
-
-pub(super) fn qualified_name(name: &ObjectName) -> Option<SqlQualifiedName> {
-    let parts = ident_parts(name);
-    match parts.as_slice() {
-        [name] => Some(SqlQualifiedName {
-            schema: None,
-            name: name.clone(),
-        }),
-        [.., schema, name] => Some(SqlQualifiedName {
-            schema: Some(schema.clone()),
-            name: name.clone(),
-        }),
-        [] => None,
     }
 }

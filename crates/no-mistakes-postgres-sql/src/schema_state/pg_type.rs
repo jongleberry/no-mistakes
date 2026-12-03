@@ -2,6 +2,11 @@
 use crate::idents::{ident_key, pg_quote_ident};
 use sqlparser::ast::{ArrayElemTypeDef, CharacterLength, DataType, ExactNumberInfo, TimezoneInfo};
 
+mod function;
+pub(super) use function::format_function_type;
+mod lookup;
+pub(super) use lookup::lookup_name;
+
 pub(super) fn is_serial_type(data_type: &DataType) -> bool {
     matches!(
         data_type,
@@ -54,7 +59,7 @@ pub(super) fn format_pg_type(data_type: &DataType) -> String {
     }
 }
 
-fn array_element(data_type: &DataType) -> Option<&DataType> {
+pub(super) fn array_element(data_type: &DataType) -> Option<&DataType> {
     match data_type {
         DataType::Array(ArrayElemTypeDef::SquareBracket(inner, _))
         | DataType::Array(ArrayElemTypeDef::AngleBracket(inner))
@@ -116,6 +121,18 @@ fn format_custom(
     }
 }
 
+const TYPE_ALIASES: &[(&str, &str)] = &[
+    ("int4", "integer"),
+    ("int8", "bigint"),
+    ("int2", "smallint"),
+    ("timestamptz", "timestamp with time zone"),
+    ("timetz", "time with time zone"),
+    ("bool", "boolean"),
+    ("float4", "real"),
+    ("float8", "double precision"),
+    ("varchar", "character varying"),
+];
+
 fn format_type_alias(ident: &sqlparser::ast::Ident, has_modifiers: bool) -> String {
     const SERIAL_ALIASES: &[(&str, &str)] = &[
         ("serial", "integer"),
@@ -124,17 +141,6 @@ fn format_type_alias(ident: &sqlparser::ast::Ident, has_modifiers: bool) -> Stri
         ("serial8", "bigint"),
         ("smallserial", "smallint"),
         ("serial2", "smallint"),
-    ];
-    const TYPE_ALIASES: &[(&str, &str)] = &[
-        ("int4", "integer"),
-        ("int8", "bigint"),
-        ("int2", "smallint"),
-        ("timestamptz", "timestamp with time zone"),
-        ("timetz", "time with time zone"),
-        ("bool", "boolean"),
-        ("float4", "real"),
-        ("float8", "double precision"),
-        ("varchar", "character varying"),
     ];
     let name = ident_key(ident);
     if let Some((_, alias)) = SERIAL_ALIASES.iter().find(|(key, _)| *key == name) {

@@ -1,0 +1,1 @@
+ALTER INDEX external_parent_idx ATTACH PARTITION missing_parent_child_idx;

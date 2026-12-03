@@ -3,10 +3,11 @@ use super::model::SchemaProvenance;
 use super::SchemaState;
 use crate::migration_order::cmp_sql_rel;
 use crate::types::SqlSchemaFileFacts;
-use std::collections::BTreeMap;
 
+mod alter;
 mod apply_constraints;
 mod apply_table;
+mod auxiliary;
 mod columns;
 mod dependencies;
 mod indexes_sequences;
@@ -25,15 +26,14 @@ pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState
             .map(|(path, _)| (*path).to_string())
             .collect(),
         search_path: default_search_path(),
-        relations: BTreeMap::new(),
-        sequences: BTreeMap::new(),
-        opaque_statements: Vec::new(),
+        ..SchemaState::default()
     };
     for (file, facts) in ordered {
         state.search_path = default_search_path();
         replay_file(&mut state, file, facts.ddl_facts());
         steps::discard_temporary(&mut state);
     }
+    alter::partition::finish_index_coverage(&mut state);
     state
 }
 
@@ -80,6 +80,9 @@ fn apply_event<'a>(
     use super::events::SqlSchemaEventKind as Kind;
     let provenance = SchemaProvenance::new(file, event.line);
     if tx.unknown_path && scope::depends_on_search_path(&event.kind) {
+        if let Kind::Auxiliary(event) = &event.kind {
+            auxiliary::invalidate_skipped_mutation(state, event, &provenance);
+        }
         resolve::poison_all_defined(
             state,
             &steps::affected_categories(&event.kind),
@@ -89,6 +92,7 @@ fn apply_event<'a>(
         return;
     }
     match &event.kind {
+        Kind::Auxiliary(event) => auxiliary::apply(state, event, &provenance),
         Kind::UnknownSearchPath { local } => tx.set_unknown_path(state, *local),
         Kind::OpaqueAlter { .. } => scope::opaque_alter(state, &event.kind, &provenance),
         Kind::BeginTransaction => tx.begin(),
@@ -103,46 +107,47 @@ fn apply_event<'a>(
             local,
         } => tx.set_search_path(state, schemas, *default, *local, default_search_path),
         Kind::CreateTable(create) => apply_table::create_table(state, create, &provenance),
+        Kind::AlterTable {
+            table,
+            if_exists,
+            only,
+            mutation,
+        } => {
+            alter::apply(state, table, *if_exists, *only, mutation, &provenance);
+        }
         Kind::AddColumn { .. } | Kind::AddConstraint { .. } => {
             pending.apply_or_defer(state, &event.kind, &provenance)
         }
-        Kind::ValidateConstraint { table, name } => {
-            if let Some(rel) = resolve::existing_mut(state, table) {
-                if let Some(fk) = rel.foreign_keys.get_mut(name) {
-                    fk.validated = true;
-                }
-                if let Some(check) = rel.check_constraints.get_mut(name) {
-                    check.validated = true;
-                }
-            }
+        Kind::ValidateConstraint { table, name, only } => {
+            pending.defer_validation(table, name, *only)
         }
         Kind::SetColumnDefault {
             table,
             column,
+            only,
             default_expression,
         } => {
-            if let Some(col) = resolve::column_mut(state, table, column) {
-                col.default_expression = default_expression.clone();
-            }
+            columns::mutate_columns(state, table, column, *only, |column| {
+                column.default_expression = default_expression.as_ref().map(ToString::to_string);
+                column.default_ast.clone_from(default_expression);
+                column.default_provenance = default_expression.as_ref().map(|_| provenance.clone());
+                column.default_sequence = None;
+            });
         }
         Kind::SetColumnNotNull {
             table,
             column,
+            only,
             not_null,
         } => {
-            if let Some(col) = resolve::column_mut(state, table, column) {
-                col.nullable = !*not_null;
-            }
+            columns::set_not_null(state, table, column, *only, *not_null);
         }
         Kind::AddColumnIdentity {
             table,
             column,
             identity,
         } => {
-            if let Some(col) = resolve::column_mut(state, table, column) {
-                col.identity = Some(*identity);
-                col.nullable = false;
-            }
+            columns::add_identity(state, table, column, *identity);
         }
         Kind::DropTable {
             table,
@@ -150,6 +155,8 @@ fn apply_event<'a>(
             cascade,
         } => apply_table::drop_table(state, table, *if_exists, *cascade, &provenance),
         Kind::CreateIndex(index) => indexes_sequences::create_index(state, index, &provenance),
+        Kind::RenameIndex(index) => alter::rename_index(state, index, &provenance),
+        Kind::AttachIndex(index) => alter::partition::attach_index(state, index, &provenance),
         Kind::DropIndex {
             name,
             if_exists,

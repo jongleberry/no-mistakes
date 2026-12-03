@@ -1,10 +1,13 @@
 use super::super::keyword_of;
 use super::super::LocatedStatement;
-use sqlparser::ast::{AlterTableOperation, Expr, Partition, Statement};
+use sqlparser::ast::{AlterTableOperation, Expr, ForValues, ObjectName, Partition, Statement};
 use sqlparser::dialect::GenericDialect;
 use sqlparser::keywords::Keyword;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
+
+mod hash;
+use hash::hash_bound;
 
 // sqlparser 0.64 parses PostgreSQL ATTACH/DETACH PARTITION. A concurrent detach
 // inside a transaction stays untrusted. Generic recovery covers the rest.
@@ -49,17 +52,30 @@ pub(super) fn recover_partition_change(
             Parser::new(&dialect).with_tokens_with_locations(tokens)
         }
     };
-    let statement = parser.parse_statement().ok()?;
-    let Statement::AlterTable(table) = &statement else {
+    let mut statement = parser.parse_statement().ok()?;
+    let Statement::AlterTable(table) = &mut statement else {
         return None;
     };
-    let [operation] = table.operations.as_slice() else {
+    let [operation] = table.operations.as_mut_slice() else {
         return None;
     };
     let partition = match operation {
         AlterTableOperation::AttachPartition { partition } => {
-            if !partition_bound_suffix(&mut parser) {
-                return None;
+            if let RecoveredBounds::Hash(for_values) = partition_bound_suffix(&mut parser)? {
+                let partition = match partition {
+                    Partition::Expr(Expr::Identifier(ident)) => {
+                        ObjectName::from(vec![ident.clone()])
+                    }
+                    Partition::Expr(Expr::CompoundIdentifier(idents)) => {
+                        ObjectName::from(idents.clone())
+                    }
+                    _ => return None,
+                };
+                *operation = AlterTableOperation::AttachPartitionOf {
+                    partition,
+                    for_values,
+                };
+                return Some((statement, true));
             }
             partition
         }
@@ -93,30 +109,42 @@ pub(super) fn recover_partition_change(
     Some((statement, named))
 }
 
+enum RecoveredBounds {
+    Generic,
+    Hash(ForValues),
+}
+
 // The generic dialect stops after the partition name. Validate the remaining
 // PostgreSQL bound syntax without broadening recovery to unrelated ALTER TABLE SQL.
-fn partition_bound_suffix(parser: &mut Parser) -> bool {
-    if keyword_of(&parser.peek_token().token) == Some(Keyword::DEFAULT) {
+fn partition_bound_suffix(parser: &mut Parser) -> Option<RecoveredBounds> {
+    let bounds = if keyword_of(&parser.peek_token().token) == Some(Keyword::DEFAULT) {
         parser.next_token();
-        return matches!(parser.peek_token().token, Token::EOF);
-    }
-    if keyword_of(&parser.next_token().token) != Some(Keyword::FOR)
-        || keyword_of(&parser.next_token().token) != Some(Keyword::VALUES)
-    {
-        return false;
-    }
-    let valid = match keyword_of(&parser.next_token().token) {
-        Some(Keyword::FROM) => {
-            let lower = bound_expressions(parser, true);
-            lower.is_some()
-                && keyword_of(&parser.next_token().token) == Some(Keyword::TO)
-                && bound_expressions(parser, true) == lower
+        RecoveredBounds::Generic
+    } else {
+        if keyword_of(&parser.next_token().token) != Some(Keyword::FOR)
+            || keyword_of(&parser.next_token().token) != Some(Keyword::VALUES)
+        {
+            return None;
         }
-        Some(Keyword::IN) => bound_expressions(parser, false).is_some(),
-        Some(Keyword::WITH) => hash_bound(parser),
-        _ => false,
+        match keyword_of(&parser.next_token().token) {
+            Some(Keyword::FROM) => {
+                let lower = bound_expressions(parser, true)?;
+                if keyword_of(&parser.next_token().token) != Some(Keyword::TO)
+                    || bound_expressions(parser, true)? != lower
+                {
+                    return None;
+                }
+                RecoveredBounds::Generic
+            }
+            Some(Keyword::IN) => {
+                bound_expressions(parser, false)?;
+                RecoveredBounds::Generic
+            }
+            Some(Keyword::WITH) => RecoveredBounds::Hash(hash_bound(parser)?),
+            _ => return None,
+        }
     };
-    valid && matches!(parser.peek_token().token, Token::EOF)
+    matches!(parser.peek_token().token, Token::EOF).then_some(bounds)
 }
 
 // Parse complete comma-separated bound expressions instead of treating balanced
@@ -142,47 +170,5 @@ fn bound_expressions(parser: &mut Parser, allow_sentinels: bool) -> Option<usize
             Token::RParen => return Some(count),
             _ => return None,
         }
-    }
-}
-
-fn hash_bound(parser: &mut Parser) -> bool {
-    if parser.next_token().token != Token::LParen {
-        return false;
-    }
-    let mut modulus = None;
-    let mut remainder = None;
-    hash_option(parser, &mut modulus, &mut remainder)
-        && parser.next_token().token == Token::Comma
-        && hash_option(parser, &mut modulus, &mut remainder)
-        && parser.next_token().token == Token::RParen
-        && matches!((modulus, remainder), (Some(modulus), Some(remainder)) if remainder < modulus)
-}
-
-fn hash_option(
-    parser: &mut Parser,
-    modulus: &mut Option<i32>,
-    remainder: &mut Option<i32>,
-) -> bool {
-    match keyword_of(&parser.next_token().token) {
-        Some(Keyword::MODULUS) if modulus.is_none() => {
-            *modulus = positive_integer(parser.next_token().token);
-            modulus.is_some()
-        }
-        Some(Keyword::REMAINDER) if remainder.is_none() => {
-            *remainder = nonnegative_integer(parser.next_token().token);
-            remainder.is_some()
-        }
-        _ => false,
-    }
-}
-
-fn positive_integer(token: Token) -> Option<i32> {
-    nonnegative_integer(token).filter(|value| *value > 0)
-}
-
-fn nonnegative_integer(token: Token) -> Option<i32> {
-    match token {
-        Token::Number(raw, _) => raw.parse::<i32>().ok().filter(|value| *value >= 0),
-        _ => None,
     }
 }

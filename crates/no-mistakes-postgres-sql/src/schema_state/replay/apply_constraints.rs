@@ -1,20 +1,27 @@
+pub(super) mod checks;
 mod index;
+mod names;
+mod validation;
 use super::resolve;
-use crate::schema_state::events::SqlSchemaConstraintDef;
-use crate::schema_state::model::SchemaProvenance;
 use crate::schema_state::objects::{
     SchemaCheckConstraint, SchemaForeignKey, SchemaPrimaryKey, SchemaRelation,
     SchemaUniqueConstraint,
 };
-use crate::schema_state::SchemaState;
-use index::insert_constraint_index;
+use crate::schema_state::{SchemaProvenance, SchemaState, SqlSchemaConstraintDef};
+pub(super) use checks::check_definition;
+use checks::insert_check;
+use index::{insert_constraint_index, ConstraintIndex};
+pub(super) use names::constraint_name_taken;
+use names::index_backed_name;
+pub(super) use validation::validate;
 
 pub(super) fn apply_to_key(
     state: &mut SchemaState,
     key: &(String, String),
     constraint: &SqlSchemaConstraintDef,
     fallback: &SchemaProvenance,
-) {
+) -> Option<String> {
+    use sqlparser::ast::ConstraintReferenceMatchKind as MatchKind;
     match constraint {
         SqlSchemaConstraintDef::PrimaryKey {
             name,
@@ -27,9 +34,12 @@ pub(super) fn apply_to_key(
             let cname = name
                 .clone()
                 .unwrap_or_else(|| index_backed_name(state, key, None, "pkey"));
-            if let Some(rel) = state.relations.get_mut(key) {
+            {
+                let creation_order = state.allocate_index_order();
+                let rel = state.relations.get_mut(key).expect("known table");
                 for pk_col in columns {
                     if let Some(col) = rel.columns.iter_mut().find(|c| &c.name == pk_col) {
+                        col.local_not_null |= col.nullable;
                         col.nullable = false;
                     }
                 }
@@ -41,16 +51,22 @@ pub(super) fn apply_to_key(
                 insert_constraint_index(
                     rel,
                     &cname,
-                    columns,
-                    include_columns,
-                    true,
-                    !*deferrable,
+                    ConstraintIndex {
+                        columns,
+                        include_columns,
+                        primary: true,
+                        immediate: !*deferrable,
+                        nulls_not_distinct: false,
+                        creation_order,
+                    },
                     &prov,
                 );
+                Some(cname)
             }
         }
         SqlSchemaConstraintDef::Unique {
             name,
+            nulls_not_distinct,
             columns,
             deferrable,
             include_columns,
@@ -65,7 +81,9 @@ pub(super) fn apply_to_key(
                     .collect::<Vec<_>>();
                 index_backed_name(state, key, Some(&parts.join("_")), "key")
             });
-            if let Some(rel) = state.relations.get_mut(key) {
+            {
+                let creation_order = state.allocate_index_order();
+                let rel = state.relations.get_mut(key).expect("known table");
                 rel.unique_constraints.insert(
                     cname.clone(),
                     SchemaUniqueConstraint {
@@ -77,12 +95,17 @@ pub(super) fn apply_to_key(
                 insert_constraint_index(
                     rel,
                     &cname,
-                    columns,
-                    include_columns,
-                    false,
-                    !*deferrable,
+                    ConstraintIndex {
+                        columns,
+                        include_columns,
+                        primary: false,
+                        immediate: !*deferrable,
+                        nulls_not_distinct: *nulls_not_distinct,
+                        creation_order,
+                    },
                     &prov,
                 );
+                Some(cname)
             }
         }
         SqlSchemaConstraintDef::ForeignKey {
@@ -90,10 +113,12 @@ pub(super) fn apply_to_key(
             columns,
             referenced_table,
             referenced_columns,
+            match_kind,
             on_delete,
             on_update,
             validated,
             deferrable,
+            initially_deferred,
             line,
         } => {
             let prov = SchemaProvenance::new(fallback.file.clone(), *line);
@@ -101,43 +126,48 @@ pub(super) fn apply_to_key(
                 super::dependencies::reference_columns(state, referenced_table, referenced_columns)
             else {
                 super::dependencies::mark_unknown_reference(state, key, &prov);
-                return;
+                return None;
             };
-            if let Some(rel) = state.relations.get_mut(key) {
-                let cname = name.clone().unwrap_or_else(|| {
-                    super::names::allocate_generated_name(
-                        &key.1,
-                        Some(&columns.join("_")),
-                        "fkey",
-                        |candidate| constraint_name_taken(rel, candidate),
-                    )
-                });
-                rel.foreign_keys.insert(
-                    cname.clone(),
-                    SchemaForeignKey {
-                        name: cname,
-                        columns: columns.clone(),
-                        referenced_schema: ref_schema,
-                        referenced_table: ref_table,
-                        referenced_columns: ref_cols,
-                        on_delete: on_delete.clone(),
-                        on_update: on_update.clone(),
-                        validated: *validated,
-                        deferrable: *deferrable,
-                        provenance: prov,
-                    },
-                );
-            }
+            let rel = state.relations.get_mut(key).expect("known table");
+            let cname = name.clone().unwrap_or_else(|| {
+                super::names::allocate_generated_name(
+                    &key.1,
+                    Some(&columns.join("_")),
+                    "fkey",
+                    |candidate| constraint_name_taken(rel, candidate),
+                )
+            });
+            rel.foreign_keys.insert(
+                cname.clone(),
+                SchemaForeignKey {
+                    name: cname.clone(),
+                    columns: columns.clone(),
+                    referenced_schema: ref_schema,
+                    referenced_table: ref_table,
+                    referenced_columns: ref_cols,
+                    match_kind: (*match_kind != MatchKind::Simple).then_some(*match_kind),
+                    partition_of: None,
+                    on_delete: on_delete.clone(),
+                    on_update: on_update.clone(),
+                    validated: *validated,
+                    deferrable: *deferrable,
+                    initially_deferred: *initially_deferred,
+                    provenance: prov,
+                },
+            );
+            Some(cname)
         }
         SqlSchemaConstraintDef::Check {
             name,
             column,
-            definition,
+            expression,
+            no_inherit,
             validated,
             line,
         } => {
             let prov = SchemaProvenance::new(fallback.file.clone(), *line);
-            if let Some(rel) = state.relations.get_mut(key) {
+            {
+                let rel = state.relations.get_mut(key).expect("known table");
                 let cname = name.clone().unwrap_or_else(|| {
                     super::names::allocate_generated_name(
                         &key.1,
@@ -146,41 +176,22 @@ pub(super) fn apply_to_key(
                         |candidate| constraint_name_taken(rel, candidate),
                     )
                 });
-                rel.check_constraints.insert(
-                    cname.clone(),
+                insert_check(
+                    rel,
                     SchemaCheckConstraint {
-                        name: cname,
-                        definition: definition.clone(),
+                        name: cname.clone(),
+                        definition: check_definition(expression, *no_inherit),
+                        expression: Some(expression.clone()),
+                        no_inherit: *no_inherit,
+                        local: true,
+                        inheritance_count: 0,
                         validated: *validated,
                         provenance: prov,
+                        expression_provenance: None,
                     },
                 );
+                Some(cname)
             }
         }
     }
-}
-
-fn index_backed_name(
-    state: &SchemaState,
-    key: &(String, String),
-    columns: Option<&str>,
-    label: &str,
-) -> String {
-    super::names::allocate_generated_name(&key.1, columns, label, |candidate| {
-        resolve::schema_name_taken(state, &key.0, candidate)
-            || state
-                .relations
-                .get(key)
-                .is_some_and(|rel| constraint_name_taken(rel, candidate))
-    })
-}
-
-fn constraint_name_taken(rel: &SchemaRelation, candidate: &str) -> bool {
-    rel.check_constraints.contains_key(candidate)
-        || rel.unique_constraints.contains_key(candidate)
-        || rel.foreign_keys.contains_key(candidate)
-        || rel
-            .primary_key
-            .as_ref()
-            .is_some_and(|pk| pk.name == candidate)
 }

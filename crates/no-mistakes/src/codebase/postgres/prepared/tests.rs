@@ -344,3 +344,54 @@ fn view_use_only_preparation_omits_incomplete_recovered_statements() {
         ["notes", "complete_view"]
     );
 }
+
+#[test]
+fn prepared_migrations_preserve_statement_local_compatibility_ddl() {
+    use crate::codebase::postgres::parse::PreparedSql;
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/prepared-projection-scope");
+    let path = crate::codebase::ts_resolver::normalize_path(&root.join("sql/migration_compat.sql"));
+    let root = crate::codebase::ts_resolver::normalize_path(&root);
+    let sql = std::fs::read_to_string(&path).unwrap();
+    let prepared = PreparedSql::new(&sql);
+    let mut locations = Vec::new();
+    let statements = prepared
+        .parse_policy_with_locations(Some(&mut locations))
+        .expect("exercise the successful prepared parse");
+    let source_tokens =
+        super::sql::statement_sources::for_schema(prepared.tokens(), &[], Some(&locations));
+    assert_eq!(source_tokens.len(), statements.len());
+    assert!(source_tokens.iter().all(|tokens| !tokens.is_empty()));
+    assert!(
+        source_tokens
+            .iter()
+            .map(|tokens| tokens.len())
+            .sum::<usize>()
+            <= prepared.tokens().len(),
+        "statement token ranges must not index any source token twice"
+    );
+
+    let files = [path.clone()];
+    let sources = crate::codebase::rules::source_store_for_files(&files);
+    let facts = prepare(
+        &root,
+        &files,
+        &sources,
+        &CheckFactPlan {
+            postgres_schema: true,
+            postgres_sql_include: vec!["**/*.sql".into()],
+            ..Default::default()
+        },
+        &CheckFactMap::default(),
+    );
+    let located = no_mistakes_postgres_sql::migration::extract_migration_facts(&sql);
+    assert!(located.unanalyzable_statements.is_empty());
+    let schema = facts.schema(&path).unwrap();
+    assert_eq!(schema.schema_events, located.schema_events);
+    assert!(schema.schema_events.iter().any(|event| {
+        matches!(
+            event.kind,
+            no_mistakes_postgres_sql::SqlSchemaEventKind::AttachIndex(_)
+        )
+    }));
+}

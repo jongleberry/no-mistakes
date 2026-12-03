@@ -1,0 +1,10 @@
+{
+  "name": "id",
+  "data_type": "integer",
+  "nullable": false,
+  "default_expression": null,
+  "provenance": {
+    "file": "legacy.sql",
+    "line": 1
+  }
+}

@@ -1,8 +1,10 @@
+mod inheritance_order;
 use crate::schema_state::events::SqlQualifiedName;
 use crate::schema_state::model::{OpaqueSchemaStatement, SchemaCoverageCategory, SchemaProvenance};
 use crate::schema_state::objects::{SchemaColumn, SchemaRelation};
 use crate::schema_state::SchemaState;
 use crate::types::SqlUnanalyzableStatement;
+pub(in crate::schema_state::replay) use inheritance_order::inheritance_order;
 
 mod unsupported_ddl;
 use unsupported_ddl::unsupported_ddl_categories;
@@ -39,25 +41,26 @@ pub(super) fn apply_opaque(
     reason: &str,
     provenance: &SchemaProvenance,
 ) {
-    if let Some(key) = target.and_then(|target| relation_key(state, target)) {
-        if categories.contains(&SchemaCoverageCategory::Triggers) {
-            super::dependencies::invalidate_partition_triggers(state, &key, reason, provenance);
-        }
-        if let Some(rel) = state.relations.get_mut(&key) {
-            for category in categories {
-                rel.coverage.mark_unknown(*category, reason, provenance);
-            }
-            state.opaque_statements.push(OpaqueSchemaStatement {
-                file: provenance.file.clone(),
-                line: provenance.line,
-                reason: reason.to_string(),
-                target: Some(key),
-                categories: categories.to_vec(),
-            });
-            return;
-        }
+    let Some(key) = target.and_then(|target| relation_key(state, target)) else {
+        poison_all_defined(state, categories, reason, provenance);
+        return;
+    };
+    if categories.contains(&SchemaCoverageCategory::Triggers) {
+        super::dependencies::invalidate_partition_triggers(state, &key, reason, provenance);
     }
-    poison_all_defined(state, categories, reason, provenance);
+    let relation = state.relations.get_mut(&key).expect("resolved DDL target");
+    for category in categories {
+        relation
+            .coverage
+            .mark_unknown(*category, reason, provenance);
+    }
+    state.opaque_statements.push(OpaqueSchemaStatement {
+        file: provenance.file.clone(),
+        line: provenance.line,
+        reason: reason.to_string(),
+        target: Some(key),
+        categories: categories.to_vec(),
+    });
 }
 
 pub(super) fn poison_all_defined(

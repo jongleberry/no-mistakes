@@ -2,6 +2,8 @@ use crate::schema_state::{
     SchemaCoverageCategory, SchemaProvenance, SchemaState, SqlQualifiedName,
 };
 
+pub(super) mod expressions;
+
 pub(super) fn invalidate_referencing_constraints(
     state: &mut SchemaState,
     dropped_owner: Option<(String, String)>,
@@ -45,14 +47,62 @@ pub(super) fn invalidate_referencing_constraints(
 pub(super) fn remove_owned_sequences(
     state: &mut SchemaState,
     dropped_relations: &[(String, String)],
-) {
-    state.sequences.retain(|_, sequence| {
-        sequence.owned_by.as_ref().is_none_or(|(schema, table, _)| {
-            !dropped_relations
-                .iter()
-                .any(|(s, t)| s == schema && t == table)
-        })
+) -> Vec<(String, String)> {
+    let mut dropped = Vec::new();
+    state.sequences.retain(|key, sequence| {
+        let owned = sequence
+            .owned_by
+            .as_ref()
+            .is_some_and(|(schema, table, _)| {
+                dropped_relations
+                    .iter()
+                    .any(|(s, t)| s == schema && t == table)
+            });
+        if owned {
+            dropped.push(key.clone());
+        }
+        !owned
     });
+    dropped
+}
+
+pub(super) fn invalidate_dropped_relation_expressions(
+    state: &mut SchemaState,
+    names: impl IntoIterator<Item = (String, String)>,
+    at: &SchemaProvenance,
+) {
+    let names: expressions::DroppedNames = names.into_iter().collect();
+    let reason = "DDL cascade may remove expressions referencing a dropped relation";
+    for rel in state.relations.values_mut() {
+        for col in &mut rel.columns {
+            if col
+                .default_sequence
+                .as_ref()
+                .is_some_and(|seq| names.contains_qualified(seq))
+            {
+                col.default_expression = None;
+                col.default_ast = None;
+                col.default_provenance = None;
+                col.default_sequence = None;
+            }
+        }
+        names.invalidate_relation(rel, reason, at);
+    }
+}
+
+pub(super) fn invalidate_renamed_relation_expressions(
+    state: &mut SchemaState,
+    name: (String, String),
+    at: &SchemaProvenance,
+) {
+    let names: expressions::DroppedNames = std::iter::once(name).collect();
+    for relation in state.relations.values_mut() {
+        names.invalidate_relation(
+            relation,
+            "relation rename may change stored expressions",
+            at,
+        );
+    }
 }
 
 pub(super) fn invalidate_expression_dependencies(
@@ -91,11 +141,10 @@ pub(super) fn invalidate_partition_triggers(
         .into_iter()
         .skip(1)
     {
-        if let Some(partition) = state.relations.get_mut(&key) {
-            partition
-                .coverage
-                .mark_unknown(SchemaCoverageCategory::Triggers, reason, provenance);
-        }
+        let partition = state.relations.get_mut(&key).expect("known partition");
+        partition
+            .coverage
+            .mark_unknown(SchemaCoverageCategory::Triggers, reason, provenance);
     }
 }
 
@@ -104,7 +153,8 @@ pub(super) fn mark_unknown_reference(
     key: &(String, String),
     provenance: &SchemaProvenance,
 ) {
-    if let Some(relation) = state.relations.get_mut(key) {
+    for target in super::resolve::descendant_closure(state, key.clone(), false) {
+        let relation = state.relations.get_mut(&target).expect("known relation");
         relation.coverage.mark_unknown(
             crate::schema_state::SchemaCoverageCategory::Constraints,
             "foreign key target columns cannot be proven",
@@ -122,7 +172,7 @@ pub(super) fn reference_columns(
     if !explicit_columns.is_empty() {
         return Some((key, explicit_columns.to_vec()));
     }
-    let relation = state.relations.get(&key)?;
+    let relation = &state.relations[&key];
     if !relation.coverage.columns.is_proven() || !relation.coverage.constraints.is_proven() {
         return None;
     }

@@ -26,9 +26,10 @@ const DEFINED_TYPES = new Set([
 ]);
 
 function defaultPresence(node, context, seen = new Set(), depth = 0) {
+  if (node === "unresolved") return "uncertain";
   node = unwrapSequence(unwrapExpression(node));
   if (!node || seen.has(node)) return "unknown";
-  if (depth >= MAX_DEPTH) return "depth-limit";
+  if (depth >= MAX_DEPTH) return "uncertain";
   if (DEFINED_TYPES.has(node.type)) return "defined";
   if (node.type === "UnaryExpression" && node.operator !== "void") return "defined";
   if (node.type !== "Identifier") return "unknown";
@@ -80,7 +81,7 @@ function markDefinedDefaults(pattern, source, context, defaultStates) {
     const name = patternSegment(prop, context);
     if (name == null) continue;
     const value = propertyValue(source, name, context);
-    if (typeof value !== "object" || !value) continue;
+    if (!value || value === "missing") continue;
     const presence = defaultPresence(value, context);
     if (presence !== "unknown" && prop.value.type === "AssignmentPattern") {
       defaultStates.set(prop.value, presence);
@@ -105,7 +106,7 @@ function markForOfDefaults(pattern, right, context, defaultStates) {
       for (const node of common.keys()) {
         const state = elementStates.get(node);
         if (!state) common.delete(node);
-        else if (state === "depth-limit") common.set(node, state);
+        else if (state === "uncertain") common.set(node, state);
       }
     }
     if (common.size === 0) return;

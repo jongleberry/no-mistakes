@@ -79,6 +79,10 @@ function elementOrigin(node, context, modules, seen, classify, depth = 0) {
   }
   if (node.type === "MemberExpression")
     return memberIterableOrigin(node, context, modules, seen, classify, depth);
+  if (node.type === "CallExpression") {
+    const binding = resolveModuleBinding(node, context);
+    if (binding?.source && !modules.has(binding.source)) return other();
+  }
   if (node.type !== "ArrayExpression") return unknown();
   if (node.elements.length === 0) return other();
   const next = new Set(seen).add(node);
@@ -109,7 +113,8 @@ function patternSegment(prop, context) {
   const literal = literalString(property);
   if (literal != null) return literal;
   const value = property?.type === "Literal" ? property.value : null;
-  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint")
+    return String(value);
   return constString(property, context);
 }
 

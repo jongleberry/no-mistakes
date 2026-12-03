@@ -11,3 +11,6 @@ bigIntKey["0"].chat.completions.create();
 
 const dynamicKey = { [key]: localClient };
 dynamicKey[0].chat.completions.create();
+
+bigIntKey[0n].chat.completions.create();
+const { [0n]: { chat: { completions } } } = bigIntKey;

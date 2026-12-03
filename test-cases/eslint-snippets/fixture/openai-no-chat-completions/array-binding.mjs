@@ -130,3 +130,8 @@ cappedDefault.create({});
 
 const [{ client: { chat: { completions: appliedDefault } } = new OpenAI() }] = [{}];
 appliedDefault.create({});
+
+function spreadDefault(overrides) {
+  const [{ client: { chat: { completions: fallback } } = new OpenAI() }] = [{ ...overrides }];
+  fallback.create({});
+}

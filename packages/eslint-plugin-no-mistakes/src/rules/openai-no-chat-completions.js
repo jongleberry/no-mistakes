@@ -155,7 +155,7 @@ module.exports = {
       const isArray = pattern.type === "ArrayPattern";
       const origin = isArray
         ? elementOrigin(receiver, context, modules, new Set(), classify)
-        : combine(receiver, context, modules);
+        : combine(receiver, context, modules, pathOf(receiver, context, false));
       if (isArray) markDefinedDefaults(pattern, receiver, context, defaultStates);
       if (isArray ? origin.status === OTHER : matchKind(origin.segments, chain) !== "none") return;
       walkPattern(pattern, origin.segments, origin.status, receiver, patternTools);
@@ -201,7 +201,7 @@ module.exports = {
         checkBinding(
           node.left,
           node.right,
-          state === "depth-limit" ? uncertainDefaultTools(tools) : tools,
+          state === "uncertain" ? uncertainDefaultTools(tools) : tools,
         );
       },
       CatchClause(node) {

@@ -41,7 +41,9 @@ function segmentName(member, context) {
   if (literal != null) return literal;
   if (
     property?.type === "Literal" &&
-    (typeof property.value === "number" || typeof property.value === "boolean")
+    (typeof property.value === "number" ||
+      typeof property.value === "boolean" ||
+      typeof property.value === "bigint")
   ) {
     return String(property.value);
   }

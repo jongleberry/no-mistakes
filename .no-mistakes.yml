@@ -323,10 +323,12 @@ checks:
         - test-cases/codebase-analysis/receiver-acquisition/assignment-rhs-borrowed-roots.mts
         - "test-cases/codebase-analysis/test-no-unmocked-dynamic-imports-runner-executions/**"
         - test-cases/codebase-analysis/text-origin-facts/fixture/shapes.ts
+        - "test-cases/codebase-analysis/value-flow-foreign-parameter-timing/fixture/**"
         - "test-cases/codebase-analysis/value-flow-forward-receiver-alias/fixture/**"
         - "test-cases/codebase-analysis/value-flow-guarded-array-replay/fixture/**"
         - test-cases/codebase-analysis/value-flow-mutation-alias-index/fixture/src/aliases.mts
         - "test-cases/codebase-analysis/value-flow-receiver-evaluation-order/fixture/**"
+        - "test-cases/codebase-analysis/value-flow-replacement-cold/fixture/**"
         - "test-cases/integration-tests/parse-errors/fixture/**"
         - "test-cases/rules/coverage-producer-assertion-owner-builtins/fixture/**"
         - "test-cases/rules/forbidden-calls/argument-predicates/fixture/**"

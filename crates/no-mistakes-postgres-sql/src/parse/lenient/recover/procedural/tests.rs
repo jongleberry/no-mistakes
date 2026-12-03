@@ -354,6 +354,14 @@ fn exception_conditions_and_raise_statements_validate_grammar() {
 fn body_state_rejects_mismatched_end_and_recovers_after_failed_headers() {
     for (chunks, expected) in [
         (["BEGIN NULL", "END IF"], vec![true, false]),
+        (
+            ["<<outer>> DECLARE value integer", "<<inner>> DECLARE"],
+            vec![true, false],
+        ),
+        (
+            ["<<outer>> DECLARE value integer", "<<inner>> BEGIN NULL"],
+            vec![true, false],
+        ),
         (["CASE WHEN 1 + THEN NULL", "END CASE"], vec![false, true]),
         (["IF 1 + THEN NULL", "END IF"], vec![false, true]),
         (["WHILE 1 + LOOP NULL", "END LOOP"], vec![false, true]),

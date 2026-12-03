@@ -76,14 +76,16 @@ fn escaped_fragments_are_validated_after_the_bytes_are_joined() {
         "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/escaped-chunk-invalid.sql"
     ));
     for (sql, expected) in [(valid, true), (invalid, false)] {
-        let tokens = Tokenizer::new(&PostgreSqlDialect {}, sql)
-            .with_unescape(false)
-            .tokenize_with_location()
-            .unwrap();
-        assert_eq!(
-            super::super::BodyState::default().control_chunk(&tokens),
-            expected,
-            "{sql}"
-        );
+        for chunk in sql.split("\n\n") {
+            let tokens = Tokenizer::new(&PostgreSqlDialect {}, chunk)
+                .with_unescape(false)
+                .tokenize_with_location()
+                .unwrap();
+            assert_eq!(
+                super::super::BodyState::default().control_chunk(&tokens),
+                expected,
+                "{chunk}"
+            );
+        }
     }
 }

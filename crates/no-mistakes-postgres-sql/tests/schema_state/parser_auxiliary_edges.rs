@@ -94,8 +94,11 @@ fn replay_withholds_complex_wildcards_and_preserves_proven_output_aliases() {
         "SELECT 1 + 2 AS \"External Name\""
     );
     let union = view("parser_aliased_union");
-    assert!(union.has_proven_definition());
-    assert!(union.definition.ends_with("AS view_output (external_name)"));
+    assert!(!union.has_proven_definition());
+    assert_eq!(
+        union.definition,
+        "SELECT zeta FROM public.parser_shape UNION ALL SELECT alpha FROM public.parser_shape"
+    );
     assert!(state.relation("public", "parser_materialized").is_none());
     assert!(state.relation("public", "parser_absent_final").is_none());
     let materialized = relation("parser_materialized_final");

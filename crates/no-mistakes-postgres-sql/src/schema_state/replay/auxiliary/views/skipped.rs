@@ -94,6 +94,7 @@ fn forget_replacement_dependencies(state: &mut SchemaState, targets: &[RelationK
             view.function_dependencies.clear();
             view.function_candidates.clear();
             view.type_dependencies.clear();
+            view.type_candidates.clear();
         }
     }
 }
@@ -104,6 +105,9 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_targets(
     include_dependents: bool,
     at: &SchemaProvenance,
 ) {
+    if targets.is_empty() {
+        return;
+    }
     let affected = if include_dependents {
         let views = dependent_view_keys(state, &targets);
         super::super::relations::invalidate_policy_relation_references(state, &views, at);

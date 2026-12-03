@@ -7,6 +7,10 @@ pub(super) fn drop_function(
     at: &SchemaProvenance,
 ) {
     super::super::expression_dependents::drop_function(state, key, introduced_at, at);
+    let target = crate::schema_state::SqlQualifiedName {
+        schema: Some(key.schema.clone()),
+        name: key.name.clone(),
+    };
     let mut dropped = Vec::new();
     let mut uncertain = Vec::new();
     for (relation, view) in state
@@ -16,7 +20,12 @@ pub(super) fn drop_function(
     {
         if introduced_at.is_some() && view.function_dependencies.contains(key) {
             dropped.push(relation.clone());
-        } else if view.function_dependencies.contains(key) || view.function_candidates.contains(key)
+        } else if view.function_dependencies.contains(key)
+            || view.function_candidates.contains(key)
+            || view
+                .function_call_candidates
+                .iter()
+                .any(|name| matches_name(name, &target))
         {
             view.dependencies_complete = false;
             uncertain.push(relation.clone());
@@ -24,4 +33,33 @@ pub(super) fn drop_function(
     }
     super::super::super::views::invalidate_targets(state, uncertain, true, at);
     super::super::super::views::cascade_relation_dependents(state, &dropped, at);
+}
+
+pub(super) fn invalidate_view_calls(
+    state: &mut SchemaState,
+    name: &crate::schema_state::SqlQualifiedName,
+    at: &SchemaProvenance,
+) {
+    let roots = state
+        .relations
+        .iter()
+        .filter_map(|(key, relation)| {
+            let view = relation.view.as_ref()?;
+            view.function_call_candidates
+                .iter()
+                .any(|candidate| matches_name(candidate, name))
+                .then(|| key.clone())
+        })
+        .collect();
+    super::super::super::views::invalidate_targets(state, roots, true, at);
+}
+
+fn matches_name(
+    candidate: &crate::schema_state::SqlQualifiedName,
+    target: &crate::schema_state::SqlQualifiedName,
+) -> bool {
+    candidate.name == target.name
+        && (candidate.schema.is_none()
+            || target.schema.is_none()
+            || candidate.schema == target.schema)
 }

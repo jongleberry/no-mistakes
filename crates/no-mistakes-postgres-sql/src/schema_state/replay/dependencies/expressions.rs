@@ -28,6 +28,9 @@ impl DroppedNames {
                 Expr::Cast {
                     expr, data_type, ..
                 } => self.cast(expr, data_type),
+                Expr::TypedString(typed) => {
+                    self.cast(&Expr::Value(typed.value.clone()), &typed.data_type)
+                }
                 Expr::Function(call) => {
                     relation_argument(call).is_some_and(|argument| self.regclass(argument))
                 }

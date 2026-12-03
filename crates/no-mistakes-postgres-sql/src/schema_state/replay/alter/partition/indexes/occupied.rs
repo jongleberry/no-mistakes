@@ -13,6 +13,7 @@ impl OccupiedIndexNames {
         owner: &RelationKey,
         columns: Option<&str>,
         label: &str,
+        constraint_backed: bool,
     ) -> String {
         let occupied = self
             .by_schema
@@ -25,9 +26,10 @@ impl OccupiedIndexNames {
             label,
             |candidate| {
                 occupied.contains(candidate)
-                    || super::super::super::super::apply_constraints::constraint_name_taken(
-                        relation, candidate,
-                    )
+                    || (constraint_backed
+                        && super::super::super::super::apply_constraints::constraint_name_taken(
+                            relation, candidate,
+                        ))
             },
         );
         occupied.insert(name.clone());

@@ -1,31 +1,64 @@
 use crate::erased_visit_fn::visit_expressions;
 use crate::idents::ident_key;
-use crate::schema_state::{SchemaState, SqlQualifiedName};
+use crate::schema_state::{SchemaProvenance, SchemaState, SqlQualifiedName};
 use sqlparser::ast::{ArrayElemTypeDef, DataType, Expr, Query};
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 
-pub(super) fn bound_types(
-    state: &SchemaState,
-    query: &Query,
-) -> (BTreeSet<(String, String)>, bool) {
-    let mut types = BTreeSet::new();
-    let mut uncertain = false;
+#[derive(Default)]
+pub(super) struct ViewTypeBindings {
+    pub(super) enums: BTreeSet<(String, String)>,
+    pub(super) candidates: BTreeSet<SqlQualifiedName>,
+    pub(super) unresolved_array: bool,
+}
+
+pub(super) fn bound_types(state: &SchemaState, query: &Query) -> ViewTypeBindings {
+    let mut bindings = ViewTypeBindings::default();
     let _: ControlFlow<()> = visit_expressions(query, |expression| {
         if let Some(name) = cast_type(expression) {
             if let Some(key) = super::named::enum_key(state, &name) {
-                types.insert(key);
-            } else if let Some(array_element) = name.name.strip_prefix('_') {
-                let element = SqlQualifiedName {
-                    schema: name.schema,
-                    name: array_element.to_string(),
-                };
-                uncertain |= super::named::enum_key(state, &element).is_some();
+                bindings.enums.insert(key);
+            } else {
+                if let Some(array_element) = name.name.strip_prefix('_') {
+                    let element = SqlQualifiedName {
+                        schema: name.schema.clone(),
+                        name: array_element.to_string(),
+                    };
+                    if super::named::enum_key(state, &element).is_some() {
+                        bindings.unresolved_array = true;
+                        bindings.candidates.insert(element);
+                    }
+                }
+                bindings.candidates.insert(name);
             }
         }
         ControlFlow::Continue(())
     });
-    (types, uncertain)
+    bindings
+}
+
+pub(super) fn invalidate_view_candidates(
+    state: &mut SchemaState,
+    dropped: &SqlQualifiedName,
+    at: &SchemaProvenance,
+) {
+    let targets = state
+        .relations
+        .iter()
+        .filter_map(|(key, relation)| {
+            let view = relation.view.as_ref()?;
+            view.type_candidates
+                .iter()
+                .any(|candidate| {
+                    candidate.name == dropped.name
+                        && candidate.schema.as_ref().is_none_or(|schema| {
+                            dropped.schema.as_ref().is_none_or(|owner| owner == schema)
+                        })
+                })
+                .then(|| key.clone())
+        })
+        .collect();
+    super::views::invalidate_targets(state, targets, true, at);
 }
 
 pub(super) fn query_uses_search_path(query: &Query) -> bool {

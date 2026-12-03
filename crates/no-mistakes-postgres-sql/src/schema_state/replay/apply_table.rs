@@ -131,12 +131,8 @@ pub(super) fn drop_table(
     }
     let sequences = super::dependencies::remove_owned_sequences(state, &dropped);
     if cascade {
-        super::dependencies::invalidate_dropped_relation_expressions(
-            state,
-            dropped.iter().cloned().chain(sequences),
-            provenance,
-        );
-        super::auxiliary::cascade_relation_dependents(state, &dropped, provenance);
+        let roots: Vec<_> = dropped.iter().cloned().chain(sequences).collect();
+        super::auxiliary::cascade_relation_dependents(state, &roots, provenance);
         for rel in state.relations.values_mut() {
             rel.foreign_keys.retain(|_, fk| {
                 !dropped

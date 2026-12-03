@@ -12,6 +12,7 @@ pub(super) fn drop(
 ) {
     let Some(key) = enum_key(state, name) else {
         if cascade {
+            super::super::type_references::invalidate_view_candidates(state, name, at);
             if !if_exists || !state.opaque_statements.is_empty() {
                 resolve::poison_all_defined(
                     state,
@@ -30,6 +31,11 @@ pub(super) fn drop(
     if !cascade {
         return;
     }
+    let resolved = SqlQualifiedName {
+        schema: Some(key.0.clone()),
+        name: key.1.clone(),
+    };
+    super::super::type_references::invalidate_view_candidates(state, &resolved, at);
     drop_enum_partition_roots(state, &key, at);
     let columns: Vec<_> = state
         .relations

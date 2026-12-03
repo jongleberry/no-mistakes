@@ -105,3 +105,6 @@ fn generated_index_names_reserve_each_namespace_and_local_constraint_names() {
     assert!(named.unique_constraints.contains_key("named_child_id_key1"));
     assert!(named.indexes.contains_key("named_child_id_key1"));
 }
+
+#[path = "partition_index_naming.rs"]
+mod partition_index_naming;

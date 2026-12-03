@@ -10,6 +10,8 @@ mod callers;
 use callers::{candidate_callers, dependent_functions};
 
 mod effects;
+mod view_calls;
+pub(in crate::schema_state::replay::auxiliary) use view_calls::view_function_dependencies;
 
 type RelationKey = (String, String);
 
@@ -37,22 +39,6 @@ fn bound_function(state: &SchemaState, call: &SqlSchemaFunctionRef) -> Option<Sc
         .find(|key| !state.functions[key].identity_uncertain)
 }
 
-pub(in crate::schema_state::replay::auxiliary) fn view_function_dependencies(
-    state: &SchemaState,
-    calls: &[SqlSchemaFunctionRef],
-) -> (BTreeSet<SchemaFunctionKey>, BTreeSet<SchemaFunctionKey>) {
-    let mut candidates = BTreeSet::new();
-    let mut dependencies = BTreeSet::new();
-    for call in calls {
-        if let Some(key) = bound_function(state, call) {
-            dependencies.insert(key);
-        } else {
-            candidates.extend(function_keys(state, &call.name, None));
-        }
-    }
-    (candidates, dependencies)
-}
-
 pub(super) fn bind_relations(
     state: &SchemaState,
     create: &SqlSchemaCreateFunction,
@@ -64,6 +50,7 @@ pub(super) fn bind_relations(
     let signature_relations = create
         .argument_and_result_types
         .iter()
+        .chain(&create.body_types)
         .filter_map(|data_type| super::super::type_references::relation_type(data_type));
     for name in create
         .body_relations
@@ -119,9 +106,11 @@ pub(in crate::schema_state::replay::auxiliary) fn cascade_relations(
     let mut uncertain = Vec::new();
     for (key, function) in &state.functions {
         let relations = &function.relation_dependencies;
-        if !relations.exact.is_disjoint(deleted) && !function.identity_uncertain {
+        let bound = !relations.exact.is_disjoint(deleted);
+        if bound && !function.identity_uncertain {
             exact.push(key.clone());
-        } else if relations.incomplete
+        } else if bound
+            || relations.incomplete
             || relations
                 .candidates
                 .iter()
@@ -152,31 +141,27 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_untracked_function(
     at: &SchemaProvenance,
 ) {
     super::expression_dependents::invalidate_untracked_function(state, name, at);
+    effects::invalidate_view_calls(state, name, at);
     let candidates = candidate_callers(state, std::iter::once(name.clone()));
     invalidate_functions(state, candidates, at);
 }
 
 fn finish_drops(state: &mut SchemaState, roots: Vec<SchemaFunctionKey>, at: &SchemaProvenance) {
-    let removed: Vec<_> = dependent_functions(state, roots, false)
-        .into_iter()
+    let affected = dependent_functions(state, roots.clone(), true);
+    let exact = dependent_functions(state, roots, false);
+    let removed: Vec<_> = exact
+        .iter()
         .filter_map(|key| {
             state
                 .functions
-                .remove(&key)
+                .remove(key)
                 .map(|function| (key, function.provenance))
         })
         .collect();
-    for (key, introduced) in &removed {
-        effects::drop_function(state, key, Some(introduced), at);
+    for (key, introduced) in removed {
+        effects::drop_function(state, key, Some(&introduced), at);
     }
-    let candidates = candidate_callers(
-        state,
-        removed.into_iter().map(|(key, _)| SqlQualifiedName {
-            schema: Some(key.schema),
-            name: key.name,
-        }),
-    );
-    invalidate_functions(state, candidates, at);
+    invalidate_functions(state, affected.difference(&exact).cloned().collect(), at);
 }
 
 pub(in crate::schema_state::replay::auxiliary) fn invalidate_functions(

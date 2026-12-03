@@ -12,6 +12,8 @@ mod parser_auxiliary_edges;
 
 #[path = "review_cascades.rs"]
 mod review_cascades;
+#[path = "coverage_paths/routine_binding.rs"]
+mod routine_binding;
 #[path = "coverage_paths/routine_coverage.rs"]
 mod routine_coverage;
 #[path = "view_renames.rs"]

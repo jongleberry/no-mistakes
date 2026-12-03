@@ -141,7 +141,7 @@ pub(in crate::schema_state::replay) fn rename_local_column(
     }
 }
 
-fn has_query(expr: &Expr) -> bool {
+pub(in crate::schema_state::replay) fn has_query(expr: &Expr) -> bool {
     struct FindQuery;
     impl Visitor for FindQuery {
         type Break = ();

@@ -13,7 +13,7 @@ mod columns;
 mod partition;
 mod policies;
 pub(in crate::schema_state::replay) use columns::{
-    drop_column_dependents, invalidate_policy_relation_references, rename_local_column,
+    drop_column_dependents, has_query, invalidate_policy_relation_references, rename_local_column,
 };
 pub(in crate::schema_state::replay) use partition::{
     clone_partition_triggers, detach_partition_triggers,
@@ -83,7 +83,11 @@ fn create_trigger(
     at: &SchemaProvenance,
 ) {
     let targets = named::function_keys(state, &create.function, Some(&[]));
-    let Some(function) = targets.into_iter().next() else {
+    let Some(function) = targets
+        .into_iter()
+        .next()
+        .filter(|key| state.functions[key].has_proven_identity())
+    else {
         resolve::apply_opaque(
             state,
             Some(table),

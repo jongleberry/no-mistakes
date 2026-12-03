@@ -22,6 +22,9 @@ pub(super) fn apply(
     provenance: &SchemaProvenance,
 ) {
     let Some(key) = resolve::relation_key(state, table) else {
+        if if_exists {
+            partition::mark_unresolved_attachment(state, mutation, provenance);
+        }
         if !if_exists
             || (!state.opaque_statements.is_empty() && mutation.may_change_incoming_foreign_keys())
         {

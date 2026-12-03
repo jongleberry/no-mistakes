@@ -57,6 +57,14 @@ pub(super) fn dependent_functions(
     }
     let mut visited = BTreeSet::new();
     while let Some(key) = pending.pop() {
+        if !include_candidates
+            && state
+                .functions
+                .get(&key)
+                .is_some_and(|f| f.identity_uncertain)
+        {
+            continue;
+        }
         if !visited.insert(key.clone()) {
             continue;
         }

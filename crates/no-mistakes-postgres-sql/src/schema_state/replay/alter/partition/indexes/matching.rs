@@ -69,7 +69,19 @@ fn same_expressions(child: &SchemaIndex, parent: &SchemaIndex) -> bool {
             .keys
             .iter()
             .zip(&parent.keys)
-            .all(|(left, right)| left.column.is_some() || left.expression == right.expression)
+            .enumerate()
+            .all(|(position, (left, right))| {
+                left.column.is_some()
+                    || left.expression == right.expression
+                    || same_normalized_expression(
+                        expression_key(child, position),
+                        expression_key(parent, position),
+                    )
+            })
+}
+
+fn expression_key(index: &SchemaIndex, position: usize) -> Option<&Expr> {
+    Some(&index.ast.as_ref()?.columns.get(position)?.column.expr)
 }
 
 fn nulls_distinct(index: &SchemaIndex) -> bool {
@@ -84,10 +96,14 @@ fn same_predicate(left: &SchemaIndex, right: &SchemaIndex) -> bool {
     if left.predicate == right.predicate {
         return true;
     }
-    match (
+    same_normalized_expression(
         left.ast.as_ref().and_then(|ast| ast.predicate.as_ref()),
         right.ast.as_ref().and_then(|ast| ast.predicate.as_ref()),
-    ) {
+    )
+}
+
+fn same_normalized_expression(left: Option<&Expr>, right: Option<&Expr>) -> bool {
+    match (left, right) {
         (Some(left), Some(right)) => without_parentheses(left) == without_parentheses(right),
         _ => false,
     }

@@ -52,6 +52,11 @@ pub(in crate::schema_state::replay) fn add_constraint(
     let merging_check = matches!(constraint, SqlSchemaConstraintDef::Check { name: Some(name), .. }
         if state.relations[&key].check_constraints.contains_key(name));
     let Some(name) = apply_constraints::apply_to_key(state, &key, constraint, provenance) else {
+        if matches!(constraint, SqlSchemaConstraintDef::ForeignKey { .. })
+            && state.relations[&key].kind == SchemaRelationKind::PartitionedTable
+        {
+            partition::invalidate_partition_foreign_keys(state, &key, provenance);
+        }
         return;
     };
     if only || merging_check {

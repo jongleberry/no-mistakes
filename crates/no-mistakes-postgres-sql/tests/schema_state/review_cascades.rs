@@ -56,6 +56,18 @@ fn an_expression_alias_does_not_prove_a_new_partition_index() {
     assert_eq!(leaf.indexes.len(), 1);
     assert!(leaf.indexes.contains_key("leaf_expression_idx"));
     assert!(!leaf.coverage.indexes.is_proven());
+
+    let normalized = state.relation("public", "normalized_leaf").unwrap();
+    assert!(normalized.coverage.indexes.is_proven());
+    assert_eq!(normalized.indexes.len(), 1);
+    assert_eq!(
+        normalized.indexes["normalized_leaf_idx"]
+            .partition_of
+            .as_ref()
+            .unwrap()
+            .2,
+        "normalized_tree_idx"
+    );
 }
 
 #[test]
@@ -139,4 +151,46 @@ fn generated_enum_array_names_cannot_leave_proven_view_definitions() {
     assert!(state.relation("public", "ordinary_array_type").is_none());
     let unresolved = state.relation("public", "explicit_array_type").unwrap();
     assert!(!unresolved.view.as_ref().unwrap().has_proven_definition());
+}
+
+#[test]
+fn nested_expression_cascades_withhold_only_unresolved_dependencies() {
+    let state = replay("review_nested_expression_cascades.sql");
+    assert!(state.relation("public", "removed_view").is_none());
+    let default = state.relation("public", "view_default").unwrap();
+    assert!(!default.coverage.columns.is_proven());
+
+    let old = state.relation("public", "old_index_scope").unwrap();
+    let new = state.relation("public", "new_index_scope").unwrap();
+    assert!(old.indexes.contains_key("old_bound_idx"));
+    assert!(!old.coverage.indexes.is_proven());
+    assert!(new.indexes.is_empty());
+
+    let policy = state.relation("public", "policy_outer").unwrap();
+    assert!(policy.policies.contains_key("scoped_filter"));
+    assert!(!policy.coverage.rls.is_proven());
+
+    for table in ["maybe_removed_parent", "maybe_removed_leaf"] {
+        let relation = state.relation("public", table).unwrap();
+        assert!(!relation.coverage.columns.is_proven(), "{table}");
+        assert!(!relation.coverage.indexes.is_proven(), "{table}");
+    }
+}
+
+#[test]
+fn an_untracked_type_cascade_withholds_views_and_their_dependents() {
+    let state = replay("review_untracked_view_type.sql");
+    for name in [
+        "external_type_view",
+        "external_type_dependent",
+        "unrelated_type_view",
+    ] {
+        let view = state
+            .relation("public", name)
+            .unwrap()
+            .view
+            .as_ref()
+            .unwrap();
+        assert_eq!(view.has_proven_definition(), name == "unrelated_type_view");
+    }
 }

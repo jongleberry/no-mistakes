@@ -1,7 +1,7 @@
 use super::{fixture_dir, load_sql_files, SchemaState};
 
 #[test]
-fn alters_columns_constraints_and_partitions_without_losing_evidence() {
+fn replays_column_constraint_and_partition_mutations() {
     let loaded = load_sql_files(&fixture_dir("ddl-alter-mutations"), &["1_alter.sql"]);
     let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
     assert!(
@@ -11,7 +11,9 @@ fn alters_columns_constraints_and_partitions_without_losing_evidence() {
     );
     assert!(state.relation("app_ddl", "inventory").is_none());
     let stock = state.relation("app_ddl", "stock").unwrap();
-    assert!(stock.coverage.all_proven());
+    assert!(!stock.coverage.columns.is_proven());
+    assert!(stock.coverage.constraints.is_proven());
+    assert!(stock.coverage.indexes.is_proven());
     let columns: Vec<_> = stock
         .columns
         .iter()

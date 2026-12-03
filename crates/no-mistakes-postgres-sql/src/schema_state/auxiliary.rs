@@ -73,9 +73,13 @@ pub struct SchemaView {
     pub(crate) direct_columns: Option<BTreeSet<String>>,
     #[serde(default)]
     pub(crate) type_dependencies: BTreeSet<(String, String)>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub(crate) type_candidates: BTreeSet<super::SqlQualifiedName>,
     #[serde(default)]
     pub(crate) definition_stale: bool,
     pub function_candidates: BTreeSet<SchemaFunctionKey>,
+    #[serde(default)]
+    pub(crate) function_call_candidates: BTreeSet<super::SqlQualifiedName>,
     #[serde(default)]
     pub(crate) function_dependencies: BTreeSet<SchemaFunctionKey>,
     pub dependencies_complete: bool,

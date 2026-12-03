@@ -1,6 +1,7 @@
 use super::{BTreeMap, RelationKey, SqlQualifiedName};
 use crate::erased_visit_mut::VisitMutErased;
 use crate::idents::ident_key;
+use crate::schema_state::replay::alter::expressions::pg_ident;
 use sqlparser::ast::{Query, SetExpr, TableFactor, VisitorMut};
 use std::{borrow::Cow, ops::ControlFlow};
 
@@ -19,6 +20,13 @@ pub(super) fn qualify<'a>(
         return Some(Cow::Borrowed(query));
     }
     let mut query = query.clone();
+    if let SetExpr::Table(table) = query.body.as_mut() {
+        if table.schema_name.is_none() && query.with.is_none() {
+            let name = ident_key(table.table_name.as_ref()?);
+            let (schema, _) = visitor.unqualified.get(name.as_str())?;
+            table.schema_name = Some(pg_ident(schema));
+        }
+    }
     query
         .visit_mut_erased(&mut visitor)
         .is_continue()

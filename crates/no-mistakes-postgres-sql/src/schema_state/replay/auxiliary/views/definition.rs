@@ -1,32 +1,29 @@
-use sqlparser::ast::{GroupByExpr, Ident, Query, Select, SelectItem, SetExpr};
+use crate::idents::{ident_key, unwrap_expr};
+use crate::output_label::implicit_output_label;
+use sqlparser::ast::{
+    Expr, GroupByExpr, Ident, OrderBy, OrderByKind, Query, Select, SelectItem, SetExpr, Value,
+};
 
-pub(super) fn render(query: &Query, aliases: &[Ident]) -> String {
+pub(super) fn render(query: &Query, aliases: &[Ident]) -> Option<String> {
     if aliases.is_empty() {
-        return query.to_string();
+        return Some(query.to_string());
     }
-    if can_relabel(query) {
-        let mut query = query.clone();
-        if let SetExpr::Select(select) = query.body.as_mut() {
-            relabel(select, aliases);
-        }
-        query.to_string()
-    } else {
-        // The original select names remain visible to ORDER BY, GROUP BY, and DISTINCT ON.
-        let aliases = aliases
-            .iter()
-            .map(ToString::to_string)
-            .collect::<Vec<_>>()
-            .join(", ");
-        format!("SELECT * FROM ({query}) AS view_output ({aliases})")
+    let mut query = query.clone();
+    let SetExpr::Select(select) = query.body.as_mut() else {
+        return None;
+    };
+    if !can_relabel(select) {
+        return None;
     }
+    if let Some(order_by) = &mut query.order_by {
+        preserve_order(order_by, &select.projection, aliases)?;
+    }
+    relabel(select, aliases);
+    Some(query.to_string())
 }
 
-fn can_relabel(query: &Query) -> bool {
-    let SetExpr::Select(select) = query.body.as_ref() else {
-        return false;
-    };
-    query.order_by.is_none()
-        && select.distinct.is_none()
+fn can_relabel(select: &Select) -> bool {
+    select.distinct.is_none()
         && matches!(&select.group_by, GroupByExpr::Expressions(exprs, modifiers) if exprs.is_empty() && modifiers.is_empty())
         && select.projection.iter().all(|item| {
             matches!(
@@ -34,6 +31,45 @@ fn can_relabel(query: &Query) -> bool {
                 SelectItem::ExprWithAlias { .. } | SelectItem::UnnamedExpr(_)
             )
         })
+}
+
+fn preserve_order(
+    order_by: &mut OrderBy,
+    projection: &[SelectItem],
+    aliases: &[Ident],
+) -> Option<()> {
+    let OrderByKind::Expressions(keys) = &mut order_by.kind else {
+        return None;
+    };
+    for key in keys {
+        let Expr::Identifier(ident) = unwrap_expr(&key.expr) else {
+            continue;
+        };
+        let name = ident_key(ident);
+        match output_position(projection, &name)? {
+            Some(position) if position < aliases.len() => {
+                key.expr = Expr::value(Value::Number((position + 1).to_string(), false));
+            }
+            None if aliases.iter().any(|alias| ident_key(alias) == name) => return None,
+            _ => {}
+        }
+    }
+    Some(())
+}
+
+fn output_position(projection: &[SelectItem], name: &str) -> Option<Option<usize>> {
+    let mut found = None;
+    for (position, item) in projection.iter().enumerate() {
+        let item_name = match item {
+            SelectItem::ExprWithAlias { alias, .. } => ident_key(alias),
+            SelectItem::UnnamedExpr(expr) => implicit_output_label(expr)?,
+            _ => return None,
+        };
+        if item_name == name && found.replace(position).is_some() {
+            return None;
+        }
+    }
+    Some(found)
 }
 
 fn relabel(select: &mut Select, aliases: &[Ident]) {

@@ -62,6 +62,7 @@ pub(super) fn invalidate_untracked_type(
 fn drop_expressions(state: &mut SchemaState, object: DroppedObject<'_>, at: &SchemaProvenance) {
     let reason = object.reason();
     let mut dependencies = Dependencies::default();
+    let mut uncertain_partitions = Vec::new();
     for (key, relation) in &mut state.relations {
         let mut inspect = Inspection {
             object,
@@ -77,9 +78,21 @@ fn drop_expressions(state: &mut SchemaState, object: DroppedObject<'_>, at: &Sch
         for category in inspect.unknown {
             relation.coverage.mark_unknown(category, reason, at);
             if category == Cat::Partitions {
+                uncertain_partitions.push(key.clone());
                 for affected in Cat::ALL {
                     relation.coverage.mark_unknown(affected, reason, at);
                 }
+            }
+        }
+    }
+    for root in uncertain_partitions {
+        for key in super::super::super::resolve::descendant_closure(state, root, false)
+            .into_iter()
+            .skip(1)
+        {
+            let relation = state.relations.get_mut(&key).expect("existing partition");
+            for category in Cat::ALL {
+                relation.coverage.mark_unknown(category, reason, at);
             }
         }
     }

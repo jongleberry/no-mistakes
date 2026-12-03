@@ -6,11 +6,43 @@ use crate::schema_state::{
 mod foreign_keys;
 mod index_attach;
 mod indexes;
-pub(in crate::schema_state::replay) use foreign_keys::{copy_foreign_keys, propagate_foreign_key};
+pub(in crate::schema_state::replay) use foreign_keys::{
+    copy_foreign_keys, invalidate_partition_foreign_keys, propagate_foreign_key,
+    validate_foreign_key,
+};
 pub(in crate::schema_state::replay) use index_attach::{attach_index, finish_index_coverage};
 pub(in crate::schema_state::replay) use indexes::{
     copy_indexes, propagate_index, OccupiedIndexNames,
 };
+
+pub(super) fn mark_unresolved_attachment(
+    state: &mut SchemaState,
+    mutation: &super::Mutation,
+    provenance: &SchemaProvenance,
+) {
+    let super::Mutation::AttachPartition { partition, .. } = mutation else {
+        return;
+    };
+    if let Some(child) = resolve::relation_key(state, partition) {
+        let categories = mutation.affected_categories();
+        let reason = "ATTACH PARTITION parent cannot be resolved statically";
+        resolve::apply_opaque(state, Some(partition), &categories, reason, provenance);
+        for descendant in resolve::descendant_closure(state, child, false)
+            .into_iter()
+            .skip(1)
+        {
+            let relation = state
+                .relations
+                .get_mut(&descendant)
+                .expect("known partition");
+            for category in &categories {
+                relation
+                    .coverage
+                    .mark_unknown(*category, reason, provenance);
+            }
+        }
+    }
+}
 
 pub(super) fn attach(
     state: &mut SchemaState,

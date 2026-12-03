@@ -21,6 +21,11 @@ pub(in crate::schema_state::replay) fn cascade_relation_dependents(
     for key in &deleted {
         state.relations.remove(key);
     }
+    super::super::super::dependencies::invalidate_dropped_relation_expressions(
+        state,
+        deleted.iter().cloned(),
+        at,
+    );
     super::super::relations::invalidate_policy_relation_references(state, &deleted, at);
     for rel in state.relations.values_mut() {
         rel.triggers.retain(|_, trigger| {

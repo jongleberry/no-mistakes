@@ -71,7 +71,10 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
                     SchemaFunction {
                         type_dependencies: known_type_dependencies(
                             state,
-                            create.argument_and_result_types.iter(),
+                            create
+                                .argument_and_result_types
+                                .iter()
+                                .chain(&create.body_types),
                         ),
                         function_dependencies,
                         function_call_candidates,
@@ -102,23 +105,24 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
             cascade,
         } => {
             let keys = function_keys(state, &target.name, target.argument_types.as_deref());
+            if keys.is_empty() && *cascade {
+                routine_dependencies::invalidate_untracked_function(state, &target.name, at);
+            }
             match keys.as_slice() {
-                [key] => {
+                [key] if state.functions[key].has_proven_identity() => {
                     if *cascade {
                         cascade_function(state, key, at);
                     } else {
                         state.functions.remove(key);
                     }
                 }
-                [] if *if_exists && state.opaque_statements.is_empty() => {
-                    if *cascade {
-                        routine_dependencies::invalidate_untracked_function(
-                            state,
-                            &target.name,
-                            at,
-                        );
-                    }
+                _ if keys
+                    .iter()
+                    .any(|key| !state.functions[key].has_proven_identity()) =>
+                {
+                    super::uncertain::invalidate_named_mutation(state, event, true, at);
                 }
+                [] if *if_exists && state.opaque_statements.is_empty() => (),
                 _ if *cascade => resolve::poison_all_defined(
                     state,
                     &Cat::ALL,

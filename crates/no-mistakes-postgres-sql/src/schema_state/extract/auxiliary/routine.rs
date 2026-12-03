@@ -109,3 +109,80 @@ fn argument_bindings(
     }
     types
 }
+
+pub(super) fn expression_dependencies(
+    function: &sqlparser::ast::CreateFunction,
+) -> (Vec<String>, Vec<crate::schema_state::SqlQualifiedName>) {
+    use crate::erased_visit_fn::visit_expressions;
+    use sqlparser::ast::{CreateFunctionBody, DataType, Expr};
+    use std::ops::ControlFlow;
+
+    let mut types = std::collections::BTreeSet::new();
+    let mut relations = std::collections::BTreeSet::new();
+    let mut collect = |node: &Expr| -> ControlFlow<()> {
+        let (data_type, literal) = match node {
+            Expr::Cast {
+                data_type, expr, ..
+            } => (
+                data_type,
+                match crate::idents::unwrap_expr(expr) {
+                    Expr::Value(value) => Some(value),
+                    _ => None,
+                },
+            ),
+            Expr::TypedString(typed) => (&typed.data_type, Some(&typed.value)),
+            _ => return ControlFlow::Continue(()),
+        };
+        let name = format_function_type(data_type);
+        if name == "regclass" {
+            if let Some(relation) = literal.and_then(regclass_relation) {
+                relations.insert(relation);
+            }
+        } else {
+            let mut element = data_type;
+            while let Some(nested) = crate::schema_state::pg_type::array_element(element) {
+                element = nested;
+            }
+            if matches!(element, DataType::Custom(..)) {
+                types.insert(name);
+            }
+        }
+        ControlFlow::Continue(())
+    };
+    if let Some(body @ (CreateFunctionBody::Return(_) | CreateFunctionBody::BeginAtomic(_))) =
+        function.function_body.as_ref()
+    {
+        let _ = visit_expressions(body, &mut collect);
+    }
+    for default in function
+        .args
+        .iter()
+        .flatten()
+        .filter_map(|arg| arg.default_expr.as_ref())
+    {
+        let _ = visit_expressions(default, &mut collect);
+    }
+    (types.into_iter().collect(), relations.into_iter().collect())
+}
+
+fn regclass_relation(
+    value: &sqlparser::ast::ValueWithSpan,
+) -> Option<crate::schema_state::SqlQualifiedName> {
+    use crate::schema_state::SqlQualifiedName;
+    let literal = value.clone().into_string()?;
+    if literal.trim().parse::<u32>().is_ok() {
+        return None;
+    }
+    let parts = crate::decoded_parts(&literal);
+    match parts.as_slice() {
+        [name] => Some(SqlQualifiedName {
+            schema: None,
+            name: name.clone(),
+        }),
+        [schema, name] => Some(SqlQualifiedName {
+            schema: Some(schema.clone()),
+            name: name.clone(),
+        }),
+        _ => None,
+    }
+}

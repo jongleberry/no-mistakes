@@ -16,6 +16,10 @@ pub(in crate::schema_state::replay) fn validate(
         .expect("existing validation target");
     if let Some(foreign_key) = relation.foreign_keys.get_mut(name) {
         foreign_key.validated = true;
+        if relation.kind == crate::schema_state::SchemaRelationKind::PartitionedTable {
+            super::super::alter::partition::validate_foreign_key(state, &key, name);
+        }
+        return;
     }
     if let Some(check) = relation.check_constraints.get_mut(name) {
         check.validated = true;

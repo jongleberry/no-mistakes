@@ -80,8 +80,33 @@ fn builtin_catalog_type(name: &str) -> bool {
 }
 
 pub(in crate::schema_state::replay) fn type_uses_search_path(data_type: &str) -> bool {
-    let parts = crate::decoded_parts(data_type.strip_suffix("[]").unwrap_or(data_type));
-    matches!(parts.as_slice(), [name] if !builtin_catalog_type(name))
+    let data_type = data_type.strip_suffix("[]").unwrap_or(data_type);
+    let parts = crate::decoded_parts(data_type);
+    matches!(parts.as_slice(), [name] if data_type.starts_with('"')
+        || (!builtin_catalog_type(name) && !builtin_display_type(data_type)))
+}
+
+fn builtin_display_type(data_type: &str) -> bool {
+    let Some((base, rest)) = data_type.split_once('(') else {
+        return matches!(
+            data_type,
+            "timestamp without time zone" | "time without time zone"
+        );
+    };
+    let Some((modifiers, suffix)) = rest.split_once(')') else {
+        return false;
+    };
+    if !modifiers
+        .chars()
+        .all(|ch| ch.is_ascii_digit() || matches!(ch, ',' | '-'))
+    {
+        return false;
+    }
+    matches!(
+        (base, suffix),
+        ("timestamp" | "time", " without time zone")
+            | ("numeric" | "character varying" | "bit", "")
+    )
 }
 
 pub(in crate::schema_state::replay::auxiliary) fn function_keys(
@@ -104,7 +129,6 @@ pub(in crate::schema_state::replay::auxiliary) fn function_keys(
                 .functions
                 .range(start.clone()..)
                 .take_while(|(key, _)| key.schema == start.schema && key.name == start.name)
-                .filter(|(_, function)| function.has_proven_identity())
                 .map(|(key, _)| key)
                 .filter(|key| {
                     signature

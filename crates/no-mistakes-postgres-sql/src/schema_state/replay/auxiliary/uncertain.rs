@@ -65,6 +65,7 @@ fn invalidate_enum(
         }
     }
     if cascade {
+        super::type_references::invalidate_view_candidates(state, name, at);
         let routines = state
             .functions
             .iter()
@@ -136,7 +137,11 @@ fn routine_targets(
     }
     if known_path {
         let resolved = named::function_keys(state, name, signature);
-        if !resolved.is_empty() {
+        if !resolved.is_empty()
+            && resolved
+                .iter()
+                .all(|key| state.functions[key].has_proven_identity())
+        {
             return resolved;
         }
     }
@@ -145,6 +150,9 @@ fn routine_targets(
         .keys()
         .filter(|key| {
             key.name == name.name
+                && (!known_path
+                    || name.schema.is_some()
+                    || (key.schema != "pg_temp" && state.search_path.contains(&key.schema)))
                 && name
                     .schema
                     .as_ref()

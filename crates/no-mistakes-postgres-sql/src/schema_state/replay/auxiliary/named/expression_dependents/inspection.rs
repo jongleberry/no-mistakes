@@ -65,7 +65,7 @@ impl Inspection<'_> {
                         .iter()
                         .chain(ast.columns.iter().map(|key| &key.column.expr)),
                     &[Cat::Indexes],
-                    None,
+                    Some(&index.provenance),
                 )
             });
             if dependent {
@@ -98,10 +98,18 @@ impl Inspection<'_> {
         categories: &[Cat],
         established: Option<&SchemaProvenance>,
     ) -> bool {
+        use super::super::super::relations::has_query;
+
         let mut unresolved = false;
+        let no_columns = BTreeMap::new();
         let bound = exprs.into_iter().any(|expr| {
+            let columns = if categories.contains(&Cat::Rls) && has_query(expr) {
+                &no_columns
+            } else {
+                &self.columns
+            };
             visit_expressions(expr, |node| {
-                match self.object.reference(node, &self.columns, established) {
+                match self.object.reference(node, columns, established) {
                     Some(Reference::Bound) => return ControlFlow::Break(()),
                     Some(Reference::Unresolved) => {
                         unresolved = true;

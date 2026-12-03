@@ -49,21 +49,19 @@ pub(in crate::schema_state::replay) fn create(
         create.dependencies_complete && bindings.len() == create.relations.len();
     let bound =
         binding::qualify(&create.query, &bindings).and_then(|query| wildcard::freeze(state, query));
-    let (type_dependencies, uncertain_types) =
-        super::type_references::bound_types(state, &create.query);
-    let definition_stale = bound.is_none()
-        || uncertain_types
+    let types = super::type_references::bound_types(state, &create.query);
+    let definition = bound
+        .as_deref()
+        .and_then(|query| definition::render(query, &create.column_aliases));
+    let definition_stale = definition.is_none()
+        || types.unresolved_array
         || create
             .functions
             .iter()
             .any(|call| call.name.schema.is_none());
-    let definition = definition::render(
-        bound.as_deref().unwrap_or(&create.query),
-        &create.column_aliases,
-    );
+    let definition = definition.unwrap_or_else(|| create.query.to_string());
     let dependencies: BTreeSet<_> = bindings.into_iter().map(|(_, key)| key).collect();
-    let (function_candidates, function_dependencies) =
-        named::view_function_dependencies(state, &create.functions);
+    let function_calls = named::view_function_dependencies(state, &create.functions);
     let direct_columns = if dependencies.len() == 1 {
         dependencies
             .first()
@@ -108,11 +106,13 @@ pub(in crate::schema_state::replay) fn create(
             view: Some(SchemaView {
                 definition,
                 direct_columns,
-                type_dependencies,
+                type_dependencies: types.enums,
+                type_candidates: types.candidates,
                 definition_stale,
                 dependencies,
-                function_candidates,
-                function_dependencies,
+                function_candidates: function_calls.candidates,
+                function_call_candidates: function_calls.names,
+                function_dependencies: function_calls.exact,
                 dependencies_complete,
             }),
             triggers,

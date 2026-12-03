@@ -87,6 +87,7 @@ pub(super) fn depends_on_search_path(event: &Event) -> bool {
         Event::CreateFunction(SqlSchemaCreateFunction {
             target,
             argument_and_result_types,
+            body_types,
             body_calls,
             body_relations,
             ..
@@ -94,6 +95,7 @@ pub(super) fn depends_on_search_path(event: &Event) -> bool {
             unqualified(&target.name)
                 || argument_and_result_types
                     .iter()
+                    .chain(body_types)
                     .any(|ty| named::type_uses_search_path(ty))
                 || body_relations.iter().any(unqualified)
                 || body_calls.iter().any(routine_depends_on_search_path)

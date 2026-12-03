@@ -23,7 +23,11 @@ pub(super) fn apply(
             }
         }
         CommentObject::Function => {
-            if let [key] = function_keys(state, name, signature).as_slice() {
+            let keys = function_keys(state, name, signature);
+            if let [key] = keys.as_slice() {
+                if !state.functions[key].has_proven_identity() {
+                    return;
+                }
                 state
                     .functions
                     .get_mut(key)

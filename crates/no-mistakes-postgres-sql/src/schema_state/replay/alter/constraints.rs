@@ -28,7 +28,9 @@ pub(super) fn drop(
         return;
     }
     let Some(columns) = take_index_constraint(relation, name) else {
-        if cascade && (!if_exists || !relation.coverage.constraints.is_proven()) {
+        let may_cascade = cascade && (!if_exists || !relation.coverage.constraints.is_proven());
+        mark_unmodeled_nullability(state, &key, only, provenance);
+        if may_cascade {
             super::super::dependencies::invalidate_referencing_constraints(
                 state,
                 Some(key),
@@ -46,6 +48,9 @@ pub(super) fn drop(
         }
     }
 }
+
+mod unmodeled;
+use unmodeled::mark_unmodeled_nullability;
 
 fn take_index_constraint(
     relation: &mut crate::schema_state::SchemaRelation,

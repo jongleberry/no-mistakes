@@ -1,9 +1,8 @@
 use super::{RelationKey, SchemaProvenance, SchemaState};
-use crate::idents::unwrap_expr;
 use crate::schema_state::SchemaIndex;
-use sqlparser::ast::Expr;
 use std::collections::BTreeSet;
 
+mod expression_names;
 mod matching;
 mod occupied;
 mod propagate;
@@ -95,6 +94,7 @@ fn copy_index(
         child,
         (!index.primary).then_some(columns.as_str()),
         label,
+        index.constraint_backed,
     );
     let relation = &state.relations[parent];
     let primary = relation
@@ -156,25 +156,16 @@ fn name_columns(index: &SchemaIndex) -> String {
         .enumerate()
         .map(|(position, key)| {
             key.column
-                .as_deref()
+                .clone()
                 .or_else(|| {
                     let expression = &index.ast.as_ref()?.columns.get(position)?.column.expr;
-                    if let Expr::Function(function) = unwrap_expr(expression) {
-                        function
-                            .name
-                            .0
-                            .last()?
-                            .as_ident()
-                            .map(|ident| ident.value.as_str())
-                    } else {
-                        None
-                    }
+                    expression_names::index_column_name(expression)
                 })
-                .unwrap_or("expr")
+                .unwrap_or_else(|| "expr".into())
         })
-        .chain(index.include_columns.iter().map(String::as_str))
+        .chain(index.include_columns.iter().cloned())
         .map(|base| {
-            let name = super::resolve::allocate_name(base, |name| taken.contains(name));
+            let name = super::resolve::allocate_name(&base, |name| taken.contains(name));
             taken.insert(name.clone());
             name
         })

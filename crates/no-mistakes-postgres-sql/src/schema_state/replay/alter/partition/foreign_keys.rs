@@ -81,3 +81,47 @@ fn copied_constraint_name(base: &str, mut taken: impl FnMut(&str) -> bool) -> St
         .find(|name| !taken(name))
         .expect("constraint name suffixes are unbounded")
 }
+
+pub(in crate::schema_state::replay) fn validate_foreign_key(
+    state: &mut SchemaState,
+    root: &RelationKey,
+    name: &str,
+) {
+    let mut validated =
+        std::collections::BTreeSet::from([(root.0.clone(), root.1.clone(), name.to_string())]);
+    for (schema, table) in resolve::descendant_closure(state, root.clone(), false)
+        .into_iter()
+        .skip(1)
+    {
+        let key = (schema, table);
+        let relation = state.relations.get_mut(&key).expect("known partition");
+        for fk in relation.foreign_keys.values_mut() {
+            if fk
+                .partition_of
+                .as_ref()
+                .is_some_and(|parent| validated.contains(parent))
+            {
+                fk.validated = true;
+                validated.insert((key.0.clone(), key.1.clone(), fk.name.clone()));
+            }
+        }
+    }
+}
+
+pub(in crate::schema_state::replay) fn invalidate_partition_foreign_keys(
+    state: &mut SchemaState,
+    root: &RelationKey,
+    provenance: &SchemaProvenance,
+) {
+    for key in resolve::descendant_closure(state, root.clone(), false)
+        .into_iter()
+        .skip(1)
+    {
+        let relation = state.relations.get_mut(&key).expect("known partition");
+        relation.coverage.mark_unknown(
+            super::Cat::Constraints,
+            "partitioned foreign key cannot be resolved statically",
+            provenance,
+        );
+    }
+}

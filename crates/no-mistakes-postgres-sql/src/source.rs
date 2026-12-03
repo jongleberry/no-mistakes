@@ -24,7 +24,7 @@ mod conditional_partial;
 mod conditional_source;
 mod constraint_spans;
 mod copy_stdin;
-mod ddl;
+pub(crate) mod ddl;
 mod diagnostics;
 mod dialect;
 mod drop_facts;

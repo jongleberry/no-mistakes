@@ -27,7 +27,7 @@ impl Database {
             );
             return None;
         };
-        let name = format!("nm_catalog_{}_{label}", std::process::id());
+        let name = format!("voucha_tmp_catalog_{}_{label}", std::process::id());
         let mut url = url::Url::parse(&admin).unwrap();
         url.set_path(&format!("/{name}"));
         let database = Self {

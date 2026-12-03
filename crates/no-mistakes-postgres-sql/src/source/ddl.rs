@@ -8,6 +8,17 @@ mod dependencies;
 mod trigger_tokens;
 pub(super) use trigger_tokens::prepare as prepare_trigger_arguments;
 
+pub(crate) fn view_dependencies(
+    query: &sqlparser::ast::Query,
+    tokens: &TableTokenIndex,
+) -> (
+    Vec<PostgresSqlName>,
+    bool,
+    Vec<PostgresSqlFunctionReference>,
+) {
+    dependencies::collect(query, tokens, None)
+}
+
 pub(super) fn view(
     view: &CreateView,
     locations: &Locations<'_>,
@@ -15,7 +26,7 @@ pub(super) fn view(
     recursive: bool,
 ) -> PostgresSqlView {
     let (dependencies, dependencies_complete, functions) =
-        dependencies::collect(&view.query, tokens, locations);
+        dependencies::collect(&view.query, tokens, Some(locations));
     PostgresSqlView {
         name: expressions::name(&view.name),
         columns: view
@@ -151,7 +162,7 @@ pub(super) fn function(
     }
 }
 
-fn body_sql(body: &CreateFunctionBody) -> String {
+pub(crate) fn body_sql(body: &CreateFunctionBody) -> String {
     match body {
         CreateFunctionBody::AsBeforeOptions { body, link_symbol } => {
             let mut sql = format!("AS {body}");

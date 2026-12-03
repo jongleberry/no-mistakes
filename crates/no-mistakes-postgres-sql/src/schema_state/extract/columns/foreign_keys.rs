@@ -1,0 +1,46 @@
+use super::{ident_key, qualified_name, SqlSchemaConstraintDef};
+use sqlparser::ast::{ForeignKeyConstraint, Spanned};
+
+pub(super) fn extract_fk(
+    opt_name: Option<String>,
+    inline_col: Option<&str>,
+    fk: &ForeignKeyConstraint,
+    validated: bool,
+    line: usize,
+) -> Option<SqlSchemaConstraintDef> {
+    let referenced_table = qualified_name(&fk.foreign_table)?;
+    let columns = if fk.columns.is_empty() {
+        inline_col.map(|c| vec![c.to_string()]).unwrap_or_default()
+    } else {
+        fk.columns.iter().map(ident_key).collect()
+    };
+    let fk_line = {
+        let l = fk.span().start.line as usize;
+        if l == 0 {
+            line
+        } else {
+            l
+        }
+    };
+    Some(SqlSchemaConstraintDef::ForeignKey {
+        name: opt_name.or_else(|| fk.name.as_ref().map(ident_key)),
+        columns,
+        referenced_table,
+        referenced_columns: fk.referred_columns.iter().map(ident_key).collect(),
+        on_delete: fk.on_delete.as_ref().map_or_else(
+            || "no action".to_string(),
+            |a| a.to_string().to_ascii_lowercase(),
+        ),
+        on_update: fk.on_update.as_ref().map_or_else(
+            || "no action".to_string(),
+            |a| a.to_string().to_ascii_lowercase(),
+        ),
+        validated,
+        deferrable: fk
+            .characteristics
+            .as_ref()
+            .and_then(|c| c.deferrable)
+            .unwrap_or(false),
+        line: fk_line,
+    })
+}

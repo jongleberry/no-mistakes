@@ -18,22 +18,6 @@ fn original_create_guards_reject_bad_partition_names_and_lists() {
 }
 
 #[test]
-fn partition_rewrite_keeps_malformed_column_lists_intact() {
-    let fixture = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../fixtures/postgres-facts/source/ddl-docs-survey/regress-create-keywords-invalid.sql"
-    ));
-    for sql in fixture.lines().filter(|line| line.contains("PARTITION OF")) {
-        let mut tokens = tokenize(sql);
-        let code = super::significant(&tokens);
-        assert!(
-            !super::clauses::partition_columns(&mut tokens, &code),
-            "{sql}"
-        );
-    }
-}
-
-#[test]
 fn table_storage_and_access_method_rewrite_together() {
     let valid = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),

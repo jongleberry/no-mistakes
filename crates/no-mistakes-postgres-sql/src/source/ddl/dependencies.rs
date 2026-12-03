@@ -19,14 +19,14 @@ struct Scope {
 pub(super) fn collect(
     query: &Query,
     tokens: &TableTokenIndex,
-    locations: &Locations<'_>,
+    locations: Option<&Locations<'_>>,
 ) -> (
     Vec<PostgresSqlName>,
     bool,
     Vec<PostgresSqlFunctionReference>,
 ) {
     struct Dependencies<'a, 's> {
-        locations: &'a Locations<'s>,
+        locations: Option<&'a Locations<'s>>,
         functions: Vec<PostgresSqlFunctionReference>,
         tokens: &'a TableTokenIndex,
         complete: bool,
@@ -80,7 +80,9 @@ pub(super) fn collect(
             if let Expr::Function(function) = expr {
                 self.functions.push(PostgresSqlFunctionReference {
                     name: expressions::name(&function.name),
-                    span: self.locations.span(expr.span()),
+                    span: self
+                        .locations
+                        .and_then(|locations| locations.span(expr.span())),
                 });
             }
             ControlFlow::Continue(())

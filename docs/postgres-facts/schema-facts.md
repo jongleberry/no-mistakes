@@ -126,6 +126,33 @@ relation defined before it. Later definitions can establish their own coverage.
 If a search-path change cannot be evaluated, replay skips statements whose
 object identities depend on that path until a definite assignment restores it.
 
+Replay retains table and column renames, dropped columns, type, default, and
+nullability changes, and named constraint and index mutations. The replay
+maintains the indexes PostgreSQL creates for primary and unique keys, including
+the generated names. Renames retain the defining object's provenance and update
+modeled foreign keys and partition links.
+
+`LIKE` copies column types and nullability. Its `INCLUDING` and `EXCLUDING`
+options control defaults, generated and identity columns, comments, CHECK
+constraints, and indexes. `INHERITS` merges parent columns and inheritable
+CHECK constraints. Partition creation and attachment also track child indexes
+and cloned row triggers. Detachment clears the links and removes the cloned
+triggers.
+
+Enums retain label order, including `ADD VALUE BEFORE` and `AFTER`. Functions
+retain their bodies and resolve replacements and drops by input signature.
+Views and materialized views retain their queries and resolved relation
+dependencies. Triggers retain their firing mode, including disabled and
+replica-only modes. Row security tracks each relation's enable and force flags
+and policies. The catalog adapter projects triggers that fire in a normal
+session.
+
+CASCADE follows resolved dependencies through foreign keys, views, triggers,
+and enum-typed columns. Replay marks affected facts unknown when a dependency
+cannot be resolved, for example when a view with a complex query may depend on
+a dropped column. The live PostgreSQL differential suite compares the catalog
+after each migration in the DDL event fixture.
+
 Common `pg_dump --schema-only` output parses as ordinary migrations: `SET` and
 `SELECT pg_catalog.set_config('search_path', ...)` search-path updates,
 `ALTER TABLE ONLY ... ADD CONSTRAINT`, `CREATE SEQUENCE` / `ALTER SEQUENCE ...

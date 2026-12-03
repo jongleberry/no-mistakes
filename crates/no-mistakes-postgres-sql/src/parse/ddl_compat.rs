@@ -9,18 +9,25 @@ use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 mod analyze;
 mod comment;
+pub(crate) use comment::{comment_function_signature, relation_object_comment};
 mod materialized_view;
 mod metadata;
 mod sequence;
 pub(crate) use index_only::has_only as create_index_has_only;
 pub(super) use index_only::original_sources;
 pub(crate) use sequence::sequence_owner;
+mod index_attach;
+pub(crate) use index_attach::parse as parse_index_attach;
 mod index_only;
+mod index_rename;
+pub(crate) use index_rename::if_exists as index_rename_if_exists;
 mod table_like;
+pub(crate) use table_like::copies as table_like_copies;
 mod table_star;
 pub(crate) use table_star::rewrite as normalize_inherited_alter_table;
 mod trigger;
 pub(crate) use materialized_view::without_data as materialized_view_without_data;
+pub(crate) use trigger::arguments as trigger_arguments;
 
 pub(super) fn normalize(tokens: &mut Vec<TokenWithSpan>) {
     let mut output = Vec::with_capacity(tokens.len());
@@ -56,7 +63,7 @@ pub(super) fn normalize(tokens: &mut Vec<TokenWithSpan>) {
                     || (["TABLE", "TEMP", "TEMPORARY", "UNLOGGED"]
                         .iter()
                         .any(|kind| word(second, kind))
-                        && head.any(|token| word(token, "INCLUDING") || word(token, "EXCLUDING")))
+                        && head.any(|token| word(token, "LIKE")))
             }
             _ => false,
         };
@@ -88,6 +95,7 @@ pub(super) fn normalize(tokens: &mut Vec<TokenWithSpan>) {
             .or_else(|| table_star::rewrite(&code))
             .or_else(|| table_like::rewrite(&code))
             .or_else(|| sequence::rewrite(&code))
+            .or_else(|| index_rename::rewrite(&code))
             .or_else(|| rewrite(&code))
             .or_else(|| comment::rewrite(&code))
             .or_else(|| {
@@ -115,30 +123,7 @@ pub(super) fn normalize(tokens: &mut Vec<TokenWithSpan>) {
 fn rewrite(code: &[TokenWithSpan]) -> Option<Vec<TokenWithSpan>> {
     let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(code.to_vec());
     if parser.parse_keywords(&[Keyword::COMMENT, Keyword::ON, Keyword::FUNCTION]) {
-        parser.parse_object_name(false).ok()?;
-        let start = code.iter().position(|token| token.token == Token::LParen)?;
-        let mut depth = 0;
-        let end = code
-            .iter()
-            .enumerate()
-            .skip(start)
-            .find_map(|(at, token)| {
-                match token.token {
-                    Token::LParen => depth += 1,
-                    Token::RParen => depth -= 1,
-                    _ => {}
-                }
-                (depth == 0).then_some(at + 1)
-            })?;
-        let signature = [Token::make_keyword("DROP"), Token::make_keyword("FUNCTION")]
-            .into_iter()
-            .chain(code[3..end].iter().map(|token| token.token.clone()))
-            .collect();
-        let mut check = Parser::new(&PostgreSqlDialect {}).with_tokens(signature);
-        check.parse_statement().ok()?;
-        if check.peek_token().token != Token::EOF {
-            return None;
-        }
+        let (start, end, _) = comment::function_signature(code)?;
         let rewritten: Vec<_> = code[..start].iter().chain(&code[end..]).cloned().collect();
         let mut check =
             Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(rewritten.clone());

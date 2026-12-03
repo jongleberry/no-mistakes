@@ -1,9 +1,11 @@
+mod index_names;
 pub(super) mod ownership;
 use super::resolve;
 use crate::schema_state::events::{SqlQualifiedName, SqlSchemaCreateIndex};
-use crate::schema_state::model::{SchemaCoverageCategory, SchemaProvenance};
+use crate::schema_state::model::{SchemaCoverageCategory, SchemaProvenance, SchemaRelationKind};
 use crate::schema_state::objects::{SchemaIndex, SchemaIndexKey, SchemaSequence};
 use crate::schema_state::SchemaState;
+pub(super) use index_names::{index_owner, opaque_index};
 use ownership::resolve_owner;
 use std::collections::BTreeSet;
 
@@ -58,10 +60,13 @@ pub(super) fn create_index(
                 && index.access_method.eq_ignore_ascii_case("btree"),
         })
         .collect();
+    let propagate = rel.kind == SchemaRelationKind::PartitionedTable && !index.only;
     rel.indexes.insert(
         name.clone(),
         SchemaIndex {
-            name,
+            comment: None,
+            comment_provenance: None,
+            name: name.clone(),
             access_method: index.access_method.clone(),
             unique: index.unique,
             primary: false,
@@ -70,10 +75,15 @@ pub(super) fn create_index(
             keys,
             include_columns: index.include_columns.clone(),
             predicate: index.predicate.clone(),
-            definition: index.definition.clone(),
+            definition: index.ast.to_string(),
+            ast: Some(index.ast.clone()),
+            partition_of: None,
             provenance: provenance.clone(),
         },
     );
+    if propagate {
+        super::alter::partition::propagate_index(state, &key, &name, provenance);
+    }
 }
 
 pub(super) fn drop_index(
@@ -87,16 +97,14 @@ pub(super) fn drop_index(
         Some(schema) => vec![schema.clone()],
         None => resolve::effective_search_path(state),
     };
-    let mut dropped_owner = None;
-    for schema in &schemas {
-        for ((rel_schema, rel_name), rel) in &mut state.relations {
-            if rel_schema == schema && rel.indexes.remove(&name.name).is_some() {
-                dropped_owner = Some((rel_schema.clone(), rel_name.clone()));
-                break;
-            }
-        }
-        if dropped_owner.is_some() {
-            break;
+    let dropped_owner = index_owner(state, name);
+    if let Some(relation) = dropped_owner
+        .as_ref()
+        .and_then(|owner| state.relations.get_mut(owner))
+    {
+        relation.indexes.remove(&name.name);
+        if let Some(owner) = &dropped_owner {
+            super::alter::drop_partition_indexes(state, owner, &name.name);
         }
     }
     if cascade
@@ -139,40 +147,13 @@ pub(super) fn create_sequence(
     state.sequences.insert(
         key,
         SchemaSequence {
+            comment: None,
+            comment_provenance: None,
             schema,
             name: name.name.clone(),
             owned_by: resolved_change,
             provenance: provenance.clone(),
         },
-    );
-}
-
-pub(super) fn opaque_index(
-    state: &mut SchemaState,
-    name: &SqlQualifiedName,
-    reason: &str,
-    provenance: &SchemaProvenance,
-) {
-    let schemas = match &name.schema {
-        Some(schema) => vec![schema.clone()],
-        None => resolve::effective_search_path(state),
-    };
-    let owner = schemas.iter().find_map(|schema| {
-        state
-            .relations
-            .iter()
-            .find(|((s, _), rel)| s == schema && rel.indexes.contains_key(&name.name))
-            .map(|((s, t), _)| SqlQualifiedName {
-                schema: Some(s.clone()),
-                name: t.clone(),
-            })
-    });
-    resolve::apply_opaque(
-        state,
-        owner.as_ref(),
-        &[SchemaCoverageCategory::Indexes],
-        reason,
-        provenance,
     );
 }
 

@@ -2,6 +2,8 @@ use crate::schema_state::{
     SchemaCoverageCategory, SchemaProvenance, SchemaState, SqlQualifiedName,
 };
 
+mod expressions;
+
 pub(super) fn invalidate_referencing_constraints(
     state: &mut SchemaState,
     dropped_owner: Option<(String, String)>,
@@ -45,14 +47,64 @@ pub(super) fn invalidate_referencing_constraints(
 pub(super) fn remove_owned_sequences(
     state: &mut SchemaState,
     dropped_relations: &[(String, String)],
-) {
-    state.sequences.retain(|_, sequence| {
-        sequence.owned_by.as_ref().is_none_or(|(schema, table, _)| {
-            !dropped_relations
-                .iter()
-                .any(|(s, t)| s == schema && t == table)
-        })
+) -> Vec<(String, String)> {
+    let mut dropped = Vec::new();
+    state.sequences.retain(|key, sequence| {
+        let owned = sequence
+            .owned_by
+            .as_ref()
+            .is_some_and(|(schema, table, _)| {
+                dropped_relations
+                    .iter()
+                    .any(|(s, t)| s == schema && t == table)
+            });
+        if owned {
+            dropped.push(key.clone());
+        }
+        !owned
     });
+    dropped
+}
+
+pub(super) fn invalidate_dropped_relation_expressions(
+    state: &mut SchemaState,
+    names: impl IntoIterator<Item = (String, String)>,
+    at: &SchemaProvenance,
+) {
+    use SchemaCoverageCategory as Cat;
+    let names: expressions::DroppedNames = names.into_iter().collect();
+    let reason = "DROP TABLE CASCADE may remove dependent expressions";
+    for rel in state.relations.values_mut() {
+        if rel.columns.iter().any(|col| {
+            col.default_ast
+                .iter()
+                .chain(&col.generated_ast)
+                .any(|ast| names.affects(ast))
+        }) {
+            rel.coverage.mark_unknown(Cat::Columns, reason, at);
+        }
+        if rel.check_constraints.values().any(|check| {
+            check
+                .expression
+                .as_ref()
+                .is_some_and(|ast| names.affects(ast))
+        }) {
+            rel.coverage.mark_unknown(Cat::Constraints, reason, at);
+        }
+        if rel.indexes.values().any(|index| {
+            index.ast.as_ref().is_some_and(|ast| {
+                ast.predicate
+                    .as_ref()
+                    .is_some_and(|predicate| names.affects(predicate))
+                    || ast
+                        .columns
+                        .iter()
+                        .any(|col| names.affects(&col.column.expr))
+            })
+        }) {
+            rel.coverage.mark_unknown(Cat::Indexes, reason, at);
+        }
+    }
 }
 
 pub(super) fn invalidate_expression_dependencies(

@@ -33,7 +33,6 @@ pub(super) fn rewrite(tokens: &mut Vec<TokenWithSpan>) {
         let plain: Vec<_> = code.iter().map(|at| clone[*at].token.clone()).collect();
         let body = pg_ident::table_head(&plain).filter(|at| plain.get(*at) == Some(&Token::LParen));
         if !(body.is_some_and(|open| column_modifiers(&mut clone, &code, open))
-            || partition_columns(&mut clone, &code)
             || generated_default(&mut clone, &code)
             || table_options(&mut clone, &code))
         {

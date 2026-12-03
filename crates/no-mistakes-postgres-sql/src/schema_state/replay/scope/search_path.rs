@@ -2,6 +2,11 @@ use super::{Kind, SqlQualifiedName, SqlSchemaConstraintDef};
 
 pub(in crate::schema_state::replay) fn depends_on_search_path(kind: &Kind) -> bool {
     match kind {
+        Kind::AlterTable {
+            table, mutation, ..
+        } => unqualified(table) || mutation.other_relation().is_some_and(unqualified),
+        Kind::AttachIndex(index) => unqualified(&index.parent) || unqualified(&index.partition),
+        Kind::Auxiliary(event) => super::super::auxiliary::depends_on_search_path(event),
         Kind::CreateTable(_) | Kind::AddColumn { .. } | Kind::AddConstraint { .. } => {
             definition_depends_on_search_path(kind)
         }
@@ -31,6 +36,7 @@ fn definition_depends_on_search_path(kind: &Kind) -> bool {
                     .iter()
                     .chain(&table.inherits)
                     .any(unqualified)
+                || table.likes.iter().any(|like| unqualified(&like.source))
                 || table.constraints.iter().any(dependent_fk)
         }
         Kind::AddColumn {
@@ -63,6 +69,7 @@ fn event_target(kind: &Kind) -> Option<&SqlQualifiedName> {
         | Kind::DropTable { table, .. }
         | Kind::CommentTable { table, .. }
         | Kind::CommentColumn { table, .. } => Some(table),
+        Kind::RenameIndex(index) => Some(&index.name),
         Kind::CreateIndex(index) => Some(&index.table),
         Kind::DropIndex { name, .. }
         | Kind::DropSequence { name, .. }

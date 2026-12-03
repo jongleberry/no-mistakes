@@ -1,3 +1,4 @@
+use super::auxiliary::{SchemaPolicy, SchemaTrigger, SchemaView};
 use super::model::{
     RelationCoverage, SchemaGeneratedKind, SchemaIdentityKind, SchemaProvenance, SchemaRelationKind,
 };
@@ -11,8 +12,12 @@ pub struct SchemaRelation {
     pub kind: SchemaRelationKind,
     pub temporary: bool,
     pub partition_of: Option<(String, String)>,
+    #[serde(default)]
+    pub partition_default: bool,
     pub inherited_from: Vec<(String, String)>,
     pub partition_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) partition_key_ast: Option<Box<sqlparser::ast::Expr>>,
     pub comment: Option<String>,
     pub comment_provenance: Option<SchemaProvenance>,
     pub columns: Vec<SchemaColumn>,
@@ -21,6 +26,16 @@ pub struct SchemaRelation {
     pub foreign_keys: BTreeMap<String, SchemaForeignKey>,
     pub check_constraints: BTreeMap<String, SchemaCheckConstraint>,
     pub indexes: BTreeMap<String, SchemaIndex>,
+    #[serde(default)]
+    pub view: Option<SchemaView>,
+    #[serde(default)]
+    pub triggers: BTreeMap<String, SchemaTrigger>,
+    #[serde(default)]
+    pub policies: BTreeMap<String, SchemaPolicy>,
+    #[serde(default)]
+    pub row_security_enabled: bool,
+    #[serde(default)]
+    pub row_security_forced: bool,
     pub coverage: RelationCoverage,
     pub provenance: SchemaProvenance,
 }
@@ -29,10 +44,20 @@ pub struct SchemaRelation {
 pub struct SchemaColumn {
     pub name: String,
     pub data_type: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub enum_type: Option<(String, String)>,
     pub nullable: bool,
     pub default_expression: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) default_ast: Option<Box<sqlparser::ast::Expr>>,
     pub generated: Option<SchemaGeneratedKind>,
     pub generated_expression: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub generated_ast: Option<Box<sqlparser::ast::Expr>>,
+    #[serde(default = "locally_defined")]
+    pub local: bool,
+    #[serde(default)]
+    pub inheritance_count: usize,
     pub identity: Option<SchemaIdentityKind>,
     pub comment: Option<String>,
     pub comment_provenance: Option<SchemaProvenance>,
@@ -60,6 +85,8 @@ pub struct SchemaForeignKey {
     pub referenced_schema: String,
     pub referenced_table: String,
     pub referenced_columns: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub partition_of: Option<(String, String, String)>,
     pub on_delete: String,
     pub on_update: String,
     pub validated: bool,
@@ -71,6 +98,14 @@ pub struct SchemaForeignKey {
 pub struct SchemaCheckConstraint {
     pub name: String,
     pub definition: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expression: Option<Box<sqlparser::ast::Expr>>,
+    #[serde(default)]
+    pub no_inherit: bool,
+    #[serde(default = "locally_defined")]
+    pub local: bool,
+    #[serde(default)]
+    pub inheritance_count: usize,
     pub validated: bool,
     pub provenance: SchemaProvenance,
 }
@@ -87,6 +122,14 @@ pub struct SchemaIndex {
     pub include_columns: Vec<String>,
     pub predicate: Option<String>,
     pub definition: String,
+    #[serde(default)]
+    pub comment: Option<String>,
+    #[serde(default)]
+    pub comment_provenance: Option<SchemaProvenance>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ast: Option<Box<sqlparser::ast::CreateIndex>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub partition_of: Option<(String, String, String)>,
     pub provenance: SchemaProvenance,
 }
 
@@ -105,5 +148,13 @@ pub struct SchemaSequence {
     pub schema: String,
     pub name: String,
     pub owned_by: Option<(String, String, String)>,
+    #[serde(default)]
+    pub comment: Option<String>,
+    #[serde(default)]
+    pub comment_provenance: Option<SchemaProvenance>,
     pub provenance: SchemaProvenance,
+}
+
+fn locally_defined() -> bool {
+    true
 }

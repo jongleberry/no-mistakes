@@ -259,11 +259,11 @@ fn round3_regressions_desc_nulls_fks_partitions_cascade_and_pg_temp() {
     // 5. Explicit search_path (public, pg_temp) drops public.shadow_tbl, not temp.
     assert!(state.relation("public", "shadow_tbl").is_none());
 
-    // 6. PRIMARY KEY USING INDEX marks Columns unknown.
-    assert!(!state
-        .coverage("public", "pk_using_idx", Cat::Columns)
-        .unwrap()
-        .is_proven());
+    let promoted = state.relation("public", "pk_using_idx").unwrap();
+    assert!(promoted.coverage.all_proven());
+    assert!(!promoted.columns[0].nullable);
+    assert!(promoted.indexes["pk_using_idx_pkey"].constraint_backed);
+    assert!(!promoted.indexes.contains_key("pk_using_idx_u"));
 
     // 7 & 8. Non-literal set_config scope and DROP SEQUENCE CASCADE mark coverage unknown.
     let opaque = load_state("edge-cases", &["08_review_round3_opaque.sql"]);
@@ -282,17 +282,17 @@ fn round3_regressions_desc_nulls_fks_partitions_cascade_and_pg_temp() {
 }
 
 #[test]
-fn opaque_constraint_drop_cannot_prove_uniqueness() {
+fn dropped_primary_key_cannot_prove_uniqueness() {
     let state = load_state("coverage-poisoning", &["03_dropped_primary_key.sql"]);
     let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
-    assert_eq!(catalog.coverage(), CatalogCoverage::Partial);
+    assert_eq!(catalog.coverage(), CatalogCoverage::Complete);
     let id = ["id".to_string()];
     assert!(!catalog.columns_pin_one_row("stale_key", &id));
     assert!(catalog.columns_pin_one_row("proven_key", &id));
 }
 
 #[test]
-fn unknown_partition_edges_do_not_hide_relations_or_prove_descendant_absence() {
+fn partition_and_inheritance_edges_follow_ddl() {
     let state = load_state("edge-cases", &["partition_coverage_edges.sql"]);
     let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
     assert!(catalog
@@ -303,8 +303,8 @@ fn unknown_partition_edges_do_not_hide_relations_or_prove_descendant_absence() {
         .unwrap()
         .partition_of
         .is_none());
-    assert_eq!(catalog.has_descendants("partition_parent"), None);
-    assert_eq!(catalog.has_descendants("inheritance_parent"), None);
+    assert_eq!(catalog.has_descendants("partition_parent"), Some(false));
+    assert_eq!(catalog.has_descendants("inheritance_parent"), Some(true));
     assert!(state.relation("public", "dropped_parent").is_none());
     assert!(state.relation("public", "dropped_partition").is_none());
 

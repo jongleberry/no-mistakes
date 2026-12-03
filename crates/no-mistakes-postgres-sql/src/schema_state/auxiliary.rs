@@ -1,0 +1,90 @@
+use super::model::SchemaProvenance;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct SchemaFunctionKey {
+    pub schema: String,
+    pub name: String,
+    pub argument_types: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SchemaFunction {
+    #[serde(default)]
+    pub(crate) type_dependencies: BTreeSet<(String, String)>,
+    pub definition: String,
+    pub arguments: Vec<SchemaFunctionArgument>,
+    pub body: Option<String>,
+    pub language: Option<String>,
+    pub returns_set: bool,
+    pub comment: Option<String>,
+    pub provenance: SchemaProvenance,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SchemaFunctionArgument {
+    pub name: Option<String>,
+    pub mode: Option<String>,
+    pub data_type: String,
+    pub enum_type: Option<(String, String)>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SchemaEnum {
+    pub values: Vec<String>,
+    pub comment: Option<String>,
+    pub provenance: SchemaProvenance,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SchemaView {
+    pub definition: String,
+    pub dependencies: BTreeSet<(String, String)>,
+    pub(crate) direct_columns: Option<BTreeSet<String>>,
+    pub function_candidates: BTreeSet<SchemaFunctionKey>,
+    pub dependencies_complete: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SchemaTriggerMode {
+    Origin,
+    Disabled,
+    Replica,
+    Always,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SchemaTrigger {
+    pub(crate) ast: Box<sqlparser::ast::CreateTrigger>,
+    pub definition: String,
+    pub mode: SchemaTriggerMode,
+    pub function: SchemaFunctionKey,
+    pub referenced_table: Option<(String, String)>,
+    pub row_level: bool,
+    pub inherited_from: Option<(String, String)>,
+    pub comment: Option<String>,
+    pub provenance: SchemaProvenance,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SchemaPolicyCommand {
+    All,
+    Select,
+    Insert,
+    Update,
+    Delete,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SchemaPolicy {
+    pub(crate) using_ast: Option<Box<sqlparser::ast::Expr>>,
+    pub(crate) check_ast: Option<Box<sqlparser::ast::Expr>>,
+    pub command: SchemaPolicyCommand,
+    pub permissive: bool,
+    pub roles: Vec<String>,
+    pub using: Option<String>,
+    pub with_check: Option<String>,
+    pub comment: Option<String>,
+    pub provenance: SchemaProvenance,
+}

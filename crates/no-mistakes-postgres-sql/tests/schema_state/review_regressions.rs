@@ -41,7 +41,10 @@ fn review_regressions_restrict_copy_and_conditional_set_config() {
     let defer = s.relation("public", "defer_tbl").unwrap();
     assert!(!defer.indexes["defer_tbl_code_key"].immediate);
     assert!(defer.indexes["defer_tbl_pkey"].immediate);
-    assert!(!proven(&s, "idx_owner", Cat::Indexes));
+    let owner = s.relation("public", "idx_owner").unwrap();
+    assert!(owner.coverage.indexes.is_proven());
+    assert!(!owner.indexes.contains_key("idx_owner_rename"));
+    assert!(owner.indexes.contains_key("idx_owner_renamed"));
     assert_eq!(
         s.coverage("public", "idx_sibling", Cat::Indexes),
         Some(&CategoryCoverage::Proven)
@@ -51,7 +54,7 @@ fn review_regressions_restrict_copy_and_conditional_set_config() {
     assert!(s.relation("app", "case_tbl").is_none());
     for tbl in ["like_dst", "part_child"] {
         for cat in [Cat::Columns, Cat::Constraints, Cat::Indexes] {
-            assert!(!proven(&s, tbl, cat), "{tbl}.{cat:?}");
+            assert!(proven(&s, tbl, cat), "{tbl}.{cat:?}");
         }
     }
     assert!(s.relation("public", "seq_collision").is_none());
@@ -85,11 +88,12 @@ fn replays_statement_dependencies_and_namespace_changes() {
     assert!(!state
         .sequences
         .contains_key(&("public".into(), "missing".into())));
-    assert!(!proven(
-        &state,
-        "attach_child",
-        SchemaCoverageCategory::Indexes
-    ));
+    let attached = state.relation("public", "attach_child").unwrap();
+    assert!(attached.coverage.indexes.is_proven());
+    assert_eq!(
+        attached.partition_of,
+        Some(("public".into(), "attach_parent".into()))
+    );
     assert!(state.relation("audit", "dollar_path").is_some());
     let shadowed = state.relation("public", "shadow_seq").unwrap();
     assert_eq!(
@@ -114,18 +118,21 @@ fn drop_index_respects_implicit_and_explicit_temporary_schema_order() {
 }
 
 #[test]
-fn conditional_and_cascading_constraint_drops_invalidate_affected_relations() {
+fn conditional_and_cascading_constraint_drops_preserve_the_right_evidence() {
     let loaded = load_sql_files(&fixture_dir("edge-cases"), &["conditional_constraint.sql"]);
     let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
     use SchemaCoverageCategory as Cat;
     assert!(!proven(&state, "conditional_key", Cat::Constraints));
     assert!(!proven(&state, "conditional_key", Cat::Indexes));
-    assert!(!proven(&state, "referencing_key", Cat::Constraints));
     assert!(proven(&state, "stable_key", Cat::Constraints));
     assert!(proven(&state, "stable_key", Cat::Indexes));
     assert!(!proven(&state, "stable_key", Cat::Columns));
     assert!(!proven(&state, "may_disappear", Cat::Columns));
-    assert!(!proven(&state, "referencing_column", Cat::Constraints));
+    for table in ["referencing_key", "referencing_column"] {
+        let relation = state.relation("public", table).unwrap();
+        assert!(relation.coverage.constraints.is_proven());
+        assert!(relation.foreign_keys.is_empty());
+    }
 }
 
 #[test]
@@ -144,11 +151,9 @@ fn search_path_literals_and_cascading_type_drop_have_replay_evidence() {
         .contains_key(&("escaped_path".into(), "escaped_set_id_seq".into())));
     assert!(state.relation("123", "numeric_schema").is_some());
     assert!(state.relation("a\"b", "quoted_schema").is_some());
-    assert!(!proven(
-        &state,
-        "type_owner",
-        SchemaCoverageCategory::Columns
-    ));
+    let owner = state.relation("public", "type_owner").unwrap();
+    assert!(owner.coverage.columns.is_proven());
+    assert!(owner.columns.is_empty());
 }
 
 #[test]
@@ -163,14 +168,19 @@ fn unresolved_session_path_survives_commit_but_unresolved_local_path_does_not() 
 }
 
 #[test]
-fn cascading_sequence_removals_and_partition_triggers_propagate_uncertainty() {
+fn cascading_sequence_removals_and_partition_triggers_follow_dependencies() {
     let loaded = load_sql_files(&fixture_dir("edge-cases"), &["cascading_dependencies.sql"]);
     let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
     use SchemaCoverageCategory as Cat;
     assert!(!proven(&state, "uses_sequence", Cat::Columns));
-    assert!(!proven(&state, "trigger_middle", Cat::Triggers));
-    assert!(!proven(&state, "trigger_leaf", Cat::Triggers));
-    assert!(proven(&state, "trigger_inheritance", Cat::Triggers));
+    for name in ["trigger_middle", "trigger_leaf"] {
+        let partition = state.relation("public", name).unwrap();
+        assert!(partition.coverage.triggers.is_proven());
+        assert!(partition.triggers.contains_key("after_insert"));
+    }
+    let inherited = state.relation("public", "trigger_inheritance").unwrap();
+    assert!(inherited.coverage.triggers.is_proven());
+    assert!(inherited.triggers.is_empty());
 }
 
 #[test]
@@ -223,8 +233,12 @@ fn schema_uncertainty_follows_affected_categories_and_path_scope() {
     assert!(state.relation("path_case", "cast_projection").is_some());
     assert!(state.relation("public", "reset_projection").is_some());
     assert!(!proven(&state, "rename_type_owner", Cat::Columns));
-    assert!(!proven(&state, "existing_reference", Cat::Constraints));
-    assert!(!proven(&state, "implicit_reference", Cat::Constraints));
+    for table in ["existing_reference", "implicit_reference"] {
+        let relation = state.relation("public", table).unwrap();
+        assert!(relation.coverage.constraints.is_proven());
+        let fk = relation.foreign_keys.values().next().unwrap();
+        assert_eq!(fk.referenced_columns, ["new_id"]);
+    }
     assert!(!proven(&state, "only_index_uncertain", Cat::Indexes));
     assert!(proven(&state, "only_index_uncertain", Cat::Constraints));
     assert!(proven(&state, "only_index_uncertain", Cat::Columns));
@@ -244,8 +258,20 @@ fn derived_objects_keep_only_proven_catalog_facts() {
     let loaded = load_sql_files(&fixture_dir("edge-cases"), &["derived_objects.sql"]);
     let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
     use SchemaCoverageCategory as Cat;
-    assert!(!proven(&state, "referencing", Cat::Constraints));
-    assert!(!proven(&state, "inherited", Cat::Columns));
+    let referencing = state.relation("public", "referencing").unwrap();
+    assert!(referencing.coverage.constraints.is_proven());
+    assert_eq!(
+        referencing
+            .foreign_keys
+            .values()
+            .next()
+            .unwrap()
+            .referenced_table,
+        "renamed"
+    );
+    let inherited = state.relation("public", "inherited").unwrap();
+    assert!(inherited.coverage.columns.is_proven());
+    assert_eq!(inherited.columns[1].name, "payload");
     assert!(!proven(&state, "partitioned", Cat::Indexes));
     assert!(proven(&state, "partitioned", Cat::Columns));
     assert!(!proven(&state, "unknown_partition", Cat::Triggers));

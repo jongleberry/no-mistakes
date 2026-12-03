@@ -15,6 +15,22 @@ pub(super) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
                 };
                 continue;
             }
+            Kind::AlterTable {
+                table,
+                if_exists,
+                mutation,
+                ..
+            } => {
+                event.kind = Kind::OpaqueAlter {
+                    table: table.clone(),
+                    if_exists: *if_exists,
+                    categories: mutation.affected_categories(),
+                    reason: "conditional ALTER TABLE statement may execute".to_string(),
+                    partition: mutation.other_relation().cloned(),
+                    invalidate_incoming_foreign_keys: mutation.may_change_incoming_foreign_keys(),
+                };
+                continue;
+            }
             Kind::AddColumn { table, .. }
             | Kind::SetColumnNotNull { table, .. }
             | Kind::AddColumnIdentity { table, .. } => (
@@ -32,6 +48,18 @@ pub(super) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
                 ..
             } => (Some(table), Cat::ALL.to_vec()),
             Kind::CreateIndex(index) => (Some(&index.table), vec![Cat::Indexes]),
+            Kind::RenameIndex(index) => {
+                let mut index = index.clone();
+                index.conditional = true;
+                event.kind = Kind::RenameIndex(index);
+                continue;
+            }
+            Kind::AttachIndex(index) => {
+                let mut index = index.clone();
+                index.conditional = true;
+                event.kind = Kind::AttachIndex(index);
+                continue;
+            }
             Kind::CommentTable { table, .. } | Kind::CommentColumn { table, .. } => {
                 (Some(table), vec![Cat::Columns])
             }

@@ -7,6 +7,8 @@ use no_mistakes::codebase::postgres::{
 use no_mistakes_postgres_sql::migration_order::cmp_sql_rel;
 use std::path::{Path, PathBuf};
 
+mod ddl_events;
+
 fn schema_state_fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/postgres/schema-state")
 }
@@ -25,21 +27,55 @@ fn compare_catalogs(label: &str, live: &SchemaCatalog, static_cat: &SchemaCatalo
 
 fn compare_tables(label: &str, live: &CatalogTable, static_t: &CatalogTable) {
     let ctx = format!("{label}.{}", live.name);
-    assert_eq!(static_t.relation_kind, live.relation_kind, "{ctx}: relation_kind");
+    assert_eq!(
+        static_t.relation_kind, live.relation_kind,
+        "{ctx}: relation_kind"
+    );
     assert_eq!(static_t.comment, live.comment, "{ctx}: table comment");
+    assert_eq!(
+        static_t.partition_of, live.partition_of,
+        "{ctx}: partition parent"
+    );
+    assert_eq!(
+        static_t.inherited_from, live.inherited_from,
+        "{ctx}: inheritance parents"
+    );
+    let partition_key =
+        |key: &no_mistakes::codebase::postgres::PartitionKey| (key.strategy, key.elements.clone());
+    assert_eq!(
+        static_t.partition_key.as_ref().map(partition_key),
+        live.partition_key.as_ref().map(partition_key),
+        "{ctx}: partition key"
+    );
     assert_eq!(static_t.primary_key, live.primary_key, "{ctx}: primary_key");
-    assert_eq!(static_t.columns.len(), live.columns.len(), "{ctx}: column count");
+    assert_eq!(
+        static_t.columns.len(),
+        live.columns.len(),
+        "{ctx}: column count"
+    );
     for (live_col, static_col) in live.columns.iter().zip(&static_t.columns) {
         let col_ctx = format!("{ctx}.{}", live_col.name);
         assert_eq!(static_col.name, live_col.name, "{col_ctx}: name");
-        assert_eq!(static_col.data_type, live_col.data_type, "{col_ctx}: data_type");
-        assert_eq!(static_col.nullable, live_col.nullable, "{col_ctx}: nullable");
+        assert_eq!(
+            static_col.data_type, live_col.data_type,
+            "{col_ctx}: data_type"
+        );
+        assert_eq!(
+            static_col.nullable, live_col.nullable,
+            "{col_ctx}: nullable"
+        );
         assert_eq!(
             static_col.ordinal_position, live_col.ordinal_position,
             "{col_ctx}: ordinal_position"
         );
-        assert_eq!(static_col.identity, live_col.identity, "{col_ctx}: identity");
-        assert_eq!(static_col.generated, live_col.generated, "{col_ctx}: generated");
+        assert_eq!(
+            static_col.identity, live_col.identity,
+            "{col_ctx}: identity"
+        );
+        assert_eq!(
+            static_col.generated, live_col.generated,
+            "{col_ctx}: generated"
+        );
         assert_eq!(static_col.comment, live_col.comment, "{col_ctx}: comment");
         assert_eq!(
             static_col.default_expression.is_some(),
@@ -49,16 +85,29 @@ fn compare_tables(label: &str, live: &CatalogTable, static_t: &CatalogTable) {
             live_col.default_expression
         );
     }
-    assert_eq!(static_t.unique_constraints, live.unique_constraints, "{ctx}: unique_constraints");
-    assert_eq!(static_t.foreign_keys, live.foreign_keys, "{ctx}: foreign_keys");
+    assert_eq!(
+        static_t.unique_constraints, live.unique_constraints,
+        "{ctx}: unique_constraints"
+    );
+    assert_eq!(
+        static_t.foreign_keys, live.foreign_keys,
+        "{ctx}: foreign_keys"
+    );
     assert_eq!(
         static_t.check_constraints.len(),
         live.check_constraints.len(),
         "{ctx}: check_constraints len"
     );
-    for (live_chk, static_chk) in live.check_constraints.iter().zip(&static_t.check_constraints) {
+    for (live_chk, static_chk) in live
+        .check_constraints
+        .iter()
+        .zip(&static_t.check_constraints)
+    {
         assert_eq!(static_chk.name, live_chk.name, "{ctx}: check name");
-        assert_eq!(static_chk.validated, live_chk.validated, "{ctx}: check validated");
+        assert_eq!(
+            static_chk.validated, live_chk.validated,
+            "{ctx}: check validated"
+        );
         fn strip_check(def: &str) -> &str {
             def.strip_prefix("CHECK ").unwrap_or(def)
         }
@@ -73,8 +122,16 @@ fn compare_tables(label: &str, live: &CatalogTable, static_t: &CatalogTable) {
             live_chk.definition
         );
     }
-    assert_eq!(static_t.indexes.len(), live.indexes.len(), "{ctx}: index count");
-    for (live_idx, static_idx) in live.indexes.iter().zip(&static_t.indexes) {
+    compare_indexes(&ctx, &live.indexes, &static_t.indexes);
+}
+
+fn compare_indexes(
+    ctx: &str,
+    live: &[no_mistakes::codebase::postgres::CatalogIndexInfo],
+    static_indexes: &[no_mistakes::codebase::postgres::CatalogIndexInfo],
+) {
+    assert_eq!(static_indexes.len(), live.len(), "{ctx}: index count");
+    for (live_idx, static_idx) in live.iter().zip(static_indexes) {
         let idx_ctx = format!("{ctx}.{}", live_idx.name);
         assert_eq!(static_idx.name, live_idx.name, "{idx_ctx}: name");
         assert_eq!(static_idx.unique, live_idx.unique, "{idx_ctx}: unique");
@@ -83,8 +140,15 @@ fn compare_tables(label: &str, live: &CatalogTable, static_t: &CatalogTable) {
             static_idx.constraint_backed, live_idx.constraint_backed,
             "{idx_ctx}: constraint_backed"
         );
-        assert_eq!(static_idx.access_method, live_idx.access_method, "{idx_ctx}: access_method");
-        assert_eq!(static_idx.keys.len(), live_idx.keys.len(), "{idx_ctx}: key count");
+        assert_eq!(
+            static_idx.access_method, live_idx.access_method,
+            "{idx_ctx}: access_method"
+        );
+        assert_eq!(
+            static_idx.keys.len(),
+            live_idx.keys.len(),
+            "{idx_ctx}: key count"
+        );
         for (live_k, static_k) in live_idx.keys.iter().zip(&static_idx.keys) {
             assert_eq!(static_k.column, live_k.column, "{idx_ctx}: key column");
             assert!(
@@ -115,6 +179,15 @@ fn run_differential(label: &str, fixture_subdir: &str, rel_files: &[&str], schem
     for rel in &ordered {
         database.load(&dir.join(rel));
     }
+    let live_catalog = generate_catalog(&database, schema);
+    let parsed = parse_migrations(&dir, rel_files);
+    let pairs: Vec<(&str, &_)> = parsed.iter().map(|(p, f)| (p.as_str(), f)).collect();
+    let state = SchemaState::from_named_files(&pairs);
+    let static_catalog = project_catalog(label, &state, schema);
+    compare_catalogs(label, &live_catalog, &static_catalog);
+}
+
+fn generate_catalog(database: &Database, schema: &str) -> SchemaCatalog {
     let out_dir = tempfile::tempdir().unwrap();
     let catalog_path = out_dir.path().join("catalog.json");
     let output = database.generate(schema, None, &catalog_path);
@@ -123,9 +196,14 @@ fn run_differential(label: &str, fixture_subdir: &str, rel_files: &[&str], schem
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
-    let live_catalog = load_catalog(out_dir.path(), "catalog.json");
+    load_catalog(out_dir.path(), "catalog.json")
+}
 
-    let parsed: Vec<_> = rel_files
+fn parse_migrations(
+    dir: &Path,
+    rel_files: &[&str],
+) -> Vec<(String, no_mistakes_postgres_sql::SqlSchemaFileFacts)> {
+    rel_files
         .iter()
         .map(|rel| {
             let sql = std::fs::read_to_string(dir.join(rel)).unwrap();
@@ -133,16 +211,16 @@ fn run_differential(label: &str, fixture_subdir: &str, rel_files: &[&str], schem
             facts.set_path(PathBuf::from(rel));
             ((*rel).to_string(), facts)
         })
-        .collect();
-    let pairs: Vec<(&str, &_)> = parsed.iter().map(|(p, f)| (p.as_str(), f)).collect();
-    let state = SchemaState::from_named_files(&pairs);
+        .collect()
+}
+
+fn project_catalog(label: &str, state: &SchemaState, schema: &str) -> SchemaCatalog {
     assert!(
         state.opaque_statements.is_empty(),
         "{label}: unexpected opaque statements: {:#?}",
         state.opaque_statements
     );
-    let static_catalog = SchemaCatalog::from_schema_state(&state, Some(schema)).unwrap();
-    compare_catalogs(label, &live_catalog, &static_catalog);
+    SchemaCatalog::from_schema_state(state, Some(schema)).unwrap()
 }
 
 #[test]

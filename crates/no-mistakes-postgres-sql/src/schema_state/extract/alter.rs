@@ -5,6 +5,8 @@ use crate::schema_state::events::{SqlQualifiedName, SqlSchemaEvent, SqlSchemaEve
 use crate::schema_state::model::SchemaCoverageCategory;
 use sqlparser::ast::{AlterColumnOperation, AlterTable, AlterTableOperation};
 
+mod mutations;
+
 pub(super) fn extract_alter_table(
     alter: &AlterTable,
     line: usize,
@@ -15,6 +17,29 @@ pub(super) fn extract_alter_table(
         return;
     };
     for operation in &alter.operations {
+        if let Some(event) =
+            super::auxiliary::relation::alter(&table, alter.if_exists, alter.only, operation)
+        {
+            out.push(SqlSchemaEvent {
+                line,
+                source_order: source_order.to_vec(),
+                kind: SqlSchemaEventKind::Auxiliary(Box::new(event)),
+            });
+            continue;
+        }
+        if let Some(mutation) = mutations::extract(operation) {
+            out.push(SqlSchemaEvent {
+                line,
+                source_order: source_order.to_vec(),
+                kind: SqlSchemaEventKind::AlterTable {
+                    table: table.clone(),
+                    if_exists: alter.if_exists,
+                    only: alter.only,
+                    mutation,
+                },
+            });
+            continue;
+        }
         let mut kind = match operation {
             AlterTableOperation::AddColumn {
                 column_def,
@@ -25,6 +50,7 @@ pub(super) fn extract_alter_table(
                 SqlSchemaEventKind::AddColumn {
                     table: table.clone(),
                     table_if_exists: alter.if_exists,
+                    only: alter.only,
                     if_not_exists: *if_not_exists,
                     column,
                     constraints,
@@ -37,6 +63,7 @@ pub(super) fn extract_alter_table(
                 Some(constraint) => SqlSchemaEventKind::AddConstraint {
                     table: table.clone(),
                     table_if_exists: alter.if_exists,
+                    only: alter.only,
                     constraint,
                 },
                 None => opaque_alter(
@@ -56,7 +83,7 @@ pub(super) fn extract_alter_table(
                 }
             }
             AlterTableOperation::AlterColumn { column_name, op } => {
-                extract_alter_column(&table, &ident_key(column_name), op)
+                extract_alter_column(&table, &ident_key(column_name), alter.only, op)
             }
             AlterTableOperation::OwnerTo { .. } => continue,
             other => unmodeled_alter_operation(&table, other),
@@ -65,31 +92,13 @@ pub(super) fn extract_alter_table(
             categories, reason, ..
         } = kind
         {
-            let partition = match operation {
-                AlterTableOperation::AttachPartitionOf { partition, .. }
-                | AlterTableOperation::DetachPartitionOf { partition, .. } => {
-                    qualified_name(partition)
-                }
-                _ => None,
-            };
             kind = SqlSchemaEventKind::OpaqueAlter {
                 table: table.clone(),
                 if_exists: alter.if_exists,
                 categories,
                 reason,
-                partition,
-                invalidate_incoming_foreign_keys: matches!(
-                    operation,
-                    AlterTableOperation::DropConstraint {
-                        drop_behavior: Some(sqlparser::ast::DropBehavior::Cascade),
-                        ..
-                    } | AlterTableOperation::RenameColumn { .. }
-                        | AlterTableOperation::RenameTable { .. }
-                        | AlterTableOperation::DropColumn {
-                            drop_behavior: Some(sqlparser::ast::DropBehavior::Cascade),
-                            ..
-                        }
-                ),
+                partition: None,
+                invalidate_incoming_foreign_keys: false,
             };
         }
         out.push(SqlSchemaEvent {
@@ -103,27 +112,32 @@ pub(super) fn extract_alter_table(
 fn extract_alter_column(
     table: &SqlQualifiedName,
     column: &str,
+    only: bool,
     op: &AlterColumnOperation,
 ) -> SqlSchemaEventKind {
     let col = column.to_string();
     match op {
         AlterColumnOperation::SetDefault { value } => SqlSchemaEventKind::SetColumnDefault {
             table: table.clone(),
+            only,
             column: col,
-            default_expression: Some(value.to_string()),
+            default_expression: Some(Box::new(value.clone())),
         },
         AlterColumnOperation::DropDefault => SqlSchemaEventKind::SetColumnDefault {
             table: table.clone(),
+            only,
             column: col,
             default_expression: None,
         },
         AlterColumnOperation::SetNotNull => SqlSchemaEventKind::SetColumnNotNull {
             table: table.clone(),
+            only,
             column: col,
             not_null: true,
         },
         AlterColumnOperation::DropNotNull => SqlSchemaEventKind::SetColumnNotNull {
             table: table.clone(),
+            only,
             column: col,
             not_null: false,
         },
@@ -149,15 +163,7 @@ fn unmodeled_alter_operation(
     use AlterTableOperation as Op;
     use SchemaCoverageCategory as Cat;
     let (categories, reason) = match op {
-        Op::DropColumn { .. } | Op::RenameColumn { .. } => (
-            vec![Cat::Columns, Cat::Constraints, Cat::Indexes],
-            "unmodeled ALTER TABLE column mutation",
-        ),
         Op::RenameTable { .. } => (Cat::ALL.to_vec(), "unmodeled ALTER TABLE RENAME"),
-        Op::DropConstraint { .. } | Op::RenameConstraint { .. } => (
-            vec![Cat::Constraints, Cat::Indexes],
-            "unmodeled ALTER TABLE constraint mutation",
-        ),
         Op::AttachPartition { .. }
         | Op::AttachPartitionOf { .. }
         | Op::DetachPartitionOf { .. }
@@ -173,17 +179,6 @@ fn unmodeled_alter_operation(
                 Cat::Indexes,
             ],
             "unmodeled ALTER TABLE INHERIT",
-        ),
-        Op::EnableRowLevelSecurity
-        | Op::DisableRowLevelSecurity
-        | Op::ForceRowLevelSecurity
-        | Op::NoForceRowLevelSecurity => (vec![Cat::Rls], "unmodeled ALTER TABLE RLS mutation"),
-        Op::EnableTrigger { .. }
-        | Op::DisableTrigger { .. }
-        | Op::EnableAlwaysTrigger { .. }
-        | Op::EnableReplicaTrigger { .. } => (
-            vec![Cat::Triggers],
-            "unmodeled ALTER TABLE trigger mutation",
         ),
         _ => (
             vec![Cat::Columns, Cat::Constraints, Cat::Indexes],

@@ -1,0 +1,90 @@
+use super::RelationKey;
+use crate::schema_state::{
+    SchemaCheckConstraint, SchemaColumn, SchemaCoverageCategory as Cat, SchemaProvenance,
+    SchemaState,
+};
+use std::collections::BTreeMap;
+
+pub(in crate::schema_state::replay) fn add_column(
+    state: &mut SchemaState,
+    root: &RelationKey,
+    column: SchemaColumn,
+) {
+    let mut pending = vec![root.clone()];
+    let children = children(state);
+    while let Some(parent) = pending.pop() {
+        for child in children.get(&parent).into_iter().flatten() {
+            let relation = state.relations.get_mut(child).expect("known child");
+            if let Some(existing) = relation
+                .columns
+                .iter_mut()
+                .find(|existing| existing.name == column.name)
+            {
+                existing.inheritance_count += 1;
+                existing.nullable &= column.nullable;
+                if existing.data_type != column.data_type {
+                    relation.coverage.mark_unknown(
+                        Cat::Columns,
+                        "inherited column type conflicts with child definition",
+                        &column.provenance,
+                    );
+                }
+            } else {
+                let mut inherited = column.clone();
+                inherited.local = false;
+                inherited.inheritance_count = 1;
+                if relation.partition_of.is_none() {
+                    inherited.identity = None;
+                }
+                relation.columns.push(inherited);
+                pending.push(child.clone());
+            }
+        }
+    }
+}
+
+pub(in crate::schema_state::replay) fn add_check(
+    state: &mut SchemaState,
+    root: &RelationKey,
+    check: SchemaCheckConstraint,
+    provenance: &SchemaProvenance,
+) {
+    let mut pending = vec![root.clone()];
+    let children = children(state);
+    while let Some(parent) = pending.pop() {
+        for child in children.get(&parent).into_iter().flatten() {
+            let relation = state.relations.get_mut(child).expect("known child");
+            if let Some(existing) = relation.check_constraints.get_mut(&check.name) {
+                existing.inheritance_count += 1;
+                if existing.definition != check.definition {
+                    relation.coverage.mark_unknown(
+                        Cat::Constraints,
+                        "inherited CHECK conflicts with child definition",
+                        provenance,
+                    );
+                }
+            } else {
+                let mut inherited = check.clone();
+                inherited.local = false;
+                inherited.inheritance_count = 1;
+                relation
+                    .check_constraints
+                    .insert(inherited.name.clone(), inherited);
+                pending.push(child.clone());
+            }
+        }
+    }
+}
+
+fn children(state: &SchemaState) -> BTreeMap<RelationKey, Vec<RelationKey>> {
+    let mut children = BTreeMap::new();
+    for (key, relation) in &state.relations {
+        for parent in relation.partition_of.iter().chain(&relation.inherited_from) {
+            children
+                .entry(parent.clone())
+                .or_insert_with(Vec::new)
+                .push(key.clone());
+        }
+    }
+    children
+}

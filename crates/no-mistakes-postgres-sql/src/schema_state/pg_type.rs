@@ -150,3 +150,25 @@ fn format_type_alias(ident: &sqlparser::ast::Ident, has_modifiers: bool) -> Stri
     }
     pg_quote_ident(&name)
 }
+
+pub(super) fn format_function_type(data_type: &DataType) -> String {
+    if let Some(mut inner) = array_element(data_type) {
+        while let Some(nested) = array_element(inner) {
+            inner = nested;
+        }
+        return format!("{}[]", format_function_type(inner));
+    }
+    match data_type {
+        DataType::Char(_) | DataType::Character(_) => "character".into(),
+        DataType::Varchar(_) | DataType::CharVarying(_) | DataType::CharacterVarying(_) => {
+            "character varying".into()
+        }
+        DataType::Bit(_) => "bit".into(),
+        DataType::VarBit(_) => "bit varying".into(),
+        DataType::Numeric(_) | DataType::Decimal(_) | DataType::Dec(_) => "numeric".into(),
+        DataType::Timestamp(_, tz) => format_temporal("timestamp", None, tz),
+        DataType::Time(_, tz) => format_temporal("time", None, tz),
+        DataType::Custom(name, _) => format_custom(name, &[]),
+        other => format_pg_type(other),
+    }
+}

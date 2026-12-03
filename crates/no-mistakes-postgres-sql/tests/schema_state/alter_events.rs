@@ -1,0 +1,194 @@
+use super::{fixture_dir, load_sql_files, SchemaState};
+
+#[test]
+fn alters_columns_constraints_and_partitions_without_losing_evidence() {
+    let loaded = load_sql_files(&fixture_dir("ddl-alter-mutations"), &["1_alter.sql"]);
+    let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
+    assert!(
+        state.opaque_statements.is_empty(),
+        "{:#?}",
+        state.opaque_statements
+    );
+    assert!(state.relation("app_ddl", "inventory").is_none());
+    let stock = state.relation("app_ddl", "stock").unwrap();
+    assert!(stock.coverage.all_proven());
+    let columns: Vec<_> = stock
+        .columns
+        .iter()
+        .map(|column| column.name.as_str())
+        .collect();
+    assert_eq!(columns, ["id", "stock_code", "unit_cost"]);
+    let cost = &stock.columns[2];
+    assert_eq!(cost.data_type, "bigint");
+    assert!(!cost.nullable);
+    assert_eq!(cost.default_expression.as_deref(), Some("2"));
+    let pk = stock.primary_key.as_ref().unwrap();
+    assert_eq!(pk.name, "inventory_identity");
+    assert_eq!(pk.provenance.line, 5);
+    assert!(stock.unique_constraints.is_empty());
+    assert_eq!(stock.check_constraints.len(), 1);
+    assert!(stock.check_constraints["inventory_cost_check"]
+        .definition
+        .contains("unit_cost"));
+    assert_eq!(
+        stock.indexes.keys().map(String::as_str).collect::<Vec<_>>(),
+        ["inventory_cost_expression", "inventory_identity",]
+    );
+    assert!(stock.indexes["inventory_cost_expression"].keys[0]
+        .expression
+        .contains("unit_cost"));
+    assert_eq!(
+        stock.indexes["inventory_cost_expression"]
+            .predicate
+            .as_deref(),
+        Some("unit_cost > 0")
+    );
+    let shipments = state.relation("app_ddl", "shipments").unwrap();
+    assert!(shipments.coverage.all_proven());
+    assert!(shipments.foreign_keys.is_empty());
+    let audit = state.relation("app_ddl", "audits").unwrap();
+    let fk = &audit.foreign_keys["audits_inventory_id_fkey"];
+    assert_eq!(fk.referenced_table, "stock");
+    assert_eq!(fk.referenced_columns, ["id"]);
+
+    let current = state.relation("app_ddl", "ledger_current").unwrap();
+    assert!(current.coverage.all_proven());
+    assert_eq!(
+        current.partition_of,
+        Some(("app_ddl".into(), "ledger".into()))
+    );
+    assert_eq!(current.indexes.len(), 1);
+    let archived = state.relation("app_ddl", "ledger_archived").unwrap();
+    assert!(archived.coverage.all_proven());
+    assert_eq!(archived.partition_of, None);
+    assert!(archived.indexes.contains_key("ledger_archived_day_idx"));
+}
+
+#[test]
+fn promotes_existing_unique_indexes_and_renames_in_the_index_namespace() {
+    let loaded = load_sql_files(
+        &fixture_dir("ddl-alter-mutations"),
+        &["2_rename_indexes.sql"],
+    );
+    let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
+    assert!(
+        state.opaque_statements.is_empty(),
+        "{:#?}",
+        state.opaque_statements
+    );
+    let relation = state.relation("app_index_ddl", "indexed").unwrap();
+    assert!(relation.coverage.all_proven());
+    assert!(!relation.columns[0].nullable);
+    assert!(relation.columns[2].nullable);
+
+    let pk = relation.primary_key.as_ref().unwrap();
+    assert_eq!(pk.name, "Primary renamed");
+    assert_eq!(pk.columns, ["id"]);
+    assert_eq!(pk.provenance.line, 7);
+    let pk_index = &relation.indexes[&pk.name];
+    assert!(pk_index.primary && pk_index.constraint_backed);
+    assert_eq!(pk_index.include_columns, ["payload"]);
+    assert_eq!(pk_index.provenance.line, 5);
+    assert_eq!(relation.unique_constraints["final_rev"].columns, ["rev"]);
+    assert!(relation.indexes["final_rev"].constraint_backed);
+    assert!(!relation.indexes["final_rev"].immediate);
+    assert!(!relation.indexes["PK Candidate"].constraint_backed);
+    assert!(!relation.indexes.contains_key("indexed_pk"));
+    assert!(!relation.indexes.contains_key("candidate_rev"));
+    let persistent = state
+        .relation("app_index_ddl", "persistent_indexes")
+        .unwrap();
+    assert!(persistent.indexes.contains_key("shared_name"));
+    assert!(!persistent.indexes.contains_key("temporary_name"));
+}
+
+#[test]
+fn replays_partition_index_attachments_and_inherited_additions() {
+    let fixtures = fixture_dir("ddl-alter-mutations");
+    let files = load_sql_files(
+        &fixtures,
+        &["3_partition_attachments.sql", "4_incomplete_attachment.sql"],
+    );
+    let completed = SchemaState::from_named_files(&[(files[0].0.as_str(), &files[0].1)]);
+    assert!(
+        completed.opaque_statements.is_empty(),
+        "{:#?}",
+        completed.opaque_statements
+    );
+    let events = completed.relation("app_partition_ddl", "events").unwrap();
+    assert!(events.coverage.all_proven());
+    assert_eq!(events.indexes.len(), 4);
+    for child_name in ["archived", "recent"] {
+        let child = completed.relation("app_partition_ddl", child_name).unwrap();
+        assert!(child.coverage.all_proven());
+        assert_eq!(child.indexes.len(), 4);
+        assert_eq!(child.primary_key.as_ref().unwrap().columns, ["id"]);
+        assert!(!child.columns[0].nullable);
+        assert_eq!(
+            child.unique_constraints.values().next().unwrap().columns,
+            ["id", "code"]
+        );
+        assert_eq!(
+            child.foreign_keys.values().next().unwrap().referenced_table,
+            "accounts"
+        );
+        assert_eq!(child.check_constraints["valid_code"].inheritance_count, 1);
+        assert_eq!(child.columns[4].default_expression.as_deref(), Some("true"));
+        let parents: std::collections::BTreeSet<_> = child
+            .indexes
+            .values()
+            .map(|index| {
+                let (schema, table, index) = index.partition_of.as_ref().unwrap();
+                assert_eq!(
+                    (schema.as_str(), table.as_str()),
+                    ("app_partition_ddl", "events")
+                );
+                index.as_str()
+            })
+            .collect();
+        assert_eq!(
+            parents,
+            std::collections::BTreeSet::from([
+                "events_detail_idx",
+                "events_id_code_key",
+                "events_manual",
+                "events_pkey",
+            ])
+        );
+    }
+    let archived = completed.relation("app_partition_ddl", "archived").unwrap();
+    assert!(archived.indexes.contains_key("archived_manual"));
+    let ordinary = completed
+        .relation("app_partition_ddl", "ordinary_child")
+        .unwrap();
+    let merged = ordinary
+        .columns
+        .iter()
+        .find(|column| column.name == "merged")
+        .unwrap();
+    assert!(merged.local);
+    assert_eq!(merged.inheritance_count, 1);
+    assert_eq!(merged.default_expression.as_deref(), Some("9"));
+    assert!(ordinary
+        .columns
+        .iter()
+        .any(|column| column.name == "inherited_amount"));
+    assert!(ordinary.check_constraints.contains_key("ordinary_check"));
+    assert!(!ordinary.check_constraints.contains_key("local_check"));
+
+    let refs: Vec<_> = files
+        .iter()
+        .map(|(name, facts)| (name.as_str(), facts))
+        .collect();
+    let incomplete = SchemaState::from_named_files(&refs);
+    let events = incomplete.relation("app_partition_ddl", "events").unwrap();
+    assert!(events.indexes.contains_key("late_pending"));
+    assert!(events.coverage.columns.is_proven());
+    assert!(!events.coverage.indexes.is_proven());
+    assert!(incomplete
+        .relation("app_partition_ddl", "archived")
+        .unwrap()
+        .coverage
+        .indexes
+        .is_proven());
+}

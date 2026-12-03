@@ -1,5 +1,14 @@
+pub(super) mod auxiliary;
+mod constraints;
 mod index;
-pub use index::{SqlSchemaCreateIndex, SqlSchemaIndexKeyDef};
+pub use constraints::SqlSchemaConstraintDef;
+mod mutation;
+mod table_like;
+pub use index::{
+    SqlSchemaAttachIndex, SqlSchemaCreateIndex, SqlSchemaIndexKeyDef, SqlSchemaRenameIndex,
+};
+pub use mutation::SqlSchemaTableMutation;
+pub use table_like::SqlSchemaTableLike;
 
 use super::model::{SchemaCoverageCategory, SchemaGeneratedKind, SchemaIdentityKind};
 use serde::{Deserialize, Serialize};
@@ -21,6 +30,7 @@ pub struct SqlSchemaEvent {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SqlSchemaEventKind {
+    Auxiliary(Box<auxiliary::SqlSchemaAuxiliaryEvent>),
     BeginTransaction,
     DiscardSession,
     CommitTransaction {
@@ -43,9 +53,16 @@ pub enum SqlSchemaEventKind {
         invalidate_incoming_foreign_keys: bool,
     },
     CreateTable(SqlSchemaCreateTable),
+    AlterTable {
+        table: SqlQualifiedName,
+        if_exists: bool,
+        only: bool,
+        mutation: SqlSchemaTableMutation,
+    },
     AddColumn {
         table: SqlQualifiedName,
         table_if_exists: bool,
+        only: bool,
         if_not_exists: bool,
         column: SqlSchemaColumnDef,
         constraints: Vec<SqlSchemaConstraintDef>,
@@ -53,6 +70,7 @@ pub enum SqlSchemaEventKind {
     AddConstraint {
         table: SqlQualifiedName,
         table_if_exists: bool,
+        only: bool,
         constraint: SqlSchemaConstraintDef,
     },
     ValidateConstraint {
@@ -61,11 +79,13 @@ pub enum SqlSchemaEventKind {
     },
     SetColumnDefault {
         table: SqlQualifiedName,
+        only: bool,
         column: String,
-        default_expression: Option<String>,
+        default_expression: Option<Box<sqlparser::ast::Expr>>,
     },
     SetColumnNotNull {
         table: SqlQualifiedName,
+        only: bool,
         column: String,
         not_null: bool,
     },
@@ -80,6 +100,8 @@ pub enum SqlSchemaEventKind {
         cascade: bool,
     },
     CreateIndex(SqlSchemaCreateIndex),
+    RenameIndex(SqlSchemaRenameIndex),
+    AttachIndex(SqlSchemaAttachIndex),
     DropIndex {
         name: SqlQualifiedName,
         if_exists: bool,
@@ -127,9 +149,11 @@ pub struct SqlSchemaCreateTable {
     pub temporary: bool,
     pub if_not_exists: bool,
     pub partitioned: bool,
-    pub partition_key: Option<String>,
+    pub partition_default: bool,
+    pub partition_key: Option<Box<sqlparser::ast::Expr>>,
     pub partition_of: Option<SqlQualifiedName>,
     pub inherits: Vec<SqlQualifiedName>,
+    pub likes: Vec<SqlSchemaTableLike>,
     pub columns_complete: bool,
     pub opaque_categories: Vec<SchemaCoverageCategory>,
     pub opaque_column_reason: Option<String>,
@@ -142,46 +166,10 @@ pub struct SqlSchemaColumnDef {
     pub name: String,
     pub data_type: String,
     pub nullable: bool,
-    pub default_expression: Option<String>,
+    pub default_expression: Option<Box<sqlparser::ast::Expr>>,
     pub generated: Option<SchemaGeneratedKind>,
-    pub generated_expression: Option<String>,
+    pub generated_expression: Option<Box<sqlparser::ast::Expr>>,
     pub identity: Option<SchemaIdentityKind>,
     pub is_serial: bool,
     pub line: usize,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SqlSchemaConstraintDef {
-    PrimaryKey {
-        name: Option<String>,
-        columns: Vec<String>,
-        deferrable: bool,
-        include_columns: Vec<String>,
-        line: usize,
-    },
-    Unique {
-        name: Option<String>,
-        columns: Vec<String>,
-        deferrable: bool,
-        include_columns: Vec<String>,
-        line: usize,
-    },
-    ForeignKey {
-        name: Option<String>,
-        columns: Vec<String>,
-        referenced_table: SqlQualifiedName,
-        referenced_columns: Vec<String>,
-        on_delete: String,
-        on_update: String,
-        validated: bool,
-        deferrable: bool,
-        line: usize,
-    },
-    Check {
-        name: Option<String>,
-        column: Option<String>,
-        definition: String,
-        validated: bool,
-        line: usize,
-    },
 }

@@ -14,7 +14,7 @@ pub(super) fn insert_constraint_index(
         .iter()
         .map(|col| SchemaIndexKey {
             column: Some(col.clone()),
-            expression: col.clone(),
+            expression: crate::idents::pg_quote_ident(col),
             opclass: None,
             descending: false,
             nulls_first: false,
@@ -42,6 +42,8 @@ pub(super) fn insert_constraint_index(
     rel.indexes.insert(
         name.to_string(),
         SchemaIndex {
+            comment: None,
+            comment_provenance: None,
             name: name.to_string(),
             access_method: "btree".to_string(),
             unique: true,
@@ -52,6 +54,8 @@ pub(super) fn insert_constraint_index(
             include_columns: include_columns.to_vec(),
             predicate: None,
             definition,
+            ast: None,
+            partition_of: None,
             provenance: provenance.clone(),
         },
     );

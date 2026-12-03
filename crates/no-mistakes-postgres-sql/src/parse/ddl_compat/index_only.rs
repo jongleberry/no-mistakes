@@ -40,8 +40,17 @@ pub(in crate::parse) fn original_sources(
             let has_modifier = create_index
                 && code.any(|token| word(token, "ON"))
                 && code.next().is_some_and(|token| word(token, "ONLY"));
-            (has_modifier || sequence_owner(chunk).is_some())
-                .then(|| (head.span.start, Arc::from(chunk)))
+            let rewritten_objects = word(head, "COMMENT")
+                || (word(head, "CREATE")
+                    && chunk.iter().any(|token| {
+                        word(token, "LIKE") || word(token, "TRIGGER") || word(token, "MATERIALIZED")
+                    }));
+            (has_modifier
+                || rewritten_objects
+                || super::index_rename_if_exists(chunk)
+                || super::parse_index_attach(chunk).is_some()
+                || sequence_owner(chunk).is_some())
+            .then(|| (head.span.start, Arc::from(chunk)))
         })
         .collect()
 }

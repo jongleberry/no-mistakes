@@ -55,7 +55,12 @@ pub(super) fn opaque_alter(
 
 #[derive(Default)]
 pub(super) struct PendingForeignKeys<'a> {
-    items: Vec<(&'a SqlQualifiedName, &'a SqlSchemaConstraintDef, usize)>,
+    items: Vec<(
+        &'a SqlQualifiedName,
+        &'a SqlSchemaConstraintDef,
+        bool,
+        usize,
+    )>,
 }
 
 impl<'a> PendingForeignKeys<'a> {
@@ -66,44 +71,41 @@ impl<'a> PendingForeignKeys<'a> {
         provenance: &crate::schema_state::SchemaProvenance,
     ) {
         use super::apply_table::{add_column, add_constraint};
-        let (table, constraints) = match event {
+        let (table, constraints, only) = match event {
             Kind::AddColumn {
                 table,
-                table_if_exists,
+                only,
                 if_not_exists,
                 column,
                 constraints,
+                ..
             } => {
-                if !add_column(
-                    state,
-                    table,
-                    *table_if_exists,
-                    *if_not_exists,
-                    column,
-                    provenance,
-                ) {
+                if !add_column(state, table, *only, *if_not_exists, column, provenance) {
                     return;
                 }
-                (table, constraints.as_slice())
+                (table, constraints.as_slice(), *only)
             }
             Kind::AddConstraint {
-                table, constraint, ..
-            } => (table, std::slice::from_ref(constraint)),
+                table,
+                constraint,
+                only,
+                ..
+            } => (table, std::slice::from_ref(constraint), *only),
             _ => unreachable!("only ALTER additions are deferred"),
         };
         for constraint in constraints {
             if matches!(constraint, SqlSchemaConstraintDef::ForeignKey { .. }) {
-                self.items.push((table, constraint, provenance.line));
+                self.items.push((table, constraint, only, provenance.line));
             } else {
-                add_constraint(state, table, false, constraint, provenance);
+                add_constraint(state, table, only, constraint, provenance);
             }
         }
     }
 
     pub(super) fn flush(&mut self, state: &mut crate::schema_state::SchemaState, file: &str) {
-        for (table, constraint, line) in self.items.drain(..) {
+        for (table, constraint, only, line) in self.items.drain(..) {
             let provenance = crate::schema_state::SchemaProvenance::new(file, line);
-            super::apply_table::add_constraint(state, table, false, constraint, &provenance);
+            super::apply_table::add_constraint(state, table, only, constraint, &provenance);
         }
     }
 }

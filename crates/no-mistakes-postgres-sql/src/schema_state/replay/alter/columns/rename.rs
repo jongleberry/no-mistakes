@@ -1,0 +1,78 @@
+use super::{expressions, RelationKey, SchemaState};
+
+pub(in crate::schema_state::replay::alter) fn rename(
+    state: &mut SchemaState,
+    targets: &[RelationKey],
+    old: &str,
+    new: &str,
+    at: &crate::schema_state::SchemaProvenance,
+) {
+    let new = new.to_string();
+    for key in targets {
+        let relation = state
+            .relations
+            .get_mut(key)
+            .expect("existing mutation target");
+        crate::schema_state::replay::auxiliary::rename_local_column(relation, old, &new, at);
+        if let Some(expression) = &mut relation.partition_key_ast {
+            expressions::rename(expression, old, &new);
+            relation.partition_key = Some(expression.to_string());
+        }
+        for column in &mut relation.columns {
+            if column.name == old {
+                column.name.clone_from(&new);
+            }
+            if let Some(expression) = &mut column.generated_ast {
+                expressions::rename(expression, old, &new);
+                column.generated_expression = Some(expression.to_string());
+            }
+        }
+        if let Some(pk) = &mut relation.primary_key {
+            rename_key_columns(&mut pk.columns, old, &new);
+        }
+        for unique in relation.unique_constraints.values_mut() {
+            rename_key_columns(&mut unique.columns, old, &new);
+        }
+        for fk in relation.foreign_keys.values_mut() {
+            rename_key_columns(&mut fk.columns, old, &new);
+        }
+        for index in relation.indexes.values_mut() {
+            expressions::rename_index_column(index, key, old, &new);
+        }
+        for check in relation.check_constraints.values_mut() {
+            if let Some(expression) = &mut check.expression {
+                expressions::rename(expression, old, &new);
+                check.definition = crate::schema_state::replay::apply_constraints::check_definition(
+                    expression,
+                    check.no_inherit,
+                );
+            }
+        }
+    }
+    for relation in state.relations.values_mut() {
+        for fk in relation.foreign_keys.values_mut() {
+            if targets.contains(&(fk.referenced_schema.clone(), fk.referenced_table.clone())) {
+                rename_key_columns(&mut fk.referenced_columns, old, &new);
+            }
+        }
+    }
+    for sequence in state.sequences.values_mut() {
+        if let Some((schema, table, column)) = &mut sequence.owned_by {
+            if column == old && targets.contains(&(schema.clone(), table.clone())) {
+                column.clone_from(&new);
+            }
+        }
+    }
+}
+
+pub(in crate::schema_state::replay::alter) fn rename_key_columns(
+    columns: &mut [String],
+    old: &str,
+    new: &String,
+) {
+    for column in columns {
+        if column == old {
+            column.clone_from(new);
+        }
+    }
+}

@@ -6,6 +6,56 @@ use sqlparser::{
 };
 
 pub(super) fn prepare(tokens: &mut Vec<TokenWithSpan>) -> Vec<Span> {
+    let changes = storage_rewrites(tokens);
+    let spans = changes.iter().map(|(_, _, span)| *span).collect();
+    for (close, explicit, _) in changes.into_iter().rev() {
+        let span = explicit.map_or(
+            Span {
+                start: tokens[close].span.end,
+                end: tokens[close].span.end,
+            },
+            |index| tokens[index].span,
+        );
+        let token = TokenWithSpan {
+            token: Token::Word(Word {
+                value: "STORED".into(),
+                quote_style: None,
+                keyword: Keyword::STORED,
+            }),
+            span,
+        };
+        if let Some(index) = explicit {
+            tokens[index] = token;
+        } else {
+            tokens.insert(close + 1, token);
+        }
+    }
+    spans
+}
+
+pub(crate) fn restore_from_original(
+    statements: &mut [crate::parse::LocatedStatement],
+    original: &[TokenWithSpan],
+) {
+    let Some(end) = original.last().map(|token| token.span.end) else {
+        return;
+    };
+    if !original
+        .iter()
+        .any(|token| keyword(&token.token, Keyword::GENERATED))
+    {
+        return;
+    }
+    let spans = storage_rewrites(original)
+        .into_iter()
+        .map(|(_, _, span)| span)
+        .collect::<Vec<_>>();
+    for located in statements {
+        restore(&mut located.statement, &spans, end);
+    }
+}
+
+fn storage_rewrites(tokens: &[TokenWithSpan]) -> Vec<(usize, Option<usize>, Span)> {
     let indices = tokens
         .iter()
         .enumerate()
@@ -51,30 +101,7 @@ pub(super) fn prepare(tokens: &mut Vec<TokenWithSpan>) -> Vec<Span> {
             },
         ));
     }
-    let spans = changes.iter().map(|(_, _, span)| *span).collect();
-    for (close, explicit, _) in changes.into_iter().rev() {
-        let span = explicit.map_or(
-            Span {
-                start: tokens[close].span.end,
-                end: tokens[close].span.end,
-            },
-            |index| tokens[index].span,
-        );
-        let token = TokenWithSpan {
-            token: Token::Word(Word {
-                value: "STORED".into(),
-                quote_style: None,
-                keyword: Keyword::STORED,
-            }),
-            span,
-        };
-        if let Some(index) = explicit {
-            tokens[index] = token;
-        } else {
-            tokens.insert(close + 1, token);
-        }
-    }
-    spans
+    changes
 }
 
 fn keyword(token: &Token, expected: Keyword) -> bool {

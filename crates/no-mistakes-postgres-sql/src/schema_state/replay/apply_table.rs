@@ -42,6 +42,13 @@ pub(super) fn create_table(
             coverage.mark_unknown(*category, reason, provenance);
         }
     }
+    if let Some(parent_key) = &partition_of {
+        if let Some(parent) = state.relations.get(parent_key) {
+            if !parent.coverage.triggers.is_proven() {
+                coverage.triggers = parent.coverage.triggers.clone();
+            }
+        }
+    }
     let mut columns = Vec::with_capacity(create.columns.len());
     for col in &create.columns {
         let (built, seq) = build_column(state, &schema, &create.table.name, col, provenance);
@@ -96,13 +103,12 @@ pub(super) fn add_column(
     table_if_exists: bool,
     if_not_exists: bool,
     column: &SqlSchemaColumnDef,
-    constraints: &[SqlSchemaConstraintDef],
     provenance: &SchemaProvenance,
-) {
+) -> bool {
     let key = resolve::relation_key(state, table);
     if !state.relations.contains_key(&key) {
         let _ = table_if_exists;
-        return;
+        return false;
     }
     let (built, seq) = build_column(state, &key.0, &key.1, column, provenance);
     if let Some(rel) = state.relations.get_mut(&key) {
@@ -112,7 +118,7 @@ pub(super) fn add_column(
             .any(|existing| existing.name == built.name)
         {
             if if_not_exists {
-                return;
+                return false;
             }
         } else {
             rel.columns.push(built);
@@ -123,9 +129,7 @@ pub(super) fn add_column(
             .sequences
             .insert((seq.schema.clone(), seq.name.clone()), seq);
     }
-    for constraint in constraints {
-        apply_constraints::apply_to_key(state, &key, constraint, provenance);
-    }
+    true
 }
 
 pub(super) fn add_constraint(

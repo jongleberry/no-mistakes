@@ -122,7 +122,9 @@ Each relation carries per-category coverage (`columns`, `constraints`,
 or `Unknown { reason, file, line }`. An opaque statement with a known target
 marks only that relation's affected categories `Unknown`; an opaque statement
 with an unknown target marks the affected categories `Unknown` for every
-relation defined before it while leaving later relations `Proven`.
+relation defined before it. Later definitions can establish their own coverage.
+If a search-path change cannot be evaluated, replay skips statements whose
+object identities depend on that path until a definite assignment restores it.
 
 Common `pg_dump --schema-only` output parses as ordinary migrations: `SET` and
 `SELECT pg_catalog.set_config('search_path', ...)` search-path updates,
@@ -130,6 +132,9 @@ Common `pg_dump --schema-only` output parses as ordinary migrations: `SET` and
 OWNED BY` plus `nextval(...)` defaults, identity `SEQUENCE NAME` options,
 `COPY ... FROM stdin` data blocks skipped as data, `COMMENT ON`, and PostgreSQL
 17.6+/18 `\restrict` / `\unrestrict` directives. `SchemaCatalog::from_schema_state`
-adapts a `SchemaState` into `SchemaCatalog`.
+adapts a `SchemaState` into `SchemaCatalog`. The adapter excludes facts
+from unknown categories where they could be used as proof. For example, an
+opaque constraint drop cannot leave a stale unique index available as evidence
+that a query returns at most one row.
 
 [PostgreSQL fact sources](../postgres-facts.md)

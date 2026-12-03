@@ -104,16 +104,22 @@ pub(super) fn creation_schema(state: &SchemaState, explicit: Option<&str>) -> St
         .unwrap_or_else(|| "public".to_string())
 }
 
+pub(super) fn effective_search_path(state: &SchemaState) -> Vec<String> {
+    if state.search_path.iter().any(|schema| schema == "pg_temp") {
+        state.search_path.clone()
+    } else {
+        std::iter::once("pg_temp".to_string())
+            .chain(state.search_path.iter().cloned())
+            .collect()
+    }
+}
+
 pub(super) fn relation_key(state: &SchemaState, name: &SqlQualifiedName) -> (String, String) {
     if let Some(schema) = &name.schema {
         return (schema.clone(), name.name.clone());
     }
-    let temp = ("pg_temp".to_string(), name.name.clone());
-    if state.relations.contains_key(&temp) {
-        return temp;
-    }
-    for schema in &state.search_path {
-        let candidate = (schema.clone(), name.name.clone());
+    for schema in effective_search_path(state) {
+        let candidate = (schema, name.name.clone());
         if state.relations.contains_key(&candidate) {
             return candidate;
         }
@@ -178,15 +184,14 @@ pub(super) fn schema_name_taken(state: &SchemaState, schema: &str, name: &str) -
 }
 
 pub(super) fn allocate_schema_name(state: &SchemaState, schema: &str, base: &str) -> String {
-    if !schema_name_taken(state, schema, base) {
-        return base.to_string();
-    }
-    let mut suffix = 1usize;
-    loop {
-        let candidate = format!("{base}{suffix}");
-        if !schema_name_taken(state, schema, &candidate) {
-            return candidate;
-        }
-        suffix += 1;
-    }
+    allocate_name(base, |candidate| {
+        schema_name_taken(state, schema, candidate)
+    })
+}
+
+pub(super) fn allocate_name(base: &str, mut taken: impl FnMut(&str) -> bool) -> String {
+    std::iter::once(base.to_string())
+        .chain((1usize..).map(|suffix| format!("{base}{suffix}")))
+        .find(|candidate| !taken(candidate))
+        .expect("name suffixes are unbounded")
 }

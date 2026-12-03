@@ -2,18 +2,19 @@
 use super::build;
 use super::model::CatalogCoverage;
 use super::snapshot::{
-    Snapshot, SnapshotCheck, SnapshotColumn, SnapshotForeignKey, SnapshotIndex, SnapshotIndexKey,
-    SnapshotKeyConstraint, SnapshotPartition, SnapshotPrimaryKey, SnapshotTable,
+    Snapshot, SnapshotCheck, SnapshotForeignKey, SnapshotKeyConstraint, SnapshotPartition,
+    SnapshotPrimaryKey, SnapshotTable,
 };
 use super::SchemaCatalog;
 use anyhow::Result;
-use no_mistakes_postgres_sql::{
-    SchemaColumn, SchemaGeneratedKind, SchemaIndex, SchemaRelation, SchemaRelationKind, SchemaState,
-};
+use no_mistakes_postgres_sql::{SchemaRelation, SchemaRelationKind, SchemaState};
 use std::collections::BTreeMap;
 
+mod objects;
 mod quote;
-use quote::{format_reference, format_relation_key, pg_quote_ident};
+use no_mistakes_postgres_sql::idents::pg_quote_ident;
+use objects::{convert_column, convert_index};
+use quote::{format_reference, format_relation_key};
 
 /// Build a `SchemaCatalog` from `SchemaState`, marking coverage `Partial` when any fact is unknown.
 pub(super) fn from_schema_state(
@@ -63,14 +64,20 @@ fn convert_table(
         .columns
         .iter()
         .enumerate()
+        .filter(|_| rel.coverage.columns.is_proven())
         .map(|(index, col)| (col.name.clone(), convert_column(col, (index + 1) as u32)))
         .collect();
-    let primary_key = rel.primary_key.as_ref().map(|pk| SnapshotPrimaryKey {
-        columns: pk.columns.clone(),
-    });
+    let primary_key = rel
+        .primary_key
+        .as_ref()
+        .filter(|_| rel.coverage.constraints.is_proven())
+        .map(|pk| SnapshotPrimaryKey {
+            columns: pk.columns.clone(),
+        });
     let foreign_keys = rel
         .foreign_keys
         .values()
+        .filter(|_| rel.coverage.constraints.is_proven())
         .map(|fk| {
             let referenced_table =
                 format_reference(&fk.referenced_schema, &fk.referenced_table, selected_schema);
@@ -91,6 +98,7 @@ fn convert_table(
     let check_constraints = rel
         .check_constraints
         .values()
+        .filter(|_| rel.coverage.constraints.is_proven())
         .map(|check| {
             (
                 pg_quote_ident(&check.name),
@@ -104,6 +112,7 @@ fn convert_table(
     let unique_constraints = rel
         .unique_constraints
         .values()
+        .filter(|_| rel.coverage.constraints.is_proven())
         .map(|unique| {
             (
                 pg_quote_ident(&unique.name),
@@ -116,6 +125,7 @@ fn convert_table(
     let indexes = rel
         .indexes
         .values()
+        .filter(|_| rel.coverage.indexes.is_proven() && rel.coverage.columns.is_proven())
         .map(|index| (pg_quote_ident(&index.name), convert_index(index)))
         .collect();
     SnapshotTable {
@@ -130,7 +140,11 @@ fn convert_table(
             .iter()
             .map(|(s, t)| format_reference(s, t, selected_schema))
             .collect(),
-        has_descendants: Some(state.has_descendants(&rel.schema, &rel.name)),
+        has_descendants: rel
+            .coverage
+            .partitions
+            .is_proven()
+            .then(|| state.has_descendants(&rel.schema, &rel.name)),
         omitted_partition_leaves: None,
         comment: rel.comment.clone(),
         columns,
@@ -144,51 +158,5 @@ fn convert_table(
             key: key.clone(),
             default_only: None,
         }),
-    }
-}
-
-fn convert_column(col: &SchemaColumn, ordinal_position: u32) -> SnapshotColumn {
-    SnapshotColumn {
-        data_type: col.data_type.clone(),
-        nullable: col.nullable,
-        default_expression: col.default_expression.clone(),
-        generated: col.generated.map(|kind| match kind {
-            SchemaGeneratedKind::Stored => "stored".to_string(),
-            SchemaGeneratedKind::Virtual => "virtual".to_string(),
-        }),
-        generated_expression: col.generated_expression.clone(),
-        identity: col.identity.map(|kind| kind.pg_code().to_string()),
-        comment: col.comment.clone(),
-        ordinal_position,
-    }
-}
-
-fn convert_index(index: &SchemaIndex) -> SnapshotIndex {
-    SnapshotIndex {
-        immediate: Some(index.immediate),
-        live: Some(true),
-        access_method: index.access_method.clone(),
-        unique: index.unique,
-        primary: index.primary,
-        constraint_backed: index.constraint_backed,
-        attached_partition: None,
-        valid: true,
-        ready: true,
-        keys: index
-            .keys
-            .iter()
-            .map(|key| SnapshotIndexKey {
-                ordering_supported: Some(key.ordering_supported),
-                column: key.column.clone(),
-                expression: key
-                    .column
-                    .as_deref()
-                    .map_or_else(|| key.expression.clone(), pg_quote_ident),
-                descending: key.descending,
-                nulls_first: key.nulls_first,
-            })
-            .collect(),
-        predicate: index.predicate.clone(),
-        definition: index.definition.clone(),
     }
 }

@@ -46,6 +46,9 @@ pub(super) fn parse_chunks_with_function_calls(
             (&mut handled_procedural, &mut error_line),
             procedural_body,
         );
+        if let Some(original) = original {
+            crate::source::restore_generated_storage(&mut produced, original);
+        }
         failure::reject_incompatible(&mut produced, original, procedural_body, recursive_views);
         if handled_procedural.is_none() {
             failure::partial_chunk(original, &mut produced);

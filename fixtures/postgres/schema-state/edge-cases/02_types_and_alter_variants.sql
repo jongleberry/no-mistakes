@@ -19,7 +19,14 @@ CREATE TABLE type_showcase (
   c_arr text[],
   c_custom public.my_domain,
   c_always bigint GENERATED ALWAYS AS IDENTITY,
-  c_note text DEFAULT 'hi'
+  c_note text DEFAULT 'hi',
+  c_matrix integer[][],
+  c_interval_mod interval day to second(3),
+  c_interval_precision interval(3),
+  c_custom_quoted "CaseSchema"."Case""Type",
+  c_float_default float,
+  c_float_low float(24),
+  c_float_high float(25)
 );
 
 ALTER TABLE type_showcase ALTER COLUMN c_note DROP DEFAULT;
@@ -57,4 +64,9 @@ DROP INDEX public.idx_drop_qual;
 CREATE TABLE "Order" (
   id bigint PRIMARY KEY,
   "user" text UNIQUE
+);
+
+CREATE TABLE quote_keys (
+  "left" integer UNIQUE,
+  email text UNIQUE
 );

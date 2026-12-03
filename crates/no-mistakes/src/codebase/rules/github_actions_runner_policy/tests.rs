@@ -434,6 +434,10 @@ steps:
     assert!(matches!(resolve_runs_on(&dyn_in, dyn_in.get("runs-on").unwrap()), RunsOn::Unanalyzable(_)));
     let dyn_ex = yaml_job("strategy:\n  matrix:\n    runner: [fleet-small, fleet-large]\n    exclude: [{runner: \"${{ inputs.skipRunner }}\"}]\nruns-on: ${{ matrix.runner }}\n");
     assert!(matches!(resolve_runs_on(&dyn_ex, dyn_ex.get("runs-on").unwrap()), RunsOn::Unanalyzable(_)));
+    let dyn_base_ex = yaml_job("strategy:\n  matrix:\n    runner: [fleet-small, fleet-large]\n    gate: [\"${{ inputs.gate }}\"]\n    exclude: [{runner: fleet-large, gate: skip}]\nruns-on: ${{ matrix.runner }}\n");
+    assert!(matches!(resolve_runs_on(&dyn_base_ex, dyn_base_ex.get("runs-on").unwrap()), RunsOn::Unanalyzable(_)));
+    let dyn_base_in = yaml_job("strategy:\n  matrix:\n    gate: [\"${{ inputs.gate }}\"]\n    include: [{gate: skip, runner: fleet-small}]\nruns-on: ${{ matrix.runner }}\n");
+    assert!(matches!(resolve_runs_on(&dyn_base_in, dyn_base_in.get("runs-on").unwrap()), RunsOn::Unanalyzable(_)));
 
     let excluded_opts = compile(Options {
         allowed_labels: None,

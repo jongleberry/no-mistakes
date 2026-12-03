@@ -61,8 +61,10 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   internal stage names, and signed 64-bit stage indices. `FROM` can refer to
   earlier stages, and regular `COPY --from` can refer to any stage in the file.
 - An active Dockerfile `syntax` directive selects a frontend image that must
-  also satisfy the image policy. The rule checks the initial directives
-  directly because the vendored grammar represents them as comments.
+  also satisfy the image policy. Directive recognition accepts Unicode
+  whitespace after the comment prefix, as supported by BuildKit 0.27 and later.
+  The rule checks the initial directives directly because the vendored grammar
+  represents them as comments.
 - `options.unanalyzable` controls diagnostics for unreadable files, malformed
   syntax, traversal or diagnostic budget exhaustion, unsupported YAML image types, unlisted
   workflow expressions, and unresolved Dockerfile arguments. It also applies

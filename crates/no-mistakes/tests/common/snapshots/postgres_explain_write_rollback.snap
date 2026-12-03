@@ -77,6 +77,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": "benchmarks/explain-after-psql.sql",
+          "line": 1,
+          "message": "benchmarks/explain-after-psql.sql:1:1: cannot verify postgres-explain-write-rollback (SQL script could not be parsed completely). Fix the script so its SQL and transaction state can be statically analyzed, suppress with `-- no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "\\set ON_ERROR_STOP on",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "benchmarks/explain-after-unterminated.sql",
+          "line": 1,
+          "message": "benchmarks/explain-after-unterminated.sql:1:1: cannot verify postgres-explain-write-rollback (SQL script could not be parsed completely). Fix the script so its SQL and transaction state can be statically analyzed, suppress with `-- no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "SELECT 1",
+          "target": "unanalyzable"
+        },
+        {
           "file": "benchmarks/read-only-and-cte.sql",
           "line": 35,
           "message": "benchmarks/read-only-and-cte.sql:35:1: cannot verify postgres-explain-write-rollback (EXPLAIN options could not be statically evaluated). Fix the script so its SQL and transaction state can be statically analyzed, suppress with `-- no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
@@ -556,6 +572,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "benchmarks/explain-after-psql.sql",
+          "line": 1,
+          "message": "benchmarks/explain-after-psql.sql:1:1: cannot verify postgres-explain-write-rollback (SQL script could not be parsed completely). Fix the script so its SQL and transaction state can be statically analyzed, suppress with `-- no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "\\set ON_ERROR_STOP on",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "benchmarks/explain-after-unterminated.sql",
+          "line": 1,
+          "message": "benchmarks/explain-after-unterminated.sql:1:1: cannot verify postgres-explain-write-rollback (SQL script could not be parsed completely). Fix the script so its SQL and transaction state can be statically analyzed, suppress with `-- no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "SELECT 1",
+          "target": "unanalyzable"
+        },
         {
           "file": "benchmarks/read-only-and-cte.sql",
           "line": 14,

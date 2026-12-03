@@ -47,7 +47,7 @@ pub(super) fn collect(
             let explain_selected = plan.postgres_explain_write_rollback_paths.contains(path);
             let prepared = source.as_ref().map(|source| (source, PreparedSql::new(source)));
             let explain_absent = explain_selected
-                && prepared.as_ref().is_ok_and(|(_, sql)| sql.statement_head_is_absent(&[Keyword::EXPLAIN]));
+                && prepared.as_ref().is_ok_and(|(_, sql)| sql.keyword_is_absent(Keyword::EXPLAIN));
             if explain_absent && !schema_selected && !dml_selected {
                 return (path.clone(), None, None, Some(Ok(Arc::default())), None);
             }

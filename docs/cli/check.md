@@ -129,9 +129,9 @@ fact.
 catalog value for structural fields. Free-form values such as definitions and
 comments are redacted. `error` makes conflicting evidence fail the check.
 `--catalog-conflict-treatment <skip|both|sql|database>` selects how rules judge a
-conflicted object. The default `skip` avoids a finding built on contradictory
-facts. `both` judges each source and tags its findings. `sql` uses migration
-evidence, and `database` uses the supplied database or catalog.
+conflicted object. The default `sql` keeps judging proven migration facts.
+`skip` withholds disputed facts, `both` judges each source and tags its
+findings, and `database` uses the supplied database or catalog.
 
 When database-only evidence is unavailable, affected checks skip that work and
 warn once with the input that enables it. Regenerate an incompatible saved catalog with

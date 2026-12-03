@@ -3,14 +3,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
   "allowed": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "catalog.json",
+          "line": 1,
+          "message": "catalog.json: column:accounts.sqlName: column name matches forbidden pattern ^(sqlName|dbName)$; Use snake case.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "{",
+          "target": "column:accounts.sqlName"
+        }
+      ],
       "warnings": [
         "PostgreSQL catalog conflict column:public.accounts.\"dbName\" (presence), 01_accounts.sql:1: migration value false, catalog value true (allowed: The database team manages this column.)",
         "PostgreSQL catalog conflict column:public.accounts.\"sqlName\" (presence), 01_accounts.sql:3: migration value true, catalog value false (allowed: A separately managed column is intentionally absent.)",
@@ -45,6 +54,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "catalog.json",
+          "line": 1,
+          "message": "catalog.json: column:accounts.sqlName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "{",
+          "target": "column:accounts.sqlName"
+        },
         {
           "file": "catalog.json",
           "line": 17,

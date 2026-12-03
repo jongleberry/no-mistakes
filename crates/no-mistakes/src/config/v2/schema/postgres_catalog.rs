@@ -11,9 +11,9 @@ pub enum CatalogConflicts {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize, clap::ValueEnum)]
 #[serde(rename_all = "camelCase")]
 pub enum CatalogConflictTreatment {
-    #[default]
     Skip,
     Both,
+    #[default]
     Sql,
     Database,
 }

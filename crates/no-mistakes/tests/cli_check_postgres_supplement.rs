@@ -9,7 +9,7 @@ fn fixture() -> PathBuf {
 #[test]
 fn postgres_supplement_check_json_snapshot() {
     let root = fixture();
-    super::check_json_snapshot::assert_saved_fixture(
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
         "postgres_supplement",
         &[
             ("saved", root.clone(), root.join("saved.yml")),
@@ -32,7 +32,15 @@ fn postgres_supplement_check_json_snapshot() {
                 root.join("unmatched-migrations.yml"),
             ),
         ],
+        &[],
+        &[],
     );
+    let saved = &reports["saved"];
+    let findings = saved["report"]["rules"].as_array().unwrap();
+    assert!(findings.iter().any(|finding| {
+        finding["rule"] == "postgres-column-naming"
+            && finding["target"] == "column:accounts.sqlName"
+    }));
 }
 
 #[test]
@@ -79,7 +87,18 @@ fn postgres_supplement_check_conflict_treatments_snapshot() {
         &["--catalog-conflicts", "error"],
     );
     assert_eq!(error["saved"]["exitCode"], 1);
-    assert_eq!(error["saved"]["report"]["rules"], serde_json::json!([]));
+    assert_eq!(
+        error["saved"]["report"]["rules"][0]["target"],
+        "column:accounts.sqlName"
+    );
+    let skip = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_supplement_explicit_skip",
+        &[("saved", root.clone(), root.join("error.yml"))],
+        &[],
+        &["--catalog-conflict-treatment", "skip"],
+    );
+    assert_eq!(skip["saved"]["exitCode"], 0);
+    assert_eq!(skip["saved"]["report"]["rules"], serde_json::json!([]));
     let both = super::check_json_snapshot::assert_saved_fixture_report(
         "postgres_supplement_both_sources",
         &[("saved", root.clone(), root.join("saved.yml"))],

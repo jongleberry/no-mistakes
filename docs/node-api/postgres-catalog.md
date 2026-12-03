@@ -20,9 +20,10 @@ const report = await check({
 `catalogConflicts` uses the exported `CatalogConflicts` union (`"warn" | "error"`),
 with `"warn"` as the default. `catalogConflictTreatment` uses the exported
 `CatalogConflictTreatment` union (`"skip" | "both" | "sql" | "database"`),
-with `"skip"` as the default. These match the CLI check flags. A configured
+with `"sql"` as the default. These match the CLI check flags. A configured
 `schemaCatalogPath` supplies saved evidence instead. Both sources supplement
-unknown migration facts and report disagreements with proven facts.
+unknown migration facts and report disagreements with proven facts. By default,
+checks keep judging the proven migration facts.
 
 Conflicts retain migration provenance and the supplied value. Missing
 database-only evidence causes a named skip warning. A saved catalog with an
@@ -46,7 +47,7 @@ const result = await analyzeProject({
 ```
 
 Omitted conflict options defer to `postgresCatalog` configuration, then to the
-`warn` and `skip` defaults. Explicit invocation options override configuration.
+`warn` and `sql` defaults. Explicit invocation options override configuration.
 Reasoned per-object conflict allowances belong in the repository configuration.
 [Config reference](../configuration/README.md#postgresql-catalog-supplements).
 

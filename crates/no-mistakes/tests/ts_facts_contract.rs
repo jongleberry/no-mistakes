@@ -186,7 +186,7 @@ fn ts_facts_saved_fixtures_are_covered_by_validation_scope() {
         .args(&probes)
         .args(["--root"])
         .arg(&repo_root)
-        .args(["--format", "json"])
+        .args(["--generic-only", "--format", "json"])
         .output()
         .unwrap();
     assert!(output.status.success(), "{output:?}");

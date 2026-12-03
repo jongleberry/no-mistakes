@@ -78,15 +78,14 @@ function bindArgument(param, value, bindings, context) {
 
 function valueOf(node, context, bindings, seen = new Set()) {
   node = unwrapExpression(node);
+  if (isDefinitelyUndefinedValue(node, context.sourceCode)) return { kind: "undefined" };
   if (node?.type === "ObjectExpression") {
     const fixtures = new Map();
     for (const property of node.properties) {
       if (property.type !== "Property" || property.kind !== "init" || property.method) return null;
       const key = property.computed ? staticString(property.key, context) : patternKey(property);
       if (key === null) return null;
-      const value = isDefinitelyUndefinedValue(property.value, context.sourceCode)
-        ? { kind: "undefined" }
-        : valueOf(property.value, context, bindings, new Set(seen));
+      const value = valueOf(property.value, context, bindings, new Set(seen));
       fixtures.set(key, value);
     }
     return { kind: "fixtures", fixtures, exact: true };

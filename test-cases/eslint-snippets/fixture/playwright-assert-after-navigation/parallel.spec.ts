@@ -339,3 +339,68 @@ test("keeps a promise-valued click after a wait consumes an awaited click", asyn
   await expect(page.getByRole("heading")).toBeVisible();
   await page.waitForURL("/settings");
 });
+
+test("keeps a promise-valued click before a wait consumes an awaited click", async ({ page }) => {
+  await Promise.all([
+    await page.getByRole("link", { name: "Orders" }).click(),
+    page.getByRole("link", { name: "Settings" }).click(),
+    page.waitForURL("/orders"),
+  ]);
+  await expect(page.getByRole("heading")).toBeVisible();
+  await page.waitForURL("/settings");
+});
+
+test("keeps a later click when a leading promise-valued wait consumes the first click", async ({
+  page,
+}) => {
+  await Promise.all([
+    page.waitForURL("/orders"),
+    await page.getByRole("link", { name: "Orders" }).click(),
+    page.getByRole("link", { name: "Settings" }).click(),
+  ]);
+  await expect(page.getByRole("heading")).toBeVisible();
+  await page.waitForURL("/settings");
+});
+
+test("keeps an awaited click after a promise-valued wait consumes the first click", async ({
+  page,
+}) => {
+  await Promise.all([
+    await page.getByRole("link", { name: "Orders" }).click(),
+    page.waitForURL("/orders"),
+    await page.getByRole("link", { name: "Settings" }).click(),
+  ]);
+  await expect(page.getByRole("heading")).toBeVisible();
+  await page.waitForURL("/settings");
+});
+
+test("a conditional wait can leave the awaited click available for a later wait", async ({
+  page,
+}) => {
+  async function maybeWaitForOrders() {
+    if (process.env.CONFIRM) await page.waitForURL("/orders");
+  }
+
+  await Promise.all([
+    await page.getByRole("link", { name: "Orders" }).click(),
+    maybeWaitForOrders(),
+  ]);
+  await expect(page.getByRole("heading")).toBeVisible();
+  await page.waitForURL("/orders");
+});
+
+test("a conditional wait cannot revive an awaited click already consumed by a wait", async ({
+  page,
+}) => {
+  async function maybeWaitForOrders() {
+    if (process.env.CONFIRM) await page.waitForURL("/orders");
+  }
+
+  await Promise.all([
+    await page.getByRole("link", { name: "Orders" }).click(),
+    page.waitForURL("/orders"),
+    maybeWaitForOrders(),
+  ]);
+  await expect(page.getByRole("heading")).toBeVisible();
+  await page.waitForURL("/orders");
+});

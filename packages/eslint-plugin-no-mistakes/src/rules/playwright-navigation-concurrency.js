@@ -16,13 +16,22 @@ function promiseAllMembers(call, context) {
   return iterable?.type === "ArrayExpression" ? iterable.elements.map(unwrapExpression) : null;
 }
 
-function mergeActions(before, after, complete, starts, superseded) {
-  for (const key of ["actions", "possibleActions"]) {
-    for (const page of before[key]) {
-      if (!after[key].has(page) && !superseded(page)) complete[key].delete(page);
+function reconcileActions(complete, rows, latestAwaitedActions) {
+  for (const { baseline, after, index } of rows) {
+    for (const page of new Set([...baseline.actions, ...baseline.possibleActions])) {
+      if (after.actions.has(page) || (latestAwaitedActions.get(page)?.index ?? -1) > index) {
+        continue;
+      }
+      const wasDefinite = complete.actions.delete(page);
+      if (!after.possibleActions.has(page)) complete.possibleActions.delete(page);
+      else if (wasDefinite) complete.possibleActions.add(page);
     }
-    for (const page of after[key]) {
-      if (!before[key].has(page) || starts.has(page)) complete[key].add(page);
+  }
+  for (const { after, actions, consumed } of rows) {
+    for (const page of actions) {
+      if (consumed.has(page)) continue;
+      if (after.actions.has(page)) complete.actions.add(page);
+      else complete.possibleActions.add(page);
     }
   }
   for (const page of complete.actions) complete.possibleActions.delete(page);
@@ -125,19 +134,8 @@ function mergeMembers(sequential, entries) {
     complete.actions.delete(page);
     complete.possibleActions.delete(page);
   }
-  for (const { baseline, after, actions, consumed, index } of rows) {
-    const retained = copyFlow(after);
-    for (const page of consumed) {
-      retained.actions.delete(page);
-      retained.possibleActions.delete(page);
-    }
-    mergeActions(
-      baseline,
-      retained,
-      complete,
-      actions,
-      (page) => (latestAwaitedActions.get(page)?.index ?? -1) > index,
-    );
+  reconcileActions(complete, rows, latestAwaitedActions);
+  for (const { baseline, after } of rows) {
     for (const pending of baseline.pending) {
       if (!after.pending.has(pending)) complete.pending.delete(pending);
     }

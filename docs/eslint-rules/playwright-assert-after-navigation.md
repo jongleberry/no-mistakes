@@ -81,7 +81,8 @@ or locator. A same-file identity function can pass a test callback through. Each
 its URL check.
 A branch join keeps a bounded number of action combinations distinct and summarizes any
 additional paths, retaining their pending checks and possible actions.
-Statically known `undefined` arguments use resolvable parameter defaults.
+Statically known `undefined` arguments use resolvable parameter and destructuring
+defaults, including when forwarded through same-file helpers.
 Helper inspection stops at a bounded recursion depth and inspection budget while
 preserving pending navigation obligations.
 
@@ -91,7 +92,9 @@ inside a resolved same-file helper. Explicitly awaited members run
 sequentially in array order while promise-valued members stay concurrent. A URL
 check consumes one matching action. A later action can match a later check. The
 destination assertion can follow the URL check within that helper or run after
-the group resolves.
+the group resolves. For consecutive awaited clicks on one page, put each URL
+check after its click. A sequential URL check consumes the latest available
+action on that page.
 
 The rule skips hooks and the bodies of loops, switch statements, and
 unresolved calls. It skips the entire `try` statement, including its `catch`

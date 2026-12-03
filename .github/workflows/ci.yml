@@ -1,6 +1,5 @@
 name: Test CI
 
-
 on:
   workflow_dispatch:
     inputs:

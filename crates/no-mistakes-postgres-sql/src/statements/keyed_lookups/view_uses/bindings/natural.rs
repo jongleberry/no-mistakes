@@ -114,7 +114,7 @@ impl<'a> Bindings<'a> {
                 left_dependencies,
                 &right_operand,
                 merged_values,
-                right.as_ref(),
+                (left.as_ref(), right.as_ref()),
                 self.candidates
                     .iter()
                     .enumerate()

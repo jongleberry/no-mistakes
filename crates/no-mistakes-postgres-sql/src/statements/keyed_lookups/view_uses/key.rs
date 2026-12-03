@@ -171,7 +171,7 @@ fn independent_key(
     }
 }
 
-pub(super) fn using_columns(
+pub(crate) fn using_columns(
     constraint: Option<&JoinConstraint>,
 ) -> impl Iterator<Item = String> + '_ {
     match constraint {

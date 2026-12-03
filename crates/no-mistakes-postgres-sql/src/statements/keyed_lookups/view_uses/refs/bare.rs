@@ -58,7 +58,7 @@ pub(in super::super) fn bare_read(
             level.opaque_peer = scope.inputs
                 > scope.known_inputs + scope.physical_inputs.len() + joins.clone().count();
             for (_, output) in joins.clone() {
-                level.known_peer_column |= output.known_columns.contains(&name);
+                level.known_peer_column |= output.exposes(&name);
                 level.opaque_peer |= output.opaque_input;
             }
             let physical = scope

@@ -1,5 +1,8 @@
+mod joins;
+
 use super::{single_output, Ctes, SingleOutput};
 use crate::idents::ident_key;
+pub(super) use joins::query_columns;
 use sqlparser::ast::{JoinConstraint, ObjectName, Select, TableFactor, TableWithJoins};
 use std::ops::ControlFlow;
 
@@ -66,6 +69,13 @@ pub(super) fn single_relation_label(
             };
             (visible.output(&ident_key(part.as_ident()?)), alias)
         }
+        TableFactor::NestedJoin {
+            table_with_joins,
+            alias,
+        } => (
+            joins::nested_join_output(table_with_joins, &visible, alias.as_ref()),
+            alias,
+        ),
         _ => return None,
     };
     output.map(|output| renamed(output, alias.as_ref()))

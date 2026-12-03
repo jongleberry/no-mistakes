@@ -1,30 +1,23 @@
-use super::super::super::query::outputs::wildcard_owners::{
-    factor_wildcards, function_wildcards, local_relation_key, WildcardOwners,
+use super::super::super::query::{
+    cte_scope::{CteScope, ScopedCtes},
+    outputs::wildcard_owners::{
+        factor_wildcards, function_wildcards, local_relation_key, projection_wildcards,
+        WildcardOwners,
+    },
 };
 use crate::erased_visit::VisitErased;
 use crate::fx::FxHashSet;
 use crate::idents::{dot_field_names, ident_key, relation_part_key};
-use sqlparser::ast::{
-    Expr, Function, FunctionArguments, Query, Select, TableFactor, Visit, Visitor,
-};
+use sqlparser::ast::{Expr, Query, Select, TableFactor, Visit, Visitor};
 use std::ops::ControlFlow;
 
 mod labels;
 mod scope;
-pub(in crate::statements::keyed_lookups) use scope::belongs_to_root_select;
 use scope::ReferenceScope;
-
-fn has_reference(input: &impl Visit) -> bool {
-    has_scoped_reference(input, ReferenceScope::Outside)
-}
-
-fn has_current_reference(
-    input: &impl Visit,
-    current: &WildcardOwners,
-    enclosing: Option<&WildcardOwners>,
-) -> bool {
-    has_scoped_reference(input, ReferenceScope::Visible(current, enclosing))
-}
+pub(in crate::statements::keyed_lookups) use scope::{
+    belongs_to_current_select, belongs_to_root_select,
+};
+pub(super) use scope::{current_argument, qualified_outer_argument};
 
 fn has_scoped_reference(input: &impl Visit, scope: ReferenceScope<'_>) -> bool {
     input
@@ -33,6 +26,7 @@ fn has_scoped_reference(input: &impl Visit, scope: ReferenceScope<'_>) -> bool {
             scope,
             fields: FxHashSet::default(),
             output_names: FxHashSet::default(),
+            ctes: Vec::new(),
         })
         .is_break()
 }
@@ -42,6 +36,7 @@ struct OuterReference<'a> {
     scope: ReferenceScope<'a>,
     fields: FxHashSet<*const Expr>,
     output_names: FxHashSet<*const Expr>,
+    ctes: Vec<CteScope>,
 }
 
 impl OuterReference<'_> {
@@ -55,19 +50,35 @@ impl Visitor for OuterReference<'_> {
 
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
         self.owners.enter_query(query);
-        self.output_names.extend(labels::query_target_names(query));
+        let ctes = ScopedCtes::new(&self.ctes, &());
+        let outer_single = |name: &str| ctes.single_output(name);
+        self.output_names
+            .extend(labels::query_target_names(query, Some(&outer_single)));
+        self.ctes
+            .push(CteScope::new_with_outer(query, Some(&outer_single)));
         ControlFlow::Continue(())
     }
 
-    fn post_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
+    fn post_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
+        self.ctes.pop();
+        if let Some(parent) = self.ctes.last_mut() {
+            parent.finish_child(std::ptr::from_ref(query));
+        }
         self.owners.leave_query();
         ControlFlow::Continue(())
     }
 
     fn pre_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
         self.owners.enter_select(select);
+        if projection_wildcards(&select.projection)
+            .any(|name| self.matches(&local_relation_key(name)))
+        {
+            return ControlFlow::Break(());
+        }
+        let ctes = ScopedCtes::new(&self.ctes, &());
+        let outer_single = |name: &str| ctes.single_output(name);
         self.output_names
-            .extend(labels::select_target_names(select));
+            .extend(labels::select_target_names(select, Some(&outer_single)));
         ControlFlow::Continue(())
     }
 
@@ -151,49 +162,6 @@ impl Visitor for OuterReference<'_> {
         self.owners.leave_expression(expr);
         ControlFlow::Continue(())
     }
-}
-
-pub(in crate::statements::keyed_lookups) fn belongs_to_current_select(
-    function: &Function,
-    current: &WildcardOwners,
-) -> bool {
-    function.over.is_some()
-        || !qualified_outer_argument(function)
-        || current_argument(function, current, None)
-}
-
-pub(super) fn qualified_outer_argument(function: &Function) -> bool {
-    if !function.within_group.is_empty() {
-        return function
-            .within_group
-            .iter()
-            .any(|item| has_reference(&item.expr))
-            || function.filter.as_deref().is_some_and(has_reference);
-    }
-    matches!(&function.args, FunctionArguments::List(list) if has_reference(list))
-        || WildcardOwners::default().uses_outside_wildcard(function, None) == Some(true)
-        || function.filter.as_deref().is_some_and(has_reference)
-}
-
-pub(super) fn current_argument(
-    function: &Function,
-    current: &WildcardOwners,
-    enclosing: Option<&WildcardOwners>,
-) -> bool {
-    let local_filter = function
-        .filter
-        .as_deref()
-        .is_some_and(|expr| current.uses_local_row(expr, enclosing));
-    if !function.within_group.is_empty() {
-        return local_filter
-            || function
-                .within_group
-                .iter()
-                .any(|item| has_current_reference(&item.expr, current, enclosing));
-    }
-    matches!(&function.args, FunctionArguments::List(list) if has_current_reference(list, current, enclosing))
-        || current.uses_outside_wildcard(function, enclosing) == Some(false)
-        || local_filter
 }
 
 #[cfg(test)]

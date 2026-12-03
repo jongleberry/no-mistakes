@@ -1,3 +1,4 @@
+use super::super::PhysicalInput;
 use crate::fx::{FxHashMap, FxHashSet};
 use crate::statement_facts::{SqlViewKeyCondition, SqlViewKeyDependencies};
 
@@ -35,6 +36,7 @@ pub(in super::super) struct LateralDependencies {
     pub(in super::super) all: RowDependencies,
     shared: RowDependencies,
     columns: FxHashMap<String, RowDependencies>,
+    physical_inputs: Vec<PhysicalInput>,
 }
 
 impl LateralDependencies {
@@ -48,6 +50,7 @@ impl LateralDependencies {
             all,
             shared,
             columns,
+            ..Self::default()
         }
     }
 
@@ -85,7 +88,7 @@ impl LateralDependencies {
         for (qualifier, label) in derived.chain(joined) {
             let dependencies = columns.entry(label.clone()).or_default();
             if let Some(output) = scope.lateral_outputs.get(qualifier) {
-                dependencies.extend(output.for_column(Some(label)).cloned());
+                dependencies.extend(output.for_column(Some(label)));
             }
         }
         for input in &scope.physical_inputs {
@@ -97,20 +100,43 @@ impl LateralDependencies {
             all,
             shared,
             columns,
+            physical_inputs: scope.visible_physical_inputs().cloned().collect(),
         }
     }
 
     pub(in super::super) fn for_column(
         &self,
         column: Option<&str>,
-    ) -> impl Iterator<Item = &RowDependency> {
+    ) -> impl Iterator<Item = RowDependency> + '_ {
         let specific = column.and_then(|column| self.columns.get(column));
-        let common = if specific.is_some() {
-            &self.shared
+        let guards = column
+            .filter(|_| specific.is_none() && !self.physical_inputs.is_empty())
+            .map(|column| {
+                self.physical_inputs
+                    .iter()
+                    .map(|input| input.column_condition(column, false))
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        let (common, extra) = if specific.is_some() {
+            (&self.shared, None)
+        } else if !guards.is_empty() {
+            (&self.shared, Some(&self.all))
         } else {
-            &self.all
+            (&self.all, None)
         };
-        common.iter().chain(specific.into_iter().flatten())
+        common
+            .iter()
+            .cloned()
+            .chain(specific.into_iter().flatten().cloned())
+            .chain(
+                extra
+                    .into_iter()
+                    .flatten()
+                    .filter(move |dep| !self.shared.contains(*dep))
+                    .cloned()
+                    .map(move |dep| dep.guarded(&guards)),
+            )
     }
 
     pub(in super::super) fn independence(
@@ -150,7 +176,7 @@ impl super::Scope {
             dependencies.extend(
                 output
                     .into_iter()
-                    .flat_map(|output| output.for_column(Some(&column)).cloned()),
+                    .flat_map(|output| output.for_column(Some(&column))),
             );
         }
     }

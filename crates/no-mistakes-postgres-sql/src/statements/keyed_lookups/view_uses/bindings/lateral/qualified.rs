@@ -92,7 +92,7 @@ fn collect_binding(
         }
     }
     if let Some(dependencies) = scope.lateral_outputs.get(qualifier) {
-        candidates.extend(dependencies.for_column(column).cloned());
+        candidates.extend(dependencies.for_column(column));
     }
     candidates.extend(scope.null_match_dependencies(qualifier, column).cloned());
 }

@@ -46,7 +46,12 @@ impl<'a> Ctes<'a> {
         }
     }
 
-    pub(in crate::output_label::scalar) fn output(&self, name: &str) -> Option<SingleOutput> {
+    fn with_cte<T>(
+        &self,
+        name: &str,
+        visit: impl FnOnce(&Ctes<'_>, &Cte) -> Option<T>,
+        fallback: impl FnOnce(Option<SingleOutput>) -> Option<T>,
+    ) -> Option<T> {
         let local = std::iter::successors(Some(self), |scope| scope.parent).find_map(|scope| {
             scope
                 .local
@@ -56,9 +61,10 @@ impl<'a> Ctes<'a> {
                 .map(|entry| (scope, entry))
         });
         let Some((owner, (index, cte))) = local else {
-            return std::iter::successors(Some(self), |scope| scope.parent)
+            let external = std::iter::successors(Some(self), |scope| scope.parent)
                 .find_map(|scope| scope.external_ctes)
                 .and_then(|lookup| lookup(name));
+            return fallback(external);
         };
         if std::iter::successors(self.active, |active| active.previous)
             .any(|active| std::ptr::eq(active.definition, cte))
@@ -80,7 +86,31 @@ impl<'a> Ctes<'a> {
             active: Some(&active),
             ..*owner
         };
-        single_output(&cte.query, Some(&visible)).map(|output| renamed(output, Some(&cte.alias)))
+        visit(&visible, cte)
+    }
+
+    pub(in crate::output_label::scalar) fn output(&self, name: &str) -> Option<SingleOutput> {
+        self.with_cte(
+            name,
+            |visible, cte| {
+                single_output(&cte.query, Some(visible))
+                    .map(|output| renamed(output, Some(&cte.alias)))
+            },
+            |external| external,
+        )
+    }
+
+    pub(in crate::output_label::scalar) fn columns(&self, name: &str) -> Option<Vec<String>> {
+        self.with_cte(
+            name,
+            |visible, cte| {
+                super::relation::query_columns(&cte.query, Some(&cte.alias), Some(visible))
+            },
+            |external| match external? {
+                SingleOutput::Named(column) => Some(vec![column]),
+                SingleOutput::Unnamed => None,
+            },
+        )
     }
 }
 

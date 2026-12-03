@@ -1,4 +1,5 @@
 use super::fixture_facts;
+mod review_round_2;
 
 #[test]
 fn explicit_function_columns_supply_lateral_key_dependencies() {

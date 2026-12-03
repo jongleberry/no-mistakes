@@ -144,6 +144,7 @@ impl Scope {
         if let Some(columns) = self.derived_columns.get(key) {
             aliases.extend(columns.iter().cloned());
         } else if let Some(output) = self.join_outputs.get(key) {
+            aliases.extend(output.explicit_aliases.iter().cloned());
             if output.renamed {
                 relations.opaque_peer = true;
                 return;

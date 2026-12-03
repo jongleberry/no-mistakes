@@ -1,4 +1,6 @@
-use super::{super::lateral::RowDependency, JoinOutput};
+use super::super::{lateral::RowDependency, Scope};
+use super::JoinOutput;
+use crate::fx::FxHashSet;
 use crate::idents::ident_key;
 use crate::statements::keyed_lookups::{
     join::join_constraint, table::derived_columns, view_uses::key::using_columns,
@@ -6,6 +8,10 @@ use crate::statements::keyed_lookups::{
 use sqlparser::ast::{JoinConstraint, TableAlias, TableFactor, TableWithJoins};
 
 impl JoinOutput {
+    pub(in crate::statements::keyed_lookups::view_uses) fn exposes(&self, column: &str) -> bool {
+        self.known_columns.contains(column) || self.explicit_aliases.contains(column)
+    }
+
     pub(in super::super) fn column_dependencies<'a>(
         &'a self,
         column: Option<&'a str>,
@@ -34,6 +40,26 @@ impl JoinOutput {
                 Some(RowDependency::from(index).guarded(presence.as_slice()))
             });
         retained.chain(ordinary)
+    }
+}
+
+pub(super) fn join_aliases(
+    alias: &TableAlias,
+    renames_columns: bool,
+    inner: &Scope,
+) -> FxHashSet<String> {
+    if renames_columns {
+        alias
+            .columns
+            .iter()
+            .map(|column| ident_key(&column.name))
+            .collect()
+    } else {
+        inner
+            .join_outputs
+            .values()
+            .flat_map(|output| output.explicit_aliases.iter().cloned())
+            .collect()
     }
 }
 

@@ -2011,6 +2011,70 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "view_ids"
         },
         {
+          "file": "followups/review-round-2.sql",
+          "line": 115,
+          "message": "followups/review-round-2.sql:115: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_ids v",
+          "target": "view_ids"
+        },
+        {
+          "file": "followups/review-round-2.sql",
+          "line": 125,
+          "message": "followups/review-round-2.sql:125: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_ids v",
+          "target": "view_ids"
+        },
+        {
+          "file": "followups/review-round-2.sql",
+          "line": 18,
+          "message": "followups/review-round-2.sql:18: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM (view_ids JOIN LATERAL (SELECT view_ids.id AS id) l USING (id) AS u)",
+          "target": "view_ids"
+        },
+        {
+          "file": "followups/review-round-2.sql",
+          "line": 22,
+          "message": "followups/review-round-2.sql:22: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM (view_ids v JOIN notes n USING (id))",
+          "target": "view_ids"
+        },
+        {
+          "file": "followups/review-round-2.sql",
+          "line": 3,
+          "message": "followups/review-round-2.sql:3: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_ids v",
+          "target": "view_ids"
+        },
+        {
+          "file": "followups/review-round-2.sql",
+          "line": 47,
+          "message": "followups/review-round-2.sql:47: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_ids v",
+          "target": "view_ids"
+        },
+        {
+          "file": "followups/review-round-2.sql",
+          "line": 70,
+          "message": "followups/review-round-2.sql:70: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_ids v",
+          "target": "view_ids"
+        },
+        {
+          "file": "followups/review-round-2.sql",
+          "line": 95,
+          "message": "followups/review-round-2.sql:95: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_ids v",
+          "target": "view_ids"
+        },
+        {
           "file": "followups/review-round-fixes.sql",
           "line": 123,
           "message": "followups/review-round-fixes.sql:123: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",

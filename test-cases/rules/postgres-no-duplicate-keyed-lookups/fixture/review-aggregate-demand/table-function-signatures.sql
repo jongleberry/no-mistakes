@@ -1,0 +1,14 @@
+SELECT 1 FROM generate_series('2024-01-01'::timestamptz, '2024-01-02'::timestamptz, '1 day'::interval, 'UTC'::text);
+SELECT 1 FROM generate_series('2024-01-01'::timestamptz, '2024-01-02'::timestamptz, '1 day'::interval, 1);
+SELECT 1 FROM generate_series(date '2024-01-01', date '2024-01-02', interval '1 day');
+SELECT 1 FROM generate_series(1::float(24), 5::float8, 1::numeric);
+SELECT 1 FROM generate_subscripts(ARRAY[1, 2], 1, true);
+SELECT 1 FROM generate_subscripts('{}'::int[], 1, 'true'::boolean);
+SELECT 1 FROM generate_subscripts(ARRAY[1], 1, 'desc'::text);
+SELECT 1 FROM string_to_table('a,b'::text, ','::varchar);
+SELECT 1 FROM regexp_matches('abc'::text, 1);
+SELECT 1 FROM string_to_table('a'::citext, ',');
+SELECT 1 FROM string_to_table('a'::bytea, ',');
+SELECT 1 FROM jsonb_path_query('{}'::jsonb, '$', '{}'::jsonb, 1 = 1);
+SELECT 1 FROM jsonb_path_query('{}'::jsonb, '$', '{}'::jsonb, true, 1);
+SELECT 1 FROM jsonb_path_query('{}'::jsonb, '$', 1);

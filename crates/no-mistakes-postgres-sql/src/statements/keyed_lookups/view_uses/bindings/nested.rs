@@ -19,6 +19,7 @@ pub(in super::super) struct JoinOutput {
     pub(in super::super) candidates: Vec<usize>,
     pub(in super::super) known_columns: FxHashSet<String>,
     pub(in super::super) merged_using: Arc<UsingSources>,
+    pub(in super::super) explicit_aliases: FxHashSet<String>,
     pub(in super::super) renamed: bool,
     pub(in super::super) values_width: SqlViewValuesWidth,
     pub(super) nullable: Option<NullableJoinOutput>,
@@ -96,6 +97,7 @@ impl<'a> Bindings<'a> {
                     .cloned()
                     .collect()
             };
+            let explicit_aliases = columns::join_aliases(alias, renames_columns, &inner);
             let renamed =
                 renames_columns || inner.join_outputs.values().any(|output| output.renamed);
             let merged_using = if renames_columns {
@@ -138,6 +140,7 @@ impl<'a> Bindings<'a> {
                     physical_inputs,
                     opaque_input,
                     known_columns,
+                    explicit_aliases,
                     merged_using: Arc::new(merged_using.clone()),
                     renamed,
                     values_width,

@@ -29,7 +29,7 @@ pub(super) fn dependencies(
     outer_ctes: &dyn CteResolver,
 ) -> LateralDependencies {
     let mut references = References::new(prefix, ancestors, outer, outer_ctes);
-    references.outputs = outputs::OutputUses::for_factor(factor);
+    references.outputs = outputs::OutputUses::for_factor(factor, outer_ctes);
     references.windows = windows::NamedWindows::for_factor(factor);
     let _ = factor.visit_erased(&mut references);
     references.outputs.finish(references.candidates)

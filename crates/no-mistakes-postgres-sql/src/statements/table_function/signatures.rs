@@ -108,7 +108,7 @@ fn type_kind(data_type: &DataType) -> Option<ArgKind> {
         DataType::JSON => ArgKind::Json,
         DataType::JSONB => ArgKind::Jsonb,
         DataType::Array(_) => ArgKind::Array,
-        DataType::Custom(_, _) | DataType::Struct(_, _) | DataType::Tuple(_) => return None,
+        DataType::Custom(_, _) => return None,
         _ => ArgKind::Other,
     })
 }

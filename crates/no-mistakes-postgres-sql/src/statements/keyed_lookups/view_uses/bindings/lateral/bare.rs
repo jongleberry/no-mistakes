@@ -68,15 +68,8 @@ pub(in super::super) fn possible_columns(
             }));
         }
     }
-    let inputs = scope.physical_inputs.iter().chain(
-        scope
-            .join_outputs
-            .values()
-            .filter(|output| !output.renamed)
-            .flat_map(|output| &output.physical_inputs),
-    );
     let mut next_misses = Vec::new();
-    for input in inputs {
+    for input in scope.visible_physical_inputs() {
         next_misses.push(input.column_condition(column, false));
         let presence = input.column_condition(column, true);
         let row = input.candidate.into_iter().map(RowDependency::from);
@@ -117,7 +110,7 @@ pub(in super::super) fn preceding_column(
         if columns.iter().any(|name| name == column) {
             resolved = true;
             if let Some(dependencies) = scope.lateral_outputs.get(qualifier) {
-                references.extend(dependencies.for_column(Some(column)).cloned());
+                references.extend(dependencies.for_column(Some(column)));
             }
             references.extend(
                 scope
@@ -127,14 +120,17 @@ pub(in super::super) fn preceding_column(
         }
     }
     for (qualifier, output) in &scope.join_outputs {
-        if output.known_columns.contains(column) {
+        let known = output.known_columns.contains(column);
+        if known || output.explicit_aliases.contains(column) {
             resolved = true;
+            let target_column = known.then_some(column);
+            references.extend(output.column_dependencies(target_column));
             if let Some(dependencies) = scope.lateral_outputs.get(qualifier) {
-                references.extend(dependencies.for_column(Some(column)).cloned());
+                references.extend(dependencies.for_column(target_column));
             }
             references.extend(
                 scope
-                    .null_match_dependencies(qualifier, Some(column))
+                    .null_match_dependencies(qualifier, target_column)
                     .cloned(),
             );
         }

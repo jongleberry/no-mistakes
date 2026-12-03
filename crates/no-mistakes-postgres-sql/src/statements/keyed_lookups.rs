@@ -15,6 +15,7 @@ mod select_exprs;
 mod subquery;
 mod table;
 mod view_uses;
+pub(crate) use view_uses::using_columns;
 mod windows;
 
 use super::StatementPolicySources;

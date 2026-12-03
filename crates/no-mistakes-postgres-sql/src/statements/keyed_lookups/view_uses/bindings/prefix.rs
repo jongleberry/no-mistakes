@@ -38,6 +38,15 @@ pub(in super::super) struct Scope {
 }
 
 impl Scope {
+    pub(super) fn visible_physical_inputs(&self) -> impl Iterator<Item = &PhysicalInput> {
+        self.physical_inputs.iter().chain(
+            self.join_outputs
+                .values()
+                .filter(|output| !output.renamed)
+                .flat_map(|output| &output.physical_inputs),
+        )
+    }
+
     pub(super) fn values_width(&self) -> crate::statement_facts::SqlViewValuesWidth {
         use crate::statement_facts::SqlViewValuesWidth;
         if self.merged_column_layout {

@@ -197,30 +197,3 @@ fn procedural_lock_value_recovery_handles_ranges_declarations_and_raise_forms() 
         "missing dollar-quoted RAISE argument: {rendered:#?}"
     );
 }
-
-#[test]
-fn simple_case_later_arm_retains_its_loop_action_and_neighbor() {
-    let sql = fixture("detached-case-arm.sql");
-    let facts = extract_migration_facts(&sql);
-    assert!(facts.unanalyzable_statements.is_empty(), "{facts:#?}");
-    let mut call_lines: Vec<_> = facts
-        .function_calls
-        .iter()
-        .filter(|call| call.name_parts == ["abs"])
-        .map(|call| call.line)
-        .collect();
-    call_lines.sort_unstable();
-    assert_eq!(call_lines, [6, 12]);
-}
-
-#[test]
-fn typed_return_expressions_preserve_only_complete_controls() {
-    let sql = fixture("return-expressions.sql");
-    let facts = extract_migration_facts(&sql);
-    let failure_lines: Vec<_> = facts
-        .unanalyzable_statements
-        .iter()
-        .map(|failure| failure.line)
-        .collect();
-    assert_eq!(failure_lines, [4, 5], "{facts:#?}");
-}

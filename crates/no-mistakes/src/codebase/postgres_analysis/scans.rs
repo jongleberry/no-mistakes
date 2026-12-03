@@ -2,6 +2,7 @@ use super::options::EmbeddedSqlOptions;
 use crate::config::v2::schema::RuleDef;
 use anyhow::Result;
 use std::collections::BTreeMap;
+use std::path::Path;
 use std::sync::Arc;
 
 /// One embedded-SQL rule application and the paths it scans.
@@ -11,6 +12,8 @@ pub struct EmbeddedSqlRuleScan {
     pub(crate) annotation_seed: bool,
     pub(crate) non_ts_application: Option<Arc<RuleDef>>,
     pub(crate) suppression_audit: bool,
+    ratchet_application: Option<Arc<RuleDef>>,
+    ratchet_scope: Option<Arc<crate::codebase::rules::path_filter::RulePathFilter>>,
     include: Vec<String>,
     exclude: Vec<String>,
     pub(crate) paths: Arc<crate::codebase::rules::RuleGlobFilter>,
@@ -23,12 +26,34 @@ impl EmbeddedSqlRuleScan {
             annotation_seed: false,
             non_ts_application: None,
             suppression_audit: false,
+            ratchet_application: None,
+            ratchet_scope: None,
             include: include.to_vec(),
             exclude: exclude.to_vec(),
             paths: Arc::new(crate::codebase::rules::RuleGlobFilter::new(
                 rule_id, include, exclude,
             )?),
         })
+    }
+
+    pub(crate) fn set_ratchet_scope(
+        &mut self,
+        root: &Path,
+        config: &crate::config::v2::NoMistakesConfig,
+        rule: &RuleDef,
+    ) -> Result<()> {
+        self.ratchet_scope = Some(Arc::new(
+            crate::codebase::rules::path_filter::RulePathFilter::new(root, config, rule)?,
+        ));
+        self.ratchet_application = Some(Arc::new(rule.clone()));
+        Ok(())
+    }
+
+    pub(crate) fn includes_ratchet_site(&self, path: &Path, relative: &str) -> bool {
+        self.ratchet_scope
+            .as_ref()
+            .is_some_and(|scope| scope.is_match(path))
+            && self.paths.includes(relative)
     }
 
     pub(crate) fn unrestricted(&self) -> bool {
@@ -42,6 +67,7 @@ impl EmbeddedSqlRuleScan {
 
     pub(crate) fn same_application(&self, other: &Self) -> bool {
         self.rule_id == other.rule_id
+            && self.ratchet_application == other.ratchet_application
             && self.annotation_seed == other.annotation_seed
             && self.non_ts_application == other.non_ts_application
             && self.include == other.include

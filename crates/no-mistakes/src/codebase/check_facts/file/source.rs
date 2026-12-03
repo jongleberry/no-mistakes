@@ -126,7 +126,7 @@ fn collect_file_facts_from_source(
                         .then(|| Arc::clone(&source)),
                     )
                 };
-                let tokens = plan
+                let tokens = (plan.baseline_ratchet && (plan.embedded_sql || !plan.sql_identifier_profiles.is_empty())) || plan
                     .complexity_paths
                     .get(path)
                     .is_some_and(|demand| demand.duplication);

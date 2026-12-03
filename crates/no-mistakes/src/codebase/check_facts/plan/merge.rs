@@ -119,6 +119,7 @@ impl CheckFactPlan {
         self.embedded_sql_options.extend(other.embedded_sql_options);
         self.embedded_sql_options.sort();
         self.embedded_sql_options.dedup();
+        self.baseline_ratchet |= other.baseline_ratchet;
         merge_embedded_sql_rule_ids(&mut self.embedded_sql_rule_ids, other.embedded_sql_rule_ids);
         self.postgres_schema_catalog_paths
             .extend(other.postgres_schema_catalog_paths);

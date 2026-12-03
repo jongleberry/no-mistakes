@@ -1,0 +1,48 @@
+use super::{CheckResults, SuppressedFinding};
+use anyhow::Result;
+use no_mistakes::check_ratchet::{advisories, BaselineRun, BaselineSite};
+use no_mistakes::codebase::check_facts::CheckFactMap;
+use no_mistakes::codebase::ts_source::SourceStore;
+use no_mistakes::config::v2::NoMistakesConfig;
+use std::path::Path;
+
+pub(super) fn sites(
+    root: &Path,
+    sources: &SourceStore,
+    facts: &CheckFactMap,
+    config: &NoMistakesConfig,
+    findings: &[super::RuleFinding],
+    suppressed: &[SuppressedFinding],
+) -> Vec<BaselineSite> {
+    let mut sites = advisories::sites(root, sources, config, findings, suppressed);
+    sites.extend(
+        (no_mistakes::codebase::postgres_analysis::hooks().ratchet_sites)(root, sources, facts)
+            .into_iter()
+            .map(|site| BaselineSite {
+                kind: if site.unproven {
+                    "unproven-query"
+                } else {
+                    "unanalyzable"
+                }
+                .into(),
+                file: site.file,
+                line: site.line,
+                fingerprint: site.fingerprint,
+                exemption: site.exemption,
+                message: None,
+            }),
+    );
+    sites
+}
+
+impl CheckResults {
+    pub fn finish_baseline(&mut self, baseline: Option<BaselineRun>) -> Result<()> {
+        if let Some(baseline) = baseline {
+            let complete =
+                self.incomplete.is_empty() && self.warnings.len() == self.analysis_warning_count;
+            self.baseline_ratchet =
+                Some(baseline.finish(std::mem::take(&mut self.baseline_sites), complete)?);
+        }
+        Ok(())
+    }
+}

@@ -9,7 +9,6 @@ pub(crate) use legacy::validate_low_alias;
 pub(super) use legacy::{legacy_sql_options, project_sql_policy, sql_policy_rule};
 mod fallback;
 pub use fallback::AnalysisFallback;
-
 #[derive(
     Clone,
     Copy,
@@ -30,7 +29,6 @@ pub enum Effort {
     #[default]
     Max,
 }
-
 pub use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
 
 /// Resolved before fact demand. Non-adopters retain maximum analysis.
@@ -99,6 +97,24 @@ impl NoMistakesConfig {
             effort,
             unanalyzable,
         })
+    }
+
+    #[doc(hidden)]
+    pub fn delegate_sql_gaps_to_baseline(&mut self) {
+        for rule in self.rules.iter_mut().filter(|rule| {
+            rule.enabled
+                && (sql_policy_rule(&rule.rule)
+                    || crate::codebase::rules::postgres_unanalyzable_schema::RULE_IDS
+                        .contains(&rule.rule.as_str()))
+        }) {
+            if let Some(policy) = &mut rule.resolved_analysis {
+                policy.unanalyzable = Unanalyzable::Ignore;
+            }
+            if sql_policy_rule(&rule.rule) && (rule.options.is_null() || rule.options.is_mapping())
+            {
+                rule.options["unanalyzableSql"] = "ignore".into();
+            }
+        }
     }
 
     /// Read the post-validation policy used by both planning and rule execution.

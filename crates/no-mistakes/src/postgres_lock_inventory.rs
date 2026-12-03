@@ -9,7 +9,7 @@ pub use rule::{
 };
 #[cfg(test)]
 mod tests;
-mod write;
+use crate::baseline_file_io as write;
 
 #[derive(Debug, Deserialize)]
 #[serde(default, rename_all = "camelCase")]

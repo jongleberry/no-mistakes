@@ -47,7 +47,7 @@ pub(super) fn collect(
             let explain_absent = explain_selected
                 && prepared.as_ref().is_ok_and(|(_, sql)| sql.keyword_is_absent(Keyword::EXPLAIN));
             if explain_absent && !schema_selected && !dml_selected {
-                return (path.clone(), None, None, Some(Ok(Arc::default())));
+                return (path.clone(), None, None, Some(Ok(Arc::default())), None);
             }
             let mut statement_locations = Vec::new();
             let parsed = prepared.map(|(source, prepared)| {
@@ -76,6 +76,11 @@ pub(super) fn collect(
                     }
                 };
                 (statements, functions, failures, failed, prepared, statement_sources, statement_complete)
+            });
+            let ratchet_reasons = parsed.as_ref().ok().and_then(|(_, _, failures, _, prepared, _, _)| {
+                (plan.baseline_ratchet && !failures.is_empty()).then(|| {
+                    super::super::ratchet::native::reasons(source.as_ref().unwrap(), prepared.tokens())
+                })
             });
             let write_plans = (explain_selected && !explain_absent).then(|| {
                 parsed
@@ -171,10 +176,13 @@ pub(super) fn collect(
                     })
                     .map_err(|error| Arc::clone(*error))
             });
-            (path.clone(), schema, statements, write_plans)
+            (path.clone(), schema, statements, write_plans, ratchet_reasons)
         })
         .collect();
-    for (path, schema, statements, write_plans) in rows {
+    for (path, schema, statements, write_plans, reasons) in rows {
+        if let Some(reasons) = reasons.filter(|reasons| !reasons.is_empty()) {
+            out.ratchet_native_reasons.insert(path.clone(), reasons);
+        }
         if let Some(write_plans) = write_plans {
             out.explain_write_rollback.insert(path.clone(), write_plans);
         }

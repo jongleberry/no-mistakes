@@ -1,5 +1,4 @@
 use no_mistakes::codebase::check_facts::CheckFactPlan;
-
 #[derive(Default)]
 pub struct ConfiguredChecks {
     pub dynamic_import_rules: bool,
@@ -37,7 +36,6 @@ impl ConfiguredChecks {
         }
     }
 }
-
 #[derive(Default)]
 pub struct EnabledChecks {
     pub react: bool,
@@ -113,6 +111,7 @@ pub fn fact_plan(enabled: EnabledChecks) -> CheckFactPlan {
         query_annotation_catalog: None,
         embedded_sql_options: Vec::new(),
         embedded_sql_head_calls_only: Vec::new(),
+        baseline_ratchet: false,
         embedded_sql_rule_ids: Default::default(),
         postgres_schema_catalog_paths: Vec::new(),
         postgres_dml: false,

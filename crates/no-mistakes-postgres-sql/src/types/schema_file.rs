@@ -97,6 +97,8 @@ pub struct SqlUnanalyzableStatement {
     pub line: usize,
     pub column: usize,
     pub head: String,
+    #[doc(hidden)]
+    pub ratchet_text: String,
     /// A complete, narrowly recognized PostgreSQL grammar unsupported by the AST parser.
     pub valid_unsupported: bool,
     /// Uncertainty inside an identified procedural body, including malformed body SQL.

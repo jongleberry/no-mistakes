@@ -1,0 +1,22 @@
+baselineRatchet: .no-mistakes-baseline.json
+effort: low
+unanalyzableSql: report
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      include: ['src/**/*.ts']
+      importSpecifier: '@example/db'
+      executorNames: [execute]
+  - rule: postgres-no-unbounded-sql-identifier
+    scope: repository
+    options:
+      include: ['src/**/*.ts']
+      importSpecifier: '@example/db'
+      executorNames: [execute]
+  - rule: postgres-require-query-annotation
+    scope: repository
+    options:
+      include: ['src/**/*.ts']
+      importSpecifier: '@example/db'
+      executorNames: [execute]

@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:no-empty-or-comments-only-files",
+      "file": "src/removed-advisory.ts",
+      "fingerprint": "208d3008ce34ef9275ddfbf3d151e37a",
+      "count": 1
+    },
+    {
+      "kind": "advisory:no-empty-or-comments-only-files",
+      "file": "src/reserved.ts",
+      "fingerprint": "c4e0d276361fa0f2fcf044f92f795dcf",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "db/broken.sql",
+      "fingerprint": "3d9929cf0125074cffa39e5c06b6f449",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/orders.ts",
+      "fingerprint": "076321b923f82649e5ff0c43809b38be",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/orders.ts",
+      "fingerprint": "1e250867ffb032d6ea114cd7bdfb78f5",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/orders.ts",
+      "fingerprint": "4a6bb6778e434c849a91203176193e14",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/orders.ts",
+      "fingerprint": "5bdad9cf5a6083751d46deb424ef9d24",
+      "count": 1
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/orders.ts",
+      "fingerprint": "14632e6a1cf58069bdae4bf97562d2a8",
+      "count": 1
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/orders.ts",
+      "fingerprint": "47a547b31f6d677950e3385032202eb5",
+      "count": 1
+    }
+  ]
+}

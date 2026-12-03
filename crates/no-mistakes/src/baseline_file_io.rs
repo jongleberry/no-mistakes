@@ -1,15 +1,15 @@
-use super::LockInventoryBaseline;
 use anyhow::{ensure, Context, Result};
+use serde::Serialize;
 use std::{
     fs,
     io::{ErrorKind, Write},
     path::{Path, PathBuf},
 };
 
-pub(super) fn publish(
+pub(crate) fn publish(
     root: &Path,
     relative: &str,
-    baseline: &LockInventoryBaseline,
+    baseline: &impl Serialize,
     existing: bool,
 ) -> Result<()> {
     let relative = Path::new(relative);
@@ -21,7 +21,7 @@ pub(super) fn publish(
     if existing {
         let metadata = output
             .symlink_metadata()
-            .context("inspect lock inventory baseline before publication")?;
+            .context("inspect baseline before publication")?;
         ensure!(metadata.is_file(), "baselineFile must be a regular file");
     }
     let mut temporary = tempfile::NamedTempFile::new_in(&canonical_parent)?;
@@ -34,11 +34,11 @@ pub(super) fn publish(
         temporary.persist_noclobber(&output)
     }
     .map_err(|error| error.error)
-    .context("publish lock inventory baseline")?;
+    .context("publish baseline")?;
     Ok(())
 }
 
-pub(super) fn staged_deletion(root: &Path, relative: &str) -> Result<bool> {
+pub(crate) fn staged_deletion(root: &Path, relative: &str) -> Result<bool> {
     let mut command = std::process::Command::new("git");
     command
         .current_dir(root)
@@ -86,7 +86,7 @@ fn prepare_parent(root: &Path, parent: &Path) -> Result<PathBuf> {
                     .parent()
                     .expect("baseline parent is within the root");
             }
-            Err(error) => return Err(error).context("resolve lock inventory baseline directory"),
+            Err(error) => return Err(error).context("resolve baseline directory"),
         }
     };
     ensure!(
@@ -97,13 +97,35 @@ fn prepare_parent(root: &Path, parent: &Path) -> Result<PathBuf> {
         return Ok(canonical);
     }
     let directory = canonical.join(parent.strip_prefix(ancestor)?);
-    fs::create_dir_all(&directory).context("create lock inventory baseline directory")?;
+    fs::create_dir_all(&directory).context("create baseline directory")?;
     let directory = directory
         .canonicalize()
-        .context("resolve lock inventory baseline directory")?;
+        .context("resolve baseline directory")?;
     ensure!(
         directory.starts_with(&canonical_root),
         "baselineFile parent must stay inside the repository"
     );
     Ok(directory)
+}
+
+pub(crate) fn check_path(root: &Path, path: &Path) -> Result<bool> {
+    let root = root.canonicalize().context("resolve repository root")?;
+    for ancestor in path.ancestors() {
+        match ancestor.symlink_metadata() {
+            Ok(metadata) => {
+                ensure!(
+                    ancestor.canonicalize()?.starts_with(&root),
+                    "baseline file must stay inside the repository"
+                );
+                ensure!(
+                    ancestor != path || metadata.is_file(),
+                    "baselineFile must be a regular file"
+                );
+                return Ok(ancestor == path);
+            }
+            Err(error) if error.kind() == ErrorKind::NotFound => {}
+            Err(error) => return Err(error).context("inspect baseline path"),
+        }
+    }
+    anyhow::bail!("could not resolve baseline path {}", path.display())
 }

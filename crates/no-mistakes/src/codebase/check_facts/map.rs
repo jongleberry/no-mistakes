@@ -47,6 +47,7 @@ pub struct CheckFactMap {
     pub sql_application: Option<crate::codebase::postgres_analysis::verdict::SqlRuleApplication>,
     pub sql_verdicts:
         Option<Arc<Mutex<Vec<crate::codebase::postgres_analysis::verdict::SqlObligationVerdict>>>>,
+    pub(crate) baseline_sql_gaps: Option<crate::codebase::postgres_analysis::SqlGapSink>,
     pub sql_advisories: Arc<
         OnceLock<Mutex<Vec<crate::codebase::postgres_analysis::verdict::SqlObligationVerdict>>>,
     >,

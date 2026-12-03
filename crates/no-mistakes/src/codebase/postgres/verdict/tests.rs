@@ -85,6 +85,7 @@ fn embedded(calls: Vec<EmbeddedSqlCall>) -> crate::codebase::postgres::EmbeddedS
         unproven_member_queries: Vec::new(),
         postgres_rule_ids: Vec::new(),
         record_unproven_spans: true,
+        ratchet_unproven_spans: false,
     }
 }
 

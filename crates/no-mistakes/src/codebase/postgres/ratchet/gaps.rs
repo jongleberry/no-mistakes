@@ -1,0 +1,56 @@
+use crate::codebase::check_facts::CheckFactMap;
+use crate::codebase::postgres::sql_identifier_syntax::{Input, SqlCall};
+use std::{path::Path, sync::Arc};
+
+impl CheckFactMap {
+    #[doc(hidden)]
+    pub fn enable_baseline_sql_gaps(&mut self) {
+        self.baseline_sql_gaps = Some(Arc::default());
+    }
+
+    #[doc(hidden)]
+    pub fn with_fresh_baseline_sql_gaps(&self) -> Self {
+        let mut view = self.view_with_supplemental(&Self::default(), self.graph_files.clone());
+        view.enable_baseline_sql_gaps();
+        view
+    }
+
+    pub(crate) fn record_baseline_sql_gap<'a>(
+        &self,
+        path: &Path,
+        span: (u32, u32),
+        line: u32,
+        sql: impl IntoIterator<Item = &'a str>,
+    ) {
+        let Some(sink) = &self.baseline_sql_gaps else {
+            return;
+        };
+        let prefixes: std::collections::BTreeSet<_> = sql
+            .into_iter()
+            .map(super::fingerprint::sql_fingerprint)
+            .collect();
+        let mut file = sink.entry(path.to_path_buf()).or_default();
+        let (recorded_line, existing) = file
+            .entry(span)
+            .or_insert_with(|| (line.max(1) as usize, Default::default()));
+        *recorded_line = (*recorded_line).min(line.max(1) as usize);
+        existing.extend(prefixes);
+    }
+
+    pub(crate) fn record_low_sql_gap(&self, path: &Path, call: &SqlCall) {
+        match &call.input {
+            Input::Sql { text, .. } => {
+                self.record_baseline_sql_gap(path, call.span, call.line, [text.as_str()])
+            }
+            Input::Recovered(proof) => self.record_baseline_sql_gap(
+                path,
+                call.span,
+                call.line,
+                proof.alternatives.iter().map(|sql| sql.sql.as_str()),
+            ),
+            Input::Reference(_) | Input::Unknown => {
+                self.record_baseline_sql_gap(path, call.span, call.line, [])
+            }
+        }
+    }
+}

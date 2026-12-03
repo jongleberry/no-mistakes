@@ -1,11 +1,7 @@
 use crate::check_parallel::DomainResults;
 use anyhow::Result;
 use no_mistakes::codebase::rules::RuleFinding;
-use no_mistakes::codebase::unique_exports::UniqueExportFinding;
 use no_mistakes::config::v2::DisableDirectivePolicy;
-use no_mistakes::integration_tests::IntegrationFinding;
-use no_mistakes::queue::CheckFinding;
-use no_mistakes::react_traits;
 use std::time::Duration;
 mod advisories;
 mod partial;
@@ -14,10 +10,14 @@ mod empty;
 pub use empty::{empty_results, CompletedDomainChecks};
 mod render;
 pub use render::json_value;
+mod model;
+pub use model::CheckResults;
+mod ratchet;
 pub mod suppression;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod suppression_tests;
 mod warnings;
+use no_mistakes::codebase::rules::SuppressedFinding;
 
 pub struct FinalizeInput<'a> {
     pub root: &'a std::path::Path,
@@ -38,31 +38,6 @@ pub struct FinalizeInput<'a> {
     pub unproven_member_query_sql: u32,
     pub sql_verdicts: Vec<no_mistakes::codebase::postgres::SqlObligationVerdict>,
     pub include_sql_verdicts: bool,
-}
-
-pub struct CheckResults {
-    pub incomplete: Vec<no_mistakes::codebase::check_outcome::CheckFailure>,
-    pub react: Vec<react_traits::Violation>,
-    pub queues: Vec<CheckFinding>,
-    pub rules: Vec<RuleFinding>,
-    pub integration: Vec<IntegrationFinding>,
-    pub runner_config_deadlines:
-        Option<Vec<no_mistakes::integration_tests::RunnerConfigDeadlineEvidence>>,
-    pub codebase: Vec<UniqueExportFinding>,
-    pub warnings: Vec<String>,
-    pub analysis_warning_count: usize,
-    pub analysis_fallbacks: Vec<no_mistakes::config::v2::AnalysisFallback>,
-    pub advisories: Vec<RuleFinding>,
-    pub sql_verdicts: Vec<no_mistakes::codebase::postgres::SqlObligationVerdict>,
-    pub sql_skipped_statements: std::collections::BTreeMap<String, usize>,
-    pub include_sql_verdicts: bool,
-    pub suppressed: Vec<no_mistakes::codebase::rules::SuppressedFinding>,
-    pub include_suppressed: bool,
-    pub timings: Vec<(&'static str, Duration)>,
-    pub unproven_member_query_sql: u32,
-    pub unproven_member_query_sites:
-        Vec<no_mistakes::codebase::postgres_analysis::UnprovenMemberQuerySite>,
-    pub accepted_bounds: Vec<no_mistakes::codebase::check_facts::AcceptedStatementBound>,
 }
 
 pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> {
@@ -100,7 +75,8 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
     let react_suppression_targets = react.react_suppression_targets.as_slice();
     let rule_suppression_sources = rules.suppression_sources.as_slice();
     let audit_directives = config.audits_disable_directives();
-    let retain_suppression = include_suppressed || audit_directives;
+    let retain_suppression =
+        include_suppressed || audit_directives || config.baseline_ratchet.is_some();
     let mut advisories = advisories::collect(
         filesystem_rules_enabled,
         retain_suppression,
@@ -136,7 +112,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         facts,
         &accounting.consumed,
     )?;
-    let suppressed = accounting.into_public(include_suppressed);
+
     if config.report_unused_disable_directives == DisableDirectivePolicy::Report {
         rules.findings.extend(directive_findings);
     } else {
@@ -155,7 +131,20 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
     );
     no_mistakes::codebase::rules::lint_rule_enforcement::coalesce(&mut rules.findings);
     let codebase_findings = codebase.findings.into_iter().map(|p| p.finding).collect();
+    let baseline_sites = config.baseline_ratchet.as_ref().map_or_else(Vec::new, |_| {
+        ratchet::sites(
+            root,
+            sources,
+            facts,
+            config,
+            &advisories,
+            &accounting.suppressed,
+        )
+    });
+    let suppressed = accounting.into_public(include_suppressed);
     Ok(CheckResults {
+        baseline_ratchet: None,
+        baseline_sites,
         incomplete: Vec::new(),
         timings: empty::timings([
             discover_duration,

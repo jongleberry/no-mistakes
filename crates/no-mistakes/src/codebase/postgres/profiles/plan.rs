@@ -1,20 +1,8 @@
 use super::*;
 include!("plan/bodies.rs");
-pub fn assign_prepared_embedded_sql_options(
-    config: &NoMistakesConfig,
-    plan: &mut crate::codebase::check_facts::CheckFactPlan,
-) -> Result<()> {
-    let (options, annotation, mut ids) = super::configured_embedded_sql_options_with_annotation(
-        config,
-        super::PREPARED_EMBEDDED_SQL_RULE_IDS,
-    )?;
-    plan.embedded_sql = !options.is_empty();
-    super::scans::configure_suppression_audit(&mut ids, config.audits_disable_directives());
-    plan.embedded_sql_head_calls_only = head_calls_only_profiles(&options, &annotation, &ids);
-    plan.embedded_sql_options = options;
-    plan.embedded_sql_rule_ids = ids;
-    Ok(())
-}
+mod embedded;
+pub(crate) use embedded::assign_check_embedded_sql_options;
+pub use embedded::assign_prepared_embedded_sql_options;
 include!("plan/head_calls.rs");
 /// Declare SQL projections before the shared request fact pass.
 pub fn configure_prepared_postgres_plan(

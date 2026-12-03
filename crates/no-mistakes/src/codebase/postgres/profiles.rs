@@ -190,6 +190,6 @@ pub(crate) use lock_inventory::helper_call_site_files;
 pub(crate) use prepare::prepare_rule_sql_facts;
 mod annotation_effort;
 mod collect;
-mod plan;
+pub(crate) mod plan;
 use collect::configured_embedded_sql_options_with_annotation;
 pub use plan::{assign_prepared_embedded_sql_options, configure_prepared_postgres_plan};

@@ -40,7 +40,7 @@ pub(super) fn collect(
             {
                 continue;
             }
-            let demand = if profile.track_lookup_key_bindings {
+            let demand = if profile.track_lookup_key_bindings || plan.baseline_ratchet {
                 SqlLocationDemand::Full
             } else {
                 demand
@@ -118,7 +118,7 @@ pub(super) fn collect(
                     });
                 out.fragments.insert((path.clone(), profile.clone()), entry);
             }
-            if !plan.postgres_dml && !plan.postgres_variants {
+            if !plan.postgres_dml && !plan.postgres_variants && !plan.baseline_ratchet {
                 continue;
             }
             let entry = file
@@ -129,7 +129,7 @@ pub(super) fn collect(
                     let statements = super::super::collect::dml::embedded_call_facts_with_policy(
                         file,
                         plan.postgres_bounds,
-                        !plan.postgres_dml,
+                        !plan.postgres_dml && !plan.baseline_ratchet,
                         demand,
                         crate::codebase::postgres::statements::StatementPolicySources {
                             collect_lock_inventory: plan.postgres_lock_inventory,

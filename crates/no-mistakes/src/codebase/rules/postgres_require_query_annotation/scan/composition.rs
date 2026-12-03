@@ -42,6 +42,9 @@ pub(super) fn diagnostics(
         if let Some(observer) = observer {
             observer.increment("postgres.sql.variants_skipped_invalid", skipped);
         }
+        if facts.prepared().baseline_sql_gaps.is_some() {
+            continue;
+        }
         let mut reasons = Vec::new();
         if skipped != 0 {
             reasons.push(format!("{skipped} invalid composed SQL variant(s) skipped; validate generated SQL in consumer tests"));

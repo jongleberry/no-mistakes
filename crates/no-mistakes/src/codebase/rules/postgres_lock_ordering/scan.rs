@@ -62,6 +62,9 @@ pub(super) fn scan_with_sources(
             &rel, &source, file, opts, catalog, statements, &mut dedup,
         )?);
     }
+    if prepared.baseline_sql_gaps.is_some() {
+        findings.0.retain(|item| item.finding.target.as_deref() != Some(UNPARSEABLE_TARGET));
+    }
     findings.sort();
     Ok(findings)
 }

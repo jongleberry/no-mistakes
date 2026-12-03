@@ -9,7 +9,8 @@ mod setup;
 
 pub(super) use entry::run_all_with_session_options;
 pub use entry::{
-    run_all_with_evidence, run_all_with_options, run_all_with_sql_verdicts, AnalysisOptions,
+    run_all_with_evidence, run_all_with_options, run_all_with_sql_verdicts, write_baseline,
+    AnalysisOptions,
 };
 
 fn run(
@@ -19,9 +20,8 @@ fn run(
     include_suppressed: bool,
     include_runner_config_deadlines: bool,
     options: AnalysisOptions,
-    check_discovery_deadline: fn() -> Result<()>,
+    (check_discovery_deadline, write_baseline): (fn() -> Result<()>, bool),
 ) -> Result<CheckResults> {
-    let include_sql_verdicts = options.include_sql_verdicts;
     let session = session.scoped_checks();
     session.enable_partial_checks();
     no_mistakes::invocation::set_timeout_phase("check.prepare");
@@ -69,6 +69,7 @@ fn run(
         },
     );
     let sources = prepared.visible_paths.source_store_for(&root);
+    let baseline = setup::load_baseline(&root, &prepared, &sources, write_baseline)?;
     let disable_directives =
         no_mistakes::codebase::rules::disable_directive_audit::PreparedDisableDirectives::prepare_with_session(
             &root, config, &views.filesystem, &sources, Some(&session),
@@ -91,10 +92,11 @@ fn run(
             .analysis_fallbacks
             .clone_from(&config.analysis_fallbacks);
         results.include_suppressed = include_suppressed;
-        results.include_sql_verdicts = include_sql_verdicts;
+        results.include_sql_verdicts = options.include_sql_verdicts;
         results.runner_config_deadlines = runner_deadline_plan
             .as_ref()
             .map(|plan| plan.deadline_evidence(&Default::default()));
+        results.finish_baseline(baseline)?;
         return Ok(results);
     }
     fact_demand.include_discovered_files(
@@ -129,7 +131,10 @@ fn run(
             playwright_fact_plan,
             sources: std::sync::Arc::clone(&sources),
         });
-    if include_sql_verdicts || no_mistakes::codebase::postgres::has_sql_advice(config) {
+    if baseline.is_some() {
+        facts.enable_baseline_sql_gaps();
+    }
+    if options.include_sql_verdicts || no_mistakes::codebase::postgres::has_sql_advice(config) {
         facts.enable_sql_verdicts();
     }
     no_mistakes::invocation::set_timeout_phase("check.analysis");
@@ -162,7 +167,9 @@ fn run(
             playwright_projects: prepared.playwright_projects.as_ref(),
             workflow_documents: prepared.workflow_documents.as_deref(),
             tsconfig_gate_project_inputs: prepared.tsconfig_gate_project_inputs.as_ref(),
-            defer_suppression: include_suppressed || config.audits_disable_directives(),
+            defer_suppression: include_suppressed
+                || config.audits_disable_directives()
+                || baseline.is_some(),
         })
     });
     no_mistakes::invocation::check_timeout()?;
@@ -184,8 +191,9 @@ fn run(
         include_suppressed,
         unproven_member_query_sql: facts.unproven_member_query_sql(),
         sql_verdicts: facts.sql_verdicts(),
-        include_sql_verdicts,
+        include_sql_verdicts: options.include_sql_verdicts,
     })?;
     results.incomplete = session.check_failures();
+    results.finish_baseline(baseline)?;
     Ok(results)
 }

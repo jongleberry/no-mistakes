@@ -461,3 +461,11 @@ fn test_correspondence_documents_configuration_and_check_surfaces() {
         assert!(read(&root.join(doc)).contains(rule), "{doc}");
     }
 }
+
+#[test]
+fn check_baseline_flag_is_documented_with_its_config_and_node_api() {
+    assert!(read_root("docs/cli/check.md").contains("--write-baseline"));
+    assert!(read_root("docs/configuration/README.md").contains("(baseline-ratchet.md)"));
+    assert!(read_root("docs/configuration/baseline-ratchet.md").contains("baselineRatchet:"));
+    assert!(read_root("docs/node-api.md").contains("`writeCheckBaselineJson`"));
+}

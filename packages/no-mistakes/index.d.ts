@@ -137,6 +137,12 @@ export function flow(
 export function check(
   options?: WithInvocationOptions<CheckOptions>,
 ): Promise<WithInvocationResult<CheckReport>>;
+
+/** Create or prune the baseline configured by `baselineRatchet`. */
+export function writeCheckBaseline(
+  options?: WithInvocationOptions<CheckOptions>,
+): Promise<WithInvocationResult<CheckReport>>;
+
 export function validateMermaidMarkdown(
   options: WithInvocationOptions<MermaidValidationOptions>,
 ): Promise<WithInvocationResult<MermaidValidationResult>>;

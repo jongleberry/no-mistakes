@@ -39,6 +39,11 @@ no-mistakes resolve-check <file...> --format json
 no-mistakes check --format json
 ```
 
+For a repository with `baselineRatchet` configured, read the report's
+`baselineRatchet.new` and `baselineRatchet.stale` lists. Use
+`no-mistakes check --write-baseline --format json` to initialize the committed
+baseline or prune stale entries. New debt still fails after a refresh.
+
 `no-mistakes check --include-sql-verdicts --format json` adds the opt-in SQL verdict ledger and per-rule `sqlSkippedStatements` counts for unresolved executor sites.
 `no-mistakes check --effort low --format json` requests low effort for rules
 that implement it; adoption is rule-specific and documented in each rule's

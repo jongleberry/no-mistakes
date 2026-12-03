@@ -1,4 +1,17 @@
 pub(crate) fn check_json_impl(options: serde_json::Value) -> napi::Result<String> {
+    run_check(options, no_mistakes::check_runner::run_all_with_options)
+}
+
+#[cfg(any(not(coverage), test))]
+pub(crate) fn write_check_baseline_json_impl(options: serde_json::Value) -> napi::Result<String> {
+    run_check(options, no_mistakes::check_runner::write_baseline)
+}
+
+type RunCheck = fn(
+    PathBuf, Option<PathBuf>, Option<PathBuf>, bool, bool, no_mistakes::check_runner::AnalysisOptions,
+) -> anyhow::Result<no_mistakes::check_runner::CheckResults>;
+
+fn run_check(options: serde_json::Value, run: RunCheck) -> napi::Result<String> {
     let options = parse_options_value::<ProjectOptions>(options)?;
     let observer = options.timings.then(|| {
         no_mistakes::diagnostics::current()
@@ -8,38 +21,17 @@ pub(crate) fn check_json_impl(options: serde_json::Value) -> napi::Result<String
         no_mistakes::diagnostics::InvocationGuard::install(std::sync::Arc::clone(observer))
     });
     let root = resolve_project_root(options.root.as_deref()).map_err(to_napi_error)?;
-    let results = if options.effort.is_none() {
-        if options.include_sql_verdicts {
-            no_mistakes::check_runner::run_all_with_sql_verdicts(
-                root,
-                options.config.map(PathBuf::from),
-                options.tsconfig.map(PathBuf::from),
-                options.include_suppressed,
-                options.include_runner_config_deadlines,
-                true,
-            )
-        } else {
-            no_mistakes::check_runner::run_all_with_evidence(
-                root,
-                options.config.map(PathBuf::from),
-                options.tsconfig.map(PathBuf::from),
-                options.include_suppressed,
-                options.include_runner_config_deadlines,
-            )
-        }
-    } else {
-        no_mistakes::check_runner::run_all_with_options(
-            root,
-            options.config.map(PathBuf::from),
-            options.tsconfig.map(PathBuf::from),
-            options.include_suppressed,
-            options.include_runner_config_deadlines,
-            no_mistakes::check_runner::AnalysisOptions {
-                effort: options.effort,
-                include_sql_verdicts: options.include_sql_verdicts,
-            },
-        )
-    }
+    let results = run(
+        root,
+        options.config.map(PathBuf::from),
+        options.tsconfig.map(PathBuf::from),
+        options.include_suppressed,
+        options.include_runner_config_deadlines,
+        no_mistakes::check_runner::AnalysisOptions {
+            effort: options.effort,
+            include_sql_verdicts: options.include_sql_verdicts,
+        },
+    )
     .map_err(to_napi_error)?;
     let mut report = no_mistakes::check_runner::json_value(&results);
     if let Some(observer) = observer {

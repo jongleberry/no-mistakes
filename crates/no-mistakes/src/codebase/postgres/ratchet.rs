@@ -36,9 +36,9 @@ pub(crate) fn collect(
             let mut proven = BTreeSet::new();
             let mut unproven = SqlGapSites::new();
             for (profile, embedded) in &postgres.embedded_sql {
-                if !postgres.ratchet_profiles.contains(profile) {
+                let Some(&independent) = postgres.ratchet_profiles.get(profile) else {
                     continue;
-                }
+                };
                 let head_only = postgres.ratchet_head_profiles.contains(profile);
                 let statements = (!head_only).then(|| {
                     facts
@@ -47,7 +47,13 @@ pub(crate) fn collect(
                 });
                 let profile = profile_id(profile, false);
                 if let Some(statements) = statements {
-                    record_queries(embedded, statements, &mut proven, &mut gaps, &profile);
+                    record_queries(
+                        embedded,
+                        statements,
+                        &mut proven,
+                        &mut gaps,
+                        (&profile, independent),
+                    );
                 } else {
                     proven.extend(embedded.call_spans.iter().copied());
                 }
@@ -83,7 +89,7 @@ pub(crate) fn collect(
                         &projection.statements,
                         &mut proven,
                         &mut gaps,
-                        &profile_id(profile, true),
+                        (&profile_id(profile, true), true),
                     );
                 }
             }
@@ -150,7 +156,7 @@ fn record_queries(
     statements: &[super::SqlStatementFileFacts],
     proven: &mut BTreeSet<Span>,
     gaps: &mut SqlGapSites,
-    profile: &str,
+    (profile, independent): (&str, bool),
 ) {
     let failed: BTreeSet<_> = statements
         .iter()
@@ -170,6 +176,7 @@ fn record_queries(
         let site = gaps
             .entry(span)
             .or_insert_with(|| SqlGapSite::new(call.line));
+        site.has_unexempted_producer |= independent || !site.analysis_profiles.contains(profile);
         site.analysis_profiles.insert(profile.to_owned());
         site.prefixes.extend(
             call.sql_text

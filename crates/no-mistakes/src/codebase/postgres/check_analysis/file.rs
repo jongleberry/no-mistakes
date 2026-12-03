@@ -23,7 +23,7 @@ pub(crate) use sql_identifier::policy_selected;
 
 #[derive(Default)]
 pub(crate) struct PostgresFileFacts {
-    pub(crate) ratchet_profiles: std::collections::BTreeSet<EmbeddedSqlOptions>,
+    pub(crate) ratchet_profiles: std::collections::BTreeMap<EmbeddedSqlOptions, bool>,
     pub(crate) ratchet_head_profiles: Vec<EmbeddedSqlOptions>,
     pub(crate) ratchet_calls: super::super::ratchet::CallFingerprints,
     pub(crate) embedded_sql: Vec<(EmbeddedSqlOptions, EmbeddedSqlFileFacts)>,

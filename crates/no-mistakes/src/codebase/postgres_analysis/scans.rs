@@ -158,3 +158,16 @@ impl NativeSqlRatchetScope {
             && self.scope.is_match(path)
     }
 }
+
+pub(crate) fn ratchet_profile_scoped(
+    scans: &[EmbeddedSqlRuleScan],
+    profile: &EmbeddedSqlOptions,
+    path: &Path,
+    relative: &str,
+) -> Option<bool> {
+    scans
+        .iter()
+        .filter(|scan| scan.includes_ratchet_site(profile, path, relative))
+        .map(|scan| scan.rule_id != "postgres-require-query-annotation")
+        .max()
+}

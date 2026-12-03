@@ -116,3 +116,15 @@ fn baseline_ratchet_fingerprints_member_variants_and_interpolated_initializers()
         );
     }
 }
+
+#[test]
+fn baseline_ratchet_preserves_gap_from_an_independent_profile_consumer() {
+    let root = fixture("held-review");
+    let (status, report) = check(&root, &["--config", "offset-overlap.yml"]);
+    assert_eq!(status, 1, "{report}");
+    assert_eq!(
+        report["baselineRatchet"]["counts"]["unanalyzable"]["new"], 1,
+        "{report}"
+    );
+    assert_eq!(report["baselineRatchet"]["exempted"], json!([]), "{report}");
+}

@@ -150,7 +150,7 @@ fn advisory_digests_cover_native_non_ts_multi_sink_and_overlap_paths() {
 
     let mut fallback_pg =
         crate::codebase::postgres::check_analysis::file::PostgresFileFacts::default();
-    fallback_pg.ratchet_profiles.insert(profile.clone());
+    fallback_pg.ratchet_profiles.insert(profile.clone(), true);
     fallback_pg.embedded_sql.push((
         profile,
         EmbeddedSqlFileFacts {

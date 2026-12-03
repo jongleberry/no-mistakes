@@ -27,7 +27,7 @@ pub(super) fn collect(
             statements,
             &mut BTreeSet::new(),
             files.entry(path).or_default(),
-            &super::profile_id(profile, false),
+            (&super::profile_id(profile, false), true),
         );
     }
     files

@@ -150,7 +150,7 @@ fn ratchet_facts(
     )],
     sql_identifier_syntax: Option<&crate::codebase::postgres::sql_identifier_syntax::FileFacts>,
 ) -> (
-    std::collections::BTreeSet<crate::codebase::postgres::EmbeddedSqlOptions>,
+    std::collections::BTreeMap<crate::codebase::postgres::EmbeddedSqlOptions, bool>,
     super::super::super::ratchet::CallFingerprints,
 ) {
     if !plan.baseline_ratchet {
@@ -160,12 +160,12 @@ fn ratchet_facts(
     let profiles = plan
         .embedded_sql_rule_ids
         .iter()
-        .filter(|(profile, scans)| {
-            scans
-                .iter()
-                .any(|scan| scan.includes_ratchet_site(profile, path, &relative))
+        .filter_map(|(profile, scans)| {
+            crate::codebase::postgres_analysis::scans::ratchet_profile_scoped(
+                scans, profile, path, &relative,
+            )
+            .map(|independent| (profile.clone(), independent))
         })
-        .map(|(profile, _)| profile.clone())
         .collect();
     let calls = super::super::super::ratchet::fingerprints(
         path,

@@ -44,12 +44,19 @@ pub fn diagnostics_with_files_and_sources(
         let raw: Options = rule.strict_rule_options()?;
         let opts = options::compile(raw)?;
         let selected = selected_workflow_paths(root, config, rule, files, &opts)?;
+        sources.guard_workflows(selected.iter().cloned());
         let excluded_workflows: BTreeSet<String> = files
             .iter()
             .filter_map(|path| {
                 let rel = relative_slash_path(root, path);
-                (gha_kind(&rel) == Some(false) && !selected.contains(path))
-                    .then(|| rel.strip_prefix(".github/workflows/").unwrap_or(&rel).to_owned())
+                (SourceStore::is_workflow_path(root, path)
+                    && gha_kind(&rel) == Some(false)
+                    && !selected.contains(path))
+                .then(|| {
+                    rel.strip_prefix(".github/workflows/")
+                        .unwrap_or(&rel)
+                        .to_owned()
+                })
             })
             .collect();
         let policy = config.effective_rule_analysis(rule)?.unanalyzable;
@@ -57,7 +64,15 @@ pub fn diagnostics_with_files_and_sources(
             .par_iter()
             .map(|path| {
                 let rel = relative_slash_path(root, path);
-                scan_workflow_with_message(root, path, &rel, sources, &opts, policy, rule.message.as_deref())
+                scan_workflow_with_message(
+                    root,
+                    path,
+                    &rel,
+                    sources,
+                    &opts,
+                    policy,
+                    rule.message.as_deref(),
+                )
             })
             .collect();
         let mut app = AnalysisDiagnostics::default();
@@ -93,7 +108,8 @@ pub fn diagnostics_with_files_and_sources(
             matched_required.extend(scan.matched_required);
             app.append(scan.diagnostics);
         }
-        let unresolved = UnresolvedContext::new(&unresolved_workflows, &excluded_workflows, &unresolved_jobs);
+        let unresolved =
+            UnresolvedContext::new(&unresolved_workflows, &excluded_workflows, &unresolved_jobs);
         check_missing_required(&opts, &matched_required, &jobs_lines, &unresolved, &mut app);
         check_exact_label_jobs(
             &opts,
@@ -135,10 +151,15 @@ fn selected_workflow_paths(
     opts: &options::CompiledOptions,
 ) -> Result<BTreeSet<PathBuf>> {
     let paths = selected_rule_files(root, config, rule, files)?;
-    Ok(paths.into_iter().filter(|path| {
-        let rel = relative_slash_path(root, path);
-        gha_kind(&rel) == Some(false) && !opts.exclude_paths.is_match(rel.as_str())
-    }).collect())
+    Ok(paths
+        .into_iter()
+        .filter(|path| {
+            let rel = relative_slash_path(root, path);
+            SourceStore::is_workflow_path(root, path)
+                && gha_kind(&rel) == Some(false)
+                && !opts.exclude_paths.is_match(rel.as_str())
+        })
+        .collect())
 }
 
 pub(super) fn workflows_needing_runner_document(
@@ -159,3 +180,6 @@ mod tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod mixed_array_tests;
+
+#[cfg(all(test, unix, any(nm_shard_all, nm_shard_0)))]
+mod native_path_tests;

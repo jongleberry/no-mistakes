@@ -4,7 +4,6 @@ use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
-
 mod config_locations;
 mod disable_comments;
 mod json;
@@ -51,12 +50,12 @@ pub struct SourceStore {
     disable_comments: OnceLock<disable_comments::DisableCommentSlots>,
     validated_regular_paths: ValidatedPathCache,
     workflow_paths: validation::WorkflowPathCache,
+    guarded_workflows: DashSet<PathBuf>,
     trusted_regular_paths: DashSet<PathBuf>,
     physical_reads: AtomicUsize,
     json_parse_count: AtomicUsize,
     yaml_parse_count: AtomicUsize,
 }
-
 impl SourceStore {
     #[doc(hidden)]
     pub fn new(inventory: Arc<FileInventory>) -> Self {
@@ -86,6 +85,7 @@ impl SourceStore {
             disable_comments: OnceLock::new(),
             validated_regular_paths: DashMap::new(),
             workflow_paths: DashMap::new(),
+            guarded_workflows: DashSet::new(),
             trusted_regular_paths: DashSet::new(),
             physical_reads: AtomicUsize::new(0),
             json_parse_count: AtomicUsize::new(0),

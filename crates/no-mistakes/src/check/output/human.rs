@@ -112,7 +112,7 @@ fn print_skipped_rules_human(
     );
 }
 
-fn skipped_rule_label(entry: &no_mistakes::codebase::rules::rule_selectors::SkippedRule) -> String {
+pub(super) fn skipped_rule_label(entry: &no_mistakes::codebase::rules::rule_selectors::SkippedRule) -> String {
     match entry.application_index {
         Some(index) => format!("{}#{index}", entry.rule),
         None => entry.rule.clone(),

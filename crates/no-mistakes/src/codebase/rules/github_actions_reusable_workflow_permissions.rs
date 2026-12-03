@@ -16,7 +16,6 @@ mod grants;
 mod workflow_source;
 use grants::{effective, missing_scopes, requests};
 use workflow_source::read_permissions_workflow;
-
 pub const RULE_ID: &str = "github-actions-reusable-workflow-permissions";
 
 #[derive(Default, Deserialize)]
@@ -62,6 +61,7 @@ pub fn diagnostics_with_files_and_sources(
     let runner_paths = super::github_actions_runner_policy::workflows_needing_runner_document(
         root, config, files,
     )?;
+    sources.guard_workflows(runner_paths.iter().cloned());
     let mut output = AnalysisDiagnostics::default();
     for rule in config.rule_applications(RULE_ID) {
         let _: Options = rule.try_rule_options()?;

@@ -176,6 +176,10 @@ these reports along with the workflow’s other runner-policy findings.
 When suppressed detail reaches its per-workflow budget, `--include-suppressed`
 retains a compact record for each newly consumed directive.
 
+For workflows selected by runner policy, suppression lookup and directive
+auditing read sources inside the checkout. A selected workflow symlink that
+resolves outside the checkout follows the rule’s `unanalyzable` policy.
+
 ```yaml
 jobs:
   legacy:

@@ -1,0 +1,7 @@
+version: 2
+rules:
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      requiredJobs:
+        ci.yml:build: fleet-small

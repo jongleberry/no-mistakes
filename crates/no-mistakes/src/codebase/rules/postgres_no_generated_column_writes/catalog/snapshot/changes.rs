@@ -14,6 +14,7 @@ struct TableChanges<'a> {
     recreated: bool,
     added: BTreeMap<&'a str, bool>,
     dropped_preexisting: BTreeSet<&'a str>,
+    dropped: BTreeSet<&'a str>,
 }
 
 impl<'a> MigrationChanges<'a> {
@@ -121,6 +122,7 @@ impl<'a> TableChanges<'a> {
             }
             SqlTableSchemaEvent::DropColumn { columns, .. } => {
                 for column in columns {
+                    self.dropped.insert(column.as_str());
                     if self.added.remove(column.as_str()) != Some(false) {
                         self.dropped_preexisting.insert(column.as_str());
                     }
@@ -145,7 +147,7 @@ impl<'a> TableChanges<'a> {
             let Some(conditional) = self.added.get(column.name) else {
                 return true;
             };
-            if !conditional {
+            if !conditional || self.dropped.contains(column.name) {
                 return false;
             }
             if column.generated_after_guard.is_none() {

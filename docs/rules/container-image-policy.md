@@ -25,9 +25,6 @@ rules:
       requireDigest: true
       allowedExpressions:
         - "${{ matrix.approved_image }}"
-      dockerfileGlobs:
-        - "**/Dockerfile"
-        - "**/Dockerfile.*"
       excludePaths:
         - "docker/excluded/**"
 ```
@@ -41,6 +38,9 @@ rules:
 | `allowedExpressions` | `string[]` (default `[]`) | Exact `${{ ... }}` workflow image expressions allowed without static registry or digest verification. Any other `${{ ... }}` image expression follows `options.unanalyzable`. |
 | `dockerfileGlobs` | `string[]` (default `["**/Dockerfile", "**/Dockerfile.*"]`) | Repository-relative globs selecting discovered Dockerfiles to parse and check. The default selection skips companion `.dockerignore` files. A leading `./` is optional. Pass `[]` to skip Dockerfiles. |
 | `excludePaths` | `string[]` (default `[]`) | Repository-relative globs excluded from container image policy checks. |
+
+Omit `dockerfileGlobs` to use the default Dockerfile discovery, which skips
+companion `.dockerignore` files. Set it only when you need a custom selection.
 
 The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
 (`report` | `advise` | `ignore`, default `report`) settings also apply.

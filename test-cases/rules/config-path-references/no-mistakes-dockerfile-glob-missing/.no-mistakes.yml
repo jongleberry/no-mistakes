@@ -1,0 +1,10 @@
+rules:
+  - rule: config-path-references
+    scope: repository
+    options:
+      presets: [no-mistakes]
+  - rule: container-image-policy
+    scope: repository
+    options:
+      allowedRegistries: [ghcr.io]
+      dockerfileGlobs: ["missing/**/Dockerfile"]

@@ -54,6 +54,9 @@ pub(super) fn apply_opaque(
     provenance: &SchemaProvenance,
 ) {
     if let Some(key) = target.and_then(|target| relation_key(state, target)) {
+        if categories.contains(&SchemaCoverageCategory::Triggers) {
+            super::dependencies::invalidate_partition_triggers(state, &key, reason, provenance);
+        }
         if let Some(rel) = state.relations.get_mut(&key) {
             for category in categories {
                 rel.coverage.mark_unknown(*category, reason, provenance);
@@ -149,6 +152,7 @@ pub(super) fn column_mut<'a>(
 pub(super) fn descendant_closure(
     state: &SchemaState,
     root: (String, String),
+    include_inheritance: bool,
 ) -> Vec<(String, String)> {
     let mut dropped = vec![root];
     let mut cursor = 0;
@@ -161,7 +165,7 @@ pub(super) fn descendant_closure(
             .filter(|(rel_key, rel)| {
                 !dropped.contains(rel_key)
                     && (rel.partition_of.as_ref() == Some(&parent)
-                        || rel.inherited_from.contains(&parent))
+                        || (include_inheritance && rel.inherited_from.contains(&parent)))
             })
             .map(|(rel_key, _)| rel_key.clone())
             .collect();
@@ -181,12 +185,6 @@ pub(super) fn schema_name_taken(state: &SchemaState, schema: &str, name: &str) -
             .relations
             .iter()
             .any(|((s, _), rel)| s == schema && rel.indexes.contains_key(name))
-}
-
-pub(super) fn allocate_schema_name(state: &SchemaState, schema: &str, base: &str) -> String {
-    allocate_name(base, |candidate| {
-        schema_name_taken(state, schema, candidate)
-    })
 }
 
 pub(super) fn allocate_name(base: &str, mut taken: impl FnMut(&str) -> bool) -> String {

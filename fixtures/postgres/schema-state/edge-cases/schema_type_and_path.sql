@@ -2,7 +2,7 @@ CREATE SCHEMA "123";
 CREATE SCHEMA "a""b";
 CREATE SCHEMA escaped_path;
 SET search_path TO E'escaped_path';
-CREATE TABLE escaped_set (id "serial", alias integer);
+CREATE TABLE escaped_set (id "serial", alias integer, ch char, var_ch char varying(12), var_bit varbit(12));
 SELECT 1, pg_catalog.set_config('search_path','123, "a""b"',false);
 CREATE TABLE numeric_schema (id integer);
 SELECT pg_catalog.set_config('search_path','"a""b"',false), 1;

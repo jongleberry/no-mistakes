@@ -162,18 +162,22 @@ pub(super) fn drop_table(
         return;
     };
     let dropped = if cascade {
-        resolve::descendant_closure(state, key)
+        resolve::descendant_closure(state, key, true)
     } else {
         vec![key]
     };
     for rel_key in &dropped {
         state.relations.remove(rel_key);
     }
-    state.sequences.retain(|_, seq| {
-        seq.owned_by
-            .as_ref()
-            .is_none_or(|(s, t, _)| !dropped.iter().any(|(ds, dt)| ds == s && dt == t))
-    });
+    let removed_sequences = super::dependencies::remove_owned_sequences(state, &dropped);
+    if cascade && removed_sequences {
+        resolve::poison_all_defined(
+            state,
+            &[SchemaCoverageCategory::Columns],
+            "DROP TABLE CASCADE may remove defaults referencing owned sequences",
+            provenance,
+        );
+    }
     if cascade {
         for rel in state.relations.values_mut() {
             rel.foreign_keys.retain(|_, fk| {

@@ -23,6 +23,12 @@ impl TxState {
         self.active = chain;
     }
 
+    pub(super) fn set_unknown_path(&mut self, state: &SchemaState, local: Option<bool>) {
+        if self.prepare_assignment(state, local == Some(true)) {
+            self.unknown_path = true;
+        }
+    }
+
     pub(super) fn set_search_path(
         &mut self,
         state: &mut SchemaState,
@@ -31,14 +37,8 @@ impl TxState {
         local: bool,
         default_path: fn() -> Vec<String>,
     ) {
-        if local {
-            if !self.active {
-                return;
-            }
-            self.saved_search_path
-                .get_or_insert_with(|| (state.search_path.clone(), self.unknown_path));
-        } else {
-            self.saved_search_path = None;
+        if !self.prepare_assignment(state, local) {
+            return;
         }
         self.unknown_path = false;
         state.search_path = if default {
@@ -46,6 +46,18 @@ impl TxState {
         } else {
             schemas.to_vec()
         };
+    }
+    fn prepare_assignment(&mut self, state: &SchemaState, local: bool) -> bool {
+        if local {
+            if !self.active {
+                return false;
+            }
+            self.saved_search_path
+                .get_or_insert_with(|| (state.search_path.clone(), self.unknown_path));
+        } else {
+            self.saved_search_path = None;
+        }
+        true
     }
 }
 
@@ -58,11 +70,8 @@ pub(super) fn build_column(
 ) -> (SchemaColumn, Option<SchemaSequence>) {
     let col_prov = SchemaProvenance::new(fallback.file.clone(), col.line);
     let (default_expression, seq) = if col.is_serial && col.default_expression.is_none() {
-        let seq_name = super::resolve::allocate_schema_name(
-            state,
-            schema,
-            &format!("{table}_{}_seq", col.name),
-        );
+        let seq_name =
+            super::names::allocate_schema_name(state, schema, table, Some(&col.name), "seq");
         let visible = super::resolve::effective_search_path(state)
             .into_iter()
             .find(|candidate| {

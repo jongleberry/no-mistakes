@@ -75,6 +75,7 @@ fn replays_statement_dependencies_and_namespace_changes() {
     assert_eq!(included.indexes.len(), 2);
     for index in included.indexes.values() {
         assert_eq!(index.include_columns, ["payload"]);
+        assert!(index.definition.ends_with(" INCLUDE (payload)"));
     }
     let released = state.relation("public", "released").unwrap();
     assert_eq!(released.primary_key.as_ref().unwrap().name, "released_pkey");
@@ -127,6 +128,9 @@ fn search_path_literals_and_cascading_type_drop_have_replay_evidence() {
     let escaped = state.relation("escaped_path", "escaped_set").unwrap();
     assert_eq!(escaped.columns[0].data_type, "integer");
     assert!(!escaped.columns[0].nullable);
+    assert_eq!(escaped.columns[2].data_type, "character(1)");
+    assert_eq!(escaped.columns[3].data_type, "character varying(12)");
+    assert_eq!(escaped.columns[4].data_type, "bit varying(12)");
     assert!(state
         .sequences
         .contains_key(&("escaped_path".into(), "escaped_set_id_seq".into())));
@@ -137,4 +141,42 @@ fn search_path_literals_and_cascading_type_drop_have_replay_evidence() {
         "type_owner",
         SchemaCoverageCategory::Columns
     ));
+}
+
+#[test]
+fn unresolved_session_path_survives_commit_but_unresolved_local_path_does_not() {
+    let loaded = load_sql_files(&fixture_dir("edge-cases"), &["unknown_path_scope.sql"]);
+    let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
+    assert!(state.relation("public", "unknown_after_commit").is_none());
+    assert!(state
+        .relation("application", "unknown_after_commit")
+        .is_none());
+    assert!(state.relation("public", "public_after_local").is_some());
+}
+
+#[test]
+fn cascading_sequence_removals_and_partition_triggers_propagate_uncertainty() {
+    let loaded = load_sql_files(&fixture_dir("edge-cases"), &["cascading_dependencies.sql"]);
+    let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
+    use SchemaCoverageCategory as Cat;
+    assert!(!proven(&state, "uses_sequence", Cat::Columns));
+    assert!(!proven(&state, "trigger_middle", Cat::Triggers));
+    assert!(!proven(&state, "trigger_leaf", Cat::Triggers));
+    assert!(proven(&state, "trigger_inheritance", Cat::Triggers));
+}
+
+#[test]
+fn serial_names_fit_postgres_limit_and_rebalance_on_collision() {
+    let loaded = load_sql_files(&fixture_dir("edge-cases"), &["generated_name_limits.sql"]);
+    let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
+    let serial_table = "a".repeat(40);
+    let sequence_name = format!("{}_{}_seq1", "a".repeat(29), "b".repeat(28));
+    assert_eq!(sequence_name.len(), 63);
+    assert!(state
+        .sequences
+        .contains_key(&("public".into(), sequence_name.clone())));
+    assert_eq!(
+        state.relation("public", &serial_table).unwrap().columns[0].default_expression,
+        Some(format!("nextval('{sequence_name}'::regclass)")),
+    );
 }

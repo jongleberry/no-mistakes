@@ -30,6 +30,8 @@ fn uncertain_view_output_names_and_colliding_identities_stay_unknown() {
     let catalog = catalog();
     for view in [
         "wildcard_view",
+        "joined_wildcard_view",
+        "multiple_sources_wildcard_view",
         "qualified_wildcard_view",
         "unnamed_view",
         "values_view",
@@ -43,6 +45,14 @@ fn uncertain_view_output_names_and_colliding_identities_stay_unknown() {
     ] {
         assert!(catalog.view_column_names(view).is_none(), "{view}");
     }
+}
+
+#[test]
+fn derived_wildcards_preserve_order_and_partial_aliases() {
+    let layout = catalog()
+        .view_column_layout("nested_wildcard_view")
+        .unwrap();
+    assert_eq!(layout.as_ref(), ["PublicId", "display_name", "enabled"]);
 }
 
 #[test]

@@ -20,10 +20,11 @@ pub(in crate::schema_state) fn format_function_type(data_type: &DataType) -> Str
             "character varying".into()
         }
         DataType::Bit(_) => "bit".into(),
-        DataType::VarBit(_) => "bit varying".into(),
+        DataType::VarBit(_) | DataType::BitVarying(_) => "bit varying".into(),
         DataType::Numeric(_) | DataType::Decimal(_) | DataType::Dec(_) => "numeric".into(),
         DataType::Timestamp(_, tz) => format_temporal("timestamp", None, tz),
         DataType::Time(_, tz) => format_temporal("time", None, tz),
+        DataType::Interval { .. } => "interval".into(),
         DataType::Custom(name, _) => {
             qualified_builtin_signature(name).unwrap_or_else(|| format_custom(name, &[]))
         }

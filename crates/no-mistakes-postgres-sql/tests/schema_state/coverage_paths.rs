@@ -14,6 +14,8 @@ mod view_replay_coverage;
 
 #[path = "coverage_paths/final_routine_review.rs"]
 mod final_routine_review;
+#[path = "coverage_paths/late_review.rs"]
+mod late_review;
 #[path = "review_cascades.rs"]
 mod review_cascades;
 #[path = "coverage_paths/routine_binding.rs"]

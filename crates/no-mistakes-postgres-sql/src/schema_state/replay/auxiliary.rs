@@ -111,6 +111,12 @@ pub(super) fn depends_on_search_path(event: &Event) -> bool {
         Event::Relation { table, change, .. } => std::iter::once(table)
             .chain(change.referenced_relations_and_functions())
             .any(unqualified),
+        Event::Comment {
+            name,
+            object_type: CommentObject::Function,
+            argument_types,
+            ..
+        } => unqualified(name) || arguments_use_search_path(argument_types.as_deref()),
         Event::DropView { name, .. }
         | Event::RenameView { name, .. }
         | Event::CreateEnum { name, .. }
@@ -124,9 +130,12 @@ pub(super) fn depends_on_search_path(event: &Event) -> bool {
 
 fn routine_depends_on_search_path(target: &crate::schema_state::SqlSchemaFunctionRef) -> bool {
     super::scope::unqualified(&target.name)
-        || target
-            .argument_types
-            .iter()
-            .flatten()
-            .any(|ty| named::type_uses_search_path(ty))
+        || arguments_use_search_path(target.argument_types.as_deref())
+}
+
+fn arguments_use_search_path(argument_types: Option<&[String]>) -> bool {
+    argument_types
+        .unwrap_or_default()
+        .iter()
+        .any(|ty| named::type_uses_search_path(ty))
 }

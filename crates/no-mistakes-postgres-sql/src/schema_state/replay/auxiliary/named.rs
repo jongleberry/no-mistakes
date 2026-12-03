@@ -63,7 +63,9 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
             };
             let previous = state.functions.get(&key);
             if previous.is_none() || create.replace {
-                let comment = previous.and_then(|function| function.comment.clone());
+                let comment = previous
+                    .filter(|function| function.has_proven_identity())
+                    .and_then(|function| function.comment.clone());
                 let (function_dependencies, function_call_candidates) =
                     routine_dependencies::bind(state, &create.body_calls);
                 state.functions.insert(

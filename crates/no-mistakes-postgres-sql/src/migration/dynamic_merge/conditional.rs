@@ -31,6 +31,24 @@ pub(super) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
                     invalidate_incoming_foreign_keys: mutation.may_change_incoming_foreign_keys(),
                 };
             }
+            Kind::AddColumn {
+                table,
+                table_if_exists,
+                only,
+                ..
+            }
+            | Kind::AddConstraint {
+                table,
+                table_if_exists,
+                only,
+                ..
+            } => {
+                event.kind = conditional_table_change(table, *table_if_exists, *only);
+            }
+            Kind::SetColumnNotNull { table, only, .. }
+            | Kind::ValidateConstraint { table, only, .. } => {
+                event.kind = conditional_table_change(table, false, *only);
+            }
             Kind::RenameIndex(index) => {
                 let mut index = index.clone();
                 index.conditional = true;
@@ -103,11 +121,7 @@ fn make_named_mutation_conditional(event: &Auxiliary) -> Option<Auxiliary> {
 fn conditional_scope(kind: &Kind) -> (Option<&crate::schema_state::SqlQualifiedName>, Vec<Cat>) {
     match kind {
         Kind::Auxiliary(event) => (event.relation(), event.affected_categories()),
-        Kind::AddColumn { table, .. }
-        | Kind::SetColumnNotNull { table, .. }
-        | Kind::AddColumnIdentity { table, .. }
-        | Kind::AddConstraint { table, .. }
-        | Kind::ValidateConstraint { table, .. } => (
+        Kind::AddColumnIdentity { table, .. } => (
             Some(table),
             vec![Cat::Columns, Cat::Constraints, Cat::Indexes],
         ),
@@ -121,5 +135,21 @@ fn conditional_scope(kind: &Kind) -> (Option<&crate::schema_state::SqlQualifiedN
         } => (Some(table), Cat::ALL.to_vec()),
         Kind::CreateIndex(index) => (Some(&index.table), vec![Cat::Indexes]),
         _ => (None, Cat::ALL.to_vec()),
+    }
+}
+
+fn conditional_table_change(
+    table: &crate::schema_state::SqlQualifiedName,
+    if_exists: bool,
+    only: bool,
+) -> Kind {
+    Kind::OpaqueAlter {
+        table: table.clone(),
+        if_exists,
+        only,
+        categories: vec![Cat::Columns, Cat::Constraints, Cat::Indexes],
+        reason: "conditional schema statement may execute".to_string(),
+        partition: None,
+        invalidate_incoming_foreign_keys: false,
     }
 }

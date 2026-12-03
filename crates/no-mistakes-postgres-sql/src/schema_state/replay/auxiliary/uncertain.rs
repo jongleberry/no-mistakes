@@ -11,6 +11,25 @@ pub(in crate::schema_state::replay) fn invalidate_skipped_mutation(
     if let Event::RenameFunction { .. } = event {
         super::routine_rename::apply(state, event, false, at);
     }
+    if let Event::Comment {
+        object_type: sqlparser::ast::CommentObject::Function,
+        name,
+        argument_types,
+        ..
+    } = event
+    {
+        let target = SqlSchemaFunctionRef {
+            name: name.clone(),
+            argument_types: argument_types.clone(),
+        };
+        for key in routine_targets(state, &target, false, false) {
+            state
+                .functions
+                .get_mut(&key)
+                .expect("matched routine")
+                .comment = None;
+        }
+    }
     invalidate_named_mutation(state, event, false, at);
     views::invalidate_view_mutation(state, event, at);
 }
@@ -101,11 +120,10 @@ fn invalidate_routine(
 ) {
     let roots = routine_targets(state, target, replace, known_path);
     if cascade {
-        if roots.is_empty() {
+        if roots.is_empty() || !known_path {
             named::invalidate_untracked_function(state, &target.name, at);
-        } else {
-            named::invalidate_functions(state, roots, at);
         }
+        named::invalidate_functions(state, roots, at);
     } else {
         for key in roots {
             state

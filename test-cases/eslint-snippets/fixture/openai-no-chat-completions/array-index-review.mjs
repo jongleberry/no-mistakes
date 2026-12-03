@@ -360,3 +360,18 @@ localTrimmed[0]?.chat?.completions?.create?.();
 
 const wholeObjectReceiver = null ?? { client: new OpenAI() };
 wholeObjectReceiver.client.chat.completions.create();
+
+const emptyArrayTarget = { client: { chat: { completions: { create() {} } } } };
+for (emptyArrayTarget.client in []) {}
+emptyArrayTarget.client.chat.completions.create();
+
+const nonemptyArrayTarget = { client: { chat: { completions: { create() {} } } } };
+for (nonemptyArrayTarget.client in [0]) {}
+nonemptyArrayTarget.client.chat.completions.create();
+
+const nestedRestRows = [new OpenAI(), new OpenAI(), new OpenAI()];
+const [, ...[selectedRestClient]] = nestedRestRows;
+selectedRestClient.chat = { completions: { create() {} } };
+nestedRestRows[0].chat.completions.create();
+nestedRestRows[1].chat.completions.create();
+nestedRestRows[2].chat.completions.create();

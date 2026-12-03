@@ -120,3 +120,9 @@ for (const [{ service: { completions } }] of replacedPrefixRows) {}
 const siblingPrefixRows = [[{ service: local.chat }]];
 siblingPrefixRows[0][0].label = "safe";
 for (const [{ service: { completions } }] of siblingPrefixRows) {}
+
+for (const [{ wrapper: { client: { chat: { completions } } } }] of [[flag ? { wrapper: { client: new OpenAI() } } : { wrapper: { client: new OpenAI() } }]]) {}
+for (const [{ wrapper: { client: { chat: { completions } } } }] of [[flag ? { wrapper: { client: new OpenAI() } } : { wrapper: { client: local } }]]) {}
+for (const [{ wrapper: { client: { chat: { completions } } } }] of [[flag ? { wrapper: { client: local } } : { wrapper: { client: local } }]]) {}
+for (const [{ wrapper: { client: { chat: { completions } } } = {} }] of [[flag ? { wrapper: { client: new OpenAI() } } : {}]]) {}
+for (const [{ wrapper: { client: { chat: { completions } } } = {} }] of [[flag ? { wrapper: { client: new OpenAI() } } : { get wrapper() {} }]]) {}

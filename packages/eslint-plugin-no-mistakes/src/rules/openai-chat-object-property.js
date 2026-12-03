@@ -1,14 +1,8 @@
 "use strict";
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
-const {
-  isReassigned,
-  resolveVariable,
-  stableVariable,
-  staticImportSource,
-} = require("./async-target-bindings");
+const { resolveVariable, stableVariable } = require("./async-target-bindings");
 const { arrayIndex, arraySlot, awaitedChoices } = require("./openai-chat-array");
-const { singleInit } = require("./openai-chat-callable");
 const { defaultPresence } = require("./openai-chat-default-presence");
 const {
   declarationKey,
@@ -137,29 +131,32 @@ function conditionalProperty(node, name, tools) {
   }
   const leftPresence = left === null ? "missing" : defaultPresence(left, context);
   const rightPresence = right === null ? "missing" : defaultPresence(right, context);
+  const leftObject = left && literalContainer(left, context, new Set())?.object;
+  const rightObject = right && literalContainer(right, context, new Set())?.object;
+  const nestedSources =
+    literalContainer(condition.consequent, context, new Set())?.object &&
+    literalContainer(condition.alternate, context, new Set())?.object &&
+    (leftObject || rightObject) &&
+    (leftObject || left == null) &&
+    (rightObject || right == null);
+  const nestedSource = (value) =>
+    value ?? {
+      type: "ObjectExpression",
+      properties: value === null ? [] : [{ type: "SpreadElement" }],
+    };
   return {
     ...origin,
     presence: leftPresence === rightPresence ? leftPresence : "uncertain",
-    source: { type: "ConditionalExpression", consequent: left, alternate: right },
+    source: nestedSources
+      ? {
+          type: "ConditionalExpression",
+          consequent: nestedSource(left),
+          alternate: nestedSource(right),
+        }
+      : origin.status === UNKNOWN
+        ? "unresolved"
+        : null,
   };
-}
-
-function externalDestructureHops(node, def, context, modules, remaining) {
-  const prop = def.name?.parent;
-  if (prop?.type !== "Property" || prop.parent?.type !== "ObjectPattern" || prop.value !== def.name)
-    return null;
-  if (def.node?.id !== prop.parent || isReassigned(node, context)) return null;
-  const name = declarationKey(prop, context);
-  let init = unwrapSequence(unwrapExpression(def.node.init));
-  for (let hops = 1; name != null && init?.type === "Identifier" && hops <= remaining; hops += 1) {
-    const variable = resolveVariable(init, context);
-    if (!variable || variable.defs.length !== 1 || propertyBlocked(variable, [name], context))
-      return null;
-    const source = staticImportSource(variable.defs[0]);
-    if (source) return modules.has(source) ? null : hops;
-    init = unwrapSequence(unwrapExpression(singleInit(init, context)));
-  }
-  return null;
 }
 
 function readArraySlot(found, segment, context) {
@@ -193,7 +190,6 @@ module.exports = {
   indexedSuffix,
   literalContainer,
   lookup,
-  externalDestructureHops,
   readArraySlot,
   tracksBlocked,
 };

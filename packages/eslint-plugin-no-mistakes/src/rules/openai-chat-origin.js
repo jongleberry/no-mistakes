@@ -5,12 +5,12 @@ const { resolveVariable } = require("./async-target-bindings");
 const { nullishOperand } = require("./openai-chat-default-presence");
 const { resolveModuleBinding } = require("./module-binding");
 const {
+  externalDestructureHops,
   isExternalBinding,
   loopIterable,
   traceLoopBinding,
 } = require("./openai-chat-external-binding");
 const { memberOrigin } = require("./openai-chat-object");
-const { externalDestructureHops } = require("./openai-chat-object-property");
 const { hasLaterWrite, localCallable, singleInit } = require("./openai-chat-callable");
 const path = require("./openai-chat-path");
 

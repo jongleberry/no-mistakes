@@ -54,7 +54,11 @@ function isAssigned(node) {
     ) {
       if (parent.type === "ForInStatement") {
         const source = unwrapSequence(unwrapExpression(parent.right));
-        if (source.type === "ObjectExpression" && source.properties.length === 0) return false;
+        if (
+          (source.type === "ObjectExpression" && source.properties.length === 0) ||
+          (source.type === "ArrayExpression" && source.elements.length === 0)
+        )
+          return false;
       }
       return true;
     }
@@ -107,7 +111,7 @@ function arrayHolder(value, context) {
   return variable ? { variable, key } : null;
 }
 
-function collectAliases(target, prefix, context, aliases, depth = 0, complete = true) {
+function collectAliases(target, prefix, context, aliases, depth = 0, complete = true, offset = 0) {
   if (target?.type === "Identifier") {
     const variable = resolveVariable(target, context);
     if (variable) aliases.push({ variable, prefix, complete });
@@ -120,10 +124,22 @@ function collectAliases(target, prefix, context, aliases, depth = 0, complete = 
   }
   if (target?.type === "ArrayPattern") {
     for (const [index, element] of target.elements.entries()) {
+      if (element?.type === "RestElement" && element.argument.type === "ArrayPattern") {
+        collectAliases(
+          element.argument,
+          prefix,
+          context,
+          aliases,
+          depth + 1,
+          complete,
+          offset + index,
+        );
+        continue;
+      }
       const value = element?.type === "AssignmentPattern" ? element.left : element;
       collectAliases(
         value,
-        complete ? prefix.concat(String(index)) : prefix,
+        complete ? prefix.concat(String(offset + index)) : prefix,
         context,
         aliases,
         depth + 1,

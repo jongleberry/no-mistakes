@@ -27,11 +27,6 @@ fn supersedes_rejects_missing_ambiguous_or_chained_targets() {
         ],
         vec![
             check("broad", &["small"]),
-            check("other", &["small"]),
-            check("small", &[]),
-        ],
-        vec![
-            check("broad", &["small"]),
             check("small", &["tiny"]),
             check("tiny", &[]),
         ],
@@ -45,6 +40,20 @@ fn supersedes_rejects_missing_ambiguous_or_chained_targets() {
     ] {
         assert!(validate_supersedes(&invalid).is_err(), "{invalid:?}");
     }
+}
+
+#[test]
+fn duplicate_supersession_names_both_entries_and_the_fix() {
+    let error = validate_supersedes(&[
+        check("broad", &["small"]),
+        check("other", &["small"]),
+        check("small", &[]),
+    ])
+    .unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "checks.commands[0].supersedes and checks.commands[1].supersedes both reference small; remove one reference"
+    );
 }
 
 #[test]

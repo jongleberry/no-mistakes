@@ -52,12 +52,13 @@ pub(in crate::tests::impacted_checks) fn generic_checks(
             files,
         });
     }
-    Ok(apply_supersession(out, config))
+    Ok(out)
 }
 
-fn apply_supersession(
-    mut checks: Vec<CheckCommand>,
+pub(in crate::tests::impacted_checks) fn merge_generic_checks(
     config: &NoMistakesConfig,
+    test_checks: Vec<CheckCommand>,
+    mut generic: Vec<CheckCommand>,
 ) -> Vec<CheckCommand> {
     if config
         .checks
@@ -65,29 +66,36 @@ fn apply_supersession(
         .iter()
         .all(|def| def.supersedes.is_empty())
     {
-        return checks;
+        return dedupe_checks(test_checks.into_iter().chain(generic));
     }
-    let positions: BTreeMap<_, _> = checks
+    let positions: BTreeMap<_, _> = generic
         .iter()
         .enumerate()
         .map(|(index, check)| (check.name.clone(), index))
         .collect();
     let mut covered = BTreeSet::new();
+    let mut superseding = BTreeSet::new();
     for def in &config.checks.commands {
         let Some(&replacement) = positions.get(&def.name) else {
             continue;
         };
         for &target in def.supersedes.iter().filter_map(|name| positions.get(name)) {
-            let files = std::mem::take(&mut checks[target].files);
-            checks[replacement].files.extend(files);
+            let files = std::mem::take(&mut generic[target].files);
+            generic[replacement].files.extend(files);
             covered.insert(target);
+            superseding.insert(replacement);
         }
     }
-    checks
-        .into_iter()
-        .enumerate()
-        .filter_map(|(index, check)| (!covered.contains(&index)).then_some(check))
-        .collect()
+    let mut preferred = Vec::new();
+    let mut ordinary = Vec::new();
+    for (index, check) in generic.into_iter().enumerate() {
+        if superseding.contains(&index) {
+            preferred.push(check);
+        } else if !covered.contains(&index) {
+            ordinary.push(check);
+        }
+    }
+    dedupe_checks(preferred.into_iter().chain(test_checks).chain(ordinary))
 }
 
 fn build_globset(patterns: &[String]) -> Result<Option<GlobSet>> {
@@ -103,7 +111,7 @@ fn build_globset(patterns: &[String]) -> Result<Option<GlobSet>> {
 }
 
 pub(in crate::tests::impacted_checks) fn dedupe_checks(
-    checks: Vec<CheckCommand>,
+    checks: impl IntoIterator<Item = CheckCommand>,
 ) -> Vec<CheckCommand> {
     let mut by_command: BTreeMap<Vec<String>, CheckCommand> = BTreeMap::new();
     for mut check in checks {

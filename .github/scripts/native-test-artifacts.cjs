@@ -2,20 +2,25 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { createHash } = require("node:crypto");
 
+function cargoArtifact(line) {
+  if (!line.startsWith("{")) return undefined;
+  const message = JSON.parse(line);
+  if (message.reason !== "compiler-artifact" || !message.executable) return undefined;
+  return {
+    executable: message.executable,
+    name: message.target.name,
+    kind: message.target.kind,
+    test: message.profile?.test,
+  };
+}
+
 function collectArtifacts(stream) {
   const artifacts = [];
   require("node:readline")
     .createInterface({ input: stream })
     .on("line", (line) => {
-      if (!line.startsWith("{")) return;
-      const message = JSON.parse(line);
-      if (message.reason === "compiler-artifact" && message.executable)
-        artifacts.push({
-          executable: message.executable,
-          name: message.target.name,
-          kind: message.target.kind,
-          test: message.profile.test,
-        });
+      const artifact = cargoArtifact(line);
+      if (artifact) artifacts.push(artifact);
     });
   return artifacts;
 }
@@ -159,6 +164,7 @@ function batchPlan(plan, limit = 24000) {
 }
 
 module.exports = {
+  cargoArtifact,
   collectArtifacts,
   relativeExecutable,
   digest,

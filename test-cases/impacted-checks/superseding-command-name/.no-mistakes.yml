@@ -1,0 +1,15 @@
+checks:
+  commands:
+    - name: earlier
+      include: [lock]
+      command: [workspace-tests]
+      fileArgs: none
+    - name: workspace
+      include: [lock]
+      command: [workspace-tests]
+      fileArgs: none
+      supersedes: [package]
+    - name: package
+      include: [suite]
+      command: [package-tests]
+      fileArgs: none

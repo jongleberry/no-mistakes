@@ -1,4 +1,4 @@
-use super::{repository_routes, Path};
+use super::{repository_routes, routes, Path};
 
 #[test]
 fn core_suite_modules_and_root_cargo_inputs_select_their_own_scopes() {
@@ -26,18 +26,18 @@ fn core_suite_modules_and_root_cargo_inputs_select_their_own_scopes() {
             &["Cargo.lock", modules[1]][..],
             &["--workspace"][..],
         ),
+        (
+            "rust-workspace-validation",
+            &[
+                "Cargo.lock",
+                "crates/no-mistakes/tests/common/saved_fixture.rs",
+            ][..],
+            &["--workspace"][..],
+        ),
     ] {
-        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
-            .arg("impacted-checks")
-            .args(files)
-            .arg("crates/no-mistakes/src/tests/plan/framework.rs")
-            .arg("--root")
-            .arg(&fixture)
-            .args(["--generic-only", "--format", "json"])
-            .output()
-            .unwrap();
-        assert!(output.status.success(), "{output:?}");
-        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        let mut paths = files.to_vec();
+        paths.push("crates/no-mistakes/src/tests/plan/framework.rs");
+        let report = routes(&fixture, &paths);
         let mut command = vec!["cargo", "test", "--locked"];
         command.extend_from_slice(package_flags);
         command.extend(["--all-features", "--lib", "--bins", "--tests"]);
@@ -62,7 +62,11 @@ fn fixture_config_mirrors_the_integration_validation_routes() {
             .filter(|check| {
                 matches!(
                     check["name"].as_str(),
-                    Some("rust-integration-validation" | "rust-workspace-validation")
+                    Some(
+                        "rust-integration-validation"
+                            | "rust-invocation-macos-smoke"
+                            | "rust-workspace-validation"
+                    )
                 )
             })
             .cloned()
@@ -70,7 +74,7 @@ fn fixture_config_mirrors_the_integration_validation_routes() {
     };
     let fixture = repo_root.join("test-cases/impacted-checks/rust-integration-validation");
     let expected = configured(&repo_root);
-    assert_eq!(expected.len(), 2);
+    assert_eq!(expected.len(), 3);
     assert_eq!(configured(&fixture), expected);
 }
 
@@ -150,4 +154,22 @@ fn core_manifest_selects_the_napi_consumer_without_workspace_fallback() {
             "test-instrumentation"
         ])
     );
+}
+
+#[test]
+fn a_selected_superseding_check_keeps_its_name_when_commands_are_identical() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/impacted-checks/superseding-command-name");
+    for (files, expected) in [
+        (&["lock", "suite"][..], "workspace"),
+        (&["lock"][..], "earlier"),
+    ] {
+        let report = routes(&fixture, files);
+        assert_eq!(
+            report["checks"],
+            serde_json::json!([{
+                "name": expected, "kind": "generic", "command": ["workspace-tests"], "files": files
+            }])
+        );
+    }
 }

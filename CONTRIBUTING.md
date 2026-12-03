@@ -214,14 +214,16 @@ features. CI runs `cargo check --locked --tests --no-default-features -p no-mist
 to prevent integration tests from importing feature-disabled APIs. Default-feature
 Clippy and all-feature validation retain the Mermaid fixture and snapshot tests.
 
-Use the checkout-built CLI to obtain this repository's Rust validation
-command. The root configuration uses `supersedes`, which requires parser
+### Checkout-built validation
+
+Use the checkout-built CLI to plan and check this repository. The root configuration uses `supersedes`, which requires parser
 support newer than the released v0.109.129 CLI. Cargo builds the current
 CLI as needed:
 
 ```sh
 cargo run --locked -p no-mistakes --bin no-mistakes -- \
   impacted-checks <changed-file> --root . --format json
+cargo run --locked -p no-mistakes --bin no-mistakes -- check --root . --format json
 ```
 
 The Cargo test planner derives integration target names from source filenames.

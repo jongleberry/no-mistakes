@@ -1,9 +1,16 @@
 const assert = require("node:assert/strict");
-const { existsSync, readFileSync } = require("node:fs");
+const { existsSync, mkdtempSync, readFileSync, rmSync } = require("node:fs");
+const os = require("node:os");
+const { spawnSync } = require("node:child_process");
 const path = require("node:path");
 const { test } = require("node:test");
 const { workflowJob } = require("./workflow-contract.cjs");
-const { assertCargoTestsRan, assertCliResult, cliCargoCommand, localMacCliRust } = require("./smoke.cjs");
+const {
+  assertCargoTestsRan,
+  assertCliResult,
+  cliCargoCommand,
+  localMacCliRust,
+} = require("./smoke.cjs");
 const { cliCases, cliFixture, cliInvocation } = require("./smoke-tests.cjs");
 
 const root = path.resolve(__dirname, "../..");
@@ -17,9 +24,19 @@ test("each native CLI Cargo target and selected test case exists", () => {
   for (const [os, names] of Object.entries(cliCases)) {
     const args = cliCargoCommand(os);
     assert.deepEqual(args.slice(0, 8), [
-      "test", "--locked", "-p", "no-mistakes-invocation", "--test", "cli_smoke", "--", "--exact",
+      "test",
+      "--locked",
+      "-p",
+      "no-mistakes-invocation",
+      "--test",
+      "cli_smoke",
+      "--",
+      "--exact",
     ]);
-    assert.deepEqual(args.slice(8), names.map((name) => `cli_invocation::${name}`));
+    assert.deepEqual(
+      args.slice(8),
+      names.map((name) => `cli_invocation::${name}`),
+    );
     for (const name of names) assert.ok(read(cliInvocation).includes(`fn ${name}`), name);
   }
 });
@@ -42,27 +59,72 @@ test("every configured CLI case must pass even when Cargo exits successfully", (
   );
 });
 
-test("local macOS smoke uses the reported build even with an inherited CLI path", () => {
-  const executable = "/checkout/cache/debug/no-mistakes";
-  const staleEnv = { NO_MISTAKES_CLI_BIN: "/other/checkout/target/debug/no-mistakes" };
-  const artifact = JSON.stringify({
-    reason: "compiler-artifact",
-    target: { name: "no-mistakes", kind: ["bin"] },
-    executable,
-  });
+test("local macOS smoke isolates the executable and reuses Cargo intermediates", (context) => {
+  const target = mkdtempSync(path.join(os.tmpdir(), "smoke-test-"));
+  context.after(() => rmSync(target, { recursive: true, force: true }));
+  const buildDir = path.join(target, "intermediates");
+  const staleEnv = { NO_MISTAKES_CLI_BIN: path.join(target, "debug", "no-mistakes") };
+  const saved = read("test-cases/native-test-artifacts/messages.jsonl");
+  let isolatedTarget;
+  function cargoOutput(args, executable) {
+    if (args[0] === "metadata")
+      return JSON.stringify({ target_directory: target, build_directory: buildDir });
+    isolatedTarget = args[args.indexOf("--target-dir") + 1];
+    assert.equal(path.dirname(isolatedTarget), target);
+    assert.ok(existsSync(isolatedTarget));
+    return saved.replace(
+      JSON.stringify("/repo/target/debug/no-mistakes"),
+      JSON.stringify(executable(isolatedTarget)),
+    );
+  }
   function runCargo(args, expected, env) {
-    if (args[0] === "build") {
-      assert.ok(args.includes("--message-format=json-render-diagnostics"));
-      return artifact;
+    if (args[0] === "metadata" || args[0] === "build") {
+      if (args[0] === "build") {
+        assert.equal(env.CARGO_BUILD_BUILD_DIR, buildDir);
+        assert.ok(args.includes("--message-format=json-render-diagnostics"));
+      }
+      return cargoOutput(args, (dir) => path.join(dir, "debug", "no-mistakes"));
     }
     assert.deepEqual(args, cliCargoCommand("macos"));
-    assert.equal(env.NO_MISTAKES_CLI_BIN, executable);
+    assert.equal(env.NO_MISTAKES_CLI_BIN, path.join(isolatedTarget, "debug", "no-mistakes"));
     assert.equal(expected, cliCases.macos.length);
     assertCargoTestsRan(args, "test result: ok. 0 passed; 0 failed;", expected);
   }
   assert.throws(() => localMacCliRust(runCargo, staleEnv), /passed 0 tests, expected 3/);
-  assert.throws(() => localMacCliRust(() => "", staleEnv), /did not report the no-mistakes CLI/);
+  assert.equal(existsSync(isolatedTarget), false);
+  assert.throws(
+    () => localMacCliRust((args) => cargoOutput(args, () => staleEnv.NO_MISTAKES_CLI_BIN)),
+    /outside its isolated target/,
+  );
+  assert.equal(existsSync(isolatedTarget), false);
+  assert.throws(
+    () => localMacCliRust((args) => (args[0] === "metadata" ? cargoOutput(args) : "")),
+    /did not report the no-mistakes CLI/,
+  );
 });
+
+test(
+  "local macOS smoke reports a skip without running Cargo on other hosts",
+  {
+    skip: process.platform === "darwin" ? "Requires a non-macOS host" : false,
+  },
+  () => {
+    const result = spawnSync(
+      process.execPath,
+      [".github/scripts/smoke.cjs", "macos", "local-cli-rust"],
+      {
+        cwd: root,
+        env: { ...process.env, PATH: "" },
+        encoding: "utf8",
+      },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(
+      result.stdout.trim(),
+      `SKIP macOS CLI smoke tests require macOS (current host: ${process.platform})`,
+    );
+  },
+);
 
 test("CLI smoke requires the expected finding and the findings exit status", () => {
   const { finding, clean } = JSON.parse(read(".github/scripts/fixtures/smoke-cli-check.json"));

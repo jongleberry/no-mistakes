@@ -428,7 +428,7 @@ checks:
       command: [cargo, test, --locked, -p, no-mistakes, --all-features, --lib, --bins, --tests]
       fileArgs: none
     - name: rust-workspace-validation
-      supersedes: [rust-integration-validation]
+      supersedes: [rust-integration-validation, rust-invocation-macos-smoke]
       include:
         - "test-cases/rules/complexity/fixture/**"
         - "test-cases/rules/crap/fixture/**"

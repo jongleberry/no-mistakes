@@ -483,8 +483,13 @@ fn public_observation_preserves_other_schemas_and_defaults_relation_kind() {
     let name = "review-scope.sql";
     let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
     let state = SchemaState::from_named_files(&[(name, &facts)]);
-    let result =
-        supplement_from_file(&state, None, &root, "review-scope.json", &FsSources).unwrap();
+    let result = super::supplement_from_value(
+        &state,
+        None,
+        serde_json::from_reader(std::fs::File::open(root.join("review-scope.json")).unwrap())
+            .unwrap(),
+    )
+    .unwrap();
     assert!(result.conflicts.is_empty(), "{:?}", result.conflicts);
     let catalog = result.project(CatalogTreatment::Sql).unwrap();
     assert!(catalog.relation("public.entries").is_some());

@@ -14,7 +14,6 @@ pub(super) fn project(
         root,
         sources,
         schema,
-        live_schema,
         live,
         treatment,
         severity,
@@ -29,7 +28,7 @@ pub(super) fn project(
         ));
     }
     let supplement = if let Some(live) = live {
-        supplement_from_value(state, Some(live_schema), live.clone())?
+        supplement_from_value(state, schema, live.clone())?
     } else if !scope.path.is_empty() {
         match load_saved_projection(state, schema, root, &scope.path, sources)? {
             SavedCatalogProjection::Standalone(catalog) => {
@@ -106,7 +105,6 @@ pub(super) struct ProjectInput<'a> {
     pub(super) root: &'a Path,
     pub(super) sources: &'a SourceStore,
     pub(super) schema: Option<&'a str>,
-    pub(super) live_schema: &'a str,
     pub(super) live: Option<&'a serde_json::Value>,
     pub(super) treatment: CatalogConflictTreatment,
     pub(super) severity: CatalogConflicts,

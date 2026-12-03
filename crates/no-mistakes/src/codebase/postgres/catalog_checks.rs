@@ -87,7 +87,6 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         root,
         sources,
         schema,
-        live_schema,
         live: live.as_ref(),
         treatment,
         severity,

@@ -12,7 +12,7 @@ typedef struct {
     bool in_heredoc;
     bool stripping_heredoc;
     unsigned heredoc_count;
-    char *heredocs[MAX_HEREDOCS];
+    char heredocs[MAX_HEREDOCS][DEL_SPACE];
 } scanner_state;
 
 enum TokenType {
@@ -24,28 +24,18 @@ enum TokenType {
 };
 
 void *tree_sitter_dockerfile_external_scanner_create() {
-    scanner_state *state = malloc(sizeof(scanner_state));
-    memset(state, 0, sizeof(scanner_state));
-    return state;
+    return calloc(1, sizeof(scanner_state));
 }
 
 void tree_sitter_dockerfile_external_scanner_destroy(void *payload) {
-    if (!payload)
-        return;
-
-    scanner_state *state = payload;
-    for (unsigned i = 0; i < MAX_HEREDOCS; i++) {
-        if (state->heredocs[i]) {
-            free(state->heredocs[i]);
-        }
-    }
-
-    free(state);
+    free(payload);
 }
 
 unsigned tree_sitter_dockerfile_external_scanner_serialize(void *payload,
                                                            char *buffer) {
     scanner_state *state = payload;
+    if (!state)
+        return 0;
 
     unsigned pos = 0;
     buffer[pos++] = state->in_heredoc;
@@ -76,42 +66,35 @@ void tree_sitter_dockerfile_external_scanner_deserialize(void *payload,
                                                          const char *buffer,
                                                          unsigned length) {
     scanner_state *state = payload;
-    // Free all current heredocs to avoid leaking memory when we overwrite the
-    // array later.
-    for (unsigned i = 0; i < state->heredoc_count; i++) {
-        free(state->heredocs[i]);
-        state->heredocs[i] = NULL;
+    if (!state)
+        return;
+
+    state->in_heredoc = false;
+    state->stripping_heredoc = false;
+    state->heredoc_count = 0;
+    if (!buffer || length < 3 || length > TREE_SITTER_SERIALIZATION_BUFFER_SIZE)
+        return;
+
+    unsigned count = 0;
+    unsigned pos = 2;
+    while (pos < length - 1) {
+        const char *end = memchr(&buffer[pos], 0, length - pos);
+        if (!end || end == &buffer[pos] || count == MAX_HEREDOCS)
+            return;
+
+        size_t len = (size_t)(end - &buffer[pos]) + 1;
+        if (len > DEL_SPACE)
+            return;
+        memcpy(state->heredocs[count++], &buffer[pos], len);
+        pos += len;
     }
 
-    if (length == 0) {
-        state->in_heredoc = false;
-        state->stripping_heredoc = false;
-        state->heredoc_count = 0;
-    } else {
-        unsigned pos = 0;
-        state->in_heredoc = buffer[pos++];
-        state->stripping_heredoc = buffer[pos++];
+    if (pos != length - 1 || buffer[pos] != 0)
+        return;
 
-        unsigned heredoc_count = 0;
-        for (unsigned i = 0; i < MAX_HEREDOCS; i++) {
-            unsigned len = strlen(&buffer[pos]);
-
-            // We found the ending null byte which means that we're done.
-            if (len == 0)
-                break;
-
-            // Account for the ending null byte in strings (again).
-            len++;
-            char *heredoc = malloc(len);
-            memcpy(heredoc, &buffer[pos], len);
-            state->heredocs[i] = heredoc;
-            heredoc_count++;
-
-            pos += len;
-        }
-
-        state->heredoc_count = heredoc_count;
-    }
+    state->in_heredoc = buffer[0];
+    state->stripping_heredoc = buffer[1];
+    state->heredoc_count = count;
 }
 
 static void skip_whitespace(TSLexer *lexer) {
@@ -194,22 +177,10 @@ static bool scan_marker(scanner_state *state, TSLexer *lexer) {
     delimiter[0] = stripping ? '-' : ' ';
     delimiter[del_idx] = '\0';
 
-    // We copy the delimiter string to the heap here since we can't store our
-    // stack-allocated string in our state (which is stored on the heap).
-    char *del_copy = malloc(del_idx + 1);
-    if (!del_copy) {
-        return false;
-    }
-    memcpy(del_copy, delimiter, del_idx + 1);
-
-    if (state->heredoc_count == 0) {
-        state->heredoc_count = 1;
-        state->heredocs[0] = del_copy;
-        state->stripping_heredoc = stripping;
-    } else if (state->heredoc_count >= MAX_HEREDOCS) {
-        free(del_copy);
-    } else {
-        state->heredocs[state->heredoc_count++] = del_copy;
+    if (state->heredoc_count < MAX_HEREDOCS) {
+        if (state->heredoc_count == 0)
+            state->stripping_heredoc = stripping;
+        memcpy(state->heredocs[state->heredoc_count++], delimiter, del_idx + 1);
     }
 
     lexer->result_symbol = HEREDOC_MARKER;
@@ -245,14 +216,9 @@ static bool scan_content(scanner_state *state, TSLexer *lexer,
         if (state->heredocs[0][delim_idx] == '\0') {
             lexer->result_symbol = HEREDOC_END;
 
-            // Shift the first heredoc off the list.
-            free(state->heredocs[0]);
-
-            for (unsigned i = 1; i < state->heredoc_count; i++) {
-                state->heredocs[i - 1] = state->heredocs[i];
-            }
-            state->heredocs[state->heredoc_count - 1] = NULL;
             state->heredoc_count--;
+            memmove(state->heredocs, &state->heredocs[1],
+                    state->heredoc_count * sizeof(state->heredocs[0]));
 
             if (state->heredoc_count > 0) {
                 state->stripping_heredoc = state->heredocs[0][0] == '-';
@@ -291,6 +257,8 @@ static bool scan_content(scanner_state *state, TSLexer *lexer,
 bool tree_sitter_dockerfile_external_scanner_scan(void *payload, TSLexer *lexer,
                                                   const bool *valid_symbols) {
     scanner_state *state = payload;
+    if (!state)
+        return false;
 
     if (valid_symbols[ERROR_SENTINEL]) {
         if (state->in_heredoc) {

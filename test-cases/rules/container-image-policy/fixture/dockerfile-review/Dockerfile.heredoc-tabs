@@ -1,6 +1,8 @@
 FROM scratch
-COPY <<-EOF /payload
+COPY <<-EOF <<NEXT /payload
   EOF
 FROM ghcr.io/payload/example:1
 		EOF
+FROM ghcr.io/payload/second:1
+NEXT
 FROM alpine:3.22

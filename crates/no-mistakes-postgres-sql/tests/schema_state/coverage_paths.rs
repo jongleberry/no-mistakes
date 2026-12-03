@@ -143,3 +143,22 @@ fn enum_drop_cascades_to_bound_casts() {
     let bare = state.relation("public", "enum_bare_dependency").unwrap();
     assert!(!bare.coverage.columns.is_proven());
 }
+
+#[test]
+fn dropping_partitioned_unique_index_cascades_leaf_foreign_keys() {
+    let loaded = load_sql_files(
+        &fixture_dir("edge-cases"),
+        &["drop_attached_unique_index.sql"],
+    );
+    let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    let leaf = state.relation("public", "drop_index_leaf").unwrap();
+    assert!(leaf.indexes.is_empty());
+    let reference = state.relation("public", "drop_index_refs_leaf").unwrap();
+    assert!(reference.coverage.constraints.is_proven());
+    assert!(reference.foreign_keys.is_empty());
+    let unrelated = state
+        .relation("public", "drop_index_refs_unrelated")
+        .unwrap();
+    assert!(unrelated.coverage.constraints.is_proven());
+    assert_eq!(unrelated.foreign_keys.len(), 1);
+}

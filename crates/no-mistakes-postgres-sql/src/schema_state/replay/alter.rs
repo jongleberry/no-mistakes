@@ -177,6 +177,12 @@ fn rename_qualified_relation(
     }
 }
 
-pub(super) fn drop_partition_indexes(state: &mut SchemaState, root: &RelationKey, name: &str) {
-    let _ = constraints::drop_partition_indexes(state, root, name);
+pub(super) fn drop_partition_indexes(
+    state: &mut SchemaState,
+    root: &RelationKey,
+    name: &str,
+) -> Vec<(RelationKey, Vec<String>)> {
+    constraints::drop_partition_indexes(state, root, name)
 }
+
+pub(super) use constraints::drop_referencing_foreign_keys;

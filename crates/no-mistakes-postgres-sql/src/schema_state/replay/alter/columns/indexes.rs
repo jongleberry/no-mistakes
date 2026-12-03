@@ -12,13 +12,22 @@ pub(super) fn drop_for_columns(
         if !index_references(index, removed) {
             return true;
         }
-        if cascade && index.unique && index.immediate && index.predicate.is_none() {
-            let columns: Option<Vec<_>> = index.keys.iter().map(|key| key.column.clone()).collect();
-            keys.extend(columns);
+        if cascade {
+            keys.extend(referenced_key_columns(index));
         }
         false
     });
     keys
+}
+
+pub(in crate::schema_state::replay::alter) fn referenced_key_columns(
+    index: &SchemaIndex,
+) -> Option<Vec<String>> {
+    if index.unique && index.immediate && index.predicate.is_none() {
+        index.keys.iter().map(|key| key.column.clone()).collect()
+    } else {
+        None
+    }
 }
 
 fn index_references(index: &SchemaIndex, removed: &BTreeSet<String>) -> bool {

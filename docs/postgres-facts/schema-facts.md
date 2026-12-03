@@ -144,10 +144,11 @@ retain their bodies and resolve replacements and drops by input signature.
 Views and materialized views retain their declared column aliases and resolved
 relation, routine, and enum dependencies. When a rename changes the names in
 a stored view query, the catalog withholds that query while retaining its
-resolved dependency links. Triggers retain their firing mode, including
-disabled and replica-only modes. Row security tracks each relation's enable
-and force flags and policies. The catalog adapter projects triggers that fire
-in a normal session.
+resolved dependency links. A routine drop with an unresolved call binding
+withholds the affected view from catalog analysis. Triggers retain their
+firing mode, including disabled and replica-only modes. Row security tracks
+each relation's enable and force flags and policies. The catalog adapter
+projects triggers that fire in a normal session.
 
 CASCADE follows resolved dependencies through foreign keys, views, triggers,
 and enum references in column types and expressions. Replay marks affected

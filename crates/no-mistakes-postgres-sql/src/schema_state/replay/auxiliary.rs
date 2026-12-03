@@ -10,7 +10,8 @@ mod relations;
 mod type_references;
 mod views;
 pub(super) use relations::{
-    clone_partition_triggers, detach_partition_triggers, rename_local_column,
+    clone_partition_triggers, detach_partition_triggers, invalidate_policy_relation_references,
+    rename_local_column,
 };
 pub(super) use views::{
     cascade_relation_dependents, rename_column_dependency, rename_relation_dependency,

@@ -61,8 +61,12 @@ pub(in crate::schema_state::replay::alter) fn drop_partition_indexes(
             .map(|(name, _)| name.clone())
             .collect();
         for name in indexes {
-            relation.indexes.remove(&name);
-            if let Some(columns) = take_index_constraint(relation, &name) {
+            let index = relation
+                .indexes
+                .remove(&name)
+                .expect("selected attached index");
+            take_index_constraint(relation, &name);
+            if let Some(columns) = super::super::columns::referenced_key_columns(&index) {
                 keys.push((key.clone(), columns));
             }
             dropped.insert((key.0.clone(), key.1.clone(), name));

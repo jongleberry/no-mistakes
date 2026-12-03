@@ -133,3 +133,55 @@ fn composed_table_sources_keep_ordinals_inheritance_and_uncertainty() {
     assert!(proven(&state, "opaque_parent", Cat::Indexes));
     assert!(proven(&state, "copy_third", Cat::Columns));
 }
+
+#[test]
+fn copy_modifiers_keep_postgres_precedence_and_array_delimiters() {
+    let files = load_sql_files(
+        &fixture_dir("ddl-table-copies"),
+        &["03_modifier_precedence.sql"],
+    );
+    let state = SchemaState::from_named_files(&[(&files[0].0, &files[0].1)]);
+    assert!(
+        state.opaque_statements.is_empty(),
+        "{:?}",
+        state.opaque_statements
+    );
+    assert!(state.relation("pg_temp", "copy_modifier_temp").is_none());
+    let copied = state.relation("public", "copy_modifier_composed").unwrap();
+    assert_eq!(
+        copied
+            .columns
+            .iter()
+            .map(|column| column.name.as_str())
+            .collect::<Vec<_>>(),
+        ["local_before", "Id", "score", "points", "local_after"]
+    );
+    assert_eq!(copied.columns[2].default_expression.as_deref(), Some("7"));
+    assert!(copied.columns[2].comment.is_none());
+    assert!(copied.columns[2].comment_provenance.is_none());
+    assert!(copied.columns[3].generated.is_none());
+    assert!(copied
+        .check_constraints
+        .contains_key("copy_modifier_positive"));
+    assert!(copied.indexes.is_empty());
+}
+
+#[test]
+fn malformed_like_modifiers_cannot_prove_copy_contents() {
+    let files = load_sql_files(
+        &fixture_dir("ddl-table-copies"),
+        &["04_invalid_options.sql"],
+    );
+    let facts = files[0].1.ddl_facts();
+    assert_eq!(
+        facts
+            .unanalyzable_statements
+            .iter()
+            .filter(|failure| !failure.valid_unsupported)
+            .map(|failure| failure.line)
+            .collect::<Vec<_>>(),
+        [1, 2, 3, 4]
+    );
+    let state = SchemaState::from_named_files(&[(&files[0].0, &files[0].1)]);
+    assert!(state.relations.is_empty());
+}

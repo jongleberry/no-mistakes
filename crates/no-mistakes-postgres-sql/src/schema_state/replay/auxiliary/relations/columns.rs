@@ -5,7 +5,7 @@ use crate::schema_state::replay::alter::expressions;
 use crate::schema_state::{
     SchemaCoverageCategory as Cat, SchemaProvenance, SchemaRelation, SchemaState, SchemaTrigger,
 };
-use sqlparser::ast::{Expr, Query, TriggerEvent, Visitor};
+use sqlparser::ast::{Expr, ObjectName, Query, TriggerEvent, Visitor};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::ControlFlow;
 
@@ -37,6 +37,58 @@ pub(in crate::schema_state::replay) fn drop_column_dependents(
         if uncertain {
             rel.coverage
                 .mark_unknown(Cat::Rls, "policy query may depend on a dropped column", at);
+        }
+    }
+    invalidate_policy_relation_references(state, dropped.keys(), at);
+}
+
+pub(in crate::schema_state::replay) fn invalidate_policy_relation_references<'a>(
+    state: &mut SchemaState,
+    changed: impl IntoIterator<Item = &'a RelationKey>,
+    at: &SchemaProvenance,
+) {
+    let changed: BTreeSet<_> = changed.into_iter().collect();
+    if changed.is_empty() {
+        return;
+    }
+    for rel in state.relations.values_mut() {
+        let references_changed_relation = rel.policies.values().any(|policy| {
+            policy
+                .using_ast
+                .iter()
+                .chain(&policy.check_ast)
+                .any(|expr| expr.visit_erased(&mut PolicyRelations(&changed)).is_break())
+        });
+        if references_changed_relation {
+            rel.coverage.mark_unknown(
+                Cat::Rls,
+                "policy query may depend on a changed relation",
+                at,
+            );
+        }
+    }
+}
+
+struct PolicyRelations<'a>(&'a BTreeSet<&'a RelationKey>);
+
+impl Visitor for PolicyRelations<'_> {
+    type Break = ();
+
+    fn pre_visit_relation(&mut self, name: &ObjectName) -> ControlFlow<()> {
+        let mut parts = name
+            .0
+            .iter()
+            .rev()
+            .filter_map(|part| part.as_ident())
+            .map(ident_key);
+        let table = parts.next();
+        let schema = parts.next();
+        if self.0.iter().any(|key| {
+            table.as_ref() == Some(&key.1) && schema.as_ref().is_none_or(|schema| schema == &key.0)
+        }) {
+            ControlFlow::Break(())
+        } else {
+            ControlFlow::Continue(())
         }
     }
 }

@@ -64,7 +64,7 @@ fn take_index_constraint(
     Some(columns)
 }
 
-pub(super) fn drop_referencing_foreign_keys(
+pub(in crate::schema_state::replay) fn drop_referencing_foreign_keys(
     state: &mut SchemaState,
     referenced: &RelationKey,
     columns: &[String],
@@ -75,6 +75,7 @@ pub(super) fn drop_referencing_foreign_keys(
     };
     let ambiguous = state.relations[referenced].indexes.values().any(|index| {
         index.unique
+            && index.immediate
             && index.predicate.is_none()
             && index.keys.len() == columns.len()
             && columns.iter().all(|column| {

@@ -1,5 +1,9 @@
 #[path = "schema_state/alter_events.rs"]
 mod alter_events;
+#[path = "schema_state/alter_evidence.rs"]
+mod alter_evidence;
+#[path = "schema_state/auxiliary_matrix.rs"]
+mod auxiliary_matrix;
 #[path = "schema_state/auxiliary_replay.rs"]
 mod auxiliary_replay;
 #[path = "schema_state/coverage_paths.rs"]
@@ -8,6 +12,8 @@ mod coverage_paths;
 mod index_lineage;
 #[path = "schema_state/partition_dependencies.rs"]
 mod partition_dependencies;
+#[path = "schema_state/policy_triggers.rs"]
+mod policy_triggers;
 use no_mistakes_postgres_sql::{
     extract_migration_facts, CategoryCoverage, SchemaCoverageCategory, SchemaIdentityKind,
     SchemaState,

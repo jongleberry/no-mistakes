@@ -39,11 +39,8 @@ pub(in crate::schema_state::replay) fn create(
             .relations
             .iter()
             .all(|name| resolve::relation_key(state, name).is_some());
-    let function_candidates = create
-        .functions
-        .iter()
-        .flat_map(|name| named::function_keys(state, name, None))
-        .collect();
+    let (function_candidates, function_dependencies) =
+        named::view_function_dependencies(state, &create.functions);
     let type_dependencies = super::type_references::bound_types(state, &create.query);
     let direct_columns = if dependencies.len() == 1 {
         dependencies
@@ -54,7 +51,11 @@ pub(in crate::schema_state::replay) fn create(
     };
     let comment = previous.and_then(|old| old.comment.clone());
     let comment_provenance = previous.and_then(|old| old.comment_provenance.clone());
+    let triggers = previous.map(|old| old.triggers.clone()).unwrap_or_default();
     let mut coverage = RelationCoverage::proven();
+    if let Some(old) = previous {
+        coverage.triggers.clone_from(&old.coverage.triggers);
+    }
     coverage.mark_unknown(Cat::Columns, "view output types require query analysis", at);
     state.relations.insert(
         key,
@@ -89,9 +90,10 @@ pub(in crate::schema_state::replay) fn create(
                 definition_stale: false,
                 dependencies,
                 function_candidates,
+                function_dependencies,
                 dependencies_complete,
             }),
-            triggers: BTreeMap::new(),
+            triggers,
             policies: BTreeMap::new(),
             row_security_enabled: false,
             row_security_forced: false,

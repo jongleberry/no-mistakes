@@ -11,8 +11,8 @@ CREATE VIEW complex_view AS SELECT id FROM renamed_source ORDER BY id;
 ALTER TABLE renamed_source RENAME COLUMN id TO new_id;
 
 CREATE FUNCTION source_rows() RETURNS SETOF integer LANGUAGE sql AS $$ SELECT 1 $$;
-CREATE VIEW function_view AS SELECT * FROM source_rows();
+CREATE VIEW function_view AS SELECT * FROM public.source_rows();
 CREATE MATERIALIZED VIEW lateral_function_view AS
-  SELECT item FROM alias_source CROSS JOIN LATERAL source_rows() AS result(item);
+  SELECT item FROM alias_source CROSS JOIN LATERAL public.source_rows() AS result(item);
 CREATE VIEW nested_function_view AS SELECT * FROM function_view;
 DROP FUNCTION source_rows() CASCADE;

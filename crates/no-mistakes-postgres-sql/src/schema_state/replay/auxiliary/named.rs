@@ -5,6 +5,7 @@ use crate::schema_state::{
     SchemaState, SqlQualifiedName, SqlSchemaAuxiliaryEvent as Event,
 };
 use sqlparser::ast::{AlterTypeAddValue, AlterTypeAddValuePosition};
+use std::collections::BTreeSet;
 
 mod comment;
 mod expression_dependents;
@@ -159,17 +160,29 @@ pub(super) fn cascade_function(
         .iter_mut()
         .filter_map(|(key, rel)| rel.view.as_mut().map(|view| (key, view)))
     {
-        if view.function_candidates.contains(key) {
-            let ambiguous = view
-                .function_candidates
-                .iter()
-                .any(|other| other != key && other.name == key.name);
-            if ambiguous {
-                view.dependencies_complete = false;
-            } else {
-                dropped.push(relation.clone());
-            }
+        if view.function_dependencies.contains(key) {
+            dropped.push(relation.clone());
+        } else if view.function_candidates.contains(key) {
+            view.dependencies_complete = false;
         }
     }
     views::cascade_relation_dependents(state, &dropped, at);
+}
+
+pub(super) fn view_function_dependencies(
+    state: &SchemaState,
+    functions: &[SqlQualifiedName],
+) -> (BTreeSet<SchemaFunctionKey>, BTreeSet<SchemaFunctionKey>) {
+    let mut candidates = BTreeSet::new();
+    let mut dependencies = BTreeSet::new();
+    for name in functions {
+        let keys = function_keys(state, name, None);
+        if let [key] = keys.as_slice() {
+            if name.schema.is_some() {
+                dependencies.insert(key.clone());
+            }
+        }
+        candidates.extend(keys);
+    }
+    (candidates, dependencies)
 }

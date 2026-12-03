@@ -2,15 +2,19 @@ use super::super::resolve;
 use super::named;
 use crate::idents::pg_quote_ident;
 use crate::schema_state::{
-    SchemaCoverageCategory as Cat, SchemaProvenance, SchemaState, SchemaTrigger, SchemaTriggerMode,
-    SqlQualifiedName, SqlSchemaCreateTrigger, SqlSchemaRelationObject as Change,
+    SchemaCoverageCategory as Cat, SchemaProvenance, SchemaRelationKind, SchemaState,
+    SchemaTrigger, SchemaTriggerMode, SqlQualifiedName, SqlSchemaCreateTrigger,
+    SqlSchemaRelationObject as Change,
 };
 use sqlparser::ast::{Ident, ObjectName};
+use std::collections::BTreeSet;
 
 mod columns;
 mod partition;
 mod policies;
-pub(in crate::schema_state::replay) use columns::{drop_column_dependents, rename_local_column};
+pub(in crate::schema_state::replay) use columns::{
+    drop_column_dependents, invalidate_policy_relation_references, rename_local_column,
+};
 pub(in crate::schema_state::replay) use partition::{
     clone_partition_triggers, detach_partition_triggers,
 };
@@ -51,23 +55,22 @@ pub(in crate::schema_state::replay) fn apply(
 
 fn drop_trigger(state: &mut SchemaState, key: RelationKey, name: &str) {
     let relation = state.relations.get_mut(&key).expect("resolved relation");
-    if relation
-        .triggers
-        .remove(name)
-        .is_some_and(|trigger| trigger.row_level)
+    if relation.triggers.remove(name).is_none()
+        || relation.kind != SchemaRelationKind::PartitionedTable
     {
-        for child in resolve::descendant_closure(state, key, false)
-            .into_iter()
-            .skip(1)
-        {
-            let relation = state.relations.get_mut(&child).expect("known partition");
-            if relation
-                .triggers
-                .get(name)
-                .is_some_and(|trigger| trigger.inherited_from.is_some())
-            {
-                relation.triggers.remove(name);
-            }
+        return;
+    }
+    let targets = resolve::descendant_closure(state, key.clone(), false);
+    let mut removed_from = BTreeSet::from([key]);
+    for child in targets.into_iter().skip(1) {
+        let relation = state.relations.get_mut(&child).expect("known partition");
+        let inherited = relation
+            .triggers
+            .get(name)
+            .and_then(|trigger| trigger.inherited_from.as_ref());
+        if inherited.is_some_and(|origin| removed_from.contains(origin)) {
+            relation.triggers.remove(name);
+            removed_from.insert(child);
         }
     }
 }

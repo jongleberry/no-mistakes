@@ -47,6 +47,8 @@ pub struct SchemaView {
     #[serde(default)]
     pub(crate) definition_stale: bool,
     pub function_candidates: BTreeSet<SchemaFunctionKey>,
+    #[serde(default)]
+    pub(crate) function_dependencies: BTreeSet<SchemaFunctionKey>,
     pub dependencies_complete: bool,
 }
 

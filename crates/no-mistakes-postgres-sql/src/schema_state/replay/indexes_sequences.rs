@@ -106,7 +106,14 @@ pub(super) fn drop_index(
     {
         relation.indexes.remove(&name.name);
         if let Some(owner) = &dropped_owner {
-            super::alter::drop_partition_indexes(state, owner, &name.name);
+            let partition_keys = super::alter::drop_partition_indexes(state, owner, &name.name);
+            if cascade {
+                for (partition, columns) in partition_keys {
+                    super::alter::drop_referencing_foreign_keys(
+                        state, &partition, &columns, provenance,
+                    );
+                }
+            }
         }
     }
     if cascade

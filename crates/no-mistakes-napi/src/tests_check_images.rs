@@ -81,6 +81,9 @@ fn check_json_images_preserves_definition_suppressions_and_wide_aliased_services
     let rules = report["rules"].as_array().unwrap();
     assert_eq!(rules.len(), 1, "{report}");
     assert_eq!(rules[0]["file"], ".github/workflows/wide.yml");
-    assert!(rules[0]["message"].as_str().unwrap().contains("memcached:1"));
+    assert!(rules[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("memcached:1"));
     assert_eq!(report["advisories"], json!([]), "{report}");
 }

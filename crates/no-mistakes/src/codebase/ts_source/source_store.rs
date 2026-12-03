@@ -18,11 +18,11 @@ mod rust_complexity;
 mod structured_yaml;
 mod validation;
 mod yaml;
+/// Memoized result of a strict UTF-8 source read.
+pub use no_mistakes_ts_analysis::source_access::SourceReadOutcome;
 pub(crate) use read::resolve_path_preserving_symlinks;
 use read::{once_lock_slot, read_utf8_arc};
 use validation::ValidatedPathCache;
-/// Memoized result of a strict UTF-8 source read.
-pub use no_mistakes_ts_analysis::source_access::SourceReadOutcome;
 
 type JsonParseSlots = DashMap<PathBuf, Arc<OnceLock<JsonParseOutcome>>>;
 type YamlDocumentSlots = DashMap<(PathBuf, yaml::YamlProjection), Arc<OnceLock<yaml::CachedYaml>>>;

@@ -10,3 +10,6 @@ unicode:
     - uses: "é/action@v1"
 no_steps:
   name: no action
+long_unicode:
+  steps:
+    - uses: "docker://€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€@v1"

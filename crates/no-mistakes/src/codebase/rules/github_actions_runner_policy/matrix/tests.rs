@@ -251,7 +251,7 @@ fn final_include_with_complete_projection_is_definite_in_either_outcome() {
 }
 
 #[test]
-fn a_comparison_limit_does_not_hide_a_definite_array_runner() {
+fn a_comparison_limit_preserves_definite_runners_from_unchanged_base_rows() {
     let root = crate::test_support::rule_fixture_root(RULE_ID);
     let source = std::fs::read_to_string(root.join("matrix/comparisons.yml")).unwrap();
     let mut cases: Value = serde_yaml::from_str(&source).unwrap();
@@ -268,7 +268,14 @@ fn a_comparison_limit_does_not_hide_a_definite_array_runner() {
         resolve_runs_on(job.as_mapping().unwrap(), &mixed_template),
         RunsOn::Unanalyzable(reason) if reason.contains("comparison work limit")
     ));
-    job["strategy"]["matrix"]["runner"][0] = Value::from("fleet-small");
+    job["strategy"]["matrix"]["runner"][0] = Value::from("fleet-denied");
+    assert!(matches!(
+        resolve_runs_on(job.as_mapping().unwrap(), &job["runs-on"]),
+        RunsOn::Partial { labels, reason }
+            if labels == BTreeSet::from(["fleet-denied".to_owned()])
+                && reason.contains("comparison work limit")
+    ));
+    job["strategy"]["matrix"]["include"][0]["runner"] = Value::from("fleet-allowed");
     assert!(matches!(
         resolve_runs_on(job.as_mapping().unwrap(), &job["runs-on"]),
         RunsOn::Unanalyzable(reason) if reason.contains("comparison work limit")

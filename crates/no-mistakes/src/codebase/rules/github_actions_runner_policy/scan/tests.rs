@@ -168,3 +168,41 @@ rules:
         assert_eq!(work.get("yaml.positional_parses").copied().unwrap_or_default(), expected, "{excluded}");
     }
 }
+
+#[test]
+fn matrix_projection_limit_keeps_literal_restrictions_without_guessing_membership() {
+    use crate::codebase::rules::github_actions_runner_policy::options::RestrictedLabelPolicy;
+
+    let root = crate::test_support::rule_fixture_root(RULE_ID).join("projection-limit");
+    let rel = ".github/workflows/ci.yml";
+    let path = root.join(rel);
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(std::slice::from_ref(&path))));
+    let options = compile(Options {
+        allowed_labels: Some(vec!["fleet-allowed".into()]),
+        required_jobs: BTreeMap::from([("ci.yml:oversized".into(), "fleet-allowed".into())]),
+        exact_label_jobs: BTreeMap::from([("fleet-denied".into(), vec!["ci.yml:ample".into()])]),
+        restricted_labels: BTreeMap::from([("fleet-denied".into(), RestrictedLabelPolicy {
+            disallow_services: true,
+            ..RestrictedLabelPolicy::default()
+        })]),
+        ..Options::default()
+    }).unwrap();
+    for mode in [Unanalyzable::Advise, Unanalyzable::Ignore] {
+        let result = scan_workflow(&root, &path, rel, &sources, &options, mode);
+        assert!(!result.unresolved_workflow);
+        assert_eq!(result.unresolved_jobs.len(), 1);
+        assert_eq!(result.unresolved_jobs.first().unwrap().job, "oversized");
+        assert!(result.matched_required.is_empty());
+        assert!(result.label_jobs.is_empty());
+        let findings = &result.diagnostics.findings;
+        assert_eq!(findings.len(), 2, "{findings:?}");
+        assert!(findings.iter().all(|finding| finding.target.as_deref() == Some("oversized")));
+        assert!(findings.iter().any(|finding| finding.message.contains("disallowed runner label") && finding.message.contains("fleet-denied")));
+        assert!(findings.iter().any(|finding| finding.message.contains("services")));
+        let advisories = &result.diagnostics.advisories;
+        assert_eq!(advisories.len(), usize::from(matches!(mode, Unanalyzable::Advise)));
+        if let Some(advisory) = advisories.first() {
+            assert!(advisory.message.contains("strategy.matrix") && advisory.message.contains("projection limit"));
+        }
+    }
+}

@@ -1,9 +1,10 @@
+use super::matrix::{LookupBudget, MAX_LOOKUP_WORK};
 use serde_yaml::{Mapping, Value};
 use std::{collections::BTreeMap, sync::Arc};
 
 use self::comparison::ComparisonBudget;
 use self::enumeration::base_matrix_rows;
-use self::includes::apply_includes;
+use self::includes::{apply_includes, last_referenced_overlay};
 
 mod comparison;
 mod enumeration;
@@ -113,23 +114,13 @@ pub(super) fn unoverwritten_base_rows<'a>(
     job: &'a Mapping,
     referenced_paths: &[&[&str]],
 ) -> Option<Vec<Row<'a>>> {
-    let strategy = job.get("strategy").and_then(Value::as_mapping)?;
-    let matrix = (!strategy.contains_key("<<"))
-        .then(|| strategy.get("matrix").and_then(Value::as_mapping))??;
-    if matrix.contains_key("<<") || matrix.contains_key("exclude") {
+    let matrix = checked_matrix(job).ok()?;
+    if matrix.contains_key("exclude") {
         return None;
     }
     if let Some(include) = matrix.get("include") {
-        let touches = include.as_sequence()?.iter().any(|item| {
-            item.as_mapping().is_none_or(|map| {
-                map.contains_key("<<")
-                    || map.keys().any(|k| {
-                        k.as_str()
-                            .is_none_or(|n| referenced_paths.iter().any(|path| path[0].eq_ignore_ascii_case(n)))
-                    })
-            })
-        });
-        if touches {
+        let mut lookups = LookupBudget::with_limit(MAX_LOOKUP_WORK);
+        if last_referenced_overlay(include.as_sequence()?, referenced_paths, &mut lookups).ok()?.is_some() {
             return None;
         }
     }

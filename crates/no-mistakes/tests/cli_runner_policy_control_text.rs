@@ -109,7 +109,7 @@ fn markdown_renders_message_markup_as_literal_text() {
             _ => {}
         }
     }
-    let message = "[inert](https://example.invalid) **strong** <b>html</b> `code`";
+    let message = "[inert](https://example.invalid) **strong** <b>html</b> `code` &copy;";
     assert!(text.contains(message), "{text}");
     let json = run("json");
     let report: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();

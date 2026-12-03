@@ -12,6 +12,7 @@ const {
   selectRustCrates,
 } = require("./rust-crate-scope.cjs");
 const { triggersRust } = require("./rust-pr-scope.cjs");
+const { clippyArgs } = require("./rust-clippy-scope.cjs");
 
 const REPO_ROOT = path.resolve(__dirname, "../..");
 const graph = loadWorkspaceGraph(REPO_ROOT);
@@ -124,11 +125,6 @@ test("non-Rust docs keep scope narrow while empty or unreadable inputs fail open
   );
   assert.equal(select(["README.md"]).rust, false);
   assert.deepEqual(select([]).jobs, ALL);
-  const missingRoot = selectRustCrates([{ status: "M", path: "crates/no-mistakes/src/lib.rs" }], {
-    triggersRust,
-    repoRoot: path.join(REPO_ROOT, "does-not-exist-workspace-dir"),
-  });
-  assert.deepEqual({ all: missingRoot.all, jobs: missingRoot.jobs }, { all: true, jobs: ALL });
   const partial = buildGraph([{ name: "no-mistakes", dir: "crates/no-mistakes", deps: [] }]);
   assert.equal(
     selectRustCrates([{ status: "M", path: "crates/no-mistakes/src/lib.rs" }], {
@@ -137,6 +133,45 @@ test("non-Rust docs keep scope narrow while empty or unreadable inputs fail open
     }).jobs["rust-lockfile"],
     true,
   );
+});
+
+test("Clippy scopes non-Rust crate inputs, including both sides of a rename", () => {
+  const removed = { status: "D", path: "crates/no-mistakes-lockfile/embedded.json" };
+  assert.deepEqual(clippyArgs([removed], { graph }), [
+    "--package=no-mistakes",
+    "--package=no-mistakes-lockfile",
+    "--package=no-mistakes-napi",
+  ]);
+  const added = { status: "A", path: "crates/no-mistakes-coverage/embedded.json" };
+  assert.deepEqual(clippyArgs([removed, added], { graph }), [
+    "--package=no-mistakes",
+    "--package=no-mistakes-coverage",
+    "--package=no-mistakes-lockfile",
+    "--package=no-mistakes-napi",
+    "--package=no-mistakes-rules-quality",
+  ]);
+  assert.deepEqual(clippyArgs([{ path: "README.md" }], { graph }), []);
+  assert.deepEqual(clippyArgs([{ path: "Cargo.lock" }], { graph }), ["--workspace"]);
+});
+
+test("workspace graph failures explain the fallback on stderr and keep stdout parseable", () => {
+  const result = spawnSync(
+    process.execPath,
+    [
+      "-e",
+      `const { formatScopeOutputs, selectRustCrates } = require("./rust-crate-scope.cjs");
+       const selection = selectRustCrates([{ path: "src/lib.rs" }], {
+         triggersRust: () => true,
+         repoRoot: "does-not-exist-workspace-dir",
+       });
+       process.stdout.write(formatScopeOutputs(selection));`,
+    ],
+    { cwd: __dirname, encoding: "utf8" },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, runScopeCli(["--all"]).stdout);
+  assert.match(result.stderr, /Could not load the Cargo workspace graph; selecting all crates:/);
+  assert.match(result.stderr, /does-not-exist-workspace-dir/);
 });
 
 test("rust-pr-scope CLI emits per-crate outputs for scoped changes, docs-only, and --all", () => {

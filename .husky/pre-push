@@ -14,15 +14,11 @@ if ! git fetch "$remote_url" main >/dev/null 2>&1; then
 fi
 base=$(git rev-parse --verify "FETCH_HEAD^{commit}") || exit 1
 
-# Clippy is the slow check; run it only when a pushed branch changes Rust
-# inputs, when main itself is pushed, or when no branch ref was inspected
-# (CONTRIBUTING.md#shared-machines-and-memory).
-rust_changed=0
+head=$(git rev-parse --verify HEAD) || exit 1
+clippy_scope=
 branch_seen=0
-main_pushed=0
-rust_inputs='(\.rs$|(^|/)Cargo\.(toml|lock)$|^rust-toolchain|(^|/)\.?clippy\.toml$|^\.cargo/)'
 
-while read -r local_ref local_sha remote_ref _
+while read -r _local_ref local_sha remote_ref _
 do
   # Select by destination: local_ref is a bare object id for `git push <sha>:<ref>`.
   case "$remote_ref" in
@@ -35,7 +31,7 @@ do
     continue
   fi
   if [ "$remote_ref" = "refs/heads/main" ]; then
-    main_pushed=1
+    clippy_scope=--workspace
     continue
   fi
 
@@ -47,10 +43,11 @@ do
     exit 1
   fi
 
-  branch_seen=1
-  if git diff -z --no-renames --name-only "$base" "$local_sha" | tr '\0' '\n' | grep -Eq "$rust_inputs"; then
-    rust_changed=1
+  # The workspace graph comes from this checkout.
+  if [ "$local_sha" != "$head" ]; then
+    clippy_scope=--workspace
   fi
+  branch_seen=1
 done
 
 if ! command -v ast-grep >/dev/null 2>&1; then
@@ -89,12 +86,22 @@ pid_fixtures=$!
 echo "Running cargo fmt..."
 cargo fmt --all -- --check </dev/null &
 pid_fmt=$!
-if [ "$rust_changed" = 1 ] || [ "$main_pushed" = 1 ] || [ "$branch_seen" = 0 ]; then
-  echo "Running Clippy..."
-  cargo clippy --locked --workspace --all-targets --all-features -- -D warnings </dev/null &
+if [ "$branch_seen" = 0 ]; then
+  clippy_scope=--workspace
+elif [ -z "$clippy_scope" ]; then
+  if ! clippy_scope=$(node .github/scripts/rust-clippy-scope.cjs "$base" "$head" </dev/null); then
+    clippy_scope=--workspace
+  fi
+fi
+if [ -n "$clippy_scope" ]; then
+  set -f
+  set -- $clippy_scope
+  set +f
+  echo "Running Clippy: $*"
+  cargo clippy --locked "$@" --all-targets --all-features -- -D warnings </dev/null &
   pid_clippy=$!
 else
-  echo "Skipping Clippy: no Rust, Cargo, or toolchain files changed since main."
+  echo "Skipping Clippy: no Rust inputs or crate files changed since main."
   pid_clippy=
 fi
 

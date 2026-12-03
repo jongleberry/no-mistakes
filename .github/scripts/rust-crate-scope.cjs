@@ -132,12 +132,17 @@ function allJobs(value) {
   return Object.fromEntries(CRATE_JOBS.map(({ output }) => [output, value]));
 }
 
-function selectRustCrates(changes, { triggersRust, repoRoot = REPO_ROOT, graph } = {}) {
+function selectRustCrates(
+  changes,
+  { triggersRust, repoRoot = REPO_ROOT, graph, includeCratePaths = false } = {},
+) {
   if (typeof triggersRust !== "function") throw new Error("Expected triggersRust predicate");
   if (changes.length === 0)
     return { rust: true, all: true, selectedCrates: null, jobs: allJobs(true) };
-  const rustChanges = changes.filter(({ path: filePath }) => triggersRust(filePath));
-  if (rustChanges.length === 0) {
+  const inputs = includeCratePaths
+    ? changes
+    : changes.filter(({ path: filePath }) => triggersRust(filePath));
+  if (inputs.length === 0) {
     return { rust: false, all: false, selectedCrates: new Set(), jobs: allJobs(false) };
   }
 
@@ -145,14 +150,25 @@ function selectRustCrates(changes, { triggersRust, repoRoot = REPO_ROOT, graph }
   if (!workspaceGraph) {
     try {
       workspaceGraph = loadWorkspaceGraph(repoRoot);
-    } catch {
+    } catch (error) {
+      console.error(
+        `Could not load the Cargo workspace graph; selecting all crates: ${error.message}`,
+      );
       return { rust: true, all: true, selectedCrates: null, jobs: allJobs(true) };
     }
   }
 
   const direct = new Set();
-  for (const { path: filePath } of rustChanges) {
+  for (const { path: filePath } of inputs) {
     const owners = ownersForPath(filePath, workspaceGraph);
+    if (
+      includeCratePaths &&
+      !owners &&
+      !triggersRust(filePath) &&
+      !SHARED_CRATE_PREFIXES.some((prefix) => filePath.startsWith(prefix))
+    ) {
+      continue;
+    }
     if (
       !owners ||
       owners.length === 0 ||
@@ -166,6 +182,9 @@ function selectRustCrates(changes, { triggersRust, repoRoot = REPO_ROOT, graph }
       };
     }
     for (const owner of owners) direct.add(owner);
+  }
+  if (direct.size === 0) {
+    return { rust: false, all: false, selectedCrates: new Set(), jobs: allJobs(false) };
   }
 
   const selectedCrates = expandReverseDeps(direct, workspaceGraph);

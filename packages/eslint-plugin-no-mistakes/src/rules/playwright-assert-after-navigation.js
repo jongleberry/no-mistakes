@@ -6,9 +6,14 @@ const { isFunction, unwrapExpression } = require("./async-ast");
 const { localFunction } = require("./async-consumer-local-proof");
 const { isDefinitelyUndefinedValue } = require("./imported-call-undefined");
 const { createBrowserBindings } = require("./playwright-browser-bindings");
-const { bindArgument, fixtureBindings, valueOf } = require("./playwright-navigation-bindings");
+const {
+  bindArgument,
+  fixtureBindings,
+  identityCallback,
+  opaqueArgumentPages,
+  valueOf,
+} = require("./playwright-navigation-bindings");
 const { argumentAt } = require("./logical-call");
-const { resolveModuleBinding } = require("./module-binding");
 const { completePromiseAll, promiseAllMembers } = require("./playwright-navigation-concurrency");
 const { deferredUrlWait, navigationEvent } = require("./playwright-navigation-events");
 const {
@@ -35,8 +40,10 @@ module.exports = rule(
   },
   (context) => {
     const suppressed = ruleSuppression(context, RULE_ID);
-    const modules = new Set(["@playwright/test"]);
-    const { extractCallTarget, extractStepTarget } = createBrowserBindings(context, modules);
+    const { extractCallTarget, extractStepTarget } = createBrowserBindings(
+      context,
+      new Set(["@playwright/test"]),
+    );
     const reported = new Set();
     const calls = [];
 
@@ -78,6 +85,14 @@ module.exports = rule(
           }
           return current;
         }
+        if (node?.type === "ConditionalExpression") {
+          const afterTest = skipOperands ? current : expression(node.test, current, false, member);
+          const alternate = afterTest.map(copyFlow);
+          return joinFlows(
+            expression(node.consequent, afterTest, waits, member, skipOperands),
+            expression(node.alternate, alternate, waits, member, skipOperands),
+          );
+        }
         const emit = member
           ? (pending) => member.expired.add(pending)
           : (pending) => report(pending.site);
@@ -105,14 +120,9 @@ module.exports = rule(
         const callee = unwrapExpression(node.callee);
         const target = isFunction(callee) ? callee : localFunction(callee, context);
         if (!target) {
-          if (waits && resolveModuleBinding(callee, context)?.source) {
-            for (const argument of node.arguments) {
-              const page = valueOf(argument, context, bindings)?.page;
-              if (page) {
-                for (const flow of current)
-                  applyEvent(flow, { kind: "opaque", page }, node, emit, member);
-              }
-            }
+          for (const page of waits ? opaqueArgumentPages(node, context, bindings) : []) {
+            for (const flow of current)
+              applyEvent(flow, { kind: "opaque", page }, node, emit, member);
           }
           return current;
         }
@@ -178,10 +188,11 @@ module.exports = rule(
       "Program:exit"() {
         for (const call of calls) {
           const target = extractCallTarget(call, { includeHooks: false });
-          if (target?.kind === "fn") {
+          const fn = target?.kind === "fn" ? target.fn : identityCallback(target?.node, context);
+          if (fn) {
             const flows = inspect(
-              target.fn,
-              fixtureBindings(target.fn, context),
+              fn,
+              fixtureBindings(fn, context),
               [emptyFlow()],
               true,
               undefined,

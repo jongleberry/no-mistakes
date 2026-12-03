@@ -3,7 +3,7 @@
 const { unwrapExpression } = require("./async-ast");
 const { stableConstInitializer } = require("./async-target-bindings");
 const { memberName } = require("./playwright-static-call");
-const { expectOrigin, valueOf } = require("./playwright-navigation-bindings");
+const { expectOrigin, navigationMemberName, valueOf } = require("./playwright-navigation-bindings");
 
 const ACTIONS = new Set([
   "check",
@@ -51,9 +51,10 @@ const LOCATOR_MATCHERS = new Set([
 
 function navigationEvent(call, context, bindings) {
   const callee = unwrapExpression(call.callee);
-  const method = memberName(callee);
-  if (!method || callee.optional) return null;
+  if (callee?.type !== "MemberExpression" || callee.optional) return null;
   const receiver = valueOf(callee.object, context, bindings);
+  const method = receiver?.page ? navigationMemberName(callee, context) : memberName(callee);
+  if (!method) return null;
   if (receiver?.page) {
     if (ACTIONS.has(method)) return { kind: "action", page: receiver.page };
     if (receiver.kind === "page" && method === "goto") {

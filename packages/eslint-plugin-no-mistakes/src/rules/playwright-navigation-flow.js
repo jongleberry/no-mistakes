@@ -34,6 +34,8 @@ function applyEvent(flow, event, site, report, member) {
     flow.possibleActions.delete(page);
     return;
   }
+  const earlier =
+    member && confirmsAction && !flow.possibleActions.has(page) ? [...flow.pending] : [];
   if (kind !== "urlWait") {
     for (const pending of flow.pending) {
       if (pending.page === page && (kind !== "urlAssertion" || pending.allowsUrlAssertion)) {
@@ -49,10 +51,19 @@ function applyEvent(flow, event, site, report, member) {
     const possible = flow.possibleActions.delete(page);
     if (possible || member) {
       const concurrent = possible ? undefined : member;
-      concurrent?.confirmations.add(page);
+      if (concurrent) recordConfirmation(concurrent, page, earlier);
       flow.pending.add({ site, page, allowsUrlAssertion: false, concurrent });
     }
   }
+}
+
+function recordConfirmation(trace, page, earlier) {
+  let pending = trace.confirmations.get(page);
+  if (!pending) {
+    pending = new Set();
+    trace.confirmations.set(page, pending);
+  }
+  for (const obligation of earlier) pending.add(obligation);
 }
 
 function summarizeFlows(flows) {
@@ -105,6 +116,14 @@ function awaitedOperand(node, current, member, evaluate) {
   if (node?.type === "AssignmentExpression") {
     return awaitedOperand(node.right, current, member, evaluate);
   }
+  if (node?.type === "ConditionalExpression") {
+    const afterTest = awaitedOperand(node.test, current, member, evaluate);
+    const alternate = afterTest.map(copyFlow);
+    return joinFlows(
+      awaitedOperand(node.consequent, afterTest, member, evaluate),
+      awaitedOperand(node.alternate, alternate, member, evaluate),
+    );
+  }
   if (node?.type === "SequenceExpression") {
     for (const item of node.expressions) current = awaitedOperand(item, current, member, evaluate);
     return current;
@@ -136,5 +155,6 @@ module.exports = {
   copyFlow,
   emptyFlow,
   joinFlows,
+  recordConfirmation,
   summarizeFlows,
 };

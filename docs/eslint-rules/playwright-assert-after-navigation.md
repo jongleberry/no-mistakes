@@ -72,8 +72,9 @@ imported call without `await` does not clear a known obligation. Use a direct
 same-file assertion when the test needs a definite result.
 
 The rule analyzes statement order, assignments, awaited call arguments, deferred
-`waitForURL()` promises bound to `const` identifiers, and explicit `if`
-branches. Each path where an action runs needs a destination assertion after
+`waitForURL()` promises bound to `const` identifiers, and conditional branches.
+A stable same-file constant can identify a Playwright method on a tracked page
+or locator. A same-file identity function can pass a test callback through. Each path where an action runs needs a destination assertion after
 its URL check.
 A branch join keeps a bounded number of action combinations distinct and summarizes any
 additional paths, retaining their pending checks and possible actions.

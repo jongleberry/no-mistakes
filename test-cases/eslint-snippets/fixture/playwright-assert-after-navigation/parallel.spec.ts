@@ -298,3 +298,34 @@ test("does not pair a completed nested URL wait with a later action", async ({ p
     page.getByRole("link").click(),
   ]);
 });
+
+test("requires the earlier destination before the next parallel navigation", async ({ page }) => {
+  await page.goto("/start");
+  await Promise.all([
+    page.waitForURL("/orders"),
+    page.getByRole("link", { name: "Orders" }).click(),
+  ]);
+  await expect(page.getByRole("heading")).toHaveText("Orders");
+});
+
+test("allows assertions on both destinations around the parallel navigation", async ({ page }) => {
+  await page.goto("/start");
+  await expect(page.getByRole("heading")).toHaveText("Start");
+  await Promise.all([
+    page.waitForURL("/orders"),
+    page.getByRole("link", { name: "Orders" }).click(),
+  ]);
+  await expect(page.getByRole("heading")).toHaveText("Orders");
+});
+
+test("keeps a later promise-valued click active after an earlier confirmation", async ({
+  page,
+}) => {
+  await Promise.all([
+    page.getByRole("link", { name: "Orders" }).click(),
+    await page.waitForURL("/orders"),
+    await expect(page.getByRole("heading")).toHaveText("Orders"),
+    page.getByRole("link", { name: "Settings" }).click(),
+  ]);
+  await page.waitForURL("/settings");
+});

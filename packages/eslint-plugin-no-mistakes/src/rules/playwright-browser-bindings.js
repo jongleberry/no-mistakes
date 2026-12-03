@@ -41,7 +41,7 @@ function createBrowserBindings(context, modules) {
     return match ? propertyKey(match) : null;
   }
 
-  function memberApi(owner, key) {
+  function memberApi(owner, key, allowSteps) {
     if (!owner) return null;
     if (owner.kind === "opaque") return owner;
     if (owner.kind === "namespace") {
@@ -58,20 +58,21 @@ function createBrowserBindings(context, modules) {
       if (MODIFIERS.has(key)) return { kind: "modifier", key };
       if (HOOKS.has(key)) return { kind: "hook", key };
       if (owner.kind === "test" && key === "extend") return { kind: "extend" };
-      if (owner.kind === "test" && key === "step") return { kind: "step" };
+      if (allowSteps && owner.kind === "test" && key === "step") return { kind: "step" };
     }
     return null;
   }
 
-  function resolveRegistrar(node, seen = new Set()) {
+  function resolveRegistrar(node, seen = new Set(), allowSteps = false) {
     node = unwrapExpression(node);
     if (node.type === "MemberExpression") {
-      return memberApi(resolveRegistrar(node.object, seen), memberKey(node));
+      const owner = resolveRegistrar(node.object, seen, allowSteps);
+      return memberApi(owner, memberKey(node), allowSteps);
     }
     if (node.type === "CallExpression") {
       const cjs = requireSource(node, context);
       if (cjs && modules.has(cjs)) return { kind: "namespace", source: cjs };
-      const api = resolveRegistrar(node.callee, seen);
+      const api = resolveRegistrar(node.callee, seen, allowSteps);
       return api?.kind === "extend" || api?.kind === "mergeTests" ? { kind: "test" } : null;
     }
     if (node.type !== "Identifier") return null;
@@ -82,17 +83,18 @@ function createBrowserBindings(context, modules) {
     const def = variable.defs[0];
     if (def.type === "ImportBinding") {
       return importRegistrar(def, modules, (source, imported) =>
-        memberApi({ kind: "namespace", source }, imported),
+        memberApi({ kind: "namespace", source }, imported, allowSteps),
       );
     }
     if (def.type !== "Variable") return null;
     const initial = def.node.init
       ? def.node.id.type === "Identifier"
-        ? resolveRegistrar(def.node.init, seen)
+        ? resolveRegistrar(def.node.init, seen, allowSteps)
         : def.node.id.type === "ObjectPattern"
           ? memberApi(
-              resolveRegistrar(def.node.init, seen),
+              resolveRegistrar(def.node.init, seen, allowSteps),
               patternKeyForName(def.node.id, node.name),
+              allowSteps,
             )
           : null
       : null;
@@ -104,7 +106,7 @@ function createBrowserBindings(context, modules) {
         return (
           parent?.type === "AssignmentExpression" &&
           parent.left === ref.identifier &&
-          resolveRegistrar(parent.right, seen)
+          resolveRegistrar(parent.right, seen, allowSteps)
         );
       });
     return assigned ? { kind: "opaque", reason: "reassigned Playwright test binding" } : null;
@@ -197,7 +199,11 @@ function createBrowserBindings(context, modules) {
   }
 
   function extractStepTarget(call) {
-    if (call.arguments.length < 2 || resolveRegistrar(call.callee)?.kind !== "step") return null;
+    if (
+      call.arguments.length < 2 ||
+      resolveRegistrar(call.callee, new Set(), true)?.kind !== "step"
+    )
+      return null;
     const target = resolveCallback(call.arguments[1]);
     return target.kind === "fn" ? target.fn : null;
   }

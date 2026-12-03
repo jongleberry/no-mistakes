@@ -1,6 +1,8 @@
 "use strict";
 
-const { unwrapExpression } = require("./async-ast");
+const { isFunction, unwrapExpression } = require("./async-ast");
+const { literalString } = require("../helpers");
+const { localFunction } = require("./async-consumer-local-proof");
 const { resolveVariable, stableConstInitializer } = require("./async-target-bindings");
 const { resolveModuleBinding } = require("./module-binding");
 const { memberName, patternKey } = require("./playwright-static-call");
@@ -25,6 +27,19 @@ const LOCATORS = new Set([
   "contentFrame",
   "owner",
 ]);
+
+function navigationMemberName(node, context) {
+  const direct = memberName(node);
+  if (direct) return direct;
+  const target = unwrapExpression(node);
+  if (target?.type !== "MemberExpression" || !target.computed) return null;
+  let property = unwrapExpression(target.property);
+  const seen = new Set();
+  while (property?.type === "Identifier") {
+    property = unwrapExpression(stableConstInitializer(property, context, seen));
+  }
+  return literalString(property);
+}
 
 function variableFor(node, context) {
   const variable = resolveVariable(node, context);
@@ -79,7 +94,7 @@ function valueOf(node, context, bindings, seen = new Set()) {
   }
   if (node?.type === "MemberExpression" && !node.optional) {
     const receiver = valueOf(node.object, context, bindings, seen);
-    const member = memberName(node);
+    const member = receiver?.page ? navigationMemberName(node, context) : memberName(node);
     if (receiver?.kind === "fixtures") return receiver.fixtures.get(member);
     if (receiver?.kind === "page" && INPUT_DEVICES.has(member)) {
       return { kind: "input", page: receiver.page };
@@ -87,11 +102,9 @@ function valueOf(node, context, bindings, seen = new Set()) {
     return null;
   }
   if (node?.type === "CallExpression" && !node.optional && !node.callee.optional) {
-    const method = memberName(node.callee);
-    if (LOCATORS.has(method)) {
-      const receiver = valueOf(node.callee.object, context, bindings, seen);
-      if (receiver?.page) return { kind: "locator", page: receiver.page };
-    }
+    const receiver = valueOf(node.callee.object, context, bindings, seen);
+    const method = receiver?.page ? navigationMemberName(node.callee, context) : null;
+    if (LOCATORS.has(method)) return { kind: "locator", page: receiver.page };
   }
   return null;
 }
@@ -118,4 +131,40 @@ function expectOrigin(node, context, seen = new Set()) {
   return init ? expectOrigin(init, context, seen) : null;
 }
 
-module.exports = { bindArgument, expectOrigin, fixtureBindings, valueOf };
+function identityCallback(node, context) {
+  node = unwrapExpression(node);
+  if (node?.type !== "CallExpression" || node.optional || node.arguments.length !== 1) return null;
+  const callee = unwrapExpression(node.callee);
+  const wrapper = isFunction(callee) ? callee : localFunction(callee, context);
+  if (wrapper?.async || wrapper?.generator || wrapper?.params.length !== 1) return null;
+  const [param] = wrapper.params;
+  if (param.type !== "Identifier") return null;
+  const body = wrapper.body;
+  const returned =
+    body.type === "BlockStatement" &&
+    body.body.length === 1 &&
+    body.body[0].type === "ReturnStatement"
+      ? body.body[0].argument
+      : body;
+  const value = unwrapExpression(returned);
+  if (value?.type !== "Identifier" || value.name !== param.name) return null;
+  const argument = unwrapExpression(node.arguments[0]);
+  return isFunction(argument) ? argument : localFunction(argument, context);
+}
+
+function opaqueArgumentPages(call, context, bindings) {
+  if (!resolveModuleBinding(call.callee, context)?.source) return [];
+  return call.arguments
+    .map((argument) => valueOf(argument, context, bindings)?.page)
+    .filter(Boolean);
+}
+
+module.exports = {
+  navigationMemberName,
+  bindArgument,
+  expectOrigin,
+  fixtureBindings,
+  identityCallback,
+  opaqueArgumentPages,
+  valueOf,
+};

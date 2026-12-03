@@ -21,3 +21,35 @@ test("checks the destination after passing the response onward", async ({ page }
   console.log(await page.goto("/orders"));
   await expect(page.getByRole("heading")).toHaveText("Orders");
 });
+
+test("requires an assertion after a constant-key goto", async ({ page }) => {
+  const method = "goto";
+  await page[method]("/orders");
+});
+
+test("tracks constant-key locator actions and URL waits", async ({ page }) => {
+  const role = "getByRole";
+  const action = "click";
+  const wait = "waitForURL";
+  await page[role]("link")[action]();
+  await page[wait]("/orders");
+});
+
+test("accepts a destination assertion after constant-key navigation", async ({ page }) => {
+  const method = "goto";
+  await page[method]("/orders");
+  await expect(page.getByRole("heading")).toBeVisible();
+});
+
+test("does not guess a mutable computed method", async ({ page }) => {
+  let method: "goto" = "goto";
+  method = "goto";
+  await page[method]("/orders");
+});
+
+test("tracks a same-file test.step alias", async ({ page }) => {
+  const step = test.step;
+  await step("navigate", async () => {
+    await page.goto("/orders");
+  });
+});

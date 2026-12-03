@@ -169,3 +169,29 @@ pw.test("reports deferred waitForURL without a destination assertion", async ({ 
   await page.getByRole("link").click();
   await nav;
 });
+
+pw.test("reports both awaited conditional destinations", async ({ page }) => {
+  await (process.env.ORDERS ? page.goto("/orders") : page.goto("/settings"));
+});
+
+pw.test("accepts a web-first check on either awaited conditional destination", async ({ page }) => {
+  await (process.env.ORDERS ? page.goto("/orders") : page.goto("/settings"));
+  await pw.expect(page.getByRole("heading")).toBeVisible();
+});
+
+const identity = <T>(callback: T) => callback;
+
+pw.test(
+  "checks a callback passed through a same-file identity function",
+  identity(async ({ page }) => {
+    await page.goto("/orders");
+  }),
+);
+
+pw.test(
+  "accepts an asserted callback passed through a same-file identity function",
+  identity(async ({ page }) => {
+    await page.goto("/orders");
+    await pw.expect(page.getByRole("heading")).toHaveText("Orders");
+  }),
+);

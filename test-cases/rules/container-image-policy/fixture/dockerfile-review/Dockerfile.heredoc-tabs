@@ -1,0 +1,6 @@
+FROM scratch
+COPY <<-EOF /payload
+  EOF
+FROM ghcr.io/payload/example:1
+		EOF
+FROM alpine:3.22

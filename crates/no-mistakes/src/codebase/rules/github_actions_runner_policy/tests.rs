@@ -251,20 +251,28 @@ rules:
       requiredJobs:
         "ci.yml:dynamic-runner": fleet-small
         dynamic-runner: fleet-small
+        "ci.yml:absent-required": fleet-small
       exactLabelJobs:
         fleet-small:
           - ci.yml:dynamic-runner
+          - ci.yml:extra-gpu
 "#
         ))
         .unwrap();
         let diag =
             diagnostics_with_files_and_sources(&root, &config, &files, &sources, false).unwrap();
         assert!(
-            diag.findings.iter().all(|f| !f.message.contains("was not found")
-                && !f.message.contains("expects `ci.yml:dynamic-runner`")),
+            diag.findings.iter().all(|f| !(f.target.as_deref() == Some("dynamic-runner")
+                && (f.message.contains("was not found") || f.message.contains("expects")))),
             "unexpected blocking summary finding under {mode}: {:?}",
             diag.findings
         );
+        assert!(diag.findings.iter().any(|f| {
+            f.target.as_deref() == Some("absent-required") && f.message.contains("was not found")
+        }));
+        assert!(diag.findings.iter().any(|f| {
+            f.target.as_deref() == Some("extra-gpu") && f.message.contains("exactLabelJobs expects")
+        }));
         if mode == "advise" {
             assert!(
                 diag.advisories

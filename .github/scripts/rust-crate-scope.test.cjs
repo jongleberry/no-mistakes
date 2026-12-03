@@ -323,3 +323,11 @@ test("ci.yml wires crate outputs and tests-gate accepts only explicit crate skip
   );
   assert.ok(contractsStep?.run?.includes(".github/scripts/rust-crate-scope.test.cjs"));
 });
+
+test("the PostgreSQL job runs all four default-feature crate suites", () => {
+  const testStep = workflow.jobs["postgres-tests"].steps.at(-1);
+  assert.equal(
+    testStep.run,
+    "cargo test --locked -p no-mistakes-ts-analysis -p no-mistakes-postgres-sql -p no-mistakes-postgres-engine -p no-mistakes-postgres-rules",
+  );
+});

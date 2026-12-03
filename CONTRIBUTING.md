@@ -300,9 +300,9 @@ route-collection seam. Of the two TS analysis suites, changes under
 Other checks can apply. For example, `fixtures/tsconfig/provenance-cache/`
 also selects `rust-napi-validation`.
 
-The dedicated `ts-analysis-tests` CI job feeds
-`Tests with coverage`, and instrumented workspace coverage keeps collecting
-`no-mistakes-ts-analysis`.
+The scoped `postgres-tests` CI job runs the default-feature TS analysis,
+PostgreSQL SQL, engine, and rules suites and feeds `Tests with coverage`.
+The instrumented workspace suites continue to collect coverage for all four crates.
 
 Changes under `crates/no-mistakes-ts-facts/` (or `test-cases/codebase-analysis/mixed-type-import/fixture/importer.mts`)
 select `cargo test --locked -p no-mistakes-ts-facts --features test-instrumentation`

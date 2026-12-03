@@ -10,6 +10,7 @@ use crate::codebase::yaml_document::Document;
 use crate::config::v2::Unanalyzable;
 use crate::fx::FxHashSet;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::suppression::SuppressionIndex;
 use std::path::Path;
 
 pub(super) fn scan_workflow_file(
@@ -29,7 +30,9 @@ pub(super) fn scan_workflow_file(
         }
     };
     let positional = sources.positional_yaml(path, &content);
-    scan_document(&positional.document, 0, rel, opts, policy, &mut diagnostics);
+    let suppression_index = sources.suppressions_for_path(path);
+    let suppression_index = suppression_index.as_ref().map(|index| index as &dyn SuppressionIndex);
+    scan_document(&positional.document, 0, rel, opts, policy, &mut diagnostics, suppression_index);
     if positional.incomplete_line.is_some() {
         if let Some(recovery) = &positional.recovery {
             scan_document(
@@ -39,6 +42,7 @@ pub(super) fn scan_workflow_file(
                 opts,
                 policy,
                 &mut diagnostics,
+                suppression_index,
             );
         }
         diagnostics.unanalyzable(
@@ -61,10 +65,12 @@ pub(super) fn scan_document(
     opts: &CompiledOptions,
     policy: Unanalyzable,
     diagnostics: &mut AnalysisDiagnostics,
+    suppression_index: Option<&dyn SuppressionIndex>,
 ) {
     let mut current_root: Option<usize> = None;
     let mut retained_bytes: usize = 0;
     let mut retained_advisory_bytes: usize = 0;
+    let mut retained_suppressed_bytes: usize = 0;
     let mut dropped_advisories = FxHashSet::default();
     let mut clean_ids: FxHashSet<usize> = FxHashSet::default();
     let action = super::gha_kind(rel) == Some(true);
@@ -81,10 +87,25 @@ pub(super) fn scan_document(
             }
             let context = format!("`{}`", item.key);
             if item.aliased {
+                let suppressed = suppression_index.is_some_and(|index| {
+                    index.matching(RULE_ID, item.line.try_into().ok(), true).is_some()
+                });
+                if suppressed && retained_suppressed_bytes >= MAX_ALIAS_FINDING_BYTES {
+                    return ImageVisit::Continue;
+                }
                 let mut staged = AnalysisDiagnostics::default();
                 evaluate_workflow_image(rel, item.line, &context, item.image, opts, policy, &mut staged);
                 if staged.findings.is_empty() && staged.advisories.is_empty() {
                     clean_ids.insert(item.resolved_id);
+                    return ImageVisit::Continue;
+                }
+                if suppressed {
+                    retained_suppressed_bytes = retained_suppressed_bytes
+                        .saturating_add(diagnostic_bytes(&staged.findings))
+                        .saturating_add(diagnostic_bytes(&staged.advisories));
+                    if retained_suppressed_bytes <= MAX_ALIAS_FINDING_BYTES {
+                        diagnostics.append(staged);
+                    }
                     return ImageVisit::Continue;
                 }
                 let next = retained_bytes.saturating_add(diagnostic_bytes(&staged.findings));

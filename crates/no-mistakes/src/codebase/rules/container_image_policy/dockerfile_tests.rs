@@ -194,3 +194,57 @@ fn stage_arguments_do_not_replace_global_defaults_for_later_from_instructions() 
     );
     assert!(diagnostics.findings.is_empty(), "{:?}", diagnostics.findings);
 }
+
+#[test]
+fn source_continuations_preserve_inline_hashes_and_skip_continued_comments() {
+    use super::super::dockerfile_param::strip_line_continuations;
+
+    let source = "value#suffix\\ \t\n  # comment\n   \n-folded";
+    assert_eq!(strip_line_continuations(source), "value#suffix-folded");
+    assert_eq!(strip_line_continuations("value\\suffix\nunchanged"), "value\\suffix\nunchanged");
+    assert_eq!(strip_line_continuations("value\nunchanged"), "value\nunchanged");
+}
+
+#[test]
+fn modifier_words_keep_quoted_text_and_report_expansion_limit() {
+    use super::super::dockerfile_expand::{ArgScope, ExpandError, MAX_EXPANDED_BYTES};
+    use super::super::dockerfile_param::expand_param_value;
+
+    let scope = ArgScope::default();
+    assert_eq!(
+        expand_param_value(r#"${UNKNOWN:-'ghcr.io/acme/'"tool\$literal"}"#, &scope, None),
+        Ok("ghcr.io/acme/tool$literal".to_owned())
+    );
+    assert_eq!(
+        expand_param_value("${OUTER:-${INNER:-ghcr.io/acme/tool:1}}", &scope, None),
+        Ok("ghcr.io/acme/tool:1".to_owned())
+    );
+    let oversized = "x".repeat(MAX_EXPANDED_BYTES + 1);
+    assert_eq!(
+        expand_param_value(&format!("${{UNSET:-'{oversized}'}}"), &scope, None),
+        Err(ExpandError::BudgetExceeded)
+    );
+    assert_eq!(
+        expand_param_value(&format!(r#""{}\$""#, &oversized[..MAX_EXPANDED_BYTES]), &scope, None),
+        Err(ExpandError::BudgetExceeded)
+    );
+}
+
+#[test]
+fn oversized_literal_copy_source_reports_a_single_uncertainty() {
+    use super::super::dockerfile_expand::MAX_EXPANDED_BYTES;
+
+    let source = format!("FROM scratch\nCOPY --from=example.invalid/{} /in /out\nFROM scratch\n", "a".repeat(MAX_EXPANDED_BYTES));
+    let mut diagnostics = AnalysisDiagnostics::default();
+    scan_dockerfile_source(
+        "Dockerfile",
+        &source,
+        &compiled(&["ghcr.io"], false),
+        Unanalyzable::Advise,
+        &mut diagnostics,
+    );
+    assert!(diagnostics.findings.is_empty());
+    assert_eq!(diagnostics.advisories.len(), 1, "{:?}", diagnostics.advisories);
+    assert_eq!(diagnostics.advisories[0].line, 2);
+    assert!(diagnostics.advisories[0].message.contains("expansion exceeded"));
+}

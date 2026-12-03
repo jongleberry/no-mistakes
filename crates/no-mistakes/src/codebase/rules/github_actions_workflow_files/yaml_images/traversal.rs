@@ -10,7 +10,7 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
         if let Some((jobs_id, jobs)) = doc.field(root, "jobs").and_then(|id| Some((id, doc.mapping(id)?))) {
             let alias = self.traversal.tracks_occurrences().then(|| alias_line_of(doc, jobs_id, None)).flatten();
             for entry in jobs.as_chunks::<2>().0 {
-                if self.limited || (self.traversal.tracks_occurrences() && !self.charge(1)) {
+                if self.traversal.tracks_occurrences() && (self.limited || !self.charge(1)) {
                     return;
                 }
                 self.inspect_job(entry[1], self.occurrence_alias(entry[1], alias));
@@ -50,7 +50,7 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
 
     fn inspect_job(&mut self, job: usize, alias_line: Option<usize>) {
         let doc = self.document;
-        if self.limited || doc.mapping(job).is_none() || !self.charge_mapping(job) {
+        if doc.mapping(job).is_none() || (self.traversal.tracks_occurrences() && self.limited) || !self.charge_mapping(job) {
             return;
         }
         self.inspect_field(job, "uses", alias_line, true);
@@ -79,7 +79,7 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
         let svc_alias = self.occurrence_alias(sid, alias_line);
         if let Some(services) = doc.mapping(sid) {
             for svc in services.as_chunks::<2>().0 {
-                if self.limited || !self.charge_mapping(svc[1]) {
+                if (self.traversal.tracks_occurrences() && self.limited) || !self.charge_mapping(svc[1]) {
                     return;
                 }
                 let item_alias = self.occurrence_alias(svc[1], svc_alias);

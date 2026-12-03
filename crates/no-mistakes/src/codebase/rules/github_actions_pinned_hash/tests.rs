@@ -268,6 +268,7 @@ fn parallel_image_alias_byte_budget_stops_and_reports_unanalyzable() {
     for _ in 0..40 {
         source.push_str("      - parallel: *base\n");
     }
+    source.push_str("  later:\n    container: redis:7\n    services:\n      cache:\n        image: memcached:1\n");
     let (doc, incomplete) = Document::parse_with_comments(&source);
     assert_eq!(incomplete, None);
     let mut findings = Vec::new();
@@ -280,7 +281,9 @@ fn parallel_image_alias_byte_budget_stops_and_reports_unanalyzable() {
     assert!(unanalyzable[0]
         .message
         .contains("YAML image traversal exceeded its budget"));
-    let image_findings = findings.len() - unanalyzable.len();
+    assert!(findings.iter().any(|finding| finding.message.contains("redis:7")));
+    assert!(findings.iter().any(|finding| finding.message.contains("memcached:1")));
+    let image_findings = findings.len() - unanalyzable.len() - 2;
     assert!(
         (20..40).contains(&image_findings),
         "got {image_findings}"

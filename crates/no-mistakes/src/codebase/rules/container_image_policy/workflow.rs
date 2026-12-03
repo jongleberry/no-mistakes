@@ -65,7 +65,7 @@ pub(super) fn scan_workflow_file(
     diagnostics
 }
 
-fn scan_document(
+pub(super) fn scan_document(
     document: &Document,
     start_root: usize,
     rel: &str,
@@ -81,25 +81,34 @@ fn scan_document(
                 current_root = Some(item.root_index);
                 retained_bytes = 0;
             }
-            if item.aliased && retained_bytes >= MAX_ALIAS_FINDING_BYTES {
-                return ImageVisit::Limited;
-            }
             let context = format!("`{}`", item.key);
-            let added = evaluate_image(
-                rel,
-                item.line,
-                &context,
-                item.image,
-                opts,
-                policy,
-                diagnostics,
-            );
             if item.aliased {
+                let mut staged = AnalysisDiagnostics::default();
+                let added = evaluate_image(
+                    rel,
+                    item.line,
+                    &context,
+                    item.image,
+                    opts,
+                    policy,
+                    &mut staged,
+                );
                 let next = retained_bytes.saturating_add(added);
                 if next > MAX_ALIAS_FINDING_BYTES {
                     return ImageVisit::Limited;
                 }
                 retained_bytes = next;
+                diagnostics.append(staged);
+            } else {
+                evaluate_image(
+                    rel,
+                    item.line,
+                    &context,
+                    item.image,
+                    opts,
+                    policy,
+                    diagnostics,
+                );
             }
             ImageVisit::Continue
         }

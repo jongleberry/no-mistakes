@@ -199,34 +199,30 @@ test(
         assert.equal(git.status, 0, git.stderr);
       }
       capture(workspace, sidecar);
-      const changedSource = join(workspace, "src/lib.rs");
-      rmSync(changedSource);
-      mkdirSync(changedSource);
-      cpSync(join(root, "fixtures/rust-drop-test-executables/legacy/target"), target, {
-        recursive: true,
-      });
+    cpSync(join(root, "fixtures/rust-drop-test-executables/legacy/target"), target, {
+      recursive: true,
+    });
 
-      const env = {
-        ...process.env,
-        GITHUB_WORKSPACE: workspace,
-        RUNNER_TEMP: runnerTemp,
-        CARGO_TARGET_DIR: target,
-      };
-      const rejected = spawnSync("bash", ["-e", "-c", verify.run], {
-        cwd: root,
-        env,
-        encoding: "utf8",
-      });
-      assert.equal(rejected.status, 1);
-      assert.match(rejected.stderr, /Refusing symlink or nonregular input/);
-      assert.equal(existsSync(join(target, "debug")), true);
-      const discarded = spawnSync("bash", ["-e", "-c", cleanup.run], {
-        cwd: root,
-        env,
-        encoding: "utf8",
-      });
-      assert.equal(discarded.status, 0, discarded.stderr);
-      assert.equal(existsSync(join(target, "debug")), false);
+    const env = {
+      ...process.env,
+      GITHUB_WORKSPACE: workspace,
+      RUNNER_TEMP: runnerTemp,
+      CARGO_TARGET_DIR: target,
+    };
+    const runValidation = () =>
+      spawnSync("bash", ["-e", "-c", verify.run], { cwd: root, env, encoding: "utf8" });
+    const accepted = runValidation();
+    assert.equal(accepted.status, 0, accepted.stderr);
+    assert.equal(existsSync(join(target, "debug")), true);
+    assert.equal(existsSync(join(sidecar, manifestName)), true);
+
+    const changedSource = join(workspace, "src/lib.rs");
+    rmSync(changedSource);
+    mkdirSync(changedSource);
+    const rejected = runValidation();
+    assert.equal(rejected.status, 0, rejected.stderr);
+    assert.match(rejected.stderr, /Refusing symlink or nonregular input/);
+    assert.equal(existsSync(join(target, "debug")), false);
       assert.equal(existsSync(join(sidecar, manifestName)), false);
       assert.equal(existsSync(changedSource), true);
     } finally {

@@ -2428,7 +2428,11 @@ jobs:
         if: ${{ steps.coverage-workspace-cache.outcome == 'success' && steps.coverage-workspace-cache.outputs.cache-matched-key }}
         continue-on-error: true
         timeout-minutes: 2
-        run: node .github/scripts/cargo-cache-inputs.cjs restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-coverage-cargo-inputs"
+        shell: bash
+        run: |
+          if ! node .github/scripts/cargo-cache-inputs.cjs restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-coverage-cargo-inputs"; then
+            node .github/scripts/discard-coverage-cache.cjs
+          fi
       - &discard-unusable-coverage-cache
         name: Discard unusable coverage cache restore
         if: >-

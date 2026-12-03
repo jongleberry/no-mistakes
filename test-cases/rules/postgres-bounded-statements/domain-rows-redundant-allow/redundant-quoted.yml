@@ -9,7 +9,7 @@ rules:
       include: [sql/lookups.sql]
       maxDomainRows: 5000
       allow:
-        - object: 'table:"finite_codes"'
+        - object: 'table:"FiniteCodes"'
           reason: the same enum key also covers the quoted selector
         - object: table:open_notes
           reason: the body scan stays unbounded

@@ -38,3 +38,18 @@ pub(super) fn ambiguous_columns<'a, 'b>(
         })
         .collect()
 }
+
+pub(super) fn duplicate_key(selector: &str, canonical: &str) -> Vec<(String, String)> {
+    let Some(selector) = selector.strip_prefix("column:") else {
+        return vec![(canonical.to_owned(), String::new())];
+    };
+    selector
+        .match_indices('.')
+        .filter_map(|(dot, _)| {
+            let (table, suffix) = selector.split_at(dot);
+            let column = &suffix[1..];
+            (!table.trim().is_empty() && !column.trim().is_empty())
+                .then(|| (normalize_table_name(table), column.to_owned()))
+        })
+        .collect()
+}

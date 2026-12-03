@@ -628,6 +628,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "trailing_dot": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "unknown_option": {
     "exitCode": 2,
     "stderr": "error: ../../configs/unknown-option.yml:6: invalid options for rule `postgres-polymorphic-target` at options.unknownOption: unknown field `unknownOption`, expected one of `schemaCatalogPath`, `typeSuffix`, `idSuffix`, `allow`\n"

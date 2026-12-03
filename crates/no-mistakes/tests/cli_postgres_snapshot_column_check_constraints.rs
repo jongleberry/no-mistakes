@@ -28,6 +28,12 @@ fn postgres_column_check_constraints_check_json_snapshot() {
             "ambiguous-allow",
             "dotted-allow.yml",
         ),
+        ("both_dotted_allow", "dotted-allow", "both-dotted-allow.yml"),
+        (
+            "duplicate_trailing_dot_allow",
+            "dotted-allow",
+            "duplicate-trailing-dot-allow.yml",
+        ),
         ("stale_allow", "fail", "stale-allow.yml"),
         ("off", "fail", "off.yml"),
         ("custom", "fail", "custom.yml"),

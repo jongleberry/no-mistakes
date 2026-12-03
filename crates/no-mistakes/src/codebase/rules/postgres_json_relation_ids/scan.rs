@@ -48,14 +48,16 @@ pub(super) fn scan(
         let written_columns = selected
             .iter()
             .flat_map(|(_, _, statements)| statements.iter())
-            .flat_map(|statement| &statement.json_writes)
+            .flat_map(|statement| &statement.writes)
             .filter_map(|write| {
+                let SqlWriteColumns::Named(columns) = &write.columns else {
+                    return None;
+                };
                 let table = catalog.and_then(|catalog| catalog.relation(&write.table));
-                Some((
-                    table.map_or(write.table.as_str(), |table| table.name.as_str()),
-                    write.column.as_deref()?,
-                ))
-            });
+                let table = table.map_or(write.table.as_str(), |table| table.name.as_str());
+                Some(columns.iter().map(move |column| (table, column.as_str())))
+            })
+            .flatten();
         allow.bind_column_candidates(catalog_columns.chain(written_columns))
     } else {
         allow

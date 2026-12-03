@@ -32,23 +32,10 @@ pub(super) fn plan(
             residual.insert(canonical_key(target));
         }
     }
-    let matching_indices = |targets: &BTreeSet<String>| -> BTreeSet<usize> {
-        targets
-            .iter()
-            .flat_map(|target| {
-                opts.allow
-                    .matching_entries([target.as_str()])
-                    .enumerate()
-                    .filter_map(|(index, matches)| matches.then_some(index))
-            })
-            .collect()
-    };
-    let accepted = matching_indices(accepted);
-    let residual = matching_indices(&residual);
     let mut consumed = Vec::new();
     let mut extra = PostgresFindings::default();
-    for (index, object) in opts.allow.entry_objects() {
-        if !accepted.contains(&index) || residual.contains(&index) {
+    for ((index, key), (_, object)) in opts.allow.entry_keys().zip(opts.allow.entry_objects()) {
+        if !accepted.contains(key) || residual.contains(key) {
             continue;
         }
         let line = anchor.option_item_line("allow", index);

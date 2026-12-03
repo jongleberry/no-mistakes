@@ -171,7 +171,7 @@ impl AllowList {
                 );
             }
             let key = canonical_key(&entry.object);
-            if !seen.insert(key.clone()) {
+            if !seen.insert(table_key::duplicate_key(&entry.object, &key)) {
                 bail!("{rule_id} option allow: duplicate entry {}", entry.object);
             }
             keys.push(key);

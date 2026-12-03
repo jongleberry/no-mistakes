@@ -1,2 +1,2 @@
-SELECT code FROM finite_codes;
+SELECT code FROM "FiniteCodes";
 SELECT body FROM open_notes;

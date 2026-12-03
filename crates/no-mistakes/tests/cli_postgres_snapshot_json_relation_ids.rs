@@ -34,7 +34,7 @@ fn postgres_json_relation_ids_check_json_snapshot() {
         ),
         (
             "mixed_column_allow",
-            "ambiguous-column-allow",
+            "mixed-column-allow",
             "mixed-column-allow.yml",
         ),
         ("syntax_pass", "syntax-pass", "ids.yml"),

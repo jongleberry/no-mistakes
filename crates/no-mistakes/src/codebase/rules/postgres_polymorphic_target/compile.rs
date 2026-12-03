@@ -1,6 +1,6 @@
 use super::{Options, RULE_ID};
 use crate::codebase::postgres::{
-    require_catalog_path, AllowEntry, AllowList, CatalogObjectRef,
+    require_catalog_path, AllowEntry, AllowList,
 };
 use anyhow::{bail, Result};
 
@@ -30,10 +30,7 @@ pub(in crate::codebase::rules) fn compile(
         .iter()
         .map(|entry| {
             let object = format!("column:{}", entry.column);
-            if !matches!(
-                object.parse::<CatalogObjectRef>(),
-                Ok(CatalogObjectRef::Column { .. })
-            ) {
+            if !AllowList::valid_column_selector(&entry.column) {
                 bail!(
                     "{RULE_ID} options.allow.column: expected table.column, got {}",
                     entry.column

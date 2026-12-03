@@ -1,0 +1,12 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "audit_entries": {
+      "columns": {
+        "subject_type": { "dataType": "text" },
+        "subject_id.": { "dataType": "integer" }
+      }
+    }
+  }
+}

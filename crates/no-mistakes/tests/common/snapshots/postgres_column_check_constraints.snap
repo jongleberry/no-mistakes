@@ -538,6 +538,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "exitCode": 2,
     "stderr": "error: ../../configs/bad-type.yml:7: postgres-column-check-constraints options.columns.types: unsupported integer type text; use smallint, integer, or bigint\n"
   },
+  "both_dotted_allow": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "custom": {
     "exitCode": 0,
     "report": {
@@ -881,6 +893,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "duplicate_allow": {
     "exitCode": 2,
     "stderr": "error: ../../configs/duplicate-allow.yml:11: postgres-column-check-constraints option allow: duplicate entry column:metrics.missing_count\n"
+  },
+  "duplicate_trailing_dot_allow": {
+    "exitCode": 2,
+    "stderr": "error: ../../configs/duplicate-trailing-dot-allow.yml:11: postgres-column-check-constraints option allow: duplicate entry column:orders.legacy.total.\n"
   },
   "empty_options": {
     "exitCode": 0,

@@ -151,7 +151,10 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 A column exception must identify a single catalog column. If the selector matches
 multiple table and column pairs, the rule reports the exception as stale and
-still checks each column.
+still checks each applicable column. The matcher considers all catalog columns,
+including columns outside the configured rule pattern. If the selector remains
+ambiguous, give one of the conflicting columns a distinct name or add the
+required constraint and remove the exception.
 
 `allow` defaults to an empty list. For an intentional signed column, put
 `allow: [{ column: legacy_stats.delta_count, reason: signed delta by design }]`

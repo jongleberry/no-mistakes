@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Default)]
 pub(super) struct MigrationChanges<'a> {
     exact: BTreeMap<&'a str, TableChanges<'a>>,
+    guarded_creates: BTreeSet<&'a str>,
 }
 
 #[derive(Default)]
@@ -23,6 +24,17 @@ impl<'a> MigrationChanges<'a> {
             .into_iter()
             .flat_map(|file| &file.table_events)
         {
+            if let SqlTableSchemaEvent::Create {
+                relation_key,
+                temporary: false,
+                if_not_exists: true,
+                ..
+            } = event
+            {
+                if !relation_key.starts_with("pg_temp.") {
+                    changes.guarded_creates.insert(relation_key.as_str());
+                }
+            }
             let Some(key) = permanent_target(event, &mut temporary) else {
                 continue;
             };
@@ -35,6 +47,7 @@ impl<'a> MigrationChanges<'a> {
         self.exact
             .keys()
             .copied()
+            .chain(self.guarded_creates.iter().copied())
             .filter(|key| relation_suffix_key(key) != *key)
     }
 

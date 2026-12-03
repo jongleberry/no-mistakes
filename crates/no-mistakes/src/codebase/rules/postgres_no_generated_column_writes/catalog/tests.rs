@@ -164,3 +164,62 @@ ALTER TABLE ordered_items ADD COLUMN derived integer GENERATED ALWAYS AS (id + 1
         "ambiguous unqualified ALTER must not strip catalog generated column"
     );
 }
+
+#[test]
+fn guarded_qualified_create_keeps_unqualified_alter_from_stripping_catalog_generated_column() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-explicit-columns/fixture/catalog-generated-identity",
+    );
+    let sources = crate::codebase::rules::source_store_for_files(&[root.join("schema.json")]);
+    let catalog =
+        crate::codebase::postgres::SchemaCatalog::load(&root, "schema.json", &sources).unwrap();
+    let migration = "\
+CREATE TABLE IF NOT EXISTS other_schema.ordered_items (id integer);
+ALTER TABLE ordered_items ADD COLUMN derived integer GENERATED ALWAYS AS (id + 1) STORED;";
+    let facts = crate::codebase::postgres::extract_migration_facts(migration);
+    let baseline = super::snapshot::before_migrations(&catalog, &[&facts]).unwrap();
+    assert!(
+        baseline
+            .get("ordered_items")
+            .unwrap()
+            .columns
+            .iter()
+            .any(|column| column.name == "derived" && column.generated),
+        "guarded qualified peer must keep unqualified ALTER from stripping catalog column"
+    );
+    let live = live_tables(&[&facts], &baseline);
+    assert!(
+        live.get("ordered_items")
+            .unwrap()
+            .columns
+            .iter()
+            .any(|column| column.name == "derived" && column.generated),
+    );
+}
+
+#[test]
+fn drop_and_readd_appends_column_at_end_while_preserving_unaffected_catalog_order() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-explicit-columns/fixture/catalog-generated-identity",
+    );
+    let sources = crate::codebase::rules::source_store_for_files(&[root.join("schema.json")]);
+    let catalog =
+        crate::codebase::postgres::SchemaCatalog::load(&root, "schema.json", &sources).unwrap();
+    let migration = "\
+ALTER TABLE ordered_items DROP COLUMN derived;
+ALTER TABLE ordered_items ADD COLUMN note text;
+ALTER TABLE ordered_items ADD COLUMN derived integer GENERATED ALWAYS AS (id + 1) STORED;";
+    let facts = crate::codebase::postgres::extract_migration_facts(migration);
+    let baseline = super::snapshot::before_migrations(&catalog, &[&facts]).unwrap();
+    let tables = live_tables(&[&facts], &baseline);
+    let generated = catalog_from_tables(&tables, &[]);
+    assert_eq!(
+        generated.get("ordered_items").unwrap().column_order.as_deref(),
+        Some(&[
+            "id".to_string(),
+            "note".to_string(),
+            "extra".to_string(),
+            "derived".to_string(),
+        ][..])
+    );
+}

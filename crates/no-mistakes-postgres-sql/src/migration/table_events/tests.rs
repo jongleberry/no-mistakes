@@ -153,3 +153,28 @@ ALTER TABLE items DROP COLUMN b CASCADE;";
         ]
     );
 }
+
+#[test]
+fn alter_table_emits_drop_column_before_add_column_within_one_statement() {
+    let sql = "\
+CREATE TABLE items (id text PRIMARY KEY, derived text);
+ALTER TABLE items
+  ADD COLUMN derived text GENERATED ALWAYS AS (lower(id)) STORED,
+  DROP COLUMN derived;";
+    let facts = super::super::extract_migration_facts(sql);
+    let ops: Vec<_> = facts
+        .table_events
+        .iter()
+        .skip(1)
+        .map(|event| match event {
+            SqlTableSchemaEvent::DropColumn { columns, .. } => {
+                format!("drop:{}", columns.join(","))
+            }
+            SqlTableSchemaEvent::AddColumn { column, .. } => {
+                format!("add:{}:{}", column.name, column.is_generated)
+            }
+            _ => String::new(),
+        })
+        .collect();
+    assert_eq!(ops, vec!["drop:derived", "add:derived:true"]);
+}

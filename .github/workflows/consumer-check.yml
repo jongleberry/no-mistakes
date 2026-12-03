@@ -213,9 +213,27 @@ jobs:
           else
             node "$CHECK_SCRIPT" detect consumer
           fi
+      - name: Resolve Yarn major version
+        id: yarn
+        if: ${{ steps.detect.outputs.linter != 'none' && steps.detect.outputs.package_manager == 'yarn' }}
+        timeout-minutes: 2
+        shell: bash
+        working-directory: consumer
+        run: |
+          set -euo pipefail
+          version=$(corepack yarn --version)
+          major=${version%%.*}
+          if [[ ! "$major" =~ ^[0-9]+$ ]]; then
+            echo "::error::Could not determine the consumer's Yarn major version."
+            exit 1
+          fi
+          echo "major=$major" >> "$GITHUB_OUTPUT"
+          if [[ "$major" == 2 ]]; then
+            echo "::notice::Skipping the plugin check: Yarn 2 cannot swap the plugin with builds disabled."
+          fi
       # The plugin is plain JavaScript, so packing needs no build step.
       - name: Pack the plugin from this commit
-        if: ${{ steps.detect.outputs.linter != 'none' }}
+        if: ${{ steps.detect.outputs.linter != 'none' && steps.yarn.outputs.major != '2' }}
         timeout-minutes: 5
         shell: bash
         working-directory: no-mistakes
@@ -224,28 +242,28 @@ jobs:
           corepack pnpm --dir packages/eslint-plugin-no-mistakes pack --pack-destination "$RUNNER_TEMP/plugin"
           ls "$RUNNER_TEMP/plugin"
       - name: Install consumer dependencies
-        if: ${{ steps.detect.outputs.linter != 'none' }}
+        if: ${{ steps.detect.outputs.linter != 'none' && steps.yarn.outputs.major != '2' }}
         timeout-minutes: 10
         shell: bash
         working-directory: consumer
         env:
           PACKAGE_MANAGER: ${{ steps.detect.outputs.package_manager }}
           YARN_ENABLE_SCRIPTS: "false"
+          YARN_MAJOR: ${{ steps.yarn.outputs.major }}
         run: |
           set -euo pipefail
           case "$PACKAGE_MANAGER" in
             pnpm) corepack pnpm install --frozen-lockfile --ignore-scripts ;;
             npm) npm ci --ignore-scripts ;;
             yarn)
-              yarn_major=$(corepack yarn --version | cut -d. -f1)
-              if [[ "$yarn_major" == 1 ]]; then
+              if [[ "$YARN_MAJOR" == 1 ]]; then
                 corepack yarn install --frozen-lockfile --ignore-scripts
               else
                 corepack yarn install --immutable --mode=skip-build
               fi ;;
           esac
       - name: Lint with the consumer's released plugin
-        if: ${{ steps.detect.outputs.linter != 'none' }}
+        if: ${{ steps.detect.outputs.linter != 'none' && steps.yarn.outputs.major != '2' }}
         timeout-minutes: 10
         shell: bash
         working-directory: consumer
@@ -275,7 +293,7 @@ jobs:
           fi
           node "$CHECK_SCRIPT" normalize "$LINTER" "$raw" "$RUNNER_TEMP/$RUN_LABEL.json" "$PWD"
       - name: Swap in the plugin from this commit
-        if: ${{ steps.detect.outputs.linter != 'none' }}
+        if: ${{ steps.detect.outputs.linter != 'none' && steps.yarn.outputs.major != '2' }}
         timeout-minutes: 10
         shell: bash
         working-directory: consumer
@@ -283,6 +301,7 @@ jobs:
           PACKAGE_MANAGER: ${{ steps.detect.outputs.package_manager }}
           YARN_ENABLE_IMMUTABLE_INSTALLS: "false"
           YARN_ENABLE_SCRIPTS: "false"
+          YARN_MAJOR: ${{ steps.yarn.outputs.major }}
         run: |
           set -euo pipefail
           tarball=$(ls "$RUNNER_TEMP"/plugin/*.tgz)
@@ -293,15 +312,14 @@ jobs:
               corepack pnpm add "${args[@]}" "$tarball" ;;
             npm) npm install --no-save --ignore-scripts "$tarball" ;;
             yarn)
-              yarn_major=$(corepack yarn --version | cut -d. -f1)
-              if [[ "$yarn_major" == 1 ]]; then
+              if [[ "$YARN_MAJOR" == 1 ]]; then
                 corepack yarn add -D -W --ignore-scripts "file:$tarball"
               else
                 corepack yarn add --prefer-dev --mode=skip-build "eslint-plugin-no-mistakes@file:$tarball"
               fi ;;
           esac
       - name: Lint with the plugin from this commit
-        if: ${{ steps.detect.outputs.linter != 'none' }}
+        if: ${{ steps.detect.outputs.linter != 'none' && steps.yarn.outputs.major != '2' }}
         timeout-minutes: 10
         shell: bash
         working-directory: consumer
@@ -331,7 +349,7 @@ jobs:
           fi
           node "$CHECK_SCRIPT" normalize "$LINTER" "$raw" "$RUNNER_TEMP/$RUN_LABEL.json" "$PWD"
       - name: Fail on new plugin diagnostics
-        if: ${{ steps.detect.outputs.linter != 'none' }}
+        if: ${{ steps.detect.outputs.linter != 'none' && steps.yarn.outputs.major != '2' }}
         timeout-minutes: 2
         shell: bash
         run: node "$CHECK_SCRIPT" compare "$RUNNER_TEMP/baseline.json" "$RUNNER_TEMP/candidate.json"

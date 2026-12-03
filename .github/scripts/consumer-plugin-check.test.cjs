@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
-const { readFileSync, mkdtempSync } = require("node:fs");
+const { readFileSync, mkdtempSync, rmSync } = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { test } = require("node:test");
@@ -128,9 +128,35 @@ test("the plugin job runs per consumer and skips when no config loads the plugin
   assert.ok(names.indexOf("Find the lint config that loads the plugin") < names.indexOf("Pack the plugin from this commit"));
   for (const step of plugin.steps.slice(names.indexOf("Pack the plugin from this commit"))) {
     assert.match(step.if, /steps\.detect\.outputs\.linter != 'none'/, `${step.name} must skip without a config`);
+    assert.match(step.if, /steps\.yarn\.outputs\.major != '2'/, `${step.name} must skip unsupported Yarn`);
   }
   assert.match(plugin.steps.at(-1).run, /consumer-plugin-check\.cjs|CHECK_SCRIPT/);
   assert.match(plugin.env.CHECK_SCRIPT, /\.github\/scripts\/consumer-plugin-check\.cjs$/);
+});
+
+test("the plugin job skips Yarn 2 before packing and reports the resolved major", (context) => {
+  const steps = workflow.jobs.plugin.steps;
+  const version = steps.find((step) => step.id === "yarn");
+  assert.ok(steps.indexOf(version) < steps.findIndex((step) => step.name === "Pack the plugin from this commit"));
+  const scratch = mkdtempSync(path.join(os.tmpdir(), "consumer-yarn-"));
+  context.after(() => rmSync(scratch, { recursive: true, force: true }));
+  const run = (value) => {
+    const output = path.join(scratch, value);
+    const { status, stdout, stderr } = spawnSync("bash", ["-c", `corepack() { printf '%s\\n' "$YARN_TEST_VERSION"; }\n${version.run}`], {
+      env: { ...process.env, GITHUB_OUTPUT: output, YARN_TEST_VERSION: value },
+      encoding: "utf8",
+    });
+    assert.equal(status, 0, stderr);
+    return { stdout, output: readFileSync(output, "utf8") };
+  };
+  const yarnTwo = run("2.4.3");
+  assert.equal(yarnTwo.output, "major=2\n");
+  assert.match(yarnTwo.stdout, /Skipping the plugin check: Yarn 2/);
+  for (const major of ["1", "3", "4"]) {
+    const supported = run(`${major}.0.0`);
+    assert.equal(supported.output, `major=${major}\n`);
+    assert.equal(supported.stdout, "");
+  }
 });
 
 test("the plugin check installs frozen dependencies and swaps only the plugin tarball", () => {

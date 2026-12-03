@@ -65,6 +65,7 @@ tarball and runs the same linter again. Both runs filter the linter's JSON to
 candidate adds diagnostics by rule, file, and line. Diagnostics only in the
 baseline appear as information. The comparison lives in
 `.github/scripts/consumer-plugin-check.cjs`. Install scripts are disabled. A
+Yarn 2 consumer is skipped because its package swap cannot disable builds. A
 `source_ref` that predates that script also skips the plugin check, so a green
 run for an older tag does not cover plugin diagnostics.
 

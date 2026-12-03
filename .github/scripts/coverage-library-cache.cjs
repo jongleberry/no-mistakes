@@ -1,10 +1,13 @@
 const { spawnSync } = require("node:child_process");
 const { createHash } = require("node:crypto");
 const {
+  closeSync,
   constants,
   copyFileSync,
+  fstatSync,
   lstatSync,
   mkdirSync,
+  openSync,
   readFileSync,
   realpathSync,
   renameSync,
@@ -12,13 +15,42 @@ const {
   utimesSync,
   writeFileSync,
 } = require("node:fs");
-const { dirname, join, relative } = require("node:path");
+const { dirname, join, relative, resolve } = require("node:path");
 
 const harnessPath = /^debug\/(?:deps\/|build\/no-mistakes\/[a-f0-9]+\/out\/)no_mistakes-[a-f0-9]+$/;
-const inputHash = (manifest) => createHash("sha256").update(readFileSync(manifest)).digest("hex");
-const copy = (from, to) => copyFileSync(from, to, constants.COPYFILE_FICLONE);
+const copy = (from, to) =>
+  copyFileSync(from, to, constants.COPYFILE_EXCL | constants.COPYFILE_FICLONE);
 
-function save(target, manifest, cache, archive) {
+function regularDirectory(directory) {
+  const path = resolve(directory);
+  if (realpathSync(path) !== path || !lstatSync(path).isDirectory())
+    throw new Error("Coverage cache directory must be a regular directory");
+  return path;
+}
+
+function readPairingFile(directory, name, limit) {
+  const file = join(regularDirectory(directory), name);
+  const fd = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const info = fstatSync(fd);
+    if (!info.isFile() || info.size > limit)
+      throw new Error("Unsupported coverage cache metadata size or type");
+    return readFileSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+}
+
+function inputHash(temp) {
+  const directory = join(temp, "nm-coverage-cargo-inputs");
+  const bytes = readPairingFile(directory, "cargo-cache-inputs.json", 16 * 1024 ** 2);
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
+function save(target, temp, archive) {
+  const rootTemp = regularDirectory(temp);
+  const inputs = inputHash(rootTemp);
+  const cache = join(rootTemp, "nm-coverage-library-executable");
   const metadata = spawnSync(
     "tar",
     [
@@ -45,20 +77,28 @@ function save(target, manifest, cache, archive) {
     throw new Error("Unsupported coverage library executable size or type");
 
   mkdirSync(cache, { recursive: true });
-  const to = join(cache, "executable");
+  const to = join(regularDirectory(cache), "executable");
   copy(from, to);
   utimesSync(to, info.atime, info.mtime);
-  writeFileSync(
-    join(cache, "identity.json"),
-    JSON.stringify({ path, inputs: inputHash(manifest) }),
-  );
+  writeFileSync(join(cache, "identity.json"), JSON.stringify({ path, inputs }), { flag: "wx" });
 }
 
-function restore(target, manifest, cache) {
-  const { path, inputs } = JSON.parse(readFileSync(join(cache, "identity.json"), "utf8"));
-  if (!harnessPath.test(path))
+function restore(target, temp) {
+  const rootTemp = regularDirectory(temp);
+  const cache = join(rootTemp, "nm-coverage-library-executable");
+  const identity = readPairingFile(cache, "identity.json", 4096);
+  let manifest;
+  try {
+    manifest = JSON.parse(identity);
+  } catch {
+    throw new Error("Invalid coverage library cache identity");
+  }
+  const { path, inputs } = manifest;
+  if (typeof path !== "string" || !harnessPath.test(path) || path.includes("\n"))
     throw new Error("Unexpected cached coverage library executable path");
-  if (inputs !== inputHash(manifest)) {
+  if (typeof inputs !== "string" || !/^[a-f0-9]{64}$/.test(inputs))
+    throw new Error("Invalid cached coverage compiler input hash");
+  if (inputs !== inputHash(rootTemp)) {
     console.log("Coverage library executable cache has a different compiler input manifest");
     return;
   }
@@ -85,11 +125,11 @@ function restore(target, manifest, cache) {
 if (require.main === module) {
   try {
     const [mode, ...args] = process.argv.slice(2);
-    if (mode === "save" && args.length === 4) save(...args);
-    else if (mode === "restore" && args.length === 3) restore(...args);
+    if (mode === "save" && args.length === 3) save(...args);
+    else if (mode === "restore" && args.length === 2) restore(...args);
     else
       throw new Error(
-        "Expected save <target> <manifest> <cache> <archive> or restore <target> <manifest> <cache>",
+        "Expected save <target> <runner-temp> <archive> or restore <target> <runner-temp>",
       );
   } catch (error) {
     console.error(error.message);

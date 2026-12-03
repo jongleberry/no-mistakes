@@ -2469,8 +2469,7 @@ jobs:
             node .github/scripts/cargo-cache-inputs.cjs restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-coverage-cargo-inputs"
           fi
           if [[ "$LIBRARY_CACHE_HIT" == true ]]; then
-            node .github/scripts/coverage-library-cache.cjs restore "$CARGO_TARGET_DIR" \
-              "$RUNNER_TEMP/nm-coverage-cargo-inputs/cargo-cache-inputs.json" "$RUNNER_TEMP/nm-coverage-library-executable" ||
+            node .github/scripts/coverage-library-cache.cjs restore "$CARGO_TARGET_DIR" "$RUNNER_TEMP" ||
               echo "::warning::Coverage library executable cache unusable; Cargo will rebuild"
           fi
           printf 'Instrumented RUSTFLAGS=%s\n' "$RUSTFLAGS"
@@ -2487,8 +2486,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 2
         run: |
-          node .github/scripts/coverage-library-cache.cjs save "$CARGO_TARGET_DIR" \
-            "$RUNNER_TEMP/nm-coverage-cargo-inputs/cargo-cache-inputs.json" "$RUNNER_TEMP/nm-coverage-library-executable" \
+          node .github/scripts/coverage-library-cache.cjs save "$CARGO_TARGET_DIR" "$RUNNER_TEMP" \
             target/coverage-bundle/rust-tests.tar.zst
       - name: Trim coverage cache after archiving tests
         if: ${{ success() && env.COLD_BUILD != 'true' && (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.seed_coverage_cache)) && steps.coverage-workspace-cache.outputs.cache-hit != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}

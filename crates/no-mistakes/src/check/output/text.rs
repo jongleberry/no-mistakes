@@ -13,13 +13,18 @@ pub(super) fn print(args: std::fmt::Arguments<'_>) {
 }
 
 fn escaped(line: &str) -> Cow<'_, str> {
-    if !line.contains(escape_required) && !line.starts_with("::") {
+    let trimmed = line.trim_start();
+    let command = trimmed
+        .starts_with("::")
+        .then_some(line.len() - trimmed.len());
+    if !line.contains(escape_required) && command.is_none() {
         return Cow::Borrowed(line);
     }
     let mut output = String::with_capacity(line.len());
-    let command = line.starts_with("::");
-    for (index, character) in line.chars().enumerate() {
-        if escape_required(character) || (command && index == 0) {
+    for (index, character) in line.char_indices() {
+        if command == Some(index) {
+            output.push_str(r"\u{3a}");
+        } else if escape_required(character) {
             output.extend(character.escape_default());
         } else {
             output.push(character);

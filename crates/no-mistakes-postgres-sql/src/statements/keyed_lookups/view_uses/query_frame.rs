@@ -8,7 +8,12 @@ use crate::statements::keyed_lookups::table::output_label;
 use sqlparser::ast::{Expr, OrderByKind, Query, Select, SelectItem, SetExpr};
 
 impl QueryFrame {
-    pub(super) fn new(query: &Query, scalar: bool, scopes: &[Scope]) -> Self {
+    pub(super) fn new(
+        query: &Query,
+        scalar: bool,
+        scopes: &[Scope],
+        outer_ctes: Option<crate::output_label::OuterCteOutputs<'_>>,
+    ) -> Self {
         let sort_names: FxHashSet<_> = query
             .order_by
             .iter()
@@ -47,7 +52,7 @@ impl QueryFrame {
             FxHashSet::default()
         };
         Self {
-            ctes: super::super::query::cte_scope::CteScope::new(query),
+            ctes: super::super::query::cte_scope::CteScope::new_with_outer(query, outer_ctes),
             sort_names,
             set_output_only: matches!(body, SetExpr::SetOperation { .. }),
             wrapped_outputs,
@@ -74,17 +79,23 @@ pub(super) fn collect_output_labels(current: &mut Scope, select: &Select, outer:
             aliases.insert(label);
             continue;
         }
-        let SelectItem::QualifiedWildcard(wildcard, options) = item else {
-            continue;
+        let key = match item {
+            SelectItem::QualifiedWildcard(wildcard, options) => {
+                if *options != Default::default() {
+                    continue;
+                }
+                let ObjectName(name) = wildcard else {
+                    relations.opaque_peer = true;
+                    continue;
+                };
+                local_relation_key(name)
+            }
+            SelectItem::UnnamedExpr(expr) => match unwrap_expr(expr) {
+                Expr::QualifiedWildcard(name, _) => local_relation_key(name),
+                _ => continue,
+            },
+            _ => continue,
         };
-        if *options != Default::default() {
-            continue;
-        }
-        let ObjectName(name) = wildcard else {
-            relations.opaque_peer = true;
-            continue;
-        };
-        let key = local_relation_key(name);
         match wildcard_owner(scopes.clone(), &key) {
             Some(WildcardOwner::Binding(scope)) => {
                 scope.collect_wildcard(&key, &mut aliases, &mut relations)

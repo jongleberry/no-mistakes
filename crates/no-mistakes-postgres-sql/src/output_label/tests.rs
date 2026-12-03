@@ -138,3 +138,43 @@ fn scalar_wildcard_labels_follow_visible_select_inputs() {
         ]
     );
 }
+
+#[test]
+fn review_output_labels_and_cte_single_output_paths() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-aggregate-demand/review-output-labels.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let query = |index: usize| match &statements[index] {
+        Statement::Query(query) => query,
+        _ => panic!("expected SELECT"),
+    };
+    let expr_at =
+        |stmt: usize, item: usize| match &query(stmt).body.as_select().unwrap().projection[item] {
+            SelectItem::UnnamedExpr(expr) => expr,
+            _ => panic!("expected unnamed expr"),
+        };
+    assert_eq!(implicit_output_label(expr_at(0, 0)), None);
+    let q1 = query(1).body.as_select().unwrap();
+    assert_eq!(implicit_label_in_from(expr_at(1, 1), &q1.from), None);
+    let external = |name: &str| (name == "v").then(|| "view_col".to_owned());
+    assert_eq!(
+        implicit_label_in_visible_from(expr_at(1, 1), &[], Some(&external)),
+        Some("view_col".into())
+    );
+    assert_eq!(implicit_output_label(expr_at(2, 0)), Some("id".into()));
+    assert_eq!(implicit_output_label(expr_at(3, 0)), None);
+    let q4 = query(4).body.as_select().unwrap();
+    assert_eq!(implicit_label_in_from(expr_at(4, 0), &q4.from), None);
+    assert_eq!(
+        select_projection_labels_with_ctes(query(5).body.as_select().unwrap(), None),
+        [
+            Some("lower".into()),
+            Some("jsonb".into()),
+            Some("point".into()),
+            Some("numeric".into()),
+            Some("case".into()),
+        ]
+    );
+}

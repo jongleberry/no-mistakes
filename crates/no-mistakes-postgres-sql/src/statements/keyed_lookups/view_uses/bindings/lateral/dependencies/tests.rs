@@ -22,7 +22,7 @@ fn joined_outputs_keep_filters_from_alias_free_lateral_inputs() {
             let scope = collect_bindings(
                 query.body.as_select().unwrap(),
                 false,
-                |_| false,
+                &(),
                 &[],
                 &mut candidates,
                 &mut FxHashSet::default(),
@@ -48,7 +48,7 @@ fn catalog_only_merge_keeps_other_join_input_candidates() {
     let scope = collect_bindings(
         query.body.as_select().unwrap(),
         true,
-        |_| false,
+        &(),
         &[],
         &mut candidates,
         &mut FxHashSet::default(),
@@ -77,7 +77,7 @@ fn named_natural_output_retains_catalog_presence_in_lateral_key() {
     let scope = collect_bindings(
         query.body.as_select().unwrap(),
         false,
-        |_| false,
+        &(),
         &[],
         &mut candidates,
         &mut FxHashSet::default(),

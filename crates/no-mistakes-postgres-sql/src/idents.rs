@@ -6,7 +6,7 @@ pub use identity::{
     catalog_name_key, object_name_identity, parse_relation_identity, relation_part_key,
     relation_suffix_key, relation_suffix_name, resolve_relation_key,
 };
-pub(crate) use named_arguments::named_argument_labels;
+pub(crate) use named_arguments::{named_argument_labels, table_factor_named_argument_labels};
 use sqlparser::ast::{Expr, Visit, Visitor};
 use std::collections::HashSet;
 use std::ops::ControlFlow;

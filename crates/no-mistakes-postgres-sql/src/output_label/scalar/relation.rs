@@ -140,9 +140,6 @@ fn binds_qualifier(factor: &TableFactor, qualifier: &str) -> bool {
         TableFactor::Derived {
             alias: Some(alias), ..
         }
-        | TableFactor::Function {
-            alias: Some(alias), ..
-        }
         | TableFactor::TableFunction {
             alias: Some(alias), ..
         }
@@ -159,7 +156,7 @@ fn binds_qualifier(factor: &TableFactor, qualifier: &str) -> bool {
             alias: Some(alias), ..
         } => ident_key(&alias.name) == qualifier,
         TableFactor::UNNEST { alias: None, .. } => qualifier == "unnest",
-        TableFactor::Table { name, alias, .. } => {
+        TableFactor::Table { name, alias, .. } | TableFactor::Function { name, alias, .. } => {
             let named = alias
                 .as_ref()
                 .map(|alias| &alias.name)

@@ -5,7 +5,7 @@ use super::sql_name;
 use super::Scan;
 use crate::idents::{ident_key, object_name_ident};
 use crate::statements::table_function::scalar_factor_columns;
-use sqlparser::ast::TableFactor;
+use sqlparser::ast::{TableAlias, TableFactor};
 
 impl Scan {
     pub(super) fn add_factor(&mut self, factor: &TableFactor) {
@@ -40,17 +40,7 @@ impl Scan {
                     );
                 }
                 let columns = if args.is_some() {
-                    if let Some(columns) = scalar_factor_columns(factor) {
-                        Some(columns.into_iter().collect())
-                    } else {
-                        if let Some(alias) = alias {
-                            frame
-                                .scope
-                                .columns
-                                .extend(alias.columns.iter().map(|column| ident_key(&column.name)));
-                        }
-                        None
-                    }
+                    function_factor_columns(factor, alias.as_ref(), frame)
                 } else if let Some(alias) = alias.as_ref().filter(|alias| !alias.columns.is_empty())
                 {
                     Some(
@@ -69,6 +59,20 @@ impl Scan {
                     return;
                 };
                 match columns {
+                    Some(columns) => frame.scope.columns.extend(columns),
+                    None => frame.scope.foreign = true,
+                }
+            }
+            TableFactor::Function { name, alias, .. } => {
+                let own = alias
+                    .as_ref()
+                    .map(|alias| ident_key(&alias.name))
+                    .or_else(|| object_name_ident(name).map(ident_key));
+                if let Some(own) = own {
+                    frame.scope.whole_rows.insert(own.clone());
+                    frame.scope.relations.insert(vec![own]);
+                }
+                match function_factor_columns(factor, alias.as_ref(), frame) {
                     Some(columns) => frame.scope.columns.extend(columns),
                     None => frame.scope.foreign = true,
                 }
@@ -112,5 +116,23 @@ impl Scan {
             TableFactor::NestedJoin { alias: None, .. } => {}
             _ => frame.scope.foreign = true,
         }
+    }
+}
+
+fn function_factor_columns(
+    factor: &TableFactor,
+    alias: Option<&TableAlias>,
+    frame: &mut super::Frame,
+) -> Option<std::collections::BTreeSet<String>> {
+    if let Some(columns) = scalar_factor_columns(factor) {
+        Some(columns.into_iter().collect())
+    } else {
+        if let Some(alias) = alias {
+            frame
+                .scope
+                .columns
+                .extend(alias.columns.iter().map(|column| ident_key(&column.name)));
+        }
+        None
     }
 }

@@ -1,3 +1,5 @@
+mod signatures;
+
 use crate::idents::{function_arg_expr, ident_key, object_name_ident, unwrap_expr};
 use sqlparser::ast::{
     ArrayElemTypeDef, DataType, Expr, FunctionArg, ObjectName, ObjectNamePart, TableAlias,
@@ -5,7 +7,7 @@ use sqlparser::ast::{
 };
 
 pub(crate) fn scalar_factor_columns(factor: &TableFactor) -> Option<Vec<String>> {
-    let (column, ordinality, alias) = match factor {
+    let (mut columns, ordinality, alias) = match factor {
         TableFactor::Table {
             name,
             args: Some(args),
@@ -13,7 +15,7 @@ pub(crate) fn scalar_factor_columns(factor: &TableFactor) -> Option<Vec<String>>
             alias,
             ..
         } => (
-            scalar_call_column(name, &args.args, alias.as_ref())?,
+            builtin_call_columns(name, &args.args, alias.as_ref())?,
             *with_ordinality,
             alias.as_ref(),
         ),
@@ -24,7 +26,7 @@ pub(crate) fn scalar_factor_columns(factor: &TableFactor) -> Option<Vec<String>>
             alias,
             ..
         } => (
-            scalar_call_column(name, args, alias.as_ref())?,
+            builtin_call_columns(name, args, alias.as_ref())?,
             *with_ordinality,
             alias.as_ref(),
         ),
@@ -42,16 +44,15 @@ pub(crate) fn scalar_factor_columns(factor: &TableFactor) -> Option<Vec<String>>
                 return None;
             }
             (
-                alias
+                vec![alias
                     .as_ref()
-                    .map_or_else(|| "unnest".into(), |alias| ident_key(&alias.name)),
+                    .map_or_else(|| "unnest".into(), |alias| ident_key(&alias.name))],
                 *with_ordinality,
                 alias.as_ref(),
             )
         }
         _ => return None,
     };
-    let mut columns = vec![column];
     if ordinality {
         columns.push("ordinality".into());
     }
@@ -80,11 +81,11 @@ pub(super) fn could_expose_unnest_alias(factor: &TableFactor) -> bool {
     }
 }
 
-fn scalar_call_column(
+fn builtin_call_columns(
     name: &ObjectName,
     args: &[FunctionArg],
     alias: Option<&TableAlias>,
-) -> Option<String> {
+) -> Option<Vec<String>> {
     let function = catalog_function(name)?;
     let arity = match function.as_str() {
         "generate_series" => 2..=4,
@@ -97,7 +98,11 @@ fn scalar_call_column(
         | "jsonb_array_elements"
         | "jsonb_array_elements_text"
         | "json_object_keys"
-        | "jsonb_object_keys" => 1..=1,
+        | "jsonb_object_keys"
+        | "json_each"
+        | "json_each_text"
+        | "jsonb_each"
+        | "jsonb_each_text" => 1..=1,
         "unnest"
             if matches!(args, [FunctionArg::Unnamed(_)]
             if function_arg_expr(&args[0]).is_some_and(scalar_array)) =>
@@ -106,8 +111,16 @@ fn scalar_call_column(
         }
         _ => return None,
     };
-    if !arity.contains(&args.len()) {
+    if !arity.contains(&args.len())
+        || (function != "unnest" && !signatures::compatible_builtin_args(&function, args))
+    {
         return None;
+    }
+    if matches!(
+        function.as_str(),
+        "json_each" | "json_each_text" | "jsonb_each" | "jsonb_each_text"
+    ) {
+        return Some(vec!["key".into(), "value".into()]);
     }
     let declared = matches!(
         function.as_str(),
@@ -116,13 +129,13 @@ fn scalar_call_column(
             | "jsonb_array_elements"
             | "jsonb_array_elements_text"
     );
-    Some(if declared {
+    Some(vec![if declared {
         "value".to_string()
     } else {
         alias
             .map(|alias| ident_key(&alias.name))
             .unwrap_or(function)
-    })
+    }])
 }
 
 fn catalog_function(name: &ObjectName) -> Option<String> {

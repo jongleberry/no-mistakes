@@ -15,7 +15,13 @@ pub(super) fn incompatible_aggregate_argument(name: &str, expr: &Expr) -> bool {
             _ => false,
         },
         Expr::BinaryOp {
-            op: BinaryOperator::Eq | BinaryOperator::NotEq,
+            op:
+                BinaryOperator::Eq
+                | BinaryOperator::NotEq
+                | BinaryOperator::Gt
+                | BinaryOperator::Lt
+                | BinaryOperator::GtEq
+                | BinaryOperator::LtEq,
             ..
         } => true,
         Expr::Value(value) => matches!(value.value, Value::Boolean(_)),

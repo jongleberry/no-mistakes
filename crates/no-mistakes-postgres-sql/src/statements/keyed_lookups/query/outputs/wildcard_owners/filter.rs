@@ -137,6 +137,9 @@ impl Visitor for FilterReferences<'_> {
 
     fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
         self.nested.enter_factor(factor);
+        self.field_names.extend(
+            crate::idents::table_factor_named_argument_labels(factor).map(std::ptr::from_ref),
+        );
         if factor_wildcards(factor).any(|name| self.reads_local(&local_relation_key(name))) {
             return ControlFlow::Break(());
         }

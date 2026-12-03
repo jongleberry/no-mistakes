@@ -389,6 +389,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "whole-row-view-use"
         },
         {
+          "file": "followups/review-round-fixes.sql",
+          "line": 113,
+          "message": "followups/review-round-fixes.sql:113: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "whole-row-view-use"
+        },
+        {
+          "file": "followups/review-round-fixes.sql",
+          "line": 131,
+          "message": "followups/review-round-fixes.sql:131: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "whole-row-view-use"
+        },
+        {
+          "file": "followups/review-round-fixes.sql",
+          "line": 139,
+          "message": "followups/review-round-fixes.sql:139: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "whole-row-view-use"
+        },
+        {
+          "file": "followups/review-round-fixes.sql",
+          "line": 155,
+          "message": "followups/review-round-fixes.sql:155: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "whole-row-view-use"
+        },
+        {
           "file": "followups/review-wrapped-inputs.sql",
           "line": 70,
           "message": "followups/review-wrapped-inputs.sql:70: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot verify unqualified column ownership or ID aliases for the view: view_payload",
@@ -1977,6 +2009,118 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "FROM view_ids v NATURAL FULL JOIN (VALUES (1)) p(id);",
           "target": "view_ids"
+        },
+        {
+          "file": "followups/review-round-fixes.sql",
+          "line": 123,
+          "message": "followups/review-round-fixes.sql:123: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL RIGHT JOIN view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/review-round-fixes.sql",
+          "line": 163,
+          "message": "followups/review-round-fixes.sql:163: plain view `view_ids` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM (view_people v JOIN view_ids w USING (id))",
+          "target": "view_ids"
+        },
+        {
+          "file": "followups/review-round-fixes.sql",
+          "line": 163,
+          "message": "followups/review-round-fixes.sql:163: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM (view_people v JOIN view_ids w USING (id))",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/review-round-fixes.sql",
+          "line": 18,
+          "message": "followups/review-round-fixes.sql:18: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/review-round-fixes.sql",
+          "line": 3,
+          "message": "followups/review-round-fixes.sql:3: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/review-round-fixes.sql",
+          "line": 31,
+          "message": "followups/review-round-fixes.sql:31: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/review-round-fixes.sql",
+          "line": 42,
+          "message": "followups/review-round-fixes.sql:42: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/review-round-fixes.sql",
+          "line": 53,
+          "message": "followups/review-round-fixes.sql:53: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/review-round-fixes.sql",
+          "line": 64,
+          "message": "followups/review-round-fixes.sql:64: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/review-round-fixes.sql",
+          "line": 7,
+          "message": "followups/review-round-fixes.sql:7: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/review-round-fixes.sql",
+          "line": 70,
+          "message": "followups/review-round-fixes.sql:70: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/review-round-fixes.sql",
+          "line": 76,
+          "message": "followups/review-round-fixes.sql:76: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/review-round-fixes.sql",
+          "line": 84,
+          "message": "followups/review-round-fixes.sql:84: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/review-round-fixes.sql",
+          "line": 95,
+          "message": "followups/review-round-fixes.sql:95: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "view_people"
         },
         {
           "file": "followups/review-wrapped-inputs.sql",

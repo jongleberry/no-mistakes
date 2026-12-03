@@ -19,12 +19,12 @@ pub(super) fn shared_names(
 ) -> Vec<String> {
     let left_names: FxHashSet<_> = explicit_names(left).collect();
     let outer = is_left(join) || is_right(join) || matches!(join, JoinOperator::FullOuter(_));
-    let retained_catalog_columns = outer && has_catalog_inputs(left);
+    let retained_catalog_columns = outer && (has_catalog_inputs(left) || left.peers.opaque);
     let mut common: Vec<_> = explicit_names(right)
         .filter(|column| retained_catalog_columns || left_names.contains(column))
         .cloned()
         .collect();
-    if outer && has_catalog_inputs(right) {
+    if outer && (has_catalog_inputs(right) || right.peers.opaque) {
         common.extend(left_names.into_iter().cloned());
     }
     common.sort_unstable();
@@ -95,12 +95,13 @@ pub(super) fn left_dependencies(scope: &Scope, columns: &[String]) -> LeftDepend
 pub(super) fn merge<'a>(
     join: &Join,
     left: LeftDependencies,
-    right: &Option<Arc<LateralDependencies>>,
+    right: &super::super::input::Operand,
     mut columns: FxHashMap<String, RowDependencies>,
     right_layout: Option<&super::JoinColumns>,
     candidates: impl Iterator<Item = (usize, &'a Candidate)> + Clone,
     null_matches: &RowDependencies,
 ) -> FxHashMap<String, RowDependencies> {
+    let right_deps = &right.dependencies;
     for (column, (mut dependencies, left_absent)) in left {
         match &join.join_operator {
             JoinOperator::Left(JoinConstraint::Natural)
@@ -113,9 +114,9 @@ pub(super) fn merge<'a>(
                         .cloned()
                         .map(|dep| dep.guarded(&left_absent)),
                 );
-                if let Some(right) = right {
+                if let Some(right_deps) = right_deps {
                     dependencies.extend(
-                        right
+                        right_deps
                             .for_column(Some(&column))
                             .cloned()
                             .map(|dep| dep.guarded(&left_absent)),
@@ -134,7 +135,7 @@ pub(super) fn merge<'a>(
                         .into_iter()
                         .map(|dep| dep.guarded(&guards))
                         .collect();
-                    let retained = retained_right(&column, right, &mut columns);
+                    let retained = retained_right(&column, right_deps, &mut columns);
                     for presence in right_columns(layout, &column, true) {
                         dependencies.extend(
                             retained
@@ -143,27 +144,28 @@ pub(super) fn merge<'a>(
                                 .map(|dep| dep.guarded(std::slice::from_ref(&presence))),
                         );
                     }
-                    dependencies.extend(candidates.clone().map(|(index, candidate)| {
-                        let presence = SqlViewKeyCondition::Column {
-                            peer: SqlAliasedViewPeer {
-                                relation: candidate.relation.clone(),
-                                column_aliases: candidate.column_aliases.clone(),
-                            },
-                            column: column.clone(),
-                            present: true,
-                        };
-                        RowDependency::from(index).guarded(&[presence])
-                    }));
+                    let right_candidates =
+                        matches::physical_right_candidates(right, &column, candidates.clone());
+                    dependencies.extend(right_candidates.iter().cloned());
+                    if layout.peers.opaque {
+                        dependencies.extend(
+                            retained
+                                .iter()
+                                .chain(&right_candidates)
+                                .cloned()
+                                .map(|dep| dep.guarded(&[SqlViewKeyCondition::Unknown])),
+                        );
+                    }
                     columns.insert(column, dependencies);
                     continue;
                 }
-                dependencies = retained_right(&column, right, &mut columns);
+                dependencies = retained_right(&column, right_deps, &mut columns);
             }
             operation => {
                 if is_right(operation) {
                     dependencies.clear();
                 }
-                dependencies.extend(retained_right(&column, right, &mut columns));
+                dependencies.extend(retained_right(&column, right_deps, &mut columns));
             }
         }
         columns.insert(column, dependencies);

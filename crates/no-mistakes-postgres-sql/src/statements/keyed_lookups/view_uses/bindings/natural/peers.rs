@@ -22,11 +22,25 @@ impl Bindings<'_> {
                 args: None,
                 alias,
                 ..
-            } if !(name.0.len() == 1
-                && name.0[0]
-                    .as_ident()
-                    .is_some_and(|ident| (self.is_cte)(&ident_key(ident)))) =>
-            {
+            } => {
+                if let Some(entry) = name
+                    .0
+                    .first()
+                    .filter(|_| name.0.len() == 1)
+                    .and_then(|part| part.as_ident())
+                    .and_then(|ident| self.ctes.resolve(&ident_key(ident)))
+                {
+                    if let Some(known) = entry.resolved_columns(alias.as_ref()) {
+                        peers.known_columns.extend(known);
+                    } else {
+                        peers.opaque = true;
+                        peers
+                            .known_columns
+                            .extend(entry.alias_columns(alias.as_ref()));
+                    }
+                    peers.known_columns.sort_unstable();
+                    return columns;
+                }
                 let relation = local_relation_key(name);
                 let at = name.span().start;
                 let site = (at.line as usize, at.column as usize);

@@ -1,0 +1,14 @@
+SELECT 1 FROM json_each('{}'::json);
+SELECT 1 FROM json_each_text('{}'::json);
+SELECT 1 FROM jsonb_each('{}'::jsonb);
+SELECT 1 FROM jsonb_each_text('{}'::jsonb);
+SELECT 1 FROM pg_catalog.jsonb_each('{}'::jsonb);
+SELECT 1 FROM json_each();
+SELECT 1 FROM json_each('{}'::json, 1);
+SELECT 1 FROM generate_series('a'::text, 'b'::text);
+SELECT 1 FROM generate_series(1, 5, 'step'::text);
+SELECT 1 FROM generate_series('2024-01-01'::date, '2024-01-02'::date, '1 day'::interval);
+DELETE FROM accounts WHERE key IN (SELECT key FROM json_each($1::json) LIMIT 1);
+DELETE FROM accounts WHERE id IN (SELECT id FROM json_each($1::json) LIMIT 1);
+DELETE FROM accounts WHERE value IN (SELECT value FROM LATERAL jsonb_each_text($1::jsonb) LIMIT 1);
+DELETE FROM accounts WHERE id IN (SELECT id FROM LATERAL jsonb_each_text($1::jsonb) LIMIT 1);

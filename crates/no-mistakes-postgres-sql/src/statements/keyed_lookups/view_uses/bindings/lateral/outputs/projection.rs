@@ -46,50 +46,72 @@ impl OutputUses {
             }
             limits |= selects_rows(query);
         }
-        let Some(select) = query.body.as_select() else {
-            return Self {
-                factor_queries,
-                ..Self::default()
-            };
-        };
         let fallback = || Self {
             projection_depth,
             inherited_limits: inherited_limits.clone(),
             factor_queries: factor_queries.clone(),
             ..Self::default()
         };
-        let (names, wildcard_columns) = match derived_columns(factor) {
-            Some(names) => (names, None),
-            None if !has_order && can_separate_wildcards(factor, select) => (
-                select
+        let (projection, wildcard_columns, root_select) = match query.body.as_ref() {
+            SetExpr::Select(select) => {
+                let (names, wildcard_columns) = match derived_columns(factor) {
+                    Some(names) => (names, None),
+                    None if !(has_order && limits) && can_separate_wildcards(factor, select) => (
+                        select
+                            .projection
+                            .iter()
+                            .filter_map(|item| output_label(item, &select.from))
+                            .collect(),
+                        Some(RowDependencies::default()),
+                    ),
+                    None => return fallback(),
+                };
+                if select
                     .projection
                     .iter()
-                    .filter_map(|item| output_label(item, &select.from))
-                    .collect(),
-                Some(RowDependencies::default()),
-            ),
-            None => return fallback(),
+                    .filter_map(select_item_expr)
+                    .count()
+                    != names.len()
+                {
+                    return fallback();
+                }
+                let projection = select
+                    .projection
+                    .iter()
+                    .filter_map(select_item_expr)
+                    .map(std::ptr::from_ref)
+                    .zip(names)
+                    .collect();
+                (
+                    projection,
+                    wildcard_columns,
+                    Some(std::ptr::from_ref(select.as_ref())),
+                )
+            }
+            SetExpr::Values(values) if !limits && !has_order => {
+                let Some(names) = derived_columns(factor) else {
+                    return fallback();
+                };
+                if !values.rows.iter().all(|row| row.len() == names.len()) {
+                    return fallback();
+                }
+                let projection = values
+                    .rows
+                    .iter()
+                    .flat_map(|row| {
+                        row.iter()
+                            .map(std::ptr::from_ref)
+                            .zip(names.iter().cloned())
+                    })
+                    .collect();
+                (projection, None, None)
+            }
+            _ => return fallback(),
         };
-        if select
-            .projection
-            .iter()
-            .filter_map(select_item_expr)
-            .count()
-            != names.len()
-        {
-            return fallback();
-        }
-        let projection = select
-            .projection
-            .iter()
-            .filter_map(select_item_expr)
-            .map(std::ptr::from_ref)
-            .zip(names)
-            .collect();
         Self {
             projection,
             wildcard_columns,
-            root_select: Some(std::ptr::from_ref(select)),
+            root_select,
             projection_depth,
             inherited_limits,
             factor_queries,

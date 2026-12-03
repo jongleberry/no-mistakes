@@ -157,3 +157,17 @@ fn qualified_unnest_keeps_scalar_and_composite_layouts_distinct() {
     assert!(shapes[1].contains("[id="), "{shapes:?}");
     assert_eq!(shapes[2], "delete: accounts[id=(capped other)]");
 }
+
+#[test]
+fn json_each_table_factors_bind_key_and_value_columns_in_correlated_sources() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-bounded-statements/fixture/sql/review-json-each.sql"
+    ));
+    let shapes = shape(sql);
+    let len = shapes.len();
+    assert!(shapes[len - 4].contains("[key="), "{shapes:?}");
+    assert_eq!(shapes[len - 3], "delete: accounts");
+    assert!(shapes[len - 2].contains("[value="), "{shapes:?}");
+    assert_eq!(shapes[len - 1], "delete: accounts");
+}

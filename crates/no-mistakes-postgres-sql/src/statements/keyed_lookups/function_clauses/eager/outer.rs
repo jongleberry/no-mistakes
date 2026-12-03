@@ -78,6 +78,9 @@ impl Visitor for OuterReference<'_> {
 
     fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
         self.owners.enter_factor(factor);
+        self.fields.extend(
+            crate::idents::table_factor_named_argument_labels(factor).map(std::ptr::from_ref),
+        );
         if factor_wildcards(factor).any(|name| self.matches(&local_relation_key(name))) {
             ControlFlow::Break(())
         } else {

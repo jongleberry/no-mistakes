@@ -19,6 +19,12 @@ use bindings::{collect_bindings, Scope};
 use sqlparser::ast::{Expr, Query, Select, Statement, TableFactor, Visitor};
 use std::ops::ControlFlow;
 
+impl super::query::cte_scope::CteResolver for Vec<QueryFrame> {
+    fn resolve(&self, name: &str) -> Option<&super::query::cte_scope::CteEntry> {
+        self.iter().rev().find_map(|frame| frame.ctes.entry(name))
+    }
+}
+
 #[derive(Default)]
 struct Audit {
     candidates: Vec<Candidate>,
@@ -89,8 +95,15 @@ impl Visitor for Audit {
         if scalar {
             query_frame::mark_scalar_body(&query.body, &mut self.scalar_queries);
         }
-        self.queries
-            .push(QueryFrame::new(query, scalar, &self.selects));
+        let outer = |name: &str| {
+            self.queries
+                .iter()
+                .rev()
+                .find_map(|frame| frame.ctes.entry(name))
+                .and_then(|entry| entry.single_output.clone())
+        };
+        let frame = QueryFrame::new(query, scalar, &self.selects, Some(&outer));
+        self.queries.push(frame);
         embedding::named_order_functions(query, &mut self.projection_calls);
         ControlFlow::Continue(())
     }
@@ -117,16 +130,10 @@ impl Visitor for Audit {
 
     fn pre_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
         let scalar = self.queries.last().is_some_and(|query| query.scalar);
-        let cte = |name: &str| {
-            self.queries
-                .iter()
-                .rev()
-                .any(|query| query.ctes.contains(name))
-        };
         let scope = collect_bindings(
             select,
             scalar,
-            cte,
+            &self.queries,
             &self.selects,
             &mut self.candidates,
             &mut self.id_refs,
@@ -159,6 +166,9 @@ impl Visitor for Audit {
 
     fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
         self.enter_join(factor);
+        self.row_refs.extend(
+            crate::idents::table_factor_named_argument_labels(factor).map(std::ptr::from_ref),
+        );
         ControlFlow::Continue(())
     }
 

@@ -156,7 +156,9 @@ fn explain(cursor: &mut Cursor<'_>) -> bool {
         .iter()
         .map(|token| TokenWithSpan::wrap((*token).clone()))
         .collect();
-    between::normalize_symmetric(&mut tokens);
+    if !between::normalize_symmetric(&mut tokens) {
+        return false;
+    }
     let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens.clone());
     let statement = parser.parse_statement().ok();
     let parsed = match statement.as_ref() {

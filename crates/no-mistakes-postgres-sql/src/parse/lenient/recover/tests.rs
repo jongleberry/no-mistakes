@@ -411,3 +411,21 @@ fn relation_reads_in_function_projections_do_not_certify_do_bodies() {
         .iter()
         .any(|call| call.name_parts == ["pg_sleep"]));
 }
+
+#[test]
+fn decoded_block_delimiters_leave_a_procedural_failure() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/decoded-block-delimiter.sql"
+    ));
+    for input in sql.lines() {
+        assert!(
+            crate::extract_sql_statement_facts(input).parse_failed,
+            "{input}"
+        );
+        let failures = crate::extract_migration_facts(input).unanalyzable_statements;
+        assert_eq!(failures.len(), 1, "{failures:#?}");
+        assert!(failures[0].procedural_body, "{failures:#?}");
+        assert_eq!(failures[0].head, "DO");
+    }
+}

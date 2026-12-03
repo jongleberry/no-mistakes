@@ -1,11 +1,21 @@
+use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
-// PostgreSQL accepts BETWEEN SYMMETRIC; sqlparser can validate the remaining query.
-pub(super) fn normalize_symmetric(tokens: &mut Vec<TokenWithSpan>) {
-    while let Some(at) = tokens.windows(2).position(|pair| {
-        matches!(&pair[0].token, Token::Word(word) if word.quote_style.is_none() && word.value.eq_ignore_ascii_case("BETWEEN"))
-            && matches!(&pair[1].token, Token::Word(word) if word.quote_style.is_none() && word.value.eq_ignore_ascii_case("SYMMETRIC"))
-    }) {
-        tokens.remove(at + 1);
-    }
+pub(super) fn normalize_symmetric(tokens: &mut Vec<TokenWithSpan>) -> bool {
+    let mut previous = Keyword::NoKeyword;
+    let mut modifier = false;
+    let mut valid = true;
+    tokens.retain(|token| {
+        let keyword = match &token.token {
+            Token::Word(word) if word.quote_style.is_none() => word.keyword,
+            _ => Keyword::NoKeyword,
+        };
+        if modifier && matches!(keyword, Keyword::SYMMETRIC | Keyword::ASYMMETRIC) {
+            valid = false;
+        }
+        modifier = previous == Keyword::BETWEEN && keyword == Keyword::SYMMETRIC;
+        previous = keyword;
+        !modifier
+    });
+    valid
 }

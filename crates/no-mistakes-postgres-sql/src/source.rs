@@ -45,6 +45,7 @@ mod metadata_preparation;
 mod parsing;
 mod procedural;
 mod procedural_classify;
+pub(crate) use procedural_classify::plpgsql_label_word;
 mod procedural_occurrences;
 mod procedural_omit;
 mod procedural_prepare;

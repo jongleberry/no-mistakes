@@ -4,6 +4,7 @@ use super::word;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 mod control;
+pub(super) use control::case_header;
 use control::{after_branch, after_control};
 
 #[derive(PartialEq, Eq)]
@@ -11,7 +12,7 @@ enum Block {
     Begin(Option<String>, bool),
     If(bool),
     Loop(Option<String>),
-    Case(bool),
+    Case { has_else: bool, simple: bool },
 }
 
 pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
@@ -30,7 +31,7 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
         let [first, rest @ ..] = code else {
             break;
         };
-        if matches!(first, Token::SemiColon) || (began && blocks.is_empty()) {
+        if invalid_step(first, began, &blocks, pending_declare, opening.is_some()) {
             return false;
         }
         if word(first, "BEGIN") {
@@ -89,6 +90,18 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
     began && !pending_declare && blocks.is_empty()
 }
 
+fn invalid_step(
+    first: &Token,
+    began: bool,
+    blocks: &[Block],
+    pending_declare: bool,
+    has_opening: bool,
+) -> bool {
+    matches!(first, Token::SemiColon)
+        || (began && blocks.is_empty())
+        || (pending_declare && has_opening)
+}
+
 fn merge_label(pending: Option<String>, opening: Option<String>) -> Option<Option<String>> {
     match (pending, opening) {
         (Some(_), Some(_)) => None,
@@ -112,7 +125,10 @@ fn after_sql_statement<'a>(code: &'a [&'a Token]) -> &'a [&'a Token] {
 fn ending(rest: &[&Token]) -> Option<Block> {
     match rest {
         [kind] if word(kind, "IF") => Some(Block::If(false)),
-        [kind] if word(kind, "CASE") => Some(Block::Case(false)),
+        [kind] if word(kind, "CASE") => Some(Block::Case {
+            has_else: false,
+            simple: false,
+        }),
         [kind] if word(kind, "LOOP") => Some(Block::Loop(None)),
         [kind, name] if word(kind, "LOOP") => closing_name(name).map(|n| Block::Loop(Some(n))),
         [] => Some(Block::Begin(None, false)),
@@ -123,7 +139,7 @@ fn ending(rest: &[&Token]) -> Option<Block> {
 
 fn matches_end(open: Block, end: Block) -> bool {
     match (open, end) {
-        (Block::If(_), Block::If(_)) | (Block::Case(_), Block::Case(_)) => true,
+        (Block::If(_), Block::If(_)) | (Block::Case { .. }, Block::Case { .. }) => true,
         (Block::Begin(open, _), Block::Begin(end, _)) | (Block::Loop(open), Block::Loop(end)) => {
             end.is_none() || open == end
         }

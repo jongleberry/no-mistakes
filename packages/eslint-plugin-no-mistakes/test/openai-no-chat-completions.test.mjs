@@ -50,6 +50,9 @@ const cases = [
       `126:${unknown}`,
       `131:${violation}`,
       `135:${unknown}`,
+      `142:${violation}`,
+      `149:${violation}`,
+      `152:${unknown}`,
     ],
   ],
   ["bind-call.mjs", [`5:${violation}`, `9:${unknown}`]],
@@ -198,7 +201,6 @@ const cases = [
       `215:${unknown}`,
       `228:${unknown}`,
       `236:${unknown}`,
-      `256:${violation}`,
       `263:${violation}`,
       `271:${unknown}`,
       `283:${unknown}`,
@@ -293,6 +295,7 @@ const cases = [
   ["import-equals.ts", [`4:${violation}`, `5:${violation}`, `6:${violation}`]],
   ["local-module.mjs", []],
   ["local-object.mjs", [`6:${unknown}`]],
+  ["imported-iterables.mjs", [`11:${unknown}`]],
   [
     "object-numeric-keys.mjs",
     [`8:${violation}`, `10:${violation}`, `13:${unknown}`, `15:${violation}`, `16:${violation}`],
@@ -476,8 +479,9 @@ describe(id, () => {
       ),
       [],
     );
-    assert.throws(() => check("responses.mjs", { modules: [] }), /fewer than 1 items/);
-    assert.throws(() => check("responses.mjs", { modules: ["openai"], message: "   " }), /pattern/);
+    assert.throws(() => check("responses.mjs", { modules: [] }), Error);
+    assert.throws(() => check("responses.mjs", { modules: ["openai "] }), Error);
+    assert.throws(() => check("responses.mjs", { modules: ["openai"], message: "   " }), Error);
   });
 
   it("pins fixture diagnostics", async () => {

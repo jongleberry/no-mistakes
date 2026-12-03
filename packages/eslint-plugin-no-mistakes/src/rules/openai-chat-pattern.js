@@ -1,7 +1,6 @@
 "use strict";
 
-const { unwrapExpression, unwrapSequence } = require("./async-ast");
-const { isReassigned, resolveVariable } = require("./async-target-bindings");
+const { defaultPresence } = require("./openai-chat-default-presence");
 const {
   arrayElementOrigin,
   arrayExpression,
@@ -10,35 +9,7 @@ const {
 } = require("./openai-chat-iterable");
 const { isProperPrefix, matchKind, missingHead } = require("./openai-chat-match");
 const { lookup, objectExpression } = require("./openai-chat-object");
-const { MAX_DEPTH, OTHER, SDK, UNKNOWN } = require("./openai-chat-path");
-
-const DEFINED_TYPES = new Set([
-  "ArrayExpression",
-  "ArrowFunctionExpression",
-  "BinaryExpression",
-  "ClassExpression",
-  "FunctionExpression",
-  "Literal",
-  "NewExpression",
-  "ObjectExpression",
-  "TemplateLiteral",
-  "UpdateExpression",
-]);
-
-function defaultPresence(node, context, seen = new Set(), depth = 0) {
-  if (node === "unresolved") return "uncertain";
-  node = unwrapSequence(unwrapExpression(node));
-  if (!node || seen.has(node)) return "unknown";
-  if (depth >= MAX_DEPTH) return "uncertain";
-  if (DEFINED_TYPES.has(node.type)) return "defined";
-  if (node.type === "UnaryExpression" && node.operator !== "void") return "defined";
-  if (node.type !== "Identifier") return "unknown";
-  const variable = resolveVariable(node, context);
-  if (!variable || variable.defs.length !== 1 || isReassigned(node, context)) return "unknown";
-  const def = variable.defs[0];
-  if (def.type !== "Variable" || def.node?.id?.type !== "Identifier") return "unknown";
-  return defaultPresence(def.node.init, context, new Set(seen).add(node), depth + 1);
-}
+const { OTHER, SDK, UNKNOWN } = require("./openai-chat-path");
 
 function arrayElementNode(source, index, context) {
   const array = arrayExpression(source, context, new Set());
@@ -59,13 +30,19 @@ function propertyValue(root, name, context) {
   return value || "missing";
 }
 
-function markDefinedDefaults(pattern, source, context, defaultStates) {
+function markDefinedDefaults(pattern, source, context, defaultStates, offset = 0) {
   if (!pattern || !source) return;
   if (pattern.type === "ArrayPattern") {
     for (let index = 0; index < pattern.elements.length; index += 1) {
       const element = pattern.elements[index];
-      if (!element || element.type === "RestElement") continue;
-      const value = arrayElementNode(source, index, context);
+      if (!element) continue;
+      if (element.type === "RestElement") {
+        if (element.argument.type === "ArrayPattern") {
+          markDefinedDefaults(element.argument, source, context, defaultStates, offset + index);
+        }
+        continue;
+      }
+      const value = arrayElementNode(source, offset + index, context);
       const presence = defaultPresence(value, context);
       if (presence !== "unknown" && element.type === "AssignmentPattern") {
         defaultStates.set(element, presence);

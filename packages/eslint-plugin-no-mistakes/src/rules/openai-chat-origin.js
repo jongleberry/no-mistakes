@@ -8,7 +8,7 @@ const { hasLaterWrite, localCallable, singleInit } = require("./openai-chat-writ
 const path = require("./openai-chat-path");
 
 const { MAX_DEPTH, SDK, OTHER, UNKNOWN, sdk, other, unknown, combineTraces } = path;
-const { constString, importOrigin, leaf, memoized, moduleOrigin, pathOf, segmentName, step } = path;
+const { importOrigin, leaf, memoized, moduleOrigin, pathOf, step } = path;
 
 const CONCRETE_OTHER = new Set([
   "Literal",
@@ -88,6 +88,7 @@ function isExternalBinding(node, context, depth = 0) {
   if (node.type === "ImportExpression" || resolveModuleBinding(node, context, new Set(), budget))
     return true;
   if (node.type === "MemberExpression") return isExternalBinding(node.object, context, depth + 1);
+  if (node.type === "CallExpression") return isExternalBinding(node.callee, context, depth + 1);
   if (node.type !== "Identifier") return false;
   return isExternalBinding(singleInit(node, context), context, depth + 1);
 }
@@ -136,8 +137,7 @@ function classifyIdentifier(node, context, modules, seen, depth) {
   const def = variable.defs[0];
   if (def.type === "ClassName") return leaf(unknown());
   if (def.type === "FunctionName") return leaf(hasLaterWrite(node, context) ? unknown() : other());
-  const remaining = MAX_DEPTH - depth;
-  const budget = { remaining };
+  const budget = { remaining: MAX_DEPTH - depth };
   const fact = resolveModuleBinding(node, context, new Set(), budget);
   if (fact) {
     const origin = moduleOrigin(fact, modules);
@@ -146,7 +146,7 @@ function classifyIdentifier(node, context, modules, seen, depth) {
       const result = trace(fallback, context, modules, new Set(seen).add(variable), depth + 1);
       if (result.origin.status === SDK) return step({ ...result, origin: unknown() });
     }
-    return { ...leaf(origin), hops: remaining - budget.remaining - 1 };
+    return { ...leaf(origin), hops: MAX_DEPTH - depth - budget.remaining - 1 };
   }
   const init = singleInit(node, context, variable);
   if (!init) return leaf(unknown(), false, budget.hitDepth);
@@ -211,4 +211,4 @@ function classify(node, context, modules, seen = new Set(), depth = 0) {
   return trace(node, context, modules, seen, depth).origin;
 }
 
-module.exports = { OTHER, SDK, UNKNOWN, classify, constString, pathOf, segmentName };
+module.exports = { OTHER, SDK, UNKNOWN, classify, isExternalBinding, pathOf };

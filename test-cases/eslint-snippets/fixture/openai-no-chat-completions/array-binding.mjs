@@ -135,3 +135,22 @@ function spreadDefault(overrides) {
   const [{ client: { chat: { completions: fallback } } = new OpenAI() }] = [{ ...overrides }];
   fallback.create({});
 }
+
+const [, ...[{ chat: { completions: restDefault } } = new OpenAI()]] = [null, localElement];
+restDefault.create({});
+
+const [, ...[{ chat: { completions: emptyRestDefault } } = new OpenAI()]] = [localElement];
+emptyRestDefault.create({});
+
+function conditionalDefault(flag, runtime) {
+  const [{ client: { chat: { completions: bothDefined } } = new OpenAI() }] = [
+    { client: flag ? localElement : {} },
+  ];
+  const [{ client: { chat: { completions: bothAbsent } } = new OpenAI() }] = [
+    { client: flag ? void 0 : void 0 },
+  ];
+  const [{ client: { chat: { completions: maybeDefined } } = new OpenAI() }] = [
+    { client: flag ? localElement : runtime },
+  ];
+  void [bothDefined, bothAbsent, maybeDefined];
+}

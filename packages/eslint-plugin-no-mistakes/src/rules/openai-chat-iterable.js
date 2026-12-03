@@ -4,13 +4,14 @@ const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const { literalString } = require("./ast-property-name");
 const { resolveModuleBinding } = require("./module-binding");
-const { constString } = require("./openai-chat-origin");
+const { isExternalBinding } = require("./openai-chat-origin");
 const { propertyBlocked } = require("./openai-chat-writes");
 const {
   MAX_DEPTH,
   OTHER,
   SDK,
   UNKNOWN,
+  constString,
   merge,
   other,
   pathOf,
@@ -60,6 +61,15 @@ function memberIterableOrigin(node, context, modules, seen, classify, depth = 0)
 function elementOrigin(node, context, modules, seen, classify, depth = 0) {
   node = unwrap(node);
   if (!node || seen.has(node) || depth > MAX_DEPTH) return unknown();
+  if (
+    (node.type === "CallExpression" || node.type === "Identifier") &&
+    isExternalBinding(node, context, depth) &&
+    classify(node, context, modules, seen, depth + 1).status === OTHER
+  ) {
+    if (node.type === "Identifier" && propertyBlocked(resolveVariable(node, context), [], context))
+      return unknown();
+    return other();
+  }
   if (node.type === "Identifier") {
     const init = stableInit(node, context);
     if (init)
@@ -79,10 +89,6 @@ function elementOrigin(node, context, modules, seen, classify, depth = 0) {
   }
   if (node.type === "MemberExpression")
     return memberIterableOrigin(node, context, modules, seen, classify, depth);
-  if (node.type === "CallExpression") {
-    const binding = resolveModuleBinding(node, context);
-    if (binding?.source && !modules.has(binding.source)) return other();
-  }
   if (node.type !== "ArrayExpression") return unknown();
   if (node.elements.length === 0) return other();
   const next = new Set(seen).add(node);

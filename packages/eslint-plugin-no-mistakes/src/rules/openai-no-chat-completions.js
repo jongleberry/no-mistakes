@@ -36,7 +36,7 @@ const schema = [
         minItems: 1,
         maxItems: 32,
         uniqueItems: true,
-        items: { type: "string", minLength: 1, maxLength: 256 },
+        items: { type: "string", minLength: 1, maxLength: 256, pattern: "^\\S+$" },
       },
       chain: {
         type: "array",

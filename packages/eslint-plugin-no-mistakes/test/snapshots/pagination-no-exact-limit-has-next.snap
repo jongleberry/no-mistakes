@@ -65,9 +65,9 @@
       {
         "column": 12,
         "endColumn": 41,
-        "endLine": 19,
+        "endLine": 20,
         "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/invalid.mjs",
-        "line": 19,
+        "line": 20,
         "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
         "messageId": "exactLimit",
         "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
@@ -76,9 +76,9 @@
       {
         "column": 12,
         "endColumn": 41,
-        "endLine": 24,
+        "endLine": 26,
         "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/invalid.mjs",
-        "line": 24,
+        "line": 26,
         "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
         "messageId": "exactLimit",
         "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
@@ -105,6 +105,17 @@
         "messageId": "exactLimit",
         "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
         "severity": 2
+      },
+      {
+        "column": 43,
+        "endColumn": 72,
+        "endLine": 34,
+        "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/invalid.mjs",
+        "line": 34,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
       }
     ],
     "options": null
@@ -120,9 +131,9 @@
       {
         "column": 12,
         "endColumn": 42,
-        "endLine": 2,
+        "endLine": 3,
         "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/custom.mjs",
-        "line": 2,
+        "line": 3,
         "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
         "messageId": "exactLimit",
         "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",

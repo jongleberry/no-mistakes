@@ -13,9 +13,10 @@ function exactLimitComparison(node) {
   const expression = unwrapExpression(node);
   if (expression?.type !== "BinaryExpression") return null;
   const { operator } = expression;
+  const equality = operator === "===" || operator === "==";
   const left = unwrapExpression(expression.left);
   const right = unwrapExpression(expression.right);
-  if (operator === "===" || operator === ">=") {
+  if (equality || operator === ">=") {
     if (
       memberPropertyName(left) === "length" &&
       right?.type === "Identifier" &&
@@ -24,7 +25,7 @@ function exactLimitComparison(node) {
       return { rows: left.object, limit: right };
     }
   }
-  if (operator === "===" || operator === "<=") {
+  if (equality || operator === "<=") {
     if (
       memberPropertyName(right) === "length" &&
       left?.type === "Identifier" &&
@@ -36,9 +37,19 @@ function exactLimitComparison(node) {
   return null;
 }
 
-function overfetches(rows, limit, context) {
-  const init = stableConstInitializer(unwrapExpression(rows), context, new Set());
-  if (!init) return false;
+function fetchedListCall(rows, context) {
+  const init = unwrapExpression(stableConstInitializer(unwrapExpression(rows), context, new Set()));
+  const call = init?.type === "AwaitExpression" ? unwrapExpression(init.argument) : init;
+  if (
+    call?.type !== "CallExpression" ||
+    memberPropertyName(unwrapExpression(call.callee)) === "slice"
+  ) {
+    return null;
+  }
+  return call;
+}
+
+function overfetches(init, limit, context) {
   const limitVariable = resolveVariable(limit, context);
   const fetchFunction = findContainingFunction(init);
   if (
@@ -67,8 +78,7 @@ function overfetches(rows, limit, context) {
     return (one(left) && bound(right)) || (one(right) && bound(left));
   }
 
-  let value = unwrapExpression(init);
-  if (value?.type === "AwaitExpression") value = unwrapExpression(value.argument);
+  let value = init;
   while (value?.type === "CallExpression") {
     const callee = unwrapExpression(value.callee);
     const method = memberPropertyName(callee);
@@ -128,12 +138,9 @@ module.exports = rule(
     function check(node, name, value) {
       if (!names.has(name)) return;
       const comparison = exactLimitComparison(value);
-      if (
-        !comparison ||
-        overfetches(comparison.rows, comparison.limit, context) ||
-        suppressed(node)
-      )
-        return;
+      if (!comparison || suppressed(node)) return;
+      const call = fetchedListCall(comparison.rows, context);
+      if (!call || overfetches(call, comparison.limit, context)) return;
       context.report({ node, messageId: "exactLimit" });
     }
     return {

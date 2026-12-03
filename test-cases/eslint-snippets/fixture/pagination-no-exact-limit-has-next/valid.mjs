@@ -13,7 +13,8 @@ async function options(limit) {
 function unrelated(rows, limit) {
   return { isFull: rows.length === limit };
 }
-function legacy(rows, limit) {
+async function legacy(limit) {
+  const rows = await findRows({ limit });
   // no-mistakes-disable-next-line pagination-no-exact-limit-has-next -- legacy response
   const hasNext = rows.length === limit;
   return hasNext;
@@ -39,4 +40,13 @@ async function previouslyInitialized() {
   const limit = 10;
   const rows = await findRows({ limit: limit + 1 });
   return { hasNext: rows.length >= limit };
+}
+function localArray() {
+  const rows = ["a", "b"];
+  const limit = 2;
+  return { hasNext: rows.length === limit };
+}
+async function localSlice(limit, source) {
+  const rows = source.slice(0, limit + 1);
+  return { hasMore: rows.length >= limit };
 }

@@ -14,10 +14,6 @@ async function overriddenLimit(limit) {
   const rows = await findRows({ limit: limit + 1, ...defaults });
   return { hasNext: rows.length >= limit };
 }
-async function localSlice(limit, source) {
-  const rows = source.slice(0, limit + 1);
-  return { hasMore: rows.length >= limit };
-}
 async function changedLimit(limit) {
   const rows = await findRows({ limit: limit + 1 });
   limit += 1;
@@ -32,4 +28,8 @@ async function initializedAgain() {
 async function offsetIsNotLimit(limit) {
   const rows = await query.limit(limit).offset(limit + 1).execute();
   return { hasMore: rows.length >= limit };
+}
+async function looseEquality(limit) {
+  const rows = await findRows({ limit });
+  return { hasNext: rows.length == limit, hasMore: limit == rows.length };
 }

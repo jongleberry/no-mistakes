@@ -4,6 +4,7 @@ const { mkdtempSync, readFileSync, readdirSync, rmSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const { join, resolve } = require("node:path");
 const test = require("node:test");
+const { stageReleaseNotice } = require("./release-notice.cjs");
 
 const root = resolve(__dirname, "../..");
 const notice = readFileSync(join(root, "crates/no-mistakes-tree-sitter-dockerfile/LICENSE"), "utf8");
@@ -11,7 +12,7 @@ const notice = readFileSync(join(root, "crates/no-mistakes-tree-sitter-dockerfil
 test("release assets and every native npm tarball contain the vendored notice", () => {
   const temp = mkdtempSync(join(tmpdir(), "native-notice-"));
   try {
-    execFileSync("bash", [join(__dirname, "stage-release-notice.sh"), temp], { cwd: root });
+    stageReleaseNotice(temp);
     assert.equal(readFileSync(join(temp, "LICENSE-tree-sitter-dockerfile"), "utf8"), notice);
 
     const packages = readdirSync(join(root, "packages"))

@@ -1,0 +1,10 @@
+jobs:
+  <<: {fallback: {runs-on: fleet-allowed}}
+  0: {runs-on: fleet-allowed}
+  scalar: other
+  merged:
+    <<: {runs-on: fleet-allowed}
+  missing: {}
+  valid:
+    runs-on: fleet-denied
+    steps: invalid

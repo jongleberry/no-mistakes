@@ -1,0 +1,13 @@
+name: Runner policy matrix fixture
+jobs:
+  build:
+    strategy:
+      matrix:
+        runner: [fleet-small, fleet-large]
+        gate: [{"<<": {mode: skip}}]
+        exclude:
+          - runner: fleet-large
+            gate: {mode: skip}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - run: echo fixture

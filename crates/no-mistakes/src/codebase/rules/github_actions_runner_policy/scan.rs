@@ -195,3 +195,6 @@ pub(super) fn finding(rel: &str, line: usize, target: &str, detail: String) -> R
         target: Some(target.into()),
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

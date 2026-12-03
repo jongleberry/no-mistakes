@@ -155,3 +155,21 @@ fn conditional_search_path_change_leaves_qualified_ddl_proven() {
         .reason
         .contains("unknown search_path"));
 }
+
+#[test]
+fn opaque_index_mutation_selects_the_qualified_owner() {
+    let state = replay("coverage_qualified_index.sql");
+    assert!(state
+        .coverage("public", "events", Category::Indexes)
+        .unwrap()
+        .is_proven());
+    assert!(!state
+        .coverage("audit", "events", Category::Indexes)
+        .unwrap()
+        .is_proven());
+    assert_eq!(state.opaque_statements.len(), 1);
+    assert_eq!(
+        state.opaque_statements[0].target,
+        Some(("audit".into(), "events".into()))
+    );
+}

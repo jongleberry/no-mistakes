@@ -74,6 +74,7 @@ describe(rule, () => {
         fixtureName: "appPage",
       }),
       eslintCase("allowed browser and non-Playwright usage", "allowed.spec.ts"),
+      eslintCase("wrapped registrar with imported callbacks", "wrapped-imported-callbacks.spec.ts"),
       eslintCase("unanalyzable default finding mode", "unanalyzable.spec.ts"),
       eslintCase("unanalyzable ignore mode", "unanalyzable.spec.ts", {
         unanalyzable: "ignore",

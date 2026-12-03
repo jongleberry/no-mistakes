@@ -1369,6 +1369,47 @@
         "fixtureName": "appPage"
       },
       "rule": "playwright-no-browser-new-page"
+    },
+    {
+      "file": "wrapped-imported-callbacks.spec.ts",
+      "findings": [
+        {
+          "column": 70,
+          "endColumn": 77,
+          "endLine": 3,
+          "file": "wrapped-imported-callbacks.spec.ts",
+          "line": 3,
+          "message": "Cannot prove unresolved test callback avoids browser.newPage(). Use the shared `page` fixture directly, or make the browser usage statically visible.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/playwright-no-browser-new-page",
+          "severity": 2
+        },
+        {
+          "column": 65,
+          "endColumn": 72,
+          "endLine": 4,
+          "file": "wrapped-imported-callbacks.spec.ts",
+          "line": 4,
+          "message": "Cannot prove unresolved hook callback avoids browser.newPage(). Use the shared `page` fixture directly, or make the browser usage statically visible.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/playwright-no-browser-new-page",
+          "severity": 2
+        },
+        {
+          "column": 11,
+          "endColumn": 28,
+          "endLine": 9,
+          "file": "wrapped-imported-callbacks.spec.ts",
+          "line": 9,
+          "message": "Use the shared `page` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
+          "messageId": "noBrowserNewPage",
+          "ruleId": "no-mistakes/playwright-no-browser-new-page",
+          "severity": 2
+        }
+      ],
+      "name": "wrapped registrar with imported callbacks",
+      "options": null,
+      "rule": "playwright-no-browser-new-page"
     }
   ],
   "oxlint": [

@@ -80,6 +80,7 @@ fn statement_and_mutable_closure_walkers_match_sqlparser() {
     assert_eq!(left, right);
 }
 
+#[cfg(clippy)]
 #[test]
 #[expect(clippy::disallowed_methods, reason = "Guard direct closure walkers")]
 fn direct_expression_walker_is_disallowed() {
@@ -90,6 +91,7 @@ fn direct_expression_walker_is_disallowed() {
     let _ = walker(&statements(), |_: &Expr| ControlFlow::<()>::Continue(()));
 }
 
+#[cfg(clippy)]
 #[test]
 #[expect(clippy::disallowed_methods, reason = "Guard direct closure walkers")]
 fn direct_mutable_expression_walker_is_disallowed() {
@@ -97,12 +99,14 @@ fn direct_mutable_expression_walker_is_disallowed() {
     let _ = visit_expressions_mut(&mut statements(), |_| ControlFlow::<()>::Continue(()));
 }
 
+#[cfg(clippy)]
 #[test]
 #[expect(clippy::disallowed_methods, reason = "Guard direct closure walkers")]
 fn direct_relation_walker_is_disallowed() {
     let _ = sqlparser::ast::visit_relations(&statements(), |_| ControlFlow::<()>::Continue(()));
 }
 
+#[cfg(clippy)]
 #[test]
 #[expect(clippy::disallowed_methods, reason = "Guard direct closure walkers")]
 fn direct_mutable_relation_walker_is_disallowed() {
@@ -110,12 +114,14 @@ fn direct_mutable_relation_walker_is_disallowed() {
         sqlparser::ast::visit_relations_mut(&mut statements(), |_| ControlFlow::<()>::Continue(()));
 }
 
+#[cfg(clippy)]
 #[test]
 #[expect(clippy::disallowed_methods, reason = "Guard direct closure walkers")]
 fn direct_statement_walker_is_disallowed() {
     let _ = sqlparser::ast::visit_statements(&statements(), |_| ControlFlow::<()>::Continue(()));
 }
 
+#[cfg(clippy)]
 #[test]
 #[expect(clippy::disallowed_methods, reason = "Guard direct closure walkers")]
 fn direct_mutable_statement_walker_is_disallowed() {
@@ -126,6 +132,7 @@ fn direct_mutable_statement_walker_is_disallowed() {
         );
 }
 
+#[cfg(clippy)]
 #[test]
 #[expect(
     clippy::disallowed_methods,

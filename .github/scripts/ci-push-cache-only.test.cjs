@@ -267,7 +267,12 @@ test("the release warnings lane lints release-only Rust code", () => {
   assert.match(release.command, /^cargo clippy /);
   assert.ok(release.command.split(" ").includes("--release"));
   const rust = quality.steps.find(({ name }) => name === "Install Rust");
-  assert.ok(rust.with.components.includes("startsWith(matrix.command, 'cargo clippy ')"));
+  const components = rust.with.components.match(
+    /^\$\{\{\s*startsWith\(matrix\.command,\s*'cargo clippy '\)\s*&&\s*'([^']*)'\s*\|\|\s*''\s*\}\}$/,
+  );
+  assert.ok(components, "component list for Clippy commands");
+  const selected = components[1].split(",").map((name) => name.trim());
+  assert.ok(selected.includes("clippy"), "Clippy toolchain component");
 });
 
 test("the frontend wheel install runs on a push to main but its tests do not", () => {

@@ -179,3 +179,6 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
 fn bind_catalog(rule: &mut RuleDef, key: &str) {
     rule.options["schemaCatalogPath"] = serde_yaml::Value::String(key.into());
 }
+
+#[cfg(test)]
+mod fixture_tests;

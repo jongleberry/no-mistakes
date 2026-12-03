@@ -29,22 +29,18 @@ pub fn compare_baseline(
         .into_iter()
         .filter_map(|(key, entry)| (!current.contains(&key)).then_some(entry))
         .collect();
-    let waiting_on_native_scan: BTreeSet<_> = missing
-        .iter()
-        .filter(|entry| report.native_parse_failures.contains(&entry.file))
-        .map(|entry| entry.file.as_str())
-        .collect();
-    let mut failed: BTreeSet<_> = report
-        .failed_scans
-        .iter()
-        .map(|gap| gap.file.clone())
-        .collect();
-    for gap in &report.unanalyzed {
-        if waiting_on_native_scan.contains(gap.file.as_str()) && failed.insert(gap.file.clone()) {
-            report.failed_scans.push(gap.clone());
-        }
-    }
+    let missing_files: BTreeSet<_> = missing.iter().map(|entry| entry.file.as_str()).collect();
+    report.failed_scans.extend(
+        report
+            .unanalyzed
+            .iter()
+            .filter(|gap| {
+                gap.reason == super::PARSE_GAP && missing_files.contains(gap.file.as_str())
+            })
+            .cloned(),
+    );
     report.failed_scans.sort_unstable();
+    report.failed_scans.dedup();
     compare_unanalyzed(report, baseline);
     let allow_removals = if report.baseline_unanalyzed {
         report.unanalyzed_added.is_empty() && report.failed_scans.is_empty()

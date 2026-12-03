@@ -85,7 +85,10 @@ at an unresolved site passes. Reasons remain available in the baseline and the
 inventory report. Baselines written before entries included a line use each
 file's total unresolved count for those entries until the next baseline write.
 For entries with a line number, moving a gap to a different line selects a
-different allowance. Whole-file scan failures prevent a baseline rewrite.
+different allowance. Whole-file scan failures prevent a baseline rewrite. A
+native or embedded SQL parse error also blocks a rewrite when a reviewed lock
+from that file disappears. Fix the parse error and rerun to verify which
+reviewed locks remain.
 When unresolved counts stay within their allowances, stale-entry diagnostics
 report removed resolved sites. `--write-baseline` can record lower counts and
 updated reasons while unresolved inputs exist. It still refuses additions or

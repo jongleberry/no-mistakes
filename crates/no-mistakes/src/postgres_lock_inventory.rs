@@ -56,7 +56,9 @@ pub fn run(options: &PostgresLockInventoryOptions) -> Result<LockInventoryReport
             report
                 .failed_scans
                 .iter()
-                .map(|scan| scan.file.as_str())
+                .map(|scan| scan.file.escape_debug().to_string())
+                .collect::<std::collections::BTreeSet<_>>()
+                .into_iter()
                 .collect::<Vec<_>>()
                 .join(", ")
         );

@@ -233,3 +233,77 @@ fn inventory_native_parse_failure_does_not_prune_reviewed_locks() {
         .contains("selected files could not be analyzed: locks.sql"));
     assert_eq!(std::fs::read(root.join("baseline.json")).unwrap(), original);
 }
+
+#[test]
+fn inventory_embedded_parse_failure_reports_the_parser_line_and_retains_locks() {
+    let fixture = saved_fixture::materialize_path(
+        &rules_path("postgres-lock-inventory", "fixture", "baseline-unanalyzed").join("clean"),
+    );
+    let root = fixture.path();
+    let variants = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres-lock-inventory/baseline-unanalyzed-variants");
+    std::fs::copy(
+        variants.join("orders-invalid-sql.ts"),
+        root.join("src/orders/repo.ts"),
+    )
+    .unwrap();
+    assert_parse_failure_preserves_baseline(root, "src/orders/repo.ts", 5);
+}
+
+#[test]
+fn inventory_native_parse_diagnostic_survives_suppression_of_earlier_routine() {
+    let fixture = saved_fixture::materialize("postgres-lock-inventory", "native-scan-retention");
+    let root = fixture.path();
+    std::fs::copy(
+        root.join("routine-before-parse-error.sql"),
+        root.join("locks.sql"),
+    )
+    .unwrap();
+    assert_parse_failure_preserves_baseline(root, "locks.sql", 6);
+    let check = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(root)
+        .args(["--config", ".no-mistakes.yml", "--format", "json"])
+        .output()
+        .unwrap();
+    let report: Value = serde_json::from_slice(&check.stdout).unwrap();
+    let findings: Vec<_> = report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|finding| finding["rule"] == "postgres-lock-inventory")
+        .collect();
+    assert_eq!(findings.len(), 1, "{report}");
+    assert_eq!(findings[0]["line"], 6, "{report}");
+}
+
+#[test]
+fn inventory_wholly_unparseable_native_file_cannot_spend_legacy_allowance() {
+    let fixture = saved_fixture::materialize("postgres-lock-inventory", "native-scan-retention");
+    let root = fixture.path();
+    std::fs::copy(root.join("unparseable-only.sql"), root.join("locks.sql")).unwrap();
+    std::fs::copy(
+        root.join("legacy-debt-only.json"),
+        root.join("baseline.json"),
+    )
+    .unwrap();
+    assert_parse_failure_preserves_baseline(root, "locks.sql", 1);
+}
+
+fn assert_parse_failure_preserves_baseline(root: &Path, file: &str, line: usize) {
+    let original = std::fs::read(root.join("baseline.json")).unwrap();
+    let output = inventory(root, false);
+    assert_eq!(output.status.code(), Some(1));
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["removed"], serde_json::json!([]), "{report}");
+    assert_eq!(report["unanalyzedAdded"], serde_json::json!([]), "{report}");
+    assert_eq!(
+        report["failedScans"],
+        serde_json::json!([{"file": file, "line": line, "reason": "SQL could not be parsed completely"}]),
+        "{report}"
+    );
+    let write = inventory(root, true);
+    assert!(!write.status.success());
+    assert!(String::from_utf8_lossy(&write.stderr).contains(file));
+    assert_eq!(std::fs::read(root.join("baseline.json")).unwrap(), original);
+}

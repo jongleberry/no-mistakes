@@ -21,7 +21,6 @@ pub fn build_report(
         unanalyzed_removed: Vec::new(),
         baseline_updated: false,
         failed_scans: Vec::new(),
-        native_parse_failures: Default::default(),
     };
     for (file, row) in rows {
         append_file(&mut report, &file, row);
@@ -31,9 +30,6 @@ pub fn build_report(
 }
 
 fn append_file(report: &mut LockInventoryReport, file: &str, mut row: FileInventory) {
-    if row.native_parse_failed {
-        report.native_parse_failures.insert(file.into());
-    }
     if let Some(reason) = row.scan_failure {
         report.failed_scans.push(UnanalyzedLockSite {
             file: file.into(),
@@ -69,11 +65,15 @@ fn append_file(report: &mut LockInventoryReport, file: &str, mut row: FileInvent
             .unanalyzed_by_reason
             .entry(reason.into())
             .or_insert(0) += 1;
-        report.unanalyzed.push(UnanalyzedLockSite {
+        let gap = UnanalyzedLockSite {
             file: file.into(),
             line: line.max(1),
             reason: reason.into(),
-        });
+        };
+        if row.native_scan_failed && reason == super::PARSE_GAP {
+            report.failed_scans.push(gap.clone());
+        }
+        report.unanalyzed.push(gap);
     }
 }
 

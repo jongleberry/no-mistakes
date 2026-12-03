@@ -24,7 +24,9 @@ resolved sites and unresolved growth produce exit status 1. Older baselines
 without line numbers use per-file totals until the next write, so a removed
 gap can offset growth elsewhere in the same file. In this mode
 `unanalyzedRemoved` stays empty. A failed whole-file scan still fails the
-check and prevents a baseline rewrite. The report lists failed paths, lines, and
+check and prevents a baseline rewrite. A native or embedded SQL parse error
+also blocks a rewrite when a reviewed lock from that file disappears. Restore
+source analysis before retrying. The report lists failed paths, lines, and
 reasons in `failedScans`. `unanalyzedAdded` can summarize multiple reasons for a
 single count increase. Use `unanalyzed` or `unanalyzedByReason` for individual
 reasons.

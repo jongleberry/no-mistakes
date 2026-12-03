@@ -7,7 +7,7 @@ pub fn record_sql_statement(
     statement: &SqlStatementFileFacts,
     helpers: &LockHelperNames,
 ) {
-    row.native_parse_failed |= statement.parse_failed;
+    row.native_scan_failed |= statement.parse_failed && statement.no_complete_statements;
     record_parse_failures(statement, &mut row.gaps);
     if !statement.parse_failed {
         row.sites.extend(sql_sites(helpers, statement));

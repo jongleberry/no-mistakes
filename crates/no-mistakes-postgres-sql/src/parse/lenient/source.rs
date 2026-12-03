@@ -32,6 +32,11 @@ impl LocatedStatement {
         self.policy_start.unwrap_or_else(Location::empty)
     }
 
+    #[doc(hidden)]
+    pub fn complete_for_inventory(&self) -> bool {
+        self.complete || self.partition_complete
+    }
+
     pub(super) fn plain(statement: Statement) -> Self {
         Self {
             statement,

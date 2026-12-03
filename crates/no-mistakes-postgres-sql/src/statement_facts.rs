@@ -107,6 +107,8 @@ pub struct SqlStatementFileFacts {
     #[doc(hidden)]
     pub query_shapes: Vec<SqlQueryShapeFact>,
     pub parse_failed: bool,
+    /// Recovery found no complete source statement after a parse error.
+    pub no_complete_statements: bool,
     /// Source-ordered failed statement starts from the existing recovery pass.
     pub parse_failures: Vec<super::types::SqlUnanalyzableStatement>,
     pub insert_keyword_count: usize,

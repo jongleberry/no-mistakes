@@ -33,3 +33,9 @@ const unrelated = (untouchedClients, []);
 unrelated.pop();
 const [{ chat: { completions: untouchedDefault } } = new OpenAI()] = untouchedClients;
 untouchedDefault.create();
+
+const wrapped = { inner: { client: {} }, sibling: { client: localClient } };
+const { inner } = wrapped;
+inner.client = new OpenAI();
+wrapped.inner.client.chat.completions.create({});
+wrapped.sibling.client.chat.completions.create({});

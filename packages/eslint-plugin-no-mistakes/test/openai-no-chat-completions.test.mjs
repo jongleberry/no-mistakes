@@ -53,6 +53,8 @@ const cases = [
       `142:${violation}`,
       `149:${violation}`,
       `152:${unknown}`,
+      `159:${unknown}`,
+      `165:${violation}`,
     ],
   ],
   ["bind-call.mjs", [`5:${violation}`, `9:${unknown}`]],
@@ -435,7 +437,10 @@ const cases = [
   ["string-directive.mjs", [`5:${violation}`]],
   ["super-factory.mjs", [`9:${unknown}`, `17:${unknown}`, `26:${unknown}`, `32:${unknown}`]],
   ["suppression-file.mjs", []],
-  ["write-alias-review.ts", [`11:${unknown}`, `15:${unknown}`, `22:${unknown}`, `28:${unknown}`]],
+  [
+    "write-alias-review.ts",
+    [`11:${unknown}`, `15:${unknown}`, `22:${unknown}`, `28:${unknown}`, `40:${unknown}`],
+  ],
   ["getter-default.mjs", [`5:${unknown}`, `8:${violation}`, `17:${violation}`]],
   ["suppressions.mjs", [`7:${violation}`]],
 ];

@@ -160,7 +160,8 @@ call looks like the configured path (use direct local shapes such as
 `const client = new OpenAI(); client.responses.create(...)` instead):
 a later write to that property (including a destructuring target such as
 `({ client: holder.client } = { client: new OpenAI() })` or a write through a
-sub-object alias such as `const nested = holder.box; nested.client = ...`),
+sub-object alias such as `const nested = holder.box; nested.client = ...` or
+`const { box: nested } = holder; nested.client = ...`),
 a getter or setter, an object spread (`{ ...other }`), a class with an explicit
 constructor `return`, a class's own static properties, constructing a non-class
 function or member property with `new` (`new factories.Client()` or
@@ -170,7 +171,10 @@ stable alias of a function or class (`const Alias = Client`) follows the same
 binding, while alias cycles are unknown. An object pattern on a function
 parameter is an unknown receiver, with or without a default; the default is not
 the receiver. An array parameter is checked the same way, including an object
-pattern nested in it. A `catch` binding with a destructured path is unknown. A
+pattern nested in it. For a local initializer such as `first ?? second`, the
+rule skips an SDK default when the result is known to be defined and reports
+`unanalyzable` when either the initializer or the default may supply the client.
+A `catch` binding with a destructured path is unknown. A
 call through a parameter is unknown even when the enclosing function returns the
 SDK. A `let` binding that is written again is unknown, including a function or
 class declaration that is assigned later and a rest binding that is assigned
@@ -182,7 +186,8 @@ those differ. Calling the result of the chain
 A `yield` expression is the value passed to `next()`, so it is unknown.
 Another file's exports are outside this file's scope, so static imports from
 relative paths, subpath imports, `file:` specifiers, or absolute paths stay
-quiet; cross-file tracing belongs in the CLI check. Dynamic or opaque
+quiet, including a loop over a property of a static CommonJS import.
+Cross-file tracing belongs in the CLI check. Dynamic or opaque
 import and `require` specifiers still report `unanalyzable`.
 
 ## Fix

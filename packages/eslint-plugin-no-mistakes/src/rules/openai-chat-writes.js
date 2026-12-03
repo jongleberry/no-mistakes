@@ -6,9 +6,10 @@ const {
   unwrapSequence,
   unwrapTransparentParent,
 } = require("./async-ast");
+const { propertyName } = require("./ast-property-name");
 const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const { ARRAY_METHODS } = require("./no-object-mutation-ast");
-const { MAX_DEPTH, segmentName } = require("./openai-chat-path");
+const { MAX_DEPTH, constString, segmentName } = require("./openai-chat-path");
 
 function unwrap(node) {
   return unwrapSequence(unwrapExpression(node));
@@ -88,31 +89,48 @@ function blocksProperty(write, path) {
   return true;
 }
 
-function aliasReference(reference, context) {
+function someAlias(target, context, path, prefix, visit, depth = 0, complete = true) {
+  if (!blocksProperty(prefix, path)) return false;
+  if (target?.type === "Identifier") {
+    const variable = resolveVariable(target, context);
+    return variable ? visit(variable, prefix) : false;
+  }
+  if (target?.type !== "ObjectPattern") return false;
+  if (depth >= MAX_DEPTH) return true;
+  return target.properties.some((property) => {
+    if (property.type !== "Property") return false;
+    const key = unwrap(property.key);
+    const name =
+      property.computed && key?.type === "Identifier"
+        ? constString(key, context)
+        : propertyName(key);
+    const known = complete && name != null;
+    const value =
+      property.value.type === "AssignmentPattern" ? property.value.left : property.value;
+    const nextPrefix = known ? prefix.concat(name) : prefix;
+    return someAlias(value, context, path, nextPrefix, visit, depth + 1, known);
+  });
+}
+
+function someAliasReference(reference, context, path, visit) {
   const chain = memberChain(reference.identifier, context);
-  if (!chain.complete) return null;
+  if (!chain.complete) return false;
   let value = chain.node;
   while (value.parent?.type === "SequenceExpression" && value.parent.expressions.at(-1) === value) {
     value = unwrapTransparentParent(value.parent);
   }
   const parent = value.parent;
   let target = null;
-  if (
-    parent?.type === "VariableDeclarator" &&
-    parent.id?.type === "Identifier" &&
-    parent.init === value
-  ) {
+  if (parent?.type === "VariableDeclarator" && parent.init === value) {
     target = parent.id;
   } else if (
     parent?.type === "AssignmentExpression" &&
     parent.operator === "=" &&
-    parent.left?.type === "Identifier" &&
     parent.right === value
   ) {
     target = parent.left;
   }
-  const variable = target ? resolveVariable(target, context) : null;
-  return variable ? { variable, prefix: chain.names } : null;
+  return someAlias(target, context, path, chain.names, visit);
 }
 
 function propertyBlocked(
@@ -134,18 +152,17 @@ function propertyBlocked(
     if (written && (!isAlias || !written.rebinding) && blocksProperty(written.path, path)) {
       return true;
     }
-    const alias = aliasReference(reference, context);
-    return alias && blocksProperty(alias.prefix, path)
-      ? propertyBlocked(
-          alias.variable,
-          path.slice(alias.prefix.length),
-          context,
-          next,
-          true,
-          budget,
-          array && alias.prefix.length === 0,
-        )
-      : false;
+    return someAliasReference(reference, context, path, (alias, prefix) =>
+      propertyBlocked(
+        alias,
+        path.slice(prefix.length),
+        context,
+        next,
+        true,
+        budget,
+        array && prefix.length === 0,
+      ),
+    );
   });
 }
 

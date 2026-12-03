@@ -3,7 +3,6 @@
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const { literalString } = require("./ast-property-name");
-const { resolveModuleBinding } = require("./module-binding");
 const { isExternalBinding } = require("./openai-chat-origin");
 const { propertyBlocked } = require("./openai-chat-writes");
 const {
@@ -41,21 +40,12 @@ function nestedObjectPatterns(pattern, found = []) {
 }
 
 function memberIterableOrigin(node, context, modules, seen, classify, depth = 0) {
-  const peeled = pathOf(node, context, false);
-  const root = unwrap(peeled.root);
-  const target =
-    root?.type === "NewExpression" || root?.type === "CallExpression" ? unwrap(root.callee) : root;
-  const targetRoot =
-    target?.type === "MemberExpression" ? pathOf(target, context, false).root : target;
-  const binding =
-    targetRoot?.type === "Identifier"
-      ? resolveModuleBinding(targetRoot, context, new Set(), { remaining: MAX_DEPTH - depth })
-      : null;
-  if (binding) {
-    const origin = classify(node, context, modules, seen, depth + 1);
-    return origin.status === OTHER ? other() : unknown();
-  }
-  return unknown();
+  const root = unwrap(pathOf(node, context, false).root);
+  const target = root?.type === "NewExpression" ? root.callee : root;
+  return isExternalBinding(target, context, depth) &&
+    classify(node, context, modules, seen, depth + 1).status === OTHER
+    ? other()
+    : unknown();
 }
 
 function elementOrigin(node, context, modules, seen, classify, depth = 0) {

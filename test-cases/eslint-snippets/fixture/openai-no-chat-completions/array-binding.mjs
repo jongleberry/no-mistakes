@@ -154,3 +154,19 @@ function conditionalDefault(flag, runtime) {
   ];
   void [bothDefined, bothAbsent, maybeDefined];
 }
+
+function coalescingDefault(first, second) {
+  const [{ client: { chat: { completions: maybeClient } } = new OpenAI() }] = [
+    { client: first ?? second },
+  ];
+  const [{ client: { chat: { completions: localClient } } = new OpenAI() }] = [
+    { client: first ?? localElement },
+  ];
+  const [{ client: { chat: { completions: sdkClient } } = new OpenAI() }] = [
+    { client: null ?? undefined },
+  ];
+  const [{ client: { chat: { completions: leftClient } } = new OpenAI() }] = [
+    { client: localElement ?? undefined },
+  ];
+  void [maybeClient, localClient, sdkClient, leftClient];
+}

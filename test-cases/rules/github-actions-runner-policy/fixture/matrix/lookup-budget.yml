@@ -1,0 +1,7 @@
+lookup-budget:
+  runs-on: ${{ matrix.runner.want }}
+  strategy:
+    matrix:
+      runner:
+        - { want: fleet-known }
+        - { alpha: one, beta: two, gamma: three }

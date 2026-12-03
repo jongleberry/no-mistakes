@@ -21,6 +21,7 @@ pub(crate) struct Node {
     pub(crate) flow: bool,
     pub(crate) scalar_style: Option<ScalarStyle>,
     merge_key: bool,
+    explicit_tag: bool,
     pub(crate) primitive: Option<String>,
 }
 

@@ -1,0 +1,6 @@
+rules:
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      allowedLabels: [fleet-allowed]
+      unanalyzable: advise

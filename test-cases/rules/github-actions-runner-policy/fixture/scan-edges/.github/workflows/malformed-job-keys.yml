@@ -16,3 +16,17 @@ jobs:
     uses: actions/checkout@v4
   good:
     runs-on: fleet-denied
+  good:
+    runs-on: fleet-allowed
+  expression-call:
+    uses: ${{ inputs.workflow }}
+  local-pinned-call:
+    uses: ./.github/workflows/child.yml@v1
+  ownerless-call:
+    uses: owner/.github/workflows/child.yml@v1
+  empty-ref-call:
+    uses: owner/repo/.github/workflows/child.yml@
+  nested-workflow-call:
+    uses: ./.github/workflows/nested/child.yml
+  whitespace-call:
+    uses: "./.github/workflows/child workflow.yml"

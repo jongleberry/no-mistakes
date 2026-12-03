@@ -1,9 +1,16 @@
-use super::{entry_matches_row, matrix_entry_pairs, Expansion, Pairs, Row, RowBudget, MAX_MATRIX_ROWS};
+use super::{matrix_entry_pairs, Expansion, Pairs, Row, RowBudget, MAX_MATRIX_ROWS};
+use super::comparison::{ComparisonBudget, Match};
 use serde_yaml::{Mapping, Value};
 use std::{collections::BTreeMap, sync::Arc};
 
 const MAX_MATRIX_WORK: usize = (MAX_MATRIX_ROWS + 1) * 64;
 const MAX_MATRIX_AXES: usize = 256;
+
+#[derive(Debug, Default)]
+pub(super) struct BaseRows<'a> {
+    pub(super) definite: Expansion<'a>,
+    pub(super) possible: Vec<Row<'a>>,
+}
 
 struct Exclusion<'a> {
     ready_at: usize,
@@ -13,7 +20,8 @@ struct Exclusion<'a> {
 pub(super) fn base_matrix_rows<'a>(
     matrix: &'a Mapping,
     budget: &mut RowBudget,
-) -> Result<Expansion<'a>, String> {
+    comparisons: &mut ComparisonBudget,
+) -> Result<BaseRows<'a>, String> {
     let mut axes = Vec::new();
     let mut assignment_depth = BTreeMap::new();
     for (key, value) in matrix {
@@ -34,19 +42,21 @@ pub(super) fn base_matrix_rows<'a>(
         axes.push((key, items.as_slice()));
     }
     let mut work = MAX_MATRIX_WORK;
-    let exclusions = static_exclusions(matrix.get("exclude"), &assignment_depth, &mut work, budget)?;
+    let mut exclusions = static_exclusions(matrix.get("exclude"), &assignment_depth, &mut work, budget)?;
+    exclusions.sort_by_key(|entry| entry.ready_at);
     if axes.is_empty() || axes.iter().any(|(_, choices)| choices.is_empty()) {
-        return Ok(Expansion::default());
+        return Ok(BaseRows::default());
     }
     let mut traversal = Traversal {
         axes,
         exclusions,
         work,
-        expanded: Expansion::default(),
+        base: BaseRows::default(),
         budget,
+        comparisons,
     };
-    traversal.collect(0, 0, &mut Row::new())?;
-    Ok(traversal.expanded)
+    traversal.collect(0, 0, None, &mut Row::new())?;
+    Ok(traversal.base)
 }
 
 fn static_exclusions<'a>(
@@ -75,35 +85,43 @@ struct Traversal<'a, 'budget> {
     axes: Vec<(Arc<str>, &'a [Value])>,
     exclusions: Vec<Exclusion<'a>>,
     work: usize,
-    expanded: Expansion<'a>,
+    base: BaseRows<'a>,
     budget: &'budget mut RowBudget,
+    comparisons: &'budget mut ComparisonBudget,
 }
 
 impl<'a> Traversal<'a, '_> {
-    fn collect(&mut self, depth: usize, mut first_pending: usize, assigned: &mut Row<'a>) -> Result<(), String> {
+    fn collect(
+        &mut self,
+        depth: usize,
+        mut first_pending: usize,
+        mut uncertain: Option<&'static str>,
+        assigned: &mut Row<'a>,
+    ) -> Result<(), String> {
         consume_work(&mut self.work, 1)?;
         for exclusion in &self.exclusions[first_pending..] {
-            // Keep earlier exclusions first, including ones that could be unanalyzable.
             if exclusion.ready_at > depth {
                 break;
             }
             consume_work(&mut self.work, exclusion.pairs.len().max(1))?;
-            match entry_matches_row(assigned, &exclusion.pairs, false) {
-                Ok(true) => return Ok(()),
-                Ok(false) => {}
-                Err(reason) => {
-                    self.expanded.reason.get_or_insert(reason);
-                    return Ok(());
-                }
+            match self.comparisons.entry(assigned, &exclusion.pairs, false)? {
+                Match::Yes => return Ok(()),
+                Match::No => {}
+                Match::Uncertain(reason) => { uncertain.get_or_insert(reason); }
             }
             first_pending += 1;
         }
         let Some((key, choices)) = self.axes.get(depth) else {
-            if self.expanded.rows.len() == MAX_MATRIX_ROWS {
+            if self.base.definite.rows.len() + self.base.possible.len() == MAX_MATRIX_ROWS {
                 return Err("`strategy.matrix` exceeds static expansion limit".into());
             }
             self.budget.entries(assigned.len())?;
-            self.expanded.rows.push(assigned.clone());
+            if let Some(reason) = uncertain {
+                self.base.definite.reason.get_or_insert_with(|| format!("`strategy.matrix.exclude` compares {reason}"));
+                self.base.possible.push(assigned.clone());
+            } else {
+                self.base.definite.rows.push(assigned.clone());
+            }
             return Ok(());
         };
         let key = Arc::clone(key);
@@ -111,7 +129,7 @@ impl<'a> Traversal<'a, '_> {
         let previous = assigned.remove(&key);
         for choice in choices {
             assigned.insert(Arc::clone(&key), choice);
-            self.collect(depth + 1, first_pending, assigned)?;
+            self.collect(depth + 1, first_pending, uncertain, assigned)?;
         }
         if let Some(previous) = previous {
             assigned.insert(key, previous);
@@ -126,3 +144,6 @@ fn consume_work(work: &mut usize, cost: usize) -> Result<(), String> {
     *work = work.checked_sub(cost).ok_or("`strategy.matrix` exceeds static expansion work limit")?;
     Ok(())
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

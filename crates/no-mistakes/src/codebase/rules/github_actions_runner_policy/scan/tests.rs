@@ -75,8 +75,8 @@ fn ambiguous_jobs_and_invalid_calls_follow_unanalyzable_policy() {
     let root = crate::test_support::rule_fixture_root(RULE_ID).join("scan-edges");
     let cases = [
         ("duplicate-jobs.yml", vec![5], None),
-        ("malformed-job-keys.yml", vec![3, 5, 7, 13, 15], Some(18)),
-        ("unrelated-alias.yml", vec![], Some(28)),
+        ("malformed-job-keys.yml", vec![3, 5, 7, 13, 15, 19, 21, 23, 25, 27, 29, 31], Some(18)),
+        ("unrelated-alias.yml", vec![31], Some(33)),
     ];
     let paths = cases.iter().map(|(name, _, _)| root.join(".github/workflows").join(name)).collect::<Vec<_>>();
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&paths)));
@@ -90,4 +90,38 @@ fn ambiguous_jobs_and_invalid_calls_follow_unanalyzable_policy() {
         assert_eq!(result.diagnostics.advisories.iter().map(|finding| finding.line).collect::<Vec<_>>(), advisories, "{name}");
         assert_eq!(result.diagnostics.findings.iter().map(|finding| finding.line).collect::<Vec<_>>(), denied_at.into_iter().collect::<Vec<_>>(), "{name}");
     }
+}
+
+#[test]
+fn runner_and_reusable_permissions_share_one_positional_workflow_parse() {
+    use crate::codebase::rules::{
+        github_actions_reusable_workflow_permissions, github_actions_runner_policy,
+    };
+    use crate::config::v2::NoMistakesConfig;
+    use crate::diagnostics::InvocationObserver;
+
+    let root = crate::test_support::rule_fixture_root(RULE_ID).join("main").canonicalize().unwrap();
+    let files = [root.join(".github/workflows/ci.yml")];
+    let observer = InvocationObserver::new(true);
+    let inventory = Arc::new(FileInventory::from_paths(&files));
+    let sources = SourceStore::new_observed(inventory, Some(Arc::clone(&observer)));
+    let config: NoMistakesConfig = serde_yaml::from_str("
+rules:
+  - rule: github-actions-runner-policy
+    scope: repository
+  - rule: github-actions-reusable-workflow-permissions
+    scope: repository
+").unwrap();
+    github_actions_runner_policy::diagnostics_with_files_and_sources(
+        &root, &config, &files, &sources, true,
+    ).unwrap();
+    let report = github_actions_reusable_workflow_permissions::diagnostics_with_files_and_sources(
+        &root, &config, &files, &sources, true,
+    ).unwrap();
+    assert!(report.findings.iter().any(|finding| finding.message.contains("local workflow was not found")));
+    let work = observer.verbose_snapshot().unwrap().work;
+    assert_eq!(sources.physical_read_count(), 1);
+    assert_eq!(work["yaml.positional_parses"], 1);
+    assert_eq!(work["yaml.cache_hits"], 1);
+    assert_eq!(work["yaml.parses"], 2);
 }

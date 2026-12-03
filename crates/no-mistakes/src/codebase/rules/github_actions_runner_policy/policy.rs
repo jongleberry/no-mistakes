@@ -1,9 +1,9 @@
 use super::locations::WorkflowLocations;
 use super::options::{CompiledOptions, RequiredJobKey, RestrictedLabelPolicy, WorkflowJob};
 use super::scan::{finding, WorkflowScan};
+use crate::codebase::yaml_document::Document;
 use crate::config::v2::Unanalyzable;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use crate::codebase::yaml_document::Document;
 use std::collections::BTreeSet;
 
 pub(super) fn check_allowed_labels(
@@ -119,12 +119,13 @@ fn check_restricted_label(
         if let Some(uses) = doc.field(step, "uses").and_then(|id| doc.scalar(id)) {
             let uses = uses.trim();
             if let Some(prefix) = policy.disallowed_action_prefixes.iter().find(|prefix| {
-                uses.get(..prefix.len()).is_some_and(|start| start.eq_ignore_ascii_case(prefix))
+                uses.get(..prefix.len())
+                    .is_some_and(|start| start.eq_ignore_ascii_case(prefix))
             }) {
                 let shown = &uses[..uses.floor_char_boundary(1024)];
                 diagnostics.findings.push(finding(
                     rel,
-                    WorkflowLocations::step_uses_line(doc, steps_id, step),
+                    WorkflowLocations::step_uses_line(doc, job, steps_id, step),
                     job_id,
                     format!(
                         "job `{job_id}` runs on restricted runner label `{label}` and uses disallowed action `{shown}` (matches prefix `{prefix}`). Move the job to an unrestricted runner or replace the action."
@@ -136,7 +137,7 @@ fn check_restricted_label(
                 ctx.unanalyzable,
                 finding(
                     rel,
-                    WorkflowLocations::step_uses_line(doc, steps_id, step),
+                    WorkflowLocations::step_uses_line(doc, job, steps_id, step),
                     job_id,
                     format!(
                         "job `{job_id}` runs on restricted runner label `{label}` and step {} uses a YAML merge key that may supply `uses`.",

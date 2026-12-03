@@ -1,0 +1,40 @@
+runner-choices: &choices [fleet-small, fleet-large]
+repeated: &recursive {next: *recursive}
+direct-array:
+  runs-on: [fleet-small]
+labels-array:
+  runs-on: {group: default, labels: *choices}
+group-only:
+  runs-on: {group: default}
+labels-expression:
+  runs-on: {group: default, labels: '${{ matrix.runner }}'}
+  strategy:
+    matrix:
+      runner: [[fleet-small], [fleet-large]]
+missing-strategy:
+  runs-on: '${{ matrix.runner }}'
+missing-matrix:
+  runs-on: '${{ matrix.runner }}'
+  strategy: {}
+merged-strategy:
+  runs-on: '${{ matrix.runner }}'
+  strategy:
+    <<: {matrix: {runner: *choices}}
+matrix-with-scalar-values:
+  runs-on: 'fleet-${{ matrix.color }}${{ matrix.version }}${{ matrix.debug }}'
+  strategy:
+    matrix:
+      color: [null]
+      version: [1.5]
+      debug: [true, false]
+duplicate-axis:
+  runs-on: '${{ matrix.runner }}'
+  strategy:
+    matrix:
+      runner: [fleet-small]
+      runner: [fleet-large]
+linked-cycle:
+  runs-on: '${{ matrix.runner }}'
+  strategy:
+    matrix:
+      runner: [*recursive]

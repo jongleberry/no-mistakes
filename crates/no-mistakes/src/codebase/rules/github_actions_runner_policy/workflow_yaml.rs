@@ -90,7 +90,7 @@ fn value(document: &Document, id: usize, depth: usize, remaining: &mut usize) ->
         Kind::Sequence(children) => {
             Value::Sequence(children.iter().copied().map(child).collect::<Option<_>>()?)
         }
-        Kind::String(text) => Value::String(text.clone()),
+        Kind::String(text) => document.primitive_value(id).cloned().unwrap_or_else(|| Value::String(text.clone())),
         Kind::Other if node.primitive.is_none() => Value::Null,
         Kind::Other => document.primitive_value(id)?.clone(),
         Kind::Alias(_) => return None,

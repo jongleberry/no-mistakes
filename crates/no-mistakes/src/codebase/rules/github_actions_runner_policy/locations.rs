@@ -49,13 +49,15 @@ impl WorkflowLocations {
                 job_line: document.nodes[pair[0]].line,
                 ..JobLocation::default()
             };
-            if let Some(runs_on) = document.field_line(pair[1], "runs-on") {
-                loc.runs_on_line = Some(runs_on);
+            if !document.is_alias(pair[1]) {
+                if let Some(runs_on) = document.field_line(pair[1], "runs-on") {
+                    loc.runs_on_line = Some(runs_on);
+                }
+                if let Some(services) = document.field_line(pair[1], "services") {
+                    loc.services_line = Some(services);
+                }
             }
-            if let Some(services) = document.field_line(pair[1], "services") {
-                loc.services_line = Some(services);
-            }
-            locations.jobs.insert(job_id.to_owned(), loc);
+            locations.jobs.entry(job_id.to_owned()).or_insert(loc);
         }
         locations
     }
@@ -80,8 +82,13 @@ impl WorkflowLocations {
             .unwrap_or_else(|| self.job_line(job_id))
     }
 
-    pub(super) fn step_uses_line(document: &Document, steps_id: usize, step_id: usize) -> usize {
-        [steps_id, step_id]
+    pub(super) fn step_uses_line(
+        document: &Document,
+        job_id: usize,
+        steps_id: usize,
+        step_id: usize,
+    ) -> usize {
+        [job_id, steps_id, step_id]
             .into_iter()
             .find(|&id| document.is_alias(id))
             .map(|id| document.nodes[id].line)

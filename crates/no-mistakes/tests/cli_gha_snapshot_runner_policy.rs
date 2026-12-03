@@ -24,6 +24,16 @@ fn runner_policy_check_json_snapshot() {
                 rules_path(RULE, "fixture", "matrix"),
                 rules_path(RULE, "configs", "matrix-merge.yml"),
             ),
+            (
+                "workflow_shape_advisories",
+                rules_path(RULE, "fixture", "scan-edges"),
+                rules_path(RULE, "configs", "workflow-shapes.yml"),
+            ),
+            (
+                "workflow_matrix_scalars",
+                rules_path(RULE, "fixture", "matrix-scalars"),
+                rules_path(RULE, "configs", "matrix-scalars.yml"),
+            ),
         ],
     );
 }

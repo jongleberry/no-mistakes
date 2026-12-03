@@ -34,6 +34,15 @@ uncertain-first:
       runner: [fleet-small, fleet-large]
       gate: ["${{ inputs.gate }}"]
       exclude: [{ runner: fleet-large, gate: skip }, { runner: fleet-large }]
+      include: [{ runner: fleet-large }]
+
+definite-first:
+  strategy:
+    matrix:
+      runner: [fleet-small, fleet-large]
+      gate: ["${{ inputs.gate }}"]
+      exclude: [{ runner: fleet-large }, { runner: fleet-large, gate: skip }]
+      include: [{ runner: fleet-large }]
 
 reintroduced:
   strategy:

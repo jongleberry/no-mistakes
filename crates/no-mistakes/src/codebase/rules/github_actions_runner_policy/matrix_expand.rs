@@ -1,9 +1,13 @@
 use serde_yaml::{Mapping, Value};
 use std::{collections::BTreeMap, sync::Arc};
 
+use self::comparison::ComparisonBudget;
 use self::enumeration::base_matrix_rows;
+use self::includes::apply_includes;
 
+mod comparison;
 mod enumeration;
+mod includes;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
@@ -39,7 +43,15 @@ impl RowBudget {
     }
 }
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 pub(super) fn expand_matrix(job: &Mapping) -> Result<Expansion<'_>, String> {
+    expand_matrix_for_roots(job, &[])
+}
+
+pub(super) fn expand_matrix_for_roots<'a>(
+    job: &'a Mapping,
+    referenced_roots: &[&str],
+) -> Result<Expansion<'a>, String> {
     let missing = "`strategy.matrix` is missing or not a static mapping";
     let strategy = job.get("strategy").and_then(Value::as_mapping).ok_or(missing)?;
     if strategy.contains_key("<<") {
@@ -50,8 +62,10 @@ pub(super) fn expand_matrix(job: &Mapping) -> Result<Expansion<'_>, String> {
         return Err("`strategy.matrix` uses a YAML merge key".into());
     }
     let mut budget = RowBudget(MAX_ROW_BYTES);
-    let mut expanded = base_matrix_rows(matrix, &mut budget)?;
-    apply_includes(&mut expanded, matrix.get("include"), &mut budget)?;
+    let mut comparisons = ComparisonBudget::default();
+    let base = base_matrix_rows(matrix, &mut budget, &mut comparisons)?;
+    let mut expanded = base.definite;
+    apply_includes(&mut expanded, &base.possible, matrix.get("include"), referenced_roots, &mut budget, &mut comparisons)?;
     (expanded.reason.is_some() || !expanded.rows.is_empty())
         .then_some(expanded)
         .ok_or_else(|| "`strategy.matrix` produces no combinations".into())
@@ -81,7 +95,7 @@ pub(super) fn unoverwritten_base_rows<'a>(
             return None;
         }
     }
-    base_matrix_rows(matrix, &mut RowBudget(MAX_ROW_BYTES)).ok().map(|expanded| expanded.rows).filter(|rows| !rows.is_empty())
+    base_matrix_rows(matrix, &mut RowBudget(MAX_ROW_BYTES), &mut ComparisonBudget::default()).ok().map(|base| base.definite.rows).filter(|rows| !rows.is_empty())
 }
 
 fn matrix_entry_pairs<'a>(item: &'a Value, kind: &str, budget: &mut RowBudget) -> Result<Pairs<'a>, String> {
@@ -99,90 +113,4 @@ fn matrix_entry_pairs<'a>(item: &'a Value, kind: &str, budget: &mut RowBudget) -
             Ok((budget.key(key)?, v))
         })
         .collect()
-}
-
-fn entry_matches_row(
-    row: &Row<'_>,
-    pairs: &[(Arc<str>, &Value)],
-    allow_missing: bool,
-) -> Result<bool, String> {
-    let mut uncertain = None;
-    for (k, v) in pairs {
-        match row.get(k.as_ref()).copied() {
-            None if allow_missing => {}
-            None => return Ok(false),
-            Some(existing) => match comparison_uncertainty(existing).or_else(|| comparison_uncertainty(v)) {
-                Some(reason) => { uncertain.get_or_insert(reason); }
-                None if !values_equal(existing, v) => return Ok(false),
-                None => {}
-            },
-        }
-    }
-    if let Some(reason) = uncertain {
-        let kind = if allow_missing { "include" } else { "exclude" };
-        return Err(format!("`strategy.matrix.{kind}` compares {reason}"));
-    }
-    Ok(true)
-}
-
-fn values_equal(a: &Value, b: &Value) -> bool {
-    match (a, b) {
-        (Value::Number(x), Value::Number(y)) => x.as_f64().zip(y.as_f64()).is_some_and(|(fx, fy)| fx == fy),
-        (Value::Sequence(x), Value::Sequence(y)) => x.len() == y.len() && x.iter().zip(y).all(|(l, r)| values_equal(l, r)),
-        (Value::Mapping(x), Value::Mapping(y)) => {
-            x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).is_some_and(|yv| values_equal(v, yv)))
-        }
-        _ => a == b,
-    }
-}
-
-fn comparison_uncertainty(value: &Value) -> Option<&'static str> {
-    match value {
-        Value::String(text) => text.contains("${{").then_some("a dynamic matrix value"),
-        Value::Sequence(items) => items.iter().find_map(comparison_uncertainty),
-        Value::Mapping(map) if map.contains_key("<<") => Some("a YAML merge key"),
-        Value::Mapping(map) => map.values().find_map(comparison_uncertainty),
-        Value::Tagged(tag) => comparison_uncertainty(&tag.value),
-        _ => None,
-    }
-}
-
-fn apply_includes<'a>(
-    expanded: &mut Expansion<'a>,
-    include: Option<&'a Value>,
-    budget: &mut RowBudget,
-) -> Result<(), String> {
-    let Some(include) = include else {
-        return Ok(());
-    };
-    let Some(items) = include.as_sequence() else {
-        return Err("`strategy.matrix.include` is not a static sequence".into());
-    };
-    let rows = &mut expanded.rows;
-    for row in rows.iter() {
-        budget.entries(row.len())?;
-    }
-    let originals = rows.clone();
-    let mut appended = Vec::new();
-    for item in items {
-        let pairs = matrix_entry_pairs(item, "include", budget)?;
-        let mut matched = false;
-        for (orig, row) in originals.iter().zip(rows.iter_mut()) {
-            if entry_matches_row(orig, &pairs, true)? {
-                matched = true;
-                budget.entries(pairs.len())?;
-                row.extend(pairs.iter().map(|(key, value)| (Arc::clone(key), *value)));
-            }
-        }
-        // An include might match a discarded, uncertain original row.
-        if !matched && expanded.reason.is_none() {
-            if rows.len() + appended.len() >= MAX_MATRIX_ROWS {
-                return Err("`strategy.matrix` exceeds static expansion limit".into());
-            }
-            budget.entries(pairs.len())?;
-            appended.push(pairs.into_iter().collect());
-        }
-    }
-    rows.extend(appended);
-    Ok(())
 }

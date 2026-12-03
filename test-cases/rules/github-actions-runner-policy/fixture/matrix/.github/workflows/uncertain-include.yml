@@ -1,0 +1,11 @@
+on: push
+jobs:
+  verify:
+    strategy:
+      matrix:
+        runner: [fleet-medium]
+        gate: ["${{ inputs.gate }}"]
+        include: [{ gate: stable, note: metadata }]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - run: echo ok

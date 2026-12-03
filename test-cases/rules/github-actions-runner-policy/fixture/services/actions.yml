@@ -1,0 +1,12 @@
+mixed_case:
+  steps:
+    - uses: " DOCKER://alpine "
+    - uses: docker://ubuntu
+    - uses: dockerized/action@v1
+    - uses: 42
+    - run: echo hello
+unicode:
+  steps:
+    - uses: "é/action@v1"
+no_steps:
+  name: no action

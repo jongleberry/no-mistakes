@@ -2,8 +2,8 @@ use super::super::locations::WorkflowLocations;
 use super::super::options::{compile, Options, RestrictedLabelPolicy, WorkflowJob};
 use super::super::scan::WorkflowScan;
 use super::{check_allowed_labels, check_required_jobs, check_restricted_labels, RestrictedJobCtx};
-use crate::config::v2::Unanalyzable;
 use crate::codebase::yaml_document::Document;
+use crate::config::v2::Unanalyzable;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -93,4 +93,86 @@ fn required_and_allowed_labels_report_only_actual_mismatches() {
         .iter()
         .any(|f| f.message.contains("must run on `fleet`")));
     assert_eq!(out.matched_required.len(), 1);
+}
+
+#[test]
+fn service_only_policy_reports_declarations_without_checking_actions() {
+    let opts = compile(Options {
+        restricted_labels: BTreeMap::from([(
+            "fleet".into(),
+            RestrictedLabelPolicy {
+                disallow_services: true,
+                disallowed_action_prefixes: Vec::new(),
+            },
+        )]),
+        ..Options::default()
+    })
+    .unwrap();
+    let path = crate::test_support::rule_fixture_root(super::super::RULE_ID)
+        .join("services/boundaries.yml");
+    let doc = Document::parse_with_scalars(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let locations = WorkflowLocations::collect("");
+    for (name, expected) in [("absent", 0), ("empty", 1), ("with_action", 1)] {
+        let ctx = RestrictedJobCtx {
+            rel: ".github/workflows/ci.yml",
+            job_id: "build",
+            doc: &doc,
+            job: doc.field(doc.roots()[0], name).unwrap(),
+            locations: &locations,
+            unanalyzable: Unanalyzable::Report,
+        };
+        let mut diagnostics = AnalysisDiagnostics::default();
+        check_restricted_labels(
+            &ctx,
+            &BTreeSet::from(["fleet".into()]),
+            &opts,
+            &mut diagnostics,
+        );
+        assert_eq!(diagnostics.findings.len(), expected, "{name}");
+        assert!(diagnostics
+            .findings
+            .iter()
+            .all(|f| f.message.contains("services")));
+    }
+}
+
+#[test]
+fn restricted_action_prefixes_match_case_and_ignore_nonmatching_values() {
+    let opts = compile(Options {
+        restricted_labels: BTreeMap::from([(
+            "fleet".into(),
+            RestrictedLabelPolicy {
+                disallow_services: false,
+                disallowed_action_prefixes: vec!["DoCkEr://".into(), "é/".into()],
+            },
+        )]),
+        ..Options::default()
+    })
+    .unwrap();
+    let path =
+        crate::test_support::rule_fixture_root(super::super::RULE_ID).join("services/actions.yml");
+    let doc = Document::parse_with_scalars(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let locations = WorkflowLocations::collect("");
+    for (name, expected) in [("mixed_case", 2), ("unicode", 1), ("no_steps", 0)] {
+        let ctx = RestrictedJobCtx {
+            rel: ".github/workflows/ci.yml",
+            job_id: "build",
+            doc: &doc,
+            job: doc.field(doc.roots()[0], name).unwrap(),
+            locations: &locations,
+            unanalyzable: Unanalyzable::Report,
+        };
+        let mut diagnostics = AnalysisDiagnostics::default();
+        check_restricted_labels(
+            &ctx,
+            &BTreeSet::from(["FLEET".into()]),
+            &opts,
+            &mut diagnostics,
+        );
+        assert_eq!(diagnostics.findings.len(), expected, "{name}");
+        assert!(diagnostics
+            .findings
+            .iter()
+            .all(|f| f.message.contains("uses disallowed action")));
+    }
 }

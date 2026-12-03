@@ -9,3 +9,15 @@ Vendored `tree-sitter` grammar for Dockerfiles used by `no-mistakes`.
 Vendored in-repo so `no-mistakes` can compile the generated C parser and
 external scanner against the workspace's `tree-sitter` runtime without
 waiting on an upstream crates.io release.
+
+The generated parser is unchanged from the pinned commit. The scanner has
+these local changes:
+
+- Strip tabs only when scanning the terminator of a `<<-` heredoc, matching
+  BuildKit.
+- Store heredoc markers in a bounded queue owned by the scanner. Enqueue,
+  restore, and dequeue no longer allocate. Scanner creation uses one
+  zero-initialized allocation, and callbacks handle an unavailable scanner.
+- Validate serialized state against the input length and queue limits.
+  Publish the restored flags and marker count only after reading the complete
+  state. An empty or invalid snapshot resets the queue.

@@ -1,5 +1,14 @@
 const assert = require("node:assert/strict");
 const saved = require("./scenarios.json");
+const now = Date.parse("2026-01-01T00:00:00Z");
+Date.now = () => now;
+const inventory = {
+  ...saved.artifactInventory,
+  artifacts: saved.artifactInventory.artifacts.map((artifact) => ({
+    ...artifact,
+    expires_at: new Date(now + 86400000).toISOString(),
+  })),
+};
 
 const endpoint = `https://api.github.com/repos/${saved.environment.GITHUB_REPOSITORY}/actions/runs/${saved.environment.REUSE_BUILD_RUN_ID}`;
 globalThis.fetch = async (url) => {
@@ -7,6 +16,6 @@ globalThis.fetch = async (url) => {
   return {
     ok: true,
     json: async () =>
-      url === endpoint ? { ...saved.run, ...saved.coldRun } : saved.artifactInventory,
+      url === endpoint ? { ...saved.run, ...saved.coldRun } : inventory,
   };
 };

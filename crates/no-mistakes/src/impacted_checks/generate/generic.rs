@@ -52,7 +52,42 @@ pub(in crate::tests::impacted_checks) fn generic_checks(
             files,
         });
     }
-    Ok(out)
+    Ok(apply_supersession(out, config))
+}
+
+fn apply_supersession(
+    mut checks: Vec<CheckCommand>,
+    config: &NoMistakesConfig,
+) -> Vec<CheckCommand> {
+    if config
+        .checks
+        .commands
+        .iter()
+        .all(|def| def.supersedes.is_empty())
+    {
+        return checks;
+    }
+    let positions: BTreeMap<_, _> = checks
+        .iter()
+        .enumerate()
+        .map(|(index, check)| (check.name.clone(), index))
+        .collect();
+    let mut covered = BTreeSet::new();
+    for def in &config.checks.commands {
+        let Some(&replacement) = positions.get(&def.name) else {
+            continue;
+        };
+        for &target in def.supersedes.iter().filter_map(|name| positions.get(name)) {
+            let files = std::mem::take(&mut checks[target].files);
+            checks[replacement].files.extend(files);
+            covered.insert(target);
+        }
+    }
+    checks
+        .into_iter()
+        .enumerate()
+        .filter_map(|(index, check)| (!covered.contains(&index)).then_some(check))
+        .collect()
 }
 
 fn build_globset(patterns: &[String]) -> Result<Option<GlobSet>> {

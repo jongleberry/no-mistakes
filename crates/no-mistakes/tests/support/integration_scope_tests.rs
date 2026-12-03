@@ -1,0 +1,153 @@
+use super::{repository_routes, Path};
+
+#[test]
+fn core_suite_modules_and_root_cargo_inputs_select_their_own_scopes() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/impacted-checks/rust-integration-validation");
+    let modules = [
+        "crates/no-mistakes/Cargo.toml",
+        "crates/no-mistakes/tests/cli_test_plan_dotnet.rs",
+        "crates/no-mistakes/tests/postgres_catalog_real/bounded.rs",
+    ];
+    let shared = [".no-mistakes.yml", "Cargo.lock", "Cargo.toml"];
+    for (name, files, package_flags) in [
+        (
+            "rust-integration-validation",
+            &modules[..],
+            &["-p", "no-mistakes"][..],
+        ),
+        (
+            "rust-workspace-validation",
+            &shared[..],
+            &["--workspace"][..],
+        ),
+        (
+            "rust-workspace-validation",
+            &["Cargo.lock", modules[1]][..],
+            &["--workspace"][..],
+        ),
+    ] {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .arg("impacted-checks")
+            .args(files)
+            .arg("crates/no-mistakes/src/tests/plan/framework.rs")
+            .arg("--root")
+            .arg(&fixture)
+            .args(["--generic-only", "--format", "json"])
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        let mut command = vec!["cargo", "test", "--locked"];
+        command.extend_from_slice(package_flags);
+        command.extend(["--all-features", "--lib", "--bins", "--tests"]);
+        assert_eq!(report["fallback_triggered"], false);
+        assert_eq!(
+            report["checks"],
+            serde_json::json!([{"name": name, "kind": "generic", "command": command, "files": files}])
+        );
+    }
+}
+
+#[test]
+fn fixture_config_mirrors_the_integration_validation_routes() {
+    let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let configured = |root: &Path| -> Vec<serde_yaml::Value> {
+        let text = std::fs::read_to_string(root.join(".no-mistakes.yml")).unwrap();
+        let config: serde_yaml::Value = serde_yaml::from_str(&text).unwrap();
+        config["checks"]["commands"]
+            .as_sequence()
+            .unwrap()
+            .iter()
+            .filter(|check| {
+                matches!(
+                    check["name"].as_str(),
+                    Some("rust-integration-validation" | "rust-workspace-validation")
+                )
+            })
+            .cloned()
+            .collect()
+    };
+    let fixture = repo_root.join("test-cases/impacted-checks/rust-integration-validation");
+    let expected = configured(&repo_root);
+    assert_eq!(expected.len(), 2);
+    assert_eq!(configured(&fixture), expected);
+}
+
+#[test]
+fn shared_fixture_helper_selects_both_packages_and_macos_smoke() {
+    let report = repository_routes(&["crates/no-mistakes/tests/common/saved_fixture.rs"]);
+    assert_eq!(report["fallback_triggered"], false);
+    let checks: Vec<_> = report["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|check| (check["name"].as_str().unwrap(), check["command"].clone()))
+        .collect();
+    assert_eq!(
+        checks,
+        [
+            (
+                "rust-integration-validation",
+                serde_json::json!([
+                    "cargo",
+                    "test",
+                    "--locked",
+                    "-p",
+                    "no-mistakes",
+                    "--all-features",
+                    "--lib",
+                    "--bins",
+                    "--tests"
+                ])
+            ),
+            (
+                "rust-invocation-validation",
+                serde_json::json!([
+                    "cargo",
+                    "test",
+                    "--locked",
+                    "-p",
+                    "no-mistakes-invocation",
+                    "--lib",
+                    "--test",
+                    "windows_job_object"
+                ])
+            ),
+            (
+                "rust-invocation-macos-smoke",
+                serde_json::json!([
+                    "node",
+                    ".github/scripts/smoke.cjs",
+                    "macos",
+                    "local-cli-rust"
+                ])
+            ),
+        ]
+    );
+}
+
+#[test]
+fn core_manifest_selects_the_napi_consumer_without_workspace_fallback() {
+    let report = repository_routes(&["crates/no-mistakes/Cargo.toml"]);
+    assert_eq!(report["fallback_triggered"], false);
+    let checks = report["checks"].as_array().unwrap();
+    assert_eq!(checks.len(), 3, "{checks:?}");
+    let napi = checks
+        .iter()
+        .find(|check| check["name"] == "rust-napi-validation")
+        .unwrap();
+    assert_eq!(
+        napi["command"],
+        serde_json::json!([
+            "cargo",
+            "test",
+            "--locked",
+            "-p",
+            "no-mistakes-napi",
+            "--lib",
+            "--features",
+            "test-instrumentation"
+        ])
+    );
+}

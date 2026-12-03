@@ -33,7 +33,7 @@ function cargo(args, expected) {
   process.stdout.write(result.stdout);
   process.stderr.write(result.stderr);
   if (result.status !== 0) throw new Error(`cargo ${args[0]} failed: ${result.status}`);
-  assertCargoTestsRan(args, result.stdout, expected);
+  if (expected !== undefined) assertCargoTestsRan(args, result.stdout, expected);
 }
 
 function assertCliResult({ status, stdout, stderr }) {
@@ -64,7 +64,12 @@ function cli(binary) {
 function main(os, mode, argument) {
   if (mode === "cli") return cli(argument);
   if (mode === "cli-rust") return cargo(cliCargoCommand(os), cliCases[os].length);
-  throw new Error("usage: smoke.cjs <macos|windows> <cli <binary>|cli-rust>");
+  if (os === "macos" && mode === "local-cli-rust") {
+    if (process.platform !== "darwin") return;
+    cargo(["build", "--locked", "-p", "no-mistakes", "--bin", "no-mistakes"]);
+    return cargo(cliCargoCommand(os), cliCases[os].length);
+  }
+  throw new Error("usage: smoke.cjs <macos|windows> <cli <binary>|cli-rust|local-cli-rust>");
 }
 
 if (require.main === module) {

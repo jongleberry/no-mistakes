@@ -45,6 +45,9 @@ pub struct CheckCommandDef {
     pub file_args: CheckFileArgs,
     /// Run this whole-project command even when no changed files match it.
     pub always: bool,
+    /// Other whole-project checks covered by this command when both match.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub supersedes: Vec<String>,
 }
 
 impl Default for CheckCommandDef {
@@ -56,6 +59,7 @@ impl Default for CheckCommandDef {
             command: Vec::new(),
             file_args: CheckFileArgs::Append,
             always: false,
+            supersedes: Vec::new(),
         }
     }
 }

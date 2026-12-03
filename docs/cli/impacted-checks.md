@@ -22,7 +22,9 @@ source deletions and nested architecture tests. Root and crate Cargo manifests,
 `Cargo.lock`, `rust-toolchain.toml`, and `.no-mistakes.yml` also select this
 command. It runs once without appending changed paths and protects prepared
 analysis ownership, canonical graph reuse, and source-session invariants.
-Integration source changes retain the separate workspace validation command.
+Core integration source changes select the core Cargo package. Root Cargo
+inputs and designated shared quality fixtures select workspace validation,
+which covers the core package when both routes match.
 These entries do not model every CI job.
 
 ```sh
@@ -67,7 +69,11 @@ Changed files may also be passed as positional arguments.
   Playwright generic discovery could match its filename.
 - Each `checks.commands` entry whose `include` globs match a changed file
   produces a `generic` check. `fileArgs: append` adds the matched files as
-  trailing arguments; `fileArgs: none` runs the command once. An `always: true`
+  trailing arguments; `fileArgs: none` runs the command once. A whole-project
+  entry can list other whole-project check names in `supersedes`. When both
+  entries match, only the superseding check is returned and its files include
+  those from the covered check. Each covered name can have one superseding
+  entry. Chains are unsupported. An `always: true`
   command runs even when no files changed and must use `fileArgs: none` without
   include/exclude globs.
 - Commands are deduped and sorted. If the test-plan engine triggers a fallback

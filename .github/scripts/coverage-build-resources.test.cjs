@@ -5,6 +5,7 @@ const { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } = req
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const { test } = require("node:test");
+const { capture, manifestName } = require("./cargo-cache-inputs.cjs");
 const { isCacheExtractor } = require("./discard-coverage-cache.cjs");
 const { readWorkflow, workflowJob } = require("./workflow-contract.cjs");
 const evidence = require("./fixtures/coverage-build-resources.json");
@@ -88,7 +89,7 @@ test("only the proven intermittent historical Actions page is exempt from Lychee
     );
 });
 
-test("PR coverage restores only exact source keys", () => {
+test("PR coverage falls back only across source changes in trimmed caches", () => {
   const { jobs } = readWorkflow(join(root, ".github/workflows/ci.yml"));
   for (const name of ["rust-coverage-build", "rust-coverage-build-integration"]) {
     const { with: cache } = jobs[name].steps.find((step) => step.id === "coverage-workspace-cache");
@@ -99,12 +100,15 @@ test("PR coverage restores only exact source keys", () => {
     ]);
     const prefixes = cache["restore-keys"].split(/\n(?=\$\{\{)/);
     assert.equal(prefixes.length, 2);
-    for (const prefix of prefixes)
-      assert.match(
-        prefix,
-        /^\$\{\{ github\.event_name != 'pull_request' &&\s*format\('coverage-workspace-v3-.*\|\| '' \}\}$/s,
-      );
-    assert.ok(cache["restore-keys"].includes(`hashFiles(${hashes[0]})`));
+    const [sourceFallback, manifestFallback] = prefixes;
+    const sourceHash = `\${{ hashFiles(${hashes[1]}) }}`;
+    assert.match(sourceFallback, /^coverage-workspace-v3-/);
+    assert.equal(cache.key, `${sourceFallback}${sourceHash}`);
+    assert.match(
+      manifestFallback,
+      /^\$\{\{ github\.event_name != 'pull_request' &&\s*format\('coverage-workspace-v3-.*\|\| '' \}\}$/s,
+    );
+    assert.doesNotMatch(manifestFallback, /hashFiles/);
     assert.ok(!cache["restore-keys"].includes(hashes[1]));
   }
 });
@@ -117,17 +121,21 @@ test("coverage cache restore is bounded and optional in both producers", () => {
     assert.ok(restore >= 0, name);
     assert.equal(steps[restore]["continue-on-error"], true, name);
     assert.equal(steps[restore]["timeout-minutes"], 3, name);
-    assert.match(steps[restore + 1].if, /!cancelled\(\)/);
-    assert.match(steps[restore + 1].if, /outcome != 'skipped'/);
-    assert.match(steps[restore + 1].if, /outcome != 'success' \|\|/);
-    assert.match(
-      steps[restore + 1].if,
-      /!steps\.coverage-workspace-cache\.outputs\.cache-matched-key/,
-    );
-    assert.equal(steps[restore + 1].run, "node .github/scripts/discard-coverage-cache.cjs");
-    assert.equal(steps[restore + 2].name, "Install Rust coverage tools");
+    const verify = steps[restore + 1];
+    assert.equal(verify.id, "coverage-cache-inputs");
+    assert.match(verify.if, /outcome == 'success' && .*outputs\.cache-matched-key/);
+    assert.equal(verify["continue-on-error"], true, name);
+    assert.equal(verify["timeout-minutes"], 2, name);
+    const cleanup = steps[restore + 2];
+    assert.match(cleanup.if, /!cancelled\(\)/);
+    assert.match(cleanup.if, /outcome != 'skipped'/);
+    assert.match(cleanup.if, /outcome != 'success' \|\|/);
+    assert.match(cleanup.if, /!steps\.coverage-workspace-cache\.outputs\.cache-matched-key/);
+    assert.match(cleanup.if, /steps\.coverage-cache-inputs\.outcome == 'failure'/);
+    assert.equal(cleanup.run, "node .github/scripts/discard-coverage-cache.cjs");
+    assert.equal(steps[restore + 3].name, "Install Rust coverage tools");
     const build = steps.find((step) => step.name === "Build and archive instrumented Rust tests");
-    assert.doesNotMatch(build.if, /coverage-workspace-cache/);
+    assert.doesNotMatch(build.if, /coverage-(workspace-cache|cache-inputs)/);
   }
   const steps = jobs["rust-coverage-build"].steps;
   const trim = steps.findIndex((step) => step.id === "trim-coverage-cache");
@@ -137,6 +145,7 @@ test("coverage cache restore is bounded and optional in both producers", () => {
   assert.match(steps[trim + 1].if, /trim-coverage-cache\.outcome == 'success'/);
   const key = steps.find((step) => step.id === "coverage-library-key");
   assert.match(key.if, /coverage-workspace-cache.outputs.cache-hit == 'true'/);
+  assert.match(key.if, /steps\.coverage-cache-inputs\.outputs\.verified == 'true'/);
   const library = steps.find((step) => step.id === "coverage-library-executable");
   assert.match(library.if, /coverage-library-key.outcome == 'success'/);
   assert.equal(library["continue-on-error"], true);
@@ -155,6 +164,92 @@ test("coverage cache restore is bounded and optional in both producers", () => {
   );
   assert.match(save.if, /save-coverage-workspace.outcome == 'success'/);
 });
+
+test(
+  "missing or rejected compiler-input manifests discard the extracted coverage cache",
+  {
+    skip: process.platform !== "linux",
+  },
+  () => {
+    const { jobs } = readWorkflow(join(root, ".github/workflows/ci.yml"));
+    const library = jobs["rust-coverage-build"].steps;
+    const integration = jobs["rust-coverage-build-integration"].steps;
+    const verify = library.find((step) => step.id === "coverage-cache-inputs");
+    const cleanup = library.find((step) => step.name === "Discard unusable coverage cache restore");
+    assert.deepEqual(
+      integration.find((step) => step.id === verify.id),
+      verify,
+    );
+    assert.deepEqual(
+      integration.find((step) => step.name === cleanup.name),
+      cleanup,
+    );
+
+    const scratch = mkdtempSync(join(tmpdir(), "coverage-inputs-"));
+    const workspace = join(scratch, "workspace");
+    const runnerTemp = join(scratch, "runner");
+    const target = join(workspace, "target/coverage/target");
+    const sidecar = join(runnerTemp, "nm-coverage-cargo-inputs");
+    try {
+      cpSync(join(root, "test-cases/cargo-cache-inputs/workspace"), workspace, { recursive: true });
+      for (const args of [
+        ["init", "--quiet", "--template="],
+        ["add", "."],
+      ]) {
+        const git = spawnSync("git", ["-C", workspace, ...args], { encoding: "utf8" });
+        assert.equal(git.status, 0, git.stderr);
+      }
+      capture(workspace, sidecar);
+      const targetFixture = join(root, "fixtures/rust-drop-test-executables/legacy/target");
+      cpSync(targetFixture, target, { recursive: true });
+
+      const env = {
+        ...process.env,
+        GITHUB_WORKSPACE: workspace,
+        RUNNER_TEMP: runnerTemp,
+        CARGO_TARGET_DIR: target,
+      };
+      const runValidation = (output) =>
+        spawnSync("bash", ["-e", "-c", verify.run], {
+          cwd: root,
+          env: { ...env, GITHUB_OUTPUT: output },
+          encoding: "utf8",
+        });
+      const acceptedOutput = join(scratch, "accepted-output");
+      const accepted = runValidation(acceptedOutput);
+      assert.equal(accepted.status, 0, accepted.stderr);
+      assert.equal(readFileSync(acceptedOutput, "utf8"), "verified=true\n");
+      assert.equal(existsSync(join(target, "debug")), true);
+      assert.equal(existsSync(join(sidecar, manifestName)), true);
+
+      rmSync(join(sidecar, manifestName));
+      const missingOutput = join(scratch, "missing-output");
+      const missing = runValidation(missingOutput);
+      assert.equal(missing.status, 0, missing.stderr);
+      assert.equal(
+        existsSync(missingOutput),
+        false,
+        "a missing manifest must leave verification unset",
+      );
+      assert.equal(existsSync(join(target, "debug")), false);
+
+      cpSync(targetFixture, target, { recursive: true });
+      capture(workspace, sidecar);
+      const changedSource = join(workspace, "src/lib.rs");
+      rmSync(changedSource);
+      mkdirSync(changedSource);
+      const rejectedOutput = join(scratch, "rejected-output");
+      const rejected = runValidation(rejectedOutput);
+      assert.equal(rejected.status, 0, rejected.stderr);
+      assert.equal(existsSync(rejectedOutput), false);
+      assert.equal(existsSync(join(target, "debug")), false);
+      assert.equal(existsSync(join(sidecar, manifestName)), false);
+      assert.equal(existsSync(changedSource), true);
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
+    }
+  },
+);
 
 test("only the timed-out workspace cache extractor matches the hosted process arguments", () => {
   const {

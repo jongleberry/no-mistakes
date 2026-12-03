@@ -393,13 +393,14 @@ test("every required aggregate rejects failed, cancelled and skipped dependencie
 });
 
 test("coverage and standalone producers retain content-verified workspace caches without raw profiles", () => {
-  for (const [name, profile, target, toolchain, compile] of [
+  for (const [name, profile, target, toolchain, compile, restoreMode] of [
     [
       "rust-coverage-build",
       "coverage",
       "target/coverage/target",
       "coverage-rust-toolchain",
       "node .github/scripts/rust-coverage-shards.cjs archive",
+      "restore-required",
     ],
     [
       "standalone-build",
@@ -407,6 +408,7 @@ test("coverage and standalone producers retain content-verified workspace caches
       "target/standalone-lib/target",
       "standalone-rust-toolchain",
       "node .github/scripts/standalone-shards.cjs build",
+      "restore",
     ],
   ]) {
     const body = workflowJob(name);
@@ -437,18 +439,15 @@ test("coverage and standalone producers retain content-verified workspace caches
       `${"${{ runner.temp }}"}/nm-${profile}-cargo-inputs`,
     ]);
     assert.doesNotMatch(cached.join("\n"), /profraw|profdata/);
-    const restore = body.indexOf("cargo-cache-inputs.cjs restore");
+    const restore = body.indexOf(
+      `cargo-cache-inputs.cjs ${restoreMode} "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-${profile}-cargo-inputs"`,
+    );
     const archive = body.indexOf(compile);
     const capture = body.indexOf("cargo-cache-inputs.cjs capture");
     assert.ok(restore > 0 && restore < archive && archive < capture);
     assert.ok(
-      body.includes(`restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-${profile}-cargo-inputs"`),
-    );
-    assert.ok(
       body.includes(`capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-${profile}-cargo-inputs"`),
     );
-    if (name === "rust-coverage-build")
-      assert.ok(body.indexOf("source <(cargo llvm-cov show-env --sh)") < restore);
   }
 });
 

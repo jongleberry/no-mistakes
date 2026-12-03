@@ -183,27 +183,34 @@ next snapshot. The v2 namespace resets the accumulated v1 payloads. Cargo
 still checks dependency, feature, and profile fingerprints normally. This makes
 unchanged native and archived Rust test artifacts reusable across fresh checkouts
 without hiding source changes. Dependency caches remain reusable when Rust source
-changes. A cold or changed native library still requires compilation. All Rust target cache saves run on main only; pull requests restore those
-dependencies and workspace snapshots without publishing another target cache. Other multi-job pipelines share their newly built outputs through artifacts, while fresh Windows and macOS Native API PR builds use their binaries directly on the build runner and skip `Upload native-runtime`.
+changes. A cold or changed native library still requires compilation. Rust target
+caches are saved on main, and a manual dispatch with `seed_coverage_cache` can
+publish a coverage cache. Pull requests only restore target caches. Other
+multi-job pipelines share their newly built outputs through artifacts, while
+fresh Windows and macOS Native API PR builds use their binaries directly on the
+build runner and skip `Upload native-runtime`.
 
-On pull requests, Rust coverage restores workspace artifacts only for an exact
-Rust source key. A different source key falls through to compilation with the
-registry cache available. The workspace restore has a three-minute deadline.
-If the restore fails or times out, the producer clears partial artifacts before
-compiling. The library producer can restore the instrumented `no-mistakes`
-test executable separately on an exact workspace hit. The executable cache
-key includes the digest of the workspace's input manifest. Main and explicit
+On pull requests, Rust coverage prefers the exact source key and can fall back
+to a trimmed v3 archive with the same runner platform, compiler, Rust flags,
+manifests, and lockfile. The saved compiler-input hashes let the restore step
+backdate unchanged files while leaving changed files fresh for Cargo to rebuild.
+The three-minute restore deadline bounds download and extraction. If the restore
+fails or the compiler-input manifest is missing or rejected, the producer
+discards the cached target and builds with the registry cache available. Main and
+manual runs can also fall back across manifest changes when the compiler and Rust
+flags match.
+
+The library producer removes test executables from the workspace archive before
+saving it on main or during an explicit seed dispatch. It can restore the
+instrumented `no-mistakes` test executable separately on a verified exact
+workspace hit.
+That cache key includes the workspace input manifest's digest. Main and explicit
 seed runs can fill a missing executable cache when the checkout matches the
-exact restored manifest. Cargo validates fingerprints
-when Nextest archives the tests. Keeping the executable separate avoids
-transferring it to the integration producer and to a different source tree
-on a fallback restore. Main and manual runs can still restore a compatible
-workspace prefix.
-Main, merge-queue, and manual runs restore the newest workspace with the same
-toolchain and rustflags, preferring one with identical manifests. When
-`Cargo.toml` or `Cargo.lock` changed, that restore still reuses compiled
-dependencies and Cargo fingerprints rebuild only the crates that changed. Both
-instrumented producers use `coverage-rustc.sh`, which serializes only the
+exact restored manifest. Cargo validates fingerprints when Nextest archives the
+tests. The integration producer and cross-source restores use the workspace
+cache alone for compiled artifacts.
+
+Both instrumented producers use `coverage-rustc.sh`, which serializes only the
 `no_mistakes` crate compile to stay inside runner memory. The integration
 producer uses `CARGO_BUILD_JOBS=2`. The library/all-targets producer
 (`rust-coverage-build`) reads its job count from the repository variable

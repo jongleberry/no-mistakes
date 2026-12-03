@@ -160,14 +160,15 @@ fn qualified_unnest_keeps_scalar_and_composite_layouts_distinct() {
         "/../../test-cases/rules/postgres-bounded-statements/fixture/catalog/qualified-unnest-layout.sql"
     ));
     let shapes = shape(sql);
-    assert_eq!(shapes.len(), 8);
+    assert_eq!(shapes.len(), 10);
     assert_eq!(shapes[0], "delete: accounts");
     assert!(shapes[1].contains("[id="), "{shapes:?}");
     assert_eq!(shapes[2..6], ["delete: accounts"; 4], "{shapes:?}");
     assert!(
-        shapes[6..].iter().all(|shape| shape.contains("[id=")),
+        shapes[6..8].iter().all(|shape| shape.contains("[id=")),
         "{shapes:?}"
     );
+    assert_eq!(shapes[8..], ["delete: accounts"; 2], "{shapes:?}");
 }
 
 #[test]

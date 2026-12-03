@@ -36,11 +36,15 @@ impl Scan {
                     .as_ref()
                     .map(|alias| ident_key(&alias.name))
                     .or_else(|| object_name_ident(name).map(ident_key));
+                if args.is_some() {
+                    record_function_factor(factor, alias.as_ref(), own, frame);
+                    return;
+                }
                 if let Some(own) = own {
                     frame.scope.whole_rows.insert(own.clone());
                     frame.scope.relations.insert(vec![own]);
                 }
-                if alias.is_none() && args.is_none() {
+                if alias.is_none() {
                     frame.scope.relations.insert(
                         name.0
                             .iter()
@@ -49,25 +53,23 @@ impl Scan {
                             .collect(),
                     );
                 }
-                let columns = if args.is_some() {
-                    function_factor_columns(factor, alias.as_ref(), frame)
-                } else if let Some(alias) = alias.as_ref().filter(|alias| !alias.columns.is_empty())
-                {
-                    Some(
-                        alias
-                            .columns
-                            .iter()
-                            .map(|column| ident_key(&column.name))
-                            .collect(),
-                    )
-                } else if let Some(columns) = cte {
-                    columns
-                } else {
-                    frame
-                        .scope
-                        .record_base_table(sql_name(name), alias.is_some());
-                    return;
-                };
+                let columns =
+                    if let Some(alias) = alias.as_ref().filter(|alias| !alias.columns.is_empty()) {
+                        Some(
+                            alias
+                                .columns
+                                .iter()
+                                .map(|column| ident_key(&column.name))
+                                .collect(),
+                        )
+                    } else if let Some(columns) = cte {
+                        columns
+                    } else {
+                        frame
+                            .scope
+                            .record_base_table(sql_name(name), alias.is_some());
+                        return;
+                    };
                 match columns {
                     Some(columns) => frame.scope.columns.extend(columns),
                     None => frame.scope.foreign = true,
@@ -78,14 +80,7 @@ impl Scan {
                     .as_ref()
                     .map(|alias| ident_key(&alias.name))
                     .or_else(|| object_name_ident(name).map(ident_key));
-                if let Some(own) = own {
-                    frame.scope.whole_rows.insert(own.clone());
-                    frame.scope.relations.insert(vec![own]);
-                }
-                match function_factor_columns(factor, alias.as_ref(), frame) {
-                    Some(columns) => frame.scope.columns.extend(columns),
-                    None => frame.scope.foreign = true,
-                }
+                record_function_factor(factor, alias.as_ref(), own, frame);
             }
             TableFactor::Derived {
                 subquery, alias, ..
@@ -126,6 +121,23 @@ impl Scan {
             TableFactor::NestedJoin { alias: None, .. } => {}
             _ => frame.scope.foreign = true,
         }
+    }
+}
+
+fn record_function_factor(
+    factor: &TableFactor,
+    alias: Option<&TableAlias>,
+    own: Option<String>,
+    frame: &mut super::Frame,
+) {
+    if let Some(own) = &own {
+        frame.scope.relations.insert(vec![own.clone()]);
+    }
+    if let Some(columns) = function_factor_columns(factor, alias, frame) {
+        frame.scope.whole_rows.extend(own);
+        frame.scope.columns.extend(columns);
+    } else {
+        frame.scope.foreign = true;
     }
 }
 

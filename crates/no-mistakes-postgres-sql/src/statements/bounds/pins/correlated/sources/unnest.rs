@@ -13,7 +13,6 @@ impl Frame {
     ) {
         let own = alias.as_ref().map(|alias| ident_key(&alias.name));
         if let Some(own) = &own {
-            self.scope.whole_rows.insert(own.clone());
             self.scope.relations.insert(vec![own.clone()]);
         }
         let columns: Vec<_> = alias
@@ -48,6 +47,7 @@ impl Frame {
         for (column, name) in exposed.iter_mut().zip(columns) {
             *column = name;
         }
+        self.scope.whole_rows.extend(own);
         self.scope.columns.extend(exposed);
     }
 }

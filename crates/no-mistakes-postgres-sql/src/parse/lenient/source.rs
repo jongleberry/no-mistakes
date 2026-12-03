@@ -93,6 +93,13 @@ impl LocatedStatement {
         }
     }
 
+    pub(super) fn certify_do_body(statements: &mut [Self]) -> Self {
+        for statement in statements {
+            statement.utility_recovery = Some(UtilityRecovery::DoBody);
+        }
+        Self::utility(UtilityRecovery::DoBody)
+    }
+
     pub(super) fn recovered_expression(&self) -> bool {
         self.function_projection && self.recovery_failure.is_none()
     }
@@ -102,7 +109,7 @@ impl LocatedStatement {
             return false;
         }
         if self.function_projection {
-            return self.recovered_expression();
+            return self.utility_recovery.is_some() && self.recovered_expression();
         }
         let start = super::recover::locations::chunk_start(self.chunk_tokens.as_deref());
         self.complete

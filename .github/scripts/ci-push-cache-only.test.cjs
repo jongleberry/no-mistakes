@@ -260,6 +260,16 @@ test("quality-rust skips the test and lint-only entries on a push to main", () =
   assert.ok(cache.with["save-if"].includes("matrix.name != 'PostgreSQL source identities'"));
 });
 
+test("the release warnings lane lints release-only Rust code", () => {
+  const quality = ci.jobs["quality-rust"];
+  const release = quality.strategy.matrix.include.find(({ name }) => name === "release warnings");
+  assert.ok(release, "release warnings lane");
+  assert.match(release.command, /^cargo clippy /);
+  assert.ok(release.command.split(" ").includes("--release"));
+  const rust = quality.steps.find(({ name }) => name === "Install Rust");
+  assert.ok(rust.with.components.includes("startsWith(matrix.command, 'cargo clippy ')"));
+});
+
 test("the frontend wheel install runs on a push to main but its tests do not", () => {
   const step = ci.jobs["quality-source"].steps.find(
     ({ name }) => name === "Test frontend memory accounting",

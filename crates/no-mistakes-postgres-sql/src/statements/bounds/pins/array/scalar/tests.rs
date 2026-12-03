@@ -1,7 +1,7 @@
 use super::arguments;
+use crate::erased_visit::VisitErased;
 use sqlparser::ast::{
-    Expr, Function, FunctionArguments, Ident, ObjectNamePart, ObjectNamePartFunction, Visit,
-    Visitor,
+    Expr, Function, FunctionArguments, Ident, ObjectNamePart, ObjectNamePartFunction, Visitor,
 };
 use std::ops::ControlFlow;
 
@@ -28,7 +28,7 @@ fn malformed_call_names_and_missing_arguments_do_not_invent_scalar_proof() {
         sqlparser::parser::Parser::parse_sql(&sqlparser::dialect::PostgreSqlDialect {}, sql)
             .unwrap();
     let mut first = First(None);
-    let _ = statements.visit(&mut first);
+    let _ = statements.visit_erased(&mut first);
     let original = first.0.unwrap();
     let mut function = original.clone();
     function.args = FunctionArguments::None;

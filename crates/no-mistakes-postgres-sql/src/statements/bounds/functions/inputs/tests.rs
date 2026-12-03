@@ -1,4 +1,5 @@
-use sqlparser::ast::{Expr, Function, Visit, Visitor};
+use crate::erased_visit::VisitErased;
+use sqlparser::ast::{Expr, Function, Visitor};
 use sqlparser::dialect::{BigQueryDialect, ClickHouseDialect, Dialect, PostgreSqlDialect};
 use std::ops::ControlFlow;
 
@@ -27,7 +28,7 @@ fn parser_array_type_variants_keep_custom_conversion_inputs_opaque() {
     ] {
         let statements = sqlparser::parser::Parser::parse_sql(dialect, sql).unwrap();
         let mut first = First(None);
-        let _ = statements.visit(&mut first);
+        let _ = statements.visit_erased(&mut first);
         assert!(super::input_depends_on_data_at(&Expr::Function(first.0.unwrap()), None));
     }
 }

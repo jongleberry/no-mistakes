@@ -1,3 +1,4 @@
+use crate::erased_visit::VisitErased;
 fn root(expr: &sqlparser::ast::Expr) -> super::PostgresSqlExpressionChildRoot {
     super::roots::root(expr, &super::Locations::new(""))
 }
@@ -41,8 +42,8 @@ fn recursive_child_roots_cover_saved_syntax_and_defensive_modifiers() {
         }
     }
     let mut expressions = Roots(Vec::new());
-    let _ = statements("insert-recursive-expressions.sql").visit(&mut expressions);
-    let _ = statements("insert-column-sources.sql").visit(&mut expressions);
+    let _ = statements("insert-recursive-expressions.sql").visit_erased(&mut expressions);
+    let _ = statements("insert-column-sources.sql").visit_erased(&mut expressions);
     let tags = expressions
         .0
         .iter()

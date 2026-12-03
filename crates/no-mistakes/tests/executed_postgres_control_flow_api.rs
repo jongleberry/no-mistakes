@@ -33,6 +33,10 @@ fn extract_with_options(name: &str, options: &EmbeddedSqlOptions) -> Vec<Execute
 
 // Consumers must inspect every parsed alternative, including nested statements;
 // SELECT/WITH prefix tests would wrongly accept the modifying CTE in this fixture.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "Verify the public parsed AST with an independent sqlparser traversal"
+)]
 fn read_statement_shape(rows: &[&ExecutedPostgresSql]) -> bool {
     use sqlparser::ast::{Query, Select, Statement, Visit, Visitor};
     use std::ops::ControlFlow;

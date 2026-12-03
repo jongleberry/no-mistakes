@@ -413,7 +413,7 @@ jobs:
             command: cargo clippy --locked -p no-mistakes --all-targets -- -D warnings
             flags: -D warnings
           - name: release warnings
-            command: cargo check --locked --workspace --release --lib --bins --benches --no-default-features --features test-instrumentation
+            command: cargo clippy --locked --workspace --release --lib --bins --benches --no-default-features --features test-instrumentation -- -D warnings
             flags: -D warnings
           - name: no-default test check
             command: cargo check --locked --tests --no-default-features -p no-mistakes
@@ -435,7 +435,7 @@ jobs:
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
         with:
           toolchain: stable
-          components: ${{ contains(matrix.name, 'Clippy') && 'clippy, rustfmt' || '' }}
+          components: ${{ startsWith(matrix.command, 'cargo clippy ') && 'clippy, rustfmt' || '' }}
       - name: Cache Rust quality artifacts
         if: ${{ env.COLD_BUILD != 'true' }}
         timeout-minutes: 3

@@ -23,6 +23,10 @@ impl<N: Visit + ?Sized> VisitErased for N {
     }
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "The shared walker owns the sqlparser traversal"
+)]
 fn walk_dyn<N: Visit + ?Sized>(node: &N, visitor: &mut dyn Visitor<Break = ()>) -> Flow {
     node.visit(&mut Erased(visitor))
 }

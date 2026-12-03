@@ -1,5 +1,6 @@
 use super::*;
-use sqlparser::ast::{visit_expressions_mut, Ident, ObjectNamePart, ObjectNamePartFunction};
+use crate::erased_visit_fn::visit_expressions_mut;
+use sqlparser::ast::{Ident, ObjectNamePart, ObjectNamePartFunction};
 
 #[test]
 fn foreign_dynamic_ast_names_do_not_become_static_function_facts() {

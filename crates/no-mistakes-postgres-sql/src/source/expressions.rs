@@ -1,9 +1,7 @@
 //! AST projections preserve quoted identity and literal boundaries without reparsing.
 use super::{locations::Locations, types::*};
-use crate::erased_visit::VisitErased;
-use sqlparser::ast::{
-    Expr, Ident, ObjectName, ObjectNamePart, Spanned, VisitMut, Visitor, VisitorMut,
-};
+use crate::{erased_visit::VisitErased, erased_visit_mut::VisitMutErased};
+use sqlparser::ast::{Expr, Ident, ObjectName, ObjectNamePart, Spanned, Visitor, VisitorMut};
 use std::ops::ControlFlow;
 
 pub(super) fn identifier(ident: &Ident) -> PostgresSqlIdentifier {
@@ -81,7 +79,7 @@ pub(super) fn expression_with_arrays(
 
 pub(super) fn identity(expr: &Expr) -> String {
     let mut expr = expr.clone();
-    let _ = VisitMut::visit(&mut expr, &mut Canonical);
+    let _ = expr.visit_mut_erased(&mut Canonical);
     super::expression_identity::identity(&expr)
 }
 

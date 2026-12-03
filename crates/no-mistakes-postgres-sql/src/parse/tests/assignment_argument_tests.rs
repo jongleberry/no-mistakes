@@ -1,9 +1,10 @@
 use super::function_call_tests::{
     bare_name, fixture, parsed, projected_function, select_of, NamedArguments,
 };
+use crate::erased_visit::VisitErased;
 use sqlparser::ast::{
     BinaryOperator, Expr, FunctionArg, FunctionArgExpr, FunctionArgOperator, FunctionArguments,
-    SelectItem, Statement, TableFactor, Visit, Visitor,
+    SelectItem, Statement, TableFactor, Visitor,
 };
 use std::ops::ControlFlow;
 
@@ -30,7 +31,7 @@ fn legacy_assignment_keeps_non_identifier_assignments() {
         arrow_secs: false,
         assignment_secs: false,
     };
-    let _ = statements[2].visit(&mut named);
+    let _ = statements[2].visit_erased(&mut named);
     assert!(
         named.assignment_secs,
         "parenthesized secs := value is named"
@@ -39,7 +40,7 @@ fn legacy_assignment_keeps_non_identifier_assignments() {
         outer: false,
         inner: false,
     };
-    let _ = statements[3].visit(&mut nested);
+    let _ = statements[3].visit_erased(&mut nested);
     assert!(
         nested.outer && nested.inner,
         "nested := arguments are both named"

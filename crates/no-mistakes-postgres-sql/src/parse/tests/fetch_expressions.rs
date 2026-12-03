@@ -1,5 +1,6 @@
 use super::super::{parse_postgres_sql, parse_postgres_sql_lenient};
-use sqlparser::ast::{Query, Spanned, Visit, Visitor};
+use crate::erased_visit::VisitErased;
+use sqlparser::ast::{Query, Spanned, Visitor};
 use std::ops::ControlFlow;
 
 const SQL: &str = include_str!(concat!(
@@ -24,7 +25,7 @@ fn original_fetch_quantities_survive_the_single_prepared_parse() {
         }
     }
     let mut quantities = Quantities(Vec::new());
-    let _ = statements.visit(&mut quantities);
+    let _ = statements.visit_erased(&mut quantities);
     assert_eq!(quantities.0.len(), 9);
     assert_eq!(quantities.0[0], ("(COALESCE(NULL, 100))".into(), false));
     assert_eq!(quantities.0[6], ("(100)".into(), true));

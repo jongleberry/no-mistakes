@@ -100,6 +100,10 @@ impl VisitorMut for UnitMut {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "Compare the shared walk with sqlparser directly"
+)]
 fn every_hook_fires_in_sqlparser_order() {
     let statements = statements();
     let mut direct = Unit(Recorder::default());
@@ -117,6 +121,10 @@ fn every_hook_fires_in_sqlparser_order() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "Compare the shared walk with sqlparser directly"
+)]
 fn an_early_break_stops_both_walks_at_the_same_hook() {
     let statements = statements();
     for stop in [1, 2, 17, 101, 400] {
@@ -132,6 +140,10 @@ fn an_early_break_stops_both_walks_at_the_same_hook() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "Compare the shared walk with sqlparser directly"
+)]
 fn captured_breaks_carry_the_visitors_value() {
     let statements = statements();
     for stop in [1, 17, 101, 10_000] {
@@ -156,6 +168,10 @@ impl VisitorMut for Rename {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "Compare the shared walk with sqlparser directly"
+)]
 fn mutable_walks_match_and_apply_edits() {
     let mut direct = statements();
     let mut erased = statements();

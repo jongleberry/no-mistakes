@@ -1,5 +1,6 @@
 use super::{next_table_fetch, Tokens};
-use sqlparser::ast::{Query, SetExpr, Statement, Visit, Visitor};
+use crate::erased_visit::VisitErased;
+use sqlparser::ast::{Query, SetExpr, Statement, Visitor};
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::Tokenizer;
@@ -43,7 +44,7 @@ fn spanless_table_fetch_lookup_rejects_unmatched_or_missing_names() {
     let mut visitor = SpanlessTableQuery::default();
     for statement in &statements {
         if let Statement::Query(query) = statement {
-            let _ = query.visit(&mut visitor);
+            let _ = query.visit_erased(&mut visitor);
             if visitor.0.is_some() {
                 break;
             }

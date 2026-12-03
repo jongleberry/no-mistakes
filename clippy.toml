@@ -1,3 +1,12 @@
 disallowed-methods = [
+  { path = "sqlparser::ast::Visit::visit", reason = "Use the shared erased SQL AST walk to avoid generating a walk per visitor." },
+  { path = "sqlparser::ast::VisitMut::visit", reason = "Use the shared erased SQL AST walk to avoid generating a walk per visitor." },
+  { path = "sqlparser::ast::visit_expressions", reason = "Use the shared erased SQL AST walk to avoid generating a walk per visitor." },
+  { path = "sqlparser::ast::visit_expressions_mut", reason = "Use the shared erased SQL AST walk to avoid generating a walk per visitor." },
+  { path = "sqlparser::ast::visit_relations", reason = "Use the shared erased SQL AST walk to avoid generating a walk per visitor." },
+  { path = "sqlparser::ast::visit_relations_mut", reason = "Use the shared erased SQL AST walk to avoid generating a walk per visitor." },
+  { path = "sqlparser::ast::visit_statements", reason = "Use the shared erased SQL AST walk to avoid generating a walk per visitor." },
+  { path = "sqlparser::ast::visit_statements_mut", reason = "Use the shared erased SQL AST walk to avoid generating a walk per visitor." },
+
   { path = "std::time::Instant::now", reason = "Analysis clocks must use the optional InvocationObserver so disabled instrumentation reads no clock." },
 ]

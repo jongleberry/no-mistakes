@@ -1,5 +1,6 @@
 use super::super::data_backed_projection;
-use sqlparser::ast::{Expr, Function, FunctionArguments, Visit, Visitor};
+use crate::erased_visit::VisitErased;
+use sqlparser::ast::{Expr, Function, FunctionArguments, Visitor};
 use std::ops::ControlFlow;
 
 #[test]
@@ -23,7 +24,7 @@ fn subquery_srf_arguments_do_not_invent_caller_sized_projection_proof() {
         sqlparser::parser::Parser::parse_sql(&sqlparser::dialect::PostgreSqlDialect {}, sql)
             .unwrap();
     let mut first = First(None);
-    let _ = statements.visit(&mut first);
+    let _ = statements.visit_erased(&mut first);
     let function = first.0.unwrap();
     assert!(!data_backed_projection(&function, None));
     // The typed helper accepts an AST argument shape produced by other dialects;
@@ -34,7 +35,7 @@ fn subquery_srf_arguments_do_not_invent_caller_sized_projection_proof() {
         sqlparser::parser::Parser::parse_sql(&sqlparser::dialect::SnowflakeDialect {}, sql)
             .unwrap();
     let mut first = First(None);
-    let _ = statements.visit(&mut first);
+    let _ = statements.visit_erased(&mut first);
     let function = first.0.unwrap();
     assert!(matches!(function.args, FunctionArguments::Subquery(_)));
     assert!(data_backed_projection(&function, None));

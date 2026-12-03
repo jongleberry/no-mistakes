@@ -1,5 +1,6 @@
 use super::WildcardOwners;
-use sqlparser::ast::{Expr, Query, Select, TableFactor, Visit, Visitor};
+use crate::erased_visit::VisitErased;
+use sqlparser::ast::{Expr, Query, Select, TableFactor, Visitor};
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;
 use std::ops::ControlFlow;
@@ -61,7 +62,7 @@ fn derived_inputs_see_their_lexical_from_scope() {
     ));
     let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
     let mut visited = Probe::default();
-    assert!(statements.visit(&mut visited).is_continue());
+    assert!(statements.visit_erased(&mut visited).is_continue());
     assert_eq!(
         visited.seen,
         [

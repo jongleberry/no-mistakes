@@ -128,7 +128,8 @@ test("coverage cache restore is bounded and optional in both producers", () => {
   }
   const steps = jobs["rust-coverage-build"].steps;
   const trim = steps.findIndex((step) => step.id === "trim-coverage-cache");
-  assert.equal(steps[trim - 1].name, "Build and archive instrumented Rust tests");
+  assert.equal(steps[trim - 2].name, "Build and archive instrumented Rust tests");
+  assert.equal(steps[trim - 1].name, "Stage instrumented library test executable");
   assert.match(steps[trim].run, /drop-rust-test-executables\.sh.*--include-profile-binaries/);
   assert.match(steps[trim + 1].if, /trim-coverage-cache\.outcome == 'success'/);
 });

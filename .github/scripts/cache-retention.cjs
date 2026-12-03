@@ -63,6 +63,8 @@ function family(key, common = new Set()) {
       name: `dependencies:native-rust-tests-${native[1].startsWith("aarch64") ? "macos" : "windows"}`,
       preferred: 1,
     };
+  if (key.startsWith("coverage-lib-executable-v1-coverage-workspace-v3-Linux-X64-"))
+    return { name: "coverage-lib-executable-Linux-X64", preferred: 1 };
   if (coverageWorkspaceV3(key) || key.startsWith("coverage-workspace-v2-Linux-X64-"))
     return { name: "coverage-workspace-Linux-X64", preferred: coverageWorkspaceV3(key) ? 2 : 1 };
   let match = workspace(key, 2);

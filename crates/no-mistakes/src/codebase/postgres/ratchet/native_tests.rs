@@ -14,11 +14,22 @@ fn baseline_ratchet_keeps_selected_sql_read_failures_incomplete() {
         ..Default::default()
     };
     let sources = source_store_for_files(&facts.files);
+    let rule = serde_yaml::from_str("rule: postgres-lock-reason\nscope: repository\n").unwrap();
+    let includes = vec!["db/*.sql".to_string()];
+    let scope = crate::codebase::postgres_analysis::scans::NativeSqlRatchetScope::new(
+        "postgres-lock-reason",
+        &includes,
+        &root,
+        &Default::default(),
+        &rule,
+    )
+    .unwrap();
     let plan = CheckFactPlan {
         baseline_ratchet: true,
         postgres_schema: true,
         postgres_dml: true,
-        postgres_sql_include: vec!["db/*.sql".to_string()],
+        postgres_sql_include: includes,
+        postgres_native_ratchet_scopes: std::sync::Arc::new(vec![scope]),
         ..Default::default()
     };
     facts.postgres_payload = check_analysis::prepare(&root, &sources, &plan, &facts);

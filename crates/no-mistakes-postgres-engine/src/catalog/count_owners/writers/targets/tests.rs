@@ -59,6 +59,7 @@ fn views_resolve_wildcards_three_part_columns_and_only() {
         ("public.qualified_star", "live_count"),
         ("public.three_part_col", "live_count"),
         ("public.via_pure_gate_view", "live_count"),
+        ("public.via_unnest_gate_view", "live_count"),
         ("public.via_mat_gate_view", "live_count"),
     ] {
         let mut counts = WriterCounts {
@@ -180,6 +181,10 @@ fn unprovable_views_and_unresolved_targets_report_errors() {
         ("public.dup_col_view", "dup"),
         ("public.missing_col_view", "live_count"),
         ("public.bad_star_view", "live_count"),
+        ("public.database_star_view", "live_count"),
+        ("public.implicit_schema_star_view", "live_count"),
+        ("public.implicit_schema_column_view", "live_count"),
+        ("public.unnamed_computed_view", "live_count"),
         ("public.union_view", "live_count"),
         ("public.distinct_view", "live_count"),
         ("public.grouped_view", "live_count"),

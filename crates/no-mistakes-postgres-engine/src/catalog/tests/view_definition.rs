@@ -137,14 +137,22 @@ fn catalog_column_names_cover_wildcards_and_keep_output_order() {
 }
 
 #[test]
-fn duplicate_view_ordinals_leave_the_layout_unproven() {
+fn invalid_view_ordinals_keep_names_without_proving_layout() {
     let catalog = catalog();
-    let names = catalog.view_column_names("duplicate_ordinal_view").unwrap();
-    assert_eq!(
-        names.as_ref(),
-        &BTreeSet::from(["id".to_string(), "label".to_string()])
-    );
-    assert!(catalog
-        .view_column_layout("duplicate_ordinal_view")
-        .is_none());
+    for (view, columns) in [
+        ("duplicate_ordinal_view", &["id", "label"][..]),
+        ("missing_ordinal_view", &["id"][..]),
+        ("gapped_ordinal_view", &["id", "label"][..]),
+    ] {
+        let names = catalog.view_column_names(view).unwrap();
+        assert_eq!(
+            names.as_ref(),
+            &columns
+                .iter()
+                .map(|column| (*column).to_owned())
+                .collect::<BTreeSet<_>>(),
+            "{view}",
+        );
+        assert!(catalog.view_column_layout(view).is_none(), "{view}");
+    }
 }

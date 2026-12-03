@@ -156,4 +156,6 @@ fn untyped_view_outputs_preserve_source_uuid_type_independently_of_probe_key() {
         let projected = mapped(&catalog, view, &tables).unwrap();
         assert_eq!(projected.get("token"), Some(&expected), "{view_name}");
     }
+    let view = catalog.view_relation("partially_typed_records").unwrap();
+    assert!(mapped(&catalog, view, &BTreeMap::new()).unwrap().is_empty());
 }

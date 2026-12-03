@@ -2,6 +2,11 @@
   "formatVersion": 2,
   "coverage": "complete",
   "tables": {
+    "public.explicit_temp": {
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 }
+      }
+    },
     "ordered_items": {
       "columns": {
         "id": { "dataType": "integer", "ordinalPosition": 1 },

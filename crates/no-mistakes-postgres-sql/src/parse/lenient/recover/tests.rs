@@ -420,3 +420,53 @@ fn relation_reads_in_function_projections_do_not_certify_do_bodies() {
         .iter()
         .any(|call| call.name_parts == ["pg_sleep"]));
 }
+
+#[test]
+fn standalone_raise_keeps_the_malformed_format_advisory() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/raise-standalone.sql"
+    ));
+    let facts = crate::extract_migration_facts(sql);
+    assert_eq!(facts.unanalyzable_statements.len(), 1, "{facts:#?}");
+    let failure = &facts.unanalyzable_statements[0];
+    assert_eq!((failure.line, failure.column), (1, 19));
+    assert!(failure.procedural_body);
+    assert!(failure.statement_unanalyzable);
+}
+
+#[test]
+fn procedural_if_guards_recover_calls_and_preserve_unprojected_reads() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/if-collation.sql"
+    ));
+    let facts = crate::extract_sql_statement_facts(sql);
+    let reads: Vec<_> = facts
+        .parse_failures
+        .iter()
+        .map(|failure| {
+            (
+                failure.line,
+                failure.procedural_body,
+                failure.schema_unanalyzable,
+            )
+        })
+        .collect();
+    assert_eq!(reads, [(2, true, false), (4, true, false)], "{facts:#?}");
+
+    let migration = crate::extract_migration_facts(sql);
+    for name in ["lower", "upper"] {
+        assert!(
+            migration
+                .function_calls
+                .iter()
+                .any(|call| call.name_parts == [name]),
+            "{migration:#?}"
+        );
+    }
+    assert!(migration
+        .tables
+        .iter()
+        .any(|table| table.table_name == "guarded_collation_action"));
+}

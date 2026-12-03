@@ -28,6 +28,7 @@ fn package_runner_options_keep_the_script_path_or_report_a_directory_override() 
             ("directory", "-Capps/tools"),
             ("script", "scripts/root.mjs"),
             ("none", ""),
+            ("script", "scripts/silent.mjs"),
             ("directory", "--dir"),
         ]
     );

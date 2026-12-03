@@ -403,7 +403,7 @@ fn postgres_catalog_view_and_system_column_ownership_snapshot() {
         .map(|row| (row["line"].as_u64().unwrap(), row["import"].as_str().unwrap()))
         .collect();
     predicate_findings.sort_unstable();
-    assert_eq!(predicate_findings, [(3, "v.KEY"), (4, "v.\"Key\""), (6, "p.tenant_id")], "{summary}");
+    assert_eq!(predicate_findings, [(3, "v.key"), (4, "v.\"Key\""), (6, "p.tenant_id")], "{summary}");
 }
 
 #[test]

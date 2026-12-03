@@ -2,7 +2,8 @@
 
 const { resolveVariable } = require("./async-target-bindings");
 const { propertyName } = require("./ast-property-name");
-const { arrayContainer, arrayIndex } = require("./openai-chat-array");
+const { ARRAY_METHODS } = require("./no-object-mutation-ast");
+const { arrayIndex, isKnownLiteralArray } = require("./openai-chat-array");
 const { MAX_DEPTH, computedName } = require("./openai-chat-path");
 
 const { unwrapExpression, unwrapSequence, unwrapTransparentParent } = require("./async-ast");
@@ -22,11 +23,40 @@ function blocksGrowth(write, minIndex, base) {
   return arrayIndex(slot) && Number(slot) >= minIndex;
 }
 
+function writeBlocks(written, path, shallowOnly, minIndex, arrayPath) {
+  const mayInstallIterator =
+    shallowOnly === "iterator" && written.length === path.length + 1 && written.at(-1) === null;
+  return (
+    ((!shallowOnly || written.length <= path.length || mayInstallIterator) &&
+      blocksProperty(written, path)) ||
+    blocksGrowth(written, minIndex, arrayPath)
+  );
+}
+
 function isNestedRowPath(path, base) {
   return path.slice(base.length).every((key) => key === null || arrayIndex(key));
 }
 
-function mutationMatches(receiver, base, includeNestedRows) {
+function mutationFact({ node, names, member }) {
+  if (
+    member &&
+    node.parent?.type === "CallExpression" &&
+    node.parent.callee === unwrapTransparentParent(member)
+  ) {
+    const method = names.at(-1);
+    if (method === null || ARRAY_METHODS.has(method))
+      return { receiver: names.slice(0, -1), method };
+  }
+  return null;
+}
+
+function mutationMatches({ receiver, method }, base, includeNestedRows, skipRootReorder) {
+  if (
+    skipRootReorder &&
+    receiver.length === base.length &&
+    (method === "reverse" || method === "sort")
+  )
+    return false;
   return (
     blocksProperty(receiver, base) &&
     (receiver.length === base.length ||
@@ -155,7 +185,8 @@ function valueParent(node) {
 }
 
 function aliasValueParent(node, context) {
-  if (node.parent?.type !== "AwaitExpression" || !arrayContainer(node.parent, context)) return node;
+  if (node.parent?.type !== "AwaitExpression" || !isKnownLiteralArray(node.parent, context))
+    return node;
   for (let depth = 0; depth < MAX_DEPTH && node.parent?.type === "AwaitExpression"; depth += 1) {
     node = valueParent(node.parent);
   }
@@ -166,10 +197,11 @@ module.exports = {
   aliasArrayBase,
   aliasValueParent,
   arrayHolder,
-  blocksGrowth,
   blocksProperty,
   collectAliases,
   isAssigned,
+  mutationFact,
   mutationMatches,
   valueParent,
+  writeBlocks,
 };

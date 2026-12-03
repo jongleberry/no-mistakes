@@ -140,11 +140,16 @@ function readEvidence(branch) {
   return branch.status === SDK ? [branch.segments] : (branch.evidence ?? []);
 }
 
-function combineReadBranches(left, right, segments, blocked) {
-  const origin = right ? merge(left, right) : left;
-  if (!blocked && (!right || origin.status !== UNKNOWN)) return origin;
-  const evidence = right ? [left, right].flatMap(readEvidence) : readEvidence(left);
-  return { status: UNKNOWN, segments, evidence, hitDepth: left.hitDepth || right?.hitDepth };
+function combineReadBranches(left, right, segments) {
+  if (!right) return left;
+  const origin = merge(left, right);
+  if (origin.status !== UNKNOWN) return origin;
+  return {
+    ...origin,
+    segments,
+    evidence: [left, right].flatMap(readEvidence),
+    hitDepth: left.hitDepth || right.hitDepth,
+  };
 }
 
 const originCaches = new WeakMap();

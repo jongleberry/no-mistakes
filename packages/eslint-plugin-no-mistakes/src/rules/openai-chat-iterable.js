@@ -33,13 +33,24 @@ function nestedObjectPatterns(pattern, found = []) {
 function iterableWritten(
   node,
   context,
-  { path = pathOf(node, context, false), depth = 0, includeNestedRows = false } = {},
+  {
+    path = pathOf(node, context, false),
+    depth = 0,
+    includeNestedRows = false,
+    skipRootReorder = false,
+  } = {},
 ) {
   const root = unwrap(path.root);
   if (root?.type !== "Identifier") return false;
   const variable = resolveVariable(root, context);
   const { segments } = path;
-  if (arrayPropertyBlocked(variable, segments, context, { base: segments, includeNestedRows }))
+  if (
+    arrayPropertyBlocked(variable, segments, context, {
+      base: segments,
+      includeNestedRows,
+      skipRootReorder,
+    })
+  )
     return true;
   const init = unwrap(singleInit(root, context));
   if (init?.type !== "Identifier" && init?.type !== "MemberExpression") return false;
@@ -52,12 +63,13 @@ function iterableWritten(
     },
     depth: depth + 1,
     includeNestedRows,
+    skipRootReorder,
   });
 }
 
-function memberIterableOrigin(node, context, modules, seen, classify, depth = 0) {
+function memberIterableOrigin(node, context, modules, seen, classify, depth, skipRootReorder) {
   const path = pathOf(node, context, false);
-  if (iterableWritten(node, context, { path })) return unknown();
+  if (iterableWritten(node, context, { path, skipRootReorder })) return unknown();
   const root = unwrap(path.root);
   const budget = { remaining: MAX_DEPTH - depth };
   if (root?.type === "CallExpression") {
@@ -79,7 +91,7 @@ function memberIterableOrigin(node, context, modules, seen, classify, depth = 0)
   return unknown();
 }
 
-function elementOrigin(node, context, modules, seen, classify, depth = 0) {
+function elementOrigin(node, context, modules, seen, classify, depth = 0, skipRootReorder = false) {
   node = unwrap(node);
   if (!node || seen.has(node) || depth > MAX_DEPTH) return unknown();
   if (node.type === "CallExpression" || node.type === "NewExpression") {
@@ -95,7 +107,8 @@ function elementOrigin(node, context, modules, seen, classify, depth = 0) {
       return other();
   }
   if (node.type === "Identifier") {
-    if (arrayPropertyBlocked(resolveVariable(node, context), [], context)) return unknown();
+    if (arrayPropertyBlocked(resolveVariable(node, context), [], context, { skipRootReorder }))
+      return unknown();
     const init = singleInit(node, context);
     const binding = resolveModuleBinding(node, context, new Set(), {
       remaining: MAX_DEPTH - depth,
@@ -105,22 +118,38 @@ function elementOrigin(node, context, modules, seen, classify, depth = 0) {
       return origin.status === OTHER ? other() : unknown();
     }
     if (init)
-      return elementOrigin(init, context, modules, new Set(seen).add(node), classify, depth + 1);
+      return elementOrigin(
+        init,
+        context,
+        modules,
+        new Set(seen).add(node),
+        classify,
+        depth + 1,
+        skipRootReorder,
+      );
   }
   if (node.type === "AwaitExpression") {
-    return elementOrigin(node.argument, context, modules, seen, classify, depth + 1);
+    return elementOrigin(
+      node.argument,
+      context,
+      modules,
+      seen,
+      classify,
+      depth + 1,
+      skipRootReorder,
+    );
   }
   if (node.type === "ConditionalExpression" || node.type === "LogicalExpression") {
     const next = new Set(seen).add(node);
     const left = node.type === "ConditionalExpression" ? node.consequent : node.left;
     const right = node.type === "ConditionalExpression" ? node.alternate : node.right;
     return merge(
-      elementOrigin(left, context, modules, next, classify, depth + 1),
-      elementOrigin(right, context, modules, next, classify, depth + 1),
+      elementOrigin(left, context, modules, next, classify, depth + 1, skipRootReorder),
+      elementOrigin(right, context, modules, next, classify, depth + 1, skipRootReorder),
     );
   }
   if (node.type === "MemberExpression")
-    return memberIterableOrigin(node, context, modules, seen, classify, depth);
+    return memberIterableOrigin(node, context, modules, seen, classify, depth, skipRootReorder);
   if (node.type !== "ArrayExpression") return unknown();
   if (node.elements.length === 0) return other();
   const next = new Set(seen).add(node);
@@ -137,6 +166,10 @@ function elementOrigin(node, context, modules, seen, classify, depth = 0) {
 function bindingPattern(node) {
   while (node?.type === "AssignmentPattern") node = node.left;
   return node?.type === "ObjectPattern" || node?.type === "ArrayPattern" ? node : null;
+}
+
+function loopElementOrigin(node, context, modules, classify) {
+  return elementOrigin(node, context, modules, new Set(), classify, 0, true);
 }
 
 function patternSegment(prop, context) {
@@ -162,6 +195,7 @@ module.exports = {
   bindingPattern,
   elementOrigin,
   iterableWritten,
+  loopElementOrigin,
   nestedObjectPatterns,
   patternSegment,
 };

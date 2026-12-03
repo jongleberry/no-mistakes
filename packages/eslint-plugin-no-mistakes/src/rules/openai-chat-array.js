@@ -30,6 +30,24 @@ function arrayIndex(name) {
   return Number.isInteger(index) && index >= 0 && index < 0xffffffff && String(index) === name;
 }
 
+function isKnownLiteralArray(node, context, depth = 0) {
+  node = unwrapSequence(unwrapExpression(node));
+  if (!node || depth > MAX_DEPTH) return false;
+  if (node.type === "ArrayExpression") return true;
+  if (depth >= MAX_DEPTH) return false;
+  if (node.type === "AwaitExpression")
+    return isKnownLiteralArray(node.argument, context, depth + 1);
+  if (node.type === "ConditionalExpression") {
+    return (
+      isKnownLiteralArray(node.consequent, context, depth + 1) &&
+      isKnownLiteralArray(node.alternate, context, depth + 1)
+    );
+  }
+  if (node.type !== "Identifier") return false;
+  const init = stableVariable(node, context)?.defs[0].node.init;
+  return isKnownLiteralArray(init, context, depth + 1);
+}
+
 function arraySlot(array, index) {
   let firstSpread = firstSpreadByArray.get(array);
   if (firstSpread === undefined) {
@@ -40,4 +58,4 @@ function arraySlot(array, index) {
   return array.elements[index] ?? null;
 }
 
-module.exports = { arrayContainer, arrayIndex, arraySlot };
+module.exports = { arrayContainer, arrayIndex, arraySlot, isKnownLiteralArray };

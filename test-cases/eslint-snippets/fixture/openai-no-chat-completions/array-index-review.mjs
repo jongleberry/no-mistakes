@@ -126,3 +126,29 @@ const wrappedOpaqueChat = [{ client: getChat() }];
 wrappedOpaqueChat[0].client?.completions?.create?.();
 const wrappedLocalChat = [{ client: {} }];
 wrappedLocalChat[0].client?.completions?.create?.();
+
+const holderOfChats = { clients: [new OpenAI().chat] };
+holderOfChats.clients[0] = getChat();
+holderOfChats.clients[0]?.completions?.create?.();
+const holdersInRows = [{ client: {} }];
+holdersInRows[0].client = new OpenAI().chat;
+holdersInRows[0].client?.completions?.create?.();
+
+const dynamicChats = [[new OpenAI().chat]];
+dynamicChats[index][0]?.completions?.create?.();
+const writtenOuterChats = [[new OpenAI().chat]];
+writtenOuterChats[0] = getRows();
+writtenOuterChats[0][0]?.completions?.create?.();
+
+const holderWithLength = flag ? { client: {} } : { client: {} };
+holderWithLength.length = 0;
+holderWithLength.client?.chat?.completions?.create?.();
+
+const thenable = {
+  client: new OpenAI(),
+  then(resolve) {
+    resolve({ client: {} });
+  },
+};
+const resolvedThenable = await thenable;
+resolvedThenable.client?.chat?.completions?.create?.();

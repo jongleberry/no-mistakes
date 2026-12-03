@@ -1,18 +1,18 @@
 "use strict";
 
 const { unwrapTransparentParent } = require("./async-ast");
-const { ARRAY_METHODS } = require("./no-object-mutation-ast");
 const { segmentName } = require("./openai-chat-path");
 const {
   aliasArrayBase,
   aliasValueParent,
   arrayHolder,
-  blocksGrowth,
   blocksProperty,
   collectAliases,
   isAssigned,
+  mutationFact,
   mutationMatches,
   valueParent,
+  writeBlocks,
 } = require("./openai-chat-write-target");
 
 const referenceFactsByContext = new WeakMap();
@@ -30,19 +30,6 @@ function memberChain(identifier, context) {
     current = valueParent(member);
   }
   return { node: current, names, member };
-}
-
-function mutationReceiver(chain) {
-  const { node, names, member } = chain;
-  if (
-    member &&
-    node.parent?.type === "CallExpression" &&
-    node.parent.callee === unwrapTransparentParent(member)
-  ) {
-    const method = names.at(-1);
-    if (method === null || ARRAY_METHODS.has(method)) return names.slice(0, -1);
-  }
-  return null;
 }
 
 function collectAliasReference(chain, context, aliases) {
@@ -79,8 +66,8 @@ function referenceFacts(variable, context) {
     const chain = memberChain(reference.identifier, context);
     if (isAssigned(chain.node)) writes.push({ path: chain.names, rebinding: !chain.member });
     else {
-      const receiver = mutationReceiver(chain);
-      if (receiver) mutations.push(receiver);
+      const mutation = mutationFact(chain);
+      if (mutation) mutations.push(mutation);
     }
     collectAliasReference(chain, context, aliases);
     const holder = arrayHolder(valueParent(reference.identifier), context);
@@ -95,7 +82,7 @@ function containedArrayWritten(
   variable,
   path,
   context,
-  { base, shallowOnly, minIndex, includeNestedRows },
+  { base, shallowOnly, minIndex, includeNestedRows, skipRootReorder },
 ) {
   return referenceFacts(variable, context).holders.some(({ variable: holder, key }) =>
     propertyBlocked(
@@ -110,17 +97,8 @@ function containedArrayWritten(
       [key, ...base],
       2,
       includeNestedRows,
+      skipRootReorder,
     ),
-  );
-}
-
-function writeBlocks(written, path, shallowOnly, minIndex, arrayPath) {
-  const mayInstallIterator =
-    shallowOnly === "iterator" && written.length === path.length + 1 && written.at(-1) === null;
-  return (
-    ((!shallowOnly || written.length <= path.length || mayInstallIterator) &&
-      blocksProperty(written, path)) ||
-    blocksGrowth(written, minIndex, arrayPath)
   );
 }
 
@@ -136,6 +114,7 @@ function propertyBlocked(
   arrayPath = null,
   minWriteDepth = 0,
   includeNestedRows = false,
+  skipRootReorder = false,
 ) {
   if (!variable || seen.has(variable)) return false;
   if (budget.remaining <= 0) return true;
@@ -144,7 +123,9 @@ function propertyBlocked(
   const { writes, aliases, mutations } = referenceFacts(variable, context);
   if (
     arrayPath &&
-    mutations.some((receiver) => mutationMatches(receiver, arrayPath, includeNestedRows))
+    mutations.some((mutation) =>
+      mutationMatches(mutation, arrayPath, includeNestedRows, skipRootReorder),
+    )
   ) {
     return true;
   }
@@ -175,6 +156,7 @@ function propertyBlocked(
           complete ? aliasArrayBase(arrayPath, prefix, includeNestedRows) : null,
           complete ? Math.max(0, minWriteDepth - prefix.length) : 0,
           includeNestedRows,
+          skipRootReorder && complete && arrayPath && prefix.length <= arrayPath.length,
         )),
   );
 }
@@ -183,7 +165,13 @@ function arrayPropertyBlocked(
   variable,
   path,
   context,
-  { base = [], shallowOnly = false, minIndex = null, includeNestedRows = false } = {},
+  {
+    base = [],
+    shallowOnly = false,
+    minIndex = null,
+    includeNestedRows = false,
+    skipRootReorder = false,
+  } = {},
 ) {
   if (
     variable &&
@@ -192,6 +180,7 @@ function arrayPropertyBlocked(
       shallowOnly,
       minIndex,
       includeNestedRows,
+      skipRootReorder,
     })
   )
     return true;
@@ -207,6 +196,7 @@ function arrayPropertyBlocked(
     base,
     0,
     includeNestedRows,
+    skipRootReorder,
   );
 }
 

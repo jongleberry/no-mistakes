@@ -4,7 +4,7 @@ const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { stableVariable } = require("./async-target-bindings");
 const { arrayContainer, arraySlot } = require("./openai-chat-array");
 const { isUndefinedSlot, markSlotDefault } = require("./openai-chat-default-presence");
-const { bindingPattern, elementOrigin, iterableWritten } = require("./openai-chat-iterable");
+const { bindingPattern, iterableWritten, loopElementOrigin } = require("./openai-chat-iterable");
 const { isExternalBinding } = require("./openai-chat-origin");
 const { markCommonDefaults } = require("./openai-chat-pattern");
 const { MAX_DEPTH, OTHER, SDK, UNKNOWN, merge, other, unknown } = require("./openai-chat-path");
@@ -191,11 +191,14 @@ function forOfBindings(statement, context, modules, classify, defaultStates) {
       return bindings;
     }
   }
-  const origin = elementOrigin(statement.right, context, modules, new Set(), classify);
+  const origin = loopElementOrigin(statement.right, context, modules, classify);
   if (pattern.type === "ArrayPattern") {
     if (pattern.elements.some((element) => bindingPattern(element)?.type === "ArrayPattern")) {
       return origin.status !== OTHER ||
-        iterableWritten(statement.right, context, { includeNestedRows: true })
+        iterableWritten(statement.right, context, {
+          includeNestedRows: true,
+          skipRootReorder: true,
+        })
         ? [{ pattern, ...unknown() }]
         : [];
     }

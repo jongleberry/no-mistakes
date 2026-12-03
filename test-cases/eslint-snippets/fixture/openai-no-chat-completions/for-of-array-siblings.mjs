@@ -517,3 +517,31 @@ const someMissingPropertyDefaultRows = [[{ x: { chat: { completions: {} } } }], 
 for (const [{ x: { chat: { completions } } = new OpenAI() }] of someMissingPropertyDefaultRows) {
   void completions;
 }
+
+import reorderedExternalRows from "./local-rows.mjs";
+reorderedExternalRows.reverse();
+for (const { chat: { completions } } of reorderedExternalRows) {
+  void completions;
+}
+for (const [[{ chat: { completions } }]] of reorderedExternalRows) {
+  void completions;
+}
+const [{ chat: { completions: reorderedAtIndex } }] = reorderedExternalRows;
+void reorderedAtIndex;
+
+import reorderedExternalSiblings from "./local-sibling-rows.mjs";
+const reorderedExternalSibling = reorderedExternalSiblings[0];
+reorderedExternalSibling.reverse();
+for (const [[{ chat: { completions } }]] of reorderedExternalSiblings) {
+  void completions;
+}
+
+const awaitedConditionalSdk = flag ? [new OpenAI()] : [new OpenAI()];
+const awaitedConditionalSdkAlias = await awaitedConditionalSdk;
+awaitedConditionalSdkAlias[0] = {};
+awaitedConditionalSdk[0]?.chat?.completions?.create?.();
+
+const awaitedConditionalLocal = flag ? [{}] : [{}];
+const awaitedConditionalLocalAlias = await awaitedConditionalLocal;
+awaitedConditionalLocalAlias[0] = new OpenAI();
+awaitedConditionalLocal[0]?.chat?.completions?.create?.();

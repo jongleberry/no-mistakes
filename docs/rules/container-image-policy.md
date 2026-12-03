@@ -56,10 +56,13 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   `allowedRegistries` or missing `@sha256:` digests when `requireDigest: true`.
 - Dockerfile `FROM [--platform=...] <image> [AS <stage>]` and
   `COPY --from=<source>` (including under `ONBUILD`) references parsed with the
-  vendored `tree-sitter` Dockerfile grammar, expanding static `ARG` defaults
-  and `${VAR}` expressions. `FROM scratch`, references to earlier stage names
-  (case-insensitive), and numeric `COPY --from=<index>` stage indices are
-  skipped.
+  vendored `tree-sitter` Dockerfile grammar, expanding only static `ARG`
+  defaults declared in each Dockerfile and `${VAR}` expressions. Build-time
+  `--build-arg` overrides are not evaluated, so a passing result does not
+  verify images selected by external build arguments. `FROM scratch`,
+  case-insensitive internal stage aliases (`FROM` against earlier stages,
+  non-`ONBUILD` `COPY --from` against all build stages), and numeric
+  `COPY --from=<index>` stage indices are skipped.
 - Unreadable files, malformed YAML or Dockerfile syntax, YAML alias traversal
   budget exhaustion, unlisted `${{ ... }}` workflow expressions, and unresolved
   Dockerfile `$VAR` / `${VAR}` arguments follow `options.unanalyzable`.

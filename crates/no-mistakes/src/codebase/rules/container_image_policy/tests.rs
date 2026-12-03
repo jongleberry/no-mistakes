@@ -343,3 +343,71 @@ fn onbuild_parent_alias_global_arg_redecl_and_workflow_normalization() {
     assert!(ov_diag.findings.is_empty(), "overflowing aliased findings must not be retained: {:?}", ov_diag.findings);
     assert_eq!(ov_diag.advisories.len(), 1, "{:?}", ov_diag.advisories);
 }
+
+#[test]
+fn yaml_images_stops_on_limit_resets_next_root_and_budgets_aliased_services() {
+    use crate::codebase::rules::github_actions_workflow_files::yaml_images::{
+        visit_images_from_root, ImageVisit, YamlImageEvent,
+    };
+    use crate::codebase::yaml_document::Document;
+
+    let multi_root = concat!(
+        "jobs:\n",
+        "  first:\n",
+        "    services:\n",
+        "      a:\n",
+        "        image: evil.io/a:1\n",
+        "      b:\n",
+        "        image: evil.io/b:1\n",
+        "  second:\n",
+        "    container: evil.io/c:1\n",
+        "---\n",
+        "jobs:\n",
+        "  next_doc:\n",
+        "    container: evil.io/d:1\n",
+    );
+    let (doc, _) = Document::parse_with_comments(multi_root);
+    let mut seen = Vec::new();
+    let mut limited_roots = Vec::new();
+    visit_images_from_root(&doc, 0, |ev| match ev {
+        YamlImageEvent::Image(item) => {
+            seen.push((item.root_index, item.image.to_owned()));
+            if item.root_index == 0 {
+                ImageVisit::Limited
+            } else {
+                ImageVisit::Continue
+            }
+        }
+        YamlImageEvent::Limited { root_line } => {
+            limited_roots.push(root_line);
+            ImageVisit::Continue
+        }
+    });
+    assert_eq!(
+        seen,
+        vec![
+            (0, "evil.io/a:1".to_owned()),
+            (1, "evil.io/d:1".to_owned()),
+        ],
+        "expected stop after first image in root 0 and reset for root 1"
+    );
+    assert_eq!(limited_roots.len(), 1);
+
+    let mut aliased_svcs = String::from("x-svcs: &svcs\n");
+    for i in 0..250 {
+        aliased_svcs.push_str(&format!("  s{i}:\n    image: ghcr.io/acme/s:1@sha256:{DIGEST}\n"));
+    }
+    aliased_svcs.push_str("jobs:\n");
+    for j in 0..500 {
+        aliased_svcs.push_str(&format!("  j{j}:\n    services: *svcs\n"));
+    }
+    let (svc_doc, _) = Document::parse_with_comments(&aliased_svcs);
+    let mut svc_limited = false;
+    visit_images_from_root(&svc_doc, 0, |ev| {
+        if matches!(ev, YamlImageEvent::Limited { .. }) {
+            svc_limited = true;
+        }
+        ImageVisit::Continue
+    });
+    assert!(svc_limited, "aliased services expansion must hit traversal budget");
+}

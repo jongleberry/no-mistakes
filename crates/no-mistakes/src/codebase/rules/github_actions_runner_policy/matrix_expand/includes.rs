@@ -67,7 +67,7 @@ pub(super) fn retain_after_comparison_limit(
         };
         expanded.rows.retain(|row| {
             pairs.iter().all(|(key, value)| {
-                matches!(
+                row.contains_key(key) || matches!(
                     changes_referenced_path(
                         key,
                         row.get(key).copied(),
@@ -138,7 +138,7 @@ pub(super) fn apply_includes<'a>(
                         might_match = true;
                         definitely_matches = true;
                         budget.entries(pairs.len())?;
-                        for (key, value) in &pairs {
+                        for (key, value) in pairs.iter().filter(|(key, _)| !orig.contains_key(key)) {
                             uncertain.remove(key);
                             row.insert(Arc::clone(key), *value);
                         }
@@ -147,7 +147,7 @@ pub(super) fn apply_includes<'a>(
                     Match::Uncertain(reason) => {
                         might_match = true;
                         expanded.reason.get_or_insert_with(|| format!("`strategy.matrix.include` compares {reason}"));
-                        for (key, value) in &pairs {
+                        for (key, value) in pairs.iter().filter(|(key, _)| !orig.contains_key(key)) {
                             if !uncertain.contains(key)
                                 && changes_referenced_path(key, row.get(key).copied(), value, referenced_paths, &mut lookups, comparisons)?
                             {
@@ -168,7 +168,6 @@ pub(super) fn apply_includes<'a>(
                 }
             }
             if might_match {
-                // A later include can overwrite runner properties on a merged original.
                 if !definitely_matches && Some(index) == last_relevant {
                     if let Some(row) = complete_projection(&pairs, referenced_paths, &mut lookups, budget)? {
                         appended.push(row);

@@ -15,11 +15,7 @@ pub(in crate::codebase::rules::github_actions_runner_policy::matrix_expand) fn s
     {
         return Ok(false);
     }
-    Ok(if scalar_keys {
-        shared_value_conflicts(left, right)
-    } else {
-        !values_equal(left, right)
-    })
+    Ok(filter_conflicts(left, right, scalar_keys))
 }
 
 fn charge_static(
@@ -66,19 +62,19 @@ fn charge_static(
     }
 }
 
-fn shared_value_conflicts(left: &Value, right: &Value) -> bool {
+fn filter_conflicts(left: &Value, right: &Value, scalar_keys: bool) -> bool {
     match (left, right) {
-        (Value::Mapping(left), Value::Mapping(right)) => left.iter().any(|(key, value)| {
-            right
-                .get(key)
-                .is_some_and(|other| shared_value_conflicts(value, other))
+        (Value::Mapping(left), Value::Mapping(right)) => right.iter().any(|(key, value)| {
+            left.get(key).map_or(!scalar_keys, |original| {
+                filter_conflicts(original, value, scalar_keys)
+            })
         }),
         (Value::Sequence(left), Value::Sequence(right)) => {
             left.len() != right.len()
                 || left
                     .iter()
                     .zip(right)
-                    .any(|(a, b)| shared_value_conflicts(a, b))
+                    .any(|(a, b)| filter_conflicts(a, b, scalar_keys))
         }
         _ => !values_equal(left, right),
     }

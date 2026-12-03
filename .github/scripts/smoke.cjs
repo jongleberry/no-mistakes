@@ -27,13 +27,45 @@ function assertCargoTestsRan(args, output, expected) {
     throw new Error(`cargo ${args.join(" ")} passed ${passed} tests, expected ${expected}`);
 }
 
-function cargo(args, expected) {
-  const result = spawnSync("cargo", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 });
+function cargo(args, expected, env = process.env) {
+  const result = spawnSync("cargo", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28, env });
   if (result.error) throw result.error;
-  process.stdout.write(result.stdout);
+  if (expected !== undefined || result.status !== 0) process.stdout.write(result.stdout);
   process.stderr.write(result.stderr);
   if (result.status !== 0) throw new Error(`cargo ${args[0]} failed: ${result.status}`);
-  assertCargoTestsRan(args, result.stdout, expected);
+  if (expected !== undefined) assertCargoTestsRan(args, result.stdout, expected);
+  return result.stdout;
+}
+
+function localMacCliRust(runCargo = cargo, env = process.env) {
+  const output = runCargo(
+    [
+      "build",
+      "--locked",
+      "-p",
+      "no-mistakes",
+      "--bin",
+      "no-mistakes",
+      "--message-format=json-render-diagnostics",
+    ],
+    undefined,
+    env,
+  );
+  for (const line of output.split(/\r?\n/).filter(Boolean)) {
+    const message = JSON.parse(line);
+    if (
+      message.reason === "compiler-artifact" &&
+      message.target.name === "no-mistakes" &&
+      message.target.kind.includes("bin") &&
+      message.executable
+    ) {
+      return runCargo(cliCargoCommand("macos"), cliCases.macos.length, {
+        ...env,
+        NO_MISTAKES_CLI_BIN: message.executable,
+      });
+    }
+  }
+  throw new Error("cargo build did not report the no-mistakes CLI executable");
 }
 
 function assertCliResult({ status, stdout, stderr }) {
@@ -64,7 +96,11 @@ function cli(binary) {
 function main(os, mode, argument) {
   if (mode === "cli") return cli(argument);
   if (mode === "cli-rust") return cargo(cliCargoCommand(os), cliCases[os].length);
-  throw new Error("usage: smoke.cjs <macos|windows> <cli <binary>|cli-rust>");
+  if (os === "macos" && mode === "local-cli-rust") {
+    if (process.platform !== "darwin") return;
+    return localMacCliRust();
+  }
+  throw new Error("usage: smoke.cjs <macos|windows> <cli <binary>|cli-rust|local-cli-rust>");
 }
 
 if (require.main === module) {
@@ -76,4 +112,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { assertCargoTestsRan, assertCliResult, cliCargoCommand };
+module.exports = { assertCargoTestsRan, assertCliResult, cliCargoCommand, localMacCliRust };

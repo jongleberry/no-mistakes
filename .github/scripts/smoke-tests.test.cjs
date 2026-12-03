@@ -3,7 +3,7 @@ const { existsSync, readFileSync } = require("node:fs");
 const path = require("node:path");
 const { test } = require("node:test");
 const { workflowJob } = require("./workflow-contract.cjs");
-const { assertCargoTestsRan, assertCliResult, cliCargoCommand } = require("./smoke.cjs");
+const { assertCargoTestsRan, assertCliResult, cliCargoCommand, localMacCliRust } = require("./smoke.cjs");
 const { cliCases, cliFixture, cliInvocation } = require("./smoke-tests.cjs");
 
 const root = path.resolve(__dirname, "../..");
@@ -40,6 +40,28 @@ test("every configured CLI case must pass even when Cargo exits successfully", (
   assert.doesNotThrow(() =>
     assertCargoTestsRan(cliCargoCommand("windows"), "test result: ok. 1 passed; 0 failed;\n", 1),
   );
+});
+
+test("local macOS smoke uses the reported build even with an inherited CLI path", () => {
+  const executable = "/checkout/cache/debug/no-mistakes";
+  const staleEnv = { NO_MISTAKES_CLI_BIN: "/other/checkout/target/debug/no-mistakes" };
+  const artifact = JSON.stringify({
+    reason: "compiler-artifact",
+    target: { name: "no-mistakes", kind: ["bin"] },
+    executable,
+  });
+  function runCargo(args, expected, env) {
+    if (args[0] === "build") {
+      assert.ok(args.includes("--message-format=json-render-diagnostics"));
+      return artifact;
+    }
+    assert.deepEqual(args, cliCargoCommand("macos"));
+    assert.equal(env.NO_MISTAKES_CLI_BIN, executable);
+    assert.equal(expected, cliCases.macos.length);
+    assertCargoTestsRan(args, "test result: ok. 0 passed; 0 failed;", expected);
+  }
+  assert.throws(() => localMacCliRust(runCargo, staleEnv), /passed 0 tests, expected 3/);
+  assert.throws(() => localMacCliRust(() => "", staleEnv), /did not report the no-mistakes CLI/);
 });
 
 test("CLI smoke requires the expected finding and the findings exit status", () => {

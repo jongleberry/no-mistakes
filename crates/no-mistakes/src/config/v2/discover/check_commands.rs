@@ -37,5 +37,53 @@ pub(super) fn validate(config: &NoMistakesConfig) -> Result<()> {
             );
         }
     }
+    validate_supersedes(&config.checks.commands)
+}
+
+fn validate_supersedes(commands: &[super::super::schema::CheckCommandDef]) -> Result<()> {
+    use super::super::schema::CheckFileArgs;
+    use std::collections::{BTreeMap, BTreeSet};
+
+    if commands.iter().all(|command| command.supersedes.is_empty()) {
+        return Ok(());
+    }
+    let mut names = BTreeMap::new();
+    let mut ambiguous = BTreeSet::new();
+    for command in commands {
+        if names.insert(command.name.as_str(), command).is_some() {
+            ambiguous.insert(command.name.as_str());
+        }
+    }
+    let mut targets = BTreeSet::new();
+    for command in commands
+        .iter()
+        .filter(|command| !command.supersedes.is_empty())
+    {
+        if command.file_args != CheckFileArgs::None
+            || command.name.is_empty()
+            || ambiguous.contains(command.name.as_str())
+        {
+            anyhow::bail!(
+                "checks.commands supersedes requires a unique named command with fileArgs: none"
+            );
+        }
+        for name in &command.supersedes {
+            let Some(target) = names.get(name.as_str()) else {
+                anyhow::bail!("checks.commands supersedes references an unknown command: {name}");
+            };
+            if name.is_empty()
+                || ambiguous.contains(name.as_str())
+                || target.file_args != CheckFileArgs::None
+                || !target.supersedes.is_empty()
+                || !targets.insert(name.as_str())
+            {
+                anyhow::bail!("checks.commands supersedes target {name} must be a unique whole-project check without supersedes");
+            }
+        }
+    }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "check_commands_tests.rs"]
+mod tests;

@@ -30,6 +30,7 @@ checks:
 | `command` | `[]` | Command tokens, e.g. `[pnpm, exec, eslint]`. |
 | `fileArgs` | `append` | `append` adds each matched file as a trailing argument; `none` runs the command once regardless of which files matched. |
 | `always` | `false` | Run a whole-project command even with no changed files. It requires `fileArgs: none` and empty `include` and `exclude` lists. |
+| `supersedes` | `[]` | Other selected commands covered by this command. Both entries use `fileArgs: none`. |
 
 A command is emitted only when at least one changed file matches `include` and
 is not excluded, unless it sets `always: true`. Always commands receive the
@@ -37,6 +38,12 @@ normalized changed-file list in their result metadata, including an empty list.
 Use `fileArgs: none` for whole-project checks (typecheck, format-check) and
 `fileArgs: append` for per-file linters.
 Every `command` must start with a non-blank executable token.
+
+When both a superseding command and a covered command are selected, the plan
+retains the superseding command with both sets of changed files. This applies
+to commands selected through `always: true`, including an empty change list.
+Both command names must be unique in the configuration. Each covered entry
+omits `supersedes` and has one superseding entry.
 
 For Oxlint, declaration files need to match the configured globs too. Use the
 same script as CI when configuration changes or deleted files should revalidate

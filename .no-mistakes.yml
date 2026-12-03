@@ -39,6 +39,11 @@ checks:
         - crates/no-mistakes/tests/common/saved_fixture.rs
       command: [cargo, test, --locked, -p, no-mistakes-invocation, --lib, --test, windows_job_object]
       fileArgs: none
+    - name: rust-invocation-macos-smoke
+      include:
+        - crates/no-mistakes/tests/common/saved_fixture.rs
+      command: [node, .github/scripts/smoke.cjs, macos, local-cli-rust]
+      fileArgs: none
     - name: rust-invocation-contract
       include:
         - "crates/no-mistakes-invocation/**"
@@ -228,6 +233,7 @@ checks:
       fileArgs: none
     - name: rust-napi-validation
       include:
+        - crates/no-mistakes/Cargo.toml
         - "crates/no-mistakes-napi/**"
         - "fixtures/napi/**"
         - "fixtures/napi-api/**"
@@ -373,6 +379,7 @@ checks:
       command: [cargo, test, --locked, -p, no-mistakes, --all-features, --lib, --bins, --tests]
       fileArgs: none
     - name: rust-workspace-validation
+      supersedes: [rust-integration-validation]
       include:
         - "test-cases/rules/complexity/fixture/**"
         - "test-cases/rules/crap/fixture/**"

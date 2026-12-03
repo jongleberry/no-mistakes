@@ -166,6 +166,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "dockerignore_companion": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Dockerfile.prod",
+          "line": 1,
+          "message": "Dockerfile.prod:1: `FROM` image `registry.example/tool:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "FROM registry.example/tool:1",
+          "target": "registry.example/tool:1"
+        },
+        {
+          "file": "Dockerfile.prod",
+          "line": 1,
+          "message": "Dockerfile.prod:1: `FROM` image `registry.example/tool:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "FROM registry.example/tool:1",
+          "target": "registry.example/tool:1"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "report": {
     "exitCode": 1,
     "report": {

@@ -155,17 +155,28 @@ pub(super) fn expand_word_depth(
     Ok(out)
 }
 
-fn matching_brace(bytes: &[u8]) -> Option<usize> {
-    let mut depth = 1usize;
-    for (idx, &byte) in bytes.iter().enumerate() {
-        if byte == b'{' {
-            depth += 1;
-        } else if byte == b'}' {
-            depth -= 1;
-            if depth == 0 {
-                return Some(idx);
+pub(super) fn matching_brace(bytes: &[u8]) -> Option<usize> {
+    let mut quotes = Vec::new();
+    let (mut index, mut quote) = (0, None);
+    while let Some(&byte) = bytes.get(index) {
+        let next = bytes.get(index + 1).copied();
+        match (quote, byte) {
+            (Some(b'\''), b'\'') | (Some(b'"'), b'"') => quote = None,
+            (Some(b'\''), _) => {}
+            (None, b'\'' | b'"') => quote = Some(byte),
+            (None, b'\\') => return None,
+            (Some(b'"'), b'\\') if matches!(next, Some(b'"' | b'\\' | b'$')) => index += 1,
+            (_, b'$') if next == Some(b'{') => {
+                quotes.push(quote.take());
+                index += 1;
             }
+            (None, b'}') => match quotes.pop() {
+                Some(parent) => quote = parent,
+                None => return Some(index),
+            },
+            _ => {}
         }
+        index += 1;
     }
     None
 }

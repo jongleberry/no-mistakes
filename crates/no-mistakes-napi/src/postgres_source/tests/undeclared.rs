@@ -93,6 +93,7 @@ fn undeclared_executor_policies_and_suppressions_reach_public_check_reports() {
                     AnalysisOptions {
                         effort: Some(effort),
                         include_sql_verdicts: false,
+                        ..Default::default()
                     },
                 )
                 .unwrap(),
@@ -163,6 +164,7 @@ fn imported_value_receivers_get_actionable_unknown_type_diagnostics_at_low_and_m
                     AnalysisOptions {
                         effort: Some(effort),
                         include_sql_verdicts: false,
+                        ..Default::default()
                     },
                 )
                 .unwrap(),
@@ -227,6 +229,7 @@ fn imported_value_receivers_get_actionable_unknown_type_diagnostics_at_low_and_m
             AnalysisOptions {
                 effort: Some(Effort::Max),
                 include_sql_verdicts: false,
+                ..Default::default()
             },
         )
         .unwrap(),
@@ -272,6 +275,7 @@ fn typed_helper_parameters_check_imported_values_at_low_and_max() {
                 AnalysisOptions {
                     effort: Some(effort),
                     include_sql_verdicts: false,
+                    ..Default::default()
                 },
             )
             .unwrap(),

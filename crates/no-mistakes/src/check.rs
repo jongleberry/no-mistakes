@@ -20,6 +20,12 @@ pub(crate) struct CheckArgs {
     /// Override repository and per-rule analysis effort.
     #[arg(long, value_enum)]
     pub(crate) effort: Option<no_mistakes::config::v2::Effort>,
+    /// Run only configured rules matching a selector (rule ID, `group:<name>`, or `requires:schemaCatalogPath`). Repeatable.
+    #[arg(long = "only", value_name = "SELECTOR")]
+    pub(crate) only: Vec<String>,
+    /// Skip configured rules matching a selector (rule ID, `group:<name>`, or `requires:schemaCatalogPath`). Repeatable; wins over `--only`.
+    #[arg(long = "skip", value_name = "SELECTOR")]
+    pub(crate) skip: Vec<String>,
     /// Output format: json, yml, md, paths, human.
     #[arg(
         long,
@@ -62,7 +68,7 @@ pub(crate) fn run(args: CheckArgs) -> Result<ExitCode> {
     );
     let cwd = std::env::current_dir().context("cwd must be accessible")?;
     let root = resolve_root(&args.root, &cwd);
-    let results = if args.effort.is_none() {
+    let results = if args.effort.is_none() && args.only.is_empty() && args.skip.is_empty() {
         if args.include_sql_verdicts {
             check_runner::run_all_with_sql_verdicts(
                 root,
@@ -91,10 +97,11 @@ pub(crate) fn run(args: CheckArgs) -> Result<ExitCode> {
             check_runner::AnalysisOptions {
                 effort: args.effort,
                 include_sql_verdicts: args.include_sql_verdicts,
+                only: args.only,
+                skip: args.skip,
             },
         )
-    };
-    let results = results?;
+    }?;
     record_missing_check_timings(&results);
     no_mistakes::invocation::commit_timeout()?;
     output::print_incomplete(&results);

@@ -1,0 +1,9 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "unknown_group": {
+    "exitCode": 2,
+    "stderr": "error: unknown rule group `unknown-group` in selector `group:unknown-group`; valid groups: csharp, docs, github-actions, http, nextjs, packages, playwright, postgres, queues, react, repository, rust, shell, swift, terraform, testing, typescript\n"
+  }
+}

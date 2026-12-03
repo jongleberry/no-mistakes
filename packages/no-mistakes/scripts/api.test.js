@@ -307,6 +307,7 @@ test("check rule options compile from the package root", () => {
   const repositoryRoot = join(packageRoot, "..", "..");
   assertFixturesCompile(
     [
+      join(repositoryRoot, "fixtures/node-api/check-selectors/public.mts"),
       join(repositoryRoot, "fixtures/node-api/dependabot-cooldown-policy/public.mts"),
       join(repositoryRoot, "fixtures/node-api/forbidden-lint-suppressions/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-env-policy/public.mts"),
@@ -1036,6 +1037,37 @@ test("check exports component test ID rule options", () => {
   assert.match(
     declarations,
     /export interface PlaywrightConsistentComponentAttributeOptions \{[^}]*canonicalAttribute\?: string;[^}]*selectorAttributes\?: string\[\];[^}]*unanalyzable\?: Unanalyzable;/,
+  );
+  assert.match(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
+    /export \* from "\.\/traversal-types";/,
+  );
+});
+
+test("check rule selectors and skippedRules report types are publicly exported", () => {
+  const traversal = readFileSync(join(packageRoot, "traversal-types.d.ts"), "utf8");
+  assert.match(traversal, /export type CheckRuleGroup =/);
+  assert.match(traversal, /export type CheckRuleRequirement = "schemaCatalogPath";/);
+  assert.match(
+    traversal,
+    /export type CheckRuleSelector =\s+\| `group:\$\{CheckRuleGroup\}`\s+\| `requires:\$\{CheckRuleRequirement\}`\s+\| \(string & \{\}\);/,
+  );
+  assert.match(
+    traversal,
+    /export interface CheckOptions extends ProjectOptions \{[\s\S]*?only\?: CheckRuleSelector\[\];[\s\S]*?skip\?: CheckRuleSelector\[\];/,
+  );
+  const report = readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8");
+  assert.match(report, /export type SkippedRuleReason = "matched-skip" \| "excluded-by-only";/);
+  assert.match(
+    report,
+    /export interface SkippedRule \{[\s\S]*?rule: string;[\s\S]*?reason: SkippedRuleReason;[\s\S]*?selector: string;[\s\S]*?applicationIndex\?: number;/,
+  );
+  assert.match(report, /skippedRules\?: SkippedRule\[\];/);
+  const analyzeProject = readFileSync(join(packageRoot, "analyze-project-types.d.ts"), "utf8");
+  assert.match(analyzeProject, /export type BatchedCheckOptions =[\s\S]*?"only" \| "skip"/);
+  assert.match(
+    readFileSync(join(packageRoot, "report-types.d.ts"), "utf8"),
+    /export \* from "\.\/check-report-types";/,
   );
   assert.match(
     readFileSync(join(packageRoot, "types.d.ts"), "utf8"),

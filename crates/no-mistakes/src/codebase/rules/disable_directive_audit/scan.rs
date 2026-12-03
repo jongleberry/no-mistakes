@@ -1,5 +1,6 @@
 use super::known_rules::known_rule;
 use super::scopes::FileCommentScope;
+use super::selector_exclusions::SelectorExclusions;
 use crate::codebase::rules::source_access::read_failure;
 use crate::codebase::rules::suppression::{SuppressionDirective, SuppressionDirectiveKind};
 use crate::codebase::rules::RuleFinding;
@@ -29,6 +30,7 @@ pub(super) enum DirectiveStatus {
 
 pub(super) fn scan_scopes(
     root: &Path,
+    exclusions: &SelectorExclusions<'_>,
     scopes: &BTreeMap<PathBuf, FileCommentScope<'_>>,
     sources: &SourceStore,
     audit_hygiene: bool,
@@ -50,6 +52,16 @@ pub(super) fn scan_scopes(
             let comments = audit_directives_for_path(&source, path)
                 .into_iter()
                 .filter_map(|(named, ineffective)| {
+                    let omitted_integration = exclusions.omits_integration
+                        && named.rule == "integration-test-no-mocks"
+                        && !scope.enabled.contains(named.rule.as_str());
+                    if omitted_integration
+                        || exclusions.rules.contains(named.rule.as_str())
+                        || (scope.selector_skipped.contains(named.rule.as_str())
+                            && !scope.enabled.contains(named.rule.as_str()))
+                    {
+                        return None;
+                    }
                     let status = if audit_hygiene && ineffective {
                         DirectiveStatus::IneffectivePlacement
                     } else if !known_rule(&named.rule) {

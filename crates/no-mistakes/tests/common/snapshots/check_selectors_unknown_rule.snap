@@ -1,0 +1,9 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "unknown_rule": {
+    "exitCode": 2,
+    "stderr": "error: unknown rule selector `postgres-object-namng`. Did you mean `postgres-object-naming`? Expected a registered rule ID, `group:<name>` (valid groups: csharp, docs, github-actions, http, nextjs, packages, playwright, postgres, queues, react, repository, rust, shell, swift, terraform, testing, typescript), or `requires:<requirement>` (supported requirements: schemaCatalogPath).\n"
+  }
+}

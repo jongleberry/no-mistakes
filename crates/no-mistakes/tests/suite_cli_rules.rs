@@ -453,3 +453,6 @@ mod cli_test_correspondence;
 
 #[path = "cli_snapshot_cross_module.rs"]
 mod cli_snapshot_cross_module;
+
+#[path = "cli_check_selectors.rs"]
+mod cli_check_selectors;

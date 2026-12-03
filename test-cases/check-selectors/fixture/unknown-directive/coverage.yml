@@ -1,0 +1,9 @@
+reportUnusedDisableDirectives: ignore
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: [notes.ts]
+    options:
+      base: refs/heads/fixture-unavailable
+      lcovFiles: [coverage.lcov]
+      min: 90

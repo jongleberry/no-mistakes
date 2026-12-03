@@ -1,0 +1,43 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "timeout_partner": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "analysisFallbacks": [
+        {
+          "effective": "max",
+          "partner": "github-actions-step-timeouts",
+          "requested": "low",
+          "rule": "github-actions-job-timeouts"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 6,
+          "message": ".github/workflows/ci.yml: job \"test\" step \"step #1\" timeout-minutes is 12, exceeding its job timeout of 10",
+          "rule": "github-actions-job-timeouts",
+          "sourceLine": "timeout-minutes: 10",
+          "target": "test"
+        }
+      ],
+      "skippedRules": [
+        {
+          "reason": "matched-skip",
+          "rule": "github-actions-step-timeouts",
+          "selector": "github-actions-step-timeouts"
+        }
+      ],
+      "warnings": [
+        "github-actions-job-timeouts: effort low requires enabled partner `github-actions-step-timeouts` covering this application's scope; falling back to max"
+      ]
+    }
+  }
+}

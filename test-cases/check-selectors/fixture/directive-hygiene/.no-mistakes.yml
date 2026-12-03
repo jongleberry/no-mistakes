@@ -1,0 +1,10 @@
+reportUnusedDisableDirectives: report
+rules:
+  - rule: no-empty-or-comments-only-files
+    scope: repository
+  - rule: postgres-object-naming
+    scope: repository
+    options:
+      schemaCatalogPath: missing-schema.json
+      plural:
+        enabled: true

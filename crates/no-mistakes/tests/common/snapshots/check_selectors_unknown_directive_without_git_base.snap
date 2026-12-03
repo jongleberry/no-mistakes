@@ -1,0 +1,33 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "unknown_directive": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "notes.ts",
+          "line": 2,
+          "message": "directive names unknown rule `no-empty-or-comment-only-files`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line no-empty-or-comment-only-files: typo",
+          "target": "no-empty-or-comment-only-files"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skippedRules": [
+        {
+          "reason": "matched-skip",
+          "rule": "coverage-patch",
+          "selector": "coverage-patch"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -190,3 +190,20 @@ mod semantic_zero;
 
 #[path = "plain_return_identity_tests.rs"]
 mod plain_return_identity;
+
+#[test]
+fn catalog_selector_demand_preserves_diagnostic_shape_identity() {
+    for (shape, requires_catalog) in [
+        (CONSTANT_MATERIALIZED_CTE, false),
+        (COUNT_BOOLEAN_EXPRESSION, false),
+        (NOOP_UPSERT, false),
+        (SELF_ASSIGNMENT_UPDATE, false),
+        (DISJOINT_TARGET_OR, true),
+        (VACUOUS_NOT_NULL_OR, true),
+        (UPSERT_OVERWRITES_ALL, true),
+    ] {
+        let shapes = banned_shapes(&[shape.to_owned()]).unwrap();
+        assert_eq!(shapes.unanalyzable_target(), shape);
+        assert_eq!(shapes.requires_schema_catalog(), requires_catalog, "{shape}");
+    }
+}

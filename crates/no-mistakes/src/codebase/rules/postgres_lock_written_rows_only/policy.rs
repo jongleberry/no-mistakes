@@ -1,4 +1,47 @@
-use super::{Options, CHECKS, REDUNDANT_PRELOCK, RULE_ID};
+use super::{is_opt_in_check, Options, CHECKS, REDUNDANT_PRELOCK, RULE_ID, TRIGGER_LOCK};
+use crate::config::v2::schema::{NoMistakesConfig, RuleDef};
+use std::path::{Path, PathBuf};
+use std::collections::BTreeMap;
+
+pub(crate) fn requires_schema_catalog(
+    root: &Path,
+    config: &NoMistakesConfig,
+    rule: &RuleDef,
+    files: &[PathBuf],
+) -> anyhow::Result<bool> {
+    use crate::codebase::{dependencies::extract::is_indexable, ts_source::relative_slash_path};
+    use crate::codebase::rules::{path_filter::RulePathFilter, selected_rule_files, RuleGlobFilter};
+
+    let options: Options = rule.try_rule_options()?;
+    let path = &options.schema_catalog_path;
+    if path.is_empty()
+        || !embedded_checks_enabled(&options.checks)
+        || !RulePathFilter::matches_path(root, config, rule, path)?
+    {
+        return Ok(false);
+    }
+    let options_filter = RuleGlobFilter::new(RULE_ID, &options.include, &options.exclude)?;
+    Ok(selected_rule_files(root, config, rule, files)?.iter().any(|path| {
+        is_indexable(path) && options_filter.includes(&relative_slash_path(root, path))
+    }))
+}
+
+pub(super) fn embedded_checks_enabled(checks: &BTreeMap<String, Mode>) -> bool {
+    CHECKS
+        .iter()
+        .any(|check| *check != TRIGGER_LOCK && check_mode(checks, check) != Mode::Ignore)
+}
+
+pub(super) fn check_mode(checks: &BTreeMap<String, Mode>, check: &str) -> Mode {
+    checks.get(check).copied().unwrap_or_else(|| {
+        if is_opt_in_check(check) {
+            Mode::Ignore
+        } else {
+            Mode::default()
+        }
+    })
+}
+
 use serde::Deserialize;
 #[derive(Debug, Clone, Copy, Default, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]

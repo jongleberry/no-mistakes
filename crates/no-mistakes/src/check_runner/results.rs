@@ -63,6 +63,7 @@ pub struct CheckResults {
     pub unproven_member_query_sites:
         Vec<no_mistakes::codebase::postgres_analysis::UnprovenMemberQuerySite>,
     pub accepted_bounds: Vec<no_mistakes::codebase::check_facts::AcceptedStatementBound>,
+    pub skipped_rules: Vec<no_mistakes::codebase::rules::rule_selectors::SkippedRule>,
 }
 
 pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> {
@@ -185,5 +186,6 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         unproven_member_query_sql,
         unproven_member_query_sites: facts.unproven_member_query_sites(root),
         accepted_bounds: facts.accepted_statement_bounds(),
+        skipped_rules: config.skipped_rules.clone(),
     })
 }

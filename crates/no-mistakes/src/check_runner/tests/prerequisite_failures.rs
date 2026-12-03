@@ -13,6 +13,7 @@ fn prepare_fixture(fixture: &str, config: &str) -> prepared::PreparedCheckInputs
         Some(&root.join(config)),
         None,
         None,
+        &Default::default(),
         false,
     )
     .unwrap()

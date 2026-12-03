@@ -1,0 +1,8 @@
+rules:
+  - rule: postgres-column-check-constraints
+    scope: repository
+  - rule: postgres-column-check-constraints
+    name: catalog-constraints
+    scope: repository
+    options:
+      schemaCatalogPath: missing-schema.json

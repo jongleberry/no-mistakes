@@ -19,6 +19,7 @@ mod union_per_item;
 pub const RULE_ID: &str = "postgres-sql-shape-policy";
 
 mod shapes;
+pub(crate) use shapes::requires_schema_catalog;
 use shapes::*;
 
 #[derive(Deserialize, Default)]
@@ -122,8 +123,7 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
     let exclude = GlobMatcher::new(&opts.exclude, &format!("{RULE_ID} exclude"))?;
     let shapes = banned_shapes(&opts.banned_shapes)?;
     anyhow::ensure!(
-        !(shapes.disjoint_target_or || shapes.vacuous_not_null_or || shapes.upsert_overwrites_all)
-            || !opts.schema_catalog_path.is_empty(),
+        !shapes.requires_schema_catalog() || !opts.schema_catalog_path.is_empty(),
         "{RULE_ID}: catalog-backed shapes require schemaCatalogPath"
     );
     let lookup_tables =

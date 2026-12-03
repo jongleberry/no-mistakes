@@ -4,6 +4,8 @@ use no_mistakes::config::v2::Effort;
 pub struct AnalysisOptions {
     pub effort: Option<Effort>,
     pub include_sql_verdicts: bool,
+    pub only: Vec<String>,
+    pub skip: Vec<String>,
 }
 use crate::check_runner::CheckResults;
 use anyhow::Result;
@@ -43,6 +45,7 @@ pub fn run_all_with_sql_verdicts(
         AnalysisOptions {
             effort: None,
             include_sql_verdicts,
+            ..Default::default()
         },
     )
 }

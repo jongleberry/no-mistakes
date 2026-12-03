@@ -171,6 +171,9 @@ fn check_effort_is_optional_and_accepts_only_implemented_levels() {
     assert!(Cli::try_parse_from(["no-mistakes", "check", "--effort", "medium"]).is_err());
 }
 
+#[path = "diagnostics_args_tests/check_selectors.rs"]
+mod check_selectors;
+
 #[test]
 fn config_declared_view_accepts_diagnostics_at_every_boundary() {
     for insertion in 1..=3 {

@@ -1,5 +1,15 @@
 use super::*;
+use no_mistakes::codebase::rules::rule_selectors::RuleSelection;
 use std::path::{Path, PathBuf};
+
+fn prepare_default(
+    session: &no_mistakes::codebase::analysis_session::AnalysisSession,
+    root: &Path,
+    deadlines: bool,
+) -> anyhow::Result<prepared::PreparedCheckInputs> {
+    let selection = RuleSelection::default();
+    prepared::prepare_with_session(session, root, None, None, None, &selection, deadlines)
+}
 
 #[test]
 fn standalone_preparation_parses_each_config_once_across_distinct_selections() {
@@ -12,8 +22,7 @@ fn standalone_preparation_parses_each_config_once_across_distinct_selections() {
 
     no_mistakes::ast::begin_parse_count(&root);
     let session = no_mistakes::codebase::analysis_session::AnalysisSession::disabled();
-    let prepared =
-        prepared::prepare_with_session(&session, &root, None, None, None, false).unwrap();
+    let prepared = prepare_default(&session, &root, false).unwrap();
     let counts = no_mistakes::ast::finish_parse_count(&root);
     let expected = [
         root.join("playwright.admin.config.ts"),
@@ -35,14 +44,14 @@ fn standalone_preparation_keeps_same_root_config_scopes_distinct() {
     let root = fixture.path().canonicalize().unwrap();
     let session = no_mistakes::codebase::analysis_session::AnalysisSession::disabled();
 
-    let automatic =
-        prepared::prepare_with_session(&session, &root, None, None, None, false).unwrap();
+    let automatic = prepare_default(&session, &root, false).unwrap();
     let explicit = prepared::prepare_with_session(
         &session,
         &root,
         Some(Path::new("explicit.no-mistakes.yml")),
         None,
         None,
+        &RuleSelection::default(),
         false,
     )
     .unwrap();
@@ -59,13 +68,14 @@ fn standalone_preparation_keeps_same_root_tsconfig_scopes_distinct() {
     );
     let session = no_mistakes::codebase::analysis_session::AnalysisSession::disabled();
 
-    prepared::prepare_with_session(&session, &root, None, None, None, false).unwrap();
+    prepare_default(&session, &root, false).unwrap();
     let error = prepared::prepare_with_session(
         &session,
         &root,
         None,
         Some(Path::new("tsconfig-invalid.json")),
         None,
+        &RuleSelection::default(),
         false,
     )
     .err()
@@ -85,7 +95,7 @@ fn preparation_builds_at_most_one_workspace_projection() {
         std::sync::Arc::clone(&observer),
     ));
 
-    prepared::prepare_with_session(&session, &root, None, None, None, false).unwrap();
+    prepare_default(&session, &root, false).unwrap();
 
     assert_eq!(observer.snapshot().work["workspace.builds"], 1);
 }
@@ -107,6 +117,7 @@ fn explicit_tsconfig_without_playwright_skips_workspace_projection() {
         None,
         Some(Path::new("tsconfig.json")),
         None,
+        &RuleSelection::default(),
         false,
     )
     .unwrap();
@@ -131,7 +142,7 @@ fn workspace_builds(root: &Path, deadlines: bool) -> Option<u64> {
     let session = no_mistakes::codebase::analysis_session::AnalysisSession::new(Some(
         std::sync::Arc::clone(&observer),
     ));
-    prepared::prepare_with_session(&session, root, None, None, None, deadlines).unwrap();
+    prepare_default(&session, root, deadlines).unwrap();
     observer.snapshot().work.get("workspace.builds").copied()
 }
 

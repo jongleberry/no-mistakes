@@ -53,6 +53,21 @@ export interface UnprovenMemberQuerySite {
   receiver: string;
 }
 
+/** Why a configured rule was skipped by check selectors. */
+export type SkippedRuleReason = "matched-skip" | "excluded-by-only";
+
+/** A configured rule skipped by `--only`/`--skip` (or `only`/`skip`) selectors. */
+export interface SkippedRule {
+  /** Canonical rule ID of the skipped rule. */
+  rule: string;
+  /** Whether the rule matched a `skip` selector or was excluded by `only`. */
+  reason: SkippedRuleReason;
+  /** Matching `skip` selector, or the `only` selector(s) the rule did not match. */
+  selector: string;
+  /** One-based position among applications of this rule, when reported individually. */
+  applicationIndex?: number;
+}
+
 export interface CheckReport {
   /** Present only when timings are requested. */
   timings?: CheckTiming[];
@@ -91,6 +106,8 @@ export interface CheckReport {
    * for one statement. Omitted when empty. Not a failure.
    */
   acceptedBounds?: AcceptedStatementBound[];
+  /** Configured rules skipped by `only`/`skip` selectors; omitted when empty. */
+  skippedRules?: SkippedRule[];
 }
 
 export type SqlVerdictStatus = "violation" | "proven-clear" | "abstain";

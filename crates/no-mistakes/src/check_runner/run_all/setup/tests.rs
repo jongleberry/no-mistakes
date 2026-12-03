@@ -16,6 +16,7 @@ fn setup_retains_canonical_playwright_rule_facts_and_prerequisite_failures() {
             Some(&root.join(config)),
             None,
             None,
+            &Default::default(),
             false,
         )
         .unwrap();
@@ -49,6 +50,7 @@ fn setup_derives_graph_only_playwright_facts_without_a_rule_projection() {
         Some(&root.join("graph-scopes-check.yml")),
         None,
         None,
+        &Default::default(),
         false,
     )
     .unwrap();
@@ -71,7 +73,13 @@ fn setup_does_not_retry_a_failed_playwright_prerequisite() {
         .join("../../fixtures/check-runner/unresolved-playwright-root");
     let session = AnalysisSession::disabled();
     let prepared = super::super::super::prepared::prepare_with_session(
-        &session, &root, None, None, None, false,
+        &session,
+        &root,
+        None,
+        None,
+        None,
+        &Default::default(),
+        false,
     )
     .unwrap();
     assert!(prepared.playwright.is_none());

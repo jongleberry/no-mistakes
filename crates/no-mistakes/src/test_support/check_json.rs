@@ -8,6 +8,8 @@ use serde_json::Value;
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 struct TestCheckOptions {
     effort: Option<crate::config::v2::Effort>,
+    only: Vec<String>,
+    skip: Vec<String>,
     root: Option<String>,
     tsconfig: Option<String>,
     config: Option<String>,
@@ -44,6 +46,8 @@ pub fn check_json(options: impl CheckJsonArg) -> Result<String> {
         crate::check_runner::AnalysisOptions {
             effort: options.effort,
             include_sql_verdicts: options.include_sql_verdicts,
+            only: options.only,
+            skip: options.skip,
         },
     )?;
     Ok(crate::cli::json_string(&crate::check_runner::json_value(

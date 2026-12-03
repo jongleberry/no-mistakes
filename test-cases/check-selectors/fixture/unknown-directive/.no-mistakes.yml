@@ -1,0 +1,5 @@
+reportUnusedDisableDirectives: ignore
+rules:
+  - rule: no-empty-or-comments-only-files
+    scope: repository
+    include: [notes.ts]

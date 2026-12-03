@@ -30,10 +30,7 @@ impl<'a> Checks<'a> {
         root: &'a Path,
         sources: &'a SourceStore,
     ) -> anyhow::Result<Option<Self>> {
-        if !opts.shapes.disjoint_target_or
-            && !opts.shapes.vacuous_not_null_or
-            && !opts.shapes.upsert_overwrites_all
-        {
+        if !opts.shapes.requires_schema_catalog() {
             return Ok(None);
         }
         let catalog = facts

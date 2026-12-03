@@ -50,6 +50,13 @@ of scope. With no rule applications, unknown IDs are still checked in
 the configured project scopes. If there are no projects, the check uses
 the existing repository source inventory.
 
+[Check selectors](../cli/check.md#selecting-rules-with---only-and---skip)
+exempt directives for skipped rule applications during a partial run. If a
+retained application covers the same file, its directives are still audited.
+An `--only` run also exempts directives for omitted queue and integration
+checks. Unknown directive IDs still get reported in declared rule scopes
+within the check’s file inventory.
+
 An unreadable file in the audit scope is not silently skipped: it produces an
 `unused-disable-directive` read-failure diagnostic at line 1 with
 `target: "unanalyzable"`, routed through `reportUnusedDisableDirectives`

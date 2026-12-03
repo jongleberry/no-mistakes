@@ -1,0 +1,38 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "mixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "schema.json: column:invoice_line.active: boolean column name does not match (^|_)(is|has|can|should)_ (name boolean columns as a predicate)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "\"active\": { \"dataType\": \"boolean\", \"ordinalPosition\": 2 }",
+          "target": "column:invoice_line.active"
+        }
+      ],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "agents-md-max-size",
+          "selector": "requires:schemaCatalogPath"
+        },
+        {
+          "reason": "matched-skip",
+          "rule": "postgres-object-naming",
+          "selector": "postgres-object-naming"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

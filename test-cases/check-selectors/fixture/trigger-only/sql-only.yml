@@ -1,0 +1,17 @@
+projects:
+  database:
+    root: .
+    include: [schema.sql]
+    postgres:
+      sqlInclude: [schema.sql]
+      schemaCatalogPath: missing-schema.json
+      unanalyzableSql: fail
+      executors:
+        importSpecifier: '@example/db'
+        executorNames: [query]
+rules:
+  - rule: postgres-lock-written-rows-only
+    projects: [database]
+    options:
+      checks:
+        row-lock-in-trigger-function: fail

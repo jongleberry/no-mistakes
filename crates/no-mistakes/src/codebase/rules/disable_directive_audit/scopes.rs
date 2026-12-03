@@ -1,4 +1,5 @@
 use super::known_rules::known_rule;
+use super::selector_exclusions::SelectorExclusions;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::config::v2::schema::{NoMistakesConfig, RuleDef, RuleScope};
 use anyhow::Result;
@@ -10,6 +11,7 @@ use std::path::{Path, PathBuf};
 pub(super) struct FileCommentScope<'a> {
     pub(super) enabled: BTreeSet<&'a str>,
     pub(super) skipped: BTreeSet<&'a str>,
+    pub(super) selector_skipped: BTreeSet<&'a str>,
 }
 
 pub(super) fn comment_scopes<'a>(
@@ -18,6 +20,7 @@ pub(super) fn comment_scopes<'a>(
     files: &[PathBuf],
     audit_hygiene: bool,
     session: Option<&AnalysisSession>,
+    exclusions: &SelectorExclusions<'_>,
 ) -> Result<BTreeMap<PathBuf, FileCommentScope<'a>>> {
     if config.rules.is_empty() {
         let scope = RuleDef {
@@ -35,14 +38,22 @@ pub(super) fn comment_scopes<'a>(
 
     let mut scopes: BTreeMap<_, FileCommentScope<'_>> = BTreeMap::new();
     let mut skipped_coverage_patch = Vec::new();
+    let mut application_indices = BTreeMap::new();
     for rule in &config.rules {
+        let index = application_indices.entry(rule.rule.as_str()).or_insert(0);
+        *index += 1;
+        let selector_skipped = exclusions.rules.contains(rule.rule.as_str())
+            || exclusions
+                .applications
+                .get(rule.rule.as_str())
+                .is_some_and(|indices| indices.contains(index));
         let mut selected_rule = rule.clone();
         selected_rule.enabled = true;
         let enabled = audit_hygiene
             && rule.enabled
             && known_rule(&rule.rule)
             && config.rule_configured(&rule.rule);
-        let selected = if rule.rule == super::super::COVERAGE_PATCH {
+        let selected = if rule.rule == super::super::COVERAGE_PATCH && !selector_skipped {
             let (changed, glob_selected) =
                 coverage_patch_comment_files(root, config, rule, &selected_rule, files, session)?;
             if enabled {
@@ -56,6 +67,8 @@ pub(super) fn comment_scopes<'a>(
             let scope = scopes.entry(file).or_default();
             if enabled {
                 scope.enabled.insert(rule.rule.as_str());
+            } else if selector_skipped {
+                scope.selector_skipped.insert(rule.rule.as_str());
             }
         }
     }

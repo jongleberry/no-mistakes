@@ -121,6 +121,7 @@ fn supplemental_call_sources_collect_facts_once() {
             super::super::run_all::AnalysisOptions {
                 effort: None,
                 include_sql_verdicts: false,
+                ..Default::default()
             },
         )
         .unwrap()

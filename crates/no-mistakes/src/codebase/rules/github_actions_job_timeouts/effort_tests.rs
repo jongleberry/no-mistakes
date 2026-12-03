@@ -170,6 +170,7 @@ fn full_check_prepares_partner_coverage_and_honors_effort_overrides() {
             crate::check_runner::AnalysisOptions {
                 effort,
                 include_sql_verdicts: false,
+                ..Default::default()
             },
         )
         .unwrap()

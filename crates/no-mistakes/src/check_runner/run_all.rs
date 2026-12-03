@@ -22,6 +22,10 @@ fn run(
     check_discovery_deadline: fn() -> Result<()>,
 ) -> Result<CheckResults> {
     let include_sql_verdicts = options.include_sql_verdicts;
+    let selection = no_mistakes::codebase::rules::rule_selectors::RuleSelection::parse(
+        &options.only,
+        &options.skip,
+    )?;
     let session = session.scoped_checks();
     session.enable_partial_checks();
     no_mistakes::invocation::set_timeout_phase("check.prepare");
@@ -33,6 +37,7 @@ fn run(
         config_path.as_deref(),
         tsconfig_path.as_deref(),
         options.effort,
+        &selection,
         include_runner_config_deadlines,
     )?;
     let config_path = prepared.config_path.clone();
@@ -92,6 +97,7 @@ fn run(
             .clone_from(&config.analysis_fallbacks);
         results.include_suppressed = include_suppressed;
         results.include_sql_verdicts = include_sql_verdicts;
+        results.skipped_rules.clone_from(&config.skipped_rules);
         results.runner_config_deadlines = runner_deadline_plan
             .as_ref()
             .map(|plan| plan.deadline_evidence(&Default::default()));

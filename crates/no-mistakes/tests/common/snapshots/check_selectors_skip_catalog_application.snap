@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "mixed_applications": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "static/001.sql",
+          "line": 7,
+          "message": "events.idx_events__topic_id: redundant index — its columns are a strict prefix of idx_events__topic_id__created_at with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX idx_events__topic_id ON events (topic_id);",
+          "target": "events.idx_events__topic_id"
+        }
+      ],
+      "skippedRules": [
+        {
+          "applicationIndex": 2,
+          "reason": "matched-skip",
+          "rule": "postgres-redundant-index",
+          "selector": "requires:schemaCatalogPath"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -73,6 +73,10 @@ pub struct NoMistakesConfig {
     pub analysis_warnings: Vec<String>,
     #[serde(skip)]
     pub analysis_fallbacks: Vec<super::AnalysisFallback>,
+    #[serde(skip)]
+    pub only_rules_selected: bool,
+    #[serde(skip)]
+    pub skipped_rules: Vec<crate::codebase::rules::rule_selectors::SkippedRule>,
     /// Legacy React analyzer root retained for compatibility with the
     /// standalone `react` commands and the aggregate `check` command.
     #[serde(skip_serializing_if = "Option::is_none")]

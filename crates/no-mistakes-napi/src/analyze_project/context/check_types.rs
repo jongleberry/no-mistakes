@@ -3,6 +3,33 @@ struct SharedCheckPreparationOptions<'a> {
     tsconfig_path: Option<&'a Path>,
     deadlines: bool,
     effort: Option<no_mistakes::config::v2::Effort>,
+    selection: no_mistakes::codebase::rules::rule_selectors::RuleSelection,
+}
+
+fn requested_check_preparation<'a>(
+    options: &'a AnalyzeProjectOptions,
+    config_path: Option<&'a Path>,
+) -> Result<SharedCheckPreparationOptions<'a>> {
+    let selection = options
+        .reports
+        .iter()
+        .find(|request| request.report_type == "check")
+        .map(|request| -> Result<_> {
+            let parsed: ProjectOptions = serde_json::from_str(&project_options(request, options)?)?;
+            no_mistakes::codebase::rules::rule_selectors::RuleSelection::parse(
+                &parsed.only,
+                &parsed.skip,
+            )
+        })
+        .transpose()?
+        .unwrap_or_default();
+    Ok(SharedCheckPreparationOptions {
+        config_path,
+        tsconfig_path: options.tsconfig.as_deref().map(Path::new),
+        deadlines: requested_deadline_evidence(options)?,
+        effort: requested_check_effort(options)?,
+        selection,
+    })
 }
 
 struct SharedCheckContext {
@@ -26,4 +53,21 @@ struct SharedCheckContext {
     graph_rules_enabled: bool,
     playwright_rules_enabled: bool,
     graph_plan: Option<no_mistakes::codebase::dependencies::graph::GraphBuildPlan>,
+}
+
+fn prepare_selected_config(
+    session: &no_mistakes::codebase::analysis_session::AnalysisSession,
+    root: &Path,
+    mut config: std::sync::Arc<no_mistakes::config::v2::NoMistakesConfig>,
+    check: &SharedCheckPreparationOptions<'_>,
+) -> Result<std::sync::Arc<no_mistakes::config::v2::NoMistakesConfig>> {
+    if !check.selection.is_empty() || check.effort.is_some() {
+        let selected = std::sync::Arc::make_mut(&mut config);
+        selected.effort_override = check.effort;
+        check.selection.apply_to_config(root, selected, &session.visible_paths(root).paths_for(root));
+    }
+    no_mistakes::codebase::rules::validate_rule_options_for_session(
+        session, root, check.config_path, &config,
+    )?;
+    Ok(config)
 }

@@ -1,0 +1,56 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "missing_catalog": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skippedRules": [
+        {
+          "reason": "matched-skip",
+          "rule": "postgres-object-naming",
+          "selector": "group:postgres"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "CLAUDE.md",
+          "line": 1,
+          "message": "5 lines (max 3) - trim to keep agent context lean",
+          "rule": "agents-md-max-size",
+          "sourceLine": "# Instructions"
+        }
+      ],
+      "skippedRules": [
+        {
+          "reason": "matched-skip",
+          "rule": "postgres-column-naming",
+          "selector": "group:postgres"
+        },
+        {
+          "reason": "matched-skip",
+          "rule": "postgres-object-naming",
+          "selector": "group:postgres"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

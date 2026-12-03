@@ -96,6 +96,9 @@ impl SharedCheckContext {
                 .clone_from(&self.prepared.config.analysis_fallbacks);
             results.include_suppressed = include_suppressed;
             results.include_sql_verdicts = include_sql_verdicts;
+            results
+                .skipped_rules
+                .clone_from(&self.prepared.config.skipped_rules);
             results.runner_config_deadlines = runner_config_deadlines;
             return Ok(results);
         }

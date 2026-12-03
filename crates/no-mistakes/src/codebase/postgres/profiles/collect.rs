@@ -4,6 +4,14 @@ pub(super) fn configured_embedded_sql_options_with_annotation(
     config: &NoMistakesConfig,
     rule_ids: &[&str],
 ) -> Result<AnnotatedSqlProfiles> {
+    configured_embedded_sql_scans(config, rule_ids, None)
+}
+
+pub(super) fn configured_embedded_sql_scans(
+    config: &NoMistakesConfig,
+    rule_ids: &[&str],
+    ratchet_root: Option<&Path>,
+) -> Result<AnnotatedSqlProfiles> {
     let mut grouped = scans::EmbeddedSqlRuleScans::new();
     let mut annotation_profiles = Vec::new();
     for rule_id in rule_ids {
@@ -42,6 +50,7 @@ pub(super) fn configured_embedded_sql_options_with_annotation(
                     &options,
                     annotation_seed,
                     reads_non_ts.then_some(rule),
+                    ratchet_root.map(|root| (root, config, rule)),
                 )?;
             }
         }

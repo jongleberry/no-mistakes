@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "entries": [
+    {"kind": "unanalyzable", "file": "src/orders.ts", "fingerprint": "0123456789abcdef0123456789abcdef", "count": 1},
+    {"kind": "unanalyzable", "file": "src/orders.ts", "fingerprint": "0123456789abcdef0123456789abcdef", "count": 1}
+  ]
+}

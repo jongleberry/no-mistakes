@@ -121,6 +121,11 @@ include!("codebase_bindings.rs");
 json_binding!(fetches_json, "fetchesJson", fetches_json_impl);
 json_binding!(check_json, "checkJson", check_json_impl);
 json_binding!(
+    write_check_baseline_json,
+    "writeCheckBaselineJson",
+    cli_parity::write_check_baseline_json_impl
+);
+json_binding!(
     resolve_config_json,
     "resolveConfigJson",
     resolve_config_json_impl

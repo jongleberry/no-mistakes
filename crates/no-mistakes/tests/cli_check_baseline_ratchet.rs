@@ -1,0 +1,136 @@
+use serde_json::{json, Value};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    process::{Command, Output},
+};
+
+fn fixture(case: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/check-baseline")
+        .join(case)
+}
+
+fn invoke(root: &Path, format: &str, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--jobs", "2", "--profile", "ci", "--root"])
+        .arg(root)
+        .args(["--format", format])
+        .args(args)
+        .output()
+        .expect("run check")
+}
+
+fn check(root: &Path, args: &[&str]) -> (i32, Value) {
+    let output = invoke(root, "json", args);
+    let report = serde_json::from_slice(&output.stdout)
+        .unwrap_or_else(|error| panic!("{error}: {}", String::from_utf8_lossy(&output.stderr)));
+    (output.status.code().unwrap(), report)
+}
+
+#[test]
+fn baseline_ratchet_check_json_snapshot() {
+    let root = fixture("current");
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "baseline_ratchet",
+        &[
+            ("ratchet", root.clone(), PathBuf::new()),
+            ("legacy", root.clone(), root.join("legacy.yml")),
+        ],
+        &[],
+        &[],
+    );
+    let report = &reports["ratchet"]["report"];
+    assert_eq!(report["rules"], json!([]), "{report}");
+    assert_eq!(
+        report["baselineRatchet"]["counts"]["unanalyzable"],
+        json!({"new": 2, "baselined": 2, "exempted": 2, "stale": 3}),
+        "{report}"
+    );
+    assert_eq!(
+        report["baselineRatchet"]["counts"]["unproven-query"],
+        json!({"new": 2, "baselined": 1, "exempted": 1, "stale": 1}),
+        "{report}"
+    );
+    assert_eq!(
+        report["baselineRatchet"]["counts"]["advisory:no-empty-or-comments-only-files"],
+        json!({"new": 1, "baselined": 1, "exempted": 1, "stale": 1}),
+        "{report}"
+    );
+    assert!(reports["legacy"]["report"].get("baselineRatchet").is_none());
+}
+
+#[test]
+fn baseline_ratchet_write_creates_and_prunes_without_accepting_new_debt() {
+    let old = super::saved_fixture::materialize_path(&fixture("initial"));
+    let initial_path = old.path().join(".no-mistakes/.baseline.json");
+    let missing = invoke(old.path(), "json", &[]);
+    assert!(!missing.status.success());
+    assert!(String::from_utf8_lossy(&missing.stderr)
+        .contains("check baseline `.no-mistakes/.baseline.json` is missing"));
+    let (status, report) = check(old.path(), &["--write-baseline"]);
+    assert_eq!(status, 0, "{report}");
+    assert_eq!(report["baselineRatchet"]["baselineUpdated"], true);
+    assert_eq!(check(old.path(), &[]).0, 0);
+    let expected = fixture("current").join(".no-mistakes/.baseline.json");
+    assert_eq!(fs::read(initial_path).unwrap(), fs::read(expected).unwrap());
+
+    let current = super::saved_fixture::materialize_path(&fixture("current"));
+    let (status, report) = check(current.path(), &["--write-baseline"]);
+    assert_eq!(status, 1, "{report}");
+    let (_, refreshed) = check(current.path(), &[]);
+    assert_eq!(refreshed["baselineRatchet"]["stale"], json!([]));
+    assert_eq!(
+        refreshed["baselineRatchet"]["new"],
+        report["baselineRatchet"]["new"]
+    );
+    assert!(!refreshed["baselineRatchet"]["new"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+}
+
+#[test]
+fn baseline_ratchet_preserves_low_effort_uncertainty_from_multiple_consumers() {
+    let (status, report) = check(&fixture("low"), &[]);
+    assert_eq!(status, 1, "{report}");
+    assert_eq!(
+        report["baselineRatchet"]["counts"]["unanalyzable"]["new"], 2,
+        "{report}"
+    );
+    assert_eq!(report["rules"], json!([]), "{report}");
+}
+
+#[test]
+fn baseline_ratchet_rejects_invalid_paths_and_documents_before_writing() {
+    let root = fixture("errors");
+    for (config, error) in [
+        ("invalid.yml", "duplicate check baseline entry"),
+        (
+            "escaping.yml",
+            "must be a non-empty repository-relative path",
+        ),
+        ("none.yml", "requires baselineRatchet"),
+        ("directory.yml", "must be a regular file"),
+    ] {
+        let output = invoke(&root, "json", &["--config", config, "--write-baseline"]);
+        assert!(!output.status.success());
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(stderr.contains(error), "{stderr}");
+    }
+}
+
+#[test]
+fn baseline_ratchet_path_and_text_formats_show_failing_sites() {
+    let root = fixture("current");
+    for format in ["paths", "human", "md"] {
+        let output = invoke(&root, format, &[]);
+        assert_eq!(output.status.code(), Some(1));
+        let out = String::from_utf8(output.stdout).unwrap();
+        assert!(out.contains("src/orders.ts:11"), "{out}");
+        if format != "paths" {
+            assert!(out.contains("New unanalyzable at"), "{out}");
+            assert!(out.contains("Stale unproven-query in"), "{out}");
+        }
+    }
+}

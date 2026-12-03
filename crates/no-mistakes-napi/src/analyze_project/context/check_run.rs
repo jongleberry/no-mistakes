@@ -78,6 +78,11 @@ impl SharedCheckContext {
                     .map(|plan| plan.deadline_evidence(facts))
             })
             .flatten();
+        let config = &self.prepared.config;
+        let sources = self.prepared.visible_paths.source_store_for(&self.root);
+        let baseline = no_mistakes::check_ratchet::BaselineRun::load(
+            &self.root, &sources, &self.prepared.visible_paths, config.baseline_ratchet.as_deref(), false,
+        )?;
         if self.fact_files.is_empty()
             && self.graph_files.is_empty()
             && !self.filesystem_rules_enabled
@@ -100,6 +105,7 @@ impl SharedCheckContext {
                 .skipped_rules
                 .clone_from(&self.prepared.config.skipped_rules);
             results.runner_config_deadlines = runner_config_deadlines;
+            results.finish_baseline(baseline)?;
             return Ok(results);
         }
         let scoped_facts = self
@@ -117,8 +123,8 @@ impl SharedCheckContext {
             .as_ref()
             .or(scoped_facts.as_ref())
             .unwrap_or(facts);
-        let config = &self.prepared.config;
-        let sources = self.prepared.visible_paths.source_store_for(&self.root);
+        let baseline_facts = baseline.as_ref().map(|_| facts.with_fresh_baseline_sql_gaps());
+        let facts = baseline_facts.as_ref().unwrap_or(facts);
         let (react, queues, rules, integration, codebase, filesystem_rules) =
             run_domain_checks(DomainCheckInputs {
                 session: session.clone(),
@@ -148,7 +154,7 @@ impl SharedCheckContext {
                 workflow_documents: self.prepared.workflow_documents.as_deref(),
                 tsconfig_gate_project_inputs: self.prepared.tsconfig_gate_project_inputs.as_ref(),
                 // Hygiene and optional accounting share the same consumed directives.
-                defer_suppression: include_suppressed || config.audits_disable_directives(),
+                defer_suppression: include_suppressed || config.audits_disable_directives() || baseline.is_some(),
             });
         let completed = no_mistakes::check_runner::results::retain_domain_checks(
             &session,
@@ -182,6 +188,7 @@ impl SharedCheckContext {
             },
         )?;
         results.incomplete = session.check_failures();
+        results.finish_baseline(baseline)?;
         Ok(results)
     }
 }

@@ -33,6 +33,8 @@ pub(super) fn timings(d: [Duration; 8]) -> Vec<(&'static str, Duration)> {
 pub fn empty_results(warnings: [Option<String>; 1]) -> CheckResults {
     let warnings = warnings.into_iter().flatten().collect();
     CheckResults {
+        baseline_ratchet: None,
+        baseline_sites: Vec::new(),
         incomplete: Vec::new(),
         react: Vec::new(),
         queues: Vec::new(),

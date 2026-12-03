@@ -118,13 +118,9 @@ pub(super) fn build(
         &prepared.visible_paths,
         &mut plan,
     )?;
-    no_mistakes::codebase::postgres::configure_executor_warnings(root, config, &mut plan)?;
-    no_mistakes::codebase::postgres::assign_prepared_embedded_sql_options(config, &mut plan)?;
-    let schema_catalog_paths = no_mistakes::codebase::postgres::configured_schema_catalog_paths(
-        config,
-        no_mistakes::codebase::postgres::SCHEMA_CATALOG_RULE_IDS,
-    );
-    plan.postgres_schema_catalog_paths = schema_catalog_paths?;
+    (no_mistakes::codebase::postgres_analysis::hooks().configure_profiles)(
+        root, config, &mut plan,
+    )?;
     if integration_enabled || dynamic_import_rules || deadlines {
         plan.integration_runner_configs = Some(std::sync::Arc::new((if deadlines {
             no_mistakes::integration_tests::prepare_runner_configs_with_deadline_evidence
@@ -178,3 +174,18 @@ pub(super) fn build(
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
+
+pub(super) fn load_baseline(
+    root: &Path,
+    prepared: &PreparedCheckInputs,
+    sources: &no_mistakes::codebase::ts_source::SourceStore,
+    write: bool,
+) -> Result<Option<no_mistakes::check_ratchet::BaselineRun>> {
+    no_mistakes::check_ratchet::BaselineRun::load(
+        root,
+        sources,
+        &prepared.visible_paths,
+        prepared.config.baseline_ratchet.as_deref(),
+        write,
+    )
+}

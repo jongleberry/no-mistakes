@@ -1,0 +1,112 @@
+use super::{fingerprint, BaselineSite};
+use crate::codebase::rules::{RuleFinding, SuppressedFinding};
+use crate::codebase::ts_source::{relative_slash_path, SourceStore};
+use crate::config::v2::NoMistakesConfig;
+use std::{collections::BTreeMap, path::Path, sync::Arc};
+
+pub fn sites(
+    root: &Path,
+    sources: &SourceStore,
+    config: &NoMistakesConfig,
+    advisories: &[RuleFinding],
+    suppressed: &[SuppressedFinding],
+) -> Vec<BaselineSite> {
+    let mut files = BTreeMap::new();
+    let mut sites: Vec<_> = advisories
+        .iter()
+        .map(|finding| {
+            let file = relative_slash_path(root, Path::new(&finding.file));
+            let source = line_at(&mut files, sources, root, &file, finding.line);
+            site(
+                &finding.rule,
+                file,
+                finding.line,
+                source,
+                &finding.message,
+                None,
+            )
+        })
+        .collect();
+    for finding in suppressed
+        .iter()
+        .filter(|finding| finding.domain == "advisories" || config.rule_is_advisory(&finding.rule))
+    {
+        let line = finding.line.unwrap_or(1).max(1);
+        let file = relative_slash_path(root, Path::new(&finding.file));
+        let directive = line_at(
+            &mut files,
+            sources,
+            root,
+            &finding.source_file,
+            finding.directive.line,
+        );
+        let reason = directive
+            .split_once(&format!(" {}:", finding.rule))
+            .map(|(_, reason)| reason.trim())
+            .filter(|reason| !reason.is_empty())
+            .map(str::to_owned);
+        let source = line_at(&mut files, sources, root, &file, line);
+        sites.push(site(
+            &finding.rule,
+            file,
+            line,
+            source,
+            &finding.reason,
+            reason,
+        ));
+    }
+    sites
+}
+
+fn site(
+    rule: &str,
+    file: String,
+    line: usize,
+    source: &str,
+    message: &str,
+    exemption: Option<String>,
+) -> BaselineSite {
+    let location = format!("{file}:{line}: ");
+    let detail = message.strip_prefix(&location).unwrap_or(message);
+    let source = source
+        .split_once("no-mistakes-disable-line")
+        .map_or(source, |(source, _)| source);
+    let text = source.split_whitespace().collect::<Vec<_>>().join(" ");
+    BaselineSite {
+        kind: format!("advisory:{rule}"),
+        file,
+        line,
+        fingerprint: fingerprint([text.as_str(), detail]),
+        exemption,
+        message: Some(message.to_owned()),
+    }
+}
+
+#[derive(Default)]
+struct Lines {
+    source: Arc<str>,
+    starts: Vec<usize>,
+}
+
+fn line_at<'a>(
+    files: &'a mut BTreeMap<String, Lines>,
+    sources: &SourceStore,
+    root: &Path,
+    file: &str,
+    line: usize,
+) -> &'a str {
+    let file = files.entry(file.to_owned()).or_insert_with(|| {
+        let Ok(source) = sources.read_source_path(&root.join(file)) else {
+            return Lines::default();
+        };
+        let starts = std::iter::once(0)
+            .chain(memchr::memchr_iter(b'\n', source.as_bytes()).map(|offset| offset + 1))
+            .collect();
+        Lines { source, starts }
+    });
+    let Some(start) = line.checked_sub(1).and_then(|index| file.starts.get(index)) else {
+        return "";
+    };
+    let end = file.starts.get(line).copied().unwrap_or(file.source.len());
+    file.source[*start..end].trim()
+}

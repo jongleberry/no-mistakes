@@ -11,7 +11,7 @@ pub(crate) fn configure_profiles(
     config: &crate::config::v2::NoMistakesConfig,
     plan: &mut crate::codebase::check_facts::CheckFactPlan,
 ) -> anyhow::Result<()> {
-    super::assign_prepared_embedded_sql_options(config, plan)?;
+    super::assign_check_embedded_sql_options(root, config, plan)?;
     super::configure_executor_warnings(root, config, plan)?;
     plan.postgres_schema_catalog_paths =
         super::configured_schema_catalog_paths(config, super::SCHEMA_CATALOG_RULE_IDS)?;

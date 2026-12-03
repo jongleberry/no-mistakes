@@ -57,7 +57,22 @@ type ConfigurePlan = fn(&Path, &NoMistakesConfig, &mut CheckFactPlan) -> Result<
 type ConfigureScope =
     fn(&Path, &NoMistakesConfig, &VisiblePathSnapshot, &mut CheckFactPlan) -> Result<()>;
 
+#[doc(hidden)]
+pub struct RatchetSqlSite {
+    pub file: String,
+    pub line: usize,
+    pub fingerprint: String,
+    pub unproven: bool,
+    pub exemption: Option<String>,
+}
+
+pub(crate) type SqlGapSites =
+    std::collections::BTreeMap<(u32, u32), (usize, std::collections::BTreeSet<String>)>;
+pub(crate) type SqlGapSink = Arc<dashmap::DashMap<std::path::PathBuf, SqlGapSites>>;
+type RatchetSites = fn(&Path, &SourceStore, &CheckFactMap) -> Vec<RatchetSqlSite>;
+
 pub struct Hooks {
+    pub ratchet_sites: RatchetSites,
     pub(crate) collect_program: CollectProgram,
     pub retain_source: FileSelection,
     pub recover_program: fn(FileInput<'_, '_>, RecoveryPath) -> FilePayload,

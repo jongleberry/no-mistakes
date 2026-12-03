@@ -61,6 +61,7 @@ fn embedded(
         }).collect(),
         postgres_rule_ids: Vec::new(),
         record_unproven_spans: true,
+        ratchet_unproven_spans: false,
     }
 }
 

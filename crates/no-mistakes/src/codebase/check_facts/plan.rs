@@ -114,6 +114,7 @@ pub struct CheckFactPlan {
     /// Empty for a direct extract. Each entry carries that application's
     /// include and exclude. A site is omitted when no application scans the
     /// file, or when every scanning id suppresses that line.
+    pub baseline_ratchet: bool,
     pub embedded_sql_rule_ids: crate::codebase::postgres_analysis::scans::EmbeddedSqlRuleScans,
     /// Repository-relative schema snapshots loaded once at the request boundary.
     pub postgres_schema_catalog_paths: Vec<String>,

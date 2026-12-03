@@ -29,6 +29,9 @@ mod cli_check_production_exports_test_only;
 #[path = "cli_check_production_exports_importer_gaps.rs"]
 mod cli_check_production_exports_importer_gaps;
 
+#[path = "cli_check_baseline_ratchet.rs"]
+mod cli_check_baseline_ratchet;
+
 #[path = "cli_check_rule_severity.rs"]
 mod cli_check_rule_severity;
 

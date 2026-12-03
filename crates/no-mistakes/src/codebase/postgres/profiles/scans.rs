@@ -9,10 +9,18 @@ pub(super) fn record(
     options: &super::EmbeddedSqlRuleOptions,
     annotation_seed: bool,
     non_ts_application: Option<&crate::config::v2::schema::RuleDef>,
+    ratchet: Option<(
+        &std::path::Path,
+        &crate::config::v2::NoMistakesConfig,
+        &crate::config::v2::schema::RuleDef,
+    )>,
 ) -> Result<()> {
     let include = include(rule_id, options);
     let mut scan = EmbeddedSqlRuleScan::new(rule_id, &include, &options.exclude)?;
     scan.annotation_seed = annotation_seed;
+    if let Some((root, config, rule)) = ratchet {
+        scan.set_ratchet_scope(root, config, rule)?;
+    }
     scan.non_ts_application = non_ts_application.cloned().map(std::sync::Arc::new);
     let scans = grouped.entry(profile).or_default();
     if !scans

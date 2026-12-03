@@ -62,6 +62,10 @@ fn print_check_md(results: &CheckResults) {
             println!("- `{}` ({})", skipped_rule_label(entry), entry.selector);
         }
     }
+    if let Some(report) = &results.baseline_ratchet {
+        println!("## Baseline ratchet");
+        print_baseline(report);
+    }
 }
 
 fn print_check_paths(results: &CheckResults) {
@@ -80,6 +84,14 @@ fn print_check_paths(results: &CheckResults) {
     for f in &results.codebase {
         println!("{}:{}:{}", f.file, f.line, f.export_name);
     }
+    if let Some(report) = &results.baseline_ratchet {
+        for site in &report.new {
+            println!("{}:{}", site.file, site.line);
+        }
+        for entry in &report.stale {
+            println!("{}", entry.file);
+        }
+    }
 }
 
 fn print_check_human(results: &CheckResults) {
@@ -92,6 +104,9 @@ fn print_check_human(results: &CheckResults) {
     print_codebase_human(&results.codebase);
     print_advisories_human(&results.advisories);
     print_skipped_rules_human(&results.skipped_rules);
+    if let Some(report) = &results.baseline_ratchet {
+        print_baseline(report);
+    }
 }
 
 fn print_queue_human(findings: &[CheckFinding]) {
@@ -192,5 +207,30 @@ pub(super) fn print_incomplete(results: &CheckResults) {
             "incomplete {}{file}{property}: {}",
             failure.consumer, failure.message
         ));
+    }
+}
+
+fn print_baseline(report: &no_mistakes::check_ratchet::BaselineReport) {
+    if report.baseline_updated {
+        println!("Updated check baseline {}", report.baseline_file);
+    }
+    for site in &report.new {
+        let detail = match site.kind.as_str() {
+            "unanalyzable" => {
+                "Make the SQL statically recoverable or add a no-mistakes-unanalyzable reason"
+            }
+            "unproven-query" => "Declare the executor or add a no-mistakes-unanalyzable reason",
+            _ => site.message.as_deref().unwrap_or_default(),
+        };
+        println!(
+            "New {} at {}:{} — {detail}",
+            site.kind, site.file, site.line
+        );
+    }
+    for entry in &report.stale {
+        println!(
+            "Stale {} in {} ({}); prune with no-mistakes check --write-baseline",
+            entry.kind, entry.file, entry.count
+        );
     }
 }

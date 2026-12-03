@@ -60,6 +60,8 @@ pub struct NoMistakesConfig {
     pub unanalyzable: Option<super::Unanalyzable>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unanalyzable_sql: Option<super::Unanalyzable>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub baseline_ratchet: Option<String>,
     /// Policy for stale, unknown, or disabled suppression directives.
     pub report_unused_disable_directives: DisableDirectivePolicy,
     /// Policy for unused exceptions, including absent literal file selectors.

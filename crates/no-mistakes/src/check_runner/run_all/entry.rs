@@ -74,6 +74,30 @@ pub fn run_all_with_options(
     })
 }
 
+pub fn write_baseline(
+    root: PathBuf,
+    config_path: Option<PathBuf>,
+    tsconfig_path: Option<PathBuf>,
+    include_suppressed: bool,
+    include_runner_config_deadlines: bool,
+    options: AnalysisOptions,
+) -> Result<CheckResults> {
+    let session = no_mistakes::codebase::analysis_session::AnalysisSession::new(
+        no_mistakes::diagnostics::current(),
+    );
+    no_mistakes::ast::with_request_parse_cache(|| {
+        super::run(
+            &session,
+            root,
+            (config_path, tsconfig_path),
+            include_suppressed,
+            include_runner_config_deadlines,
+            options,
+            (no_mistakes::invocation::check_timeout, true),
+        )
+    })
+}
+
 pub(in crate::check_runner) fn run_all_with_session_options(
     session: &std::sync::Arc<no_mistakes::codebase::analysis_session::AnalysisSession>,
     root: PathBuf,
@@ -90,7 +114,7 @@ pub(in crate::check_runner) fn run_all_with_session_options(
         include_suppressed,
         include_runner_config_deadlines,
         options,
-        no_mistakes::invocation::check_timeout,
+        (no_mistakes::invocation::check_timeout, false),
     )
 }
 

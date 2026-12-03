@@ -76,6 +76,7 @@ export const {
   testsWhy,
   validateMermaidMarkdown,
   version,
+  writeCheckBaseline,
   writePlanningImpactArtifacts,
 } = cjs;
 

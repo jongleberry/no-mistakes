@@ -57,6 +57,9 @@ pub(super) fn scan(
             } else {
                 SqlVerdictStatus::Abstain
             };
+            if status == SqlVerdictStatus::Abstain {
+                prepared.record_baseline_sql_gap(path, *span, call.line, call.sql_text.as_deref());
+            }
             if facts.wants_sql_verdicts() {
                 facts.record_sql_verdict(SqlObligationVerdict {
                     profile: opts.embedded.clone(),

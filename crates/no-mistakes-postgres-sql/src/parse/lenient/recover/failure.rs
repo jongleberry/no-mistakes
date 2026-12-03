@@ -15,7 +15,6 @@ use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::ops::ControlFlow;
 use std::sync::Arc;
-
 /// Replace rejected compatibility ASTs with the same leaf marker as parse errors.
 pub(super) fn reject_incompatible(
     produced: &mut Vec<LocatedStatement>,
@@ -52,7 +51,6 @@ pub(super) fn guarded_action(
     marker.recovery_failure.as_mut()?.source_order.clear();
     Some(marker)
 }
-
 /// A compatibility AST rejected by validation is a failed schema action,
 /// even when a preceding IF condition was recovered for function calls.
 /// RecursiveViews::validate currently rejects only CREATE RECURSIVE VIEW ASTs.
@@ -90,13 +88,23 @@ pub(super) fn unrecoverable_chunk(
         .collect::<String>();
     Some(SqlUnanalyzableStatement {
         head,
+        ratchet_text: tokens
+            .iter()
+            .filter_map(|token| match &token.token {
+                Token::Whitespace(_) | Token::SemiColon => None,
+                Token::Word(word) if word.quote_style.is_none() => {
+                    Some(word.value.to_ascii_lowercase())
+                }
+                token => Some(token.to_string()),
+            })
+            .collect::<Vec<_>>()
+            .join("\0"),
         valid_unsupported: unsupported::valid(tokens)
             || ddl_metadata::valid(tokens)
             || ddl_foreign::valid(tokens),
         ..failed_source(&sql, line, column, ordinal)
     })
 }
-
 pub(in super::super) fn failed_source(
     sql: &str,
     line: usize,
@@ -113,6 +121,7 @@ pub(in super::super) fn failed_source(
         line,
         error_line: None,
         column,
+        ratchet_text: sql.trim().to_owned(),
         head: sql[start..]
             .split_whitespace()
             .take(8)
@@ -128,7 +137,6 @@ pub(in super::super) fn failed_source(
         statement_unanalyzable: true,
     }
 }
-
 /// Schema uncertainty belongs to the routine wrapper when its body cannot be lexed.
 /// Statement consumers retain the exact lexical child captured by fallback instead.
 pub(super) fn marker(

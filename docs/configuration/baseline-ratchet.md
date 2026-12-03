@@ -1,0 +1,81 @@
+# Check baseline ratchet
+
+Use a check baseline to adopt failure-on-growth for existing PostgreSQL analysis
+gaps and advisory findings. Commit the baseline with the repository
+configuration.
+
+```yaml
+baselineRatchet: .no-mistakes/.baseline.json
+```
+
+The file path is relative to the repository root. The leading dot in
+`.baseline.json` keeps the artifact out of split configuration discovery.
+
+```sh
+no-mistakes check --write-baseline --format json
+no-mistakes check --format json
+```
+
+The first write captures active debt. Subsequent writes prune stale entries and
+preserve the ceilings for entries still present. New sites still fail. A
+missing baseline fails ordinary checks, and an incomplete check cannot rewrite
+the file. Run generation with the same configuration and analysis effort as CI.
+
+Each entry records a kind, a repository-relative file, a fingerprint, and an
+occurrence count. Kinds are `unanalyzable`, `unproven-query`, and
+`advisory:<rule>`. An extra identical occurrence uses an additional slot.
+SQL fingerprints omit physical source locations. Editing the SQL or moving it
+to another file requires fixing or explicitly exempting the new site.
+
+## SQL examples
+
+With the gate enabled, SQL recovery gaps in configured PostgreSQL analyses
+use the shared baseline. Definite rule violations keep their configured
+severity and rule-specific suppressions.
+
+Given a configured executor `execute`, this call is a new `unanalyzable` site
+when its SQL argument remains opaque.
+
+```ts
+execute(buildOrderQuery(request));
+```
+
+Use a static statement and bind values to make the SQL analyzable.
+
+```ts
+execute("/* list-orders */ SELECT id FROM orders WHERE account_id = $1 LIMIT 50", [accountId]);
+```
+
+A SQL-looking member call such as `client.query("SELECT id FROM orders")`
+belongs to `unproven-query` when check cannot prove the executor. Configure the
+executor's import, factory, or type so its SQL is checked by the relevant rules.
+
+For an intentional SQL analysis gap, put the reason on the call's line or on
+the preceding line. For a standalone SQL statement, use the same directive
+with a `--` comment. The directive applies to the SQL analysis gap and the
+unproven-receiver gate. Rules can still report violations they prove.
+
+```ts
+// no-mistakes-unanalyzable: The offline import supplies a tenant-specific statement.
+execute(loadImportStatement());
+```
+
+## Advisory examples
+
+A rule application with `severity: advisory` can produce a new gate failure
+through its ordinary advisory finding. Fix the finding as you would the same
+rule at error severity. For an intentional exception, give a reason in the
+existing rule-specific directive.
+
+```ts
+// no-mistakes-disable-file no-empty-or-comments-only-files: Generated adapters replace this placeholder.
+// Adapter placeholder.
+```
+
+## Report
+
+`baselineRatchet` in the structured check report contains the baseline path,
+whether the command wrote it, counts by kind, and the `new`, `baselined`,
+`exempted`, and `stale` entries. A new or stale entry fails the CLI check.
+Prune stale entries with `check --write-baseline` after making the SQL
+analyzable, proving the receiver, resolving the advisory, or removing the site.

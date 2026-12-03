@@ -67,6 +67,10 @@ invocation's `effort` overrides both. Single-mode rules run their sole analysis
 at either setting. The check report warns when `low` was requested and the
 rule runs at `max`.
 
+Set [`baselineRatchet`](baseline-ratchet.md) to the repository-relative path
+of a committed check baseline to fail on new SQL analysis gaps and advisory
+findings.
+
 `unanalyzable` sets the repository policy for inputs a
 rule cannot analyze (`report`, `advise`, or `ignore`); a rule's
 `options.unanalyzable` overrides it. Any explicit `unanalyzable` or

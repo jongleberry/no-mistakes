@@ -78,7 +78,35 @@ pub(crate) fn collect_program(
                     .any(|id| id == "postgres-lock-reason")
             })
             .then(|| LockReasonSyntax::collect(source, program));
+        let ratchet_profiles = if plan.baseline_ratchet {
+            let relative = crate::codebase::ts_source::relative_slash_path(root, path);
+            plan.embedded_sql_rule_ids
+                .iter()
+                .filter(|(_, scans)| {
+                    scans
+                        .iter()
+                        .any(|scan| scan.includes_ratchet_site(path, &relative))
+                })
+                .map(|(profile, _)| profile.clone())
+                .collect()
+        } else {
+            Default::default()
+        };
+        let ratchet_calls = plan
+            .baseline_ratchet
+            .then(|| {
+                super::super::super::ratchet::fingerprints(
+                    path,
+                    program,
+                    source,
+                    &embedded_sql,
+                    &sql_identifier_syntax,
+                )
+            })
+            .unwrap_or_default();
         PostgresFileFacts {
+            ratchet_profiles,
+            ratchet_calls,
             embedded_sql,
             query_annotation,
             query_annotation_heads,

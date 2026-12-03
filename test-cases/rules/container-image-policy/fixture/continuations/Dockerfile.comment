@@ -1,0 +1,4 @@
+ARG FLAG=${UNSET:-\
+# The modifier's default is empty after line continuation.
+}
+FROM ${FLAG:+ghcr.io/acme/}${FLAG:-other.example/}tool:1

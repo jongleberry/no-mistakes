@@ -17,6 +17,7 @@ fn truncating_alias_advisories_still_checks_later_literal_images() {
         &compiled(&["ghcr.io/acme/"], false),
         Unanalyzable::Advise,
         &mut diagnostics,
+        None,
     );
     assert_eq!(diagnostics.advisories.len(), 2);
     assert_eq!(diagnostics.advisories[0].line, 4);
@@ -24,4 +25,85 @@ fn truncating_alias_advisories_still_checks_later_literal_images() {
     assert_eq!(diagnostics.findings.len(), 1);
     assert_eq!(diagnostics.findings[0].line, 10);
     assert_eq!(diagnostics.findings[0].target.as_deref(), Some("redis:7"));
+}
+
+#[test]
+fn suppressed_alias_findings_do_not_hide_a_later_job() {
+    use crate::codebase::ts_source::DisableCommentIndex;
+    use no_mistakes_rule_kernel::suppression::retain_unsuppressed_with_index;
+
+    let image = "a".repeat(40_000);
+    let steps = format!("  - uses: docker://registry.example/{image}:1\n").repeat(20);
+    let source = format!(
+        "x-steps: &steps\n{steps}jobs:\n  ignored:\n    steps: *steps # no-mistakes-disable-line container-image-policy: fixture\n  kept:\n    container: redis:7\n"
+    );
+    let (doc, incomplete) = Document::parse_with_comments(&source);
+    assert_eq!(incomplete, None);
+    let index = DisableCommentIndex::new(source.as_str());
+    let mut diagnostics = AnalysisDiagnostics::default();
+    scan_document(
+        &doc,
+        0,
+        ".github/workflows/ci.yml",
+        &compiled(&["ghcr.io/acme/"], false),
+        Unanalyzable::Advise,
+        &mut diagnostics,
+        Some(&index),
+    );
+    assert!(diagnostics.advisories.is_empty());
+    assert!(diagnostics.findings.len() > 1, "retain suppressed rows for accounting within the cap");
+    retain_unsuppressed_with_index(&mut diagnostics.findings, &index);
+    assert_eq!(diagnostics.findings.len(), 1);
+    assert_eq!(diagnostics.findings[0].target.as_deref(), Some("redis:7"));
+}
+
+#[test]
+fn parallel_step_aliases_stop_cycles_and_bound_nesting() {
+    use std::fmt::Write;
+
+    let mut cyclic = AnalysisDiagnostics::default();
+    let source = concat!(
+        "x-loop: &loop\n  - parallel: *loop\n",
+        "jobs:\n  check:\n    steps:\n",
+        "      - parallel: *loop\n",
+        "      - parallel: invalid\n",
+        "      - uses: docker://registry.example/check:1\n",
+    );
+    let (doc, incomplete) = Document::parse_with_comments(source);
+    assert_eq!(incomplete, None);
+    let options = compiled(&["ghcr.io/acme/"], false);
+    scan_document(&doc, 0, ".github/workflows/ci.yml", &options, Unanalyzable::Report, &mut cyclic, None);
+    assert_eq!(cyclic.findings.len(), 1, "{:?}", cyclic.findings);
+    assert_eq!(cyclic.findings[0].target.as_deref(), Some("registry.example/check:1"));
+
+    let mut nested = String::from("x-step-0: &step0\n  - uses: docker://ghcr.io/acme/check:1\n");
+    for depth in 1..=257 {
+        writeln!(nested, "x-step-{depth}: &step{depth}\n  - parallel: *step{}", depth - 1).unwrap();
+    }
+    nested.push_str("jobs:\n  check:\n    steps:\n      - parallel: *step257\n");
+    let (doc, incomplete) = Document::parse_with_comments(&nested);
+    assert_eq!(incomplete, None);
+    let mut bounded = AnalysisDiagnostics::default();
+    scan_document(&doc, 0, ".github/workflows/ci.yml", &options, Unanalyzable::Advise, &mut bounded, None);
+    assert!(bounded.findings.is_empty());
+    assert_eq!(bounded.advisories.len(), 1);
+    assert!(bounded.advisories[0].message.contains("traversal exceeded"));
+}
+
+#[test]
+fn rust_rule_entrypoint_rejects_invalid_application_options() {
+    use crate::codebase::rules::container_image_policy::{check, RULE_ID};
+
+    let root = crate::test_support::rule_fixture_root(RULE_ID).join("main");
+    for (fields, expected) in [
+        ("    options: { unknown: true }", "unknown"),
+        ("    options: { allowedRegistries: [] }", "allowedRegistries"),
+        ("    include: [\"[bad\"]\n    options: { allowedRegistries: [ghcr.io] }", "[bad"),
+        ("    options: { allowedRegistries: [ghcr.io], unanalyzable: unknown }", "unanalyzable"),
+    ] {
+        let source = format!("rules:\n  - rule: {RULE_ID}\n    scope: repository\n{fields}\n");
+        let config = serde_yaml::from_str(&source).unwrap();
+        let error = check(&root, &config).unwrap_err();
+        assert!(format!("{error:#}").contains(expected), "{error:#}");
+    }
 }

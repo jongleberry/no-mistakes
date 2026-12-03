@@ -3,7 +3,7 @@ mod identity;
 use crate::erased_visit::VisitErased;
 pub use identity::{
     catalog_name_key, object_name_identity, parse_relation_identity, relation_part_key,
-    relation_suffix_key, relation_suffix_name, resolve_relation_key,
+    relation_suffix_key, relation_suffix_name, resolve_live_relation_key, resolve_relation_key,
 };
 use sqlparser::ast::{Expr, Visit, Visitor};
 use std::collections::HashSet;

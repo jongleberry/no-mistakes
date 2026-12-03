@@ -73,3 +73,47 @@ ALTER TABLE cascaded DROP COLUMN a CASCADE;";
     .unwrap();
     assert!(super::tracked_columns(&live, &opts).is_empty());
 }
+
+#[test]
+fn drop_column_resolves_qualified_and_unqualified_tables_while_guarding_ambiguity() {
+    let sql = "\
+CREATE TABLE public.items (id text PRIMARY KEY, derived text GENERATED ALWAYS AS (lower(id)) STORED);
+ALTER TABLE items DROP COLUMN derived;
+CREATE TABLE plain_items (id text PRIMARY KEY, derived text GENERATED ALWAYS AS (lower(id)) STORED);
+ALTER TABLE public.plain_items DROP COLUMN derived;
+CREATE TABLE public.shared (id text PRIMARY KEY, derived text GENERATED ALWAYS AS (lower(id)) STORED);
+CREATE TABLE audit.shared (id text PRIMARY KEY, derived text);
+ALTER TABLE shared DROP COLUMN derived;
+CREATE TABLE temp_shadowed (id text PRIMARY KEY, derived text GENERATED ALWAYS AS (lower(id)) STORED);
+CREATE TEMP TABLE temp_shadowed (id text PRIMARY KEY, derived text);
+ALTER TABLE temp_shadowed DROP COLUMN derived;
+CREATE TABLE recreated (id text PRIMARY KEY, derived text);
+ALTER TABLE recreated
+  ADD COLUMN derived text GENERATED ALWAYS AS (lower(id)) STORED,
+  DROP COLUMN derived;";
+    let file = crate::codebase::postgres::extract_migration_facts(sql);
+    let live = super::live_columns(&[&file]);
+    assert!(!live["public.items"].contains_key("derived"));
+    assert!(!live["plain_items"].contains_key("derived"));
+    assert!(live["public.shared"].contains_key("derived"));
+    assert!(live["temp_shadowed"].contains_key("derived"));
+    assert!(live["recreated"]["derived"].is_generated);
+    let opts = super::super::super::compile::compile_options(&super::super::super::Options {
+        functions: Some(vec!["lower".to_string()]),
+        require_argument_is_primary_key: Some(true),
+        ..Default::default()
+    })
+    .unwrap();
+    let tracked: Vec<_> = super::tracked_columns(&live, &opts)
+        .into_iter()
+        .map(|item| (item.table, item.column))
+        .collect();
+    assert_eq!(
+        tracked,
+        vec![
+            ("public.shared".to_string(), "derived".to_string()),
+            ("recreated".to_string(), "derived".to_string()),
+            ("temp_shadowed".to_string(), "derived".to_string()),
+        ]
+    );
+}

@@ -63,7 +63,7 @@ function overfetches(rows, limit, context) {
     const callee = unwrapExpression(value.callee);
     const method = memberPropertyName(callee);
     if (method === "limit" || method === "take") return plusOne(value.arguments[0]);
-    if (["execute", "fetch", "all"].includes(method)) {
+    if (value.arguments.length === 0 && ["execute", "fetch", "all"].includes(method)) {
       value = unwrapExpression(callee.object);
       continue;
     }

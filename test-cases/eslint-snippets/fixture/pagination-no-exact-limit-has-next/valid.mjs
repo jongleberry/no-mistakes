@@ -22,3 +22,7 @@ async function positional(limit) {
   const rows = await findRows(limit + 1);
   return { hasNext: rows.length >= limit };
 }
+async function memberFetch(api, limit) {
+  const rows = await api.fetch({ limit: limit + 1 });
+  return { hasNext: rows.length >= limit };
+}

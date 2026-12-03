@@ -28,7 +28,17 @@ function awaitedStatement(statement, context) {
     : null;
 }
 
-function canJoin(awaited, written, context, statement) {
+function inspectAwait(awaited, context) {
+  let conditional = false;
+  let writes = false;
+  traverse(context, awaited.argument, (node) => {
+    if (node.type === "ConditionalExpression") conditional = true;
+    if (node.type === "AssignmentExpression" || node.type === "UpdateExpression") writes = true;
+  });
+  return { conditional, writes };
+}
+
+function referencesEarlierResult(written, statement) {
   const [start, end] = statement.range;
   for (const variable of written) {
     if (
@@ -36,13 +46,9 @@ function canJoin(awaited, written, context, statement) {
         ({ identifier }) => identifier.range[0] >= start && identifier.range[1] <= end,
       )
     )
-      return false;
+      return true;
   }
-  let conditional = false;
-  traverse(context, awaited, (node) => {
-    if (node.type === "ConditionalExpression") conditional = true;
-  });
-  return !conditional;
+  return false;
 }
 
 module.exports = rule(
@@ -80,12 +86,15 @@ module.exports = rule(
       }
       for (const statement of statements) {
         const entry = awaitedStatement(statement, context);
-        if (!entry) {
+        const facts = entry && inspectAwait(entry.awaited, context);
+        if (!facts || facts.writes) {
           finish();
           continue;
         }
         first ??= statement;
-        if (count && independent) independent = canJoin(entry.awaited, written, context, statement);
+        if (count && independent) {
+          independent = !facts.conditional && !referencesEarlierResult(written, statement);
+        }
         count++;
         for (const variable of entry.variables) written.add(variable);
       }

@@ -25,3 +25,16 @@ async function suppressed() {
   await second();
   await third();
 }
+async function bareWrite() {
+  let value;
+  await (value = await first());
+  await second(value);
+  await third();
+}
+async function nestedUpdate() {
+  let offset = 0;
+  const value = await first(offset++);
+  await second(offset);
+  await third();
+  return value;
+}

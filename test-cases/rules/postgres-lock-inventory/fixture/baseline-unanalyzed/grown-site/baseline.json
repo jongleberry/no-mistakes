@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "sites": [],
+  "unanalyzed": [
+    {
+      "file": "src/repo.ts",
+      "line": 4,
+      "reason": "executor SQL alternatives are incomplete",
+      "count": 1
+    },
+    {
+      "file": "src/repo.ts",
+      "line": 5,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    }
+  ]
+}

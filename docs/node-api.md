@@ -1385,7 +1385,8 @@ initialized from the analyzed sites. For an existing baseline, the writer prunes
 stale entries after any intentional additions have been recorded manually. By
 default (`baselineUnanalyzed: false`), both paths require all configured SQL to
 be resolved. When `baselineUnanalyzed: true` is configured, the baseline also
-tracks per-`(file, reason)` unresolved input counts so `--write-baseline` and
+tracks unresolved input counts by file and line, with reasons for reference.
+Reclassified reasons and lower counts pass. Both `--write-baseline` and
 `writeBaseline: true` can initialize and prune downward while unresolved inputs
 exist, still refusing new resolved sites or unresolved growth. The command and
 this asynchronous API share one prepared analysis. A malformed baseline rejects

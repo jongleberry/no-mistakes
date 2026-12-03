@@ -16,11 +16,11 @@ and the exit status is 0 for a clean report or a successful baseline rewrite and
 1 when additions, stale entries, or unresolved inputs remain.
 
 When the rule sets `options.baselineUnanalyzed: true`, the baseline also records
-per-`(file, reason)` unresolved counts in `unanalyzed`, and the report tracks
-unresolved growth in `unanalyzedAdded` and shrinkage in `unanalyzedRemoved`.
-The exit status is 0 when resolved sites and unresolved counts match the
-baseline (or after `--write-baseline` succeeds), and 1 when resolved sites are
-added/removed or unresolved counts grow/shrink.
+unresolved counts by file and line, with reasons for reference. The report tracks
+unresolved growth in `unanalyzedAdded`. Reclassified reasons and lower counts
+pass. The exit status is 0 when resolved sites match and unresolved counts stay
+within their allowances, or after `--write-baseline` succeeds. Added or removed
+resolved sites and unresolved growth produce exit status 1.
 
 `--root` selects the project root. `--config` selects its no-mistakes
 configuration. Set the baseline path in the rule's `options.baselineFile` (or

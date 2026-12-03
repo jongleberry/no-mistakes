@@ -16,16 +16,16 @@ pub(super) fn report_findings(report: LockInventoryReport) -> Vec<RuleFinding> {
         ));
     }
     if report.baseline_unanalyzed {
-        let mut first_lines: BTreeMap<(&str, &str), usize> = BTreeMap::new();
+        let mut first_lines: BTreeMap<&str, usize> = BTreeMap::new();
         for gap in &report.unanalyzed {
             first_lines
-                .entry((gap.file.as_str(), gap.reason.as_str()))
+                .entry(gap.file.as_str())
                 .or_insert(gap.line);
         }
         for delta in &report.unanalyzed_added {
-            let line = first_lines
-                .get(&(delta.file.as_str(), delta.reason.as_str()))
-                .copied()
+            let line = delta
+                .line
+                .or_else(|| first_lines.get(delta.file.as_str()).copied())
                 .unwrap_or(1);
             findings.push(finding(
                 delta.file.clone(),

@@ -41,6 +41,7 @@ test("PostgreSQL lock inventory DTOs and async facade are public", () => {
     "unanalyzedAdded: LockInventoryUnanalyzedDelta[];",
     "unanalyzedRemoved: LockInventoryUnanalyzedDelta[];",
     "unanalyzed?: LockInventoryBaselineUnanalyzed[];",
+    "line?: number;",
     "baselineCount: number;",
     "currentCount: number;",
     "baselineUpdated: boolean;",

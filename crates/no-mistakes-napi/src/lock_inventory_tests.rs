@@ -128,6 +128,9 @@ fn lock_inventory_napi_matches_library_for_baseline_unanalyzed_mode() {
         "shrunk",
         "shrunk-unanalyzed-only",
         "grew-and-removed",
+        "reclassified-site",
+        "grown-site",
+        "shrunk-site",
     ] {
         let root = fixture("baseline-unanalyzed").join(name);
         let options = json!({ "root": root, "config": ".no-mistakes.yml" });

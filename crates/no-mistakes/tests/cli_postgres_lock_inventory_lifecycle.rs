@@ -112,7 +112,7 @@ fn inventory_baseline_unanalyzed_ratchets_both_sites_and_unresolved_inputs() {
         serde_json::from_slice(&std::fs::read(root.join("baseline.json")).unwrap()).unwrap();
     assert_eq!(baseline_v1["version"], 1);
     assert_eq!(baseline_v1["sites"].as_array().unwrap().len(), 2);
-    assert_eq!(baseline_v1["unanalyzed"].as_array().unwrap().len(), 3);
+    assert_eq!(baseline_v1["unanalyzed"].as_array().unwrap().len(), 4);
 
     let clean = inventory(root, false);
     assert!(clean.status.success());
@@ -141,10 +141,9 @@ fn inventory_baseline_unanalyzed_ratchets_both_sites_and_unresolved_inputs() {
 
     std::fs::copy(variants.join("orders-shrunk.ts"), &orders).unwrap();
     let shrunk_read = inventory(root, false);
-    assert_eq!(shrunk_read.status.code(), Some(1));
+    assert!(shrunk_read.status.success());
     let shrunk_json: Value = serde_json::from_slice(&shrunk_read.stdout).unwrap();
-    assert_eq!(shrunk_json["unanalyzedRemoved"][0]["baselineCount"], 2);
-    assert_eq!(shrunk_json["unanalyzedRemoved"][0]["currentCount"], 1);
+    assert_eq!(shrunk_json["unanalyzedRemoved"], serde_json::json!([]));
     assert!(inventory(root, true).status.success());
     assert!(inventory(root, false).status.success());
 
@@ -158,7 +157,7 @@ fn inventory_baseline_unanalyzed_ratchets_both_sites_and_unresolved_inputs() {
     assert!(inventory(root, false).status.success());
 
     std::fs::remove_file(root.join("migrations/broken.sql")).unwrap();
-    assert_eq!(inventory(root, false).status.code(), Some(1));
+    assert!(inventory(root, false).status.success());
     assert!(inventory(root, true).status.success());
     let pruned: Value =
         serde_json::from_slice(&std::fs::read(root.join("baseline.json")).unwrap()).unwrap();

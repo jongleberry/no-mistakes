@@ -322,6 +322,7 @@ fn baseline_unanalyzed_ratchets_counts_and_default_mode_prunes_stale_entries() {
             })
             .collect(),
         unanalyzed: vec![LockInventoryBaselineUnanalyzed {
+            line: None,
             file: "queries.ts".into(),
             reason: "executor SQL could not be resolved".into(),
             count: 2,

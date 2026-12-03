@@ -223,12 +223,21 @@ fn postgres_lock_inventory_baseline_unanalyzed_check_json_snapshot() {
         "shrunk",
         "shrunk-unanalyzed-only",
         "grew-and-removed",
+        "reclassified-site",
+        "grown-site",
+        "shrunk-site",
     ]
     .map(|name| {
         let root = base.join(name);
         (name, root.clone(), root.join(".no-mistakes.yml"))
     })
     .to_vec();
+    let reclassified = base.join("reclassified-site");
+    cases.push((
+        "legacy-reclassified-site",
+        reclassified.clone(),
+        reclassified.join("legacy.yml"),
+    ));
     let parity = base.join("default-off-parity");
     cases.push((
         "default-omitted",
@@ -251,7 +260,11 @@ fn postgres_lock_inventory_baseline_unanalyzed_check_json_snapshot() {
     assert_eq!(reports["unanalyzed-grew"]["exitCode"], 1);
     assert_eq!(reports["resolved-added"]["exitCode"], 1);
     assert_eq!(reports["shrunk"]["exitCode"], 1);
-    assert_eq!(reports["shrunk-unanalyzed-only"]["exitCode"], 1);
+    assert_eq!(reports["shrunk-unanalyzed-only"]["exitCode"], 0);
+    assert_eq!(reports["reclassified-site"]["exitCode"], 0);
+    assert_eq!(reports["legacy-reclassified-site"]["exitCode"], 0);
+    assert_eq!(reports["grown-site"]["exitCode"], 1);
+    assert_eq!(reports["shrunk-site"]["exitCode"], 0);
     assert_eq!(reports["grew-and-removed"]["exitCode"], 1);
     assert_eq!(reports["default-false"], reports["default-omitted"]);
 }

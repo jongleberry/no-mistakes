@@ -27,7 +27,7 @@ export interface PostgresLockInventoryRuleOptions {
   /** Alias for `baselineFile`. */
   baseline?: string;
   /**
-   * Opt-in mode that baselines per-(file, reason) counts of unanalyzed inputs alongside resolved
+   * Opt-in mode that baselines per-site counts of unanalyzed inputs alongside resolved
    * lock-site keys. Defaults to `false`.
    */
   baselineUnanalyzed?: boolean;
@@ -56,16 +56,18 @@ export interface LockInventoryBaselineSite {
   category: string;
 }
 
-/** Per-(file, reason) count of unanalyzed inputs stored in the baseline when `baselineUnanalyzed` is enabled. */
+/** Count of unanalyzed inputs stored per source site and reason in the baseline when `baselineUnanalyzed` is enabled. */
 export interface LockInventoryBaselineUnanalyzed {
   file: string;
+  line?: number;
   reason: string;
   count: number;
 }
 
-/** Change in unanalyzed input count for one `(file, reason)` pair relative to the baseline. */
+/** Change in unanalyzed input count for one site, or one file when reading an older baseline. */
 export interface LockInventoryUnanalyzedDelta {
   file: string;
+  line?: number;
   reason: string;
   baselineCount: number;
   currentCount: number;

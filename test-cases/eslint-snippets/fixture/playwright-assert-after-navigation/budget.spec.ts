@@ -102,6 +102,17 @@ async function f25() {
   await f24();
 }
 
+async function assertDestination(page: any) {
+  await expect(page.getByRole("heading")).toHaveText("Orders");
+}
+
+test("does not inspect an assertion beyond the per-test budget", async ({ page }) => {
+  await page.goto("/orders");
+  await f8();
+  await f0();
+  await assertDestination(page);
+});
+
 test("bounds helper inspection budget and satisfies an assertion afterwards", async ({ page }) => {
   await page.goto("/orders");
   await f25();

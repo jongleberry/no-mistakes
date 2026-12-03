@@ -28,6 +28,7 @@ it("snapshots missing web-first assertions after navigation", async () => {
             spec("helpers"),
             spec("fixtures"),
             spec("budget"),
+            spec("budget-file"),
             spec("flow"),
             spec("parallel"),
             spec("multitab"),

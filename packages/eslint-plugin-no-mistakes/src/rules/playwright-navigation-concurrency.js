@@ -28,13 +28,18 @@ function mergeActions(before, after, complete) {
   for (const page of complete.actions) complete.possibleActions.delete(page);
 }
 
-function memberActions(baseline, after) {
+function memberActions(baseline, after, awaitedActionStarts) {
   const actions = new Set();
   for (const page of after.actions) {
-    if (!baseline.actions.has(page)) actions.add(page);
+    if (!baseline.actions.has(page) || awaitedActionStarts?.has(page)) actions.add(page);
   }
   for (const page of after.possibleActions) {
-    if (!baseline.actions.has(page) && !baseline.possibleActions.has(page)) actions.add(page);
+    if (
+      awaitedActionStarts?.has(page) ||
+      (!baseline.actions.has(page) && !baseline.possibleActions.has(page))
+    ) {
+      actions.add(page);
+    }
   }
   return actions;
 }
@@ -58,7 +63,9 @@ function evaluateMember(entries, baselineFlows, evaluate, isAwaited) {
     trace,
     baseline,
     after,
-    actions: memberActions(baseline, after),
+    actions: paths.length
+      ? memberActions(baseline, after, isAwaited ? trace.actionStarts : undefined)
+      : new Set(),
     consumed: new Set(),
     isAwaited,
   });
@@ -66,8 +73,11 @@ function evaluateMember(entries, baselineFlows, evaluate, isAwaited) {
 }
 
 function* nestedMembers(members, context) {
-  for (const member of members) {
-    const nested = promiseAllMembers(member, context);
+  for (const element of members) {
+    const member = unwrapExpression(element);
+    const spread = member?.type === "SpreadElement" && unwrapExpression(member.argument);
+    const nested =
+      spread?.type === "ArrayExpression" ? spread.elements : promiseAllMembers(member, context);
     if (nested) yield* nestedMembers(nested, context);
     else yield member;
   }

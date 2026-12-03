@@ -1,0 +1,44 @@
+{
+  "ruleTester": [
+    {
+      "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/repeated-group-actions.spec.ts",
+      "findings": [
+        {
+          "column": 9,
+          "endColumn": 32,
+          "endLine": 10,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/repeated-group-actions.spec.ts",
+          "line": 10,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 38,
+          "endColumn": 58,
+          "endLine": 25,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/repeated-group-actions.spec.ts",
+          "line": 25,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 34,
+          "endColumn": 54,
+          "endLine": 35,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/repeated-group-actions.spec.ts",
+          "line": 35,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    }
+  ]
+}

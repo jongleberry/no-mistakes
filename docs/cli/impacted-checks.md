@@ -71,7 +71,7 @@ Changed files may also be passed as positional arguments.
   produces a `generic` check. `fileArgs: append` adds the matched files as
   trailing arguments; `fileArgs: none` runs the command once. A whole-project
   entry can list other whole-project check names in `supersedes`. When both
-  entries match, only the superseding check is returned and its files include
+  entries are selected, only the superseding check is returned and its files include
   those from the covered check. Each covered name can have one superseding
   entry. A covered entry omits `supersedes`. An `always: true`
   command runs even when no files changed and must use `fileArgs: none` without

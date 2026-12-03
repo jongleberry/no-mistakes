@@ -49,3 +49,48 @@ fn option_compilation_trims_values_and_rejects_normalized_conflicts() {
         assert!(compile(opts).is_err());
     }
 }
+
+#[test]
+fn exclusion_globs_compile_and_match_only_selected_workflow_paths() {
+    let opts = compile(Options {
+        exclude_paths: vec![
+            ".github/workflows/legacy/*.yml".into(),
+            ".github/workflows/generated-*.yml".into(),
+        ],
+        ..Options::default()
+    })
+    .unwrap();
+
+    for path in [
+        ".github/workflows/legacy/ci.yml",
+        ".github/workflows/generated-nightly.yml",
+    ] {
+        assert!(opts.exclude_paths.is_match(path), "{path}");
+    }
+    for path in [
+        ".github/workflows/ci.yml",
+        ".github/workflows/legacy/ci.yaml",
+    ] {
+        assert!(!opts.exclude_paths.is_match(path), "{path}");
+    }
+}
+
+#[test]
+fn option_compilation_rejects_invalid_selector_and_glob_shapes() {
+    for raw in [
+        serde_json::json!({"allowedLabels": []}),
+        serde_json::json!({"allowedLabels": ["\t"]}),
+        serde_json::json!({"requiredJobs": {" ": "fleet"}}),
+        serde_json::json!({"requiredJobs": {"ci.yml:": "fleet"}}),
+        serde_json::json!({"requiredJobs": {"ci.yml:build": " "}}),
+        serde_json::json!({"exactLabelJobs": {" ": ["ci.yml:build"]}}),
+        serde_json::json!({"exactLabelJobs": {"fleet": ["build"]}}),
+        serde_json::json!({"exactLabelJobs": {"fleet": ["nested/ci.yml:build"]}}),
+        serde_json::json!({"restrictedLabels": {" ": {}}}),
+        serde_json::json!({"restrictedLabels": {"fleet": {"disallowedActionPrefixes": [" "]}}}),
+        serde_json::json!({"excludePaths": ["["]}),
+    ] {
+        let options: Options = serde_json::from_value(raw).unwrap();
+        assert!(compile(options).is_err());
+    }
+}

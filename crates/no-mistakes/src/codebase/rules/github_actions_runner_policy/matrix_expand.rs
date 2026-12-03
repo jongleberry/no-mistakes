@@ -1,5 +1,5 @@
 use serde_yaml::{Mapping, Value};
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, sync::Arc};
 
 use self::enumeration::base_matrix_rows;
 
@@ -9,8 +9,37 @@ mod enumeration;
 mod tests;
 
 const MAX_MATRIX_ROWS: usize = 512;
+const MAX_ROW_BYTES: usize = 16 * 1024 * 1024;
+const ROW_ENTRY_BYTES: usize = 64;
 
-pub(super) fn expand_matrix(job: &Mapping) -> Result<Vec<BTreeMap<String, Value>>, String> {
+pub(super) type Row<'a> = BTreeMap<Arc<str>, &'a Value>;
+type Pairs<'a> = Vec<(Arc<str>, &'a Value)>;
+
+#[derive(Debug, Default)]
+pub(super) struct Expansion<'a> {
+    pub(super) rows: Vec<Row<'a>>,
+    pub(super) reason: Option<String>,
+}
+
+struct RowBudget(usize);
+
+impl RowBudget {
+    fn reserve(&mut self, bytes: usize) -> Result<(), String> {
+        self.0 = self.0.checked_sub(bytes).ok_or("`strategy.matrix` exceeds its row byte budget")?;
+        Ok(())
+    }
+
+    fn key(&mut self, name: &str) -> Result<Arc<str>, String> {
+        self.reserve(name.len().saturating_mul(2))?;
+        Ok(Arc::from(name.to_ascii_lowercase()))
+    }
+
+    fn entries(&mut self, count: usize) -> Result<(), String> {
+        self.reserve(count.saturating_mul(ROW_ENTRY_BYTES))
+    }
+}
+
+pub(super) fn expand_matrix(job: &Mapping) -> Result<Expansion<'_>, String> {
     let missing = "`strategy.matrix` is missing or not a static mapping";
     let strategy = job.get("strategy").and_then(Value::as_mapping).ok_or(missing)?;
     if strategy.contains_key("<<") {
@@ -20,17 +49,18 @@ pub(super) fn expand_matrix(job: &Mapping) -> Result<Vec<BTreeMap<String, Value>
     if matrix.contains_key("<<") {
         return Err("`strategy.matrix` uses a YAML merge key".into());
     }
-    let mut rows = base_matrix_rows(matrix)?;
-    apply_includes(&mut rows, matrix.get("include"))?;
-    (!rows.is_empty())
-        .then_some(rows)
+    let mut budget = RowBudget(MAX_ROW_BYTES);
+    let mut expanded = base_matrix_rows(matrix, &mut budget)?;
+    apply_includes(&mut expanded, matrix.get("include"), &mut budget)?;
+    (expanded.reason.is_some() || !expanded.rows.is_empty())
+        .then_some(expanded)
         .ok_or_else(|| "`strategy.matrix` produces no combinations".into())
 }
 
-pub(super) fn unoverwritten_base_rows(
-    job: &Mapping,
+pub(super) fn unoverwritten_base_rows<'a>(
+    job: &'a Mapping,
     referenced_roots: &[&str],
-) -> Option<Vec<BTreeMap<String, Value>>> {
+) -> Option<Vec<Row<'a>>> {
     let strategy = job.get("strategy").and_then(Value::as_mapping)?;
     let matrix = (!strategy.contains_key("<<"))
         .then(|| strategy.get("matrix").and_then(Value::as_mapping))??;
@@ -51,33 +81,34 @@ pub(super) fn unoverwritten_base_rows(
             return None;
         }
     }
-    base_matrix_rows(matrix).ok().filter(|rows| !rows.is_empty())
+    base_matrix_rows(matrix, &mut RowBudget(MAX_ROW_BYTES)).ok().map(|expanded| expanded.rows).filter(|rows| !rows.is_empty())
 }
 
-fn matrix_entry_pairs<'a>(item: &'a Value, kind: &str) -> Result<Vec<(String, &'a Value)>, String> {
+fn matrix_entry_pairs<'a>(item: &'a Value, kind: &str, budget: &mut RowBudget) -> Result<Pairs<'a>, String> {
     let entry = item
         .as_mapping()
         .ok_or_else(|| format!("`strategy.matrix.{kind}` contains a non-mapping entry"))?;
     if entry.contains_key("<<") {
         return Err(format!("`strategy.matrix.{kind}` uses a YAML merge key"));
     }
+    budget.entries(entry.len())?;
     entry
         .iter()
         .map(|(k, v)| {
             let key = k.as_str().ok_or_else(|| format!("`strategy.matrix.{kind}` has a non-string key"))?;
-            Ok((key.to_ascii_lowercase(), v))
+            Ok((budget.key(key)?, v))
         })
         .collect()
 }
 
 fn entry_matches_row(
-    row: &BTreeMap<String, Value>,
-    pairs: &[(String, &Value)],
+    row: &Row<'_>,
+    pairs: &[(Arc<str>, &Value)],
     allow_missing: bool,
 ) -> Result<bool, String> {
     let mut uncertain = None;
     for (k, v) in pairs {
-        match row.get(k.as_str()) {
+        match row.get(k.as_ref()).copied() {
             None if allow_missing => {}
             None => return Ok(false),
             Some(existing) => match comparison_uncertainty(existing).or_else(|| comparison_uncertainty(v)) {
@@ -116,9 +147,10 @@ fn comparison_uncertainty(value: &Value) -> Option<&'static str> {
     }
 }
 
-fn apply_includes(
-    rows: &mut Vec<BTreeMap<String, Value>>,
-    include: Option<&Value>,
+fn apply_includes<'a>(
+    expanded: &mut Expansion<'a>,
+    include: Option<&'a Value>,
+    budget: &mut RowBudget,
 ) -> Result<(), String> {
     let Some(include) = include else {
         return Ok(());
@@ -126,25 +158,29 @@ fn apply_includes(
     let Some(items) = include.as_sequence() else {
         return Err("`strategy.matrix.include` is not a static sequence".into());
     };
+    let rows = &mut expanded.rows;
+    for row in rows.iter() {
+        budget.entries(row.len())?;
+    }
     let originals = rows.clone();
     let mut appended = Vec::new();
     for item in items {
-        let pairs = matrix_entry_pairs(item, "include")?;
+        let pairs = matrix_entry_pairs(item, "include", budget)?;
         let mut matched = false;
         for (orig, row) in originals.iter().zip(rows.iter_mut()) {
             if entry_matches_row(orig, &pairs, true)? {
                 matched = true;
-                for (k, v) in &pairs {
-                    row.insert(k.clone(), (*v).clone());
-                }
+                budget.entries(pairs.len())?;
+                row.extend(pairs.iter().map(|(key, value)| (Arc::clone(key), *value)));
             }
         }
-        if !matched {
+        // An include might match a discarded, uncertain original row.
+        if !matched && expanded.reason.is_none() {
             if rows.len() + appended.len() >= MAX_MATRIX_ROWS {
                 return Err("`strategy.matrix` exceeds static expansion limit".into());
             }
-            let added = pairs.into_iter().map(|(k, v)| (k, v.clone())).collect();
-            appended.push(added);
+            budget.entries(pairs.len())?;
+            appended.push(pairs.into_iter().collect());
         }
     }
     rows.extend(appended);

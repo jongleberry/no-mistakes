@@ -3,7 +3,7 @@ use super::options::{CompiledOptions, RequiredJobKey, RestrictedLabelPolicy, Wor
 use super::scan::{finding, WorkflowScan};
 use crate::config::v2::Unanalyzable;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use serde_yaml::{Mapping, Value};
+use crate::codebase::yaml_document::Document;
 use std::collections::BTreeSet;
 
 pub(super) fn check_allowed_labels(
@@ -67,7 +67,8 @@ pub(super) fn check_required_jobs(
 pub(super) struct RestrictedJobCtx<'a> {
     pub(super) rel: &'a str,
     pub(super) job_id: &'a str,
-    pub(super) job: &'a Mapping,
+    pub(super) doc: &'a Document,
+    pub(super) job: usize,
     pub(super) locations: &'a WorkflowLocations,
     pub(super) unanalyzable: Unanalyzable,
 }
@@ -94,7 +95,7 @@ fn check_restricted_label(
     diagnostics: &mut AnalysisDiagnostics,
 ) {
     let (rel, job_id, job, locations) = (ctx.rel, ctx.job_id, ctx.job, ctx.locations);
-    if policy.disallow_services && job.contains_key("services") {
+    if policy.disallow_services && ctx.doc.field(job, "services").is_some() {
         diagnostics.findings.push(finding(
             rel,
             locations.services_line(job_id),
@@ -107,36 +108,35 @@ fn check_restricted_label(
     if policy.disallowed_action_prefixes.is_empty() {
         return;
     }
-    let Some(steps) = job.get("steps").and_then(Value::as_sequence) else {
+    let doc = ctx.doc;
+    let Some(steps_id) = doc.field(job, "steps") else {
         return;
     };
-    for (index, step) in steps.iter().enumerate() {
-        let Some(step_map) = step.as_mapping() else {
-            continue;
-        };
-        if let Some(uses) = step_map.get("uses").and_then(Value::as_str) {
-            let uses_trimmed = uses.trim();
-            let lower = uses_trimmed.to_ascii_lowercase();
-            if let Some(prefix) = policy
-                .disallowed_action_prefixes
-                .iter()
-                .find(|prefix| lower.starts_with(&prefix.to_ascii_lowercase()))
-            {
+    let Some(steps) = doc.sequence(steps_id) else {
+        return;
+    };
+    for (index, &step) in steps.iter().enumerate() {
+        if let Some(uses) = doc.field(step, "uses").and_then(|id| doc.scalar(id)) {
+            let uses = uses.trim();
+            if let Some(prefix) = policy.disallowed_action_prefixes.iter().find(|prefix| {
+                uses.get(..prefix.len()).is_some_and(|start| start.eq_ignore_ascii_case(prefix))
+            }) {
+                let shown = &uses[..uses.floor_char_boundary(1024)];
                 diagnostics.findings.push(finding(
                     rel,
-                    locations.step_uses_line(job_id, index),
+                    WorkflowLocations::step_uses_line(doc, steps_id, step),
                     job_id,
                     format!(
-                        "job `{job_id}` runs on restricted runner label `{label}` and uses disallowed action `{uses_trimmed}` (matches prefix `{prefix}`). Move the job to an unrestricted runner or replace the action."
+                        "job `{job_id}` runs on restricted runner label `{label}` and uses disallowed action `{shown}` (matches prefix `{prefix}`). Move the job to an unrestricted runner or replace the action."
                     ),
                 ));
             }
-        } else if step_map.contains_key("<<") {
+        } else if doc.field(step, "<<").is_some() {
             diagnostics.unanalyzable(
                 ctx.unanalyzable,
                 finding(
                     rel,
-                    locations.step_uses_line(job_id, index),
+                    WorkflowLocations::step_uses_line(doc, steps_id, step),
                     job_id,
                     format!(
                         "job `{job_id}` runs on restricted runner label `{label}` and step {} uses a YAML merge key that may supply `uses`.",

@@ -19,6 +19,11 @@ fn runner_policy_check_json_snapshot() {
                 rules_path(RULE, "fixture", "matrix-merge"),
                 rules_path(RULE, "configs", "matrix-merge.yml"),
             ),
+            (
+                "partial_matrix_exclusion",
+                rules_path(RULE, "fixture", "matrix"),
+                rules_path(RULE, "configs", "matrix-merge.yml"),
+            ),
         ],
     );
 }

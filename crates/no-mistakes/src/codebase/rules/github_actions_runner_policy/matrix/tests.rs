@@ -15,8 +15,13 @@ fn resolve_case(case: &str) -> RunsOn {
 
 #[test]
 fn compared_yaml_merges_make_matrix_resolution_unanalyzable() {
+    assert!(matches!(
+        resolve_case("exclude-base-merge"),
+        RunsOn::Partial { labels, reason }
+            if labels == BTreeSet::from(["fleet-small".to_owned()])
+                && reason.contains("exclude") && reason.contains("YAML merge key")
+    ));
     for (case, entry) in [
-        ("exclude-base-merge", "exclude"),
         ("include-nested-base-merge", "include"),
         ("exclude-compared-merge", "exclude"),
         ("include-tagged-merge", "include"),
@@ -106,4 +111,53 @@ fn partial_matrix_resolution_keeps_known_labels_and_first_unresolved_reason() {
         resolve_case("partial-all-unresolved"),
         RunsOn::Unanalyzable(reason) if reason.contains("not a static scalar")
     ));
+}
+
+
+#[test]
+fn upstream_matrix_uncertainty_keeps_definite_policy_violations_under_advise() {
+    use crate::codebase::rules::github_actions_runner_policy::diagnostics_with_files_and_sources;
+    use crate::codebase::ts_source::{FileInventory, SourceStore};
+    use std::sync::Arc;
+
+    let root = crate::test_support::rule_fixture_root(RULE_ID)
+        .join("matrix")
+        .canonicalize()
+        .unwrap();
+    let files = [root.join(".github/workflows/uncertain-exclude.yml")];
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
+    let config = serde_yaml::from_str(
+        "rules:\n  - rule: github-actions-runner-policy\n    scope: repository\n    options: { allowedLabels: [fleet-small], unanalyzable: advise }\n",
+    ).unwrap();
+    let diagnostics = diagnostics_with_files_and_sources(&root, &config, &files, &sources, true).unwrap();
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert!(diagnostics.findings[0].message.contains("fleet-large"));
+    assert_eq!(diagnostics.advisories.len(), 1, "{:?}", diagnostics.advisories);
+    assert!(diagnostics.advisories[0].message.contains("exclude"));
+}
+
+#[test]
+fn label_byte_budget_depends_on_payload_size_not_rows_or_nodes() {
+    use crate::codebase::rules::github_actions_runner_policy::matrix_expand::expand_matrix;
+    use serde_yaml::Mapping;
+
+    let base = "runs-on: ${{ matrix.runner }}\nstrategy:\n  matrix:\n    size: [1, 2]\n    include: [{runner: placeholder}]\n";
+    let base: Mapping = serde_yaml::from_str(base).unwrap();
+    for (bytes, fits) in [(32, true), (1024 * 1024 + 1, false)] {
+        let mut job = base.clone();
+        let include = &mut job["strategy"]["matrix"]["include"][0]["runner"];
+        *include = Value::String("a".repeat(bytes));
+        let value = &job["strategy"]["matrix"]["include"][0]["runner"];
+        let expanded = expand_matrix(&job).unwrap();
+        assert_eq!(expanded.rows.len(), 2);
+        assert!(expanded.rows.iter().all(|row| std::ptr::eq(row["runner"], value)));
+        match resolve_runs_on(&job, &job["runs-on"]) {
+            RunsOn::Labels(labels) if fits => {
+                assert_eq!(labels.len(), 1);
+                assert_eq!(labels.first().unwrap().len(), bytes);
+            }
+            RunsOn::Unanalyzable(reason) if !fits => assert!(reason.contains("label byte budget")),
+            _ => panic!("unexpected resolution for {bytes} bytes"),
+        }
+    }
 }

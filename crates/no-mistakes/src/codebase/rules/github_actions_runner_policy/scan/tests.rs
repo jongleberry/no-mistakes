@@ -32,8 +32,9 @@ fn malformed_workflow_shapes_keep_reliable_job_locations() {
         assert_eq!(result.diagnostics.findings[0].line, line, "{file}");
     }
     let no_jobs = scan("missing-jobs.yml", Unanalyzable::Report);
-    assert!(!no_jobs.unresolved_workflow);
-    assert!(no_jobs.diagnostics.findings.is_empty());
+    assert!(no_jobs.unresolved_workflow);
+    assert_eq!(no_jobs.diagnostics.findings.len(), 1);
+    assert!(no_jobs.diagnostics.findings[0].message.contains("does not declare `jobs`"));
 
     let mixed = scan("mixed.yml", Unanalyzable::Advise);
     assert!(mixed.unresolved_workflow);
@@ -67,4 +68,26 @@ fn repeated_policy_applications_share_positions_and_keep_known_matrix_violations
     }
     assert_eq!(sources.physical_read_count(), 1);
     assert_eq!(sources.yaml_parse_count(), 1);
+}
+
+#[test]
+fn ambiguous_jobs_and_invalid_calls_follow_unanalyzable_policy() {
+    let root = crate::test_support::rule_fixture_root(RULE_ID).join("scan-edges");
+    let cases = [
+        ("duplicate-jobs.yml", vec![5], None),
+        ("malformed-job-keys.yml", vec![3, 5, 7, 13, 15], Some(18)),
+        ("unrelated-alias.yml", vec![], Some(28)),
+    ];
+    let paths = cases.iter().map(|(name, _, _)| root.join(".github/workflows").join(name)).collect::<Vec<_>>();
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&paths)));
+    let opts = compile(Options {
+        allowed_labels: Some(vec!["fleet-allowed".into()]),
+        ..Options::default()
+    }).unwrap();
+    for (name, advisories, denied_at) in cases {
+        let rel = format!(".github/workflows/{name}");
+        let result = scan_workflow(&root, &root.join(&rel), &rel, &sources, &opts, Unanalyzable::Advise);
+        assert_eq!(result.diagnostics.advisories.iter().map(|finding| finding.line).collect::<Vec<_>>(), advisories, "{name}");
+        assert_eq!(result.diagnostics.findings.iter().map(|finding| finding.line).collect::<Vec<_>>(), denied_at.into_iter().collect::<Vec<_>>(), "{name}");
+    }
 }

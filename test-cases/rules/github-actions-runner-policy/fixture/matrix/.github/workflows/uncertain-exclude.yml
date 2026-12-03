@@ -1,0 +1,10 @@
+on: push
+jobs:
+  verify:
+    strategy:
+      matrix:
+        runner: [fleet-large, "${{ inputs.runner }}"]
+        exclude: [{ runner: fleet-small }]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - run: echo ok

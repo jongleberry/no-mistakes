@@ -22,7 +22,11 @@ function isNonIterableLiteral(node) {
   if (CONCRETE_NON_ARRAY.has(node.type)) return true;
   if (node.type === "ObjectExpression") {
     return node.properties.every(
-      (prop) => prop.type === "Property" && !prop.computed && prop.key.name !== "__proto__",
+      (prop) =>
+        prop.type === "Property" &&
+        !prop.computed &&
+        prop.key.name !== "__proto__" &&
+        prop.key.value !== "__proto__",
     );
   }
   return (

@@ -304,3 +304,18 @@ for (const [
 ]) {
   plainClass.create({});
 }
+
+const iterablePrototype = {
+  *[Symbol.iterator]() {
+    yield new OpenAI();
+  },
+};
+for (const [[{ chat: { completions } }]] of [[{ "__proto__": iterablePrototype }]]) {
+  void completions;
+}
+
+import { URL } from "node:url";
+const external = new URL("https://example.com");
+for (const [[{ chat: { completions } }]] of [[new URL("https://example.com")], [external]]) {
+  void completions;
+}

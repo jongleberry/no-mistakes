@@ -84,9 +84,9 @@ function memberChain(identifier, context) {
 }
 
 // A write to this name, or to a property under it, means the initializer is stale.
-function writtenPath(identifier, context) {
+function writtenPath(identifier, context, isAlias) {
   const chain = memberChain(identifier, context);
-  if (isAssigned(chain.node)) return chain.names;
+  if (isAssigned(chain.node)) return isAlias && chain.names.length === 0 ? null : chain.names;
   const call = chain.node.parent;
   const method = chain.names[chain.names.length - 1];
   if (
@@ -171,10 +171,9 @@ function propertyBlocked(
   budget.remaining -= 1;
   const next = new Set(seen).add(variable);
   return variable.references.some((reference) => {
-    const written = writtenPath(reference.identifier, context);
+    const written = writtenPath(reference.identifier, context, isAlias);
     if (
       written != null &&
-      (!isAlias || written.length > 0) &&
       (((!shallowOnly || written.length <= path.length) && blocksProperty(written, path)) ||
         blocksGrowth(written, minIndex))
     ) {

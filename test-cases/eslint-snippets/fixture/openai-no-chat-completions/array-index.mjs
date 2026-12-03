@@ -75,3 +75,13 @@ untouchedRows[0][0].chat.completions.create();
 const reordered = [{ chat: { completions: { create() {} } } }, new OpenAI()];
 reordered.reverse();
 reordered[0].chat.completions.create();
+
+const aliased = [new OpenAI(), {}];
+const mutationAlias = aliased;
+mutationAlias.reverse();
+aliased[0].chat.completions.create();
+
+const stableClients = [new OpenAI()];
+let reassignedAlias = stableClients;
+reassignedAlias = [];
+stableClients[0].chat.completions.create();

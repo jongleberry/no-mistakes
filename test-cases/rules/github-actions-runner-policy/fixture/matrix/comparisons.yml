@@ -91,6 +91,15 @@ exclude-static-nested-mismatch:
         - { runner: fleet-large, gate: { flags: [1] } }
         - { runner: fleet-large, gate: { other: [1, false] } }
 
+include-nested-subset-preserves-original-axis:
+  runs-on: fleet-${{ matrix.target.arch }}${{ matrix.suffix }}
+  strategy:
+    matrix:
+      target: [{ os: linux, arch: x64 }]
+      include:
+        - target: { os: linux }
+          suffix: -ok
+
 include-follows-original:
   runs-on: ${{ matrix.runner }}-${{ matrix.note }}
   strategy:

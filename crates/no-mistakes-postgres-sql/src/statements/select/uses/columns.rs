@@ -1,6 +1,6 @@
 use super::super::super::value::{is_placeholder_ident_at, PlaceholderPositions};
 use super::{peel, BaseRel};
-use crate::idents::ident_key;
+use crate::idents::{ident_key, relation_part_key, relation_suffix_key};
 use sqlparser::ast::{Expr, Ident};
 
 // Ordinary SQL keeps marker-shaped column names; only recovered positions identify binds.
@@ -24,7 +24,7 @@ pub(in crate::statements) fn bare(
             let column = ident_key(last);
             let qualifier = parts[..parts.len() - 1]
                 .iter()
-                .map(ident_key)
+                .map(|part| relation_part_key(&ident_key(part)))
                 .collect::<Vec<_>>()
                 .join(".");
             Some((Some(qualifier), column))
@@ -44,9 +44,8 @@ pub(super) fn resolve(rels: &[BaseRel], qualifier: Option<&str>) -> Option<Strin
     rels.iter()
         .find(|rel| rel.alias.as_deref() == Some(qualifier))
         .or_else(|| {
-            rels.iter().find(|rel| {
-                rel.table == qualifier || rel.table.rsplit('.').next() == Some(qualifier)
-            })
+            rels.iter()
+                .find(|rel| rel.table == qualifier || relation_suffix_key(&rel.table) == qualifier)
         })
         .map(|rel| rel.table.clone())
 }

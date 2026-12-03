@@ -55,6 +55,20 @@ objects: the schema catalog and embedded-SQL matcher. There are no direct
   A `WITH` query is checked through its inner `INSERT`, `UPDATE`, or `MERGE`. Definite
   generated-column writes stay findings under every setting.
 
+### Upgrading catalog-backed configurations
+
+The rule now loads a configured `schemaCatalogPath`, including a path
+inherited from a PostgreSQL project. An unreadable or invalid catalog stops
+the check before write analysis. Supply a readable, valid complete or
+ordering catalog, or remove the setting where the project and its rules
+can run without it.
+
+Remove an `extraGeneratedColumns` entry when the selected schema SQL or
+loaded catalog already establishes that column as generated. A catalog-only
+definition can now make an entry stale even when the check finds no writes.
+For example, remove the `{ table: items, column: derived }` entry when
+`schema.json` declares `items.derived` as stored.
+
 ### Unanalyzable SQL
 
 **Behavior change:** this rule previously dropped dynamic executor SQL unless

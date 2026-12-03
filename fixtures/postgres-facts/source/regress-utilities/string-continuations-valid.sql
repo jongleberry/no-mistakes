@@ -18,3 +18,7 @@ VACUUM (VERBOSE U&'tr'
 VACUUM (VERBOSE U&'tr\00'
 '75e') events;
 VACUUM app.public.events;
+PREPARE TRANSACTION U&'!0041' UESCAPE E'!';
+PREPARE TRANSACTION U&'!0041' UESCAPE $$!$$;
+VACUUM (PARALLEL 0_0, BUFFER_USAGE_LIMIT 1_024) postgres.public.events;
+SET CONSTRAINTS postgres.public.events_unique DEFERRED;

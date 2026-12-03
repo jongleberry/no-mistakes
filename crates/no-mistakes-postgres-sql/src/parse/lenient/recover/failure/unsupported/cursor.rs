@@ -66,12 +66,18 @@ impl Cursor<'_> {
         }
         true
     }
+    pub(super) fn relations(&mut self) -> bool {
+        self.name_list(Self::relation)
+    }
     pub(super) fn names(&mut self) -> bool {
-        if !self.name() {
+        self.name_list(Self::name)
+    }
+    fn name_list(&mut self, parse: fn(&mut Self) -> bool) -> bool {
+        if !parse(self) {
             return false;
         }
         while self.comma() {
-            if !self.name() {
+            if !parse(self) {
                 return false;
             }
         }

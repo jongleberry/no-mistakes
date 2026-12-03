@@ -50,31 +50,46 @@ fn head_kind(head: &[&Token], has_using: bool) -> Option<RaiseHead> {
     if head.is_empty() {
         return has_using.then_some(RaiseHead::None);
     }
-    if let Some((used, _)) = wrapper::string_literal_at(head) {
-        let tail = &head[used..];
-        if tail.is_empty() {
-            return Some(RaiseHead::Message);
-        }
-        let [Token::Comma, params @ ..] = tail else {
-            return None;
+    if let Some((used, format)) = wrapper::string_literal_at(head) {
+        let placeholders = format_placeholders(format);
+        return match &head[used..] {
+            [] if placeholders == 0 => Some(RaiseHead::Message),
+            [Token::Comma, params @ ..] if !params.is_empty() => assignment::comma_parts(params)
+                .filter(|parts| parts.len() == placeholders)
+                .filter(|parts| parts.iter().all(|part| assignment::expression(part)))
+                .map(|_| RaiseHead::Message),
+            _ => None,
         };
-        return (!params.is_empty()
-            && assignment::comma_parts(params).is_some_and(|parts| {
-                !parts.is_empty() && parts.into_iter().all(assignment::expression)
-            }))
-        .then_some(RaiseHead::Message);
     }
-    if head.first().is_some_and(|token| word(token, "SQLSTATE")) {
+    if head
+        .first()
+        .is_some_and(|token| wrapper::sqlstate_keyword(token))
+    {
         return wrapper::string_literal_at(&head[1..])
             .is_some_and(|(used, value)| 1 + used == head.len() && wrapper::valid_sqlstate(value))
             .then_some(RaiseHead::Code);
     }
     match head {
-        [Token::Word(condition)] if crate::source::plpgsql_label_word(condition) => {
+        [Token::Word(condition)]
+            if crate::source::plpgsql_label_word(condition)
+                && !(condition.quote_style.is_some()
+                    && condition.value.eq_ignore_ascii_case("sqlstate")) =>
+        {
             Some(RaiseHead::Code)
         }
         _ => None,
     }
+}
+
+fn format_placeholders(format: &str) -> usize {
+    let mut bytes = format.bytes().peekable();
+    let mut count = 0;
+    while let Some(byte) = bytes.next() {
+        if byte == b'%' && bytes.next_if_eq(&b'%').is_none() {
+            count += 1;
+        }
+    }
+    count
 }
 
 fn valid_using(tail: &[&Token], kind: RaiseHead) -> bool {

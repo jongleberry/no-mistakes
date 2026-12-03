@@ -6,7 +6,8 @@ use sqlparser::tokenizer::{Token, TokenWithSpan};
 mod control;
 use control::{after_branch, after_control};
 pub(super) use control::{
-    case_arm_valid, case_header, exception_conditions, string_literal_at, valid_sqlstate,
+    case_arm_valid, case_header, exception_conditions, sqlstate_keyword, string_literal_at,
+    valid_sqlstate,
 };
 
 #[derive(Clone, PartialEq, Eq)]
@@ -38,9 +39,10 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
             return false;
         }
         if word(first, "BEGIN") {
-            if rest
-                .first()
-                .is_none_or(|token| matches!(token, Token::SemiColon))
+            if transaction_begin(rest)
+                || rest
+                    .first()
+                    .is_none_or(|token| matches!(token, Token::SemiColon))
             {
                 return false;
             }
@@ -50,6 +52,10 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
             blocks.push(Block::Begin(block_label, false));
             pending = rest;
         } else if word(first, "DECLARE") {
+            let rest = after_declares(rest);
+            if matches!(rest.first(), Some(Token::SemiColon) | None) {
+                return false;
+            }
             pending_label = pending_label.or(opening);
             pending_declare = true;
             pending = if rest.first().is_some_and(|token| word(token, "BEGIN")) {
@@ -85,6 +91,23 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
         }
     }
     began && !pending_declare && blocks.is_empty()
+}
+
+pub(super) fn after_declares<'a>(mut rest: &'a [&'a Token]) -> &'a [&'a Token] {
+    while rest.first().is_some_and(|token| word(token, "DECLARE")) {
+        rest = &rest[1..];
+    }
+    rest
+}
+
+pub(super) fn transaction_begin(rest: &[&Token]) -> bool {
+    rest.first().is_some_and(|token| {
+        ["TRANSACTION", "WORK", "ISOLATION", "READ", "DEFERRABLE"]
+            .iter()
+            .any(|keyword| word(token, keyword))
+    }) || rest
+        .get(1)
+        .is_some_and(|token| word(rest[0], "NOT") && word(token, "DEFERRABLE"))
 }
 
 fn invalid_step(

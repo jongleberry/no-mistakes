@@ -1,29 +1,23 @@
 use super::Cursor;
-use crate::parse::unicode_decode::escape_char;
-use sqlparser::tokenizer::{Token, TokenWithSpan, Whitespace};
+use crate::parse::unicode_decode::escape_token;
+use crate::source::adjacent_strings::ContinuationGap;
+use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::borrow::Cow;
 
 pub(super) fn code_tokens(original: &[TokenWithSpan]) -> Option<Vec<Cow<'_, Token>>> {
     let mut code: Vec<Cow<'_, Token>> = Vec::new();
-    let mut saw_newline = false;
-    let mut saw_block_comment = false;
+    let mut gap = ContinuationGap::default();
     for item in original {
         if let Token::Whitespace(ws) = &item.token {
-            match ws {
-                Whitespace::Newline | Whitespace::SingleLineComment { .. } => saw_newline = true,
-                Whitespace::MultiLineComment(_) => saw_block_comment = true,
-                Whitespace::Space | Whitespace::Tab => {}
-            }
+            gap.push(ws);
             continue;
         }
-        if saw_newline && !saw_block_comment && append_continuation(&item.token, &mut code)? {
-            saw_newline = false;
-            saw_block_comment = false;
+        if gap.joins() && append_continuation(&item.token, &mut code)? {
+            gap = ContinuationGap::default();
             continue;
         }
         code.push(Cow::Borrowed(&item.token));
-        saw_newline = false;
-        saw_block_comment = false;
+        gap = ContinuationGap::default();
     }
     Some(code)
 }
@@ -58,10 +52,11 @@ pub(super) fn take_string<'a>(cursor: &mut Cursor<'a>) -> Option<&'a str> {
     let value = string_value(token)?;
     cursor.at += 1;
     if matches!(token, Token::UnicodeStringLiteral(_)) && cursor.word("UESCAPE") {
-        let valid = matches!(
-            cursor.tokens.get(cursor.at),
-            Some(Token::SingleQuotedString(text)) if escape_char(text).is_some()
-        );
+        let valid = cursor
+            .tokens
+            .get(cursor.at)
+            .and_then(|token| escape_token(token))
+            .is_some();
         if !valid {
             cursor.at = start;
             return None;

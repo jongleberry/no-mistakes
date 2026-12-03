@@ -113,7 +113,7 @@ impl BodyState {
                         wrapper::exception_conditions(&code[1..at])
                     }
                     None => {
-                        wrapper::case_arm_valid(&code[1..at], false)
+                        wrapper::case_arm_valid(&code[1..at], true)
                             || wrapper::exception_conditions(&code[1..at])
                     }
                     _ => false,
@@ -151,41 +151,4 @@ impl BodyState {
             self.control(&code[at..]);
         }
     }
-}
-
-pub(super) fn loop_control(mut tail: &[&Token]) -> bool {
-    if tail
-        .first()
-        .is_some_and(|token| !word(token, "WHEN") && super::label(token))
-    {
-        tail = &tail[1..];
-    }
-    tail.is_empty() || word(tail[0], "WHEN") && assignment::expression(&tail[1..])
-}
-
-pub(super) fn keyword_statement(first: &Token, code: &[&Token]) -> Option<bool> {
-    let raise = word(first, "RAISE");
-    let assert = word(first, "ASSERT");
-    let is_loop_control = word(first, "EXIT") || word(first, "CONTINUE");
-    if (raise || assert || is_loop_control)
-        && matches!(
-            code.get(1),
-            Some(Token::Assignment | Token::Eq | Token::Period | Token::LBracket)
-        )
-        && assignment::matches(code)
-    {
-        return Some(true);
-    }
-    if raise {
-        return Some(super::raise::matches(&code[1..]));
-    }
-    if assert {
-        return Some(assignment::comma_parts(&code[1..]).is_some_and(|parts| {
-            matches!(parts.len(), 1 | 2) && parts.into_iter().all(assignment::expression)
-        }));
-    }
-    if is_loop_control {
-        return Some(loop_control(&code[1..]));
-    }
-    word(first, "RETURN").then_some(true)
 }

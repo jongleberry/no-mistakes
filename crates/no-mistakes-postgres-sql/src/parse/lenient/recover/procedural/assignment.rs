@@ -36,6 +36,13 @@ pub(super) fn parse_value(mut tokens: Vec<TokenWithSpan>) -> Option<Expr> {
     crate::parse::named_arguments::accept_infix(&mut tokens);
     let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens);
     let mut expression = parser.parse_expr().ok()?;
+    if super::word(&parser.peek_token().token, "ISNULL") {
+        parser.next_token();
+        expression = Expr::IsNull(Box::new(expression));
+    } else if super::word(&parser.peek_token().token, "NOTNULL") {
+        parser.next_token();
+        expression = Expr::IsNotNull(Box::new(expression));
+    }
     crate::parse::named_arguments::rewrite(&mut expression);
     (parser.peek_token().token == Token::EOF).then_some(expression)
 }

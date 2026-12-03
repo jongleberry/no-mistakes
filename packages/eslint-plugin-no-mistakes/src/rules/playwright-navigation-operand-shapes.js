@@ -13,4 +13,12 @@ function unconditionalChainReceiver(node) {
   return receiver;
 }
 
-module.exports = { unconditionalChainReceiver };
+function shortCircuitOperator(node) {
+  if (node?.type === "LogicalExpression") return node.operator;
+  if (node?.type === "AssignmentExpression" && ["&&=", "||=", "??="].includes(node.operator)) {
+    return node.operator.slice(0, -1);
+  }
+  return null;
+}
+
+module.exports = { shortCircuitOperator, unconditionalChainReceiver };

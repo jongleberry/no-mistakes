@@ -2,18 +2,18 @@
 
 const { isFunction, unwrapExpression } = require("./async-ast");
 const {
-  isLocalRequire,
   isReassigned,
   resolveVariable,
   stableConstInitializer,
 } = require("./async-target-bindings");
-const { requireSource } = require("./async-target-sources");
-const { importRegistrar, untracedCall } = require("./playwright-import-registrar");
+const {
+  importRegistrar,
+  memberApi,
+  registrarRequireSource,
+  untracedCall,
+} = require("./playwright-import-registrar");
 const { literalString } = require("./module-mock-helpers");
 const { identityCallback } = require("./playwright-navigation-bindings");
-
-const MODIFIERS = new Set(["only", "skip", "fixme", "fail"]);
-const HOOKS = new Set(["beforeAll", "beforeEach", "afterAll", "afterEach"]);
 
 function createBrowserBindings(context, modules) {
   function staticString(node, seen = new Set()) {
@@ -43,28 +43,6 @@ function createBrowserBindings(context, modules) {
     return match ? propertyKey(match) : null;
   }
 
-  function memberApi(owner, key, allowSteps) {
-    if (!owner) return null;
-    if (owner.kind === "opaque") return owner;
-    if (owner.kind === "namespace") {
-      if (key === null) return { kind: "opaque", reason: "dynamic Playwright test method" };
-      if (key === "test" || (key === "default" && owner.source === "@playwright/test")) {
-        return { kind: "test" };
-      }
-      return key === "mergeTests" ? { kind: "mergeTests" } : null;
-    }
-    if (owner.kind === "describe") return owner;
-    if (owner.kind === "test" || owner.kind === "modifier") {
-      if (key === null) return { kind: "opaque", reason: "dynamic Playwright test method" };
-      if (key === "describe") return { kind: "describe" };
-      if (MODIFIERS.has(key)) return { kind: "modifier", key };
-      if (HOOKS.has(key)) return { kind: "hook", key };
-      if (owner.kind === "test" && key === "extend") return { kind: "extend" };
-      if (allowSteps && owner.kind === "test" && key === "step") return { kind: "step" };
-    }
-    return null;
-  }
-
   function resolveRegistrar(node, seen = new Set(), allowSteps = false) {
     node = unwrapExpression(node);
     if (node.type === "MemberExpression") {
@@ -72,13 +50,7 @@ function createBrowserBindings(context, modules) {
       return memberApi(owner, memberKey(node), allowSteps);
     }
     if (node.type === "CallExpression") {
-      const cjs = allowSteps
-        ? requireSource(node, context)
-        : node.callee.type === "Identifier" &&
-            node.callee.name === "require" &&
-            !isLocalRequire(node.callee, context)
-          ? literalString(node.arguments[0])
-          : null;
+      const cjs = registrarRequireSource(node, context, allowSteps);
       if (cjs && modules.has(cjs)) return { kind: "namespace", source: cjs };
       const api = resolveRegistrar(node.callee, seen, allowSteps);
       return api?.kind === "extend" || api?.kind === "mergeTests" ? { kind: "test" } : null;

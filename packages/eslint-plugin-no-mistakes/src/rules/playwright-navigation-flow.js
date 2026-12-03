@@ -1,7 +1,10 @@
 "use strict";
 
 const { unwrapExpression } = require("./async-ast");
-const { unconditionalChainReceiver } = require("./playwright-navigation-operand-receiver");
+const {
+  shortCircuitOperator,
+  unconditionalChainReceiver,
+} = require("./playwright-navigation-operand-shapes");
 
 const MAX_ACTION_STATES = 32;
 
@@ -118,14 +121,6 @@ function joinFlows(left, right) {
   return joined;
 }
 
-function shortCircuitOperator(node) {
-  if (node?.type === "LogicalExpression") return node.operator;
-  if (node?.type === "AssignmentExpression" && ["&&=", "||=", "??="].includes(node.operator)) {
-    return node.operator.slice(0, -1);
-  }
-  return null;
-}
-
 function shortCircuitFlows(operator, left, current, evaluateRight) {
   const operand = unwrapExpression(left);
   if (operand?.type === "Literal") {
@@ -140,8 +135,7 @@ function shortCircuitFlows(operator, left, current, evaluateRight) {
 function conditionalFlows(test, current, consequent, alternate) {
   const condition = unwrapExpression(test);
   if (condition?.type === "Literal") return (condition.value ? consequent : alternate)(current);
-  const other = current.map(copyFlow);
-  return joinFlows(consequent(current), alternate(other));
+  return joinFlows(consequent(current.map(copyFlow)), alternate(current));
 }
 
 function awaitedOperand(node, current, member, evaluate) {
@@ -191,9 +185,8 @@ function awaitedOperand(node, current, member, evaluate) {
     }
     return current;
   }
-  if (node?.type === "SpreadElement") {
+  if (node?.type === "SpreadElement")
     return awaitedOperand(node.argument, current, member, evaluate);
-  }
   return node?.type === "CallExpression" && !node.optional
     ? awaitedCallOperands(node, current, member, evaluate)
     : current;

@@ -180,3 +180,6 @@ pub(super) fn matching_brace(bytes: &[u8]) -> Option<usize> {
     }
     None
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

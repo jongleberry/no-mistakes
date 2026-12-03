@@ -193,5 +193,6 @@ pub enum CatalogCoverage {
     #[default]
     Complete,
     Ordering,
+    #[serde(skip_deserializing)]
     Partial,
 }

@@ -12,6 +12,7 @@ mod table;
 
 pub(crate) fn record_statement(
     statement: &Statement,
+    tokens: &[sqlparser::tokenizer::TokenWithSpan],
     line: usize,
     source_order: Vec<usize>,
     out: &mut Vec<SqlSchemaEvent>,
@@ -22,6 +23,9 @@ pub(crate) fn record_statement(
             source_order,
             kind,
         });
+        return;
+    }
+    if comment::record_sequence_owner(tokens, line, &source_order, out) {
         return;
     }
     match statement {
@@ -96,6 +100,19 @@ pub(crate) fn record_statement(
             ..
         } => comment::push_drops(names, line, &source_order, out, |name| {
             SqlSchemaEventKind::DropIndex {
+                name,
+                if_exists: *if_exists,
+                cascade: *cascade,
+            }
+        }),
+        Statement::Drop {
+            object_type: ObjectType::Sequence,
+            names,
+            if_exists,
+            cascade,
+            ..
+        } => comment::push_drops(names, line, &source_order, out, |name| {
+            SqlSchemaEventKind::DropSequence {
                 name,
                 if_exists: *if_exists,
                 cascade: *cascade,

@@ -2,7 +2,7 @@ use super::events::SqlSchemaEvent;
 use super::model::SchemaProvenance;
 use super::SchemaState;
 use crate::migration_order::cmp_sql_rel;
-use crate::types::{SqlSchemaFileFacts, SqlUnanalyzableStatement};
+use crate::types::SqlSchemaFileFacts;
 use std::collections::BTreeMap;
 
 mod apply_constraints;
@@ -10,6 +10,9 @@ mod apply_table;
 mod columns;
 mod indexes_sequences;
 mod resolve;
+mod scope;
+mod steps;
+use steps::Step;
 
 pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState {
     let mut ordered: Vec<_> = files.to_vec();
@@ -39,20 +42,6 @@ fn default_search_path() -> Vec<String> {
     vec!["public".to_string()]
 }
 
-enum Step<'a> {
-    Event(&'a SqlSchemaEvent),
-    Unanalyzable(&'a SqlUnanalyzableStatement),
-}
-
-impl<'a> Step<'a> {
-    fn sort_key(&self) -> (&[usize], usize, u8) {
-        match self {
-            Self::Event(e) => (e.source_order.as_slice(), e.line, 0),
-            Self::Unanalyzable(u) => (u.source_order.as_slice(), u.line, 1),
-        }
-    }
-}
-
 fn replay_file(state: &mut SchemaState, file: &str, facts: &SqlSchemaFileFacts) {
     let mut steps: Vec<Step<'_>> =
         Vec::with_capacity(facts.schema_events.len() + facts.unanalyzable_statements.len());
@@ -66,23 +55,59 @@ fn replay_file(state: &mut SchemaState, file: &str, facts: &SqlSchemaFileFacts) 
     );
     steps.sort_by(|left, right| left.sort_key().cmp(&right.sort_key()));
     let mut tx = columns::TxState::default();
+    let mut pending = scope::PendingForeignKeys::default();
+    let mut previous = None;
     for step in steps {
+        let order = step.sort_key().0;
+        if previous != Some(order) {
+            pending.flush(state, file);
+            previous = Some(order);
+        }
         match step {
-            Step::Event(event) => apply_event(state, &mut tx, file, event),
+            Step::Event(event) => apply_event(state, &mut tx, &mut pending, file, event),
             Step::Unanalyzable(stmt) => resolve::apply_unanalyzable(state, file, stmt),
         }
     }
+    pending.flush(state, file);
 }
 
-fn apply_event(
+fn apply_event<'a>(
     state: &mut SchemaState,
     tx: &mut columns::TxState,
+    pending: &mut scope::PendingForeignKeys<'a>,
     file: &str,
-    event: &SqlSchemaEvent,
+    event: &'a SqlSchemaEvent,
 ) {
     use super::events::SqlSchemaEventKind as Kind;
     let provenance = SchemaProvenance::new(file, event.line);
+    if tx.unknown_path && scope::depends_on_search_path(&event.kind) {
+        resolve::poison_all_defined(
+            state,
+            &super::model::SchemaCoverageCategory::ALL,
+            "statement target depends on an unknown search_path",
+            &provenance,
+        );
+        return;
+    }
     match &event.kind {
+        Kind::UnknownSearchPath => {
+            tx.unknown_path = true;
+        }
+        Kind::OpaqueAlter {
+            table,
+            if_exists,
+            categories,
+            reason,
+            partition,
+        } => scope::opaque_alter(
+            state,
+            table,
+            *if_exists,
+            categories,
+            reason,
+            partition.as_ref(),
+            &provenance,
+        ),
         Kind::BeginTransaction => tx.begin(),
         Kind::CommitTransaction { chain } => tx.commit(state, *chain),
         Kind::SearchPath {
@@ -91,26 +116,9 @@ fn apply_event(
             local,
         } => tx.set_search_path(state, schemas, *default, *local, default_search_path),
         Kind::CreateTable(create) => apply_table::create_table(state, create, &provenance),
-        Kind::AddColumn {
-            table,
-            table_if_exists,
-            if_not_exists,
-            column,
-            constraints,
-        } => apply_table::add_column(
-            state,
-            table,
-            *table_if_exists,
-            *if_not_exists,
-            column,
-            constraints,
-            &provenance,
-        ),
-        Kind::AddConstraint {
-            table,
-            table_if_exists,
-            constraint,
-        } => apply_table::add_constraint(state, table, *table_if_exists, constraint, &provenance),
+        Kind::AddColumn { .. } | Kind::AddConstraint { .. } => {
+            pending.apply_or_defer(state, &event.kind, &provenance)
+        }
         Kind::ValidateConstraint { table, name } => {
             if let Some(rel) = resolve::existing_mut(state, table) {
                 if let Some(fk) = rel.foreign_keys.get_mut(name) {
@@ -155,7 +163,9 @@ fn apply_event(
             cascade,
         } => apply_table::drop_table(state, table, *if_exists, *cascade, &provenance),
         Kind::CreateIndex(index) => indexes_sequences::create_index(state, index, &provenance),
-        Kind::DropIndex { name, .. } => indexes_sequences::drop_index(state, name),
+        Kind::DropIndex { name, cascade, .. } => {
+            indexes_sequences::drop_index(state, name, *cascade, &provenance)
+        }
         Kind::CreateSequence {
             name,
             if_not_exists,
@@ -169,21 +179,11 @@ fn apply_event(
             owned_by.as_ref().map(|opt| opt.as_deref()),
             &provenance,
         ),
-        Kind::CommentTable { table, comment } => {
-            if let Some(rel) = resolve::existing_mut(state, table) {
-                rel.comment = comment.clone();
-                rel.comment_provenance = comment.as_ref().map(|_| provenance);
-            }
+        Kind::AlterSequenceOwner { .. } | Kind::DropSequence { .. } => {
+            indexes_sequences::ownership::apply(state, &event.kind, &provenance)
         }
-        Kind::CommentColumn {
-            table,
-            column,
-            comment,
-        } => {
-            if let Some(col) = resolve::column_mut(state, table, column) {
-                col.comment = comment.clone();
-                col.comment_provenance = comment.as_ref().map(|_| provenance);
-            }
+        Kind::CommentTable { .. } | Kind::CommentColumn { .. } => {
+            scope::apply_comment(state, &event.kind, provenance);
         }
         Kind::Opaque {
             target,

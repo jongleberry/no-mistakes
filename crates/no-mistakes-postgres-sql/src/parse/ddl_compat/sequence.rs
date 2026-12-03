@@ -16,20 +16,9 @@ fn rewrite_alter_sequence(code: &[TokenWithSpan]) -> Option<Vec<TokenWithSpan>> 
         return None;
     }
     let _ = parser.parse_keywords(&[Keyword::IF, Keyword::EXISTS]);
-    let name = parser.parse_object_name(false).ok()?;
-    if parser.parse_keywords(&[Keyword::OWNED, Keyword::BY]) {
-        let owner = if parser.parse_keyword(Keyword::NONE) {
-            "NONE".to_string()
-        } else {
-            parser.parse_object_name(false).ok()?.to_string()
-        };
-        expect_end(&mut parser).ok()?;
-        let sql = format!("CREATE SEQUENCE IF NOT EXISTS {name} OWNED BY {owner}");
-        let mut rewritten = crate::parse::unicode::tokenize_with_location(&sql, false);
-        for token in &mut rewritten {
-            token.span = code[0].span;
-        }
-        return Some(rewritten);
+    parser.parse_object_name(false).ok()?;
+    if sequence_owner(code).is_some() {
+        return Some(discard_plans(code));
     }
     if parser.parse_keywords(&[Keyword::OWNER, Keyword::TO]) {
         let valid_owner = parser.parse_keyword(Keyword::CURRENT_USER)
@@ -40,13 +29,47 @@ fn rewrite_alter_sequence(code: &[TokenWithSpan]) -> Option<Vec<TokenWithSpan>> 
             return None;
         }
         expect_end(&mut parser).ok()?;
-        return Some(
-            ["DISCARD", "PLANS"]
-                .map(|kw| TokenWithSpan::new(Token::make_keyword(kw), code[0].span))
-                .to_vec(),
-        );
+        return Some(discard_plans(code));
     }
     None
+}
+
+fn discard_plans(code: &[TokenWithSpan]) -> Vec<TokenWithSpan> {
+    ["DISCARD", "PLANS"]
+        .map(|kw| TokenWithSpan::new(Token::make_keyword(kw), code[0].span))
+        .to_vec()
+}
+
+pub(crate) fn sequence_owner(
+    tokens: &[TokenWithSpan],
+) -> Option<(
+    sqlparser::ast::ObjectName,
+    bool,
+    Option<sqlparser::ast::ObjectName>,
+)> {
+    let mut head = tokens
+        .iter()
+        .filter(|t| !matches!(t.token, Token::Whitespace(_)));
+    if !head.next().is_some_and(|t| word(t, "ALTER"))
+        || !head.next().is_some_and(|t| word(t, "SEQUENCE"))
+    {
+        return None;
+    }
+    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens.to_vec());
+    let _ = parser.parse_keywords(&[Keyword::ALTER, Keyword::SEQUENCE]);
+    let if_exists = parser.parse_keywords(&[Keyword::IF, Keyword::EXISTS]);
+    let name = parser.parse_object_name(false).ok()?;
+    if !parser.parse_keywords(&[Keyword::OWNED, Keyword::BY]) {
+        return None;
+    }
+    let owner = if parser.parse_keyword(Keyword::NONE) {
+        None
+    } else {
+        Some(parser.parse_object_name(false).ok()?)
+    };
+    let _ = parser.consume_token(&Token::SemiColon);
+    expect_end(&mut parser).ok()?;
+    Some((name, if_exists, owner))
 }
 
 fn rewrite_identity_sequence_name(code: &[TokenWithSpan]) -> Option<Vec<TokenWithSpan>> {
@@ -84,4 +107,19 @@ fn rewrite_identity_sequence_name(code: &[TokenWithSpan]) -> Option<Vec<TokenWit
         return None;
     };
     (check.peek_token().token == Token::EOF).then_some(rewritten)
+}
+
+pub(in crate::parse) fn sequence_sources(
+    tokens: &[TokenWithSpan],
+) -> std::collections::BTreeMap<sqlparser::tokenizer::Location, std::sync::Arc<[TokenWithSpan]>> {
+    tokens
+        .split_inclusive(|token| token.token == Token::SemiColon)
+        .filter_map(|chunk| {
+            sequence_owner(chunk)?;
+            let head = chunk
+                .iter()
+                .find(|token| !matches!(token.token, Token::Whitespace(_)))?;
+            Some((head.span.start, std::sync::Arc::from(chunk)))
+        })
+        .collect()
 }

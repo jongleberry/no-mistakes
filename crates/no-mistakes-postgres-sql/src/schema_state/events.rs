@@ -1,3 +1,6 @@
+mod index;
+pub use index::{SqlSchemaCreateIndex, SqlSchemaIndexKeyDef};
+
 use super::model::{SchemaCoverageCategory, SchemaGeneratedKind, SchemaIdentityKind};
 use serde::{Deserialize, Serialize};
 
@@ -26,6 +29,14 @@ pub enum SqlSchemaEventKind {
         schemas: Vec<String>,
         default: bool,
         local: bool,
+    },
+    UnknownSearchPath,
+    OpaqueAlter {
+        table: SqlQualifiedName,
+        if_exists: bool,
+        categories: Vec<SchemaCoverageCategory>,
+        reason: String,
+        partition: Option<SqlQualifiedName>,
     },
     CreateTable(SqlSchemaCreateTable),
     AddColumn {
@@ -75,6 +86,16 @@ pub enum SqlSchemaEventKind {
         if_not_exists: bool,
         temporary: bool,
         owned_by: Option<Option<Vec<String>>>,
+    },
+    AlterSequenceOwner {
+        name: SqlQualifiedName,
+        if_exists: bool,
+        owner: Option<Vec<String>>,
+    },
+    DropSequence {
+        name: SqlQualifiedName,
+        if_exists: bool,
+        cascade: bool,
     },
     CommentTable {
         table: SqlQualifiedName,
@@ -131,12 +152,14 @@ pub enum SqlSchemaConstraintDef {
         name: Option<String>,
         columns: Vec<String>,
         deferrable: bool,
+        include_columns: Vec<String>,
         line: usize,
     },
     Unique {
         name: Option<String>,
         columns: Vec<String>,
         deferrable: bool,
+        include_columns: Vec<String>,
         line: usize,
     },
     ForeignKey {
@@ -157,26 +180,4 @@ pub enum SqlSchemaConstraintDef {
         validated: bool,
         line: usize,
     },
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SqlSchemaCreateIndex {
-    pub name: Option<SqlQualifiedName>,
-    pub table: SqlQualifiedName,
-    pub unique: bool,
-    pub access_method: String,
-    pub keys: Vec<SqlSchemaIndexKeyDef>,
-    pub include_columns: Vec<String>,
-    pub predicate: Option<String>,
-    pub definition: String,
-    pub if_not_exists: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SqlSchemaIndexKeyDef {
-    pub column: Option<String>,
-    pub expression: String,
-    pub opclass: Option<String>,
-    pub descending: bool,
-    pub nulls_first: bool,
 }

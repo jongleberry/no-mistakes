@@ -47,6 +47,7 @@ pub(super) fn extract_column(
                     name: opt_name,
                     columns: vec![name.clone()],
                     deferrable: is_deferrable(pk.characteristics.as_ref()),
+                    include_columns: pk.include.iter().map(ident_key).collect(),
                     line: col_line,
                 });
             }
@@ -55,6 +56,7 @@ pub(super) fn extract_column(
                     name: opt_name,
                     columns: vec![name.clone()],
                     deferrable: is_deferrable(unique.characteristics.as_ref()),
+                    include_columns: unique.include.iter().map(ident_key).collect(),
                     line: col_line,
                 });
             }
@@ -109,6 +111,7 @@ pub(super) fn extract_table_constraint(
             name: pk.name.as_ref().map(ident_key),
             columns: pk.columns.iter().filter_map(index_column_name).collect(),
             deferrable: is_deferrable(pk.characteristics.as_ref()),
+            include_columns: pk.include.iter().map(ident_key).collect(),
             line,
         }),
         TableConstraint::Unique(unique) => Some(SqlSchemaConstraintDef::Unique {
@@ -119,6 +122,7 @@ pub(super) fn extract_table_constraint(
                 .filter_map(index_column_name)
                 .collect(),
             deferrable: is_deferrable(unique.characteristics.as_ref()),
+            include_columns: unique.include.iter().map(ident_key).collect(),
             line,
         }),
         TableConstraint::ForeignKey(fk) => extract_fk(None, None, fk, validated, line),

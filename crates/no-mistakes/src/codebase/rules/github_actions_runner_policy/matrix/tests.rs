@@ -294,3 +294,44 @@ fn a_later_invalid_include_cannot_hide_an_appended_array_runner() {
         RunsOn::Array
     ));
 }
+
+#[test]
+fn runner_policy_keeps_definite_labels_when_matrix_analysis_is_incomplete() {
+    use crate::codebase::rules::github_actions_runner_policy::diagnostics_with_files_and_sources;
+    use crate::codebase::ts_source::{FileInventory, SourceStore};
+    use std::sync::Arc;
+
+    let root = crate::test_support::rule_fixture_root(RULE_ID)
+        .join("matrix-membership-review")
+        .canonicalize()
+        .unwrap();
+    let files = ["exclude-limit.yml", "dynamic-membership.yml"]
+        .map(|file| root.join(".github/workflows").join(file));
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
+    for mode in ["advise", "ignore"] {
+        let config = serde_yaml::from_str(&format!(r#"
+rules:
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      unanalyzable: {mode}
+      allowedLabels: [fleet-allowed]
+      requiredJobs:
+        dynamic-membership.yml:dynamic: fleet-allowed
+      exactLabelJobs:
+        fleet-dynamic: []
+      restrictedLabels:
+        fleet-dynamic: {{ disallowServices: true }}
+"#)).unwrap();
+        let report = diagnostics_with_files_and_sources(&root, &config, &files, &sources, false).unwrap();
+        assert_eq!(report.findings.len(), 3, "{mode}: {:?}", report.findings);
+        assert!(report.findings.iter().any(|item| item.message.contains("disallowed runner label `fleet-denied`")));
+        assert!(report.findings.iter().any(|item| item.message.contains("disallowed runner label `fleet-dynamic`")));
+        assert!(report.findings.iter().any(|item| item.message.contains("must not declare `services`")));
+        assert_eq!(report.advisories.len(), usize::from(mode == "advise"));
+        if mode == "advise" {
+            assert!(report.advisories.iter().any(|item| item.message.contains("static comparison work limit")));
+            assert!(report.advisories.iter().any(|item| item.message.contains("missing or not a static mapping")));
+        }
+    }
+}

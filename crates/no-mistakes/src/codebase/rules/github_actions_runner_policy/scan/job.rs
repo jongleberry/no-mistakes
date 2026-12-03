@@ -87,19 +87,16 @@ pub(super) fn check_job(
         }
         return;
     };
-    let (resolved, membership_known) = match workflow_yaml::runner_values(doc, job, runner) {
-        Ok(RunnerValues::Projected(job, runs_on)) => (resolve_runs_on(&job, &runs_on), true),
-        Ok(RunnerValues::LiteralWithUnknownMembership(label)) => (
-            RunsOn::Partial {
-                labels: BTreeSet::from([label.trim().to_owned()]),
-                reason: MATRIX_PROJECTION_LIMIT.into(),
-            },
-            false,
-        ),
-        Err(reason) => (RunsOn::Unanalyzable(reason.into()), false),
+    let resolved = match workflow_yaml::runner_values(doc, job, runner) {
+        Ok(RunnerValues::Projected(job, runs_on)) => resolve_runs_on(&job, &runs_on),
+        Ok(RunnerValues::LiteralWithUnknownMembership(label)) => RunsOn::LiteralWithUnknownMembership {
+            label: label.trim().to_owned(),
+            reason: MATRIX_PROJECTION_LIMIT.into(),
+        },
+        Err(reason) => RunsOn::Unanalyzable(reason.into()),
     };
-    let (labels, uncertainty) = match resolved {
-        RunsOn::Labels(labels) => (Some(labels), None),
+    let (labels, uncertainty, membership_known) = match resolved {
+        RunsOn::Labels(labels) => (Some(labels), None, true),
         RunsOn::Array => {
             out.unresolved_jobs.insert(wj);
             let msg = format!(
@@ -108,8 +105,11 @@ pub(super) fn check_job(
             out.diagnostics.findings.push(finding(rel, runs_on_line, job_id, msg));
             return;
         }
-        RunsOn::Partial { labels, reason } => (Some(labels), Some(reason)),
-        RunsOn::Unanalyzable(reason) => (None, Some(reason)),
+        RunsOn::Partial { labels, reason } => (Some(labels), Some(reason), true),
+        RunsOn::LiteralWithUnknownMembership { label, reason } => {
+            (Some(BTreeSet::from([label])), Some(reason), false)
+        }
+        RunsOn::Unanalyzable(reason) => (None, Some(reason), false),
     };
     if let Some(reason) = uncertainty {
         out.unresolved_jobs.insert(wj.clone());

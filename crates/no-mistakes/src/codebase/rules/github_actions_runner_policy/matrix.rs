@@ -10,6 +10,7 @@ pub(super) use render::{lookup_value_path, scalar_string, LookupBudget, LookupEr
 pub(super) enum RunsOn {
     Labels(BTreeSet<String>),
     Partial { labels: BTreeSet<String>, reason: String },
+    LiteralWithUnknownMembership { label: String, reason: String },
     Array,
     Unanalyzable(String),
 }
@@ -52,7 +53,7 @@ fn resolve_string(job: &Mapping, raw: &str) -> RunsOn {
                 labels: BTreeSet::from([trimmed.to_string()]),
                 reason,
             },
-            Err(reason) => RunsOn::Unanalyzable(reason),
+            Err(reason) => RunsOn::LiteralWithUnknownMembership { label: trimmed.to_owned(), reason },
         };
     }
     let segments = match parse_template(trimmed) {

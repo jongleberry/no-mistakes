@@ -1,0 +1,19 @@
+on: push
+jobs:
+  dynamic:
+    runs-on: fleet-dynamic
+    strategy:
+      matrix: ${{ fromJSON(inputs.matrix) }}
+    services:
+      redis:
+        image: redis:7
+    steps:
+      - run: echo ok
+  excluded:
+    runs-on: fleet-dynamic
+    strategy:
+      matrix:
+        gate: [stable]
+        exclude: [{ gate: stable }]
+    steps:
+      - run: echo ok

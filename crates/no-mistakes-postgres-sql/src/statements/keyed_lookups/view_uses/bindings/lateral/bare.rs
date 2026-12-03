@@ -1,6 +1,26 @@
-use super::{References, RowDependencies, RowDependency, Scope};
+use super::{LateralDependencies, References, RowDependencies, RowDependency, Scope};
 use crate::idents::relation_part_key;
 use crate::statement_facts::SqlViewKeyCondition;
+use crate::statements::keyed_lookups::table::factor_alias;
+use sqlparser::ast::TableFactor;
+
+impl Scope {
+    pub(in super::super) fn record_named_opaque_lateral(
+        &mut self,
+        factor: &TableFactor,
+        qualifier: &str,
+        output: &LateralDependencies,
+    ) {
+        if matches!(factor, TableFactor::Derived { .. }) {
+            self.opaque_lateral_columns
+                .extend(output.all.iter().cloned());
+        } else if factor_alias(factor).is_none_or(|alias| alias.columns.is_empty())
+            && crate::statements::table_function::could_expose_unnest_alias(factor)
+        {
+            self.possible_scalar_functions.insert(qualifier.to_owned());
+        }
+    }
+}
 
 impl References<'_> {
     pub(super) fn bare(&mut self, column: &str) {

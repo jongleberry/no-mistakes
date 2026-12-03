@@ -31,6 +31,78 @@ fn repeated_cte_layouts_resolve_the_external_source_once_per_inference() {
 }
 
 #[test]
+fn layout_inference_respects_external_and_recursive_cte_boundaries() {
+    let statements = scope_boundary_statements();
+    let query = |index: usize| match &statements[index] {
+        Statement::Query(query) => query,
+        _ => panic!("expected a saved SELECT"),
+    };
+    let named = |_: &str| Some(SingleOutput::Named("k".into()));
+    let unnamed = |_: &str| Some(SingleOutput::Unnamed);
+    assert_eq!(
+        query_projection_labels_with_ctes(query(0), Some(&named), None),
+        Some(vec![Some("k".into())])
+    );
+    assert_eq!(
+        query_projection_labels_with_ctes(query(0), Some(&unnamed), None),
+        Some(vec![None])
+    );
+    assert_eq!(
+        query_projection_labels_with_ctes(query(0), None, None),
+        Some(vec![None])
+    );
+    assert_eq!(
+        query_projection_labels_with_ctes(query(1), None, None),
+        Some(vec![Some("k".into())])
+    );
+    assert_eq!(
+        query_projection_labels_with_ctes(query(2), None, None),
+        Some(vec![None])
+    );
+}
+
+#[test]
+fn output_labels_follow_nested_join_scopes_and_recognized_syntax() {
+    let statements = scope_boundary_statements();
+    let labels: Vec<_> = statements[3..]
+        .iter()
+        .flat_map(|statement| {
+            let Statement::Query(query) = statement else {
+                panic!("expected a saved SELECT");
+            };
+            query.body.as_select().unwrap().projection.iter()
+        })
+        .map(|item| {
+            let SelectItem::UnnamedExpr(expr) = item else {
+                panic!("expected an unnamed projection");
+            };
+            implicit_output_label(expr)
+        })
+        .collect();
+    assert_eq!(
+        labels,
+        [
+            Some("k".into()),
+            None,
+            Some("k".into()),
+            Some("k".into()),
+            None,
+            Some("point".into()),
+            Some("substr".into()),
+            None,
+        ]
+    );
+}
+
+fn scope_boundary_statements() -> Vec<Statement> {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-aggregate-demand/output-label-scope-boundaries.sql"
+    ));
+    Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap()
+}
+
+#[test]
 fn scalar_and_conditional_output_labels_preserve_only_known_postgresql_names() {
     let sql = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),

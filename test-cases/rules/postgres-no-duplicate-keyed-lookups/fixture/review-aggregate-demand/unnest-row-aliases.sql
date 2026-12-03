@@ -1,0 +1,5 @@
+SELECT 1 FROM LATERAL pg_catalog.unnest(ARRAY[1]) AS n;
+SELECT 1 FROM LATERAL app.unnest(ARRAY[1]) AS n;
+SELECT 1 FROM unnest(ARRAY[1]) AS n;
+SELECT 1 FROM unnest(ARRAY[1], ARRAY[2]) AS n;
+SELECT 1 FROM LATERAL pg_catalog.unnest(ARRAY[1], ARRAY[2]) AS n;

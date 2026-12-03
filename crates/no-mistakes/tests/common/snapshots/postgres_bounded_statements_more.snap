@@ -10630,6 +10630,22 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM accounts WHERE id IN (SELECT id FROM pg_catalog.generate_series(1, 3) LIMIT 1);",
           "target": "table:accounts"
+        },
+        {
+          "file": "sql/projected-column-coverage.sql",
+          "line": 6,
+          "message": "sql/projected-column-coverage.sql:6: DELETE can remove every row of accounts; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM accounts WHERE id IN (",
+          "target": "table:accounts"
+        },
+        {
+          "file": "sql/projected-column-coverage.sql",
+          "line": 9,
+          "message": "sql/projected-column-coverage.sql:9: DELETE can remove every row of accounts; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM accounts WHERE id IN (",
+          "target": "table:accounts"
         }
       ],
       "warnings": []

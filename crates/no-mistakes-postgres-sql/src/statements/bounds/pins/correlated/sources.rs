@@ -125,14 +125,13 @@ fn function_factor_columns(
     frame: &mut super::Frame,
 ) -> Option<std::collections::BTreeSet<String>> {
     if let Some(columns) = scalar_factor_columns(factor) {
-        Some(columns.into_iter().collect())
-    } else {
-        if let Some(alias) = alias {
-            frame
-                .scope
-                .columns
-                .extend(alias.columns.iter().map(|column| ident_key(&column.name)));
-        }
-        None
+        return Some(columns.into_iter().collect());
     }
+    let definitions = &alias?.columns;
+    let names = definitions.iter().map(|column| ident_key(&column.name));
+    if !definitions.is_empty() && definitions.iter().all(|column| column.data_type.is_some()) {
+        return Some(names.collect());
+    }
+    frame.scope.columns.extend(names);
+    None
 }

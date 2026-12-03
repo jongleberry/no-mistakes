@@ -100,7 +100,7 @@ fn lateral_grouping_labels_preserve_input_precedence_and_row_dependencies() {
         super::collect(statement, &mut views);
     }
     let keys: Vec<_> = views.iter().map(|view| view.proven_id).collect();
-    assert_eq!(keys, [false, false, true]);
+    assert_eq!(keys, [false, false, true, false, true]);
 }
 
 #[test]

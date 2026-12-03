@@ -150,13 +150,9 @@ impl<'a> Bindings<'a> {
             return operand;
         };
         if let Some(dependencies) = &operand.dependencies {
-            if columns.is_none()
-                && alias.is_none_or(|alias| alias.columns.is_empty())
-                && crate::statements::table_function::could_expose_unnest_alias(factor)
-            {
+            if columns.is_none() {
                 self.scope
-                    .possible_scalar_functions
-                    .insert(qualifier.clone());
+                    .record_named_opaque_lateral(factor, &qualifier, dependencies);
             }
             self.scope
                 .lateral_outputs

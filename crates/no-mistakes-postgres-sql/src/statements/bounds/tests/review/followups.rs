@@ -140,9 +140,11 @@ fn qualified_scalar_functions_and_unknown_record_layouts_preserve_ownership() {
     let sql = include_str!(concat!(env!("CARGO_MANIFEST_DIR"),
         "/../../test-cases/rules/postgres-bounded-statements/fixture/sql/projected-column-coverage.sql"));
     let shapes = shape(sql);
-    assert_eq!(shapes.len(), 3);
+    assert_eq!(shapes.len(), 7);
     assert_eq!(shapes[0], "delete: accounts");
-    assert!(shapes[1..].iter().all(|shape| shape.contains("[id=")));
+    assert!(shapes[1..3].iter().all(|shape| shape.contains("[id=")));
+    assert_eq!(shapes[3..5], ["delete: accounts", "delete: accounts"]);
+    assert!(shapes[5..].iter().all(|shape| shape.contains("[id=")));
 }
 
 #[test]

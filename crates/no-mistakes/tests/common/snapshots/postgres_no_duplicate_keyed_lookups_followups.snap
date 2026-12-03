@@ -1260,8 +1260,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "followups/lateral-grouping-column-scope.sql",
-          "line": 26,
-          "message": "followups/lateral-grouping-column-scope.sql:26: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "line": 25,
+          "message": "followups/lateral-grouping-column-scope.sql:25: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/lateral-grouping-column-scope.sql",
+          "line": 33,
+          "message": "followups/lateral-grouping-column-scope.sql:33: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/lateral-grouping-column-scope.sql",
+          "line": 45,
+          "message": "followups/lateral-grouping-column-scope.sql:45: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "FROM view_people v",
           "target": "view_people"
@@ -1848,6 +1864,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "followups/nested-using-null-matches.sql:4: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/opaque-named-lateral.sql",
+          "line": 14,
+          "message": "followups/opaque-named-lateral.sql:14: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "followups/opaque-named-lateral.sql",
+          "line": 2,
+          "message": "followups/opaque-named-lateral.sql:2: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
           "target": "view_people"
         },
         {

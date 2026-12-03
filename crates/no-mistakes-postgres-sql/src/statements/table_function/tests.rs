@@ -78,6 +78,25 @@ fn json_each_and_incompatible_builtin_argument_signatures() {
 }
 
 #[test]
+fn unnest_whole_row_alias_requires_one_builtin_argument() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-aggregate-demand/unnest-row-aliases.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let can_expose: Vec<_> = statements
+        .iter()
+        .map(|statement| {
+            let Statement::Query(query) = statement else {
+                panic!("expected a saved SELECT");
+            };
+            super::could_expose_unnest_alias(&query.body.as_select().unwrap().from[0].relation)
+        })
+        .collect();
+    assert_eq!(can_expose, [true, false, true, false, false]);
+}
+
+#[test]
 fn table_function_signature_types_cover_supported_and_rejected_forms() {
     let sql = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -131,6 +150,8 @@ fn table_function_signature_types_cover_supported_and_rejected_forms() {
             None,
             None,
             names(&["generate_series"]),
+            None,
+            None,
         ]
     );
 }

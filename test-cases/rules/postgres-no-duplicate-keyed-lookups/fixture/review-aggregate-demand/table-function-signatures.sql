@@ -29,3 +29,5 @@ LANGUAGE sql AS 'SELECT $1';
 SELECT 1 FROM generate_series(1, date '2024-01-02') AS g;
 SELECT 1 FROM generate_series(date '2024-01-01', date '2024-01-02', 1);
 SELECT 1 FROM generate_series(1, 5::numeric, 1);
+SELECT 1 FROM jsonb_path_query('{}'::jsonb, '$'::text);
+SELECT 1 FROM jsonb_path_query('{}'::jsonb, '$', (silent) => true);

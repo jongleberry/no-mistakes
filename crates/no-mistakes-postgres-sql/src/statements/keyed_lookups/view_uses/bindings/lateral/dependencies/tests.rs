@@ -111,6 +111,7 @@ fn natural_left_null_extension_tracks_opaque_match_columns() {
 
 #[test]
 fn using_match_tracks_nested_null_extension_of_the_key() {
+    use crate::statement_facts::{SqlAliasedViewPeer, SqlViewKeyCondition};
     let sql = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/nested-using-null-matches.sql"
@@ -135,7 +136,152 @@ fn using_match_tracks_nested_null_extension_of_the_key() {
             scope.lateral_outputs["d"].independence("lookup", 0)
         })
         .collect();
-    assert!(matches!(proofs.as_slice(), [None, Some(_)]), "{proofs:?}");
+    assert_eq!(
+        proofs,
+        [
+            None,
+            Some(vec![vec![SqlViewKeyCondition::Column {
+                peer: SqlAliasedViewPeer {
+                    relation: "view_people".into(),
+                    column_aliases: Vec::new(),
+                },
+                column: "k".into(),
+                present: true,
+            }]])
+        ]
+    );
+}
+
+#[test]
+fn nested_null_matches_retain_declared_and_catalog_column_ownership() {
+    use super::super::super::null_extension::may_be_null_extended;
+    use crate::statement_facts::SqlViewKeyCondition;
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/null-match-projection.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let bindings: Vec<_> = statements
+        .iter()
+        .map(|statement| {
+            let Statement::Query(query) = statement else {
+                panic!("expected a saved SELECT");
+            };
+            let mut candidates = Vec::new();
+            collect_bindings(
+                query.body.as_select().unwrap(),
+                false,
+                &(),
+                &[],
+                &mut candidates,
+                &mut FxHashSet::default(),
+            )
+        })
+        .collect();
+    for column in ["renamed", "joined_name"] {
+        let matches = bindings[0].unqualified_null_matches(column);
+        assert!(
+            matches
+                .iter()
+                .any(|dep| dep.index == 0 && dep.conditions.is_empty()),
+            "{column}: {matches:?}"
+        );
+    }
+    let matches = bindings[0].unqualified_null_matches("catalog_column");
+    assert!(matches.iter().any(|dep| matches!(
+        dep.conditions.as_slice(),
+        [SqlViewKeyCondition::Column { peer, column, present: true }]
+            if dep.index == 0 && peer.relation == "notes" && column == "catalog_column"
+    )));
+    assert_eq!(
+        bindings[1].lateral_outputs["d"].independence("lookup", 0),
+        None
+    );
+    let mut conditions = Vec::new();
+    assert!(!may_be_null_extended(
+        &bindings[3],
+        &bindings[2..3],
+        "app.notes",
+        "id",
+        &mut conditions,
+    ));
+    assert!(matches!(
+        conditions.as_slice(),
+        [conjunction] if matches!(conjunction.as_slice(), [SqlViewKeyCondition::Schema(guard)]
+            if guard.relation == "app.notes" && !guard.matches_default_schema)
+    ));
+}
+
+#[test]
+fn lookup_proofs_track_nullable_coalesce_inputs_and_order_ordinals() {
+    use super::super::super::super::key::KeyProof;
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/lookup-expression-ownership.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let mut cases = statements.iter().map(|statement| {
+        let Statement::Query(query) = statement else {
+            panic!("expected a saved SELECT");
+        };
+        let mut candidates = Vec::new();
+        let scope = collect_bindings(
+            query.body.as_select().unwrap(),
+            false,
+            &(),
+            &[],
+            &mut candidates,
+            &mut FxHashSet::default(),
+        );
+        let [view] = candidates.as_slice() else {
+            panic!("expected one view candidate");
+        };
+        let proved = view.key_proof != KeyProof::None
+            || !view.column_keys.is_empty()
+            || !view.qualified_peer_keys.is_empty();
+        (scope, proved)
+    });
+    assert!(!cases.next().unwrap().1);
+    assert!(cases.next().unwrap().1);
+    let (dependent, _) = cases.next().unwrap();
+    let (independent, _) = cases.next().unwrap();
+    assert_eq!(dependent.lateral_outputs["d"].independence("id", 0), None);
+    assert_eq!(
+        independent.lateral_outputs["d"].independence("id", 0),
+        Some(Vec::new())
+    );
+}
+
+#[test]
+fn opaque_named_lateral_can_supply_a_bare_column_before_row_alias_fallback() {
+    use crate::statement_facts::SqlViewKeyCondition;
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/opaque-named-lateral.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let mut scopes = statements.iter().map(|statement| {
+        let Statement::Query(query) = statement else {
+            panic!("expected a saved SELECT");
+        };
+        collect_bindings(
+            query.body.as_select().unwrap(),
+            false,
+            &(),
+            &[],
+            &mut Vec::new(),
+            &mut FxHashSet::default(),
+        )
+    });
+    let outer_column = scopes.next().unwrap();
+    let local_column = scopes.next().unwrap();
+    let dependencies = outer_column.lateral_outputs["d"]
+        .independence("id", 0)
+        .unwrap();
+    assert!(dependencies
+        .iter()
+        .any(|guards| guards.contains(&SqlViewKeyCondition::Unknown)));
+    assert!(!local_column.lateral_outputs.contains_key("d"));
 }
 
 #[test]

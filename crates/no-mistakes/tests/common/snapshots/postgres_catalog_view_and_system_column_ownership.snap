@@ -15,30 +15,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "partition-key"
         },
         {
-          "file": "queries.mts",
-          "line": 5,
-          "message": "queries.mts:5: postgres-bounded-statements application #0 has unresolved SQL for select: unknown-relation",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "query(\"SELECT t.key FROM items t CROSS JOIN pg_inherits i WHERE key = $1\");",
-          "target": "select"
-        },
-        {
-          "file": "queries.mts",
-          "line": 6,
-          "message": "queries.mts:6: postgres-bounded-statements application #0 has unresolved SQL for select: unknown-relation",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "query(\"SELECT t.key FROM items t CROSS JOIN pg_class c WHERE key = $1 AND relname::text = $2\");",
-          "target": "select"
-        },
-        {
-          "file": "queries.mts",
-          "line": 7,
-          "message": "queries.mts:7: postgres-bounded-statements application #0 has unresolved SQL for select: unknown-relation",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "query(\"SELECT i.inhrelid FROM pg_catalog.pg_inherits i WHERE i.inhparent::text = $1 LIMIT 1\");",
-          "target": "select"
-        },
-        {
           "file": "uuid-version.mts",
           "line": 3,
           "message": "uuid-version.mts:3: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",

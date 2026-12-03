@@ -22,6 +22,7 @@ fn combined_catalog_reports_both_column_kinds() {
         combined,
         uncertain_tables: Default::default(),
         known_visible: Default::default(),
+        search_path: None,
         known_tables: tables
             .iter()
             .map(|(name, table)| (name.clone(), table.is_complete()))
@@ -73,6 +74,7 @@ fn votes_catalog(order: Option<Vec<String>>) -> Catalogs {
         combined: columns,
         uncertain_tables: Default::default(),
         known_visible: Default::default(),
+        search_path: None,
         known_tables: std::collections::BTreeMap::new(),
     }
 }

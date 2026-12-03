@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 #[derive(Clone, Default)]
 pub(crate) struct LiveTables<'a> {
-    pub(in super::super) namespace: Option<String>,
+    pub(in super::super::super) namespace: Option<String>,
     pub(in super::super) relations: BTreeMap<String, LiveTable<'a>>,
 }
 

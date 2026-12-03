@@ -22,7 +22,7 @@ impl CreationNamespace {
             .clone()
     }
 
-    pub(in crate::migration) fn observe(&mut self, statement: &Statement) {
+    pub(in crate::migration) fn observe(&mut self, statement: &Statement) -> bool {
         match statement {
             Statement::Set(Set::SingleAssignment {
                 variable,
@@ -53,6 +53,8 @@ impl CreationNamespace {
                 if *scope == Some(ContextModifier::Local) {
                     if let Some(tx) = self.transaction.as_mut() {
                         tx.local = Some(schema);
+                    } else {
+                        return false;
                     }
                 } else {
                     self.assign(schema);
@@ -70,6 +72,7 @@ impl CreationNamespace {
                     initial: self.session.clone(),
                     local: None,
                 });
+                return false;
             }
             Statement::Commit { chain, .. }
             | Statement::Rollback {
@@ -77,6 +80,7 @@ impl CreationNamespace {
                 savepoint: None,
                 ..
             } => {
+                let before = self.at_create();
                 if let Some(tx) = self.transaction.take() {
                     if matches!(statement, Statement::Rollback { .. }) {
                         self.session = tx.initial;
@@ -88,12 +92,14 @@ impl CreationNamespace {
                         });
                     }
                 }
+                return before != self.at_create();
             }
             Statement::Rollback {
                 savepoint: Some(_), ..
             } => self.assign(SqlCreationNamespace::Unresolved),
-            _ => {}
+            _ => return false,
         }
+        true
     }
 
     fn assign(&mut self, schema: SqlCreationNamespace) {

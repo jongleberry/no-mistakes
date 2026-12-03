@@ -49,8 +49,7 @@ pub(super) fn extend_writes<'a>(
                     UnprovenWrite::CreationNamespace,
                 ));
             }
-            let catalog = &snapshot.combined;
-            let Some(meta) = catalog.get(&write.table) else {
+            let Some(meta) = snapshot.metadata(&snapshot.combined, &write.table) else {
                 continue;
             };
             let columns: Vec<String> = match &write.columns {
@@ -99,9 +98,9 @@ pub(super) fn extend_writes<'a>(
         hits.sort();
         hits.dedup();
         for (line, position, table, column, write_index) in hits {
-            let generated = &lookup(line, position).catalog;
-            let render = if generated
-                .get(&statement.writes[write_index].table)
+            let snapshot = lookup(line, position);
+            let render = if snapshot
+                .metadata(&snapshot.catalog, &statement.writes[write_index].table)
                 .is_some_and(|meta| {
                     let write = &statement.writes[write_index];
                     let key = match &write.columns {

@@ -4,6 +4,23 @@ use no_mistakes_postgres_engine::catalog::supplement::{
 };
 use no_mistakes_postgres_engine::SchemaCoverageCategory as Category;
 
+pub(super) fn observe_catalog(
+    connection_env: Option<&str>,
+    schema: Option<&str>,
+) -> Result<Option<serde_json::Value>> {
+    connection_env
+        .map(|connection_env| {
+            crate::postgres_catalog::generate(&crate::postgres_catalog::PostgresCatalogOptions {
+                connection_env: connection_env.into(),
+                schema: schema.unwrap_or("public").into(),
+                coverage: Default::default(),
+                search_path_schemas: Vec::new(),
+                current_database: None,
+            })
+        })
+        .transpose()
+}
+
 pub(super) fn project(
     state: &SchemaState,
     scope: &Scope,

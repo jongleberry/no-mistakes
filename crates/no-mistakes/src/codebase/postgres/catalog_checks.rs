@@ -70,19 +70,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         .treatment
         .unwrap_or(config.postgres_catalog.conflict_treatment);
     let schema = config.postgres_catalog.schema.as_deref();
-    let live_schema = schema.unwrap_or("public");
-    let live = request
-        .connection_env
-        .map(|connection_env| {
-            crate::postgres_catalog::generate(&crate::postgres_catalog::PostgresCatalogOptions {
-                connection_env: connection_env.into(),
-                schema: live_schema.into(),
-                coverage: Default::default(),
-                search_path_schemas: Vec::new(),
-                current_database: None,
-            })
-        })
-        .transpose()?;
+    let live = project::observe_catalog(request.connection_env, schema)?;
     let project_input = ProjectInput {
         root,
         sources,

@@ -83,7 +83,8 @@ fn compatible_series_args(args: &[FunctionArg]) -> bool {
         &[Timestamp, Timestamp, Interval],
         &[Timestamp, Timestamp, Interval, Text],
     ];
-    args.iter().all(|arg| matches!(arg, FunctionArg::Unnamed(_)))
+    args.iter()
+        .all(|arg| matches!(arg, FunctionArg::Unnamed(_)))
         && signatures.iter().any(|signature| {
             signature.len() == args.len()
                 && args.iter().zip(*signature).all(|(arg, expected)| {

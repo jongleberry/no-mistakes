@@ -93,14 +93,21 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
         }
     }
 
+    fn map_cost(&self, id: usize) -> usize {
+        self.document.mapping(id).map_or(1, |m| m.len() / 2 + 1)
+    }
+
     fn inspect_job(&mut self, job: usize, alias_line: Option<usize>) {
         let doc = self.document;
-        if self.limited || doc.mapping(job).is_none() {
+        if self.limited || doc.mapping(job).is_none() || !self.charge(self.map_cost(job)) {
             return;
         }
         self.inspect_docker_use(job, alias_line);
         if let Some(c) = doc.field(job, "container") {
             let (p, k, a) = if doc.mapping(c).is_some() {
+                if !self.charge(self.map_cost(c)) {
+                    return;
+                }
                 (c, "image", alias_line_of(doc, c, alias_line))
             } else {
                 (job, "container", alias_line)
@@ -110,7 +117,7 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
         if let Some(services_id) = doc.field(job, "services") {
             let svc_alias = alias_line_of(doc, services_id, alias_line);
             for svc in doc.mapping(services_id).into_iter().flat_map(|m| m.as_chunks::<2>().0) {
-                if self.limited || !self.charge(1) {
+                if self.limited || !self.charge(self.map_cost(svc[1])) {
                     return;
                 }
                 self.inspect_field(svc[1], "image", alias_line_of(doc, svc[1], svc_alias), true);
@@ -140,30 +147,25 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
         }
         let doc = self.document;
         for &step in steps {
-            if self.limited || !self.charge(doc.mapping(step).map_or(1, |m| m.len() / 2 + 1)) {
+            if self.limited || !self.charge(self.map_cost(step)) {
                 return;
             }
             let step_alias = alias_line_of(doc, step, alias_line);
             self.inspect_docker_use(step, step_alias);
-            let Some(parallel_id) = (!self.limited).then(|| doc.field(step, "parallel")).flatten()
-            else {
-                continue;
-            };
-            let resolved = doc.resolved_id(parallel_id);
-            if !self.active.insert(resolved) {
-                continue;
+            if let Some(pid) = (!self.limited).then(|| doc.field(step, "parallel")).flatten() {
+                let resolved = doc.resolved_id(pid);
+                if self.active.insert(resolved) {
+                    if let Some(psteps) = doc.sequence(pid) {
+                        self.inspect_steps(psteps, alias_line_of(doc, pid, step_alias));
+                    }
+                    self.active.remove(&resolved);
+                }
             }
-            if let Some(parallel_steps) = doc.sequence(parallel_id) {
-                self.inspect_steps(parallel_steps, alias_line_of(doc, parallel_id, step_alias));
-            }
-            self.active.remove(&resolved);
         }
     }
 
     fn inspect_docker_use(&mut self, parent: usize, alias_line: Option<usize>) {
-        if let Some((v, img)) = self.document.field(parent, "uses").and_then(|v| {
-            Some((v, self.document.scalar(v)?.trim().strip_prefix("docker://")?))
-        }) {
+        if let Some((v, img)) = self.document.field(parent, "uses").and_then(|v| Some((v, self.document.scalar(v)?.trim().strip_prefix("docker://")?))) {
             self.emit(parent, v, "uses", img, alias_line);
         }
     }
@@ -171,8 +173,7 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
     fn inspect_field(&mut self, parent: usize, key: &'static str, alias_line: Option<usize>, skip_empty: bool) {
         if let Some((v, raw)) = self.document.field(parent, key).and_then(|v| Some((v, self.document.scalar(v)?))) {
             if !skip_empty || !raw.is_empty() {
-                let img = raw.trim().strip_prefix("docker://").unwrap_or(raw.trim());
-                self.emit(parent, v, key, img, alias_line);
+                self.emit(parent, v, key, raw.trim().strip_prefix("docker://").unwrap_or(raw.trim()), alias_line);
             }
         }
     }
@@ -186,14 +187,8 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
             Kind::Alias(_) => doc.nodes[parent].line,
             _ => doc.field_line(parent, key).unwrap_or(doc.nodes[parent].line),
         });
-        let item = YamlImageRef {
-            root_index: self.root_index,
-            resolved_id: doc.resolved_id(val),
-            line,
-            key,
-            image: image.trim(),
-            aliased: alias_line.is_some() || doc.is_alias(val) || doc.is_alias(parent),
-        };
+        let aliased = alias_line.is_some() || doc.is_alias(val) || doc.is_alias(parent);
+        let item = YamlImageRef { root_index: self.root_index, resolved_id: doc.resolved_id(val), line, key, image: image.trim(), aliased };
         self.limited = matches!((self.on_event)(YamlImageEvent::Image(item)), ImageVisit::Limited);
     }
 }

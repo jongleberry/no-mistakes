@@ -539,8 +539,10 @@ if GitHub Actions reruns the shard in the same workflow run.
 ### Standalone archive transfers
 
 On pushes and manual dispatches, the [standalone archive producer](../../.github/scripts/standalone-shards.cjs)
-uses long-distance archive compression to reduce repeated shard downloads while
-preserving symbol names for panic diagnostics. Debug metadata is already disabled;
+defines the full `cargo nextest archive` command, including `--archive-file`
+and shard-specific compile settings. It uses long-distance archive compression to
+reduce repeated shard downloads while preserving symbol names for panic diagnostics.
+Debug metadata is already disabled;
 stripping symbols would remove those diagnostics. Each producer publishes one
 artifact with its archive and a revision manifest. Each test runner downloads
 the artifact for its shard. Warm dispatches validate

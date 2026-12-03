@@ -14,6 +14,7 @@ const {
 } = require("./rust-crate-scope.cjs");
 const { triggersRust } = require("./rust-pr-scope.cjs");
 const { clippyArgs } = require("./rust-clippy-scope.cjs");
+const artifactFixture = require("../../test-cases/build-artifact-source/scenarios.json");
 
 const REPO_ROOT = path.resolve(__dirname, "../..");
 const graph = loadWorkspaceGraph(REPO_ROOT);
@@ -379,20 +380,52 @@ test("repeat cold and warm measurement pushes select all Rust jobs", (t) => {
   const scoped = runScopeCli([], `M\0${sqlFixture}\0`).stdout;
   const full = runScopeCli(["--all"]).stdout;
   assert.notEqual(scoped, full);
-  const stub = 'git() { if [[ "$1" == diff ]]; then printf "M\\0%s\\0" "$SCOPE_FIXTURE"; fi; }';
-  for (const [ref, expected] of [
-    ["main", scoped],
-    ["ci/cold-build", full],
-    ["ci/warm-build-repeat", full],
+  const stub =
+    'git() { if [[ "$1" == diff && "$BASE_SHA" != "$HEAD_SHA" ]]; then printf "M\\0%s\\0" "$SCOPE_FIXTURE"; fi; }';
+  const warmRef = `ci/warm-build-${artifactFixture.environment.REUSE_BUILD_RUN_ID}`;
+  const validation = workflow.jobs["linux-runtime"].steps.find(
+    ({ id }) => id === "build-artifact-source",
+  );
+  assert.ok(validation);
+  assert.equal(validation.if, undefined);
+  assert.equal(validation.env.GITHUB_TOKEN, "${{ github.token }}");
+  const artifactOutput = path.join(runnerTemp, "artifact-output");
+  const validated = spawnSync("bash", ["-e", "-c", validation.run], {
+    cwd: REPO_ROOT,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      ...artifactFixture.environment,
+      ...artifactFixture.warmEnvironment,
+      GITHUB_REF: `refs/heads/${warmRef}`,
+      COLD_BUILD: "false",
+      BASE_SHA: artifactFixture.environment.GITHUB_SHA,
+      HEAD_SHA: artifactFixture.environment.GITHUB_SHA,
+      GITHUB_OUTPUT: artifactOutput,
+      NODE_OPTIONS: `--require=${path.join(REPO_ROOT, "test-cases/build-artifact-source/mock-fetch.cjs")}`,
+    },
+  });
+  assert.equal(validated.status, 0, validated.stderr);
+  assert.equal(
+    readFileSync(artifactOutput, "utf8"),
+    `run_id=${artifactFixture.environment.REUSE_BUILD_RUN_ID}\nreuse=true\n`,
+  );
+  const empty = runScopeCli().stdout;
+  for (const [ref, expected, sameCommit] of [
+    ["main", scoped, false],
+    ["main", empty, true],
+    ["ci/cold-build", full, false],
+    [warmRef, full, false],
+    [warmRef, full, true],
   ]) {
-    const output = path.join(runnerTemp, ref.replaceAll("/", "-"));
+    const output = path.join(runnerTemp, `${ref.replaceAll("/", "-")}-${sameCommit}`);
     const result = spawnSync("bash", ["-c", `${stub}\n${run}`], {
       cwd: REPO_ROOT,
       encoding: "utf8",
       env: {
         ...process.env,
-        BASE_SHA: "a".repeat(40),
-        HEAD_SHA: "b".repeat(40),
+        BASE_SHA: sameCommit ? artifactFixture.environment.GITHUB_SHA : "a".repeat(40),
+        HEAD_SHA: artifactFixture.environment.GITHUB_SHA,
         GITHUB_EVENT_NAME: "push",
         GITHUB_REF_NAME: ref,
         GITHUB_OUTPUT: output,

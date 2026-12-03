@@ -1,7 +1,10 @@
 use super::super::locations::WorkflowLocations;
 use super::super::options::{compile, Options, RestrictedLabelPolicy, WorkflowJob};
 use super::super::scan::WorkflowScan;
-use super::{check_allowed_labels, check_required_jobs, check_restricted_labels, RestrictedJobCtx};
+use super::{
+    check_allowed_labels, check_required_jobs, check_restricted_labels,
+    check_restricted_labels_with_budget, RestrictedActionBudget, RestrictedJobCtx,
+};
 use crate::codebase::yaml_document::Document;
 use crate::config::v2::Unanalyzable;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
@@ -69,6 +72,7 @@ fn required_and_allowed_labels_report_only_actual_mismatches() {
         matched_required: BTreeSet::new(),
         unresolved_workflow: false,
         unresolved_jobs: BTreeSet::new(),
+        restricted_action_budget: Default::default(),
         diagnostics: AnalysisDiagnostics::default(),
     };
     let labels = BTreeSet::from(["fleet".into(), "other".into()]);
@@ -175,4 +179,95 @@ fn restricted_action_prefixes_match_case_and_ignore_nonmatching_values() {
             .iter()
             .all(|f| f.message.contains("uses disallowed action")));
     }
+}
+
+#[test]
+fn restricted_action_budget_is_shared_across_aliased_jobs_and_preserves_findings() {
+    let opts = compile(Options {
+        restricted_labels: BTreeMap::from([(
+            "fleet".into(),
+            RestrictedLabelPolicy {
+                disallow_services: false,
+                disallowed_action_prefixes: vec!["docker://".into()],
+            },
+        )]),
+        ..Options::default()
+    })
+    .unwrap();
+    let path = crate::test_support::rule_fixture_root(super::super::RULE_ID)
+        .join("services/action-budget.yml");
+    let doc = Document::parse_with_scalars(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let locations = WorkflowLocations::collect("");
+    let jobs = doc.field(doc.roots()[0], "jobs").unwrap();
+    let mut budget = RestrictedActionBudget::with_limits(55, 4);
+    let mut diagnostics = AnalysisDiagnostics::default();
+
+    for name in ["first", "second", "third"] {
+        let ctx = RestrictedJobCtx {
+            rel: ".github/workflows/ci.yml",
+            job_id: name,
+            doc: &doc,
+            job: doc.field(jobs, name).unwrap(),
+            locations: &locations,
+            unanalyzable: Unanalyzable::Report,
+        };
+        check_restricted_labels_with_budget(
+            &ctx,
+            &BTreeSet::from(["FLEET".into()]),
+            &opts,
+            &mut budget,
+            &mut diagnostics,
+        );
+    }
+
+    assert_eq!(
+        diagnostics
+            .findings
+            .iter()
+            .filter(|finding| finding.message.contains("uses disallowed action"))
+            .count(),
+        1
+    );
+    assert_eq!(
+        diagnostics
+            .findings
+            .iter()
+            .filter(|finding| finding.message.contains("exceeded their per-workflow budget"))
+            .count(),
+        1
+    );
+
+    let ctx = RestrictedJobCtx {
+        rel: ".github/workflows/ci.yml",
+        job_id: "first",
+        doc: &doc,
+        job: doc.field(jobs, "first").unwrap(),
+        locations: &locations,
+        unanalyzable: Unanalyzable::Report,
+    };
+    let mut diagnostics = AnalysisDiagnostics::default();
+    let mut budget = RestrictedActionBudget::with_limits(usize::MAX, 1);
+    check_restricted_labels_with_budget(
+        &ctx,
+        &BTreeSet::from(["FLEET".into()]),
+        &opts,
+        &mut budget,
+        &mut diagnostics,
+    );
+    assert_eq!(
+        diagnostics
+            .findings
+            .iter()
+            .filter(|finding| finding.message.contains("uses disallowed action"))
+            .count(),
+        1
+    );
+    assert_eq!(
+        diagnostics
+            .findings
+            .iter()
+            .filter(|finding| finding.message.contains("exceeded their per-workflow budget"))
+            .count(),
+        1
+    );
 }

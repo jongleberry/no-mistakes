@@ -7,8 +7,12 @@ struct SafeText<'a>(&'a str);
 
 impl std::fmt::Display for SafeText<'_> {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        for character in self.0.chars() {
-            if character.is_control() || matches!(character, '\u{2028}' | '\u{2029}') {
+        for (index, character) in self.0.char_indices() {
+            if self.0[index..].starts_with("::") {
+                formatter.write_str("\\u{3a}")?;
+            } else if self.0[index..].starts_with("##[") {
+                formatter.write_str("\\u{23}")?;
+            } else if character.is_control() || matches!(character, '\u{2028}' | '\u{2029}') {
                 write!(formatter, "{}", character.escape_default())?;
             } else {
                 write!(formatter, "{character}")?;

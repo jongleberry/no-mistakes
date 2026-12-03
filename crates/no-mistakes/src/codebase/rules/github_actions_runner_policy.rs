@@ -1,7 +1,7 @@
 use super::github_actions_workflow_files::gha_kind;
 use super::{selected_rule_files, sort_findings, suppress_rule_findings_with_sources};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
-use crate::config::v2::NoMistakesConfig;
+use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
 use no_mistakes_rule_kernel::{file_diagnostics::AnalysisDiagnostics, finding::RuleFinding};
 use rayon::prelude::*;
@@ -42,31 +42,21 @@ pub fn diagnostics_with_files_and_sources(
     for rule in config.rule_applications(RULE_ID) {
         let raw: Options = rule.strict_rule_options()?;
         let opts = options::compile(raw)?;
-        let selected = selected_rule_files(root, config, rule, files)?;
-        let selected_workflows: BTreeSet<String> = selected
-            .iter()
-            .filter_map(|path| {
-                let rel = relative_slash_path(root, path);
-                (gha_kind(&rel) == Some(false)).then_some(rel)
-            })
-            .collect();
+        let selected = selected_workflow_paths(root, config, rule, files, &opts)?;
         let excluded_workflows: BTreeSet<String> = files
             .iter()
             .filter_map(|path| {
                 let rel = relative_slash_path(root, path);
-                (gha_kind(&rel) == Some(false)
-                    && (!selected_workflows.contains(&rel)
-                        || opts.exclude_paths.is_match(rel.as_str())))
-                .then(|| rel.strip_prefix(".github/workflows/").unwrap_or(&rel).to_owned())
+                (gha_kind(&rel) == Some(false) && !selected.contains(path))
+                    .then(|| rel.strip_prefix(".github/workflows/").unwrap_or(&rel).to_owned())
             })
             .collect();
         let policy = config.effective_rule_analysis(rule)?.unanalyzable;
         let scans: Vec<WorkflowScan> = selected
             .par_iter()
-            .filter_map(|path| {
+            .map(|path| {
                 let rel = relative_slash_path(root, path);
-                (gha_kind(&rel) == Some(false) && !opts.exclude_paths.is_match(rel.as_str()))
-                    .then(|| scan_workflow(root, path, &rel, sources, &opts, policy))
+                scan_workflow(root, path, &rel, sources, &opts, policy)
             })
             .collect();
         let mut app = AnalysisDiagnostics::default();
@@ -128,6 +118,33 @@ pub fn diagnostics_with_files_and_sources(
     sort_findings(&mut output.findings);
     sort_findings(&mut output.advisories);
     Ok(output)
+}
+
+fn selected_workflow_paths(
+    root: &Path,
+    config: &NoMistakesConfig,
+    rule: &RuleDef,
+    files: &[PathBuf],
+    opts: &options::CompiledOptions,
+) -> Result<BTreeSet<PathBuf>> {
+    let paths = selected_rule_files(root, config, rule, files)?;
+    Ok(paths.into_iter().filter(|path| {
+        let rel = relative_slash_path(root, path);
+        gha_kind(&rel) == Some(false) && !opts.exclude_paths.is_match(rel.as_str())
+    }).collect())
+}
+
+pub(super) fn workflows_needing_runner_document(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+) -> Result<BTreeSet<PathBuf>> {
+    let mut paths = BTreeSet::new();
+    for rule in config.rule_applications(RULE_ID) {
+        let opts = options::compile(rule.strict_rule_options()?)?;
+        paths.extend(selected_workflow_paths(root, config, rule, files, &opts)?);
+    }
+    Ok(paths)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

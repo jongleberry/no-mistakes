@@ -38,3 +38,12 @@ linked-cycle:
   strategy:
     matrix:
       runner: [*recursive]
+repeated-matrix-field:
+  runs-on: '${{ matrix.runner }}'
+  strategy:
+    matrix: {runner: [fleet-allowed]}
+    matrix: {runner: [fleet-denied]}
+repeated-labels-field:
+  runs-on:
+    labels: fleet-allowed
+    labels: [fleet-denied]

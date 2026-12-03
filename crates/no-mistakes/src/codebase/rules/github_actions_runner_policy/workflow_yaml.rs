@@ -31,18 +31,19 @@ pub(super) fn runner_values(
     document: &Document,
     job: usize,
     runner: usize,
-) -> Option<(Mapping, Value)> {
+) -> Result<(Mapping, Value), &'static str> {
+    const PROJECTION_LIMIT: &str = "runner YAML exceeds the projection limit or contains an unsupported value";
     let mut remaining = 1024 * 1024;
     let key = Value::String("labels".into());
-    let labels = document.field(runner, "labels");
+    let labels = unique_field(document, runner, "labels").map_err(|()| "`runs-on` repeats the `labels` key")?;
     let runs_on = if document.mapping(runner).is_some() {
         let mut map = Mapping::new();
         if let Some(labels) = labels {
-            map.insert(key, runner_value(document, labels, &mut remaining)?);
+            map.insert(key, runner_value(document, labels, &mut remaining).ok_or(PROJECTION_LIMIT)?);
         }
         Value::Mapping(map)
     } else {
-        runner_value(document, runner, &mut remaining)?
+        runner_value(document, runner, &mut remaining).ok_or(PROJECTION_LIMIT)?
     };
     let mut projected_job = Mapping::new();
     if document.scalar(labels.unwrap_or(runner)).is_some_and(|value| value.contains("${{")) {
@@ -50,13 +51,24 @@ pub(super) fn runner_values(
             let mut map = Mapping::new();
             if document.field(strategy, "<<").is_some() {
                 map.insert(Value::String("<<".into()), Value::Null);
-            } else if let Some(matrix) = document.field(strategy, "matrix") {
-                map.insert(Value::String("matrix".into()), value(document, matrix, 0, &mut remaining)?);
+            } else if let Some(matrix) = unique_field(document, strategy, "matrix")
+                .map_err(|()| "`strategy` repeats the `matrix` key")?
+            {
+                let value = value(document, matrix, 0, &mut remaining).ok_or(PROJECTION_LIMIT)?;
+                map.insert(Value::String("matrix".into()), value);
             }
             projected_job.insert(Value::String("strategy".into()), Value::Mapping(map));
         }
     }
-    Some((projected_job, runs_on))
+    Ok((projected_job, runs_on))
+}
+
+fn unique_field(document: &Document, id: usize, name: &str) -> Result<Option<usize>, ()> {
+    let Some((key, value)) = document.field_pair(id, name) else { return Ok(None) };
+    if document.last_field_pair(id, name).is_some_and(|(last, _)| last != key) {
+        return Err(());
+    }
+    Ok(Some(value))
 }
 
 fn runner_value(document: &Document, id: usize, remaining: &mut usize) -> Option<Value> {

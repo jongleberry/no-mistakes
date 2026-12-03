@@ -1,0 +1,9 @@
+name: Required runner
+on: workflow_dispatch
+jobs:
+  verify:
+    strategy:
+      matrix:
+        runner: [fleet-small]
+        exclude: [{runner: fleet-small}]
+    runs-on: ${{ matrix.runner }}

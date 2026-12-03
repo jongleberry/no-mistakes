@@ -66,7 +66,7 @@ pub(super) fn apply_includes<'a>(
         }
         if might_match {
             // Later includes can overwrite a merged row, while a standalone row is final.
-            if !definitely_matches && !possible.is_empty() && index + 1 == items.len() {
+            if !definitely_matches && index + 1 == items.len() {
                 if let Some(row) = complete_projection(&pairs, referenced_paths, &mut lookups, budget)? {
                     appended.push(row);
                 }
@@ -179,3 +179,6 @@ fn terminal_text<'a>(
     }
     Ok(None)
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

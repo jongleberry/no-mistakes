@@ -291,8 +291,10 @@ nested-include-equivalent-scalars:
   runs-on: fleet-${{ matrix.target.runner }}${{ matrix.target.suffix }}
   strategy:
     matrix:
-      target: [{ runner: 7, mode: "${{ inputs.mode }}" }]
-      include: [{ target: { runner: "7", suffix: null, mode: stable } }]
+      mode: ["${{ inputs.mode }}"]
+      include:
+        - { target: { runner: 7 } }
+        - { mode: stable, target: { runner: "7", suffix: null } }
 
 comparison-budget-fallback:
   runs-on: ${{ matrix.runner }}
@@ -303,3 +305,26 @@ comparison-budget-fallback:
       version: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
       gate: [placeholder]
       include: [{gate: placeholder}]
+
+nested-exclude-dynamic-original:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      runner: [fleet-large]
+      gate: [[{ mode: "${{ inputs.mode }}" }, { family: base }]]
+      exclude: [{ gate: [{ mode: stable }, { family: other }] }]
+
+nested-exclude-dynamic-candidate:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      runner: [fleet-large]
+      gate: [[{ family: base }, { mode: stable }]]
+      exclude: [{ gate: [{ family: other }, { mode: "${{ inputs.mode }}" }] }]
+
+uncertain-final-include-without-exclusion:
+  runs-on: ${{ matrix.target.runner }}
+  strategy:
+    matrix:
+      os: ["${{ inputs.os }}"]
+      include: [{ os: linux, target: { runner: fleet-large } }]

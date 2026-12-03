@@ -57,7 +57,7 @@ pub fn diagnostics_with_files_and_sources(
         })
         .collect();
 
-    let share_runner_document = config.rule_configured(super::github_actions_runner_policy::RULE_ID);
+    let runner_paths = super::github_actions_runner_policy::workflows_needing_runner_document(root, config, files)?;
     let mut output = AnalysisDiagnostics::default();
     for rule in config.rule_applications(RULE_ID) {
         let _: Options = rule.try_rule_options()?;
@@ -68,7 +68,7 @@ pub fn diagnostics_with_files_and_sources(
             .filter_map(|path| {
                 let rel = relative_slash_path(root, path);
                 (gha_kind(&rel) == Some(false))
-                    .then(|| scan(root, path, &rel, sources, &workflows, policy, share_runner_document))
+                    .then(|| scan(root, path, &rel, sources, &workflows, policy, runner_paths.contains(path)))
             })
             .collect();
         for mut result in results {

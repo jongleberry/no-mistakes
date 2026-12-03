@@ -1,0 +1,8 @@
+rules:
+  - rule: github-actions-job-permissions
+    scope: repository
+    message: |-
+      Declare job permissions
+      Grant only the scopes this job needs
+    options:
+      requireWorkflowPermissions: true

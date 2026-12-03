@@ -390,9 +390,7 @@ fn restricted_and_exact_label_jobs_match_runner_identity_case_insensitively() {
 
     assert!(matches!(resolve("strategy:\n  matrix:\n    OS: [fleet-small, fleet-large]\n    exclude: [{os: fleet-large}]\nruns-on: ${{ matrix.os }}\n"), RunsOn::Labels(l) if l == BTreeSet::from(["fleet-small".into()])));
     for unanalyzable in [
-        "strategy:\n  matrix:\n    os: [linux]\n    include: [{os: linux, runner: a}, {os: \"${{ inputs.os }}\", runner: b}]\nruns-on: ${{ matrix.runner }}\n",
         "strategy:\n  matrix:\n    runner: [fleet-small, fleet-large]\n    exclude: [{runner: \"${{ inputs.skipRunner }}\"}]\nruns-on: ${{ matrix.runner }}\n",
-        "strategy:\n  matrix:\n    gate: [\"${{ inputs.gate }}\"]\n    include: [{gate: skip, runner: fleet-small}]\nruns-on: ${{ matrix.runner }}\n",
         "strategy:\n  matrix:\n    runner: [{ \"<<\": { suffix: small } }]\nruns-on: fleet-${{ matrix.runner.suffix }}\n",
         "strategy:\n  matrix:\n    runner: [\"${{ fromJSON('{\\\"suffix\\\":\\\"-gpu\\\"}') }}\"]\nruns-on: fleet${{ matrix.runner.suffix }}\n",
         "strategy:\n  matrix:\n    include: [{ \"<<\": { suffix: -gpu } }]\nruns-on: fleet${{ matrix.suffix }}\n",
@@ -405,6 +403,13 @@ fn restricted_and_exact_label_jobs_match_runner_identity_case_insensitively() {
         assert!(matches!(resolve(unanalyzable), RunsOn::Unanalyzable(_)), "{unanalyzable}");
     }
     assert!(matches!(resolve("strategy:\n  matrix:\n    runner: [fleet-small, fleet-large]\n    gate: [\"${{ inputs.gate }}\"]\n    exclude: [{runner: fleet-large, gate: skip}]\nruns-on: ${{ matrix.runner }}\n"), RunsOn::Partial { labels, reason } if labels == BTreeSet::from(["fleet-small".to_owned()]) && reason.contains("exclude")));
+    for (source, label) in [
+        ("strategy:\n  matrix:\n    os: [linux]\n    include: [{os: linux, runner: a}, {os: \"${{ inputs.os }}\", runner: b}]\nruns-on: ${{ matrix.runner }}\n", "b"),
+        ("strategy:\n  matrix:\n    gate: [\"${{ inputs.gate }}\"]\n    include: [{gate: skip, runner: fleet-small}]\nruns-on: ${{ matrix.runner }}\n", "fleet-small"),
+    ] {
+        assert!(matches!(resolve(source), RunsOn::Partial { labels, reason }
+            if labels == BTreeSet::from([label.to_owned()]) && reason.contains("include")));
+    }
     for array_yaml in [
         "strategy:\n  matrix:\n    runner: [[self-hosted, linux]]\n    include: [{note: \"${{ inputs.note }}\"}]\nruns-on: ${{ matrix.runner }}\n",
         "strategy:\n  matrix:\n    runner: [[self-hosted, linux]]\n    os: [linux]\n    include: [{os: \"${{ inputs.os }}\", note: example}]\nruns-on: ${{ matrix.runner }}\n",

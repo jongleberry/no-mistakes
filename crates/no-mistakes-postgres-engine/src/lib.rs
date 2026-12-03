@@ -40,7 +40,13 @@ pub use embedded::{
     UndeclaredExecutorType, UndeclaredExecutorTypeSummary, MAX_EMBEDDED_SQL_VARIANTS,
     MAX_FROZEN_OBJECT_SQL_VARIANTS,
 };
-pub use no_mistakes_postgres_sql::{parse_postgres_sql, PostgresParseError};
+pub use no_mistakes_postgres_sql::{
+    parse_postgres_sql, CategoryCoverage, OpaqueSchemaStatement, PostgresParseError,
+    RelationCoverage, SchemaCheckConstraint, SchemaColumn, SchemaCoverageCategory,
+    SchemaForeignKey, SchemaGeneratedKind, SchemaIdentityKind, SchemaIndex, SchemaIndexKey,
+    SchemaPrimaryKey, SchemaProvenance, SchemaRelation, SchemaRelationKind, SchemaSequence,
+    SchemaState, SchemaUniqueConstraint, SqlQualifiedName, SqlSchemaEvent, SqlSchemaEventKind,
+};
 pub use on_conflict::{judge_file, Catalog as IdempotentCatalog};
 pub use options::ExecutorOption;
 pub use statements::{

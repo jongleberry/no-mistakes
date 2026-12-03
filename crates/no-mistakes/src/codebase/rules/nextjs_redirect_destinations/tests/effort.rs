@@ -89,7 +89,7 @@ fn low_routes_non_literal_destinations_through_unanalyzable_policy() {
         let (findings, advisories) = run_prepared("dest-non-string", options);
         let residuals: Vec<_> = findings.iter().chain(&advisories).collect();
         match policy {
-            Unanalyzable::Report => {
+            Unanalyzable::Report | Unanalyzable::Error => {
                 assert_eq!(findings.len(), 1, "{findings:?}");
                 assert!(advisories.is_empty());
             }
@@ -152,7 +152,7 @@ fn low_mixed_literal_and_unanalyzable_still_flags_missing_pages() {
         let (findings, advisories) = run_prepared("mixed-literal-unanalyzable", options);
         missing_mixed_destinations(&findings);
         match policy {
-            Unanalyzable::Report => {
+            Unanalyzable::Report | Unanalyzable::Error => {
                 assert!(
                     findings
                         .iter()

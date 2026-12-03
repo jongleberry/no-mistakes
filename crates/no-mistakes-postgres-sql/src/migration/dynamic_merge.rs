@@ -2,6 +2,8 @@ use super::{dynamic, trigger_locks, TriggerSource};
 use crate::types::SqlSchemaFileFacts;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod conditional;
+
 /// Merge the already discovered routine body SQL and static EXECUTE SQL.
 pub(super) fn append(sql: &str, facts: &mut SqlSchemaFileFacts, trigger: TriggerSource<'_>) {
     let bodies = dynamic::schema_bodies(sql);
@@ -143,6 +145,11 @@ fn scope_nested(facts: &mut SqlSchemaFileFacts, source: &dynamic::DynamicSql, bo
     }
     if !source.executed {
         facts.table_events.clear();
+        if source.stored_routine {
+            facts.schema_events.clear();
+        } else {
+            conditional::record_uncertainty(&mut facts.schema_events);
+        }
     }
     if let Some(ddl) = &mut facts.ddl_projection {
         scope_nested(ddl, source, body);
@@ -158,6 +165,7 @@ fn merge(facts: &mut SqlSchemaFileFacts, dynamic: SqlSchemaFileFacts) {
         .extend(dynamic.trigger_row_lock_lines);
     facts.tables.extend(dynamic.tables);
     facts.table_events.extend(dynamic.table_events);
+    facts.schema_events.extend(dynamic.schema_events);
     facts.indexes.extend(dynamic.indexes);
     facts.dropped_indexes.extend(dynamic.dropped_indexes);
     facts.dropped_tables.extend(dynamic.dropped_tables);

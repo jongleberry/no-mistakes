@@ -1,0 +1,101 @@
+---
+source: crates/no-mistakes-postgres-engine/tests/schema_state_adapter.rs
+expression: "serde_json::to_string_pretty(&summary).unwrap()"
+---
+{
+  "migrationOrder": [
+    "1_init.sql",
+    "2_add_columns.sql",
+    "10_indexes.sql",
+    "sub/2_child.sql",
+    "sub/10_child_fk.sql"
+  ],
+  "relations": [
+    {
+      "columns": [
+        {
+          "dataType": "bigint",
+          "name": "id",
+          "nullable": false,
+          "provenance": {
+            "file": "1_init.sql",
+            "line": 2
+          }
+        },
+        {
+          "dataType": "text",
+          "name": "email",
+          "nullable": false,
+          "provenance": {
+            "file": "1_init.sql",
+            "line": 3
+          }
+        },
+        {
+          "dataType": "text",
+          "name": "display_name",
+          "nullable": false,
+          "provenance": {
+            "file": "2_add_columns.sql",
+            "line": 1
+          }
+        },
+        {
+          "dataType": "timestamp with time zone",
+          "name": "created_at",
+          "nullable": false,
+          "provenance": {
+            "file": "2_add_columns.sql",
+            "line": 2
+          }
+        }
+      ],
+      "foreignKeys": [],
+      "indexes": [
+        "accounts_created_idx",
+        "accounts_email_idx",
+        "accounts_pkey"
+      ],
+      "name": "accounts",
+      "provenance": {
+        "file": "1_init.sql",
+        "line": 1
+      },
+      "schema": "public"
+    },
+    {
+      "columns": [
+        {
+          "dataType": "bigint",
+          "name": "id",
+          "nullable": false,
+          "provenance": {
+            "file": "sub/2_child.sql",
+            "line": 2
+          }
+        },
+        {
+          "dataType": "bigint",
+          "name": "account_id",
+          "nullable": false,
+          "provenance": {
+            "file": "sub/2_child.sql",
+            "line": 3
+          }
+        }
+      ],
+      "foreignKeys": [
+        "sub_events_account_fk"
+      ],
+      "indexes": [
+        "sub_events_pkey"
+      ],
+      "name": "sub_events",
+      "provenance": {
+        "file": "sub/2_child.sql",
+        "line": 1
+      },
+      "schema": "public"
+    }
+  ]
+}

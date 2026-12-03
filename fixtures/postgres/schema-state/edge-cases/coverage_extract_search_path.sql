@@ -1,0 +1,14 @@
+SET search_path TO 42;
+SET LOCAL search_path TO lower('PUBLIC');
+SELECT set_config('search_path', 'public, , private', false);
+SELECT set_config('search_path', '"unfinished', false);
+SELECT set_config('search_path', 'public private', false);
+SELECT set_config('search_path', 'public', 42);
+SELECT set_config('search_path', 'public', is_local => false);
+SELECT set_config(42, 'public', false);
+SELECT set_config(setting_name => 'search_path', 'public', false);
+SELECT * FROM pg_catalog.pg_class;
+SELECT (SELECT 'public');
+SELECT 1 UNION SELECT 2;
+SELECT database_name.pg_catalog.set_config('search_path', 'private', false);
+SELECT set_config('search_path', 'public', false);

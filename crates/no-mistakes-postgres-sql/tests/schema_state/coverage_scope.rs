@@ -1,0 +1,200 @@
+use super::{fixture_dir, load_sql_files};
+use no_mistakes_postgres_sql::{CategoryCoverage, SchemaCoverageCategory as Cat, SchemaState};
+
+fn replay(file: &str) -> SchemaState {
+    let loaded = load_sql_files(&fixture_dir("edge-cases"), &[file]);
+    SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)])
+}
+
+#[test]
+fn unknown_search_path_blocks_unqualified_references_and_preserves_qualified_changes() {
+    let state = replay("coverage_scope_unknown_path.sql");
+    let observed = state
+        .opaque_statements
+        .iter()
+        .map(|statement| {
+            (
+                statement.line,
+                statement.target.as_ref(),
+                statement.categories.as_slice(),
+            )
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        observed,
+        vec![
+            (8, None, Cat::ALL.as_slice()),
+            (9, None, Cat::ALL.as_slice()),
+            (10, None, &[Cat::Columns, Cat::Constraints, Cat::Indexes]),
+            (11, None, &[Cat::Columns, Cat::Constraints, Cat::Indexes]),
+            (12, None, Cat::ALL.as_slice()),
+            (13, None, Cat::ALL.as_slice()),
+            (14, None, Cat::ALL.as_slice()),
+            (15, None, &[Cat::Indexes]),
+            (16, None, &[Cat::Indexes]),
+            (17, None, &[Cat::Indexes, Cat::Constraints]),
+            (18, None, &[Cat::Indexes]),
+            (19, None, &[Cat::Columns]),
+            (20, None, &[Cat::Constraints]),
+            (21, None, &[Cat::Rls]),
+            (22, None, &[Cat::Rls]),
+        ]
+    );
+    assert!(state.relation("public", "new_partition").is_none());
+    assert!(state.relation("public", "inline_reference").is_none());
+    let items = state.relation("public", "items").unwrap();
+    assert_eq!(items.columns.len(), 1);
+    assert!(items.foreign_keys.is_empty());
+    assert!(!items.check_constraints["positive"].validated);
+    assert_eq!(items.columns[0].comment, None);
+    assert_eq!(
+        items.indexes.keys().map(String::as_str).collect::<Vec<_>>(),
+        ["items_id_idx"]
+    );
+    assert!(!state
+        .sequences
+        .contains_key(&("public".into(), "new_seq".into())));
+
+    let qualified = state.relation("public", "proven_table").unwrap();
+    assert!(qualified.coverage.all_proven());
+    assert_eq!(qualified.foreign_keys.len(), 3);
+    assert_eq!(qualified.columns[1].comment.as_deref(), Some("qualified"));
+    for (sequence, column) in [("proven_seq", "id"), ("existing_seq", "proven_id")] {
+        assert_eq!(
+            state.sequences[&("public".into(), sequence.into())].owned_by,
+            Some(("public".into(), "proven_table".into(), column.into()))
+        );
+    }
+}
+
+#[test]
+fn recognized_unsupported_ddl_invalidates_only_its_schema_categories() {
+    let file = "coverage_scope_unsupported.sql";
+    let state = replay(file);
+    let observed = state
+        .opaque_statements
+        .iter()
+        .map(|statement| {
+            (
+                statement.line,
+                statement.target.as_ref(),
+                statement.categories.as_slice(),
+            )
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        observed,
+        vec![
+            (3, None, &[Cat::Indexes][..]),
+            (4, None, Cat::ALL.as_slice()),
+        ]
+    );
+    for (category, first_line) in [
+        (Cat::Indexes, 3),
+        (Cat::Triggers, 4),
+        (Cat::Rls, 4),
+        (Cat::Columns, 4),
+    ] {
+        assert!(matches!(
+            state.coverage("public", "items", category),
+            Some(CategoryCoverage::Unknown { file: source, line, .. })
+                if source == file && *line == first_line
+        ));
+    }
+    assert!(state
+        .relation("public", "later")
+        .unwrap()
+        .coverage
+        .all_proven());
+}
+
+#[test]
+fn local_path_changes_apply_only_inside_explicit_and_chained_transactions() {
+    let state = replay("coverage_scope_local_path.sql");
+    assert!(state.opaque_statements.is_empty());
+    let observed = state
+        .relations
+        .keys()
+        .map(|(schema, name)| (schema.as_str(), name.as_str()))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        observed,
+        [
+            ("app", "after_chained_transaction"),
+            ("app", "after_local_set"),
+            ("app", "after_local_set_config"),
+            ("public", "during_chained_transaction"),
+            ("public", "during_transaction"),
+        ]
+    );
+}
+
+#[test]
+fn comments_on_unavailable_targets_preserve_the_modeled_relation() {
+    let state = replay("coverage_scope_external_targets.sql");
+    assert!(state.opaque_statements.is_empty());
+    assert!(state.relation("public", "external_items").is_none());
+
+    let items = state.relation("public", "items").unwrap();
+    assert!(items.coverage.all_proven());
+    assert_eq!(items.comment.as_deref(), Some("table information"));
+    assert_eq!(items.columns.len(), 1);
+    assert_eq!(items.columns[0].name, "id");
+    assert_eq!(
+        items.columns[0].comment.as_deref(),
+        Some("column information")
+    );
+}
+
+#[test]
+fn replay_limits_unsupported_trigger_and_policy_recovery_to_their_categories() {
+    use no_mistakes_postgres_sql::{extract_migration_facts, SqlUnanalyzableStatement};
+
+    let file = "coverage_scope_recovered_metadata.sql";
+    let source = std::fs::read_to_string(fixture_dir("edge-cases").join(file)).unwrap();
+    let (table_sql, recovered_sql) = source.split_once('\n').unwrap();
+    let mut extracted = extract_migration_facts(table_sql);
+    let mut facts = extracted
+        .ddl_projection
+        .take()
+        .map_or(extracted, |ddl| *ddl);
+    // sqlparser handles these forms today. Supply recovery records at the replay boundary.
+    facts
+        .unanalyzable_statements
+        .extend(
+            recovered_sql
+                .lines()
+                .enumerate()
+                .map(|(ordinal, sql)| SqlUnanalyzableStatement {
+                    line: ordinal + 2,
+                    column: 1,
+                    head: sql.to_owned(),
+                    valid_unsupported: true,
+                    procedural_body: false,
+                    source_order: vec![ordinal + 1],
+                    insert_keyword_count: 0,
+                    recovered_insert_count: 0,
+                    has_top_level_not_exists: false,
+                    schema_unanalyzable: true,
+                    statement_unanalyzable: true,
+                }),
+        );
+
+    let state = SchemaState::from_named_files(&[(file, &facts)]);
+    let coverage = &state.relation("public", "items").unwrap().coverage;
+    for (category, line) in [(Cat::Triggers, 2), (Cat::Rls, 3)] {
+        assert!(matches!(
+            coverage.category(category),
+            CategoryCoverage::Unknown { file: source, line: origin, .. }
+                if source == file && *origin == line
+        ));
+    }
+    for category in [
+        Cat::Columns,
+        Cat::Constraints,
+        Cat::Indexes,
+        Cat::Partitions,
+    ] {
+        assert_eq!(coverage.category(category), &CategoryCoverage::Proven);
+    }
+}

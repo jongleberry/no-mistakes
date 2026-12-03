@@ -1,5 +1,6 @@
 use sqlparser::ast::{
-    Expr, FunctionArg, FunctionArgExpr, FunctionArguments, IndexColumn, ObjectName, ObjectNamePart,
+    Expr, FunctionArg, FunctionArgExpr, FunctionArguments, Ident, IndexColumn, ObjectName,
+    ObjectNamePart,
 };
 
 fn unwrap_expr(expr: &Expr) -> &Expr {
@@ -54,7 +55,11 @@ pub fn generated_function_arg_columns(expr: &Expr) -> Vec<String> {
 
 /// Last identifier in an index column expression.
 pub fn index_column_name(column: &IndexColumn) -> Option<String> {
-    expr_column_name(&column.column.expr)
+    index_column_identifier(column).map(|ident| ident.value.clone())
+}
+
+pub(crate) fn index_column_identifier(column: &IndexColumn) -> Option<&Ident> {
+    expr_column_identifier(&column.column.expr)
 }
 
 /// Relation name: the last identifier, not a schema qualifier.
@@ -70,9 +75,13 @@ pub fn relation_name(name: &ObjectName) -> String {
 }
 
 fn expr_column_name(expr: &Expr) -> Option<String> {
+    expr_column_identifier(expr).map(|ident| ident.value.clone())
+}
+
+fn expr_column_identifier(expr: &Expr) -> Option<&Ident> {
     match unwrap_expr(expr) {
-        Expr::Identifier(ident) => Some(ident.value.clone()),
-        Expr::CompoundIdentifier(parts) => parts.last().map(|ident| ident.value.clone()),
+        Expr::Identifier(ident) => Some(ident),
+        Expr::CompoundIdentifier(parts) => parts.last(),
         _ => None,
     }
 }

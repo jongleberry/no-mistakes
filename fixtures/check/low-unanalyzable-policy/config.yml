@@ -1,0 +1,22 @@
+effort: low
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    name: import-report
+    scope: repository
+    options:
+      unanalyzable: report
+  - rule: test-no-unmocked-dynamic-imports
+    name: import-error
+    scope: repository
+    options:
+      unanalyzable: error
+  - rule: playwright-coverage
+    name: selector-report
+    scope: repository
+    options:
+      unanalyzable: report
+  - rule: playwright-coverage
+    name: selector-error
+    scope: repository
+    options:
+      unanalyzable: error

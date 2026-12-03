@@ -27,33 +27,116 @@ fn local_binding_span(owners: &Owners<'_>, reference: Span) -> Option<Span> {
         .map(|binding| (binding.span.start, binding.span.end))
 }
 
-pub(super) fn expand_ratchet_constant_aliases(syntax: &mut Syntax, owners: &Owners<'_>) {
-    let Some(members) = syntax.ratchet_members.take() else {
-        return;
-    };
-    let aliases = &syntax.ratchet_constant_aliases;
-    let mut expanded = Vec::with_capacity(members.len());
-    for (call_span, input) in members {
-        let Input::Reference(reference) = input else {
-            expanded.push((call_span, input));
+fn collect_alias_chain(
+    reference: Span,
+    aliases: &FxHashMap<Span, Vec<Span>>,
+    owners: &Owners<'_>,
+) -> Vec<Span> {
+    let mut chain = Vec::new();
+    let mut pending = vec![reference];
+    let mut seen = FxHashSet::default();
+    while let Some(reference) = pending.pop() {
+        let Some(binding) = local_binding_span(owners, reference) else {
             continue;
         };
-        let mut pending = vec![reference];
-        let mut seen = FxHashSet::default();
-        while let Some(reference) = pending.pop() {
-            let Some(binding) = local_binding_span(owners, reference) else {
-                continue;
-            };
-            if !seen.insert(binding) {
-                continue;
-            }
-            expanded.push((call_span, Input::Reference(reference)));
-            if let Some(targets) = aliases.get(&binding) {
-                pending.extend(targets.iter().copied().rev());
-            }
+        if !seen.insert(binding) {
+            continue;
+        }
+        chain.push(reference);
+        if let Some(targets) = aliases.get(&binding) {
+            pending.extend(targets.iter().copied().rev());
         }
     }
-    syntax.ratchet_members = Some(expanded);
+    chain
+}
+
+pub(super) fn wanted_bindings(syntax: &mut Syntax, owners: &Owners<'_>) -> FxHashSet<Span> {
+    let expand = syntax.ratchet_members.is_some();
+    let mut wanted: FxHashSet<Span> = syntax
+        .calls
+        .iter()
+        .map(|call| &call.input)
+        .chain(
+            syntax
+                .ratchet_members
+                .iter()
+                .flatten()
+                .map(|(_, input)| input),
+        )
+        .flat_map(|input| match input {
+            Input::Reference(at) if expand => {
+                collect_alias_chain(*at, &syntax.ratchet_constant_aliases, owners)
+            }
+            Input::Reference(at) => vec![*at],
+            _ => Vec::new(),
+        })
+        .filter_map(|at| {
+            owners
+                .get(&at)
+                .map(|binding| (binding.span.start, binding.span.end))
+        })
+        .collect();
+    if let Some(members) = syntax.ratchet_members.take() {
+        let mut expanded = Vec::with_capacity(members.len());
+        for (call_span, input) in members {
+            let Input::Reference(reference) = input else {
+                expanded.push((call_span, input));
+                continue;
+            };
+            for reference in
+                collect_alias_chain(reference, &syntax.ratchet_constant_aliases, owners)
+            {
+                if let Some(binding) = local_binding_span(owners, reference) {
+                    wanted.insert(binding);
+                }
+                expanded.push((call_span, Input::Reference(reference)));
+            }
+        }
+        syntax.ratchet_members = Some(expanded);
+    }
+    wanted
+}
+
+pub(super) fn ratchet_call_inits(
+    syntax: &Syntax,
+    owners: &Owners<'_>,
+) -> std::collections::BTreeMap<Span, Vec<Span>> {
+    let mut out = std::collections::BTreeMap::new();
+    for (call_span, input) in syntax
+        .calls
+        .iter()
+        .map(|call| (call.span, &call.input))
+        .chain(
+            syntax
+                .ratchet_members
+                .iter()
+                .flatten()
+                .map(|(span, input)| (*span, input)),
+        )
+    {
+        let Input::Reference(reference) = *input else {
+            continue;
+        };
+        if local_binding_span(owners, reference)
+            .is_some_and(|binding| syntax.constants.contains_key(&binding))
+        {
+            continue;
+        }
+        let mut inits = Vec::new();
+        for ref_span in collect_alias_chain(reference, &syntax.ratchet_constant_aliases, owners) {
+            if let Some(binding) = local_binding_span(owners, ref_span) {
+                if let Some(&init) = syntax.ratchet_init_spans.get(&binding) {
+                    inits.push(init);
+                }
+            }
+        }
+        if !inits.is_empty() {
+            inits.sort_unstable();
+            inits.dedup();
+            out.insert(call_span, inits);
+        }
+    }
+    out
 }
 
 pub(super) fn ratchet_members(

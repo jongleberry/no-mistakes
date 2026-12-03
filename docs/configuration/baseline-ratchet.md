@@ -56,10 +56,11 @@ execute("/* list-orders */ SELECT id FROM orders WHERE account_id = $1 LIMIT 50"
 
 A SQL-looking member call such as `client.query("SELECT id FROM orders")`
 in a configured PostgreSQL scan belongs to `unproven-query` when check recovers
-a statement head and cannot prove the executor. An object argument can supply
-a statically recoverable `text` property, including SQL from alternatives of a
-conditional expression. This also applies to low-effort scans. Edits to SQL
-recovered from a local constant change the fingerprint.
+a statement head and cannot prove the executor. An inline object literal
+argument (such as `client.query({ text: ... })`, not an identifier-bound object
+variable) can supply a statically recoverable `text` property, including SQL
+from alternatives of a conditional expression. This also applies to low-effort
+scans. Edits to SQL recovered from a local constant change the fingerprint.
 Configure the executor's import, factory, or type so the relevant rules can
 check its SQL.
 

@@ -100,6 +100,8 @@ pub(crate) struct BaselineSqlEvidence {
     pub(crate) offsets:
         dashmap::DashMap<(String, usize, String), std::collections::BTreeSet<String>>,
     pub(crate) advisories: dashmap::DashMap<SqlAdvisoryKey, std::collections::BTreeSet<String>>,
+    pub(crate) native_findings:
+        dashmap::DashMap<(String, String, usize, String), std::collections::BTreeSet<String>>,
 }
 pub(crate) type SqlGapSink = Arc<BaselineSqlEvidence>;
 type RatchetSites = fn(&Path, &SourceStore, &CheckFactMap) -> Vec<RatchetSqlSite>;

@@ -36,7 +36,7 @@ pub(super) fn sites(
                 }
                 .into(),
                 file: site.file,
-                line: site.line,
+                line: Some(site.line),
                 fingerprint: site.fingerprint,
                 exemption: site.exemption,
                 message: None,

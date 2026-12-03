@@ -1,4 +1,5 @@
 use super::*;
+use oxc_span::GetSpan;
 
 impl<'a> Visit<'a> for Constants<'_, '_> {
     fn visit_variable_declaration(&mut self, value: &VariableDeclaration<'a>) {
@@ -17,6 +18,11 @@ impl<'a> Visit<'a> for Constants<'_, '_> {
                         &self.syntax.template_binds,
                     );
                     let binding = span(binding.span);
+                    if self.syntax.ratchet_members.is_some() {
+                        self.syntax
+                            .ratchet_init_spans
+                            .insert(binding, span(init.span()));
+                    }
                     match &value {
                         Input::Sql {
                             parameterized: Some(_),

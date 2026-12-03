@@ -78,31 +78,15 @@ pub(crate) fn collect_program(
                     .any(|id| id == "postgres-lock-reason")
             })
             .then(|| LockReasonSyntax::collect(source, program));
-        let ratchet_profiles = if plan.baseline_ratchet {
-            let relative = crate::codebase::ts_source::relative_slash_path(root, path);
-            plan.embedded_sql_rule_ids
-                .iter()
-                .filter(|(_, scans)| {
-                    scans
-                        .iter()
-                        .any(|scan| scan.includes_ratchet_site(path, &relative))
-                })
-                .map(|(profile, _)| profile.clone())
-                .collect()
-        } else {
-            Default::default()
-        };
-        let ratchet_calls = if plan.baseline_ratchet {
-            super::super::super::ratchet::fingerprints(
-                path,
-                program,
-                source,
-                &embedded_sql,
-                &sql_identifier_syntax,
-            )
-        } else {
-            Default::default()
-        };
+        let (ratchet_profiles, ratchet_calls) = ratchet_facts(
+            root,
+            path,
+            source,
+            program,
+            plan,
+            &embedded_sql,
+            sql_identifier_syntax.as_ref(),
+        );
         PostgresFileFacts {
             ratchet_profiles,
             ratchet_calls,
@@ -133,12 +117,62 @@ pub(crate) fn recover_program(input: FileInput<'_, '_>, recovery: RecoveryPath) 
             (embedded(), syntax)
         }
     };
+    let (ratchet_profiles, ratchet_calls) = ratchet_facts(
+        root,
+        path,
+        source,
+        program,
+        plan,
+        &embedded_sql,
+        Some(&sql_identifier_syntax),
+    );
     PostgresFileFacts {
+        ratchet_profiles,
+        ratchet_calls,
         embedded_sql,
         sql_identifier_syntax,
         ..Default::default()
     }
     .into_payload()
+}
+
+fn ratchet_facts(
+    root: &Path,
+    path: &Path,
+    source: &str,
+    program: &oxc_ast::ast::Program<'_>,
+    plan: &CheckFactPlan,
+    embedded_sql: &[(
+        crate::codebase::postgres::EmbeddedSqlOptions,
+        crate::codebase::postgres::EmbeddedSqlFileFacts,
+    )],
+    sql_identifier_syntax: Option<&crate::codebase::postgres::sql_identifier_syntax::FileFacts>,
+) -> (
+    std::collections::BTreeSet<crate::codebase::postgres::EmbeddedSqlOptions>,
+    super::super::super::ratchet::CallFingerprints,
+) {
+    if !plan.baseline_ratchet {
+        return Default::default();
+    }
+    let relative = crate::codebase::ts_source::relative_slash_path(root, path);
+    let profiles = plan
+        .embedded_sql_rule_ids
+        .iter()
+        .filter(|(_, scans)| {
+            scans
+                .iter()
+                .any(|scan| scan.includes_ratchet_site(path, &relative))
+        })
+        .map(|(profile, _)| profile.clone())
+        .collect();
+    let calls = super::super::super::ratchet::fingerprints(
+        path,
+        program,
+        source,
+        embedded_sql,
+        sql_identifier_syntax,
+    );
+    (profiles, calls)
 }
 
 pub(crate) fn failed_source(root: &Path, path: &Path, plan: &CheckFactPlan) -> FilePayload {

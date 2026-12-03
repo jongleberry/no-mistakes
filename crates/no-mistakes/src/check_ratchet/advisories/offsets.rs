@@ -1,5 +1,6 @@
 use super::{
-    detail, fingerprint, CheckFactMap, NoMistakesConfig, Path, RuleFinding, SqlFingerprints,
+    detail, fingerprint, without_helper_lines, CheckFactMap, NoMistakesConfig, Path, RuleFinding,
+    SqlFingerprints,
 };
 
 impl SqlFingerprints {
@@ -11,39 +12,62 @@ impl SqlFingerprints {
         findings: impl IntoIterator<Item = &'a RuleFinding>,
     ) -> Self {
         let mut saved = Self::default();
-        if config.baseline_ratchet.is_none() || !config.rule_is_advisory("postgres-no-offset") {
+        if config.baseline_ratchet.is_none() {
             return saved;
         }
         let locate = crate::codebase::postgres_analysis::hooks().ratchet_sql_line_digest;
         for finding in findings {
-            let Some(offset) = index(finding) else {
+            if !config.rule_is_advisory(&finding.rule) {
                 continue;
+            }
+            let statement = if let Some(offset) = index(finding) {
+                let embedded = facts.baseline_sql_gaps.as_ref().and_then(|sink| {
+                    let target = finding.target.clone()?;
+                    let texts = sink
+                        .offsets
+                        .get(&(finding.file.clone(), finding.line, target))?;
+                    Some(fingerprint(texts.iter()))
+                });
+                embedded.or_else(|| {
+                    locate(
+                        &root.join(&finding.file),
+                        facts,
+                        finding.line,
+                        None,
+                        Some(offset),
+                    )
+                })
+            } else {
+                native_finding_digest(facts, finding)
             };
-            let embedded = facts.baseline_sql_gaps.as_ref().and_then(|sink| {
-                let target = finding.target.clone()?;
-                let texts = sink
-                    .offsets
-                    .get(&(finding.file.clone(), finding.line, target))?;
-                Some(fingerprint(texts.iter()))
-            });
-            let statement = embedded.or_else(|| {
-                locate(
-                    &root.join(&finding.file),
-                    facts,
-                    finding.line,
-                    None,
-                    Some(offset),
-                )
-            });
-            let digest = statement.map(|statement| {
-                fingerprint([
-                    statement.as_str(),
-                    detail(&finding.file, finding.line, &finding.message),
-                ])
-            });
-            saved.remember_digest(finding, digest);
+            if let Some(statement) = statement {
+                let detail = without_helper_lines(detail(
+                    &finding.file,
+                    Some(finding.line),
+                    &finding.message,
+                ));
+                saved.remember_digest(
+                    finding,
+                    Some(fingerprint([statement.as_str(), detail.as_ref()])),
+                );
+            }
         }
         saved
+    }
+}
+
+fn native_finding_digest(facts: &CheckFactMap, finding: &RuleFinding) -> Option<String> {
+    let sink = facts.baseline_sql_gaps.as_ref()?;
+    let digests = sink.native_findings.get(&(
+        finding.rule.clone(),
+        finding.file.clone(),
+        finding.line,
+        finding.message.clone(),
+    ))?;
+    if digests.len() == 1 {
+        digests.first().cloned()
+    } else {
+        Some(fingerprint(digests.iter()))
     }
 }
 

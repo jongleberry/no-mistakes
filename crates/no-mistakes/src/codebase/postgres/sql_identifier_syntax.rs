@@ -42,6 +42,7 @@ pub(crate) struct FileFacts {
     pub recovered_raw: std::sync::OnceLock<literal_projection::recovered::RawStatements>,
     pub profiles: Vec<(EmbeddedSqlOptions, Vec<SqlCall>)>,
     pub ratchet_members: Vec<(Span, u32, String)>,
+    pub ratchet_call_inits: std::collections::BTreeMap<Span, Vec<Span>>,
     pub recovery: helper_recovery::FileModels,
     pub application_calls:
         std::collections::BTreeMap<helper_recovery::ApplicationKey, Vec<SqlCall>>,
@@ -79,6 +80,7 @@ struct Syntax<'source> {
     ratchet_members: Option<Vec<(Span, Input)>>,
     ratchet_constant_aliases: FxHashMap<Span, Vec<Span>>,
     ratchet_constants: FxHashMap<Span, Vec<Input>>,
+    ratchet_init_spans: FxHashMap<Span, Span>,
     recover_helpers: bool,
     detached_calls: FxHashSet<Span>,
     calls: Vec<Call>,

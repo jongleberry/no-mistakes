@@ -1047,6 +1047,7 @@ test("check baseline has named public report types and an asynchronous writer", 
   assert.match(report, /baselineRatchet\?: CheckBaselineReport;/);
   assert.match(baseline, /counts: Partial<Record<CheckBaselineKind, CheckBaselineCounts>>;/);
   assert.match(baseline, /new: CheckBaselineSite\[\];/);
+  assert.match(baseline, /line\?: number;/);
   assert.match(baseline, /baselined: CheckBaselineSite\[\];/);
   assert.match(baseline, /exempted: CheckBaselineSite\[\];/);
   assert.match(baseline, /stale: CheckBaselineEntry\[\];/);

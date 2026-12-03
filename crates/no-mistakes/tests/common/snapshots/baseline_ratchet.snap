@@ -201,7 +201,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "new": [
           {
             "file": "src/client.ts",
-            "fingerprint": "15e2583058c9b85bde1c83c0d9da8de9",
+            "fingerprint": "2ee27367716fa7377b626122da007243",
             "kind": "unproven-query",
             "line": 28,
             "sourceLine": "client.query(tagged);"
@@ -222,17 +222,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/client.ts",
-            "fingerprint": "6ede9129f4203f42186281a38cc3c09e",
+            "fingerprint": "76cce2ce7a29672c15de57767e34aaef",
             "kind": "unproven-query",
             "line": 12,
             "sourceLine": "client.query(chained);"
-          },
-          {
-            "file": "src/client.ts",
-            "fingerprint": "7b30bf7fed8f7f404dd98bba8d6c9963",
-            "kind": "unproven-query",
-            "line": 13,
-            "sourceLine": "client.query({ text: chained });"
           },
           {
             "file": "src/client.ts",
@@ -240,6 +233,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "kind": "unproven-query",
             "line": 7,
             "sourceLine": "client.query({ text: 'SELECT id FROM returns' });"
+          },
+          {
+            "file": "src/client.ts",
+            "fingerprint": "98851e6d4bc10f750b39e0abafb297a4",
+            "kind": "unproven-query",
+            "line": 13,
+            "sourceLine": "client.query({ text: chained });"
           },
           {
             "file": "src/client.ts",

@@ -6,13 +6,13 @@ use sqlparser::ast::{Expr, Function, FunctionArg, FunctionArgExpr, FunctionArgum
 pub(super) fn walk_expr(
     expr: &Expr,
     rels: &[BaseRel],
-    line: usize,
+    position: (usize, usize),
     out: &mut Vec<SqlStarProjectionFact>,
 ) {
     use sqlparser::ast::Visitor;
     struct Functions<'a> {
         rels: &'a [BaseRel],
-        line: usize,
+        position: (usize, usize),
         out: &'a mut Vec<SqlStarProjectionFact>,
         query_depth: usize,
     }
@@ -24,7 +24,7 @@ pub(super) fn walk_expr(
                     walk_function(
                         function,
                         self.rels,
-                        span_line(expr.span(), self.line),
+                        span_position(expr.span(), self.position),
                         self.out,
                     );
                 }
@@ -42,7 +42,7 @@ pub(super) fn walk_expr(
     }
     let _ = expr.visit_erased(&mut Functions {
         rels,
-        line,
+        position,
         out,
         query_depth: 0,
     });
@@ -51,7 +51,7 @@ pub(super) fn walk_expr(
 fn walk_function(
     function: &Function,
     rels: &[BaseRel],
-    line: usize,
+    position: (usize, usize),
     out: &mut Vec<SqlStarProjectionFact>,
 ) {
     let FunctionArguments::List(list) = &function.args else {
@@ -66,7 +66,7 @@ fn walk_function(
                     rels,
                     object,
                     Some(name.clone()),
-                    span_line(object.span(), line),
+                    span_position(object.span(), position),
                     out,
                 );
             }
@@ -76,11 +76,14 @@ fn walk_function(
     }
 }
 
-pub(super) fn span_line(span: sqlparser::tokenizer::Span, fallback: usize) -> usize {
+pub(super) fn span_position(
+    span: sqlparser::tokenizer::Span,
+    fallback: (usize, usize),
+) -> (usize, usize) {
     if span.start == span.end || span.start.line == 0 {
-        fallback.max(1)
+        (fallback.0.max(1), fallback.1.max(1))
     } else {
-        span.start.line as usize
+        (span.start.line as usize, span.start.column.max(1) as usize)
     }
 }
 

@@ -57,7 +57,7 @@ impl SqlFingerprints {
         }
         let locate = crate::codebase::postgres_analysis::hooks().ratchet_sql_line_digest;
         let statement = locate(&root.join(file), facts, line, span, offset)?;
-        let detail = without_helper_lines(detail(file, line, message));
+        let detail = without_helper_lines(detail(file, Some(line), message));
         Some(fingerprint([statement.as_str(), detail.as_ref()]))
     }
 }
@@ -80,7 +80,7 @@ pub fn sites(
             site(
                 &finding.rule,
                 file,
-                finding.line,
+                Some(finding.line),
                 source,
                 &finding.message,
                 None,
@@ -98,7 +98,7 @@ pub fn sites(
         .iter()
         .filter(|finding| finding.domain == "advisories" || config.rule_is_advisory(&finding.rule))
     {
-        let line = finding.line.unwrap_or(1).max(1);
+        let line = finding.line.map(|line| line.max(1));
         let file = relative_slash_path(root, Path::new(&finding.file));
         let source_path = root.join(&finding.source_file);
         let track_quotes =
@@ -108,13 +108,25 @@ pub fn sites(
             .and_then(|index| {
                 index.directive_reason(&finding.rule, &finding.directive, track_quotes)
             });
-        let (mut source, span) = line_at(&mut files, sources, root, &file, line);
-        if finding.directive.kind == SuppressionDirectiveKind::Line
-            && finding.directive.line == line
-            && finding.source_file == finding.file
-        {
-            source = without_line_directive(source);
-        }
+        let (source, sql_digest) = if let Some(line) = line {
+            let (mut source, span) = line_at(&mut files, sources, root, &file, line);
+            if finding.directive.kind == SuppressionDirectiveKind::Line
+                && finding.directive.line == line
+                && finding.source_file == finding.file
+            {
+                source = without_line_directive(source);
+            }
+            let digest = sql.take(
+                root,
+                facts,
+                (&finding.rule, &finding.file, line, &finding.reason),
+                span,
+                None,
+            );
+            (source, digest)
+        } else {
+            ("", None)
+        };
         sites.push(site(
             &finding.rule,
             file,
@@ -122,13 +134,7 @@ pub fn sites(
             source,
             &finding.reason,
             reason,
-            sql.take(
-                root,
-                facts,
-                (&finding.rule, &finding.file, line, &finding.reason),
-                span,
-                None,
-            ),
+            sql_digest,
         ));
     }
     sites
@@ -137,7 +143,7 @@ pub fn sites(
 fn site(
     rule: &str,
     file: String,
-    line: usize,
+    line: Option<usize>,
     source: &str,
     message: &str,
     exemption: Option<String>,
@@ -161,12 +167,15 @@ fn site(
     }
 }
 
-fn detail<'a>(file: &str, line: usize, message: &'a str) -> &'a str {
-    let location = format!("{file}:{line}: ");
+pub(super) fn detail<'a>(file: &str, line: Option<usize>, message: &'a str) -> &'a str {
+    let location = match line {
+        Some(line) => format!("{file}:{line}: "),
+        None => format!("{file}: "),
+    };
     message.strip_prefix(&location).unwrap_or(message)
 }
 
-fn without_helper_lines(detail: &str) -> std::borrow::Cow<'_, str> {
+pub(super) fn without_helper_lines(detail: &str) -> std::borrow::Cow<'_, str> {
     const PREFIX: &str = "; helper lines [";
     let Some(start) = detail.find(PREFIX) else {
         return std::borrow::Cow::Borrowed(detail);

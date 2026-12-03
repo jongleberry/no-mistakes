@@ -101,25 +101,7 @@ fn collect_prepared(
             owners.insert((usage.span.start, usage.span.end), binding);
         }
     }
-    calls::expand_ratchet_constant_aliases(&mut syntax, &owners);
-    let wanted = syntax
-        .calls
-        .iter()
-        .map(|call| &call.input)
-        .chain(
-            syntax
-                .ratchet_members
-                .iter()
-                .flatten()
-                .map(|(_, input)| input),
-        )
-        .filter_map(|input| match input {
-            Input::Reference(at) => owners
-                .get(at)
-                .map(|binding| (binding.span.start, binding.span.end)),
-            _ => None,
-        })
-        .collect::<FxHashSet<_>>();
+    let wanted = calls::wanted_bindings(&mut syntax, &owners);
     if !wanted.is_empty() {
         Constants {
             wanted: &wanted,
@@ -154,6 +136,7 @@ fn collect_prepared(
         syntax.recovery.sinks.insert(profile.clone(), trusted);
         output.profiles.push((profile.clone(), calls));
     }
+    output.ratchet_call_inits = calls::ratchet_call_inits(&syntax, &owners);
     output.ratchet_members = calls::ratchet_members(&mut syntax, &owners);
     syntax.finish(module, &selections, &mut output, program, source);
     output

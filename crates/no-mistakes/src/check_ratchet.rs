@@ -36,7 +36,8 @@ pub struct BaselineDocument {
 pub struct BaselineSite {
     pub kind: String,
     pub file: String,
-    pub line: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line: Option<usize>,
     pub fingerprint: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub exemption: Option<String>,

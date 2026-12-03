@@ -104,6 +104,7 @@ fn set_arms(
                         qualified: false,
                         within_function: None,
                         line,
+                        column: source.at.1.max(1),
                     })
                     .into_iter()
                     .collect(),

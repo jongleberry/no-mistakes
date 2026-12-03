@@ -221,7 +221,7 @@ fn baseline_ratchet_tracks_conditional_const_member_queries_in_low_effort() {
     );
     assert_eq!(
         report["baselineRatchet"]["counts"]["unanalyzable"],
-        json!({"new": 0, "baselined": 1, "exempted": 0, "stale": 0}),
+        json!({"new": 1, "baselined": 0, "exempted": 0, "stale": 1}),
         "{report}"
     );
 }
@@ -235,4 +235,94 @@ fn baseline_ratchet_excludes_native_sql_gaps_outside_rule_scope() {
     assert_eq!(baselined.len(), 1, "{report}");
     assert_eq!(baselined[0]["kind"], "unanalyzable", "{report}");
     assert_eq!(baselined[0]["file"], "db/active.sql", "{report}");
+}
+
+#[test]
+fn baseline_ratchet_keeps_native_explicit_columns_digest_scoped_to_matching_statement() {
+    let initial =
+        crate::saved_fixture::materialize_path(&fixture("native-explicit-columns-initial"));
+    let (status, init_report) = check(initial.path(), &["--write-baseline"]);
+    assert_eq!(status, 0, "{init_report}");
+    assert_eq!(
+        init_report["baselineRatchet"]["counts"]["advisory:postgres-explicit-columns"],
+        json!({"new": 0, "baselined": 1, "exempted": 0, "stale": 0}),
+        "{init_report}"
+    );
+    let reordered =
+        crate::saved_fixture::materialize_path(&fixture("native-explicit-columns-reordered"));
+    fs::copy(
+        initial.path().join(".no-mistakes-baseline.json"),
+        reordered.path().join(".no-mistakes-baseline.json"),
+    )
+    .unwrap();
+    let (status, report) = check(reordered.path(), &[]);
+    assert_eq!(status, 0, "{report}");
+    assert_eq!(
+        report["baselineRatchet"]["counts"]["advisory:postgres-explicit-columns"],
+        json!({"new": 0, "baselined": 1, "exempted": 0, "stale": 0}),
+        "{report}"
+    );
+}
+
+#[test]
+fn baseline_ratchet_tracks_unresolved_const_alias_initializers_in_low_effort() {
+    let initial = crate::saved_fixture::materialize_path(&fixture("low-const-init-initial"));
+    let (status, init_report) = check(initial.path(), &["--write-baseline"]);
+    assert_eq!(status, 0, "{init_report}");
+    assert_eq!(
+        init_report["baselineRatchet"]["counts"]["unanalyzable"],
+        json!({"new": 0, "baselined": 1, "exempted": 0, "stale": 0}),
+        "{init_report}"
+    );
+    let formatted = crate::saved_fixture::materialize_path(&fixture("low-const-init-formatted"));
+    fs::copy(
+        initial.path().join(".no-mistakes-baseline.json"),
+        formatted.path().join(".no-mistakes-baseline.json"),
+    )
+    .unwrap();
+    let (status, fmt_report) = check(formatted.path(), &[]);
+    assert_eq!(status, 0, "{fmt_report}");
+
+    let changed = crate::saved_fixture::materialize_path(&fixture("low-const-init-changed"));
+    fs::copy(
+        initial.path().join(".no-mistakes-baseline.json"),
+        changed.path().join(".no-mistakes-baseline.json"),
+    )
+    .unwrap();
+    let (status, report) = check(changed.path(), &[]);
+    assert_eq!(status, 1, "{report}");
+    assert_eq!(
+        report["baselineRatchet"]["counts"]["unanalyzable"],
+        json!({"new": 1, "baselined": 0, "exempted": 0, "stale": 1}),
+        "{report}"
+    );
+}
+
+#[test]
+fn baseline_ratchet_preserves_ts_sites_and_exemptions_when_recovering_syntax_errors() {
+    let initial = crate::saved_fixture::materialize_path(&fixture("ts-parse-error-initial"));
+    let (status, init_report) = check(initial.path(), &["--write-baseline"]);
+    assert_eq!(status, 0, "{init_report}");
+    assert_eq!(
+        init_report["baselineRatchet"]["counts"]["unanalyzable"],
+        json!({"new": 0, "baselined": 1, "exempted": 1, "stale": 0}),
+        "{init_report}"
+    );
+    let broken = crate::saved_fixture::materialize_path(&fixture("ts-parse-error-broken"));
+    fs::copy(
+        initial.path().join(".no-mistakes-baseline.json"),
+        broken.path().join(".no-mistakes-baseline.json"),
+    )
+    .unwrap();
+    let (status, report) = check(broken.path(), &[]);
+    assert_eq!(status, 1, "{report}");
+    assert!(
+        !report["incomplete"].as_array().unwrap().is_empty(),
+        "{report}"
+    );
+    assert_eq!(
+        report["baselineRatchet"]["counts"]["unanalyzable"],
+        json!({"new": 0, "baselined": 1, "exempted": 1, "stale": 0}),
+        "{report}"
+    );
 }

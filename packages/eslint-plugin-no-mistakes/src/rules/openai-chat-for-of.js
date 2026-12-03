@@ -6,6 +6,7 @@ const { isUndefinedSlot, markSlotDefault } = require("./openai-chat-default-pres
 const { bindingPattern, iterableWritten, loopElementOrigin } = require("./openai-chat-iterable");
 const {
   collectObjectBinding,
+  conditionalBindings,
   isNonIterableLiteral,
   objectSelections,
 } = require("./openai-chat-loop-object");
@@ -16,8 +17,7 @@ const {
   selectedValueWritten,
 } = require("./openai-chat-match");
 const { isExternalBinding } = require("./openai-chat-external-binding");
-const { MAX_DEPTH, OTHER, SDK, UNKNOWN, unknown } = require("./openai-chat-path");
-const { walkPattern } = require("./openai-chat-pattern");
+const { OTHER, SDK, UNKNOWN, unknown } = require("./openai-chat-path");
 const { arrayPropertyBlocked, propertyBlocked } = require("./openai-chat-writes");
 
 function arrayBlocked(tracks, key, context, shallowOnly = false, minIndex = null) {
@@ -159,31 +159,8 @@ function forOfBindings(statement, tools, depth = 0) {
       return bindings;
     }
     const source = unwrapSequence(unwrapExpression(statement.right));
-    if (source?.type === "ConditionalExpression" && depth >= MAX_DEPTH)
-      return [{ pattern, ...unknown() }];
-    if (source?.type === "ConditionalExpression") {
-      let emitted = false;
-      const probe = {
-        ...tools,
-        defaultStates: new WeakMap(),
-        emit: () => {
-          emitted = true;
-        },
-      };
-      const choices = [source.consequent, source.alternate].map((right) =>
-        forOfBindings({ ...statement, right }, probe, depth + 1),
-      );
-      for (const choice of choices) {
-        for (const binding of choice) {
-          walkPattern(binding.pattern, binding.segments, binding.status, binding.source, {
-            ...probe,
-            selectedPathsChecked: binding.selectedPathsChecked,
-          });
-        }
-      }
-      if (emitted) return [{ pattern, ...unknown() }];
-      return [];
-    }
+    if (source?.type === "ConditionalExpression")
+      return conditionalBindings(statement, source, pattern, tools, depth, forOfBindings);
   }
   const origin = loopElementOrigin(statement.right, context, modules, classify);
   if (pattern.type !== "ArrayPattern")
@@ -197,7 +174,7 @@ function forOfBindings(statement, tools, depth = 0) {
   }
   return iterableWritten(statement.right, context, {
     includeNestedRows: true,
-    skipRootReorder: true,
+    skipReorderOnly: true,
   })
     ? [{ pattern, ...unknown() }]
     : [];

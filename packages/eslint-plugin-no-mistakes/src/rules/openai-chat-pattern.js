@@ -9,7 +9,8 @@ const {
   missingHead,
   missingHeadInPath,
 } = require("./openai-chat-match");
-const { conditionalProperty, literalContainer, lookup } = require("./openai-chat-object-property");
+const { conditionalProperty } = require("./openai-chat-conditional-property");
+const { literalContainer, lookup } = require("./openai-chat-object-property");
 const { externalSource } = require("./openai-chat-external-binding");
 const { OTHER, SDK, UNKNOWN } = require("./openai-chat-path");
 const { arrayPropertyBlocked } = require("./openai-chat-writes");
@@ -105,7 +106,7 @@ function markCommonDefaults(pattern, values, context, defaultStates) {
 }
 
 function tracedProperty(source, name, segments, status, tools) {
-  const conditional = conditionalProperty(source, name, tools);
+  const conditional = conditionalProperty(source, name, tools, { literalContainer, lookup });
   if (conditional) return conditional;
   const next = segments.concat(name);
   const property = propertyValue(source, name, tools.context, tools.selectedPathsChecked);
@@ -131,9 +132,8 @@ function walkPattern(pattern, segments, status, source, tools) {
     ) {
       return;
     }
-    const elements = source
-      ? arrayElementOrigin(source, tools.context, tools.modules, tools.classify)
-      : null;
+    const elements =
+      source && arrayElementOrigin(source, tools.context, tools.modules, tools.classify);
     const elementStatus = elements ? elements.status : status;
     const elementSegments = elements ? elements.segments : segments;
     for (let index = 0; index < pattern.elements.length; index += 1) {

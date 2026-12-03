@@ -34,6 +34,7 @@ function hits(name, options = modules) {
 const cases = [
   ["alias-member.mjs", [`5:${violation}`, `7:${violation}`, `8:${violation}`]],
   ["ambient.ts", [`3:${unknown}`]],
+  ["awaited-assignment.mjs", [`5:${violation}`]],
   [
     "array-binding.mjs",
     [
@@ -512,6 +513,7 @@ const snapshotFixtures = [
   "require-iterable-write.cjs",
   "array-index.mjs",
   "array-index-review.mjs",
+  "conditional-loop-review.mjs",
   "for-of-array-siblings.mjs",
   "iterable-alias-depth.mjs",
   "iterable-boundaries.mjs",
@@ -520,7 +522,7 @@ const snapshotFixtures = [
 ];
 
 describe(id, () => {
-  it("keeps per-row write queries bounded as disjoint writes grow", () => {
+  it("selects matching write buckets for concrete and wildcard queries", () => {
     const rootWrite = { path: [] };
     const computedWrite = { path: [null, "chat"] };
     const rows = Array.from({ length: 8_000 }, (_, index) => ({
@@ -543,6 +545,36 @@ describe(id, () => {
     assert.deepEqual(writesMatchingPrefix(indexedOnly, ["8192", "chat"], null), []);
     assert.equal(writesMatchingPrefix(index, [null, "chat"], null).length, rows.length + 2);
     assert.equal(writesMatchingPrefix(index, ["length"], rows.length).length, rows.length + 2);
+  });
+
+  it("inspects a fixed number of writes for a concrete row as disjoint writes grow", () => {
+    function inspectedWrites(disjointCount) {
+      let inspected = 0;
+      function write(path) {
+        return {
+          get path() {
+            inspected += 1;
+            return path;
+          },
+        };
+      }
+      const disjoint = Array.from({ length: disjointCount }, (_, index) =>
+        write([String(index + 1), "label"]),
+      );
+      const index = indexWrites([
+        write([]),
+        write([null, "chat"]),
+        write(["0", "label"]),
+        ...disjoint,
+      ]);
+      inspected = 0;
+      for (const candidate of writesMatchingPrefix(index, ["0", "chat"], null)) {
+        assert.ok(candidate.path);
+      }
+      return inspected;
+    }
+    assert.equal(inspectedWrites(0), 3);
+    assert.equal(inspectedWrites(8_000), 3);
   });
 
   for (const [name, expected] of cases) {

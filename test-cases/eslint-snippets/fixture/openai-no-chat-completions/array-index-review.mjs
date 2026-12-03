@@ -466,3 +466,24 @@ externalAssignedCounter.chat.completions.create();
 import externalIndexedCounter from "./external-indexed-counter.mjs";
 externalIndexedCounter[0].chat.completions++;
 void externalIndexedCounter[0].chat.completions;
+
+import insertedAndMovedRows from "./external-inserted-and-moved-rows.mjs";
+insertedAndMovedRows[1].unshift(new OpenAI());
+insertedAndMovedRows.reverse();
+insertedAndMovedRows[0][0].chat.completions.create();
+
+import insertionWithoutMove from "./external-insertion-without-move.mjs";
+insertionWithoutMove[1].unshift(new OpenAI());
+insertionWithoutMove[0][0]?.chat?.completions?.create?.();
+insertionWithoutMove[1][0].chat.completions.create();
+
+import * as utilityNamespace from "lodash-es";
+utilityNamespace.fill([1], 0);
+void utilityNamespace[key]?.chat?.completions;
+const utilityAlias = utilityNamespace;
+utilityAlias.fill([1], 0);
+void utilityAlias[key]?.chat?.completions;
+
+import * as externalRowsNamespace from "./external-rows-namespace.mjs";
+externalRowsNamespace.rows.unshift(new OpenAI());
+externalRowsNamespace.rows[0].chat.completions.create();

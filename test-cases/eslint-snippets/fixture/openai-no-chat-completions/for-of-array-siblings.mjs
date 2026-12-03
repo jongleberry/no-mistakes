@@ -689,3 +689,19 @@ for (const [{ ...restClient }] of [[new OpenAI()]]) {
 for (const [{ ...restLocal }] of [[{ label: "local" }]]) {
   void restLocal;
 }
+
+import externallyReorderedNestedRows from "./external-reordered-nested-rows.mjs";
+externallyReorderedNestedRows[0].reverse();
+for (const [{ chat: { completions } }] of externallyReorderedNestedRows) {
+  void completions;
+}
+for (const [[{ chat: { completions } }]] of externallyReorderedNestedRows) {
+  void completions;
+}
+
+import externallyInsertedNestedRows from "./external-inserted-nested-rows.mjs";
+externallyInsertedNestedRows[1].unshift(new OpenAI());
+externallyInsertedNestedRows.reverse();
+for (const [{ chat: { completions } }] of externallyInsertedNestedRows) {
+  void completions;
+}

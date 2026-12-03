@@ -2,11 +2,7 @@
 
 const { resolveVariable } = require("./async-target-bindings");
 const { resolveModuleBinding } = require("./module-binding");
-const {
-  arrayPropertyBlocked,
-  externalPropertyBlocked,
-  propertyBlocked,
-} = require("./openai-chat-writes");
+const { externalPropertyBlocked, propertyBlocked } = require("./openai-chat-writes");
 const {
   arrayIndex,
   arrayOperands,
@@ -18,6 +14,7 @@ const {
   importedAliases,
   indexedDepthTail,
   indexedSuffix,
+  indexedWritesBlock,
   literalContainer,
   lookup,
   readArraySlot,
@@ -159,17 +156,7 @@ function objectPath(root, segments, seen, tools, depth = 0) {
       variable &&
       firstIndex >= 0 &&
       (external || firstIndex === 0) &&
-      segments.slice(0, MAX_DEPTH).some(
-        (segment, index) =>
-          index >= firstIndex &&
-          (segment == null || arrayIndex(segment)) &&
-          variables.some((source) =>
-            arrayPropertyBlocked(source, segments, context, {
-              base: segments.slice(0, index),
-              skipRootReorder: Boolean(external) && index === firstIndex,
-            }),
-          ),
-      )
+      indexedWritesBlock(variables, segments, firstIndex, context, Boolean(external))
     )
       return unresolved(segments, false, indexedSuffix(segments, firstIndex + 1));
     if (found?.hitDepth && !external)

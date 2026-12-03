@@ -72,7 +72,7 @@ function containedArrayWritten(
   variable,
   path,
   context,
-  { base, shallowOnly, minIndex, includeNestedRows, skipRootReorder },
+  { base, shallowOnly, minIndex, includeNestedRows, skipReorderOnly },
 ) {
   return referenceFacts(variable, context).holders.some(({ variable: holder, key }) =>
     propertyBlocked(
@@ -87,7 +87,7 @@ function containedArrayWritten(
       [key, ...base],
       2,
       includeNestedRows,
-      skipRootReorder,
+      skipReorderOnly,
     ),
   );
 }
@@ -104,7 +104,7 @@ function propertyBlocked(
   arrayPath = null,
   minWriteDepth = 0,
   includeNestedRows = false,
-  skipRootReorder = false,
+  skipReorderOnly = false,
 ) {
   if (!variable || seen.has(variable)) return false;
   if (budget.remaining <= 0) return true;
@@ -114,7 +114,7 @@ function propertyBlocked(
   if (
     arrayPath &&
     mutations.some((mutation) =>
-      mutationMatches(mutation, arrayPath, includeNestedRows, skipRootReorder),
+      mutationMatches(mutation, arrayPath, includeNestedRows, skipReorderOnly),
     )
   ) {
     return true;
@@ -147,7 +147,7 @@ function propertyBlocked(
           complete ? aliasArrayBase(arrayPath, prefix, includeNestedRows) : null,
           complete ? Math.max(0, minWriteDepth - prefix.length) : 0,
           includeNestedRows,
-          skipRootReorder && complete && arrayPath && prefix.length <= arrayPath.length,
+          skipReorderOnly && complete,
         )),
   );
 }
@@ -161,11 +161,16 @@ function arrayPropertyBlocked(
     shallowOnly = false,
     minIndex = null,
     includeNestedRows = false,
-    skipRootReorder = false,
+    skipReorderOnly = false,
+    externalIndexStart = base.length,
   } = {},
 ) {
-  if (skipRootReorder)
-    path = pathAfterArrayMove(path, base, variable, (source) => referenceFacts(source, context));
+  if (skipReorderOnly) {
+    path = pathAfterArrayMove(path, externalIndexStart, base.length, variable, (source) =>
+      referenceFacts(source, context),
+    );
+    base = path.slice(0, base.length);
+  }
   if (
     variable &&
     containedArrayWritten(variable, path, context, {
@@ -173,7 +178,7 @@ function arrayPropertyBlocked(
       shallowOnly,
       minIndex,
       includeNestedRows,
-      skipRootReorder,
+      skipReorderOnly,
     })
   )
     return true;
@@ -189,7 +194,7 @@ function arrayPropertyBlocked(
     base,
     0,
     includeNestedRows,
-    skipRootReorder,
+    skipReorderOnly,
   );
 }
 

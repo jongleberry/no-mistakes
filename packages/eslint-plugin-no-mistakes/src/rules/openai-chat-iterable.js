@@ -37,7 +37,7 @@ function iterableWritten(
     path = pathOf(node, context, false),
     depth = 0,
     includeNestedRows = false,
-    skipRootReorder = false,
+    skipReorderOnly = false,
   } = {},
 ) {
   const root = unwrap(path.root);
@@ -48,7 +48,7 @@ function iterableWritten(
     arrayPropertyBlocked(variable, segments, context, {
       base: segments,
       includeNestedRows,
-      skipRootReorder,
+      skipReorderOnly,
     })
   )
     return true;
@@ -63,11 +63,11 @@ function iterableWritten(
     },
     depth: depth + 1,
     includeNestedRows,
-    skipRootReorder,
+    skipReorderOnly,
   });
 }
 
-function memberIterableOrigin(node, context, modules, seen, classify, depth, skipRootReorder) {
+function memberIterableOrigin(node, context, modules, seen, classify, depth, skipReorderOnly) {
   const path = pathOf(node, context, false);
   const root = unwrap(path.root);
   const budget = { remaining: MAX_DEPTH - depth };
@@ -83,8 +83,8 @@ function memberIterableOrigin(node, context, modules, seen, classify, depth, ski
     targetRoot?.type === "Identifier"
       ? resolveModuleBinding(targetRoot, context, new Set(), budget)
       : null;
-  skipRootReorder ||= Boolean(binding?.source && !modules.has(binding.source));
-  if (iterableWritten(node, context, { path, skipRootReorder })) return unknown();
+  skipReorderOnly ||= Boolean(binding?.source && !modules.has(binding.source));
+  if (iterableWritten(node, context, { path, skipReorderOnly })) return unknown();
   if (binding || isExternalBinding(root, context, depth)) {
     const origin = classify(node, context, modules, seen, depth + 1);
     return origin.status === OTHER ? other() : unknown();
@@ -92,7 +92,7 @@ function memberIterableOrigin(node, context, modules, seen, classify, depth, ski
   return unknown();
 }
 
-function elementOrigin(node, context, modules, seen, classify, depth = 0, skipRootReorder = false) {
+function elementOrigin(node, context, modules, seen, classify, depth = 0, skipReorderOnly = false) {
   node = unwrap(node);
   if (!node || seen.has(node) || depth > MAX_DEPTH) return unknown();
   if (node.type === "CallExpression" || node.type === "NewExpression") {
@@ -111,8 +111,8 @@ function elementOrigin(node, context, modules, seen, classify, depth = 0, skipRo
     const binding = resolveModuleBinding(node, context, new Set(), {
       remaining: MAX_DEPTH - depth,
     });
-    skipRootReorder ||= Boolean(binding?.source && !modules.has(binding.source));
-    if (arrayPropertyBlocked(resolveVariable(node, context), [], context, { skipRootReorder }))
+    skipReorderOnly ||= Boolean(binding?.source && !modules.has(binding.source));
+    if (arrayPropertyBlocked(resolveVariable(node, context), [], context, { skipReorderOnly }))
       return unknown();
     if (binding) {
       const origin = classify(node, context, modules, seen, depth + 1);
@@ -127,7 +127,7 @@ function elementOrigin(node, context, modules, seen, classify, depth = 0, skipRo
         new Set(seen).add(node),
         classify,
         depth + 1,
-        skipRootReorder,
+        skipReorderOnly,
       );
   }
   if (node.type === "AwaitExpression") {
@@ -138,7 +138,7 @@ function elementOrigin(node, context, modules, seen, classify, depth = 0, skipRo
       seen,
       classify,
       depth + 1,
-      skipRootReorder,
+      skipReorderOnly,
     );
   }
   if (node.type === "ConditionalExpression" || node.type === "LogicalExpression") {
@@ -146,12 +146,12 @@ function elementOrigin(node, context, modules, seen, classify, depth = 0, skipRo
     const left = node.type === "ConditionalExpression" ? node.consequent : node.left;
     const right = node.type === "ConditionalExpression" ? node.alternate : node.right;
     return merge(
-      elementOrigin(left, context, modules, next, classify, depth + 1, skipRootReorder),
-      elementOrigin(right, context, modules, next, classify, depth + 1, skipRootReorder),
+      elementOrigin(left, context, modules, next, classify, depth + 1, skipReorderOnly),
+      elementOrigin(right, context, modules, next, classify, depth + 1, skipReorderOnly),
     );
   }
   if (node.type === "MemberExpression")
-    return memberIterableOrigin(node, context, modules, seen, classify, depth, skipRootReorder);
+    return memberIterableOrigin(node, context, modules, seen, classify, depth, skipReorderOnly);
   if (node.type !== "ArrayExpression") return unknown();
   if (node.elements.length === 0) return other();
   const next = new Set(seen).add(node);

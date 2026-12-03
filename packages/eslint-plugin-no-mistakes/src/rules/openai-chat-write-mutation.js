@@ -66,14 +66,9 @@ function mutationMatches(
   { receiver, method, removalOnly },
   base,
   includeNestedRows,
-  skipRootReorder,
+  skipReorderOnly,
 ) {
-  if (
-    skipRootReorder &&
-    receiver.length === base.length &&
-    (method === "reverse" || method === "sort" || removalOnly)
-  )
-    return false;
+  if (skipReorderOnly && (method === "reverse" || method === "sort" || removalOnly)) return false;
   return (
     blocksProperty(receiver, base) &&
     (receiver.length === base.length ||
@@ -109,10 +104,15 @@ function hasMovingMutation(variable, base, factsOf, seen = new Set(), budget = {
   );
 }
 
-function pathAfterArrayMove(path, base, variable, factsOf) {
-  return arrayIndex(path[base.length]) && hasMovingMutation(variable, base, factsOf)
-    ? [...base, ANY_ARRAY_INDEX, ...path.slice(base.length + 1)]
-    : path;
+function pathAfterArrayMove(path, firstIndex, lastIndex, variable, factsOf) {
+  let moved = path;
+  for (let index = firstIndex; index <= lastIndex; index += 1) {
+    if (!arrayIndex(path[index]) || !hasMovingMutation(variable, moved.slice(0, index), factsOf))
+      continue;
+    if (moved === path) moved = path.slice();
+    moved[index] = ANY_ARRAY_INDEX;
+  }
+  return moved;
 }
 
 module.exports = {

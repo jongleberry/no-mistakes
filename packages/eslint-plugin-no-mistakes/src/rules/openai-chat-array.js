@@ -82,6 +82,10 @@ function collectAwaitedChoices(node, context, depth, variables, choices) {
         return;
       }
     }
+    if (depth < MAX_DEPTH && node.type === "AssignmentExpression" && node.operator === "=") {
+      collectAwaitedChoices(node.right, context, depth + 1, variables, choices);
+      return;
+    }
     if (depth < MAX_DEPTH && node.type === "AwaitExpression") {
       collectAwaitedChoices(node.argument, context, depth + 1, variables, choices);
       return;

@@ -3,16 +3,7 @@
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { resolveVariable, stableVariable } = require("./async-target-bindings");
 const { arrayIndex, arraySlot, awaitedChoices } = require("./openai-chat-array");
-const { defaultPresence } = require("./openai-chat-default-presence");
-const {
-  declarationKey,
-  MAX_DEPTH,
-  merge,
-  other,
-  SDK,
-  unknown,
-  UNKNOWN,
-} = require("./openai-chat-path");
+const { declarationKey, MAX_DEPTH, UNKNOWN } = require("./openai-chat-path");
 const { arrayPropertyBlocked, propertyBlocked } = require("./openai-chat-writes");
 
 function branches(node) {
@@ -108,57 +99,6 @@ function lookup(found, name, context, shallowOnly = false) {
   return blocked ? undefined : (value ?? null);
 }
 
-function conditionalProperty(node, name, tools) {
-  const condition = unwrapSequence(unwrapExpression(node));
-  if (condition?.type !== "ConditionalExpression") return null;
-  const { context, modules, combine } = tools;
-  const select = (branch) => {
-    if (branch == null) return branch;
-    const object = literalContainer(branch, context, new Set());
-    return object?.object ? lookup(object, name, context) : undefined;
-  };
-  const left = select(condition.consequent);
-  const right = select(condition.alternate);
-  if ((left === null && right === null) || (left === undefined && right === undefined)) return null;
-  const originOf = (value) =>
-    value === null ? other() : value === undefined ? unknown() : combine(value, context, modules);
-  const leftOrigin = originOf(left);
-  const rightOrigin = originOf(right);
-  const origin = merge(leftOrigin, rightOrigin);
-  if (origin.status === UNKNOWN) {
-    const sdkBranch = [leftOrigin, rightOrigin].find((branch) => branch.status === SDK);
-    if (sdkBranch) origin.segments = sdkBranch.segments;
-  }
-  const leftPresence = left === null ? "missing" : defaultPresence(left, context);
-  const rightPresence = right === null ? "missing" : defaultPresence(right, context);
-  const leftObject = left && literalContainer(left, context, new Set())?.object;
-  const rightObject = right && literalContainer(right, context, new Set())?.object;
-  const nestedSources =
-    literalContainer(condition.consequent, context, new Set())?.object &&
-    literalContainer(condition.alternate, context, new Set())?.object &&
-    (leftObject || rightObject) &&
-    (leftObject || left == null) &&
-    (rightObject || right == null);
-  const nestedSource = (value) =>
-    value ?? {
-      type: "ObjectExpression",
-      properties: value === null ? [] : [{ type: "SpreadElement" }],
-    };
-  return {
-    ...origin,
-    presence: leftPresence === rightPresence ? leftPresence : "uncertain",
-    source: nestedSources
-      ? {
-          type: "ConditionalExpression",
-          consequent: nestedSource(left),
-          alternate: nestedSource(right),
-        }
-      : origin.status === UNKNOWN
-        ? "unresolved"
-        : null,
-  };
-}
-
 function readArraySlot(found, segment, context) {
   if (segment == null) return undefined;
   const indexed = arrayIndex(segment);
@@ -176,6 +116,27 @@ function importedAliases(receiver, context, depth) {
     depth += 1;
   }
   return variables;
+}
+
+function indexedWritesBlock(variables, segments, firstIndex, context, external) {
+  const namespace =
+    firstIndex === 0 &&
+    variables.some((source) =>
+      source?.defs.some((def) => def.node?.type === "ImportNamespaceSpecifier"),
+    );
+  const externalIndexStart = firstIndex + Number(namespace);
+  return segments.slice(0, MAX_DEPTH).some(
+    (segment, index) =>
+      index >= externalIndexStart &&
+      (segment == null || arrayIndex(segment)) &&
+      variables.some((source) =>
+        arrayPropertyBlocked(source, segments, context, {
+          base: segments.slice(0, index),
+          skipReorderOnly: external,
+          externalIndexStart,
+        }),
+      ),
+  );
 }
 
 function indexedSuffix(segments, index) {
@@ -199,10 +160,10 @@ function unwrap(node) {
 
 module.exports = {
   branches,
-  conditionalProperty,
   importedAliases,
   indexedDepthTail,
   indexedSuffix,
+  indexedWritesBlock,
   literalContainer,
   lookup,
   readArraySlot,

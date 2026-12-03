@@ -5,7 +5,7 @@ const { stableVariable } = require("./async-target-bindings");
 const { bindingPattern, patternSegment } = require("./openai-chat-iterable");
 const { bindingOrigin, singleLiteralObject } = require("./openai-chat-match");
 const { markCommonDefaults, walkPattern } = require("./openai-chat-pattern");
-const { MAX_DEPTH, OTHER, SDK, UNKNOWN } = require("./openai-chat-path");
+const { MAX_DEPTH, OTHER, SDK, UNKNOWN, unknown } = require("./openai-chat-path");
 
 const CONCRETE_NON_ARRAY = new Set([
   "Literal",
@@ -62,6 +62,37 @@ function objectSelections(pattern, tools, depth = 0) {
       properties: [{ ...property, value: nested }],
     }));
   });
+}
+
+function conditionalBindings(statement, source, pattern, tools, depth, forOfBindings) {
+  if (depth >= MAX_DEPTH) return [{ pattern, ...unknown() }];
+  let emitted = false;
+  const defaults = [];
+  for (const right of [source.consequent, source.alternate]) {
+    const defaultStates = new Map();
+    defaults.push(defaultStates);
+    const probe = {
+      ...tools,
+      defaultStates,
+      emit: () => {
+        emitted = true;
+      },
+    };
+    const choice = forOfBindings({ ...statement, right }, probe, depth + 1);
+    for (const binding of choice) {
+      walkPattern(binding.pattern, binding.segments, binding.status, binding.source, {
+        ...probe,
+        selectedPathsChecked: binding.selectedPathsChecked,
+      });
+    }
+  }
+  for (const node of new Set(defaults.flatMap((states) => [...states.keys()]))) {
+    const first = defaults[0].get(node);
+    const second = defaults[1].get(node);
+    tools.defaultStates.set(node, first && first === second ? first : "uncertain");
+  }
+  if (emitted) return [{ pattern, ...unknown() }];
+  return [];
 }
 
 function rowSource(value, context, depth = 0) {
@@ -123,4 +154,9 @@ function collectObjectBinding(pattern, values, tools, bindings) {
     bindings.push({ pattern, ...origin, source, selectedPathsChecked: true });
 }
 
-module.exports = { collectObjectBinding, isNonIterableLiteral, objectSelections };
+module.exports = {
+  collectObjectBinding,
+  conditionalBindings,
+  isNonIterableLiteral,
+  objectSelections,
+};

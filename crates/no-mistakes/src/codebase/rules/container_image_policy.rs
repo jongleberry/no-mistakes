@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 mod dockerfile;
 mod dockerfile_expand;
+mod dockerfile_param;
 mod dockerfile_walk;
 mod options;
 mod policy;

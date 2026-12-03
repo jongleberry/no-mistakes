@@ -144,7 +144,7 @@ function classifyIdentifier(node, context, modules, seen, depth) {
     const fallback = origin.status === OTHER ? path.moduleDefault(def) : null;
     if (fallback) {
       const result = trace(fallback, context, modules, new Set(seen).add(variable), depth + 1);
-      if (result.origin.status === SDK) return step({ ...result, origin: unknown() });
+      if (result.origin.status !== OTHER) return step({ ...result, origin: unknown() });
     }
     return { ...leaf(origin), hops: MAX_DEPTH - depth - budget.remaining - 1 };
   }

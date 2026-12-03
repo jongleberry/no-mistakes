@@ -65,7 +65,8 @@ function memberChain(identifier, context) {
 // A write to this name, or to a property under it, means the initializer is stale.
 function writtenPath(identifier, context, array) {
   const chain = memberChain(identifier, context);
-  if (isAssigned(chain.node)) return chain.names;
+  if (isAssigned(chain.node))
+    return { path: chain.names, rebinding: chain.complete && chain.names.length === 0 };
   const parent = chain.node.parent;
   if (
     array &&
@@ -75,7 +76,7 @@ function writtenPath(identifier, context, array) {
     parent.callee === chain.node &&
     ARRAY_METHODS.has(chain.names[0])
   )
-    return [];
+    return { path: [], rebinding: false };
   return null;
 }
 
@@ -117,15 +118,16 @@ function propertyBlocked(
   seen = new Set(),
   isAlias = false,
   budget = { remaining: 64 },
+  isArrayAlias = false,
 ) {
   if (!variable || seen.has(variable)) return false;
   if (budget.remaining <= 0) return true;
   budget.remaining -= 1;
   const next = new Set(seen).add(variable);
-  const array = unwrap(variable.defs[0]?.node.init)?.type === "ArrayExpression";
+  const array = isArrayAlias || unwrap(variable.defs[0]?.node.init)?.type === "ArrayExpression";
   return variable.references.some((reference) => {
     const written = writtenPath(reference.identifier, context, array);
-    if (written != null && (!isAlias || written.length > 0) && blocksProperty(written, path)) {
+    if (written && (!isAlias || !written.rebinding) && blocksProperty(written.path, path)) {
       return true;
     }
     const alias = aliasReference(reference, context);
@@ -137,6 +139,7 @@ function propertyBlocked(
           next,
           true,
           budget,
+          array && alias.prefix.length === 0,
         )
       : false;
   });

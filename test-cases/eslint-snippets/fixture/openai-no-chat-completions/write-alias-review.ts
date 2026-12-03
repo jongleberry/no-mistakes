@@ -15,3 +15,9 @@ clients.push(new OpenAI());
 for (const { chat: { completions } } of clients) {
   completions.create();
 }
+
+const poppedClients = [localClient];
+const poppedAlias = poppedClients;
+poppedAlias.pop();
+const [{ chat: { completions: poppedDefault } } = new OpenAI()] = poppedClients;
+poppedDefault.create();

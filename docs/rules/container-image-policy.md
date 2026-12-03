@@ -64,7 +64,7 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   also satisfy the image policy. The rule checks the initial directives
   directly because the vendored grammar represents them as comments.
 - `options.unanalyzable` controls diagnostics for unreadable files, malformed
-  syntax, traversal budget exhaustion, unsupported YAML image types, unlisted
+  syntax, traversal or diagnostic budget exhaustion, unsupported YAML image types, unlisted
   workflow expressions, and unresolved Dockerfile arguments. It also applies
   to variable-based `COPY --from`, bare `ONBUILD COPY --from` sources that may
   be downstream stage names, external frontend semantics, and non-default

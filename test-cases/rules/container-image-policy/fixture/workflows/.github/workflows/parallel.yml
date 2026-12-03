@@ -1,0 +1,13 @@
+name: Workflow image aliases
+x-steps: &steps
+  - parallel:
+      - uses: docker://registry.example/step:1
+      - parallel:
+          - uses: docker://registry.example/nested:1
+x-jobs: &jobs
+  check:
+    services:
+      db:
+        image: false
+    steps: *steps
+jobs: *jobs

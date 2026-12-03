@@ -1,0 +1,11 @@
+name: Parallel tool
+description: Composite parser fixture with anchored steps
+x-step: &tool
+  uses: docker://registry.example/tool:1
+x-runs: &run
+  using: composite
+  steps:
+    - parallel:
+        - *tool
+        - uses: actions/checkout@0123456789abcdef0123456789abcdef01234567
+runs: *run

@@ -1,8 +1,21 @@
-use super::tests::scan_fixture;
+use super::super::{tests::compiled, RULE_ID};
+use super::{scan_dockerfile_source, AnalysisDiagnostics, Unanalyzable};
 
 #[test]
 fn copy_heredoc_strips_only_tabs_from_its_terminator() {
-    let diagnostics = scan_fixture("Dockerfile.heredoc-tabs", &["ghcr.io/acme/"], false);
+    let file = "Dockerfile.heredoc-tabs";
+    let path = crate::test_support::rule_fixture_root(RULE_ID)
+        .join("dockerfile-review")
+        .join(file);
+    let source = std::fs::read_to_string(path).unwrap();
+    let mut diagnostics = AnalysisDiagnostics::default();
+    scan_dockerfile_source(
+        file,
+        &source,
+        &compiled(&["ghcr.io/acme/"], false),
+        Unanalyzable::Advise,
+        &mut diagnostics,
+    );
     assert!(
         diagnostics.advisories.is_empty(),
         "{:?}",

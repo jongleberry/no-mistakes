@@ -94,7 +94,7 @@ pub(super) fn create<'a>(
 
 pub(super) fn add<'a>(
     tables: &mut LiveTables<'a>,
-    key: &'a str,
+    key: &str,
     table: &'a str,
     column: LiveColumn<'a>,
     if_not_exists: bool,

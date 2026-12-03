@@ -119,7 +119,10 @@ fn public_check_discovers_saved_schema_and_write_files() {
     )))
     .unwrap();
     let findings = check(&root, &config).unwrap();
-    assert!(findings.iter().any(|finding| {
-        finding.file == "writes.sql" && finding.message.contains("orders.created_at")
-    }), "{findings:#?}");
+    assert!(
+        findings.iter().any(|finding| {
+            finding.file == "writes.sql" && finding.message.contains("orders.created_at")
+        }),
+        "{findings:#?}"
+    );
 }

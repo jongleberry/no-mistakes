@@ -3,8 +3,10 @@ use crate::codebase::postgres::idents::{
     parse_relation_identity, relation_part_key, relation_suffix_key, resolve_live_relation_key,
 };
 use crate::codebase::postgres::{SqlColumnMetadata, SqlSchemaFileFacts, SqlTableSchemaEvent};
+use no_mistakes_postgres_sql::types::SqlCreationNamespace;
 use std::collections::{BTreeMap, BTreeSet};
 mod create;
+use create::mutation_target;
 mod temporary;
 pub(in super::super) use temporary::{active_catalog, temporary_timeline};
 
@@ -35,7 +37,11 @@ pub(in super::super) fn live_columns(schema: &[&SqlSchemaFileFacts]) -> LiveColu
             }
         }
         for event in &file.table_events {
-            apply_event(&mut tables, event);
+            apply_event(
+                &mut tables,
+                event,
+                file.search_path_before(event.position()),
+            );
         }
     }
     tables
@@ -54,7 +60,11 @@ pub(in super::super) fn live_columns(schema: &[&SqlSchemaFileFacts]) -> LiveColu
         .collect()
 }
 
-fn apply_event(tables: &mut BTreeMap<String, LiveEntry>, event: &SqlTableSchemaEvent) {
+fn apply_event(
+    tables: &mut BTreeMap<String, LiveEntry>,
+    event: &SqlTableSchemaEvent,
+    scope: Option<&SqlCreationNamespace>,
+) {
     match event {
         event @ SqlTableSchemaEvent::Create { .. } => create::apply(tables, event),
         SqlTableSchemaEvent::AddColumn {
@@ -66,7 +76,9 @@ fn apply_event(tables: &mut BTreeMap<String, LiveEntry>, event: &SqlTableSchemaE
             table_if_exists,
             ..
         } => {
-            let Some(key) = existing_key(tables, relation_key, unqualified_table) else {
+            let Some(key) = mutation_target(tables, scope, relation_key)
+                .and_then(|key| existing_key(tables, &key, unqualified_table))
+            else {
                 return;
             };
             if *table_if_exists && !tables.contains_key(&key) {
@@ -89,13 +101,19 @@ fn apply_event(tables: &mut BTreeMap<String, LiveEntry>, event: &SqlTableSchemaE
             columns,
             cascade,
             ..
-        } => drop_columns(tables, relation_key, unqualified_table, columns, *cascade),
+        } => {
+            if let Some(key) = mutation_target(tables, scope, relation_key) {
+                drop_columns(tables, &key, unqualified_table, columns, *cascade);
+            }
+        }
         SqlTableSchemaEvent::Drop {
             relation_key,
             unqualified_table,
             ..
         } => {
-            if let Some(key) = existing_key(tables, relation_key, unqualified_table) {
+            if let Some(key) = mutation_target(tables, scope, relation_key)
+                .and_then(|key| existing_key(tables, &key, unqualified_table))
+            {
                 tables.remove(&key);
             }
         }

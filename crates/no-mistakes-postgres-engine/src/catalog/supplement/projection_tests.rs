@@ -78,3 +78,23 @@ fn omitted_columns_are_unknown_but_explicit_empty_inventory_is_evidence() {
             && conflict.field == "presence"));
     assert!(empty.resolves_statement(copied_statement));
 }
+
+#[test]
+fn observation_qualifies_nonpublic_relations_in_a_multischema_projection() {
+    let root = fixture_root();
+    let name = "review-scope.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+    let result =
+        supplement_from_file(&state, None, &root, "review-audit-scope.json", &FsSources).unwrap();
+    let catalog = result.project(CatalogTreatment::Sql).unwrap();
+    assert!(catalog.relation("public.entries").is_some());
+    let inherited = catalog.table("audit.inherited_entries").unwrap();
+    assert_eq!(inherited.inherited_from, ["audit.entries"]);
+    let child = catalog.table("audit.events_today").unwrap();
+    assert_eq!(child.partition_of.as_deref(), Some("audit.events"));
+    assert_eq!(child.foreign_keys[0].referenced_table, "audit.events");
+    assert_eq!(catalog.views().next().unwrap().name, "audit.daily_events");
+    assert_eq!(catalog.functions().count(), 1);
+    assert!(!result.has_complete_category(SchemaCoverageCategory::Columns));
+}

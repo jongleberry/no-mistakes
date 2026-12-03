@@ -162,6 +162,117 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "utility_recovery_boundaries": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "malformed.sql",
+          "line": 2,
+          "message": "malformed.sql:2: postgres-sql-shape-policy application #0 has unresolved SQL for native-sql-parse: SQL could not be analyzed",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "ELSE CREATE TYPE mood AS ENUM ('sad');",
+          "target": "native-sql-parse"
+        },
+        {
+          "file": "malformed.sql",
+          "line": 3,
+          "message": "malformed.sql:3: postgres-sql-shape-policy application #0 has unresolved SQL for native-sql-parse: SQL could not be analyzed",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "VACUUM FULL FULL events;",
+          "target": "native-sql-parse"
+        },
+        {
+          "file": "malformed.sql",
+          "line": 4,
+          "message": "malformed.sql:4: postgres-sql-shape-policy application #0 has unresolved SQL for native-sql-parse: SQL could not be analyzed",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "VACUUM VERBOSE FREEZE events;",
+          "target": "native-sql-parse"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "sqlVerdicts": [
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "malformed.sql",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [],
+            "executorTypeNames": [],
+            "importSpecifier": "",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "SQL could not be analyzed"
+          ],
+          "rule": "postgres-sql-shape-policy",
+          "span": [
+            119,
+            89
+          ],
+          "status": "abstain",
+          "subcheck": "native-sql-parse"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "malformed.sql",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [],
+            "executorTypeNames": [],
+            "importSpecifier": "",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "SQL could not be analyzed"
+          ],
+          "rule": "postgres-sql-shape-policy",
+          "span": [
+            25,
+            64
+          ],
+          "status": "abstain",
+          "subcheck": "native-sql-parse"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "malformed.sql",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [],
+            "executorTypeNames": [],
+            "importSpecifier": "",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "SQL could not be analyzed"
+          ],
+          "rule": "postgres-sql-shape-policy",
+          "span": [
+            64,
+            89
+          ],
+          "status": "abstain",
+          "subcheck": "native-sql-parse"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "vacuum_buffer_limit": {
     "exitCode": 0,
     "report": {

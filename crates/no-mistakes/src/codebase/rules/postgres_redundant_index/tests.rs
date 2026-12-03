@@ -57,42 +57,6 @@ fn source_overlay_without_table_identity_cannot_use_the_allow_list() {
 }
 
 #[test]
-fn complete_catalog_reports_stale_allow_list_entries() {
-    use crate::codebase::ts_source::FileInventory;
-    use std::sync::Arc;
-
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/postgres-redundant-index/fixture/quoted-allow-list-identity");
-    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
-    let schema = crate::codebase::postgres::SchemaCatalog::load(&root, "schema.json", &sources)
-        .expect("load the saved complete catalog");
-    let diagnostics = catalog::scan(&schema).expect("scan the complete catalog");
-    let options = compile_options(&Options {
-        allowed_indexes: vec![r#"users."idx.note""#.into()],
-        ..Options::default()
-    });
-    let findings = catalog::findings("schema.json", &diagnostics, &options);
-    assert_eq!(findings.len(), 1);
-    assert!(findings[0].message.starts_with("stale postgres-redundant-index"));
-    assert_eq!(findings[0].target.as_deref(), Some(r#"users."idx.note""#));
-}
-
-#[test]
-fn catalog_scan_requires_complete_coverage() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/postgres-redundant-index/fixture/catalog-ordering-only");
-    let sources = SourceStore::new(std::sync::Arc::new(
-        crate::codebase::ts_source::FileInventory::from_paths(&[]),
-    ));
-    let schema = crate::codebase::postgres::SchemaCatalog::load(&root, "schema.json", &sources)
-        .expect("load saved ordering catalog");
-    let error = catalog::scan(&schema)
-        .err()
-        .expect("reject ordering-only catalog");
-    assert!(error.to_string().contains("requires a complete catalog"));
-}
-
-#[test]
 fn missing_prepared_migration_reports_rule_context() {
     use crate::codebase::check_facts::CheckFactMap;
     use crate::codebase::ts_source::{FileInventory, SourceStore};
@@ -149,21 +113,5 @@ fn detect_repeated_definitions_rejects_schema_catalog_mode() {
             .to_string()
             .contains("detectRepeatedDefinitions requires SQL-file mode (useSchemaCatalog: false)"),
         "{error:#}"
-    );
-}
-
-#[test]
-fn complete_catalog_findings_report_stale_allowed_indexes() {
-    let opts = compile_options(&Options {
-        allowed_indexes: vec!["events.idx_stale".to_string()],
-        ..Options::default()
-    });
-    let findings = catalog::findings("schema.json", &[], &opts);
-    assert_eq!(findings.len(), 1, "{findings:#?}");
-    assert!(
-        findings[0]
-            .message
-            .contains("stale postgres-redundant-index allowedIndexes entry: events.idx_stale"),
-        "{findings:#?}"
     );
 }

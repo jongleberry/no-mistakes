@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 pub mod allow;
+pub mod catalog;
 pub mod findings;
 mod migration_definitions;
 pub mod redundancy;

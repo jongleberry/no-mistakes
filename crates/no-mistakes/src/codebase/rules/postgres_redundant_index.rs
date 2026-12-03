@@ -2,13 +2,13 @@ use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::PostgresSchemaOptions;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
-use no_mistakes_postgres_rules::redundant_index::Options as EvalOptions;
+use no_mistakes_postgres_rules::redundant_index::{catalog, Options as EvalOptions};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-mod catalog;
+mod twins;
 
 pub use no_mistakes_postgres_rules::redundant_index::RULE_ID;
 
@@ -77,7 +77,7 @@ pub(crate) fn check_with_files_sources_and_facts(
         let mut findings = if options.advise_narrower_partial_twins {
             let files =
                 super::selected_rule_files_with_sources(root, config, rule, all_files, sources)?;
-            catalog::twins::Context {
+            twins::Context {
                 root,
                 files: &files,
                 sources,
@@ -94,7 +94,7 @@ pub(crate) fn check_with_files_sources_and_facts(
                 entry.insert(catalog::scan(schema)?)
             }
         };
-        findings.extend(catalog::findings(path, redundant, &compiled));
+        findings.extend(catalog::findings(path, redundant, &compiled.eval));
         Ok(findings)
     })
 }

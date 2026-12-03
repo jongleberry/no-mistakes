@@ -95,6 +95,8 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
     };
     for file in [
         "crates/no-mistakes-postgres-rules/src/redundant_index/scan.rs",
+        "crates/no-mistakes-postgres-rules/src/redundant_index/catalog.rs",
+        "test-cases/rules/postgres-redundant-index/fixture/catalog-view-locations/schema.json",
         "test-cases/rules/postgres-fk-index/fixture/fail/migrations/001.sql",
         "test-cases/rules/postgres-no-add-column/fixture/fail/migrations/001.sql",
         "test-cases/rules/postgres-identifier-length/fixture/fail/migrations/long.sql",

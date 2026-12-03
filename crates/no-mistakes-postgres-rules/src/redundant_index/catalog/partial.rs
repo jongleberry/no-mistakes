@@ -1,5 +1,5 @@
 use super::{indexes::usable, Diagnostic};
-use crate::codebase::postgres::CatalogTable;
+use no_mistakes_postgres_engine::CatalogTable;
 use no_mistakes_postgres_sql::bound_expr::conjuncts_of;
 use no_mistakes_postgres_sql::idents::{ident_key, unwrap_expr};
 use no_mistakes_postgres_sql::parse_postgres_expression;

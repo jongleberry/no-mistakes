@@ -1,7 +1,9 @@
+use super::super::redundancy::covers as shared_covers;
 use super::Diagnostic;
-use crate::codebase::postgres::{CatalogIndexInfo, SqlCreateIndexMetadata, SqlIndexParam};
-use no_mistakes_postgres_rules::redundant_index::redundancy::covers as shared_covers;
-use no_mistakes_postgres_sql::{order_by_ascending, parse_postgres_sql};
+use no_mistakes_postgres_engine::CatalogIndexInfo;
+use no_mistakes_postgres_sql::{
+    order_by_ascending, parse_postgres_sql, SqlCreateIndexMetadata, SqlIndexParam,
+};
 use sqlparser::ast::{Expr, Statement};
 
 struct Index<'a> {
@@ -64,7 +66,7 @@ pub(super) fn scan(
     }
 }
 
-pub(super) fn usable(catalog: &CatalogIndexInfo) -> bool {
+pub fn usable(catalog: &CatalogIndexInfo) -> bool {
     catalog.valid && catalog.ready && catalog.live
 }
 

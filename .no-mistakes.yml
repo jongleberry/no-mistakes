@@ -108,6 +108,7 @@ checks:
         - "test-cases/rules/postgres-identifier-length/fixture/fail/**"
         - "test-cases/rules/postgres-no-add-column/fixture/fail/**"
         - "test-cases/rules/postgres-redundant-index/fixture/fail/**"
+        - "test-cases/rules/postgres-redundant-index/fixture/catalog-*/**"
         - "test-cases/rules/postgres-require-fk-on-delete/fixture/fail/**"
         - "test-cases/rules/postgres-require-named-constraints/fixture/fail-fk/**"
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "postgres_rules_contract::"]

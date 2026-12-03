@@ -1,7 +1,7 @@
 use super::{finding, CompiledOptions, Unanalyzable, WorkflowJob, WorkflowLocations, WorkflowScan};
 use crate::codebase::rules::github_actions_runner_policy::{
     matrix::{resolve_runs_on, RunsOn},
-    workflow_yaml,
+    workflow_yaml::{self, RunnerValues, MATRIX_PROJECTION_LIMIT},
     policy::{check_allowed_labels, check_required_jobs, check_restricted_labels_with_budget, RestrictedJobCtx},
 };
 use crate::codebase::yaml_document::Document;
@@ -84,10 +84,17 @@ pub(super) fn check_job(
         }
         return;
     };
-    let resolved = workflow_yaml::runner_values(doc, job, runner).map_or_else(
-        |reason| RunsOn::Unanalyzable(reason.into()),
-        |(job, runs_on)| resolve_runs_on(&job, &runs_on),
-    );
+    let (resolved, membership_known) = match workflow_yaml::runner_values(doc, job, runner) {
+        Ok(RunnerValues::Projected(job, runs_on)) => (resolve_runs_on(&job, &runs_on), true),
+        Ok(RunnerValues::LiteralWithUnknownMembership(label)) => (
+            RunsOn::Partial {
+                labels: BTreeSet::from([label.trim().to_owned()]),
+                reason: MATRIX_PROJECTION_LIMIT.into(),
+            },
+            false,
+        ),
+        Err(reason) => (RunsOn::Unanalyzable(reason.into()), false),
+    };
     let (labels, uncertainty) = match resolved {
         RunsOn::Labels(labels) => (Some(labels), None),
         RunsOn::Array => {
@@ -116,13 +123,15 @@ pub(super) fn check_job(
     let Some(labels) = labels else {
         return;
     };
-    for label in &labels {
-        if let Some(configured) = opts.exact_label_index.get(&label.to_ascii_lowercase()) {
-            out.label_jobs.push((configured.clone(), wj.clone(), runs_on_line));
-        }
-    }
     check_allowed_labels(rel, job_id, runs_on_line, &labels, opts, &mut out.diagnostics);
-    check_required_jobs(rel, &wj, runs_on_line, &labels, opts, out);
+    if membership_known {
+        for label in &labels {
+            if let Some(configured) = opts.exact_label_index.get(&label.to_ascii_lowercase()) {
+                out.label_jobs.push((configured.clone(), wj.clone(), runs_on_line));
+            }
+        }
+        check_required_jobs(rel, &wj, runs_on_line, &labels, opts, out);
+    }
     let rctx = RestrictedJobCtx { rel, job_id, doc, job, locations, unanalyzable: policy };
     check_restricted_labels_with_budget(
         &rctx,

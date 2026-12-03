@@ -6,7 +6,8 @@ use std::{collections::BTreeSet, sync::Arc};
 
 mod projection;
 
-use self::projection::{changes_referenced_path, complete_projection, last_referenced_overlay};
+pub(super) use self::projection::last_referenced_overlay;
+use self::projection::{changes_referenced_path, complete_projection};
 
 pub(super) fn apply_includes<'a>(
     expanded: &mut Expansion<'a>,

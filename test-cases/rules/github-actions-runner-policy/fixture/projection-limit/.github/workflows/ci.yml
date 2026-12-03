@@ -1,0 +1,40 @@
+name: Matrix projection
+on: workflow_dispatch
+x-axis-0: &axis0 [1, 2]
+x-axis-1: &axis1 [*axis0, *axis0]
+x-axis-2: &axis2 [*axis1, *axis1]
+x-axis-3: &axis3 [*axis2, *axis2]
+x-axis-4: &axis4 [*axis3, *axis3]
+x-axis-5: &axis5 [*axis4, *axis4]
+x-axis-6: &axis6 [*axis5, *axis5]
+x-axis-7: &axis7 [*axis6, *axis6]
+x-axis-8: &axis8 [*axis7, *axis7]
+x-axis-9: &axis9 [*axis8, *axis8]
+x-axis-10: &axis10 [*axis9, *axis9]
+x-axis-11: &axis11 [*axis10, *axis10]
+x-axis-12: &axis12 [*axis11, *axis11]
+x-axis-13: &axis13 [*axis12, *axis12]
+x-axis-14: &axis14 [*axis13, *axis13]
+x-axis-15: &axis15 [*axis14, *axis14]
+jobs:
+  oversized:
+    runs-on: fleet-denied
+    strategy:
+      matrix:
+        node: *axis15
+    services:
+      redis:
+        image: redis:7
+    steps:
+      - run: echo ok
+  excluded:
+    runs-on: fleet-denied
+    strategy:
+      matrix:
+        node: [1]
+        exclude: [{ node: 1 }]
+    services:
+      redis:
+        image: redis:7
+    steps:
+      - run: echo ok

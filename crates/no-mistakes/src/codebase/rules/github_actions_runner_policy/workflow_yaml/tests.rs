@@ -10,10 +10,10 @@ fn alias_copy_budget_accounts_for_scalar_bytes_before_materializing() {
     let short = doc.field(root, "short").unwrap();
     let long = doc.field(root, "long").unwrap();
     let mut remaining = budget;
-    assert_eq!(value(&doc, short, 0, &mut remaining), Some(Value::String("tiny".into())));
+    assert_eq!(value(&doc, short, 0, &mut remaining), Ok(Value::String("tiny".into())));
     assert_eq!(remaining, 28);
     let mut remaining = budget;
-    assert!(value(&doc, long, 0, &mut remaining).is_none());
+    assert_eq!(value(&doc, long, 0, &mut remaining), Err(ProjectionError::BudgetExceeded));
     assert_eq!(remaining, budget);
 }
 
@@ -28,7 +28,10 @@ fn runner_projection_handles_mappings_arrays_and_only_relevant_matrix_fields() {
     let project = |name: &str| {
         let job = doc.field(root, name).unwrap();
         let runner = doc.field(job, "runs-on").unwrap();
-        runner_values(&doc, job, runner)
+        runner_values(&doc, job, runner).map(|projection| match projection {
+            RunnerValues::Projected(job, runner) => (job, runner),
+            RunnerValues::LiteralWithUnknownMembership(_) => panic!("unexpected matrix projection limit"),
+        })
     };
     for name in ["direct-array", "labels-array", "labels-expression"] {
         let (job, runner) = project(name).unwrap();
@@ -76,7 +79,9 @@ fn literal_runner_membership_depends_on_matrix_survival() {
     let resolve = |name| {
         let job = doc.field(root, name).unwrap();
         let runner = doc.field(job, "runs-on").unwrap();
-        let (projected, runner) = runner_values(&doc, job, runner).unwrap();
+        let RunnerValues::Projected(projected, runner) = runner_values(&doc, job, runner).unwrap() else {
+            panic!("expected a complete projection for {name}");
+        };
         resolve_runs_on(&projected, &runner)
     };
     assert!(matches!(resolve("literal-matrix-excluded"), RunsOn::Labels(labels) if labels.is_empty()));

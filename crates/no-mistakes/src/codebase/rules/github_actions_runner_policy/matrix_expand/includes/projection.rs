@@ -6,7 +6,7 @@ use crate::codebase::rules::github_actions_runner_policy::matrix::{
 use serde_yaml::Value;
 use std::{borrow::Cow, sync::Arc};
 
-pub(super) fn last_referenced_overlay(
+pub(in crate::codebase::rules::github_actions_runner_policy::matrix_expand) fn last_referenced_overlay(
     items: &[Value],
     paths: &[&[&str]],
     lookups: &mut LookupBudget,

@@ -157,7 +157,7 @@ fn restricted_action_prefixes_match_case_and_ignore_nonmatching_values() {
         crate::test_support::rule_fixture_root(super::super::RULE_ID).join("services/actions.yml");
     let doc = Document::parse_with_scalars(&std::fs::read_to_string(path).unwrap()).unwrap();
     let locations = WorkflowLocations::collect("");
-    for (name, expected) in [("mixed_case", 2), ("unicode", 1), ("no_steps", 0)] {
+    for (name, expected) in [("mixed_case", 2), ("unicode", 1), ("long_unicode", 1), ("no_steps", 0)] {
         let ctx = RestrictedJobCtx {
             rel: ".github/workflows/ci.yml",
             job_id: "build",
@@ -178,6 +178,11 @@ fn restricted_action_prefixes_match_case_and_ignore_nonmatching_values() {
             .findings
             .iter()
             .all(|f| f.message.contains("uses disallowed action")));
+        if name == "long_unicode" {
+            let shown = format!("docker://{}…", "€".repeat(81));
+            assert!(diagnostics.findings[0].message.contains(&shown));
+            assert!(!diagnostics.findings[0].message.contains("@v1"));
+        }
     }
 }
 

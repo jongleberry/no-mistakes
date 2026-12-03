@@ -68,8 +68,11 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   the expansion limit is applied. Use a quoted YAML string to preserve runner
   label digits such as `007` in a matrix value. Plain numbers are converted to
   their numeric representation. Actions treats binary-looking values such as
-  `0b10` as text. Matrices that exceed the static analysis
-  limits follow the same `unanalyzable` policy. Restricted-action checks also
+  `0b10` as text. Matrices that exceed the static analysis limits follow the
+  same `unanalyzable` policy. The rule keeps labels that include entries cannot
+  change. If matrix YAML exceeds the projection size limit, the rule still
+  checks a literal runner label against the allowlist and restrictions, and
+  treats its job membership as unresolved. Restricted-action checks also
   use workflow-wide work and finding limits across reused jobs and step lists.
   When either finding cap drops a known violation, the workflow-level
   overflow report remains a finding even with `unanalyzable: advise` or

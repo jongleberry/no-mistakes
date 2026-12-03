@@ -132,6 +132,39 @@ fn aliased_jobs_skip_malformed_shapes_and_continue_scanning_images() {
 }
 
 #[test]
+fn unsupported_yaml_collections_leave_following_documents_and_jobs_visible() {
+    let workflow = concat!(
+        "jobs: []\n",
+        "---\n",
+        "jobs:\n",
+        "  invalid:\n",
+        "    services: disabled\n",
+        "    steps: true\n",
+        "  valid:\n",
+        "    services:\n",
+        "      disabled: null\n",
+        "      enabled:\n",
+        "        image: redis:7\n",
+    );
+    let options = compiled(&["ghcr.io/acme/"], false);
+    for (source, rel, image) in [
+        (workflow, ".github/workflows/ci.yml", "redis:7"),
+        (
+            "runs: {steps: true}\n---\nruns: {steps: [{uses: 'docker://busybox:1'}]}\n",
+            ".github/actions/build/action.yml",
+            "busybox:1",
+        ),
+    ] {
+        let (doc, incomplete) = Document::parse_with_comments(source);
+        assert_eq!(incomplete, None);
+        let mut diagnostics = AnalysisDiagnostics::default();
+        scan_document(&doc, 0, rel, &options, Unanalyzable::Report, &mut diagnostics, None);
+        assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+        assert_eq!(diagnostics.findings[0].target.as_deref(), Some(image));
+    }
+}
+
+#[test]
 fn suppressed_alias_findings_do_not_hide_a_later_job() {
     use crate::codebase::ts_source::DisableCommentIndex;
     use no_mistakes_rule_kernel::suppression::retain_unsuppressed_with_index;

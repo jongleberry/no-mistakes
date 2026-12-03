@@ -6,7 +6,7 @@ use std::path::Path;
 #[test]
 fn native_advisory_fingerprint_includes_every_statement_digest() {
     use crate::codebase::check_facts::CheckFactMap;
-    use crate::config::v2::schema::{RuleDef, RuleSeverity};
+    use crate::config::v2::schema::{RuleDef, RuleScope, RuleSeverity};
 
     let root = Path::new("/repo");
     let config = NoMistakesConfig {
@@ -14,6 +14,7 @@ fn native_advisory_fingerprint_includes_every_statement_digest() {
         rules: vec![RuleDef {
             rule: "postgres-explicit-columns".into(),
             severity: RuleSeverity::Advisory,
+            scope: Some(RuleScope::Repository),
             ..Default::default()
         }],
         ..Default::default()

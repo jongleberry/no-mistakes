@@ -20,6 +20,9 @@ const crateJobEnv = {
   "complexity-tests": "COMPLEXITY_REQUIRED",
   "coverage-tests": "COVERAGE_REQUIRED",
   "postgres-tests": "POSTGRES_REQUIRED",
+  "rule-kernel-tests": "RULE_KERNEL_REQUIRED",
+  "napi-tests": "NAPI_REQUIRED",
+  "ts-facts-tests": "TS_FACTS_REQUIRED",
 };
 const mergeGroupSkipped = new Set(["packages", "javascript-coverage", "tests"]);
 const macosJobs = new Set(["native-rust-tests-macos", "native-api-tests-macos"]);

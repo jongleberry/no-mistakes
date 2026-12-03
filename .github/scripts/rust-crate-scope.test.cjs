@@ -21,6 +21,7 @@ const workflow = YAML.parse(readFileSync(path.join(__dirname, "../workflows/ci.y
 
 const jobs = (...on) =>
   Object.fromEntries(CRATE_JOBS.map(({ output }) => [output, on.includes(output)]));
+const withNapi = (...selected) => jobs("rust-napi", ...selected);
 const ALL = jobs(...CRATE_JOBS.map(({ output }) => output));
 const NONE = jobs();
 const select = (paths) =>
@@ -70,17 +71,31 @@ test("workspace graph loads Cargo manifests and transitive reverse dependencies"
 
 test("leaf crate and no-mistakes changes select crates plus transitive reverse dependencies", () => {
   for (const [filePath, expected] of [
-    ["crates/no-mistakes-lockfile/src/lib.rs", jobs("rust-lockfile")],
-    ["crates/no-mistakes-invocation/src/invocation.rs", jobs("rust-lockfile", "rust-invocation")],
-    ["crates/no-mistakes-coverage/src/lib.rs", jobs("rust-complexity", "rust-coverage")],
-    ["crates/no-mistakes-metrics/src/lib.rs", jobs("rust-complexity")],
-    ["crates/no-mistakes-ts-facts/src/ast.rs", jobs("rust-complexity", "rust-postgres")],
-    ["crates/no-mistakes-postgres-sql/src/lib.rs", jobs("rust-postgres")],
-    ["crates/no-mistakes-postgres-engine/src/lib.rs", jobs("rust-postgres")],
-    ["crates/no-mistakes-postgres-rules/src/lib.rs", jobs("rust-postgres")],
-    ["crates/no-mistakes-ts-analysis/src/lib.rs", jobs("rust-postgres")],
-    ["crates/no-mistakes/src/lib.rs", NONE],
-    ["crates/no-mistakes/tests/common/saved_fixture.rs", jobs("rust-lockfile", "rust-invocation")],
+    ["crates/no-mistakes-lockfile/src/lib.rs", withNapi("rust-lockfile")],
+    [
+      "crates/no-mistakes-invocation/src/invocation.rs",
+      withNapi("rust-lockfile", "rust-invocation"),
+    ],
+    ["crates/no-mistakes-coverage/src/lib.rs", withNapi("rust-complexity", "rust-coverage")],
+    ["crates/no-mistakes-metrics/src/lib.rs", withNapi("rust-complexity")],
+    [
+      "crates/no-mistakes-ts-facts/src/ast.rs",
+      withNapi("rust-complexity", "rust-postgres", "rust-rule-kernel", "rust-ts-facts"),
+    ],
+    [
+      "crates/no-mistakes-rule-kernel/src/lib.rs",
+      withNapi("rust-complexity", "rust-postgres", "rust-rule-kernel"),
+    ],
+    ["crates/no-mistakes-napi/src/lib.rs", withNapi()],
+    ["crates/no-mistakes-postgres-sql/src/lib.rs", withNapi("rust-postgres")],
+    ["crates/no-mistakes-postgres-engine/src/lib.rs", withNapi("rust-postgres")],
+    ["crates/no-mistakes-postgres-rules/src/lib.rs", withNapi("rust-postgres")],
+    ["crates/no-mistakes-ts-analysis/src/lib.rs", withNapi("rust-postgres")],
+    ["crates/no-mistakes/src/lib.rs", withNapi()],
+    [
+      "crates/no-mistakes/tests/common/saved_fixture.rs",
+      withNapi("rust-lockfile", "rust-invocation"),
+    ],
   ]) {
     check(filePath, expected);
   }
@@ -96,11 +111,21 @@ test("workspace inputs, shared fixtures, and unknown paths fail open to every cr
   for (const filePath of failOpenPaths.split(" ")) check(filePath, ALL, true);
 });
 
+test("a saved SQL fixture selects N-API without selecting upstream TypeScript suites", () => {
+  const { jobs } = select(["fixtures/postgres/erased-visit/walk.sql"]);
+  assert.equal(jobs["rust-napi"], true);
+  assert.equal(jobs["rust-rule-kernel"], false);
+  assert.equal(jobs["rust-ts-facts"], false);
+});
+
 test("fixture-backed tests select crates whose tests load each fixture tree", () => {
   const sqlFixture = "fixtures/postgres/erased-visit/walk.sql";
   assert.equal(select([sqlFixture]).jobs["rust-postgres"], true);
-  check("fixtures/coverage/standard_records.lcov", jobs("rust-complexity", "rust-coverage"));
-  check("fixtures/invocation/deadline-json/unicode.json", jobs("rust-lockfile", "rust-invocation"));
+  check("fixtures/coverage/standard_records.lcov", withNapi("rust-complexity", "rust-coverage"));
+  check(
+    "fixtures/invocation/deadline-json/unicode.json",
+    withNapi("rust-lockfile", "rust-invocation"),
+  );
   for (const filePath of [
     "fixtures/lockfile/pnpm-parser/basic.yaml",
     "fixtures/rules/pnpm12-issue-1035/case/pnpm-lock.yaml",
@@ -109,15 +134,21 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
     "test-cases/lockfile/npm/fixture/package-lock.json",
     "test-cases/keyed-diff/basic/fixture/before.json",
   ]) {
-    check(filePath, jobs("rust-lockfile"));
+    check(filePath, withNapi("rust-lockfile"));
   }
   for (const [filePath, expected] of [
-    ["fixtures/metrics/complexity/example.ts", jobs("rust-complexity", "rust-postgres")],
-    ["fixtures/metrics/crap/ceiling.rs", jobs("rust-complexity")],
-    ["fixtures/metrics/duplication/send.ts", jobs("rust-complexity", "rust-postgres")],
+    [
+      "fixtures/metrics/complexity/example.ts",
+      withNapi("rust-complexity", "rust-postgres", "rust-rule-kernel"),
+    ],
+    ["fixtures/metrics/crap/ceiling.rs", withNapi("rust-complexity")],
+    [
+      "fixtures/metrics/duplication/send.ts",
+      withNapi("rust-complexity", "rust-postgres", "rust-rule-kernel", "rust-ts-facts"),
+    ],
     [
       "test-cases/rules/complexity/fixture/rust-same-line-macros/src/two_macros.rs",
-      jobs("rust-complexity"),
+      withNapi("rust-complexity"),
     ],
   ]) {
     check(filePath, expected);
@@ -127,7 +158,7 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
 test("non-Rust docs keep scope narrow while empty or unreadable inputs fail open", () => {
   assert.deepEqual(
     select(["crates/no-mistakes-lockfile/src/lib.rs", "README.md"]).jobs,
-    jobs("rust-lockfile"),
+    withNapi("rust-lockfile"),
   );
   assert.deepEqual(
     select(["README.md", "packages/eslint-plugin-no-mistakes/src/index.js"]).jobs,
@@ -272,8 +303,12 @@ test("rust-pr-scope CLI emits per-crate outputs for scoped changes, docs-only, a
       "",
     ].join("\n");
   for (const [args, input, stdout] of [
-    [[], "M\0crates/no-mistakes-lockfile/src/lib.rs\0", lines(true, ["rust-lockfile"])],
-    [[], "M\0crates/no-mistakes/src/lib.rs\0", lines(true, [])],
+    [
+      [],
+      "M\0crates/no-mistakes-lockfile/src/lib.rs\0",
+      lines(true, ["rust-lockfile", "rust-napi"]),
+    ],
+    [[], "M\0crates/no-mistakes/src/lib.rs\0", lines(true, ["rust-napi"])],
     [[], "M\0README.md\0", lines(false, [])],
     [
       ["--all"],

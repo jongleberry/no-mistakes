@@ -247,7 +247,8 @@ When Rust validation runs, the [crate selector](../../.github/scripts/rust-crate
 maps changed paths and crate-owned fixtures onto Cargo workspace members,
 expands transitive reverse dependencies from the Cargo manifests, and gates
 each per-crate job (`lockfile-tests`, `invocation-tests`, `complexity-tests`,
-`coverage-tests`, `postgres-tests`) on its crates being selected. The PostgreSQL
+`coverage-tests`, `postgres-tests`, `rule-kernel-tests`, `napi-tests`, and
+`ts-facts-tests`) on its crates being selected. The PostgreSQL
 job runs the SQL, engine, and rules suites alongside TS analysis to share
 compilation of their common dependencies. Workspace-level inputs, shared
 fixtures, unmapped paths, and manifest read failures fail open to running every

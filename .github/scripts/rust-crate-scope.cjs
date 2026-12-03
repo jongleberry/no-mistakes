@@ -7,22 +7,23 @@ const path = require("node:path");
 const REPO_ROOT = path.resolve(__dirname, "../..");
 
 const CRATE_JOBS = [
-  ["lockfile-tests", "rust-lockfile", "LOCKFILE_REQUIRED", ["no-mistakes-lockfile"]],
-  ["invocation-tests", "rust-invocation", "INVOCATION_REQUIRED", ["no-mistakes-invocation"]],
+  ["lockfile", ["no-mistakes-lockfile"]],
+  ["invocation", ["no-mistakes-invocation"]],
+  ["complexity", ["no-mistakes-metrics", "no-mistakes-rules-quality"]],
+  ["coverage", ["no-mistakes-coverage"]],
   [
-    "complexity-tests",
-    "rust-complexity",
-    "COMPLEXITY_REQUIRED",
-    ["no-mistakes-metrics", "no-mistakes-rules-quality"],
-  ],
-  ["coverage-tests", "rust-coverage", "COVERAGE_REQUIRED", ["no-mistakes-coverage"]],
-  [
-    "postgres-tests",
-    "rust-postgres",
-    "POSTGRES_REQUIRED",
+    "postgres",
     ["no-mistakes-postgres-sql", "no-mistakes-postgres-engine", "no-mistakes-postgres-rules"],
   ],
-].map(([job, output, env, crates]) => ({ job, output, env, crates }));
+  ["rule-kernel", ["no-mistakes-rule-kernel"]],
+  ["napi", ["no-mistakes-napi"]],
+  ["ts-facts", ["no-mistakes-ts-facts"]],
+].map(([scope, crates]) => ({
+  job: `${scope}-tests`,
+  output: `rust-${scope}`,
+  env: `${scope.toUpperCase().replaceAll("-", "_")}_REQUIRED`,
+  crates,
+}));
 
 const RUST_INDEPENDENT_PREFIXES = [
   "packages/eslint-plugin-no-mistakes/",
@@ -204,11 +205,8 @@ function selectRustCrates(changes, { triggersRust, repoRoot = REPO_ROOT, graph }
 }
 
 function formatScopeOutputs(selection) {
-  return [
-    `rust=${selection.rust}`,
-    ...CRATE_JOBS.map(({ output }) => `${output}=${selection.jobs[output]}`),
-    "",
-  ].join("\n");
+  const lines = CRATE_JOBS.map(({ output }) => `${output}=${selection.jobs[output]}`);
+  return [`rust=${selection.rust}`, ...lines, ""].join("\n");
 }
 
 module.exports = {

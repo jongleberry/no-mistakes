@@ -83,6 +83,9 @@ jobs:
       rust-complexity: ${{ steps.rust-paths.outputs.rust-complexity != 'false' }}
       rust-coverage: ${{ steps.rust-paths.outputs.rust-coverage != 'false' }}
       rust-postgres: ${{ steps.rust-paths.outputs.rust-postgres != 'false' }}
+      rust-rule-kernel: ${{ steps.rust-paths.outputs.rust-rule-kernel != 'false' }}
+      rust-napi: ${{ steps.rust-paths.outputs.rust-napi != 'false' }}
+      rust-ts-facts: ${{ steps.rust-paths.outputs.rust-ts-facts != 'false' }}
 
     steps:
       - name: Checkout
@@ -2156,7 +2159,7 @@ jobs:
   rule-kernel-tests:
     name: Rule kernel crate tests
     needs: changes
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-rule-kernel == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -2176,7 +2179,7 @@ jobs:
   napi-tests:
     name: N-API crate tests
     needs: changes
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-napi == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -2234,7 +2237,7 @@ jobs:
   ts-facts-tests:
     name: TS facts crate tests
     needs: changes
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-ts-facts == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -3166,6 +3169,9 @@ jobs:
           COMPLEXITY_REQUIRED: ${{ needs.changes.outputs.rust-complexity }}
           COVERAGE_REQUIRED: ${{ needs.changes.outputs.rust-coverage }}
           POSTGRES_REQUIRED: ${{ needs.changes.outputs.rust-postgres }}
+          RULE_KERNEL_REQUIRED: ${{ needs.changes.outputs.rust-rule-kernel }}
+          NAPI_REQUIRED: ${{ needs.changes.outputs.rust-napi }}
+          TS_FACTS_REQUIRED: ${{ needs.changes.outputs.rust-ts-facts }}
           MACOS_REQUIRED: ${{ needs.changes.outputs.macos }}
           MACOS_EVENT: ${{ github.event_name }}
           WINDOWS_REQUIRED: ${{ needs.changes.outputs.windows }}

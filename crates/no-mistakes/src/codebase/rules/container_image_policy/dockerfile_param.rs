@@ -28,19 +28,22 @@ pub(super) fn strip_line_continuations(raw: &str) -> Cow<'_, str> {
     Cow::Owned(out)
 }
 
-const AUTO_PLATFORM_ARGS: &[&str] = &[
+const AUTO_BUILD_ARGS: &[&str] = &[
     "TARGETPLATFORM",
     "TARGETOS",
+    "TARGETOSVERSION",
     "TARGETARCH",
     "TARGETVARIANT",
     "BUILDPLATFORM",
     "BUILDOS",
+    "BUILDOSVERSION",
     "BUILDARCH",
     "BUILDVARIANT",
+    "TARGETSTAGE",
 ];
 
-pub(super) fn auto_platform_args() -> ArgScope {
-    AUTO_PLATFORM_ARGS
+pub(super) fn auto_build_args() -> ArgScope {
+    AUTO_BUILD_ARGS
         .iter()
         .map(|&name| (name.to_owned(), ArgValue::Unresolved(name.to_owned())))
         .collect()

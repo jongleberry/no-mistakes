@@ -158,7 +158,7 @@ impl<'a, F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'a, F> {
     fn normalize_scalar(&mut self, val: usize, docker_use: bool) -> Option<&'a str> {
         let key = (self.document.resolved_id(val), docker_use);
         *self.normalized.entry(key).or_insert_with(|| {
-            let raw = self.document.scalar(val)?;
+            let raw = self.document.scalar_or_primitive(val)?;
             if docker_use {
                 raw.trim().strip_prefix("docker://").map(str::trim)
             } else {

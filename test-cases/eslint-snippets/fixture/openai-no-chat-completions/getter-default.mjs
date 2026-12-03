@@ -48,3 +48,10 @@ export function computedLocal(key, value) {
   const { [key]: { chat: { completions: computed } } } = value;
   return computed;
 }
+
+export function factoryOptions(getOptions) {
+  const {
+    wrapper: { client: { completions: fromOptions } = new OpenAI().chat },
+  } = { wrapper: getOptions() };
+  return fromOptions;
+}

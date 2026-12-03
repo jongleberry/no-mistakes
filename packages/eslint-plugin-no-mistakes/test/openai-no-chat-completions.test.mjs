@@ -459,6 +459,7 @@ const cases = [
       `41:${violation}`,
       `42:${violation}`,
       `48:${unknown}`,
+      `54:${unknown}`,
     ],
   ],
   ["suppressions.mjs", [`7:${violation}`]],

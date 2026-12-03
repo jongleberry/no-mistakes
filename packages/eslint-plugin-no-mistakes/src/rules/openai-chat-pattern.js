@@ -98,7 +98,9 @@ function tracedProperty(source, name, segments, status, tools) {
   const property = propertyValue(source, name, tools.context);
   if (property === "missing") return null;
   if (property === "unresolved") return { segments: next, status: UNKNOWN, source: property };
-  if (!property) return { segments: next, status, source: null };
+  if (!property) {
+    return { segments: next, status, source: source && status === UNKNOWN ? "unresolved" : null };
+  }
   const combined = tools.combine(property, tools.context, tools.modules);
   return { segments: combined.segments, status: combined.status, source: property };
 }

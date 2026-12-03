@@ -148,6 +148,26 @@ fn file_diagnostics_routes_unanalyzable_policy_and_preserves_allow_audit() {
         serde_json::to_string(&Unanalyzable::Advise).unwrap(),
         "\"advise\""
     );
+    assert_eq!(
+        serde_json::to_string(&Unanalyzable::Error).unwrap(),
+        "\"error\""
+    );
+    assert_eq!(
+        serde_json::from_str::<Unanalyzable>("\"error\"").unwrap(),
+        Unanalyzable::Error
+    );
+    assert_eq!(Unanalyzable::Report.schema_policy(), Unanalyzable::Report);
+    assert_eq!(Unanalyzable::Advise.schema_policy(), Unanalyzable::Report);
+    assert_eq!(Unanalyzable::Error.schema_policy(), Unanalyzable::Error);
+    assert_eq!(Unanalyzable::Ignore.schema_policy(), Unanalyzable::Ignore);
+
+    let mut errored = AnalysisDiagnostics::default();
+    errored.unanalyzable(
+        Unanalyzable::Error,
+        make_finding("demo", "src/err.ts", 1, "raw"),
+    );
+    assert_eq!(errored.findings.len(), 1);
+    assert!(errored.advisories.is_empty());
 }
 
 #[test]

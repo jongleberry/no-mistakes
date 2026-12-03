@@ -35,6 +35,7 @@ pub(super) fn legacy_policy(rule: &RuleDef) -> Result<Option<Unanalyzable>> {
     let mode = if rule.rule == "postgres-require-query-annotation" {
         match value {
             "report" => Some(Unanalyzable::Report),
+            "error" => Some(Unanalyzable::Error),
             "advise" => Some(Unanalyzable::Advise),
             "ignore" => Some(Unanalyzable::Ignore),
             _ => None,
@@ -42,6 +43,7 @@ pub(super) fn legacy_policy(rule: &RuleDef) -> Result<Option<Unanalyzable>> {
     } else if rule.rule == "postgres-lock-reason" {
         match value {
             "report" | "fail" => Some(Unanalyzable::Report),
+            "error" => Some(Unanalyzable::Error),
             "advise" => Some(Unanalyzable::Advise),
             "ignore" => Some(Unanalyzable::Ignore),
             _ => None,
@@ -62,6 +64,7 @@ pub(in super::super) fn project_sql_policy(value: &str) -> Option<Unanalyzable> 
 fn normalized_sql_policy(value: &str, report_mode: Option<Unanalyzable>) -> Option<Unanalyzable> {
     match value.trim().to_ascii_lowercase().as_str() {
         "fail" | "" => Some(Unanalyzable::Report),
+        "error" => Some(Unanalyzable::Error),
         "report" => report_mode,
         "advise" => Some(Unanalyzable::Advise),
         "ignore" => Some(Unanalyzable::Ignore),

@@ -3,7 +3,7 @@ use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 mod coordinates;
-use coordinates::{body_position, start_column, start_line};
+use coordinates::{body_position, object_name, start_column, start_line};
 
 /// Lexical statement ordinals retain ordering even when lenient ASTs lose spans.
 pub(crate) struct Positions(
@@ -39,33 +39,37 @@ impl Positions {
                 .3
                 .insert(vec![ordinal], (outer_line, start_column(&code)));
             if code.first().is_some_and(|token| word(token, "DO")) {
-                for token in &code {
-                    if let Token::DollarQuotedString(body) = &token.token {
-                        let inner =
-                            super::super::super::parse::unicode::tokenize_raw_unicode(&body.value);
-                        let mut scope = super::super::dynamic::execution::Scope::default();
-                        for (inner_ordinal, statement) in inner
-                            .split(|token| matches!(token.token, Token::SemiColon))
-                            .enumerate()
-                        {
-                            let code: Vec<_> = statement
-                                .iter()
-                                .filter(|token| !matches!(token.token, Token::Whitespace(_)))
-                                .collect();
-                            if !scope.advance(&code) {
-                                positions.1.insert(vec![ordinal, inner_ordinal]);
-                            }
-                            positions.record(&code, &[ordinal, inner_ordinal]);
-                            positions.3.insert(
-                                vec![ordinal, inner_ordinal],
-                                body_position(token, body, &code),
-                            );
-                        }
-                    }
-                }
+                positions.record_do_block(&code, ordinal);
             }
         }
         positions
+    }
+
+    fn record_do_block(&mut self, code: &[&TokenWithSpan], ordinal: usize) {
+        for token in code {
+            let Token::DollarQuotedString(body) = &token.token else {
+                continue;
+            };
+            let inner = super::super::super::parse::unicode::tokenize_raw_unicode(&body.value);
+            let mut scope = super::super::dynamic::execution::Scope::default();
+            for (inner_ordinal, stmt) in inner
+                .split(|t| matches!(t.token, Token::SemiColon))
+                .enumerate()
+            {
+                let inner_code: Vec<_> = stmt
+                    .iter()
+                    .filter(|t| !matches!(t.token, Token::Whitespace(_)))
+                    .collect();
+                if !scope.advance(&inner_code) {
+                    self.1.insert(vec![ordinal, inner_ordinal]);
+                }
+                self.record(&inner_code, &[ordinal, inner_ordinal]);
+                self.3.insert(
+                    vec![ordinal, inner_ordinal],
+                    body_position(token, body, &inner_code),
+                );
+            }
+        }
     }
 
     pub(super) fn take(&mut self, kind: &str, table: &str) -> Vec<usize> {
@@ -83,7 +87,20 @@ impl Positions {
         self.3.get(order).map_or(0, |position| position.1)
     }
 
-    pub(super) fn executed(&self, order: &[usize]) -> bool {
+    pub(in super::super) fn statement_order_at(
+        &self,
+        line: usize,
+        column: usize,
+        fallback_ordinal: usize,
+    ) -> Vec<usize> {
+        self.3
+            .iter()
+            .find(|(_, &(l, c))| l == line && c == column)
+            .or_else(|| self.3.iter().find(|(_, &(l, _))| l == line))
+            .map_or_else(|| vec![fallback_ordinal], |(order, _)| order.clone())
+    }
+
+    pub(in super::super) fn executed(&self, order: &[usize]) -> bool {
         !self.1.contains(order)
     }
 
@@ -91,13 +108,25 @@ impl Positions {
         &self,
         events: &mut Vec<crate::SqlTableSchemaEvent>,
     ) {
-        events.sort_by(|left, right| left.source_order().cmp(right.source_order()));
-        let orders = events
-            .iter()
-            .map(|event| event.source_order())
-            .collect::<Vec<_>>();
+        events.sort_by(|l, r| l.source_order().cmp(r.source_order()));
+        self.retain_committed(events, |event| event.source_order());
+    }
+
+    pub(in super::super) fn apply_schema_event_projection(
+        &self,
+        events: &mut Vec<crate::schema_state::SqlSchemaEvent>,
+    ) {
+        events.sort_by(|l, r| {
+            l.source_order
+                .cmp(&r.source_order)
+                .then(l.line.cmp(&r.line))
+        });
+        self.retain_committed(events, |event| event.source_order.as_slice());
+    }
+
+    fn retain_committed<T>(&self, events: &mut Vec<T>, order_of: impl Fn(&T) -> &[usize]) {
+        let orders: Vec<&[usize]> = events.iter().map(order_of).collect();
         let retained = transactions::retained_events(&orders, &self.2);
-        drop(orders);
         let mut retained = retained.into_iter();
         events.retain(|_| retained.next().unwrap_or(true));
     }
@@ -157,27 +186,4 @@ impl Positions {
 
 fn word(token: &TokenWithSpan, expected: &str) -> bool {
     matches!(&token.token, Token::Word(word) if word.quote_style.is_none() && word.value.eq_ignore_ascii_case(expected))
-}
-
-fn object_name(tokens: &[&TokenWithSpan], mut cursor: usize) -> (String, usize) {
-    let mut parts = Vec::new();
-    while let Some(token) = tokens.get(cursor) {
-        let Token::Word(word) = &token.token else {
-            break;
-        };
-        parts.push(if word.quote_style.is_some() {
-            word.value.clone()
-        } else {
-            word.value.to_ascii_lowercase()
-        });
-        cursor += 1;
-        if !tokens
-            .get(cursor)
-            .is_some_and(|token| matches!(token.token, Token::Period))
-        {
-            break;
-        }
-        cursor += 1;
-    }
-    (parts.join("."), cursor)
 }

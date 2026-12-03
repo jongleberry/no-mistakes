@@ -14,6 +14,7 @@ pub(crate) struct LiveTable<'a> {
     pub(super) name: &'a str,
     pub(super) columns: Vec<LiveColumn<'a>>,
     pub(crate) complete: bool,
+    pub(super) ordered: bool,
     pub(super) temporary: bool,
 }
 

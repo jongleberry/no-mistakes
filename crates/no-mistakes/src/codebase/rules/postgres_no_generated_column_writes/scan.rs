@@ -29,7 +29,13 @@ pub(super) fn scan(
         .into_iter()
         .flatten()
         .collect();
-    let tables = super::catalog::live_tables(&schema);
+    let snapshot = (!opts.schema_catalog_path.trim().is_empty())
+        .then(|| prepared.postgres_ordering_catalog(&opts.schema_catalog_path))
+        .transpose()?;
+    let mut tables = super::catalog::live_tables(&schema);
+    if let Some(snapshot) = snapshot {
+        super::catalog::apply_snapshot(&mut tables, snapshot);
+    }
     let finals = Catalogs::build(&tables, opts);
     let mut findings = crate::codebase::rules::PostgresFindings::default();
     findings.extend(super::catalog::stale_extra_findings_from_tables(

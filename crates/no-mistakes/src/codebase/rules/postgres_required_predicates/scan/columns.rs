@@ -18,19 +18,49 @@ pub(super) fn effective_columns(
             if other == index {
                 return false;
             }
-            match catalog.relation(&peer.table) {
-                Some(info) => info
-                    .columns
-                    .iter()
-                    .any(|column_info| column_info.name.eq_ignore_ascii_case(column)),
-                None => true,
-            }
+            relation_has_column(catalog, &peer.table, column).unwrap_or(true)
         });
         if !blocked {
             columns.insert(column.clone());
         }
     }
     columns
+}
+
+pub(super) fn relation_has_column(
+    catalog: &SchemaCatalog,
+    relation: &str,
+    column: &str,
+) -> Option<bool> {
+    if let Some(info) = catalog.relation(relation) {
+        return Some(
+            info.columns
+                .iter()
+                .any(|info| info.name.eq_ignore_ascii_case(column)),
+        );
+    }
+    if let Some(names) = catalog.view_column_names(relation) {
+        return Some(names.iter().any(|name| name.eq_ignore_ascii_case(column)));
+    }
+    let builtin = catalog.builtin_relation(relation)?;
+    Some(
+        builtin
+            .columns
+            .iter()
+            .any(|name| name.eq_ignore_ascii_case(column)),
+    )
+}
+
+pub(super) fn known_columns(catalog: &SchemaCatalog, relation: &str) -> bool {
+    catalog.relation(relation).is_some()
+        || catalog.view_column_names(relation).is_some()
+        || catalog.builtin_relation(relation).is_some()
+}
+
+pub(super) fn known_relation(catalog: &SchemaCatalog, relation: &str) -> bool {
+    catalog.relation(relation).is_some()
+        || catalog.view_relation(relation).is_some()
+        || catalog.builtin_relation(relation).is_some()
 }
 
 pub(super) fn table_matches(left: &str, right: &str) -> bool {

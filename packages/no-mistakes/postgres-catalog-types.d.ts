@@ -150,7 +150,15 @@ export interface PostgresCatalogEnum {
   /** Labels in `enumsortorder`. */
   values: string[];
 }
+export interface PostgresCatalogViewColumn {
+  /** PostgreSQL type as rendered by `format_type`. */
+  dataType: string;
+  /** One-based output position. */
+  ordinalPosition: number;
+}
 export interface PostgresCatalogView {
+  /** Raw column names, present on catalog snapshots with view column metadata. */
+  columns?: Record<string, PostgresCatalogViewColumn>;
   /** Absent in older snapshots; regenerate the catalog before checking view indexes. */
   indexes?: Record<string, PostgresCatalogIndex>;
   materialized: boolean;

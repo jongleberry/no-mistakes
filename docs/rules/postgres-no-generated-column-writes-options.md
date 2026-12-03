@@ -18,7 +18,9 @@ The rule compiles its options into two internal inputs, not nested YAML
 objects: the schema catalog and embedded-SQL matcher. There are no direct
 `schema` or `embedded` options.
 
-- `sqlInclude` supplies the schema catalog's SQL-file globs. An omitted or
+- `schemaCatalogPath` reads table columns and generated flags from a complete
+  or ordering PostgreSQL catalog. It is optional.
+- `sqlInclude` supplies the SQL-file globs for replaying schema changes. An omitted or
   empty list becomes `**/*.sql` when it is not locked by a postgres project
   scope. A locked empty project list stays empty.
 - `include` selects files containing DML. When omitted or empty, it analyzes

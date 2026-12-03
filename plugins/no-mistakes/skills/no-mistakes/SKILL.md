@@ -291,7 +291,7 @@ For Python PostgreSQL statement checks, configure the driver import, select
 `executorNames: [execute]`, and include the intended Python sources. See the
 [Python executor configuration](https://github.com/jongleberry/no-mistakes/blob/main/docs/configuration/rules.md#python-psycopg-executors).
 
-For the schema catalog that PostgreSQL rules read through `schemaCatalogPath`, use `no-mistakes postgres catalog --connection-env DATABASE_URL --schema public --output db/schema.json`. This reads PostgreSQL metadata directly and writes a complete catalog that every catalog rule accepts; add `--coverage ordering` for only the facts conflict and lock ordering need. It is the only catalog format no-mistakes reads, and it does not read application snapshots.
+For the schema catalog that PostgreSQL rules read through `schemaCatalogPath`, use `no-mistakes postgres catalog --connection-env DATABASE_URL --schema public --output db/schema.json`. This reads PostgreSQL metadata directly and writes a complete catalog that every catalog rule accepts; complete catalogs include view output columns and types. Use `--coverage ordering` for table columns and key metadata only. It is the only catalog format no-mistakes reads, and it does not read application snapshots.
 
 To enforce primary-key and foreign-key column types, configure the
 `postgres-key-column-types` rule with a nonempty `allowedTypes` list and

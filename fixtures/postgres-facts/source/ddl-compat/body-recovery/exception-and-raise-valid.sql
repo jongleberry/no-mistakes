@@ -12,3 +12,5 @@ DO $$ BEGIN <<retry_loop>> LOOP CONTINUE retry_loop WHEN false; EXIT retry_loop;
 DO $$ DECLARE exit boolean; continue boolean; BEGIN exit := true; continue := false; END; $$;
 DO $$ DECLARE BEGIN NULL; END; $$;
 DO $$ <<outer_block>> DECLARE BEGIN NULL; END outer_block; $$;
+DO $$ BEGIN RAISE NOTICE '%', 2 BETWEEN SYMMETRIC 3 AND 1; END; $$;
+DO $$ BEGIN RAISE NOTICE '%', 2 BETWEEN 1 AND 3; END; $$;

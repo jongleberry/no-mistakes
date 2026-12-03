@@ -1,7 +1,6 @@
+use super::super::super::super::between;
 use super::{boolean, columns, expression, string, token, Cursor, Token};
 use sqlparser::{dialect::PostgreSqlDialect, parser::Parser, tokenizer::TokenWithSpan};
-#[path = "transfer/symmetric.rs"]
-mod symmetric;
 
 pub(super) fn valid(cursor: &mut Cursor<'_>) -> bool {
     if cursor.word("EXPLAIN") {
@@ -157,7 +156,7 @@ fn explain(cursor: &mut Cursor<'_>) -> bool {
         .iter()
         .map(|token| TokenWithSpan::wrap((*token).clone()))
         .collect();
-    symmetric::erase_on_parser_clone(&mut tokens);
+    between::normalize_symmetric(&mut tokens);
     let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens.clone());
     let statement = parser.parse_statement().ok();
     let parsed = match statement.as_ref() {

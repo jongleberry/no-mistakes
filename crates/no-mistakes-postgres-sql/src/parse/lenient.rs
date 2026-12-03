@@ -1,4 +1,3 @@
-mod generated;
 use sqlparser::ast::Statement;
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
@@ -9,7 +8,6 @@ mod chunks;
 use chunks::split_statement_tokens;
 pub(crate) use chunks::{last_statement_terminator, next_policy_chunk};
 pub(super) use chunks::{next_non_ws, skip_ws};
-pub(crate) use generated::rewrite_located as rewrite_virtual_generated_columns_located;
 mod create_compat;
 mod fallback;
 mod pg_ast;
@@ -26,8 +24,7 @@ pub use source::LocatedStatement;
 
 use rewrite::{rewrite_drop_index_concurrently, rewrite_referential_set_column_lists};
 
-/// Tokenize, rewrite PG18 virtual generated columns,
-/// `ON DELETE` column lists on `SET NULL` / `SET DEFAULT`, and
+/// Tokenize, rewrite `ON DELETE` column lists on `SET NULL` / `SET DEFAULT`, and
 /// `DROP INDEX CONCURRENTLY`, then parse each statement.
 ///
 /// Unparseable `DO $tag$ … $tag$` statements are peeled so schema DDL inside
@@ -96,7 +93,6 @@ fn parse_with_normalized_sources(
         return fallback::statements(sql, allow_concurrent_detach, procedural_body);
     }
     let mut tokens = located.iter().map(|token| token.token.clone()).collect();
-    generated::rewrite(&mut tokens);
     rewrite_referential_set_column_lists(&mut tokens);
     rewrite_drop_index_concurrently(&mut tokens);
     let mut statements = recover::parse_chunks_with_function_calls(

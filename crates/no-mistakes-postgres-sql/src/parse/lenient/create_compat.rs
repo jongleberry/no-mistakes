@@ -1,7 +1,6 @@
 //! Preserve typed CREATE TABLE facts across PostgreSQL syntax gaps.
 use super::pg_ident;
 use sqlparser::ast::Statement;
-use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 #[path = "create_compat/clauses.rs"]
@@ -60,7 +59,8 @@ fn significant(tokens: &[TokenWithSpan]) -> Vec<usize> {
 }
 
 fn parsed_table(tokens: &[TokenWithSpan]) -> bool {
-    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens.to_vec());
+    let mut parser =
+        Parser::new(crate::source::dialect_for(tokens)).with_tokens_with_locations(tokens.to_vec());
     matches!(parser.parse_statement(), Ok(statement @ Statement::CreateTable(_)) if super::pg_ast::valid(&statement))
         && parser.peek_token().token == Token::EOF
 }

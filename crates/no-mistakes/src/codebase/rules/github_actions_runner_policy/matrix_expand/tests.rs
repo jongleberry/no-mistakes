@@ -99,3 +99,25 @@ fn matrix_axis_limit_applies_to_single_choice_axes() {
     let reason = super::base_matrix_rows(&matrix, &mut super::RowBudget(usize::MAX), &mut super::ComparisonBudget::default()).unwrap_err();
     assert!(reason.contains("axis limit"), "{reason}");
 }
+
+#[test]
+fn include_row_budget_keeps_already_appended_candidates() {
+    use super::{apply_includes, base_matrix_rows, ComparisonBudget, RowBudget, ROW_ENTRY_BYTES};
+
+    let root = crate::test_support::rule_fixture_root(RULE_ID);
+    let source = std::fs::read_to_string(root.join("matrix/comparisons.yml")).unwrap();
+    let cases: Value = serde_yaml::from_str(&source).unwrap();
+    let matrix = cases["appended-array-before-later-include"]["strategy"]["matrix"].as_mapping().unwrap();
+    let mut comparisons = ComparisonBudget::default();
+    let base = base_matrix_rows(matrix, &mut RowBudget(usize::MAX), &mut comparisons).unwrap();
+    let mut expanded = base.definite;
+    let include_budget = ROW_ENTRY_BYTES * 6 + 2 * ("gate".len() + "runner".len());
+    let reason = apply_includes(
+        &mut expanded, &base.possible, matrix.get("include"), &[&["runner"]],
+        &mut RowBudget(include_budget), &mut comparisons,
+    ).unwrap_err();
+    assert!(reason.contains("row byte budget"));
+    assert_eq!(expanded.rows.len(), 2);
+    assert_eq!(expanded.rows[0]["runner"].as_str(), Some("fleet-small"));
+    assert!(expanded.rows[1]["runner"].is_sequence());
+}

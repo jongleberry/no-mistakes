@@ -4,7 +4,19 @@ use no_mistakes::cli::{print_json, Format};
 mod human;
 mod markdown;
 
-use markdown::{MarkdownCode, MarkdownText};
+use no_mistakes::codebase::rules::{RuleFinding, GITHUB_ACTIONS_RUNNER_POLICY};
+
+struct RulePath<'a>(&'a RuleFinding);
+
+impl std::fmt::Display for RulePath<'_> {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if self.0.rule == GITHUB_ACTIONS_RUNNER_POLICY {
+            write!(formatter, "{}:{}", SafeText(&self.0.file), self.0.line)
+        } else {
+            write!(formatter, "{}:{}", self.0.file, self.0.line)
+        }
+    }
+}
 
 struct SafeText<'a>(&'a str);
 
@@ -60,51 +72,26 @@ fn print_check_md(results: &CheckResults) {
     }
     diagnostic_line!("## queues");
     for f in &results.queues {
-        diagnostic_line!(
-            "- {}:{} {}",
-            MarkdownCode(&f.file),
-            f.line,
-            MarkdownText(&f.message)
-        );
+        diagnostic_line!("- `{}`:{} {}", f.file, f.line, f.message);
     }
     diagnostic_line!("## rules");
     for f in &results.rules {
-        diagnostic_line!(
-            "- {}:{} {} {}",
-            MarkdownCode(&f.file),
-            f.line,
-            MarkdownText(&f.rule),
-            MarkdownText(&f.message)
-        );
+        markdown::print_rule(f);
     }
     diagnostic_line!("## integration");
     for f in &results.integration {
-        diagnostic_line!(
-            "- {}:{} {}",
-            MarkdownCode(&f.file),
-            f.line,
-            MarkdownText(&f.message)
-        );
+        diagnostic_line!("- `{}`:{} {}", f.file, f.line, f.message);
     }
     diagnostic_line!("## codebase");
     for f in &results.codebase {
         diagnostic_line!(
-            "- {}:{} {} {}",
-            MarkdownCode(&f.file),
-            f.line,
-            MarkdownCode(&f.export_name),
-            MarkdownText(&f.message)
+            "- `{}`:{} `{}` {}",
+            f.file, f.line, f.export_name, f.message
         );
     }
     diagnostic_line!("## advisories");
     for f in &results.advisories {
-        diagnostic_line!(
-            "- {}:{} {} {}",
-            MarkdownCode(&f.file),
-            f.line,
-            MarkdownText(&f.rule),
-            MarkdownText(&f.message)
-        );
+        markdown::print_rule(f);
     }
     if !results.skipped_rules.is_empty() {
         println!("## skippedRules");
@@ -132,7 +119,7 @@ fn print_check_paths(results: &CheckResults) {
         path_line!("{}:{}", f.file, f.line);
     }
     for f in &results.rules {
-        path_line!("{}:{}", f.file, f.line);
+        path_line!("{}", RulePath(f));
     }
     for f in &results.integration {
         path_line!("{}:{}", f.file, f.line);
@@ -168,3 +155,6 @@ pub(super) fn print_incomplete(results: &CheckResults) {
         ));
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

@@ -1,5 +1,6 @@
 const MAX_ACTION_WORK: usize = 1024 * 1024;
 const MAX_ACTION_FINDINGS: usize = 128;
+const MAX_SUPPRESSED_ACTION_RECORDS: usize = 128;
 
 pub(in crate::codebase::rules::github_actions_runner_policy) struct RestrictedActionBudget {
     remaining_work: usize,
@@ -8,6 +9,7 @@ pub(in crate::codebase::rules::github_actions_runner_policy) struct RestrictedAc
     exhausted: bool,
     incomplete_reported: bool,
     dropped_known_action: bool,
+    suppressed_records: usize,
 }
 
 impl Default for RestrictedActionBudget {
@@ -28,6 +30,7 @@ impl RestrictedActionBudget {
             exhausted: false,
             incomplete_reported: false,
             dropped_known_action: false,
+            suppressed_records: 0,
         }
     }
 
@@ -53,6 +56,14 @@ impl RestrictedActionBudget {
 
     pub(super) fn drop_known_action(&mut self) {
         self.dropped_known_action = true;
+    }
+
+    pub(super) fn record_suppressed(&mut self) -> bool {
+        if self.suppressed_records >= MAX_SUPPRESSED_ACTION_RECORDS {
+            return false;
+        }
+        self.suppressed_records += 1;
+        true
     }
 
     pub(super) fn record_finding(&mut self) -> bool {

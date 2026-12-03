@@ -55,7 +55,7 @@ fn runner_projection_handles_mappings_arrays_and_only_relevant_matrix_fields() {
     let RunsOn::Labels(labels) = resolve_runs_on(&job, &runner) else {
         panic!("expected static runner labels");
     };
-    assert_eq!(labels.into_iter().collect::<Vec<_>>(), ["fleet-0b10", "fleet-10", "fleet-16", "fleet-8"]);
+    assert_eq!(labels.into_iter().collect::<Vec<_>>(), ["fleet-+0x10", "fleet--0o10", "fleet--1", "fleet-0b10", "fleet-10", "fleet-16", "fleet-8"]);
     for name in ["duplicate-axis", "linked-cycle"] {
         assert!(project(name).is_err(), "{name}");
     }
@@ -94,9 +94,18 @@ fn literal_runner_membership_depends_on_matrix_survival() {
             if labels == BTreeSet::from(["fleet-small".to_owned()])), "{name}");
     }
     for (name, expected) in [
+        ("literal-invalid-include", "non-mapping entry"),
+        ("literal-unresolved-include", "not a static sequence"),
+    ] {
+        assert!(matches!(resolve(name), RunsOn::Partial { labels, reason }
+            if labels == BTreeSet::from(["fleet-small".to_owned()]) && reason.contains(expected)), "{name}");
+    }
+    let malformed = doc.field(root, "literal-malformed-strategy").unwrap();
+    let runner = doc.field(malformed, "runs-on").unwrap();
+    assert_eq!(runner_values(&doc, malformed, runner).unwrap_err(), "`strategy` is not a mapping");
+    for (name, expected) in [
         ("literal-matrix-uncertain", "exclude"),
         ("literal-strategy-merge", "YAML merge key"),
-        ("literal-invalid-include", "non-mapping entry"),
     ] {
         assert!(matches!(resolve(name), RunsOn::Unanalyzable(reason) if reason.contains(expected)), "{name}");
     }

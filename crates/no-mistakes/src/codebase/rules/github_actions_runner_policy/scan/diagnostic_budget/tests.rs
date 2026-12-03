@@ -48,3 +48,47 @@ fn overflow_preserves_the_blocking_status_of_discarded_findings() {
         }
     }
 }
+
+#[test]
+fn byte_cap_drops_suppressed_candidates_without_a_false_overflow_blocker() {
+    use crate::codebase::ts_source::{FileInventory, SourceStore};
+    use std::sync::Arc;
+
+    let root = crate::test_support::rule_fixture_root(super::super::super::RULE_ID)
+        .join("action-budget");
+    let rel = ".github/workflows/action-budget-step-suppression.yml";
+    let path = root.join(rel);
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[path])));
+    let mut budget = DiagnosticBudget::new(&root, &sources, None);
+    let candidate = finding(rel, 7, "build", "suppressed action".into());
+    budget.remaining = Some(0);
+    let mut diagnostics = AnalysisDiagnostics::default();
+    diagnostics.findings.push(candidate);
+    budget.retain_new(&mut diagnostics);
+    assert!(diagnostics.findings.is_empty());
+    assert_eq!(diagnostics.suppressed.len(), 1);
+    budget.report_overflow(rel, Unanalyzable::Ignore, &mut diagnostics);
+    assert!(diagnostics.findings.is_empty());
+    assert!(diagnostics.advisories.is_empty());
+}
+
+#[test]
+fn oversized_configured_message_keeps_the_overflow_marker_bounded() {
+    use crate::codebase::rules::github_actions_runner_policy::{diagnostics_with_files_and_sources, RULE_ID};
+    use crate::codebase::ts_source::FileInventory;
+    use crate::config::v2::NoMistakesConfig;
+    use std::sync::Arc;
+
+    let root = crate::test_support::rule_fixture_root(RULE_ID).join("control-text");
+    let source = std::fs::read_to_string(root.join("config.yml")).unwrap();
+    let mut config: NoMistakesConfig = serde_yaml::from_str(&source).unwrap();
+    config.rules[0].message = Some("x".repeat(MAX_WORKFLOW_DIAGNOSTIC_BYTES + 1));
+    let files = [root.join(".github/workflows/ci.yml")];
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
+    let report = diagnostics_with_files_and_sources(&root, &config, &files, &sources, false).unwrap();
+    assert_eq!(report.findings.len(), 1);
+    let finding = &report.findings[0];
+    assert_eq!(finding.line, 0);
+    assert!(finding.message.contains("workflow diagnostic size limit"));
+    assert!(finding.message.len() < 256);
+}

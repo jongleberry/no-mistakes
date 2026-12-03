@@ -221,16 +221,18 @@ fn restricted_action_budget_is_shared_across_aliased_jobs_and_preserves_findings
             &sources,
             &opts,
             Unanalyzable::Report,
-            RestrictedActionBudget::with_limits(32, 4),
+            RestrictedActionBudget::with_limits(usize::MAX, 1),
         );
         assert!(scan.unresolved_jobs.is_empty(), "known runner labels stay resolved: {name}");
+        let expected_actions = usize::from(name.contains("step-suppression"));
+        let expected_overflow = usize::from(name.contains("step-suppression"));
         assert_eq!(
             scan.diagnostics
                 .findings
                 .iter()
                 .filter(|finding| finding.line == 0 && finding.target.as_deref() == Some("unanalyzable"))
                 .count(),
-            1,
+            expected_overflow,
             "one workflow-scoped budget diagnostic: {name}"
         );
         assert_eq!(
@@ -239,8 +241,13 @@ fn restricted_action_budget_is_shared_across_aliased_jobs_and_preserves_findings
                 .iter()
                 .filter(|finding| finding.message.contains("uses disallowed action"))
                 .count(),
-            1,
+            expected_actions,
             "findings before exhaustion are preserved: {name}"
+        );
+        assert_eq!(
+            scan.diagnostics.suppressed.len(),
+            2,
+            "suppressed action records are retained for directive auditing: {name}"
         );
         let mut findings = scan.diagnostics.findings;
         no_mistakes_rule_kernel::suppression::suppress_rule_findings_with_sources(
@@ -249,8 +256,8 @@ fn restricted_action_budget_is_shared_across_aliased_jobs_and_preserves_findings
             &sources,
         );
         if name.contains("step-suppression") {
-            assert_eq!(findings.len(), 1, "the step action is suppressed");
-            assert_eq!(findings[0].line, 0, "a step directive cannot suppress a workflow diagnostic");
+            assert_eq!(findings.len(), 2, "visible action and workflow blocker remain");
+            assert_eq!(findings.iter().filter(|finding| finding.line == 0).count(), 1);
         } else {
             assert!(findings.is_empty(), "file suppression still applies");
         }
@@ -287,8 +294,8 @@ fn restricted_action_budget_is_shared_across_aliased_jobs_and_preserves_findings
             &mut findings,
             &sources,
         );
-        assert_eq!(findings.len(), 1, "only the line-zero blocker remains under {name}");
-        assert_eq!(findings[0].line, 0);
+        assert_eq!(findings.iter().filter(|finding| finding.line == 0).count(), 1, "line-zero blocker remains under {name}");
+        assert_eq!(findings.len(), 2, "visible action remains alongside blocker under {name}");
     }
 }
 

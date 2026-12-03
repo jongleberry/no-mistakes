@@ -18,8 +18,8 @@ mod summary;
 mod workflow_yaml;
 
 pub(in crate::codebase::rules) use options::validate_rule;
-use options::{Options, RequiredJobKey, WorkflowJob};
-use scan::{scan_workflow, WorkflowScan};
+use options::{label_identity, Options, RequiredJobKey, WorkflowJob};
+use scan::{scan_workflow_with_message, WorkflowScan};
 use summary::{check_exact_label_jobs, check_missing_required, UnresolvedContext};
 
 pub const RULE_ID: &str = "github-actions-runner-policy";
@@ -56,7 +56,7 @@ pub fn diagnostics_with_files_and_sources(
             .par_iter()
             .map(|path| {
                 let rel = relative_slash_path(root, path);
-                scan_workflow(root, path, &rel, sources, &opts, policy)
+                scan_workflow_with_message(root, path, &rel, sources, &opts, policy, rule.message.as_deref())
             })
             .collect();
         let mut app = AnalysisDiagnostics::default();
@@ -83,18 +83,14 @@ pub fn diagnostics_with_files_and_sources(
             }
             for (label, wj, line) in scan.label_jobs {
                 actual_by_label
-                    .entry(label.to_ascii_lowercase())
+                    .entry(label_identity(&label))
                     .or_default()
                     .insert(wj, line);
             }
             matched_required.extend(scan.matched_required);
             app.append(scan.diagnostics);
         }
-        let unresolved = UnresolvedContext {
-            workflows: &unresolved_workflows,
-            excluded_workflows: &excluded_workflows,
-            jobs: &unresolved_jobs,
-        };
+        let unresolved = UnresolvedContext::new(&unresolved_workflows, &excluded_workflows, &unresolved_jobs);
         check_missing_required(&opts, &matched_required, &jobs_lines, &unresolved, &mut app);
         check_exact_label_jobs(
             &opts,
@@ -106,7 +102,14 @@ pub fn diagnostics_with_files_and_sources(
         );
         if let Some(message) = &rule.message {
             for item in app.findings.iter_mut().chain(&mut app.advisories) {
-                item.message.clone_from(message);
+                if item.line != 0 {
+                    item.message.clone_from(message);
+                }
+            }
+            for item in &mut app.suppressed {
+                if item.line != Some(0) {
+                    item.reason.clone_from(message);
+                }
             }
         }
         output.append(app);

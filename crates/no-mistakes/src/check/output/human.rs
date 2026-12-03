@@ -1,7 +1,7 @@
 use super::text::{diagnostic_line, print_baseline};
 use super::SafeText;
 use crate::check_runner::CheckResults;
-use no_mistakes::codebase::rules::RuleFinding;
+use no_mistakes::codebase::rules::{RuleFinding, GITHUB_ACTIONS_RUNNER_POLICY};
 use no_mistakes::codebase::unique_exports::UniqueExportFinding;
 use no_mistakes::integration_tests::IntegrationFinding;
 use no_mistakes::queue::CheckFinding;
@@ -26,24 +26,33 @@ fn print_queue_human(findings: &[CheckFinding]) {
     for f in findings {
         diagnostic_line!(
             "{}[{}] {}:{} {}",
-            SafeText(&f.kind),
-            SafeText(f.job.as_deref().unwrap_or("*")),
-            SafeText(&f.file),
+            f.kind,
+            f.job.as_deref().unwrap_or("*"),
+            f.file,
             f.line,
-            SafeText(&f.message)
+            f.message
         );
     }
 }
 
 fn print_rules_human(findings: &[RuleFinding]) {
     for f in findings {
+        print_rule(f, false);
+    }
+}
+
+fn print_rule(f: &RuleFinding, advisory: bool) {
+    let prefix = if advisory { "advisory " } else { "" };
+    if f.rule == GITHUB_ACTIONS_RUNNER_POLICY {
         diagnostic_line!(
-            "{} {}:{} {}",
+            "{prefix}{} {}:{} {}",
             SafeText(&f.rule),
             SafeText(&f.file),
             f.line,
             SafeText(&f.message)
         );
+    } else {
+        diagnostic_line!("{prefix}{} {}:{} {}", f.rule, f.file, f.line, f.message);
     }
 }
 
@@ -51,11 +60,7 @@ fn print_integration_human(findings: &[IntegrationFinding]) {
     for f in findings {
         diagnostic_line!(
             "integration[{}:{}] {}:{} {}",
-            SafeText(&f.framework),
-            SafeText(&f.suite),
-            SafeText(&f.file),
-            f.line,
-            SafeText(&f.message)
+            f.framework, f.suite, f.file, f.line, f.message
         );
     }
 }
@@ -64,24 +69,14 @@ fn print_codebase_human(findings: &[UniqueExportFinding]) {
     for f in findings {
         diagnostic_line!(
             "{}[{}] {}:{} {}",
-            SafeText(&f.rule),
-            SafeText(&f.export_name),
-            SafeText(&f.file),
-            f.line,
-            SafeText(&f.message)
+            f.rule, f.export_name, f.file, f.line, f.message
         );
     }
 }
 
 fn print_advisories_human(findings: &[RuleFinding]) {
     for f in findings {
-        diagnostic_line!(
-            "advisory {} {}:{} {}",
-            SafeText(&f.rule),
-            SafeText(&f.file),
-            f.line,
-            SafeText(&f.message)
-        );
+        print_rule(f, true);
     }
 }
 
@@ -110,7 +105,7 @@ fn print_skipped_rules_human(
         .map(skipped_rule_label)
         .collect::<Vec<_>>()
         .join(", ");
-    println!(
+    diagnostic_line!(
         "skipped {} {noun} ({}): {rules}",
         skipped.len(),
         selectors.join("; ")

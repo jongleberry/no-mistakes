@@ -1,4 +1,5 @@
 use super::{finding, CompiledOptions, Unanalyzable, WorkflowJob, WorkflowLocations, WorkflowScan};
+use crate::codebase::ts_source::SourceStore;
 use crate::codebase::rules::github_actions_runner_policy::{
     matrix::{resolve_runs_on, RunsOn},
     workflow_yaml::{self, RunnerValues, MATRIX_PROJECTION_LIMIT},
@@ -11,6 +12,8 @@ use crate::codebase::rules::github_actions_workflow_files::reusable_reference::{
 };
 
 pub(super) struct JobInput<'a> {
+    pub(super) root: &'a std::path::Path,
+    pub(super) sources: &'a SourceStore,
     pub(super) rel: &'a str,
     pub(super) job_id: &'a str,
     pub(super) doc: &'a Document,
@@ -24,7 +27,7 @@ pub(super) fn check_job(
     policy: Unanalyzable,
     out: &mut WorkflowScan,
 ) {
-    let JobInput { rel, job_id, doc, job, locations } = input;
+    let JobInput { root, sources, rel, job_id, doc, job, locations } = input;
     let runs_on_line = locations.runs_on_line(job_id);
     let wj = WorkflowJob {
         workflow: out.workflow.clone(),
@@ -126,7 +129,7 @@ pub(super) fn check_job(
     check_allowed_labels(rel, job_id, runs_on_line, &labels, opts, &mut out.diagnostics);
     if membership_known {
         for label in &labels {
-            if let Some(configured) = opts.exact_label_index.get(&label.to_ascii_lowercase()) {
+            if let Some(configured) = opts.exact_label_index.get(&super::super::options::label_identity(label)) {
                 out.label_jobs.push((configured.clone(), wj.clone(), runs_on_line));
             }
         }
@@ -139,6 +142,8 @@ pub(super) fn check_job(
         opts,
         &mut out.restricted_action_budget,
         &mut out.diagnostics,
+        root,
+        sources,
     );
     out.report_restricted_action_budget(rel, policy);
 }

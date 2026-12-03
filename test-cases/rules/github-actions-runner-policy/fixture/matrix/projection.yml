@@ -88,4 +88,14 @@ literal-invalid-include:
 binary-looking-label:
   runs-on: fleet-${{ matrix.flavor }}
   strategy:
-    matrix: {flavor: [0b10, 0o10, 0x10, 010]}
+    matrix: {flavor: [0b10, 0o10, 0x10, 010, +0x10, -0o10, 0xffffffff, 0o37777777777]}
+
+literal-unresolved-include:
+  runs-on: fleet-small
+  strategy:
+    matrix:
+      gate: [stable]
+      include: ${{ inputs.include }}
+literal-malformed-strategy:
+  runs-on: fleet-small
+  strategy: []

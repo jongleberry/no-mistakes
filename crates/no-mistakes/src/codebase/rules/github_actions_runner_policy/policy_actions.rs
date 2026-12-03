@@ -1,12 +1,14 @@
 use super::super::locations::WorkflowLocations;
-use super::super::options::{CompiledOptions, RestrictedLabelPolicy};
-use super::super::scan::finding;
+use super::super::options::{label_identity, CompiledOptions, RestrictedLabelPolicy};
+use super::super::scan::{classify_suppression, finding};
 use super::RestrictedJobCtx;
+use crate::codebase::ts_source::SourceStore;
 #[path = "policy_action_budget.rs"]
 mod action_budget;
 pub(in crate::codebase::rules::github_actions_runner_policy) use action_budget::RestrictedActionBudget;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::collections::BTreeSet;
+use std::path::Path;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 pub(in crate::codebase::rules::github_actions_runner_policy) fn check_restricted_labels(
@@ -16,7 +18,7 @@ pub(in crate::codebase::rules::github_actions_runner_policy) fn check_restricted
     diagnostics: &mut AnalysisDiagnostics,
 ) {
     let mut budget = RestrictedActionBudget::default();
-    check_restricted_labels_with_budget(ctx, labels, opts, &mut budget, diagnostics);
+    check_restricted_labels_inner(ctx, labels, opts, &mut budget, diagnostics, None);
 }
 
 pub(in crate::codebase::rules::github_actions_runner_policy) fn check_restricted_labels_with_budget(
@@ -25,10 +27,23 @@ pub(in crate::codebase::rules::github_actions_runner_policy) fn check_restricted
     opts: &CompiledOptions,
     budget: &mut RestrictedActionBudget,
     diagnostics: &mut AnalysisDiagnostics,
+    root: &Path,
+    sources: &SourceStore,
+) {
+    check_restricted_labels_inner(ctx, labels, opts, budget, diagnostics, Some((root, sources)));
+}
+
+fn check_restricted_labels_inner(
+    ctx: &RestrictedJobCtx<'_>,
+    labels: &BTreeSet<String>,
+    opts: &CompiledOptions,
+    budget: &mut RestrictedActionBudget,
+    diagnostics: &mut AnalysisDiagnostics,
+    suppression: Option<(&Path, &SourceStore)>,
 ) {
     let mut checked = BTreeSet::new();
     for label in labels {
-        let Some(configured) = opts.restricted_label_index.get(&label.to_ascii_lowercase()) else {
+        let Some(configured) = opts.restricted_label_index.get(&label_identity(label)) else {
             continue;
         };
         if let Some(policy) = opts
@@ -36,7 +51,7 @@ pub(in crate::codebase::rules::github_actions_runner_policy) fn check_restricted
             .get(configured)
             .filter(|_| checked.insert(configured))
         {
-            check_restricted_label(ctx, label, policy, budget, diagnostics);
+            check_restricted_label(ctx, label, policy, budget, diagnostics, suppression);
         }
     }
 }
@@ -47,6 +62,7 @@ fn check_restricted_label(
     policy: &RestrictedLabelPolicy,
     budget: &mut RestrictedActionBudget,
     diagnostics: &mut AnalysisDiagnostics,
+    suppression: Option<(&Path, &SourceStore)>,
 ) {
     let (rel, job_id, job, locations) = (ctx.rel, ctx.job_id, ctx.job, ctx.locations);
     if policy.disallow_services && ctx.doc.field(job, "services").is_some() {
@@ -98,22 +114,30 @@ fn check_restricted_label(
                 }
             }
             if let Some(prefix) = matched {
-                if !budget.record_finding() {
-                    budget.drop_known_action();
-                    return budget.exhaust();
-                }
                 let shown_job = bounded_text(job_id, 128);
                 let shown_label = bounded_text(label, 128);
                 let shown_action = bounded_text(uses, 256);
                 let shown_prefix = bounded_text(prefix, 128);
-                diagnostics.findings.push(finding(
+                let candidate = finding(
                     rel,
                     WorkflowLocations::step_uses_line(doc, job, steps_id, step),
                     &shown_job,
                     format!(
                         "job `{shown_job}` runs on restricted runner label `{shown_label}` and uses disallowed action `{shown_action}` (matches prefix `{shown_prefix}`). Move the job to an unrestricted runner or replace the action."
                     ),
-                ));
+                );
+                if let Some(record) = suppression.and_then(|(root, sources)| classify_suppression(root, sources, &candidate)) {
+                    if !budget.record_suppressed() {
+                        return budget.exhaust();
+                    }
+                    diagnostics.suppressed.push(record);
+                    continue;
+                }
+                if !budget.record_finding() {
+                    budget.drop_known_action();
+                    return budget.exhaust();
+                }
+                diagnostics.findings.push(candidate);
             }
         } else if doc.field(step, "<<").is_some() {
             if !budget.record_finding() {

@@ -48,9 +48,23 @@ fn workflow_scalar(node: &Node) -> Option<Value> {
         return None;
     }
     let text = node.primitive.as_deref()?;
-    if !node.explicit_tag && text.trim_start_matches(['+', '-']).starts_with("0b") {
-        Some(Value::String(text.to_owned()))
-    } else if text.eq_ignore_ascii_case("true") {
+    let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
+    if let Some((digits, radix)) = unsigned
+        .strip_prefix("0x")
+        .map(|digits| (digits, 16))
+        .or_else(|| unsigned.strip_prefix("0o").map(|digits| (digits, 8)))
+    {
+        if unsigned.len() != text.len() {
+            return (!node.explicit_tag).then(|| Value::String(text.to_owned()));
+        }
+        return u32::from_str_radix(digits, radix)
+            .ok()
+            .map(|number| Value::Number(i64::from(number as i32).into()));
+    }
+    if unsigned.starts_with("0b") {
+        return (!node.explicit_tag).then(|| Value::String(text.to_owned()));
+    }
+    if text.eq_ignore_ascii_case("true") {
         Some(Value::Bool(true))
     } else if text.eq_ignore_ascii_case("false") {
         Some(Value::Bool(false))

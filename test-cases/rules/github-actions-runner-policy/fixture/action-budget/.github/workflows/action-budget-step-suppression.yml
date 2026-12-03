@@ -6,3 +6,8 @@ jobs:
       # no-mistakes-disable-next-line github-actions-runner-policy: action finding is intentionally suppressed
       - uses: docker://first
   copied: *shared_job
+  visible:
+    runs-on: fleet
+    steps:
+      - uses: docker://visible-first
+      - uses: docker://visible-second

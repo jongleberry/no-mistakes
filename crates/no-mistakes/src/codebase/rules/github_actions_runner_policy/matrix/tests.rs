@@ -281,3 +281,16 @@ fn a_comparison_limit_preserves_definite_runners_from_unchanged_base_rows() {
         RunsOn::Unanalyzable(reason) if reason.contains("comparison work limit")
     ));
 }
+
+#[test]
+fn a_later_invalid_include_cannot_hide_an_appended_array_runner() {
+    let root = crate::test_support::rule_fixture_root(RULE_ID);
+    let source = std::fs::read_to_string(root.join("matrix/comparisons.yml")).unwrap();
+    let mut cases: Value = serde_yaml::from_str(&source).unwrap();
+    let job = &mut cases["appended-array-before-later-include"];
+    job["strategy"]["matrix"]["include"][1] = Value::from("invalid");
+    assert!(matches!(
+        resolve_runs_on(job.as_mapping().unwrap(), &job["runs-on"]),
+        RunsOn::Array
+    ));
+}

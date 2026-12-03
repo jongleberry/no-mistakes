@@ -1,6 +1,6 @@
 rules:
   - rule: github-actions-runner-policy
     scope: repository
-    message: '[inert](https://example.invalid) **strong** <b>html</b> `code` &copy;'
+    message: '[inert](https://example.invalid) **strong** <b>html</b> `code` &copy; $formula$'
     options:
       allowedLabels: [fleet]

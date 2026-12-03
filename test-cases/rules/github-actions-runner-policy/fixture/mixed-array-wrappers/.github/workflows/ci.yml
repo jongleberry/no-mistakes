@@ -20,3 +20,21 @@ jobs:
     services:
       db:
         image: postgres:16
+  scalar-direct:
+    strategy:
+      matrix:
+        runner: [fleet-small]
+    runs-on: ${{ matrix.runner }}
+    services:
+      db:
+        image: postgres:16
+  scalar-wrapped:
+    strategy:
+      matrix:
+        runner: [fleet-small]
+    runs-on:
+      group: default
+      labels: "${{ matrix.runner }}"
+    services:
+      db:
+        image: postgres:16

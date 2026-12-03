@@ -11,7 +11,7 @@ pub(in crate::codebase::rules::github_actions_runner_policy) fn scalar_string(va
         Value::Number(n) => {
             let f = n.as_f64().filter(|f| f.is_finite())?;
             if f == 0.0 {
-                Some("0".into())
+                Some(if f.is_sign_negative() { "-0" } else { "0" }.into())
             } else if f.fract() == 0.0 && f.abs() < 1e15 {
                 Some(format!("{f:.0}").into())
             } else if (1e-4..1e15).contains(&f.abs()) {

@@ -398,7 +398,7 @@ fn restricted_labels_and_matrix_runner_resolution_preserve_case_semantics() {
         assert!(matches!(resolve(array_yaml), RunsOn::Array), "{array_yaml}");
     }
     assert!(matches!(resolve("strategy:\n  matrix:\n    include:\n      - size: small\n      - size: large\n        suffix: -gpu\n      - size: null-case\n        suffix: null\nruns-on: fleet-${{ matrix.size }}${{ matrix.suffix }}\n"), RunsOn::Labels(l) if l == BTreeSet::from(["fleet-small".into(), "fleet-large-gpu".into(), "fleet-null-case".into()])));
-    assert!(matches!(resolve("strategy:\n  matrix:\n    n: [1.0, -0.0, 2.5]\nruns-on: fleet-${{ matrix.n }}\n"), RunsOn::Labels(l) if l == BTreeSet::from(["fleet-1".into(), "fleet-0".into(), "fleet-2.5".into()])));
+    assert!(matches!(resolve("strategy:\n  matrix:\n    n: [1.0, -0.0, 0.0, 2.5]\nruns-on: fleet-${{ matrix.n }}\n"), RunsOn::Labels(l) if l == BTreeSet::from(["fleet-1".into(), "fleet--0".into(), "fleet-0".into(), "fleet-2.5".into()])));
     assert!(matches!(resolve("strategy:\n  matrix:\n    cfg: [{ Runner: fleet-small }]\nruns-on: ${{ MATRIX.cfg.runner }}\n"), RunsOn::Labels(l) if l == BTreeSet::from(["fleet-small".into()])));
     assert!(matches!(resolve("strategy:\n  matrix:\n    runner: [fleet-small, fleet-large]\n    gate: [1]\n    exclude: [{runner: fleet-large, gate: 1.0}]\nruns-on: ${{ matrix.runner }}\n"), RunsOn::Labels(l) if l == BTreeSet::from(["fleet-small".into()])));
     assert!(matches!(resolve("strategy:\n  matrix:\n    gate: [1]\n    include: [{gate: 1.0, runner: fleet-small}]\nruns-on: ${{ matrix.runner }}\n"), RunsOn::Labels(l) if l == BTreeSet::from(["fleet-small".into()])));

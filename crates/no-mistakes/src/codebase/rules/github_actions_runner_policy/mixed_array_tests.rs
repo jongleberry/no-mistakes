@@ -33,5 +33,7 @@ fn mixed_matrix_arrays_remain_blocking_for_direct_and_wrapped_runs_on_under_igno
             .collect::<Vec<_>>()
     };
     assert_eq!(targets("uses a `runs-on` array"), ["direct", "wrapped"]);
-    assert_eq!(targets("must not declare `services`"), ["direct", "wrapped"]);
+    let known_jobs = ["direct", "wrapped", "scalar-direct", "scalar-wrapped"];
+    assert_eq!(targets("must not declare `services`"), known_jobs);
+    assert_eq!(targets("disallowed runner label"), known_jobs);
 }

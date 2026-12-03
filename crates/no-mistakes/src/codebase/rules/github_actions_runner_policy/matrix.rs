@@ -24,19 +24,22 @@ pub(super) fn resolve_runs_on(job: &Mapping, runs_on: &Value) -> RunsOn {
     match runs_on {
         Value::Sequence(_) => RunsOn::Array,
         Value::Mapping(map) => {
+            let mapping_reason = "`runs-on` uses a mapping instead of a single runner label string";
             match map.get("labels") {
                 Some(Value::Sequence(_)) => return RunsOn::Array,
                 Some(Value::String(raw)) if raw.contains("${{") => match resolve_string(job, raw) {
                     RunsOn::Array => return RunsOn::Array,
                     mixed @ RunsOn::ArrayWithLabels { .. } => return mixed,
-                    RunsOn::Labels(labels) if labels.is_empty() => return RunsOn::Labels(labels),
+                    RunsOn::Labels(labels) if labels.is_empty() || map.len() == 1 => {
+                        return RunsOn::Labels(labels);
+                    }
+                    RunsOn::Labels(labels) => return RunsOn::Partial { labels, reason: mapping_reason.into() },
+                    partial @ RunsOn::Partial { .. } => return partial,
                     _ => {}
                 },
                 _ => {}
             }
-            RunsOn::Unanalyzable(
-                "`runs-on` uses a mapping instead of a single runner label string".into(),
-            )
+            RunsOn::Unanalyzable(mapping_reason.into())
         }
         Value::String(raw) => resolve_string(job, raw),
         _ => RunsOn::Unanalyzable("`runs-on` is not a string".into()),

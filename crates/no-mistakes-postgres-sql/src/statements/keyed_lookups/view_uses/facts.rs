@@ -41,3 +41,6 @@ pub(crate) fn collect(statement: &Statement, out: &mut Vec<SqlViewUseFact>) {
         }
     }));
 }
+
+#[cfg(test)]
+mod tests;

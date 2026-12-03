@@ -1,6 +1,4 @@
-use crate::statements::{
-    extract_sql_statement_facts_with_policy, SqlLocationDemand, StatementPolicySources,
-};
+use sqlparser::{dialect::PostgreSqlDialect, parser::Parser};
 
 #[test]
 fn review_round_2_bindings_isolate_nested_joins_ctes_and_natural_full_joins() {
@@ -8,22 +6,13 @@ fn review_round_2_bindings_isolate_nested_joins_ctes_and_natural_full_joins() {
         env!("CARGO_MANIFEST_DIR"),
         "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/review-round-2.sql"
     ));
-    let facts = extract_sql_statement_facts_with_policy(
-        sql,
-        false,
-        None,
-        SqlLocationDemand::None,
-        StatementPolicySources {
-            collect_duplicate_keyed_lookups: true,
-            collect_view_uses: true,
-            ..Default::default()
-        },
-        false,
-    );
-    assert!(!facts.parse_failed);
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let mut view_uses = Vec::new();
+    for statement in &statements {
+        super::collect(statement, &mut view_uses);
+    }
     let at_line = |line: usize| {
-        facts
-            .view_uses
+        view_uses
             .iter()
             .filter(|usage| usage.line == line)
             .collect::<Vec<_>>()

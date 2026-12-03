@@ -120,6 +120,10 @@ fn table_factor_named_arguments_and_root_aggregate_scope_respect_depth() {
     let mut named_owners = WildcardOwners::default();
     named_owners.enter_select(named_select);
     assert!(!current_argument(count_fn, &named_owners, None));
+    assert!(!super::has_scoped_reference(
+        count_fn,
+        super::ReferenceScope::Visible(&named_owners, None),
+    ));
 
     let nested_select = nested_agg.body.as_select().unwrap();
     let mut current = WildcardOwners::default();

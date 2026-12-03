@@ -109,16 +109,17 @@ pub(super) fn expand_ast_node(
     fallback: Option<&ArgScope>,
 ) -> Result<String, ExpandError> {
     let raw = &source[node.byte_range()];
-    if node.kind() == "single_quoted_string"
-        || (node.kind() == "image_spec" && raw.len() >= 2 && raw.starts_with('\'') && raw.ends_with('\''))
-    {
+    if node.kind() == "image_spec" && raw.contains(['\'', '"']) {
+        let raw = strip_line_continuations(raw);
+        return expand_word_depth(&raw, false, primary, fallback, 0);
+    }
+    if node.kind() == "single_quoted_string" {
         if raw.len() > MAX_EXPANDED_BYTES {
             return Err(ExpandError::BudgetExceeded);
         }
         return Ok(unescape_single(raw));
     }
-    let double_quoted = node.kind() == "double_quoted_string"
-        || (node.kind() == "image_spec" && raw.len() >= 2 && raw.starts_with('"') && raw.ends_with('"'));
+    let double_quoted = node.kind() == "double_quoted_string";
     let start = node.start_byte() + usize::from(double_quoted && raw.starts_with('"'));
     let end = node.end_byte() - usize::from(double_quoted && raw.ends_with('"') && raw.len() >= 2);
     let ctx = ExpandCtx { source, double_quoted, primary, fallback };

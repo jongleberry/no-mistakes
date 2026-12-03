@@ -1,0 +1,5 @@
+ARG TOOL=tool
+FROM ghcr.io/acme/tool:1
+FROM ghcr.io/acme/"tool":1
+FROM ghcr.io/acme/'tool':1
+FROM ghcr.io/acme/"${TOOL}":1

@@ -1,0 +1,2 @@
+# syntax=external.example/frontend:1
+FROM scratch

@@ -3,13 +3,13 @@ use self::dockerfile_directives::check_directives;
 use super::options::CompiledOptions;
 use super::policy::{diagnostic_bytes, finding};
 use super::RULE_ID;
+use crate::codebase::dockerfile_document::DockerfileDocument;
 use crate::codebase::rules::source_access;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::Unanalyzable;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use std::borrow::Cow;
 use std::path::Path;
-use tree_sitter::{Node, Parser};
+use tree_sitter::Node;
 
 #[path = "dockerfile_directives.rs"]
 mod dockerfile_directives;
@@ -35,10 +35,12 @@ pub(super) fn scan_dockerfile(
             return diagnostics;
         }
     };
-    scan_dockerfile_source(rel, &content, opts, policy, &mut diagnostics);
+    let document = sources.dockerfile_document(path, content);
+    scan_document(rel, &document, opts, policy, &mut diagnostics);
     diagnostics
 }
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 pub(super) fn scan_dockerfile_source(
     rel: &str,
     content: &str,
@@ -46,28 +48,22 @@ pub(super) fn scan_dockerfile_source(
     policy: Unanalyzable,
     diagnostics: &mut AnalysisDiagnostics,
 ) {
-    let content = content.strip_prefix('\u{feff}').unwrap_or(content);
-    if !check_directives(rel, content, opts, policy, diagnostics) {
-        return;
-    }
-    let mut parser = Parser::new();
-    parser
-        .set_language(&no_mistakes_tree_sitter_dockerfile::LANGUAGE.into())
-        .expect("vendored tree-sitter-dockerfile grammar");
-    let normalized: Cow<'_, str> = if content.contains("\r\n") {
-        let mut owned = content.replace("\r\n", "\n");
-        if !owned.ends_with('\n') {
-            owned.push('\n');
-        }
-        Cow::Owned(owned)
-    } else if content.is_empty() || content.ends_with('\n') {
-        Cow::Borrowed(content)
-    } else {
-        Cow::Owned(format!("{content}\n"))
-    };
-    let Some(tree) = parser.parse(normalized.as_ref(), None) else {
+    let document = DockerfileDocument::parse(content.into());
+    scan_document(rel, &document, opts, policy, diagnostics);
+}
+
+fn scan_document(
+    rel: &str,
+    document: &DockerfileDocument,
+    opts: &CompiledOptions,
+    policy: Unanalyzable,
+    diagnostics: &mut AnalysisDiagnostics,
+) {
+    check_directives(rel, document, opts, policy, diagnostics);
+    let Some(tree) = &document.tree else {
         return;
     };
+    let normalized = document.source.as_ref();
     let root_node = tree.root_node();
     if root_node.has_error() {
         let error_line = first_error_line(root_node).unwrap_or(1);
@@ -83,14 +79,14 @@ pub(super) fn scan_dockerfile_source(
         );
     }
 
-    let mut state = DockerfileState::with_all_stages(collect_literal_stage_names(root_node, &normalized));
+    let mut state = DockerfileState::with_all_stages(collect_literal_stage_names(root_node, normalized));
     let mut retained_bytes = diagnostic_bytes(&diagnostics.findings)
         .saturating_add(diagnostic_bytes(&diagnostics.advisories));
     let mut cursor = root_node.walk();
     for child in root_node.named_children(&mut cursor) {
         let mut staged = AnalysisDiagnostics::default();
         state.visit_instruction(child, &mut ScanCtx {
-            source: &normalized,
+            source: normalized,
             rel,
             opts,
             policy,

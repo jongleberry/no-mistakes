@@ -25,6 +25,12 @@
       "options": null
     },
     {
+      "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/nested-group-review.spec.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": null
+    },
+    {
       "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/described-locator.spec.ts",
       "findings": [],
       "kind": "valid",
@@ -1166,6 +1172,24 @@
           "endLine": 392,
           "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/parallel.spec.ts",
           "line": 392,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
+      "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/nested-group-unchecked.spec.ts",
+      "findings": [
+        {
+          "column": 5,
+          "endColumn": 31,
+          "endLine": 5,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/nested-group-unchecked.spec.ts",
+          "line": 5,
           "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
           "messageId": "missingAssertion",
           "ruleId": "no-mistakes/playwright-assert-after-navigation",

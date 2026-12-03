@@ -101,7 +101,13 @@ function* nestedMembers(members, context) {
   }
 }
 
-function collectMembers(members, before, evaluate, entries, advance, context) {
+function collectMembers(members, before, evaluate, entries, advance, context, parent) {
+  const begin = (trace) => {
+    advance.begin(trace);
+    const local = trace.confirmAction;
+    trace.confirmAction = (page, flows) =>
+      local(page, flows) || Boolean(parent?.confirmAction?.(page, flows));
+  };
   let sequential = [copyFlow(before)];
   let rejected = false;
   for (const member of nestedMembers(members, context)) {
@@ -112,7 +118,7 @@ function collectMembers(members, before, evaluate, entries, advance, context) {
         (flows, trace) => evaluate(member, flows, true, trace),
         true,
         advance,
-        advance.begin,
+        begin,
       );
       if (sequential.length === 0) return [];
       continue;
@@ -123,7 +129,7 @@ function collectMembers(members, before, evaluate, entries, advance, context) {
       (flows, trace) => awaitedOperand(member, flows, trace, evaluate),
       true,
       advance,
-      advance.begin,
+      begin,
     );
     if (sequential.length === 0) return [];
     const paths = evaluateMember(
@@ -170,7 +176,7 @@ function completeMembers(members, before, evaluate, report, parent, context) {
   const entries = [];
   const earlyMatches = new Map();
   const advance = orderedConfirmations(earlyMatches);
-  const sequential = collectMembers(members, before, evaluate, entries, advance, context);
+  const sequential = collectMembers(members, before, evaluate, entries, advance, context, parent);
   const matched = matchConfirmations(entries, earlyMatches);
   function confirmPending(pending) {
     if (!pending.concurrent) return pending;

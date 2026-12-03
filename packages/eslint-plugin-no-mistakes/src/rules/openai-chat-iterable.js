@@ -6,7 +6,16 @@ const { literalString } = require("./ast-property-name");
 const { resolveModuleBinding } = require("./module-binding");
 const { constString } = require("./openai-chat-origin");
 const { propertyBlocked } = require("./openai-chat-writes");
-const { OTHER, SDK, UNKNOWN, merge, other, pathOf, unknown } = require("./openai-chat-path");
+const {
+  MAX_DEPTH,
+  OTHER,
+  SDK,
+  UNKNOWN,
+  merge,
+  other,
+  pathOf,
+  unknown,
+} = require("./openai-chat-path");
 
 function unwrap(node) {
   return unwrapSequence(unwrapExpression(node));
@@ -30,7 +39,7 @@ function nestedObjectPatterns(pattern, found = []) {
   return found;
 }
 
-function memberIterableOrigin(node, context, modules, seen, classify) {
+function memberIterableOrigin(node, context, modules, seen, classify, depth = 0) {
   const peeled = pathOf(node, context, false);
   const root = unwrap(peeled.root);
   const target =
@@ -40,40 +49,41 @@ function memberIterableOrigin(node, context, modules, seen, classify) {
   const binding =
     targetRoot?.type === "Identifier" ? resolveModuleBinding(targetRoot, context) : null;
   if (binding) {
-    const origin = classify(node, context, modules, seen);
+    const origin = classify(node, context, modules, seen, depth + 1);
     return origin.status === OTHER ? other() : unknown();
   }
   return unknown();
 }
 
-function elementOrigin(node, context, modules, seen, classify) {
+function elementOrigin(node, context, modules, seen, classify, depth = 0) {
   node = unwrap(node);
-  if (!node || seen.has(node)) return unknown();
+  if (!node || seen.has(node) || depth > MAX_DEPTH) return unknown();
   if (node.type === "Identifier") {
     const init = stableInit(node, context);
-    if (init) return elementOrigin(init, context, modules, new Set(seen).add(node), classify);
+    if (init)
+      return elementOrigin(init, context, modules, new Set(seen).add(node), classify, depth + 1);
   }
   if (node.type === "AwaitExpression") {
-    return elementOrigin(node.argument, context, modules, seen, classify);
+    return elementOrigin(node.argument, context, modules, seen, classify, depth + 1);
   }
   if (node.type === "ConditionalExpression" || node.type === "LogicalExpression") {
     const next = new Set(seen).add(node);
     const left = node.type === "ConditionalExpression" ? node.consequent : node.left;
     const right = node.type === "ConditionalExpression" ? node.alternate : node.right;
     return merge(
-      elementOrigin(left, context, modules, next, classify),
-      elementOrigin(right, context, modules, next, classify),
+      elementOrigin(left, context, modules, next, classify, depth + 1),
+      elementOrigin(right, context, modules, next, classify, depth + 1),
     );
   }
   if (node.type === "MemberExpression")
-    return memberIterableOrigin(node, context, modules, seen, classify);
+    return memberIterableOrigin(node, context, modules, seen, classify, depth);
   if (node.type !== "ArrayExpression") return unknown();
   if (node.elements.length === 0) return other();
   const next = new Set(seen).add(node);
   let acc = null;
   for (const element of node.elements) {
     if (!element || element.type === "SpreadElement") return unknown();
-    const origin = classify(element, context, modules, next);
+    const origin = classify(element, context, modules, next, depth + 1);
     acc = acc ? merge(acc, origin) : origin;
     if (acc.status === UNKNOWN) return acc;
   }

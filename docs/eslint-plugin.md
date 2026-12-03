@@ -652,9 +652,11 @@ See [the rule reference](eslint-rules/no-comment-phrases.md).
 
 Opt-in ban on a configured SDK package's `chat.completions` chain, off unless
 `modules` names that package. `chain` defaults to `chat` then `completions`.
-`message` replaces the Responses API guidance. A receiver this file cannot
-trace reports `unanalyzable`. Not part of `configs.recommended` or
-`configs.strict`. See [the rule reference](eslint-rules/openai-no-chat-completions.md).
+`message` replaces the Responses API guidance. An unresolved local receiver (such as
+a parameter or dynamic expression) reports `unanalyzable`; static imports from
+another file stay quiet and imported wrappers are not enforced here. Not part of
+`configs.recommended` or `configs.strict`. See
+[the rule reference](eslint-rules/openai-no-chat-completions.md).
 
 ### `forbidden-member-chains`
 

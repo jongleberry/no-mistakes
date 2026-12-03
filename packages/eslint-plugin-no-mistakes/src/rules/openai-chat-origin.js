@@ -1,98 +1,28 @@
 "use strict";
 
 const { isFunction, traverse, unwrapExpression, unwrapSequence } = require("./async-ast");
-const { isReassigned, resolveVariable } = require("./async-target-bindings");
+const { resolveVariable } = require("./async-target-bindings");
 const { resolveModuleBinding } = require("./module-binding");
 const { memberOrigin } = require("./openai-chat-object");
-const {
-  SDK,
-  OTHER,
-  UNKNOWN,
-  sdk,
-  other,
-  unknown,
-  constString,
-  segmentName,
-  pathOf,
-  moduleOrigin,
-  importOrigin,
-  merge,
-} = require("./openai-chat-path");
+const { hasLaterWrite, localCallable, singleInit } = require("./openai-chat-writes");
+const path = require("./openai-chat-path");
 
-const MAX_DEPTH = 8;
+const { MAX_DEPTH, SDK, OTHER, UNKNOWN, sdk, other, unknown, combineTraces } = path;
+const { constString, importOrigin, leaf, memoized, moduleOrigin, pathOf, segmentName, step } = path;
 
-function hasLaterWrite(node, context) {
-  const variable = resolveVariable(node, context);
-  if (!variable) return false;
-  return variable.references.some((reference) => reference.isWrite() && !reference.init);
-}
+const CONCRETE_OTHER = new Set([
+  "Literal",
+  "TemplateLiteral",
+  "ObjectExpression",
+  "ArrayExpression",
+  "JSXElement",
+  "JSXFragment",
+  "BinaryExpression",
+  "UnaryExpression",
+  "UpdateExpression",
+]);
 
-function singleInit(node, context, variable = resolveVariable(node, context)) {
-  if (!variable || variable.defs.length !== 1 || isReassigned(node, context)) return null;
-  const def = variable.defs[0];
-  if (def.type !== "Variable" || def.node?.id?.type !== "Identifier") return null;
-  return def.node.init;
-}
-
-function localCallable(node, context, seen = new Set()) {
-  node = unwrapSequence(unwrapExpression(node));
-  if (isFunction(node)) return { kind: "function", node };
-  if (node.type === "ClassExpression") return { kind: "class", node };
-  if (node.type !== "Identifier" || seen.has(node)) return null;
-  const variable = resolveVariable(node, context);
-  if (!variable || variable.defs.length !== 1) return null;
-  const def = variable.defs[0];
-  if (
-    (def.type === "FunctionName" || def.type === "ClassName" || isFunction(def.node)) &&
-    hasLaterWrite(node, context)
-  ) {
-    return null;
-  }
-  if (def.type === "FunctionName") return { kind: "function", node: def.node };
-  if (def.type === "ClassName") return { kind: "class", node: def.node };
-  const initNode = singleInit(node, context, variable);
-  if (!initNode) return null;
-  const init = unwrapSequence(unwrapExpression(initNode));
-  if (isFunction(init)) return { kind: "function", node: init };
-  if (init?.type === "ClassExpression") return { kind: "class", node: init };
-  return init?.type === "Identifier" ? localCallable(init, context, new Set(seen).add(node)) : null;
-}
-
-function classifyClass(classNode, context, modules, seen, depth) {
-  if (!classNode || seen.has(classNode) || depth > MAX_DEPTH) return unknown();
-  const hasReturn = classNode.body?.body?.some((member) => {
-    if (member.kind !== "constructor" || !member.value?.body) return false;
-    let found = false;
-    traverse(
-      context,
-      member.value.body,
-      (child) => {
-        if (child.type === "ReturnStatement") found = true;
-      },
-      member.value,
-    );
-    return found;
-  });
-  if (hasReturn) return unknown();
-  if (!classNode.superClass) return other();
-  const next = new Set(seen).add(classNode);
-  const superLocal = localCallable(classNode.superClass, context);
-  if (superLocal?.kind === "class") {
-    return classifyClass(superLocal.node, context, modules, next, depth + 1);
-  }
-  const superOrigin = classify(classNode.superClass, context, modules, next, depth + 1);
-  if (superOrigin.status === SDK) return sdk();
-  if (superOrigin.status === OTHER && isExternalBinding(classNode.superClass, context)) {
-    return other();
-  }
-  return unknown();
-}
-
-function functionResult(fn, context, modules, seen, depth) {
-  if (seen.has(fn) || !fn.body || depth > MAX_DEPTH) return unknown();
-  const next = new Set(seen).add(fn);
-  if (fn.body.type !== "BlockStatement")
-    return classify(fn.body, context, modules, next, depth + 1);
+function returnValues(context, fn) {
   const values = [];
   traverse(
     context,
@@ -102,10 +32,52 @@ function functionResult(fn, context, modules, seen, depth) {
     },
     fn,
   );
-  if (values.length === 0) return other();
-  return values
-    .map((value) => (value ? classify(value, context, modules, next, depth + 1) : other()))
-    .reduce(merge);
+  return values;
+}
+
+function classifyClass(classNode, context, modules, seen, depth) {
+  if (!classNode || depth > MAX_DEPTH) return leaf(unknown(), false, Boolean(classNode));
+  if (seen.has(classNode)) return leaf(unknown(), true);
+  return memoized(modules, classNode, depth, MAX_DEPTH, () => {
+    const hasReturn = classNode.body?.body?.some(
+      (m) => m.kind === "constructor" && m.value?.body && returnValues(context, m.value).length > 0,
+    );
+    if (hasReturn) return leaf(unknown());
+    if (!classNode.superClass) return leaf(other());
+    const next = new Set(seen).add(classNode);
+    const superLocal = localCallable(classNode.superClass, context);
+    if (superLocal?.kind === "class") {
+      return step(classifyClass(superLocal.node, context, modules, next, depth + 1));
+    }
+    const superRes = step(trace(classNode.superClass, context, modules, next, depth + 1));
+    const status = superRes.origin.status;
+    const origin =
+      status === SDK
+        ? sdk()
+        : status === OTHER && isExternalBinding(classNode.superClass, context)
+          ? other()
+          : unknown();
+    return { ...superRes, origin };
+  });
+}
+
+function functionResult(fn, context, modules, seen, depth) {
+  if (!fn.body || depth > MAX_DEPTH) return leaf(unknown(), false, depth > MAX_DEPTH);
+  if (seen.has(fn)) return leaf(unknown(), true);
+  return memoized(modules, fn, depth, MAX_DEPTH, () => {
+    const next = new Set(seen).add(fn);
+    if (fn.body.type !== "BlockStatement")
+      return step(trace(fn.body, context, modules, next, depth + 1));
+    const values = returnValues(context, fn);
+    if (values.length === 0) return leaf(other());
+    let acc = null;
+    for (const value of values) {
+      const res = value ? step(trace(value, context, modules, next, depth + 1)) : leaf(other());
+      acc = acc ? combineTraces(acc, res) : res;
+      if (acc.origin.status === UNKNOWN && !acc.cyclic && !acc.hitDepth) break;
+    }
+    return acc;
+  });
 }
 
 function isExternalBinding(node, context, seen = new Set()) {
@@ -120,40 +92,33 @@ function isExternalBinding(node, context, seen = new Set()) {
 
 function classifyNew(callee, context, modules, seen, depth) {
   callee = unwrapSequence(unwrapExpression(callee));
-  if (!callee || depth > MAX_DEPTH) return unknown();
+  if (!callee || depth > MAX_DEPTH) return leaf(unknown(), false, Boolean(callee));
   const local = localCallable(callee, context);
-  if (local?.kind === "class") return classifyClass(local.node, context, modules, seen, depth + 1);
-  if (local?.kind === "function") return unknown();
-  const origin = classify(callee, context, modules, seen, depth + 1);
-  if (origin.status === SDK) return sdk();
+  if (local?.kind === "class")
+    return step(classifyClass(local.node, context, modules, seen, depth + 1));
+  if (local?.kind === "function") return leaf(unknown());
+  const res = step(trace(callee, context, modules, seen, depth + 1));
+  if (res.origin.status === SDK) return { ...res, origin: sdk() };
   const root = callee.type === "MemberExpression" ? pathOf(callee, context, false).root : callee;
-  return origin.status === OTHER && isExternalBinding(root, context) ? other() : unknown();
+  const isOther = res.origin.status === OTHER && isExternalBinding(root, context);
+  return { ...res, origin: isOther ? other() : unknown() };
 }
 
 function classifyCall(node, context, modules, seen, depth) {
   const binding = resolveModuleBinding(node, context);
-  if (binding) return moduleOrigin(binding, modules);
+  if (binding) return leaf(moduleOrigin(binding, modules));
   const callee = unwrapSequence(unwrapExpression(node.callee));
   if (node.type === "NewExpression") return classifyNew(callee, context, modules, seen, depth);
   const local = localCallable(callee, context);
   if (local?.kind === "function")
-    return functionResult(local.node, context, modules, seen, depth + 1);
-  if (local?.kind === "class") return unknown();
-  const origin = classify(callee, context, modules, seen, depth + 1);
-  return origin.status === SDK && origin.segments.length === 0 ? sdk() : unknown();
+    return step(functionResult(local.node, context, modules, seen, depth + 1));
+  if (local?.kind === "class") return leaf(unknown());
+  const res = step(trace(callee, context, modules, seen, depth + 1));
+  return {
+    ...res,
+    origin: res.origin.status === SDK && res.origin.segments.length === 0 ? sdk() : unknown(),
+  };
 }
-
-const CONCRETE_OTHER = new Set([
-  "Literal",
-  "TemplateLiteral",
-  "ObjectExpression",
-  "ArrayExpression",
-  "JSXElement",
-  "JSXFragment",
-  "BinaryExpression",
-  "UnaryExpression",
-  "UpdateExpression",
-]);
 
 function classifyIdentifier(node, context, modules, seen, depth) {
   const variable = resolveVariable(node, context);
@@ -161,46 +126,76 @@ function classifyIdentifier(node, context, modules, seen, depth) {
     node.name === "undefined" &&
     !variable?.defs.some((def) => def.type && def.type !== "ImplicitGlobalVariable")
   ) {
-    return other();
+    return leaf(other());
   }
-  if (!variable || seen.has(variable) || variable.defs.length !== 1) return unknown();
+  if (variable && seen.has(variable)) return leaf(unknown(), true);
+  if (!variable || variable.defs.length !== 1) return leaf(unknown());
   const def = variable.defs[0];
-  if (def.type === "ClassName") return unknown();
-  if (def.type === "FunctionName") return hasLaterWrite(node, context) ? unknown() : other();
+  if (def.type === "ClassName") return leaf(unknown());
+  if (def.type === "FunctionName") return leaf(hasLaterWrite(node, context) ? unknown() : other());
   const fact = resolveModuleBinding(node, context);
-  if (fact) return moduleOrigin(fact, modules);
+  if (fact) return leaf(moduleOrigin(fact, modules));
   const init = singleInit(node, context, variable);
-  if (!init) return unknown();
-  return classify(init, context, modules, new Set(seen).add(variable), depth + 1);
+  if (!init) return leaf(unknown());
+  return memoized(modules, variable, depth, MAX_DEPTH, () =>
+    step(trace(init, context, modules, new Set(seen).add(variable), depth + 1)),
+  );
 }
 
-function classify(node, context, modules, seen = new Set(), depth = 0) {
+function memberTrace(node, context, modules, seen, depth) {
+  let hitCycle = false;
+  let hitDepth = false;
+  let hops = 0;
+  const probe = (child, ctx, mods, childSeen, childDepth = depth + 1) => {
+    const res = trace(child, ctx, mods, childSeen, childDepth);
+    if (res.cyclic) hitCycle = true;
+    if (res.hitDepth || childDepth > MAX_DEPTH) hitDepth = true;
+    hops = Math.max(hops, childDepth - depth + res.hops);
+    return res.origin;
+  };
+  const origin = memberOrigin(node, context, modules, seen, probe, depth);
+  if (origin.hitDepth) hitDepth = true;
+  return {
+    origin: { status: origin.status, segments: origin.segments },
+    hops,
+    cyclic: hitCycle,
+    hitDepth,
+  };
+}
+
+function trace(node, context, modules, seen = new Set(), depth = 0) {
   node = unwrapSequence(unwrapExpression(node));
-  if (!node || depth > MAX_DEPTH) return unknown();
+  if (!node || depth > MAX_DEPTH) return leaf(unknown(), false, Boolean(node));
   if (node.type === "NewExpression" || node.type === "CallExpression") {
     return classifyCall(node, context, modules, seen, depth);
   }
   if (node.type === "AwaitExpression")
-    return classify(node.argument, context, modules, seen, depth + 1);
-  if (node.type === "YieldExpression") return unknown();
+    return step(trace(node.argument, context, modules, seen, depth + 1));
+  if (node.type === "YieldExpression") return leaf(unknown());
   if (node.type === "AssignmentExpression") {
-    const right = classify(node.right, context, modules, seen, depth + 1);
+    const right = step(trace(node.right, context, modules, seen, depth + 1));
     const logical = node.operator === "||=" || node.operator === "&&=" || node.operator === "??=";
-    return logical ? merge(classify(node.left, context, modules, seen, depth + 1), right) : right;
+    return logical
+      ? combineTraces(step(trace(node.left, context, modules, seen, depth + 1)), right)
+      : right;
   }
   if (node.type === "ConditionalExpression" || node.type === "LogicalExpression") {
     const left = node.type === "ConditionalExpression" ? node.consequent : node.left;
     const right = node.type === "ConditionalExpression" ? node.alternate : node.right;
-    return merge(
-      classify(left, context, modules, seen, depth + 1),
-      classify(right, context, modules, seen, depth + 1),
+    return combineTraces(
+      step(trace(left, context, modules, seen, depth + 1)),
+      step(trace(right, context, modules, seen, depth + 1)),
     );
   }
-  if (node.type === "ImportExpression") return importOrigin(node, modules);
-  if (node.type === "MemberExpression") return memberOrigin(node, context, modules, seen, classify);
-  if (CONCRETE_OTHER.has(node.type) || isFunction(node)) return other();
+  if (node.type === "ImportExpression") return leaf(importOrigin(node, modules));
+  if (node.type === "MemberExpression") return memberTrace(node, context, modules, seen, depth);
+  if (CONCRETE_OTHER.has(node.type) || isFunction(node)) return leaf(other());
   if (node.type === "Identifier") return classifyIdentifier(node, context, modules, seen, depth);
-  return unknown();
+  return leaf(unknown());
+}
+
+function classify(node, context, modules, seen = new Set(), depth = 0) {
+  return trace(node, context, modules, seen, depth).origin;
 }
 
 module.exports = { OTHER, SDK, UNKNOWN, classify, constString, pathOf, segmentName };

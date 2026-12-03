@@ -163,7 +163,7 @@ sub-object alias such as `const nested = holder.box; nested.client = ...`),
 a getter or setter, an object spread (`{ ...other }`), a class with an explicit
 constructor `return`, a class's own static properties, constructing a non-class
 function or member property with `new` (`new factories.Client()` or
-`new Holder.Client()`), or tracing deeper than 8 local hops.
+`new Holder.Client()`), or deeper local alias chains than the rule traces.
 A function with no body, such as `declare function getClient()`, is unknown. A
 stable alias of a function or class (`const Alias = Client`) follows the same
 binding, while alias cycles are unknown. An object pattern on a function

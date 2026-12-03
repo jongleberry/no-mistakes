@@ -4,7 +4,16 @@ const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const { literalString } = require("./ast-property-name");
 const { propertyBlocked } = require("./openai-chat-writes");
-const { OTHER, SDK, UNKNOWN, sdk, other, unknown, pathOf } = require("./openai-chat-path");
+const {
+  MAX_DEPTH,
+  OTHER,
+  SDK,
+  UNKNOWN,
+  sdk,
+  other,
+  unknown,
+  pathOf,
+} = require("./openai-chat-path");
 
 function unwrap(node) {
   return unwrapSequence(unwrapExpression(node));
@@ -68,14 +77,15 @@ function lookup(found, name, context) {
   return blocked ? undefined : (value ?? null);
 }
 
-function unresolved(segments) {
-  return { status: UNKNOWN, segments };
+function unresolved(segments, hitDepth = false) {
+  return { status: UNKNOWN, segments, hitDepth };
 }
 
-function read(node, segments, index, tools, seen, binding) {
+function read(node, segments, index, tools, seen, binding, depth = 0) {
   const { context, modules, classify } = tools;
+  if (depth > MAX_DEPTH) return unresolved(segments, true);
   if (index >= segments.length) {
-    const origin = classify(node, context, modules, seen);
+    const origin = classify(node, context, modules, seen, depth + 1);
     if (origin.status === SDK) return sdk(origin.segments);
     if (origin.status === UNKNOWN) return unresolved(segments);
     return other();
@@ -85,7 +95,7 @@ function read(node, segments, index, tools, seen, binding) {
       ? { object: node, variables: binding?.variables ?? [], base: binding?.base ?? [] }
       : objectExpression(node, context, seen);
   if (!found) {
-    const origin = classify(node, context, modules, seen);
+    const origin = classify(node, context, modules, seen, depth + 1);
     const rest = segments.slice(index);
     if (origin.status === SDK) return sdk(origin.segments.concat(rest));
     if (origin.status === UNKNOWN) return unresolved(segments);
@@ -98,26 +108,42 @@ function read(node, segments, index, tools, seen, binding) {
   const value = lookup(found, segment, context);
   if (value === undefined) return unresolved(segments);
   if (value === null) return other();
-  return read(unwrap(value), segments, index + 1, tools, next, {
-    variables: found.variables,
-    base: found.base.concat(segment),
-  });
+  return read(
+    unwrap(value),
+    segments,
+    index + 1,
+    tools,
+    next,
+    {
+      variables: found.variables,
+      base: found.base.concat(segment),
+    },
+    depth + 1,
+  );
 }
 
-function objectPath(root, segments, context, modules, seen, classify) {
+function objectPath(root, segments, context, modules, seen, classify, depth = 0) {
   const found = objectExpression(root, context, seen);
   if (!found) return null;
-  return read(found.object, segments, 0, { context, modules, classify }, seen, found);
+  return read(found.object, segments, 0, { context, modules, classify }, seen, found, depth);
 }
 
-function memberOrigin(node, context, modules, seen, classify) {
+function memberOrigin(node, context, modules, seen, classify, depth = 0) {
   const peeled = pathOf(node, context, false);
-  const origin = classify(peeled.root, context, modules, seen);
+  const origin = classify(peeled.root, context, modules, seen, depth + 1);
   if (origin.status === SDK) return sdk(origin.segments.concat(peeled.segments));
   if (origin.status === OTHER && peeled.segments.length > 0) {
-    const member = objectPath(peeled.root, peeled.segments, context, modules, seen, classify);
+    const member = objectPath(
+      peeled.root,
+      peeled.segments,
+      context,
+      modules,
+      seen,
+      classify,
+      depth + 1,
+    );
     if (member?.status === SDK) return sdk(member.segments);
-    if (member?.status === UNKNOWN) return unknown();
+    if (member?.status === UNKNOWN) return { ...unknown(), hitDepth: member.hitDepth };
     if (member) return other();
   }
   return origin;

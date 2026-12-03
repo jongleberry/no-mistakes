@@ -11,7 +11,12 @@ const {
 const { markDefinedDefaults, markForOfDefaults, walkPattern } = require("./openai-chat-pattern");
 const { objectPath } = require("./openai-chat-object");
 const { OTHER, SDK, UNKNOWN, classify, pathOf } = require("./openai-chat-origin");
-const { matchKind, missingHead } = require("./openai-chat-match");
+const {
+  matchKind,
+  missingHead,
+  patternMayMatch,
+  segmentsMayMatch,
+} = require("./openai-chat-match");
 
 const DEFAULT_CHAIN = ["chat", "completions"];
 
@@ -67,8 +72,7 @@ function anchor(node) {
   }
 }
 
-function combine(node, context, modules) {
-  const peeled = pathOf(node, context, true);
+function combine(node, context, modules, peeled = pathOf(node, context, true)) {
   const seen = new Set();
   const origin = classify(peeled.root, context, modules, seen);
   if (origin.status === SDK) {
@@ -118,7 +122,9 @@ module.exports = {
 
     function consider(node) {
       if (anchor(node) !== node) return;
-      const combined = combine(node, context, modules);
+      const peeled = pathOf(node, context, true);
+      if (!segmentsMayMatch(peeled.segments, chain)) return;
+      const combined = combine(node, context, modules, peeled);
       const kind = matchKind(combined.segments, chain);
       if (kind === "none" && combined.status === UNKNOWN && missingHead(combined.segments, chain)) {
         emit(node, "hole", UNKNOWN);
@@ -142,7 +148,7 @@ module.exports = {
 
     function checkBinding(id, receiver) {
       const pattern = bindingPattern(id);
-      if (!pattern) return;
+      if (!pattern || !patternMayMatch(pattern, chain)) return;
       if (pattern.type === "ObjectPattern") return checkPattern(pattern, receiver);
       const origin = elementOrigin(receiver, context, modules, new Set(), classify);
       markDefinedDefaults(pattern, receiver, context, skippedDefaults);
@@ -175,6 +181,11 @@ module.exports = {
         if (node.init) checkBinding(node.id, node.init);
       },
       ForOfStatement(node) {
+        const left = node.left;
+        const pattern = bindingPattern(
+          left?.type === "VariableDeclaration" ? left.declarations[0]?.id : left,
+        );
+        if (!pattern || !patternMayMatch(pattern, chain)) return;
         const binding = forOfBinding(node, context, modules, classify);
         if (!binding) return;
         markForOfDefaults(binding.pattern, node.right, context, skippedDefaults);

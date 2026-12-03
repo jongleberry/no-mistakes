@@ -1,5 +1,7 @@
 "use strict";
 
+const { unwrapExpression } = require("./async-ast");
+
 function matchKind(segments, chain) {
   if (segments.length < chain.length) return "none";
   let hole = false;
@@ -33,9 +35,37 @@ function missingHead(segments, chain) {
   return false;
 }
 
+function unwrapPattern(node) {
+  let current = node;
+  while (current?.type === "AssignmentPattern") current = current.left;
+  return current;
+}
+
+function segmentsMayMatch(segments, chain) {
+  const target = chain[chain.length - 1];
+  return segments.some((segment) => segment == null || segment === target);
+}
+
+function patternMayMatch(node, chain) {
+  const pattern = unwrapPattern(node);
+  if (pattern?.type === "ArrayPattern") {
+    return pattern.elements.some((element) =>
+      patternMayMatch(element?.type === "RestElement" ? element.argument : element, chain),
+    );
+  }
+  if (pattern?.type !== "ObjectPattern") return false;
+  const target = chain[chain.length - 1];
+  return pattern.properties.some((prop) => {
+    if (prop.type === "RestElement" || prop.computed) return true;
+    const key = unwrapExpression(prop.key);
+    const name = key.type === "Identifier" ? key.name : String(key.value);
+    return name === target || patternMayMatch(prop.value, chain);
+  });
+}
+
 function isProperPrefix(segments, chain) {
   if (segments.length >= chain.length) return false;
   return segments.every((segment, index) => segment == null || segment === chain[index]);
 }
 
-module.exports = { matchKind, missingHead, isProperPrefix };
+module.exports = { matchKind, missingHead, isProperPrefix, patternMayMatch, segmentsMayMatch };

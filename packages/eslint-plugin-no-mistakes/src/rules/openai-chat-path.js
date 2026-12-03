@@ -7,6 +7,7 @@ const { literalString } = require("./ast-property-name");
 const SDK = "sdk";
 const OTHER = "other";
 const UNKNOWN = "unknown";
+const MAX_DEPTH = 8;
 
 function sdk(segments = []) {
   return { status: SDK, segments };
@@ -114,10 +115,61 @@ function merge(left, right) {
   return unknown();
 }
 
+const originCaches = new WeakMap();
+
+function originCache(modules) {
+  let cache = originCaches.get(modules);
+  if (!cache) {
+    cache = new WeakMap();
+    originCaches.set(modules, cache);
+  }
+  return cache;
+}
+
+function leaf(origin, cyclic = false, hitDepth = false) {
+  return { origin, hops: 0, cyclic, hitDepth };
+}
+
+function step(res) {
+  return { origin: res.origin, hops: res.hops + 1, cyclic: res.cyclic, hitDepth: res.hitDepth };
+}
+
+function combineTraces(left, right) {
+  return {
+    origin: merge(left.origin, right.origin),
+    hops: Math.max(left.hops, right.hops),
+    cyclic: left.cyclic || right.cyclic,
+    hitDepth: left.hitDepth || right.hitDepth,
+  };
+}
+
+function memoized(modules, key, depth, maxDepth, compute) {
+  const cache = originCache(modules);
+  const entry = cache.get(key);
+  if (entry) {
+    if (!entry.hitDepth && depth + entry.hops <= maxDepth) {
+      return { origin: entry.origin, hops: entry.hops, cyclic: false, hitDepth: false };
+    }
+    if (entry.hitDepth && depth >= entry.atDepth) {
+      return { origin: unknown(), hops: 0, cyclic: false, hitDepth: true };
+    }
+  }
+  const res = compute();
+  if (!res.cyclic) {
+    if (!res.hitDepth) {
+      cache.set(key, { origin: res.origin, hops: res.hops, hitDepth: false });
+    } else if (!entry || depth < entry.atDepth) {
+      cache.set(key, { hitDepth: true, atDepth: depth });
+    }
+  }
+  return res;
+}
+
 module.exports = {
   SDK,
   OTHER,
   UNKNOWN,
+  MAX_DEPTH,
   sdk,
   other,
   unknown,
@@ -127,4 +179,8 @@ module.exports = {
   moduleOrigin,
   importOrigin,
   merge,
+  leaf,
+  step,
+  combineTraces,
+  memoized,
 };

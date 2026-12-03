@@ -1,7 +1,12 @@
 "use strict";
 
-const { unwrapExpression, unwrapSequence, unwrapTransparentParent } = require("./async-ast");
-const { resolveVariable } = require("./async-target-bindings");
+const {
+  isFunction,
+  unwrapExpression,
+  unwrapSequence,
+  unwrapTransparentParent,
+} = require("./async-ast");
+const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const { literalString } = require("./ast-property-name");
 const { constString } = require("./openai-chat-path");
 
@@ -99,8 +104,17 @@ function aliasReference(reference, context) {
   return variable ? { variable, prefix: chain.names } : null;
 }
 
-function propertyBlocked(variable, path, context, seen = new Set(), isAlias = false) {
+function propertyBlocked(
+  variable,
+  path,
+  context,
+  seen = new Set(),
+  isAlias = false,
+  budget = { remaining: 64 },
+) {
   if (!variable || seen.has(variable)) return false;
+  if (budget.remaining <= 0) return true;
+  budget.remaining -= 1;
   const next = new Set(seen).add(variable);
   return variable.references.some((reference) => {
     const written = writtenPath(reference.identifier, context);
@@ -109,9 +123,53 @@ function propertyBlocked(variable, path, context, seen = new Set(), isAlias = fa
     }
     const alias = aliasReference(reference, context);
     return alias && blocksProperty(alias.prefix, path)
-      ? propertyBlocked(alias.variable, path.slice(alias.prefix.length), context, next, true)
+      ? propertyBlocked(
+          alias.variable,
+          path.slice(alias.prefix.length),
+          context,
+          next,
+          true,
+          budget,
+        )
       : false;
   });
 }
 
-module.exports = { propertyBlocked };
+function hasLaterWrite(node, context) {
+  const variable = resolveVariable(node, context);
+  if (!variable) return false;
+  return variable.references.some((reference) => reference.isWrite() && !reference.init);
+}
+
+function singleInit(node, context, variable = resolveVariable(node, context)) {
+  if (!variable || variable.defs.length !== 1 || isReassigned(node, context)) return null;
+  const def = variable.defs[0];
+  if (def.type !== "Variable" || def.node?.id?.type !== "Identifier") return null;
+  return def.node.init;
+}
+
+function localCallable(node, context, seen = new Set()) {
+  node = unwrap(node);
+  if (isFunction(node)) return { kind: "function", node };
+  if (node.type === "ClassExpression") return { kind: "class", node };
+  if (node.type !== "Identifier" || seen.has(node)) return null;
+  const variable = resolveVariable(node, context);
+  if (!variable || variable.defs.length !== 1) return null;
+  const def = variable.defs[0];
+  if (
+    (def.type === "FunctionName" || def.type === "ClassName" || isFunction(def.node)) &&
+    hasLaterWrite(node, context)
+  ) {
+    return null;
+  }
+  if (def.type === "FunctionName") return { kind: "function", node: def.node };
+  if (def.type === "ClassName") return { kind: "class", node: def.node };
+  const initNode = singleInit(node, context, variable);
+  if (!initNode) return null;
+  const init = unwrap(initNode);
+  if (isFunction(init)) return { kind: "function", node: init };
+  if (init?.type === "ClassExpression") return { kind: "class", node: init };
+  return init?.type === "Identifier" ? localCallable(init, context, new Set(seen).add(node)) : null;
+}
+
+module.exports = { hasLaterWrite, localCallable, propertyBlocked, singleInit };

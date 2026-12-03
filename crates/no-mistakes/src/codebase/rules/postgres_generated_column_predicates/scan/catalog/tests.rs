@@ -117,3 +117,51 @@ ALTER TABLE recreated
         ]
     );
 }
+
+#[test]
+fn cascade_drop_clears_primary_key_when_cascaded_column_is_in_pk() {
+    let sql = "\
+CREATE TABLE broken (
+    a text,
+    b text,
+    g text GENERATED ALWAYS AS (lower(a)) STORED,
+    h text GENERATED ALWAYS AS (lower(b)) STORED,
+    PRIMARY KEY (g, b)
+);
+ALTER TABLE broken DROP COLUMN a CASCADE;
+CREATE TABLE chained (
+    a text,
+    b text,
+    g text GENERATED ALWAYS AS (lower(a)) STORED,
+    k text GENERATED ALWAYS AS (lower(g)) STORED,
+    h text GENERATED ALWAYS AS (lower(b)) STORED,
+    PRIMARY KEY (k, b)
+);
+ALTER TABLE chained DROP COLUMN a CASCADE;
+CREATE TABLE preserved (
+    a text,
+    b text PRIMARY KEY,
+    g text GENERATED ALWAYS AS (lower(a)) STORED,
+    h text GENERATED ALWAYS AS (lower(b)) STORED
+);
+ALTER TABLE preserved DROP COLUMN a CASCADE;";
+    let file = crate::codebase::postgres::extract_migration_facts(sql);
+    let live = super::live_columns(&[&file]);
+    assert!(!live["broken"].contains_key("g"));
+    assert!(!live["broken"]["b"].is_primary_key);
+    assert!(!live["chained"].contains_key("k"));
+    assert!(!live["chained"]["b"].is_primary_key);
+    assert!(!live["preserved"].contains_key("g"));
+    assert!(live["preserved"]["b"].is_primary_key);
+    let opts = super::super::super::compile::compile_options(&super::super::super::Options {
+        functions: Some(vec!["lower".to_string()]),
+        require_argument_is_primary_key: Some(true),
+        ..Default::default()
+    })
+    .unwrap();
+    let tracked: Vec<_> = super::tracked_columns(&live, &opts)
+        .into_iter()
+        .map(|item| (item.table, item.column))
+        .collect();
+    assert_eq!(tracked, vec![("preserved".to_string(), "h".to_string())]);
+}

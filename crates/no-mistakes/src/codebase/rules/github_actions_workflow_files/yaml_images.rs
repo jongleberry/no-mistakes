@@ -112,7 +112,7 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
             } else {
                 (job, "container", alias_line)
             };
-            self.inspect_field(p, k, a, false);
+            self.inspect_field(p, k, a);
         }
         if let Some(services_id) = doc.field(job, "services") {
             let svc_alias = alias_line_of(doc, services_id, alias_line);
@@ -120,7 +120,7 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
                 if self.limited || !self.charge(self.map_cost(svc[1])) {
                     return;
                 }
-                self.inspect_field(svc[1], "image", alias_line_of(doc, svc[1], svc_alias), true);
+                self.inspect_field(svc[1], "image", alias_line_of(doc, svc[1], svc_alias));
             }
         }
         if let Some((steps_id, steps)) =
@@ -170,9 +170,9 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
         }
     }
 
-    fn inspect_field(&mut self, parent: usize, key: &'static str, alias_line: Option<usize>, skip_empty: bool) {
+    fn inspect_field(&mut self, parent: usize, key: &'static str, alias_line: Option<usize>) {
         if let Some((v, raw)) = self.document.field(parent, key).and_then(|v| Some((v, self.document.scalar(v)?))) {
-            if !skip_empty || !raw.is_empty() {
+            if !raw.is_empty() {
                 self.emit(parent, v, key, raw.trim().strip_prefix("docker://").unwrap_or(raw.trim()), alias_line);
             }
         }

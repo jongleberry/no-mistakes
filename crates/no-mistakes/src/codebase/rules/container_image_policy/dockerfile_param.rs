@@ -1,6 +1,24 @@
 use super::dockerfile_expand::{
-    eval_var_expr_depth, push_bounded, ArgScope, ExpandError, MAX_EXPANDED_BYTES,
+    eval_var_expr_depth, push_bounded, ArgScope, ArgValue, ExpandError, MAX_EXPANDED_BYTES,
 };
+
+const AUTO_PLATFORM_ARGS: &[&str] = &[
+    "TARGETPLATFORM",
+    "TARGETOS",
+    "TARGETARCH",
+    "TARGETVARIANT",
+    "BUILDPLATFORM",
+    "BUILDOS",
+    "BUILDARCH",
+    "BUILDVARIANT",
+];
+
+pub(super) fn auto_platform_args() -> ArgScope {
+    AUTO_PLATFORM_ARGS
+        .iter()
+        .map(|&name| (name.to_owned(), ArgValue::Unresolved(name.to_owned())))
+        .collect()
+}
 
 pub(super) fn unescape_single(raw: &str) -> String {
     raw.strip_prefix('\'')

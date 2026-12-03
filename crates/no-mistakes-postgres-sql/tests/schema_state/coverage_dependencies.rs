@@ -106,3 +106,52 @@ fn conditional_schema_changes_keep_their_target_and_withhold_effects() {
         .coverage
         .all_proven());
 }
+
+#[test]
+fn validates_resolved_references_and_does_not_invent_missing_targets() {
+    let state = replay("coverage_reference_validation.sql");
+    let source = state.relation("public", "source").unwrap();
+    let reference = &source.foreign_keys["checked_reference"];
+    assert!(reference.validated);
+    assert_eq!(reference.referenced_columns, ["id"]);
+    assert!(source.comment.is_none() && source.comment_provenance.is_none());
+    assert!(source.columns[0].comment.is_none() && source.columns[0].comment_provenance.is_none());
+    for name in ["source_without_key", "source_without_target"] {
+        let relation = state.relation("public", name).unwrap();
+        assert!(relation.foreign_keys.is_empty());
+        assert!(!relation.coverage.constraints.is_proven());
+    }
+    assert!(state.relation("public", "external_target").is_none());
+    assert!(source.coverage.all_proven());
+}
+
+#[test]
+fn untracked_index_cascade_withholds_only_constraint_evidence() {
+    let state = replay("coverage_untracked_index.sql");
+    for name in ["one", "two"] {
+        let relation = state.relation("public", name).unwrap();
+        assert!(!relation.coverage.constraints.is_proven());
+        assert!(relation.coverage.columns.is_proven());
+    }
+    assert_eq!(state.opaque_statements.len(), 1);
+    assert!(state.opaque_statements[0].target.is_none());
+    assert!(state.opaque_statements[0]
+        .reason
+        .contains("DROP INDEX CASCADE"));
+}
+
+#[test]
+fn conditional_search_path_change_leaves_qualified_ddl_proven() {
+    let state = replay("coverage_conditional_path.sql");
+    assert!(state.relation("public", "maybe_private").is_none());
+    assert!(state.relation("private_schema", "maybe_private").is_none());
+    assert!(state
+        .relation("public", "definitely_public")
+        .unwrap()
+        .coverage
+        .all_proven());
+    assert_eq!(state.opaque_statements.len(), 1);
+    assert!(state.opaque_statements[0]
+        .reason
+        .contains("unknown search_path"));
+}

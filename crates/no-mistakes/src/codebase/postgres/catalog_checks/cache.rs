@@ -85,7 +85,9 @@ fn can_bind(
     rule: &RuleDef,
     partial: &mut BTreeSet<String>,
 ) -> bool {
-    if rule.rule == "postgres-redundant-index" && !evidence.database_indexes_complete {
+    if rule.rule == "postgres-redundant-index"
+        && (!evidence.database_indexes_complete || catalog.coverage() == CatalogCoverage::Partial)
+    {
         let has_usable_index = catalog.tables().any(|table| {
             table
                 .indexes

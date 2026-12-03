@@ -105,8 +105,10 @@ function completeMembers(members, before, evaluate, report, parent) {
       continue;
     }
     const operandBaseline = summarizeFlows(sequential);
-    sequential = awaitedOperand(member, sequential.map(copyFlow), parent, evaluate);
+    const operandTrace = { expired: new Set(), confirmations: new Set() };
+    sequential = awaitedOperand(member, sequential.map(copyFlow), operandTrace, evaluate);
     if (sequential.length === 0) return null;
+    awaited.push({ trace: operandTrace, priorActions: new Map(unawaitedActions), isAwaited: true });
     memberActions(operandBaseline, summarizeFlows(sequential), awaitedActions);
     const baseline = summarizeFlows(sequential);
     const paths = evaluate(member, sequential.map(copyFlow), true, trace, true);

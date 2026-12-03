@@ -280,3 +280,25 @@ test("stops Promise.all evaluation when a direct awaited member throws", async (
   await page.goto("/orders");
   await Promise.all([page.title(), await abort()]);
 });
+
+test("reports an action before a nested awaited URL wait without an assertion", async ({ page }) => {
+  await Promise.all([
+    page.getByRole("link").click(),
+    Promise.resolve(await page.waitForURL("/orders")),
+  ]);
+});
+
+test("accepts an assertion after an action and nested awaited URL wait", async ({ page }) => {
+  await Promise.all([
+    page.getByRole("link").click(),
+    Promise.resolve(await page.waitForURL("/orders")),
+  ]);
+  await expect(page.getByRole("heading")).toBeVisible();
+});
+
+test("does not pair a completed nested URL wait with a later action", async ({ page }) => {
+  await Promise.all([
+    Promise.resolve(await page.waitForURL("/orders")),
+    page.getByRole("link").click(),
+  ]);
+});

@@ -336,3 +336,15 @@ fn baseline_unanalyzed_ratchets_counts_and_default_mode_prunes_stale_entries() {
     assert_eq!(stale_findings[0].target.as_deref(), Some("stale-baseline"));
     assert!(stale_findings[0].message.contains("2 fewer unanalyzed"));
 }
+
+#[test]
+fn invalid_baseline_rejects_zero_source_lines() {
+    let root = fixture("invalid-baselines");
+    let config = AnalysisSession::new(None)
+        .config(&root, Some(Path::new("zero-line.yml")))
+        .unwrap();
+    let findings = check_with_files(&root, &config, &[root.join("locks.sql")]).unwrap();
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert_eq!(findings[0].target.as_deref(), Some("invalid-baseline"));
+    assert!(findings[0].message.contains("baseline unanalyzed line must be positive"));
+}

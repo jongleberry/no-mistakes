@@ -1,0 +1,8 @@
+rules:
+  - rule: postgres-lock-inventory
+    scope: repository
+    options:
+      baselineFile: zero-line.json
+      baselineUnanalyzed: true
+      executorNames: []
+      sqlInclude: [locks.sql]

@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "sites": [],
+  "unanalyzed": [
+    { "file": "locks.sql", "line": 0, "reason": "unresolved", "count": 1 }
+  ]
+}

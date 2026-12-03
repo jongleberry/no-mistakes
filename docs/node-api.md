@@ -148,7 +148,7 @@ unresolved refs/repositories use the shared policy. Configure the optional
 can have separate credential and ref rows. See the
 [rule contract](rules/github-actions-checkout-credentials.md#analysis).
 
-Configured [`container-image-policy`](rules/container-image-policy.md) findings and advisories also appear in the async `check()` and `analyzeProject()` check reports with the same suppression and `options.unanalyzable` behavior as CLI `check`.
+Configured [`container-image-policy`](rules/container-image-policy.md) findings and advisories also appear in the async `check()` and `analyzeProject()` check reports with the same suppression and `options.unanalyzable` behavior as CLI `check`. The package exports `ContainerImagePolicyOptions` for typed configuration.
 
 Configured [`github-actions-reusable-workflow-permissions`](rules/github-actions-reusable-workflow-permissions.md) findings also appear in the `check()` report.
 

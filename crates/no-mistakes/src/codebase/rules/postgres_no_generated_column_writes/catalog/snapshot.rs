@@ -14,9 +14,13 @@ pub(crate) fn before_migrations<'a>(
     catalog: &'a SchemaCatalog,
     schema: &[&SqlSchemaFileFacts],
 ) -> anyhow::Result<LiveTables<'a>> {
-    let changes = MigrationChanges::collect(schema);
-    let schema = catalog.declared_schema().map(relation_part_key);
-    let mut tables = LiveTables::new();
+    let namespace = catalog.declared_schema().map(relation_part_key);
+    let changes = MigrationChanges::collect(schema, namespace.as_deref());
+    let schema = namespace;
+    let mut tables = LiveTables {
+        namespace: schema.clone(),
+        ..Default::default()
+    };
     for table in catalog.tables() {
         let Some(mut key) = parse_relation_identity(&table.name) else {
             continue;
@@ -74,17 +78,20 @@ pub(crate) fn before_migrations<'a>(
             unreplayed_drops: BTreeSet::new(),
             temporary: false,
             can_qualify: false,
+            creation_uncertain: false,
+            visible_by_bare: false,
         });
     }
-    let distinct_keys: BTreeSet<&str> = tables
+    let distinct_keys: BTreeSet<String> = tables
         .keys()
         .map(String::as_str)
         .chain(changes.qualified_keys())
+        .map(str::to_owned)
         .collect();
     let mut seen = BTreeSet::new();
     let ambiguous: BTreeSet<_> = distinct_keys
-        .into_iter()
-        .map(relation_suffix_key)
+        .iter()
+        .map(|key| relation_suffix_key(key))
         .filter(|suffix| !seen.insert(*suffix))
         .map(str::to_owned)
         .collect();

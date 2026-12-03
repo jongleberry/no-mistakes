@@ -1,0 +1,30 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "guarded": {
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "derived": { "dataType": "integer", "ordinalPosition": 2, "generated": "stored" }
+      }
+    },
+    "dropped": {
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "derived": { "dataType": "integer", "ordinalPosition": 2, "generated": "stored" }
+      }
+    },
+    "plain_guard": {
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "derived": { "dataType": "integer", "ordinalPosition": 2, "generated": "stored" }
+      }
+    },
+    "legacy_bare": {
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "derived": { "dataType": "integer", "ordinalPosition": 2, "generated": "stored" }
+      }
+    }
+  }
+}

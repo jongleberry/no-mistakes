@@ -1,5 +1,5 @@
 mod table_events;
-pub use table_events::SqlTableSchemaEvent;
+pub use table_events::{SqlCreationNamespace, SqlTableSchemaEvent};
 mod schema_file;
 pub use schema_file::{
     SqlColumnMetadata, SqlCreateTableMetadata, SqlDeclaredIdentifier, SqlSchemaFileFacts,

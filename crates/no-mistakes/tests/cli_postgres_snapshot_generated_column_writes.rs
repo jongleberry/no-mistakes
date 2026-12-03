@@ -11,6 +11,30 @@ fn postgres_no_generated_column_writes_check_json_snapshot() {
         // fail-update.ts, fail-insert-cols.ts, fail-insert-columnless.ts,
         // fail-upsert.ts, and fail-merge.sql must all remain, each importing
         // items.created_at. pass.ts and schema.sql must stay absent.
+        (
+            "final_review_catalog_only_extra",
+            "unit-fixture",
+            "final-review-catalog-stale",
+            "final-review-catalog-stale.yml",
+        ),
+        (
+            "final_review_creation_namespace",
+            "unit-fixture",
+            "final-review-write-namespace",
+            "final-review-write-namespace.yml",
+        ),
+        (
+            "final_review_explicit_creation_search_path",
+            "unit-fixture",
+            "final-review-write-namespace",
+            "final-review-write-search-path.yml",
+        ),
+        (
+            "final_review_legacy_replay",
+            "unit-fixture",
+            "final-review-write-legacy",
+            "final-review-write-legacy.yml",
+        ),
         ("each_dml_shape", "fixture", ".", "fixture-default.yml"),
         (
             "catalog_replay_lifetimes",

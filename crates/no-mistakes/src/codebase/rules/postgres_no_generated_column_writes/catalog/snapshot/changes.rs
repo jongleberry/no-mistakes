@@ -5,20 +5,28 @@ use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default)]
 pub(super) struct MigrationChanges<'a> {
-    exact: BTreeMap<&'a str, TableChanges<'a>>,
+    exact: BTreeMap<String, TableChanges<'a>>,
     guarded_creates: BTreeSet<&'a str>,
 }
 
 #[derive(Default)]
 struct TableChanges<'a> {
     recreated: bool,
-    added: BTreeMap<&'a str, bool>,
+    added: BTreeMap<&'a str, Addition>,
+    table_dropped: bool,
     dropped_preexisting: BTreeSet<&'a str>,
     dropped: BTreeSet<&'a str>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Addition {
+    Required,
+    GuardedOrdinary,
+    GuardedGenerated,
+}
+
 impl<'a> MigrationChanges<'a> {
-    pub(super) fn collect(schema: &[&'a SqlSchemaFileFacts]) -> Self {
+    pub(super) fn collect(schema: &[&'a SqlSchemaFileFacts], namespace: Option<&str>) -> Self {
         let mut changes = Self::default();
         let mut temporary = BTreeSet::new();
         for event in ordered_schema(schema)
@@ -39,15 +47,23 @@ impl<'a> MigrationChanges<'a> {
             let Some(key) = permanent_target(event, &mut temporary) else {
                 continue;
             };
+            let key = match event {
+                SqlTableSchemaEvent::Create {
+                    creation_namespace, ..
+                } if key == relation_suffix_key(key) => creation_namespace
+                    .schema(namespace)
+                    .map_or_else(|| key.to_owned(), |schema| format!("{schema}.{key}")),
+                _ => key.to_owned(),
+            };
             changes.exact.entry(key).or_default().record(event);
         }
         changes
     }
 
-    pub(super) fn qualified_keys(&self) -> impl Iterator<Item = &'a str> + '_ {
+    pub(super) fn qualified_keys(&self) -> impl Iterator<Item = &str> + '_ {
         self.exact
             .keys()
-            .copied()
+            .map(String::as_str)
             .chain(self.guarded_creates.iter().copied())
             .filter(|key| relation_suffix_key(key) != *key)
     }
@@ -109,28 +125,36 @@ fn permanent_target<'a>(
 
 impl<'a> TableChanges<'a> {
     fn record(&mut self, event: &'a SqlTableSchemaEvent) {
+        if self.table_dropped && !matches!(event, SqlTableSchemaEvent::Create { .. }) {
+            return;
+        }
         match event {
             SqlTableSchemaEvent::AddColumn {
                 column,
                 if_not_exists,
                 ..
             } => {
-                self.added
-                    .entry(&column.name)
-                    .and_modify(|conditional| *conditional &= *if_not_exists)
-                    .or_insert(*if_not_exists);
+                if *if_not_exists {
+                    let addition = if column.is_generated {
+                        Addition::GuardedGenerated
+                    } else {
+                        Addition::GuardedOrdinary
+                    };
+                    self.added.entry(&column.name).or_insert(addition);
+                } else {
+                    self.added.insert(&column.name, Addition::Required);
+                }
             }
             SqlTableSchemaEvent::DropColumn { columns, .. } => {
                 for column in columns {
                     self.dropped.insert(column.as_str());
-                    if self.added.remove(column.as_str()) != Some(false) {
+                    if self.added.remove(column.as_str()) != Some(Addition::Required) {
                         self.dropped_preexisting.insert(column.as_str());
                     }
                 }
             }
-            SqlTableSchemaEvent::Create { .. } | SqlTableSchemaEvent::Drop { .. } => {
-                self.recreated = true;
-            }
+            SqlTableSchemaEvent::Create { .. } => self.recreated = true,
+            SqlTableSchemaEvent::Drop { .. } => self.table_dropped = true,
         }
     }
 
@@ -144,13 +168,15 @@ impl<'a> TableChanges<'a> {
                 .map(|name| (*name).to_owned()),
         );
         table.columns.retain_mut(|column| {
-            let Some(conditional) = self.added.get(column.name) else {
+            let Some(addition) = self.added.get(column.name) else {
                 return true;
             };
-            if !conditional || self.dropped.contains(column.name) {
+            if *addition == Addition::Required || self.dropped.contains(column.name) {
                 return false;
             }
-            if column.generated_after_guard.is_none() {
+            if column.generated_after_guard.is_none()
+                && !(column.generated && *addition == Addition::GuardedOrdinary)
+            {
                 column.generated_after_guard = Some(std::mem::take(&mut column.generated));
             }
             true

@@ -34,6 +34,11 @@ fn postgres_column_check_constraints_check_json_snapshot() {
             "dotted-allow",
             "duplicate-trailing-dot-allow.yml",
         ),
+        (
+            "wrong_case_allow",
+            "wrong-case-allow",
+            "wrong-case-allow.yml",
+        ),
         ("stale_allow", "fail", "stale-allow.yml"),
         ("off", "fail", "off.yml"),
         ("custom", "fail", "custom.yml"),

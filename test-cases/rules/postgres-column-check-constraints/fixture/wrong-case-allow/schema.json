@@ -1,0 +1,13 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "orders": {
+      "columns": {
+        "Amount.count": {
+          "dataType": "integer"
+        }
+      }
+    }
+  }
+}

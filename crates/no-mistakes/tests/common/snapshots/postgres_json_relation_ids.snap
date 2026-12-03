@@ -102,6 +102,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": "<repo>/test-cases/rules/postgres-json-relation-ids/configs/ambiguous-column-allow.yml",
+          "import": "postgres-json-relation-ids",
+          "line": 8,
+          "message": "stale postgres-json-relation-ids allow entry `column:\"orders\".Amount.count` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- {object: 'column:\"orders\".Amount.count', reason: ambiguous target}",
+          "target": "column:\"orders\".Amount.count"
+        },
+        {
           "file": "writes.sql",
           "line": 1,
           "message": "writes.sql:1: key \"accountId\" written into orders.Amount.count has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
@@ -904,11 +913,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": "<repo>/test-cases/rules/postgres-json-relation-ids/configs/mixed-column-allow.yml",
+          "import": "postgres-json-relation-ids",
+          "line": 9,
+          "message": "stale postgres-json-relation-ids allow entry `column:\"orders\".Amount.count` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- {object: 'column:\"orders\".Amount.count', reason: ambiguous target}",
+          "target": "column:\"orders\".Amount.count"
+        },
+        {
           "file": "writes.sql",
           "line": 1,
           "message": "writes.sql:1: key \"accountId\" written into orders.amount.count has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
           "rule": "postgres-json-relation-ids",
-          "sourceLine": "INSERT INTO orders.amount (count) VALUES ('{\"accountId\": 2}'::jsonb);",
+          "sourceLine": "INSERT INTO orders.amount (\"count\") VALUES ('{\"accountId\": 2}'::jsonb);",
           "target": "column:orders.amount.count"
         }
       ],

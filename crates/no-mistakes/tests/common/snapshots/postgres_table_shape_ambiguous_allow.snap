@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "ambiguous": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: column:tenant.orders.id.: column has no reference in the selected production SQL",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "column:tenant.orders.id."
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: stale postgres-table-shape allow entry: column:tenant.orders.id.",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "column:tenant.orders.id."
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

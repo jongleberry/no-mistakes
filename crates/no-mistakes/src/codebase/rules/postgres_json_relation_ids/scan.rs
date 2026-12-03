@@ -16,7 +16,7 @@ pub(super) fn scan(
     facts: &CheckFactMap,
     allow: AllowList,
     allows: &impl Fn(&AllowList, &str, &str) -> bool,
-) -> Result<PostgresFindings> {
+) -> Result<(PostgresFindings, AllowList)> {
     let catalog = (!opts.schema_catalog_path.trim().is_empty())
         .then(|| facts.postgres_schema_catalog(&opts.schema_catalog_path))
         .transpose()?;
@@ -50,9 +50,7 @@ pub(super) fn scan(
             .flat_map(|(_, _, statements)| statements.iter())
             .flat_map(|statement| &statement.writes)
             .filter_map(|write| {
-                let SqlWriteColumns::Named(columns) = &write.columns else {
-                    return None;
-                };
+                let columns = write.column_keys.as_ref()?;
                 let table = catalog.and_then(|catalog| catalog.relation(&write.table));
                 let table = table.map_or(write.table.as_str(), |table| table.name.as_str());
                 Some(columns.iter().map(move |column| (table, column.as_str())))
@@ -90,7 +88,7 @@ pub(super) fn scan(
         }
     }
     findings.sort();
-    Ok(findings)
+    Ok((findings, allow))
 }
 
 fn json_finding(

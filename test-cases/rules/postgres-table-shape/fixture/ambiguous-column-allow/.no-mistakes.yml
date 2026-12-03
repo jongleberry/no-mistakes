@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      sqlInclude: [checks.sql]
+      reportUnreferencedObjects: true
+      allow:
+        - object: column:tenant.orders.id.
+          reason: retained legacy column

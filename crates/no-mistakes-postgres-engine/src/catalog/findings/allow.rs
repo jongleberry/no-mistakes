@@ -13,6 +13,10 @@ impl AllowList {
             .any(|entry| entry.object.starts_with("column:"))
     }
 
+    pub fn column_selector_is_ambiguous(&self, index: usize) -> bool {
+        self.ambiguous_columns[index]
+    }
+
     pub fn bind_catalog_columns(self, catalog: &crate::catalog::SchemaCatalog) -> Self {
         self.bind_column_candidates(catalog.tables().flat_map(|table| {
             table

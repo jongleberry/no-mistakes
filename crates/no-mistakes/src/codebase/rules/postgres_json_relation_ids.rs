@@ -114,7 +114,7 @@ pub(crate) fn check_with_files_sources_and_facts(
                         .usage
                         .suppress(allow.matching_objects([&table_ref, &column_ref]))
                 };
-            let mut findings = scan::scan(
+            let (mut findings, bound_allow) = scan::scan(
                 root,
                 &compiled,
                 &files,
@@ -124,7 +124,10 @@ pub(crate) fn check_with_files_sources_and_facts(
                 &allows,
             )?;
             findings.extend(audit.finish(
-                |_| compiled.id_key_pattern.is_none() && scope.exact(&compiled.schema_catalog_path),
+                |index| {
+                    bound_allow.column_selector_is_ambiguous(index)
+                        || (compiled.id_key_pattern.is_none() && scope.exact(&compiled.schema_catalog_path))
+                },
                 |index| opts.allow[index].object.clone(),
             ));
             Ok(findings)

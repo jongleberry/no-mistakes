@@ -179,8 +179,9 @@ empty or whitespace `reason` fails with
 object fails with `<rule-id> option allow: invalid object ref <object>`. A
 duplicate object fails with `<rule-id> option allow: duplicate entry <object>`.
 The allow matcher compares table selectors by normalized PostgreSQL table
-identity. For column selectors, the table portion uses the same identity and
-the complete column name matches the catalog spelling, including case and dots.
+identity. Rules that match typed column identities use the same table
+normalization and match the full column name exactly, including case and dots.
+`postgres-table-shape` checks ambiguity before matching rendered column targets.
 Each unused entry gets a finding:
 `{catalog_path}: stale <rule-id> allow entry: <object>`, again at line 1.
 `require_catalog_path(rule_id, path)` fails with

@@ -1,0 +1,20 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "tenant": {
+      "columns": {
+        "orders.id.": {
+          "dataType": "integer"
+        }
+      }
+    },
+    "tenant.orders": {
+      "columns": {
+        "id.": {
+          "dataType": "integer"
+        }
+      }
+    }
+  }
+}

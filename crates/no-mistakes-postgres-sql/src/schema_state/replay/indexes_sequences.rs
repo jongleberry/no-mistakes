@@ -43,6 +43,7 @@ pub(super) fn create_index(
     if index.if_not_exists && resolve::schema_name_taken(state, &key.0, &name) {
         return;
     }
+    let creation_order = state.allocate_index_order();
     let Some(rel) = state.relations.get_mut(&key) else {
         return;
     };
@@ -64,6 +65,7 @@ pub(super) fn create_index(
     rel.indexes.insert(
         name.clone(),
         SchemaIndex {
+            creation_order,
             comment: None,
             comment_provenance: None,
             name: name.clone(),

@@ -1,8 +1,10 @@
 use super::{expressions, RelationKey};
-use crate::schema_state::{
-    SchemaCoverageCategory as Cat, SchemaIndex, SchemaProvenance, SchemaState,
-};
+use crate::schema_state::{SchemaCoverageCategory as Cat, SchemaProvenance, SchemaState};
 use std::collections::{BTreeMap, BTreeSet};
+
+mod indexes;
+mod rename;
+pub(super) use rename::rename;
 
 pub(super) fn drop(
     state: &mut SchemaState,
@@ -28,6 +30,7 @@ pub(super) fn drop_column(
     provenance: &SchemaProvenance,
 ) {
     let mut dropped = BTreeMap::new();
+    let mut dropped_keys = Vec::new();
     let targets = super::mutation_targets(state, root.clone(), false);
     for key in targets {
         let relation = state
@@ -93,9 +96,8 @@ pub(super) fn drop_column(
         relation
             .foreign_keys
             .retain(|_, fk| !intersects(&fk.columns, &removed));
-        relation
-            .indexes
-            .retain(|_, index| !index_references(index, &removed));
+        let keys = indexes::drop_for_columns(&mut relation.indexes, &removed, cascade);
+        dropped_keys.extend(keys.into_iter().map(|columns| (key.clone(), columns)));
         relation
             .unique_constraints
             .retain(|name, _| relation.indexes.contains_key(name));
@@ -116,6 +118,9 @@ pub(super) fn drop_column(
         dropped.insert(key, removed);
     }
     remove_column_dependents(state, &dropped, cascade, provenance);
+    for (relation, columns) in dropped_keys {
+        super::constraints::drop_referencing_foreign_keys(state, &relation, &columns, provenance);
+    }
 }
 
 fn remove_column_dependents(
@@ -163,26 +168,3 @@ fn remove_column_dependents(
 fn intersects(columns: &[String], removed: &BTreeSet<String>) -> bool {
     columns.iter().any(|column| removed.contains(column))
 }
-
-fn index_references(index: &SchemaIndex, removed: &BTreeSet<String>) -> bool {
-    intersects(&index.include_columns, removed)
-        || index.keys.iter().any(|key| {
-            key.column
-                .as_ref()
-                .is_some_and(|column| removed.contains(column))
-        })
-        || index.ast.as_ref().is_some_and(|ast| {
-            removed.iter().any(|column| {
-                ast.columns
-                    .iter()
-                    .any(|key| expressions::references(&key.column.expr, column))
-                    || ast
-                        .predicate
-                        .as_ref()
-                        .is_some_and(|expr| expressions::references(expr, column))
-            })
-        })
-}
-
-mod rename;
-pub(super) use rename::rename;

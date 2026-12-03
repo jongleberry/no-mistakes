@@ -4,6 +4,8 @@ mod alter_events;
 mod auxiliary_replay;
 #[path = "schema_state/coverage_paths.rs"]
 mod coverage_paths;
+#[path = "schema_state/index_lineage.rs"]
+mod index_lineage;
 #[path = "schema_state/partition_dependencies.rs"]
 mod partition_dependencies;
 use no_mistakes_postgres_sql::{
@@ -490,3 +492,6 @@ mod coverage_scope;
 mod coverage_extract;
 #[path = "schema_state/table_copies.rs"]
 mod table_copies;
+
+#[path = "schema_state/table_copy_matrix.rs"]
+mod table_copy_matrix;

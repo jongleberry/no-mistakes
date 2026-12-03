@@ -80,7 +80,7 @@ pub(in crate::schema_state::replay) fn rename_relation_dependency(
         if let Some(view) = &mut rel.view {
             if view.dependencies.remove(old) {
                 view.dependencies.insert(new.clone());
-                view.dependencies_complete = false;
+                view.definition_stale = true;
             }
         }
         for trigger in rel.triggers.values_mut() {
@@ -118,10 +118,17 @@ pub(in crate::schema_state::replay) fn rename_column_dependency(
         if !view.dependencies.iter().any(|key| targets.contains(key)) {
             continue;
         }
-        if let Some(columns) = &mut view.direct_columns {
-            if columns.remove(old) {
+        let depends_on_column = match &mut view.direct_columns {
+            Some(columns) if columns.contains(old) => {
+                columns.remove(old);
                 columns.insert(new.to_string());
+                true
             }
+            Some(_) => false,
+            None => true,
+        };
+        if depends_on_column {
+            view.definition_stale = true;
         }
     }
 }

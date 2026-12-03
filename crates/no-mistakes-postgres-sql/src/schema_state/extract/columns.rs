@@ -55,6 +55,7 @@ pub(super) fn extract_column(
             ColumnOption::Unique(unique) => {
                 constraints.push(SqlSchemaConstraintDef::Unique {
                     name: opt_name,
+                    nulls_not_distinct: nulls_not_distinct(unique),
                     columns: vec![name.clone()],
                     deferrable: is_deferrable(unique.characteristics.as_ref()),
                     include_columns: unique.include.iter().map(ident_key).collect(),
@@ -122,6 +123,7 @@ pub(super) fn extract_table_constraint(
             line,
         }),
         TableConstraint::Unique(unique) => Some(SqlSchemaConstraintDef::Unique {
+            nulls_not_distinct: nulls_not_distinct(unique),
             name: unique.name.as_ref().map(ident_key),
             columns: unique
                 .columns
@@ -155,4 +157,8 @@ pub(super) fn identity_kind(generated_as: Option<GeneratedAs>) -> SchemaIdentity
 
 fn is_deferrable(characteristics: Option<&sqlparser::ast::ConstraintCharacteristics>) -> bool {
     characteristics.and_then(|c| c.deferrable).unwrap_or(false)
+}
+
+fn nulls_not_distinct(unique: &sqlparser::ast::UniqueConstraint) -> bool {
+    unique.nulls_distinct == sqlparser::ast::NullsDistinctOption::NotDistinct
 }

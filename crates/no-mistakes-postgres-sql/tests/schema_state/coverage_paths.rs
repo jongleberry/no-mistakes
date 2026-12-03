@@ -127,3 +127,19 @@ fn column_cascade_uses_dependencies_after_rename() {
     let ambiguous = state.relation("public", "ambiguous_column_use").unwrap();
     assert!(!ambiguous.coverage.indexes.is_proven());
 }
+
+#[test]
+fn enum_drop_cascades_to_bound_casts() {
+    let loaded = load_sql_files(&fixture_dir("edge-cases"), &["enum_cast_dependencies.sql"]);
+    let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    assert!(state.relation("public", "enum_cast_view").is_none());
+    assert!(state.relation("public", "enum_cast_downstream").is_none());
+    assert!(state.relation("public", "enum_cast_other").is_some());
+    let defaults = state.relation("public", "enum_cast_defaults").unwrap();
+    assert!(defaults.coverage.columns.is_proven());
+    assert!(defaults.columns[0].default_expression.is_none());
+    assert!(defaults.columns[1].default_expression.is_some());
+    assert_eq!(defaults.columns[2].default_expression.as_deref(), Some("8"));
+    let bare = state.relation("public", "enum_bare_dependency").unwrap();
+    assert!(!bare.coverage.columns.is_proven());
+}

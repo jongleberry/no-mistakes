@@ -77,7 +77,7 @@ pub(super) fn view(rel: &SchemaRelation) -> Option<SnapshotView> {
     let view = rel
         .view
         .as_ref()
-        .filter(|view| view.dependencies_complete)?;
+        .filter(|view| view.has_proven_definition())?;
     let indexes = rel.coverage.indexes.is_proven().then(|| {
         rel.indexes
             .values()

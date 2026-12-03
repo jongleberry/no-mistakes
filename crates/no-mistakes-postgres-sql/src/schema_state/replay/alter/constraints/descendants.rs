@@ -39,8 +39,9 @@ pub(in crate::schema_state::replay::alter) fn drop_partition_indexes(
     state: &mut SchemaState,
     root: &RelationKey,
     name: &str,
-) {
+) -> Vec<(RelationKey, Vec<String>)> {
     let mut dropped = BTreeSet::from([(root.0.clone(), root.1.clone(), name.to_string())]);
+    let mut keys = Vec::new();
     for key in super::super::super::resolve::descendant_closure(state, root.clone(), false)
         .into_iter()
         .skip(1)
@@ -61,10 +62,13 @@ pub(in crate::schema_state::replay::alter) fn drop_partition_indexes(
             .collect();
         for name in indexes {
             relation.indexes.remove(&name);
-            take_index_constraint(relation, &name);
+            if let Some(columns) = take_index_constraint(relation, &name) {
+                keys.push((key.clone(), columns));
+            }
             dropped.insert((key.0.clone(), key.1.clone(), name));
         }
     }
+    keys
 }
 
 pub(in crate::schema_state::replay::alter) fn drop_partition_foreign_keys(

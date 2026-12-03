@@ -42,8 +42,18 @@ pub struct SchemaView {
     pub definition: String,
     pub dependencies: BTreeSet<(String, String)>,
     pub(crate) direct_columns: Option<BTreeSet<String>>,
+    #[serde(default)]
+    pub(crate) type_dependencies: BTreeSet<(String, String)>,
+    #[serde(default)]
+    pub(crate) definition_stale: bool,
     pub function_candidates: BTreeSet<SchemaFunctionKey>,
     pub dependencies_complete: bool,
+}
+
+impl SchemaView {
+    pub fn has_proven_definition(&self) -> bool {
+        self.dependencies_complete && !self.definition_stale
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

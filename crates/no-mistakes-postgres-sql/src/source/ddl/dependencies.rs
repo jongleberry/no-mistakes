@@ -5,7 +5,8 @@ use super::super::{
 use crate::erased_visit::VisitErased;
 use crate::idents::ident_key;
 use crate::statements::TableTokenIndex;
-use sqlparser::ast::{Expr, Query, SetExpr, Spanned, Table, TableFactor, Visitor};
+use sqlparser::ast::{Expr, ObjectName, Query, SetExpr, Spanned, Table, TableFactor, Visitor};
+use sqlparser::tokenizer::Span;
 use std::{
     collections::{BTreeMap, BTreeSet},
     ops::ControlFlow,
@@ -78,26 +79,36 @@ pub(super) fn collect(
         }
         fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
             if let Expr::Function(function) = expr {
-                self.functions.push(PostgresSqlFunctionReference {
-                    name: expressions::name(&function.name),
-                    span: self
-                        .locations
-                        .and_then(|locations| locations.span(expr.span())),
-                });
+                self.function(&function.name, expr.span());
             }
             ControlFlow::Continue(())
         }
         fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
-            if let TableFactor::Table {
-                name, args: None, ..
-            } = factor
-            {
-                self.relation(expressions::name(name));
+            match factor {
+                TableFactor::Table {
+                    name, args: None, ..
+                } => {
+                    self.relation(expressions::name(name));
+                }
+                TableFactor::Table {
+                    name,
+                    args: Some(_),
+                    ..
+                }
+                | TableFactor::Function { name, .. } => self.function(name, name.span()),
+                _ => (),
             }
             ControlFlow::Continue(())
         }
     }
     impl Dependencies<'_, '_> {
+        fn function(&mut self, name: &ObjectName, span: Span) {
+            self.functions.push(PostgresSqlFunctionReference {
+                name: expressions::name(name),
+                span: self.locations.and_then(|locations| locations.span(span)),
+            });
+        }
+
         fn relation(&mut self, fact: PostgresSqlName) {
             let key: Vec<_> = fact
                 .parts

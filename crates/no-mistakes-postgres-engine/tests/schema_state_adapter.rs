@@ -321,3 +321,47 @@ fn adapter_preserves_always_identity_storage_code() {
     assert_eq!(table.columns[0].name, "id");
     assert_eq!(table.columns[0].identity.as_deref(), Some("a"));
 }
+
+#[test]
+fn view_catalog_uses_declared_output_aliases_and_withholds_stale_definitions() {
+    let state = load_state("ddl-view-shape", &["views.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    for view in ["aliased_view", "sorted_alias_view"] {
+        assert_eq!(
+            catalog.view_column_layout(view).as_deref().unwrap(),
+            [String::from("ExternalId"), String::from("label")]
+        );
+    }
+    assert_eq!(
+        catalog
+            .view_column_layout("expression_alias_view")
+            .as_deref()
+            .unwrap(),
+        [String::from("value")]
+    );
+    assert!(catalog.try_view_query("sorted_alias_view").is_ok());
+    for view in ["affected_view", "complex_view"] {
+        assert!(state.relation("public", view).is_some(), "{view}");
+        assert!(catalog.view_query(view).is_none(), "{view}");
+    }
+    assert_eq!(
+        catalog
+            .view_column_layout("unaffected_view")
+            .as_deref()
+            .unwrap(),
+        [String::from("label")]
+    );
+}
+
+#[test]
+fn drop_function_cascade_removes_views_using_it_as_a_table() {
+    let state = load_state("ddl-view-shape", &["views.sql"]);
+    for view in [
+        "function_view",
+        "lateral_function_view",
+        "nested_function_view",
+    ] {
+        assert!(state.relation("public", view).is_none(), "{view}");
+    }
+    assert!(state.relation("public", "aliased_view").is_some());
+}

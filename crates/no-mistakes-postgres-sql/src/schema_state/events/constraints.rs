@@ -11,6 +11,7 @@ pub enum SqlSchemaConstraintDef {
     },
     Unique {
         name: Option<String>,
+        nulls_not_distinct: bool,
         columns: Vec<String>,
         deferrable: bool,
         include_columns: Vec<String>,

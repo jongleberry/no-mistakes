@@ -85,6 +85,7 @@ impl Inherited {
             existing.inheritance_count += 1;
             existing.nullable &= column.nullable;
             if existing.default_expression.is_none() {
+                existing.default_ast.clone_from(&column.default_ast);
                 existing
                     .default_expression
                     .clone_from(&column.default_expression);

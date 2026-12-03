@@ -178,5 +178,5 @@ fn rename_qualified_relation(
 }
 
 pub(super) fn drop_partition_indexes(state: &mut SchemaState, root: &RelationKey, name: &str) {
-    constraints::drop_partition_indexes(state, root, name);
+    let _ = constraints::drop_partition_indexes(state, root, name);
 }

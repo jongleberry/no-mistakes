@@ -26,6 +26,11 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
             Event::CreateView(SqlSchemaCreateView {
                 name,
                 query: view.query.clone(),
+                column_aliases: view
+                    .columns
+                    .iter()
+                    .map(|column| column.name.clone())
+                    .collect(),
                 relations: relations.into_iter().filter_map(qualified_fact).collect(),
                 functions: functions
                     .into_iter()

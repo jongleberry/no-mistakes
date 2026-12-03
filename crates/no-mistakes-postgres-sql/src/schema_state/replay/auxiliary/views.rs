@@ -7,6 +7,7 @@ use crate::schema_state::{
 use std::collections::{BTreeMap, BTreeSet};
 
 mod columns;
+mod definition;
 pub(in crate::schema_state::replay) use columns::{
     column_dependents, rename_column_dependency, rename_relation_dependency,
 };
@@ -43,6 +44,7 @@ pub(in crate::schema_state::replay) fn create(
         .iter()
         .flat_map(|name| named::function_keys(state, name, None))
         .collect();
+    let type_dependencies = super::type_references::bound_types(state, &create.query);
     let direct_columns = if dependencies.len() == 1 {
         dependencies
             .first()
@@ -81,8 +83,10 @@ pub(in crate::schema_state::replay) fn create(
             coverage,
             provenance: at.clone(),
             view: Some(SchemaView {
-                definition: create.query.to_string(),
+                definition: definition::render(&create.query, &create.column_aliases),
                 direct_columns,
+                type_dependencies,
+                definition_stale: false,
                 dependencies,
                 function_candidates,
                 dependencies_complete,

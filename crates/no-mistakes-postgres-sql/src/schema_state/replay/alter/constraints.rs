@@ -38,9 +38,12 @@ pub(super) fn drop(
         }
         return;
     };
-    drop_partition_indexes(state, &key, name);
+    let partition_keys = drop_partition_indexes(state, &key, name);
     if cascade {
         drop_referencing_foreign_keys(state, &key, &columns, provenance);
+        for (partition, columns) in partition_keys {
+            drop_referencing_foreign_keys(state, &partition, &columns, provenance);
+        }
     }
 }
 
@@ -61,7 +64,7 @@ fn take_index_constraint(
     Some(columns)
 }
 
-fn drop_referencing_foreign_keys(
+pub(super) fn drop_referencing_foreign_keys(
     state: &mut SchemaState,
     referenced: &RelationKey,
     columns: &[String],

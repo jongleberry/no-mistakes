@@ -7,6 +7,7 @@ use sqlparser::ast::CommentObject;
 mod named;
 pub(super) use named::enum_reference;
 mod relations;
+mod type_references;
 mod views;
 pub(super) use relations::{
     clone_partition_triggers, detach_partition_triggers, rename_local_column,

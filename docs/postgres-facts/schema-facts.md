@@ -141,17 +141,20 @@ triggers.
 
 Enums retain label order, including `ADD VALUE BEFORE` and `AFTER`. Functions
 retain their bodies and resolve replacements and drops by input signature.
-Views and materialized views retain their queries and resolved relation
-dependencies. Triggers retain their firing mode, including disabled and
-replica-only modes. Row security tracks each relation's enable and force flags
-and policies. The catalog adapter projects triggers that fire in a normal
-session.
+Views and materialized views retain their declared column aliases and resolved
+relation, routine, and enum dependencies. When a rename changes the names in
+a stored view query, the catalog withholds that query while retaining its
+resolved dependency links. Triggers retain their firing mode, including
+disabled and replica-only modes. Row security tracks each relation's enable
+and force flags and policies. The catalog adapter projects triggers that fire
+in a normal session.
 
 CASCADE follows resolved dependencies through foreign keys, views, triggers,
-and enum-typed columns. Replay marks affected facts unknown when a dependency
-cannot be resolved, for example when a view with a complex query may depend on
-a dropped column. The live PostgreSQL differential suite compares the catalog
-after each migration in the DDL event fixture. Set
+and enum references in column types and expressions. Replay marks affected
+facts unknown when a dependency cannot be resolved, for example when a view
+with a complex query may depend on a dropped column. The live PostgreSQL
+differential suite compares the catalog after each migration in the DDL event
+fixture. Set
 `NO_MISTAKES_TEST_POSTGRES_DB_PREFIX` when local cleanup uses a database name
 prefix. The test harness appends its process ID and test label, so choose a
 short prefix of lowercase letters, digits, and underscores that begins with a

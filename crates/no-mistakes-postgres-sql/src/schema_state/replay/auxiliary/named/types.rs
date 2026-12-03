@@ -48,6 +48,21 @@ pub(super) fn drop(
         state.functions.remove(&function);
         super::cascade_function(state, &function, at);
     }
+    super::expression_dependents::drop_enum(state, &key, at);
+    let views: Vec<_> = state
+        .relations
+        .iter()
+        .filter(|(_, relation)| {
+            relation
+                .view
+                .as_ref()
+                .is_some_and(|view| view.type_dependencies.contains(&key))
+        })
+        .map(|(key, _)| key.clone())
+        .collect();
+    if !views.is_empty() {
+        super::views::cascade_relation_dependents(state, &views, at);
+    }
 }
 
 fn drop_enum_column(

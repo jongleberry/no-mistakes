@@ -305,3 +305,25 @@ fn conditional_alter_leaves_only_affected_schema_categories_unproven() {
         }
     }
 }
+
+#[test]
+fn cascades_foreign_keys_when_their_backing_keys_are_removed_indirectly() {
+    let loaded = load_sql_files(&fixture_dir("ddl-alter-mutations"), &["7_cascade_keys.sql"]);
+    let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
+    for name in ["partitioned_ref", "leaf_ref", "included_ref"] {
+        let relation = state.relation("public", name).unwrap();
+        assert!(relation.coverage.constraints.is_proven(), "{name}");
+        assert!(relation.foreign_keys.is_empty(), "{name}");
+    }
+    for name in ["partitioned_key", "key_leaf", "included_key"] {
+        let owner = state.relation("public", name).unwrap();
+        assert!(owner.primary_key.is_none(), "{name}");
+        assert!(owner.indexes.is_empty(), "{name}");
+    }
+
+    let ambiguous = state.relation("public", "ambiguous_ref").unwrap();
+    assert!(!ambiguous.coverage.constraints.is_proven());
+    let untouched = state.relation("public", "untouched_ref").unwrap();
+    assert!(untouched.coverage.constraints.is_proven());
+    assert!(untouched.foreign_keys.contains_key("untouched_ref_id_fkey"));
+}

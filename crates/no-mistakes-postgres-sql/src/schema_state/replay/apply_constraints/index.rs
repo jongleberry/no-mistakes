@@ -1,16 +1,25 @@
 use super::{SchemaProvenance, SchemaRelation};
 use crate::schema_state::{SchemaIndex, SchemaIndexKey};
+use sqlparser::ast::{CreateIndex, IndexType, ObjectName};
+
+pub(super) struct ConstraintIndex<'a> {
+    pub columns: &'a [String],
+    pub include_columns: &'a [String],
+    pub primary: bool,
+    pub immediate: bool,
+    pub nulls_not_distinct: bool,
+    pub creation_order: usize,
+}
 
 pub(super) fn insert_constraint_index(
     rel: &mut SchemaRelation,
     name: &str,
-    columns: &[String],
-    include_columns: &[String],
-    primary: bool,
-    immediate: bool,
+    constraint: ConstraintIndex<'_>,
     provenance: &SchemaProvenance,
 ) {
-    let keys = columns
+    let quote = super::super::alter::expressions::pg_ident;
+    let keys = constraint
+        .columns
         .iter()
         .map(|col| SchemaIndexKey {
             column: Some(col.clone()),
@@ -21,40 +30,47 @@ pub(super) fn insert_constraint_index(
             ordering_supported: true,
         })
         .collect();
-    let quote = crate::idents::pg_quote_ident;
-    let quote_columns = |names: &[String]| {
-        names
+    let ast = Box::new(CreateIndex {
+        name: Some(ObjectName::from(vec![quote(name)])),
+        table_name: ObjectName::from(vec![quote(&rel.schema), quote(&rel.name)]),
+        using: Some(IndexType::BTree),
+        columns: constraint
+            .columns
+            .iter()
+            .map(|name| quote(name).into())
+            .collect(),
+        unique: true,
+        concurrently: false,
+        r#async: false,
+        if_not_exists: false,
+        include: constraint
+            .include_columns
             .iter()
             .map(|name| quote(name))
-            .collect::<Vec<_>>()
-            .join(", ")
-    };
-    let mut definition = format!(
-        "CREATE UNIQUE INDEX {} ON {}.{} USING btree ({})",
-        quote(name),
-        quote(&rel.schema),
-        quote(&rel.name),
-        quote_columns(columns),
-    );
-    if !include_columns.is_empty() {
-        definition.push_str(&format!(" INCLUDE ({})", quote_columns(include_columns)));
-    }
+            .collect(),
+        nulls_distinct: constraint.nulls_not_distinct.then_some(false),
+        with: Vec::new(),
+        predicate: None,
+        index_options: Vec::new(),
+        alter_options: Vec::new(),
+    });
     rel.indexes.insert(
         name.to_string(),
         SchemaIndex {
+            creation_order: constraint.creation_order,
             comment: None,
             comment_provenance: None,
             name: name.to_string(),
             access_method: "btree".to_string(),
             unique: true,
-            primary,
+            primary: constraint.primary,
             constraint_backed: true,
-            immediate,
+            immediate: constraint.immediate,
             keys,
-            include_columns: include_columns.to_vec(),
+            include_columns: constraint.include_columns.to_vec(),
             predicate: None,
-            definition,
-            ast: None,
+            definition: ast.to_string(),
+            ast: Some(ast),
             partition_of: None,
             provenance: provenance.clone(),
         },

@@ -11,8 +11,10 @@ pub(in crate::schema_state::replay) fn copy_indexes(
     attach_partition: bool,
     provenance: &SchemaProvenance,
 ) {
-    let indexes = state.relations[parent].indexes.clone();
-    for (name, index) in indexes {
+    let mut indexes: Vec<_> = state.relations[parent].indexes.values().cloned().collect();
+    indexes.sort_by_key(|index| index.creation_order);
+    for index in indexes {
+        let name = index.name.clone();
         copy_index(
             state,
             parent,
@@ -58,10 +60,16 @@ fn copy_index(
     let link = (parent.0.clone(), parent.1.clone(), name.to_string());
     if attach_partition {
         if let Some(existing) = state.relations.get_mut(child).and_then(|relation| {
-            relation.indexes.values_mut().find(|candidate| {
-                candidate.partition_of.as_ref() == Some(&link)
-                    || (candidate.partition_of.is_none() && equivalent(candidate, &index))
-            })
+            relation
+                .indexes
+                .values_mut()
+                .filter(|candidate| {
+                    candidate.partition_of.as_ref() == Some(&link)
+                        || (candidate.partition_of.is_none() && equivalent(candidate, &index))
+                })
+                .min_by_key(|candidate| {
+                    (candidate.partition_of.is_none(), candidate.creation_order)
+                })
         }) {
             existing.partition_of = Some(link);
             return existing.name.clone();
@@ -94,6 +102,7 @@ fn copy_index(
         .filter(|pk| pk.name == name)
         .cloned();
     let unique = relation.unique_constraints.get(name).cloned();
+    index.creation_order = state.allocate_index_order();
     let target = state
         .relations
         .get_mut(child)

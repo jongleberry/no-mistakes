@@ -9,7 +9,7 @@ use crate::schema_state::objects::{
     SchemaUniqueConstraint,
 };
 use crate::schema_state::SchemaState;
-use index::insert_constraint_index;
+use index::{insert_constraint_index, ConstraintIndex};
 pub(super) use names::constraint_name_taken;
 use names::index_backed_name;
 pub(super) use validation::validate;
@@ -33,6 +33,7 @@ pub(super) fn apply_to_key(
                 .clone()
                 .unwrap_or_else(|| index_backed_name(state, key, None, "pkey"));
             {
+                let creation_order = state.allocate_index_order();
                 let rel = state.relations.get_mut(key)?;
                 for pk_col in columns {
                     if let Some(col) = rel.columns.iter_mut().find(|c| &c.name == pk_col) {
@@ -48,10 +49,14 @@ pub(super) fn apply_to_key(
                 insert_constraint_index(
                     rel,
                     &cname,
-                    columns,
-                    include_columns,
-                    true,
-                    !*deferrable,
+                    ConstraintIndex {
+                        columns,
+                        include_columns,
+                        primary: true,
+                        immediate: !*deferrable,
+                        nulls_not_distinct: false,
+                        creation_order,
+                    },
                     &prov,
                 );
                 Some(cname)
@@ -59,6 +64,7 @@ pub(super) fn apply_to_key(
         }
         SqlSchemaConstraintDef::Unique {
             name,
+            nulls_not_distinct,
             columns,
             deferrable,
             include_columns,
@@ -74,6 +80,7 @@ pub(super) fn apply_to_key(
                 index_backed_name(state, key, Some(&parts.join("_")), "key")
             });
             {
+                let creation_order = state.allocate_index_order();
                 let rel = state.relations.get_mut(key)?;
                 rel.unique_constraints.insert(
                     cname.clone(),
@@ -86,10 +93,14 @@ pub(super) fn apply_to_key(
                 insert_constraint_index(
                     rel,
                     &cname,
-                    columns,
-                    include_columns,
-                    false,
-                    !*deferrable,
+                    ConstraintIndex {
+                        columns,
+                        include_columns,
+                        primary: false,
+                        immediate: !*deferrable,
+                        nulls_not_distinct: *nulls_not_distinct,
+                        creation_order,
+                    },
                     &prov,
                 );
                 Some(cname)

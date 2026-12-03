@@ -13,7 +13,10 @@ fn schemas(state: &SchemaState, name: &SqlQualifiedName) -> Vec<String> {
     }
 }
 
-pub(super) fn enum_key(state: &SchemaState, name: &SqlQualifiedName) -> Option<(String, String)> {
+pub(in crate::schema_state::replay::auxiliary) fn enum_key(
+    state: &SchemaState,
+    name: &SqlQualifiedName,
+) -> Option<(String, String)> {
     schemas(state, name)
         .into_iter()
         .map(|schema| (schema, name.name.clone()))

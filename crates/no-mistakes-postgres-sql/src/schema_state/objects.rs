@@ -114,6 +114,9 @@ pub struct SchemaCheckConstraint {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaIndex {
+    #[doc(hidden)]
+    #[serde(default)]
+    pub creation_order: usize,
     pub name: String,
     pub access_method: String,
     pub unique: bool,

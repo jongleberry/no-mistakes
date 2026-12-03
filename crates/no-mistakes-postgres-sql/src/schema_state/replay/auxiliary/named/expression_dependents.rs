@@ -16,25 +16,45 @@ struct Dependencies {
     columns: Vec<(RelationKey, String)>,
 }
 
-pub(super) fn drop(state: &mut SchemaState, function: &SchemaFunctionKey, at: &SchemaProvenance) {
+#[derive(Clone, Copy)]
+enum DroppedObject<'a> {
+    Function {
+        key: &'a SchemaFunctionKey,
+        overloaded: bool,
+    },
+    Enum(&'a RelationKey),
+}
+
+pub(super) fn drop_function(
+    state: &mut SchemaState,
+    key: &SchemaFunctionKey,
+    at: &SchemaProvenance,
+) {
     let overloaded = state
         .functions
         .keys()
-        .any(|candidate| candidate.schema == function.schema && candidate.name == function.name);
+        .any(|candidate| candidate.schema == key.schema && candidate.name == key.name);
+    drop_expressions(state, DroppedObject::Function { key, overloaded }, at);
+}
+
+pub(super) fn drop_enum(state: &mut SchemaState, key: &RelationKey, at: &SchemaProvenance) {
+    drop_expressions(state, DroppedObject::Enum(key), at);
+}
+
+fn drop_expressions(state: &mut SchemaState, object: DroppedObject<'_>, at: &SchemaProvenance) {
+    let reason = match object {
+        DroppedObject::Function { .. } => "expression may reference a dropped function",
+        DroppedObject::Enum(_) => "expression may reference a dropped type",
+    };
     let mut dependencies = Dependencies::default();
     for (key, relation) in &mut state.relations {
         let mut inspect = Inspection {
-            function,
-            overloaded,
+            object,
             unknown: BTreeSet::new(),
         };
         inspect.drop_local(key, relation, &mut dependencies);
         for category in inspect.unknown {
-            relation.coverage.mark_unknown(
-                category,
-                "expression may reference a dropped function",
-                at,
-            );
+            relation.coverage.mark_unknown(category, reason, at);
         }
     }
     for (table, name) in dependencies.indexes {
@@ -46,8 +66,7 @@ pub(super) fn drop(state: &mut SchemaState, function: &SchemaFunctionKey, at: &S
 }
 
 struct Inspection<'a> {
-    function: &'a SchemaFunctionKey,
-    overloaded: bool,
+    object: DroppedObject<'a>,
     unknown: BTreeSet<Cat>,
 }
 
@@ -59,7 +78,7 @@ impl Inspection<'_> {
         deps: &mut Dependencies,
     ) {
         relation.triggers.retain(|_, trigger| {
-            &trigger.function != self.function
+            !matches!(self.object, DroppedObject::Function { key, .. } if key == &trigger.function)
                 && !self.depends_on(trigger.ast.condition.iter(), Cat::Triggers)
         });
         relation.policies.retain(|_, policy| {
@@ -103,8 +122,35 @@ impl Inspection<'_> {
     fn depends_on<'a>(&mut self, exprs: impl IntoIterator<Item = &'a Expr>, category: Cat) -> bool {
         exprs.into_iter().any(|expr| {
             visit_expressions(expr, |node| {
-                let Expr::Function(call) = node else {
-                    return ControlFlow::Continue(());
+                match self.object.reference(node) {
+                    Some(Reference::Bound) => return ControlFlow::Break(()),
+                    Some(Reference::Unresolved) => {
+                        self.unknown.insert(category);
+                    }
+                    None => {}
+                }
+                ControlFlow::Continue(())
+            })
+            .is_break()
+        })
+    }
+}
+
+enum Reference {
+    Bound,
+    Unresolved,
+}
+
+impl DroppedObject<'_> {
+    fn reference(&self, expression: &Expr) -> Option<Reference> {
+        match self {
+            Self::Enum((schema, name)) => {
+                let cast = super::super::type_references::cast_type(expression)?;
+                reference_to(&cast.name, cast.schema.as_deref(), name, schema, false)
+            }
+            Self::Function { key, overloaded } => {
+                let Expr::Function(call) = expression else {
+                    return None;
                 };
                 let mut name = call
                     .name
@@ -113,19 +159,31 @@ impl Inspection<'_> {
                     .rev()
                     .filter_map(|part| part.as_ident())
                     .map(ident_key);
-                if name.next().as_deref() != Some(&self.function.name) {
-                    return ControlFlow::Continue(());
-                }
-                match name.next() {
-                    Some(schema) if schema != self.function.schema => (),
-                    Some(_) if !self.overloaded => return ControlFlow::Break(()),
-                    _ => {
-                        self.unknown.insert(category);
-                    }
-                }
-                ControlFlow::Continue(())
-            })
-            .is_break()
-        })
+                reference_to(
+                    &name.next()?,
+                    name.next().as_deref(),
+                    &key.name,
+                    &key.schema,
+                    *overloaded,
+                )
+            }
+        }
+    }
+}
+
+fn reference_to(
+    name: &str,
+    schema: Option<&str>,
+    dropped_name: &str,
+    dropped_schema: &str,
+    overloaded: bool,
+) -> Option<Reference> {
+    if name != dropped_name {
+        return None;
+    }
+    match schema {
+        Some(schema) if schema != dropped_schema => None,
+        Some(_) if !overloaded => Some(Reference::Bound),
+        _ => Some(Reference::Unresolved),
     }
 }

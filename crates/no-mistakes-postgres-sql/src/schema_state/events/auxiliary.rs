@@ -6,6 +6,7 @@ use sqlparser::ast::{AlterTypeAddValue, CommentObject};
 pub struct SqlSchemaCreateView {
     pub name: SqlQualifiedName,
     pub query: Box<sqlparser::ast::Query>,
+    pub column_aliases: Vec<sqlparser::ast::Ident>,
     pub relations: Vec<SqlQualifiedName>,
     pub functions: Vec<SqlQualifiedName>,
     pub dependencies_complete: bool,

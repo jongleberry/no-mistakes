@@ -121,7 +121,10 @@ only when the schema catalog shows no other FROM relation has that column.
 unquoted (such as `key`) and mixed-case or uppercase names double-quoted (such
 as `'"Key"'` or `'"tenantId"'`). Unquoted entries containing uppercase letters
 (such as `tenantId`) fail configuration validation instead of silently folding
-to lowercase.
+to lowercase. Names containing punctuation or spaces also require SQL
+identifier quotes, even when the name is lowercase. To continue requiring the
+column declared as `"tenant.id"`, change the YAML list entry from
+`'tenant.id'` to `'"tenant.id"'`.
 
 `partitionKeys: require` checks each instance whose catalog table is a
 partitioned table. Every column of the partition key must be constrained;

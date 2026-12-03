@@ -46,23 +46,14 @@ fn resolve_string(job: &Mapping, raw: &str) -> RunsOn {
     let rows = match expand_matrix(job) {
         Ok(rows) => rows,
         Err(reason) => {
-            let roots: Vec<&str> = segments
-                .iter()
-                .filter_map(|s| match s {
-                    Segment::MatrixPath(path) => Some(path[0]),
-                    Segment::Literal(_) => None,
-                })
-                .collect();
-            if unoverwritten_base_rows(job, &roots).is_some_and(|base| {
-                base.iter().any(|row| {
-                    segments.iter().any(|s| {
-                        matches!(s, Segment::MatrixPath(p) if matches!(lookup_path(row, p), Some(Value::Sequence(_))))
-                    })
-                })
-            }) {
-                return RunsOn::Array;
-            }
-            return RunsOn::Unanalyzable(reason);
+            let roots: Vec<&str> = segments.iter().filter_map(|s| match s {
+                Segment::MatrixPath(path) => Some(path[0]),
+                Segment::Literal(_) => None,
+            }).collect();
+            let has_arr = unoverwritten_base_rows(job, &roots).is_some_and(|base| {
+                base.iter().any(|row| segments.iter().any(|s| matches!(s, Segment::MatrixPath(p) if matches!(lookup_path(row, p), Ok(Some(Value::Sequence(_)))))))
+            });
+            return if has_arr { RunsOn::Array } else { RunsOn::Unanalyzable(reason) };
         }
     };
     render_rows(&rows, &segments)
@@ -78,20 +69,21 @@ fn render_rows(rows: &[BTreeMap<String, Value>], segments: &[Segment<'_>]) -> Ru
             match segment {
                 Segment::Literal(text) => rendered.push_str(text),
                 Segment::MatrixPath(path) => match lookup_path(row, path) {
-                    Some(Value::Sequence(_)) => return RunsOn::Array,
-                    Some(value) => match scalar_string(value) {
+                    Ok(Some(Value::Sequence(_))) => return RunsOn::Array,
+                    Ok(Some(value)) => match scalar_string(value) {
                         Some(text) if !text.contains("${{") => rendered.push_str(&text),
                         _ => {
-                            unresolved.get_or_insert_with(|| {
-                                format!(
-                                    "matrix value for `matrix.{}` is not a static scalar",
-                                    path.join(".")
-                                )
-                            });
+                            let msg = format!("matrix value for `matrix.{}` is not a static scalar", path.join("."));
+                            unresolved.get_or_insert(msg);
                             row_unresolved = true;
                         }
                     },
-                    None => {}
+                    Ok(None) => {}
+                    Err(()) => {
+                        let msg = format!("matrix object for `matrix.{}` uses a YAML merge key", path.join("."));
+                        unresolved.get_or_insert(msg);
+                        row_unresolved = true;
+                    }
                 },
             }
         }
@@ -150,22 +142,51 @@ fn parse_matrix_path(expr: &str) -> Option<Vec<&str>> {
     valid.then_some(parts)
 }
 
-fn lookup_path<'a>(row: &'a BTreeMap<String, Value>, path: &[&str]) -> Option<&'a Value> {
-    let mut current = row
-        .iter()
-        .find(|(key, _)| key.eq_ignore_ascii_case(path[0]))?
-        .1;
+fn lookup_path<'a>(
+    row: &'a BTreeMap<String, Value>,
+    path: &[&str],
+) -> Result<Option<&'a Value>, ()> {
+    let Some((_, mut current)) = row.iter().find(|(key, _)| key.eq_ignore_ascii_case(path[0]))
+    else {
+        return Ok(None);
+    };
     for key in &path[1..] {
-        current = current.as_mapping()?.get(*key)?;
+        let Some(map) = current.as_mapping() else {
+            return Ok(None);
+        };
+        if map.contains_key("<<") {
+            return Err(());
+        }
+        let Some(next) = map.get(*key) else {
+            return Ok(None);
+        };
+        current = next;
     }
-    Some(current)
+    Ok(Some(current))
 }
 
 fn scalar_string(value: &Value) -> Option<String> {
     match value {
         Value::String(s) => Some(s.clone()),
-        Value::Number(n) => Some(n.to_string()),
+        Value::Number(n) => {
+            if let Some(i) = n.as_i64() {
+                Some(i.to_string())
+            } else if let Some(u) = n.as_u64() {
+                Some(u.to_string())
+            } else {
+                n.as_f64().filter(|f| f.is_finite()).map(|f| {
+                    if f == 0.0 {
+                        "0".to_string()
+                    } else if f.fract() == 0.0 && f.abs() < 1e15 {
+                        format!("{f:.0}")
+                    } else {
+                        n.to_string()
+                    }
+                })
+            }
+        }
         Value::Bool(b) => Some(b.to_string()),
+        Value::Null => Some(String::new()),
         _ => None,
     }
 }

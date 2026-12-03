@@ -109,24 +109,33 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
     }
 
     fn inspect_steps(&mut self, steps: &[usize], alias_line: Option<usize>) {
-        if self.limited || self.active.len() == 256 || !self.charge(steps.len() + 1) {
+        if (self.traversal.tracks_occurrences() && self.limited)
+            || self.active.len() == 256
+            || !self.charge(steps.len() + 1)
+        {
             self.limited = true;
             return;
         }
         let doc = self.document;
         for &step in steps {
-            if self.limited || !self.charge(self.map_cost(step)) {
+            if !self.charge(self.map_cost(step)) {
                 return;
             }
             let step_alias = alias_line_of(doc, step, alias_line);
             self.inspect_field(step, "uses", step_alias, true);
-            if let Some(pid) = (!self.limited).then(|| doc.field(step, "parallel")).flatten() {
+            if self.limited {
+                return;
+            }
+            if let Some(pid) = doc.field(step, "parallel") {
                 let resolved = doc.resolved_id(pid);
                 if self.active.insert(resolved) {
                     if let Some(psteps) = doc.sequence(pid) {
                         self.inspect_steps(psteps, alias_line_of(doc, pid, step_alias));
                     }
                     self.active.remove(&resolved);
+                    if self.limited {
+                        return;
+                    }
                 }
             }
         }

@@ -33,9 +33,9 @@ fn suppressed_alias_findings_do_not_hide_a_later_job() {
     use no_mistakes_rule_kernel::suppression::retain_unsuppressed_with_index;
 
     let image = "a".repeat(40_000);
-    let steps = format!("  - uses: docker://registry.example/{image}:1\n").repeat(20);
+    let steps = format!("  - uses: docker://registry.example/{image}:1\n").repeat(40);
     let source = format!(
-        "x-steps: &steps\n{steps}jobs:\n  ignored:\n    steps: *steps # no-mistakes-disable-line container-image-policy: fixture\n  kept:\n    container: redis:7\n"
+        "x-steps: &steps\n{steps}jobs:\n  ignored:\n    steps: *steps # no-mistakes-disable-line container-image-policy: fixture\n  also-ignored:\n    steps: *steps # no-mistakes-disable-line container-image-policy: second fixture\n  kept:\n    container: redis:7\n"
     );
     let (doc, incomplete) = Document::parse_with_comments(&source);
     assert_eq!(incomplete, None);
@@ -52,6 +52,7 @@ fn suppressed_alias_findings_do_not_hide_a_later_job() {
     );
     assert!(diagnostics.advisories.is_empty());
     assert!(diagnostics.findings.len() > 1, "retain suppressed rows for accounting within the cap");
+    assert_eq!(diagnostics.findings.iter().filter(|finding| finding.line == 46).count(), 1);
     retain_unsuppressed_with_index(&mut diagnostics.findings, &index);
     assert_eq!(diagnostics.findings.len(), 1);
     assert_eq!(diagnostics.findings[0].target.as_deref(), Some("redis:7"));

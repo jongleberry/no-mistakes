@@ -1,5 +1,6 @@
 use super::options::CompiledOptions;
 use super::policy::{diagnostic_bytes, evaluate_image, finding};
+use super::suppressed_budget::SuppressedBudget;
 use super::RULE_ID;
 use crate::codebase::rules::github_actions_workflow_files::yaml_images::{
     visit_images_from_root, ImageTraversal, ImageVisit, YamlImageEvent, MAX_ALIAS_FINDING_BYTES,
@@ -70,7 +71,7 @@ pub(super) fn scan_document(
     let mut current_root: Option<usize> = None;
     let mut retained_bytes: usize = 0;
     let mut retained_advisory_bytes: usize = 0;
-    let mut retained_suppressed_bytes: usize = 0;
+    let mut suppressed_budget = SuppressedBudget::default();
     let mut dropped_advisories = FxHashSet::default();
     let mut clean_ids: FxHashSet<usize> = FxHashSet::default();
     let action = super::gha_kind(rel) == Some(true);
@@ -87,10 +88,10 @@ pub(super) fn scan_document(
             }
             let context = format!("`{}`", item.key);
             if item.aliased {
-                let suppressed = suppression_index.is_some_and(|index| {
-                    index.matching(RULE_ID, item.line.try_into().ok(), true).is_some()
+                let directive = suppression_index.and_then(|index| {
+                    index.matching(RULE_ID, item.line.try_into().ok(), true)
                 });
-                if suppressed && retained_suppressed_bytes >= MAX_ALIAS_FINDING_BYTES {
+                if directive.is_some_and(|directive| suppressed_budget.exhausted_for(directive, MAX_ALIAS_FINDING_BYTES)) {
                     return ImageVisit::Continue;
                 }
                 let mut staged = AnalysisDiagnostics::default();
@@ -99,13 +100,8 @@ pub(super) fn scan_document(
                     clean_ids.insert(item.resolved_id);
                     return ImageVisit::Continue;
                 }
-                if suppressed {
-                    retained_suppressed_bytes = retained_suppressed_bytes
-                        .saturating_add(diagnostic_bytes(&staged.findings))
-                        .saturating_add(diagnostic_bytes(&staged.advisories));
-                    if retained_suppressed_bytes <= MAX_ALIAS_FINDING_BYTES {
-                        diagnostics.append(staged);
-                    }
+                if let Some(directive) = directive {
+                    suppressed_budget.retain(directive, staged, MAX_ALIAS_FINDING_BYTES, diagnostics);
                     return ImageVisit::Continue;
                 }
                 let next = retained_bytes.saturating_add(diagnostic_bytes(&staged.findings));

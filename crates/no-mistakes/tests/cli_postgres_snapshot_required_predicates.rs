@@ -372,3 +372,15 @@ fn postgres_unproven_member_query_sites_check_json_snapshot() {
         "{report}"
     );
 }
+
+#[test]
+fn postgres_required_predicates_view_aliases_check_json_snapshot() {
+    assert_saved_fixture(
+        "postgres_required_predicates_view_aliases",
+        &[case(
+            "view_column_aliases",
+            "columns",
+            "columns-view-aliases.yml",
+        )],
+    );
+}

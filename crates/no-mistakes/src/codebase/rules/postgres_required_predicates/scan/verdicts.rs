@@ -108,8 +108,9 @@ fn judge(
                     }
                     let effective = columns::effective_columns(relations, index, Some(catalog));
                     if !effective.present.contains(*required) {
-                        if effective.uncertain.contains(*required)
-                            || (relation.unqualified_columns.iter().any(|c| c == *required)
+                        if columns::unresolved_alias(relation, catalog)
+                            || effective.uncertain.contains(*required)
+                            || (columns::unqualified_candidate(relation, catalog, required)
                                 && columns::unknown_peer(relations, index, catalog))
                         {
                             return SqlBranchJudgment::abstain("unknown-relation-owner");
@@ -161,11 +162,15 @@ fn judge(
                         .collect();
                     if !missing.is_empty() {
                         let unknown_peer = columns::unknown_peer(relations, index, catalog);
-                        if missing.iter().all(|column| {
-                            effective.uncertain.contains(*column)
-                                || (unknown_peer
-                                    && relation.unqualified_columns.iter().any(|c| c == *column))
-                        }) {
+                        if columns::unresolved_alias(relation, catalog)
+                            || missing.iter().all(|column| {
+                                effective.uncertain.contains(*column)
+                                    || (unknown_peer
+                                        && columns::unqualified_candidate(
+                                            relation, catalog, column,
+                                        ))
+                            })
+                        {
                             return SqlBranchJudgment::abstain("unknown-relation-owner");
                         }
                         return SqlBranchJudgment::violation(false);

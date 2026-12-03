@@ -75,3 +75,41 @@ fn invalid_include_glob_is_a_config_error() {
     .to_string();
     assert!(error.contains("invalid glob"), "{error}");
 }
+
+#[test]
+fn standalone_version_dependent_width_records_advice() {
+    let root = fixture("edges");
+    let files = vec![root.join("schema.json"), root.join("sql/builtin-width.sql")];
+    let config = config_yaml("schemaCatalogPath: schema.json\nsqlInclude: ['sql/**/*.sql']\nmaxColumns: 33\nunanalyzableSql: advise\n");
+    let sources = super::super::source_store_for_files(&files);
+    let facts = crate::codebase::postgres::prepare_rule_sql_facts(
+        &root,
+        &files,
+        sources.clone(),
+        &config,
+        &[RULE_ID],
+    )
+    .unwrap();
+    let findings =
+        check_with_files_sources_and_facts(&root, &config, &files, &sources, &facts).unwrap();
+    assert!(findings.is_empty(), "{findings:#?}");
+    let verdicts = facts.sql_verdicts();
+    assert!(
+        verdicts.iter().any(|v| v.subcheck == "select-star"
+            && v.residual_reasons
+                .iter()
+                .any(|r| r.contains("unknown-relation-width"))),
+        "{verdicts:#?}"
+    );
+}
+
+#[test]
+fn standalone_version_dependent_width_obeys_fail_and_ignore() {
+    let root = fixture("edges");
+    let files = vec![root.join("schema.json"), root.join("sql/builtin-width.sql")];
+    for (policy, expected) in [("fail", 1), ("ignore", 0)] {
+        let config = config_yaml(&format!("schemaCatalogPath: schema.json\nsqlInclude: ['sql/**/*.sql']\nmaxColumns: 33\nunanalyzableSql: {policy}\n"));
+        let findings = check_with_files(&root, &config, &files).unwrap();
+        assert_eq!(findings.len(), expected, "{policy}: {findings:#?}");
+    }
+}

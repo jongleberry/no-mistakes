@@ -6,7 +6,7 @@ mod fragment_parse;
 mod fragments;
 mod verdict;
 
-pub use finding::{sql_finding, star_findings};
+pub use finding::{fragment_uncertainty, sql_finding, star_findings};
 pub use fragments::{
     evaluate_fragments, executed_unresolved_star, ExecutedStarContext, FragmentEvaluation,
 };

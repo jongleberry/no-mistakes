@@ -131,6 +131,7 @@ fn relations_for(
                 line: instance.line,
                 table: instance.table.clone(),
                 alias: instance.alias.clone(),
+                column_aliases: instance.column_aliases.clone(),
                 constrained_columns,
                 unqualified_columns,
             },

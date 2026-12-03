@@ -129,7 +129,7 @@ ALTER TABLE recreated
     let file = crate::codebase::postgres::extract_migration_facts(sql);
     let live = super::live_columns(&[&file]);
     assert!(!live["public.items"].contains_key("derived"));
-    assert!(!live["plain_items"].contains_key("derived"));
+    assert!(!live["public.plain_items"].contains_key("derived"));
     assert!(live["public.shared"].contains_key("derived"));
     assert!(live["temp_shadowed"].contains_key("derived"));
     assert!(live["recreated"]["derived"].is_generated);
@@ -214,8 +214,8 @@ fn replay_preserves_creation_namespace_cascade_and_bound_qualification() {
     assert_eq!(live["cascading"]["g"].generated_function_arg_columns, ["b"]);
     assert!(live["reverse_case"]["g"].is_generated);
     assert!(live["audit.reverse_case"]["other"].is_generated);
-    assert!(live["qualified"]["g"].is_generated);
-    assert!(live["qualified"].contains_key("another"));
+    assert!(live["public.qualified"]["g"].is_generated);
+    assert!(live["public.qualified"].contains_key("another"));
     let opts = super::super::super::compile::compile_options(&super::super::super::Options {
         functions: Some(vec!["lower".to_string()]),
         require_argument_is_primary_key: Some(true),
@@ -235,5 +235,29 @@ fn replay_preserves_creation_namespace_cascade_and_bound_qualification() {
             ("qualified".to_string(), "g".to_string()),
             ("reverse_case".to_string(), "g".to_string()),
         ]
+    );
+}
+
+#[test]
+fn qualified_alter_identity_reaches_findings_and_verdicts() {
+    let sql = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../test-cases/rules/postgres-generated-column-predicates/unit-fixture/review-live-regressions.sql"));
+    let schema = crate::codebase::postgres::extract_migration_facts(sql);
+    let statements = crate::codebase::postgres::extract_sql_statement_facts(sql);
+    let live = super::live_columns(&[&schema]);
+    let opts = super::super::super::compile::compile_options(&super::super::super::Options {
+        functions: Some(vec!["lower".to_string()]),
+        ..Default::default()
+    })
+    .unwrap();
+    let tracked = super::tracked_columns(&live, &opts);
+    let columns = super::column_index(&live);
+    let uses = &statements.selects.last().unwrap().column_uses;
+    let findings = super::super::column_findings("fixture.sql", uses, &opts, &tracked, &columns);
+    assert_eq!(findings.len(), 1, "{findings:#?}");
+    assert!(findings[0].message.contains("qualified.g"));
+    let verdict = super::super::verdicts::judge("where", &statements, &tracked, &columns);
+    assert_eq!(
+        verdict.status,
+        crate::codebase::postgres::SqlVerdictStatus::Violation
     );
 }

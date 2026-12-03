@@ -48,7 +48,7 @@ pub(super) fn record(
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 
-fn judge(
+pub(super) fn judge(
     check: &str,
     statement: &SqlStatementFileFacts,
     tracked: &[Tracked],
@@ -80,7 +80,7 @@ fn judge(
         }
         if tracked
             .iter()
-            .any(|item| item.table == table && item.column == use_.column)
+            .any(|item| item.identity == table && item.column == use_.column)
         {
             return SqlBranchJudgment::violation(true);
         }

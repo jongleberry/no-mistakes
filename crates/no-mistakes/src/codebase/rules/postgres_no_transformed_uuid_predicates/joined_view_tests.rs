@@ -46,3 +46,21 @@ fn joined_view_projection_ownership_remains_unambiguous() {
         );
     }
 }
+
+#[test]
+fn legacy_view_output_names_exclude_false_uuid_owners() {
+    let catalog = catalog("joined-view-ownership-schema.json");
+    let columns = super::evaluate::Columns::new(&catalog);
+    let source = std::fs::read_to_string(fixture().join("legacy-view-ownership.sql")).unwrap();
+    let facts = extract_sql_statement_facts(&source);
+    assert!(!facts.parse_failed);
+    let actual: Vec<_> = facts
+        .transformed_column_uses
+        .iter()
+        .map(|use_| (use_.line, columns.resolve(use_)))
+        .collect();
+    assert_eq!(
+        actual,
+        [(1, Ok(("a", true))), (2, Err("unresolved-column-owner"))],
+    );
+}

@@ -29,13 +29,11 @@ pub(in crate::codebase::rules) fn is_sha256_pinned(image: &str) -> bool {
     })
 }
 
-pub(in crate::codebase::rules) fn visit_images_from_root<F>(
+pub(in crate::codebase::rules) fn visit_images_from_root(
     document: &Document,
     start_root: usize,
-    mut on_event: F,
-) where
-    F: FnMut(YamlImageEvent<'_>) -> ImageVisit,
-{
+    mut on_event: impl FnMut(YamlImageEvent<'_>) -> ImageVisit,
+) {
     let mut walker = ImageWalker {
         document,
         on_event: &mut on_event,
@@ -78,16 +76,19 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
         if let Some(jobs_id) = doc.field(root, "jobs") {
             let jobs_alias = alias_line_of(doc, jobs_id, None);
             for job in doc.mapping(jobs_id).into_iter().flat_map(|m| m.as_chunks::<2>().0) {
+                if self.limited || !self.charge(1) {
+                    return;
+                }
                 self.inspect_job(job[1], alias_line_of(doc, job[1], jobs_alias));
             }
         } else if let Some(steps) = doc.sequence(root) {
             self.inspect_steps(steps, None);
         } else if let Some(runs_id) = doc.field(root, "runs") {
-            let runs_alias = alias_line_of(doc, runs_id, None);
-            if let Some(steps_id) = doc.field(runs_id, "steps") {
-                if let Some(steps) = doc.sequence(steps_id) {
-                    self.inspect_steps(steps, alias_line_of(doc, steps_id, runs_alias));
-                }
+            if let Some((steps_id, steps)) =
+                doc.field(runs_id, "steps").and_then(|id| Some((id, doc.sequence(id)?)))
+            {
+                let alias = alias_line_of(doc, steps_id, alias_line_of(doc, runs_id, None));
+                self.inspect_steps(steps, alias);
             }
         }
     }
@@ -98,23 +99,27 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
             return;
         }
         self.inspect_docker_use(job, alias_line);
-        if let Some(container) = doc.field(job, "container") {
-            if doc.mapping(container).is_some() {
-                self.inspect_field(container, "image", alias_line_of(doc, container, alias_line), false);
+        if let Some(c) = doc.field(job, "container") {
+            let (p, k, a) = if doc.mapping(c).is_some() {
+                (c, "image", alias_line_of(doc, c, alias_line))
             } else {
-                self.inspect_field(job, "container", alias_line, false);
-            }
+                (job, "container", alias_line)
+            };
+            self.inspect_field(p, k, a, false);
         }
         if let Some(services_id) = doc.field(job, "services") {
-            let services_alias = alias_line_of(doc, services_id, alias_line);
+            let svc_alias = alias_line_of(doc, services_id, alias_line);
             for svc in doc.mapping(services_id).into_iter().flat_map(|m| m.as_chunks::<2>().0) {
-                self.inspect_field(svc[1], "image", alias_line_of(doc, svc[1], services_alias), true);
+                if self.limited || !self.charge(1) {
+                    return;
+                }
+                self.inspect_field(svc[1], "image", alias_line_of(doc, svc[1], svc_alias), true);
             }
         }
-        if let Some(steps_id) = doc.field(job, "steps") {
-            if let Some(steps) = doc.sequence(steps_id) {
-                self.inspect_steps(steps, alias_line_of(doc, steps_id, alias_line));
-            }
+        if let Some((steps_id, steps)) =
+            doc.field(job, "steps").and_then(|id| Some((id, doc.sequence(id)?)))
+        {
+            self.inspect_steps(steps, alias_line_of(doc, steps_id, alias_line));
         }
     }
 
@@ -156,22 +161,18 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
     }
 
     fn inspect_docker_use(&mut self, parent: usize, alias_line: Option<usize>) {
-        if let Some(val) = self.document.field(parent, "uses") {
-            if let Some(img) = self.document.scalar(val).and_then(|u| u.trim().strip_prefix("docker://")) {
-                self.emit(parent, val, "uses", img, alias_line);
-            }
+        if let Some((v, img)) = self.document.field(parent, "uses").and_then(|v| {
+            Some((v, self.document.scalar(v)?.trim().strip_prefix("docker://")?))
+        }) {
+            self.emit(parent, v, "uses", img, alias_line);
         }
     }
 
     fn inspect_field(&mut self, parent: usize, key: &'static str, alias_line: Option<usize>, skip_empty: bool) {
-        if let Some(val) = self.document.field(parent, key) {
-            if let Some(image) = self.document.scalar(val) {
-                if skip_empty && image.is_empty() {
-                    return;
-                }
-                let trimmed = image.trim();
-                let normalized = trimmed.strip_prefix("docker://").unwrap_or(trimmed);
-                self.emit(parent, val, key, normalized, alias_line);
+        if let Some((v, raw)) = self.document.field(parent, key).and_then(|v| Some((v, self.document.scalar(v)?))) {
+            if !skip_empty || !raw.is_empty() {
+                let img = raw.trim().strip_prefix("docker://").unwrap_or(raw.trim());
+                self.emit(parent, v, key, img, alias_line);
             }
         }
     }

@@ -139,3 +139,20 @@ fn escaped_and_unicode_string_continuations_preserve_decoding_and_boundaries() {
         &sqlparser::tokenizer::Token::SingleQuotedString("x".repeat(2000))
     );
 }
+
+#[test]
+fn a_string_after_leading_whitespace_has_no_preceding_fragment() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/literal-token.sql"
+    ));
+    let tokens = Tokenizer::new(&PostgreSqlDialect {}, sql)
+        .tokenize_with_location()
+        .unwrap();
+    let code = super::strings::code_tokens(&tokens).unwrap();
+    assert_eq!(code.len(), 1);
+    assert_eq!(
+        code[0].as_ref(),
+        &sqlparser::tokenizer::Token::SingleQuotedString("control".to_owned())
+    );
+}

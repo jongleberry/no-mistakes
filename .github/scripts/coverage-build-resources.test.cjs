@@ -145,6 +145,7 @@ test("coverage cache restore is bounded and optional in both producers", () => {
   assert.match(steps[trim + 1].if, /trim-coverage-cache\.outcome == 'success'/);
   const key = steps.find((step) => step.id === "coverage-library-key");
   assert.match(key.if, /coverage-workspace-cache.outputs.cache-hit == 'true'/);
+  assert.match(key.if, /steps\.coverage-cache-inputs\.outputs\.verified == 'true'/);
   const library = steps.find((step) => step.id === "coverage-library-executable");
   assert.match(library.if, /coverage-library-key.outcome == 'success'/);
   assert.equal(library["continue-on-error"], true);
@@ -199,30 +200,38 @@ test(
         assert.equal(git.status, 0, git.stderr);
       }
       capture(workspace, sidecar);
-    cpSync(join(root, "fixtures/rust-drop-test-executables/legacy/target"), target, {
-      recursive: true,
-    });
+      cpSync(join(root, "fixtures/rust-drop-test-executables/legacy/target"), target, {
+        recursive: true,
+      });
 
-    const env = {
-      ...process.env,
-      GITHUB_WORKSPACE: workspace,
-      RUNNER_TEMP: runnerTemp,
-      CARGO_TARGET_DIR: target,
-    };
-    const runValidation = () =>
-      spawnSync("bash", ["-e", "-c", verify.run], { cwd: root, env, encoding: "utf8" });
-    const accepted = runValidation();
-    assert.equal(accepted.status, 0, accepted.stderr);
-    assert.equal(existsSync(join(target, "debug")), true);
-    assert.equal(existsSync(join(sidecar, manifestName)), true);
+      const env = {
+        ...process.env,
+        GITHUB_WORKSPACE: workspace,
+        RUNNER_TEMP: runnerTemp,
+        CARGO_TARGET_DIR: target,
+      };
+      const runValidation = (output) =>
+        spawnSync("bash", ["-e", "-c", verify.run], {
+          cwd: root,
+          env: { ...env, GITHUB_OUTPUT: output },
+          encoding: "utf8",
+        });
+      const acceptedOutput = join(scratch, "accepted-output");
+      const accepted = runValidation(acceptedOutput);
+      assert.equal(accepted.status, 0, accepted.stderr);
+      assert.equal(readFileSync(acceptedOutput, "utf8"), "verified=true\n");
+      assert.equal(existsSync(join(target, "debug")), true);
+      assert.equal(existsSync(join(sidecar, manifestName)), true);
 
-    const changedSource = join(workspace, "src/lib.rs");
-    rmSync(changedSource);
-    mkdirSync(changedSource);
-    const rejected = runValidation();
-    assert.equal(rejected.status, 0, rejected.stderr);
-    assert.match(rejected.stderr, /Refusing symlink or nonregular input/);
-    assert.equal(existsSync(join(target, "debug")), false);
+      const changedSource = join(workspace, "src/lib.rs");
+      rmSync(changedSource);
+      mkdirSync(changedSource);
+      const rejectedOutput = join(scratch, "rejected-output");
+      const rejected = runValidation(rejectedOutput);
+      assert.equal(rejected.status, 0, rejected.stderr);
+      assert.match(rejected.stderr, /Refusing symlink or nonregular input/);
+      assert.equal(existsSync(rejectedOutput), false);
+      assert.equal(existsSync(join(target, "debug")), false);
       assert.equal(existsSync(join(sidecar, manifestName)), false);
       assert.equal(existsSync(changedSource), true);
     } finally {

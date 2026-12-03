@@ -197,12 +197,13 @@ also fall back across manifest changes when the compiler and Rust flags match.
 
 The library producer removes test executables from the workspace archive before
 saving it on main or during an explicit seed dispatch. It can restore the
-instrumented `no-mistakes` test executable separately on an exact workspace hit.
+instrumented `no-mistakes` test executable separately on a verified exact
+workspace hit.
 That cache key includes the workspace input manifest's digest. Main and explicit
 seed runs can fill a missing executable cache when the checkout matches the
-exact restored manifest. Nextest lets Cargo validate fingerprints when it
-archives the tests. The integration producer and cross-source restores download
-only the workspace archive.
+exact restored manifest. Cargo validates fingerprints when Nextest archives the
+tests. The integration producer and cross-source restores use the workspace
+cache alone for compiled artifacts.
 
 Both instrumented producers use `coverage-rustc.sh`, which serializes only the
 `no_mistakes` crate compile to stay inside runner memory. The integration

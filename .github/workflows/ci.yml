@@ -2430,7 +2430,9 @@ jobs:
         timeout-minutes: 2
         shell: bash
         run: |
-          if ! node .github/scripts/cargo-cache-inputs.cjs restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-coverage-cargo-inputs"; then
+          if node .github/scripts/cargo-cache-inputs.cjs restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-coverage-cargo-inputs"; then
+            printf 'verified=true\n' >> "$GITHUB_OUTPUT"
+          else
             node .github/scripts/discard-coverage-cache.cjs
           fi
       - &discard-unusable-coverage-cache
@@ -2452,7 +2454,7 @@ jobs:
         id: coverage-library-key
         if: >-
           ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' &&
-              steps.coverage-workspace-cache.outcome == 'success' && steps.coverage-workspace-cache.outputs.cache-hit == 'true' }}
+              steps.coverage-cache-inputs.outputs.verified == 'true' && steps.coverage-workspace-cache.outputs.cache-hit == 'true' }}
         continue-on-error: true
         timeout-minutes: 1
         env:

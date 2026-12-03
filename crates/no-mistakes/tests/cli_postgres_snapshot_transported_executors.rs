@@ -50,7 +50,16 @@ fn postgres_transported_executors_check_json_snapshot() {
                 "await q('SELECT id FROM items WHERE id = 6 FOR UPDATE');",
                 "unanalyzable"
             ),
+            ("await rollBack(q);", "unanalyzable"),
             ("await writeAcrossCommit(q);", "unanalyzable"),
+            (
+                "await q('SELECT id FROM items WHERE id = 14 FOR UPDATE');",
+                "unanalyzable",
+            ),
+            (
+                "await q('SELECT id FROM items WHERE id = 15 FOR UPDATE');",
+                "unanalyzable",
+            ),
             ("await prepareTransaction(q);", "unanalyzable"),
             (
                 "await q('SELECT id FROM items WHERE id = 8 FOR UPDATE');",
@@ -87,8 +96,9 @@ fn postgres_transported_executors_check_json_snapshot() {
     assert_eq!(
         sites("rules"),
         std::collections::BTreeSet::from([
+            ("await lockLocally(q, 17);", "row-lock-unwritten-relation"),
             (
-                "await q(lock); // distinct keys",
+                "await q(lock); // distinct literal keys",
                 "row-lock-unwritten-relation"
             ),
             (
@@ -103,6 +113,9 @@ fn postgres_transported_executors_check_json_snapshot() {
     );
     let advisories = report["advisories"].as_array().unwrap();
     for (site, reason) in [
+        ("await rollBack", "transaction membership is unresolved"),
+        ("id = 14 FOR UPDATE", "transaction SQL is unresolved"),
+        ("id = 15 FOR UPDATE", "transaction membership is unresolved"),
         ("await finishAfterArgument", "transaction SQL is unresolved"),
         (
             "[(await finishTransaction(q), id)]",

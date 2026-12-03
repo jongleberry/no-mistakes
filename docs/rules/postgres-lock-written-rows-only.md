@@ -304,6 +304,10 @@ line suppression there. Its ordinary callers do not multiply those findings.
 A type annotation alone does not prove a transaction; unrelated transaction
 instances and different keys remain distinct. Recursive helper cycles remain unresolved.
 
+Separate runtime bindings can hold the same value, so different binding
+identities leave key equality unresolved. Stable parameters and immutable
+scalar locals retain their binding identity in captured SQL constants.
+
 At the known transaction caller, helper effects require a direct
 `await helper(...)` (including `return await`).
 A plain `return helper(...)` or discarded promise is unanalyzable because an

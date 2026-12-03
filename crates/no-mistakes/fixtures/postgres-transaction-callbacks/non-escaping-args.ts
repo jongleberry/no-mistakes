@@ -210,3 +210,58 @@ export async function catchParamShadowPreservesTransaction(run: () => void) {
     await tx.query('SELECT id FROM balances_in_catch');
   });
 }
+
+export async function hoistedVarBeforeDeclaration(other: unknown) {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => {
+      const saved = tx;
+      if (other) {
+        var tx = other;
+      }
+      return saved;
+    });
+    await tx.query('SELECT id FROM hoisted_local');
+  });
+}
+
+export async function namedFunctionExpression() {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(function tx() { return tx; });
+    await tx.query('SELECT id FROM named_function');
+  });
+}
+
+export async function anonymousFunctionEscape() {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(function () { return tx; });
+    await tx.query('SELECT id FROM anonymous_function');
+  });
+}
+
+export async function arrowDefaultEscape() {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder((value = tx) => value);
+    await tx.query('SELECT id FROM arrow_default');
+  });
+}
+
+export async function functionDefaultEscape() {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(function (value = tx) { return value; });
+    await tx.query('SELECT id FROM function_default');
+  });
+}
+
+export async function defaultSeesOuterBeforeBodyVar() {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder((value = tx) => { var tx; return value; });
+    await tx.query('SELECT id FROM default_before_body');
+  });
+}
+
+export async function destructuredDefaultEscape() {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(({ value = tx } = {}) => value);
+    await tx.query('SELECT id FROM destructured_default');
+  });
+}

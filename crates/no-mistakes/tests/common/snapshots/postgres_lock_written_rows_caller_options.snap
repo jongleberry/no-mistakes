@@ -192,18 +192,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/written.ts",
           "line": 16,
-          "message": "src/written.ts:16: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock; helper stringLock locks at line 3",
+          "message": "src/written.ts:16: unanalyzable: row key identity is unresolved; use the same immutable binding and equality column for the lock and write; helper stringLock locks at line 3",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await stringLock(id, { query: tx });",
-          "target": "row-lock-unwritten-relation"
+          "target": "unanalyzable"
         },
         {
           "file": "src/written.ts",
           "line": 17,
-          "message": "src/written.ts:17: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock; helper templateLock locks at line 6",
+          "message": "src/written.ts:17: unanalyzable: row key identity is unresolved; use the same immutable binding and equality column for the lock and write; helper templateLock locks at line 6",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await templateLock(id, { query: tx });",
-          "target": "row-lock-unwritten-relation"
+          "target": "unanalyzable"
         }
       ],
       "warnings": []
@@ -290,10 +290,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/written.ts",
           "line": 12,
-          "message": "src/written.ts:12: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock; helper lock locks at line 3",
+          "message": "src/written.ts:12: unanalyzable: row key identity is unresolved; use the same immutable binding and equality column for the lock and write; helper lock locks at line 3",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await lock(id, { query: tx });",
-          "target": "row-lock-unwritten-relation"
+          "target": "unanalyzable"
         }
       ],
       "warnings": []

@@ -12,6 +12,11 @@ Use this rule to record the lock surface of selected code and review changes to
 that surface over time. The baseline makes new lock sites visible for review;
 it does not assert that an existing lock is safe or that a project has no locks.
 
+A supported executor helper can contribute a lock site for each statically
+resolved invocation. Two awaited calls to the same helper can add two keys to
+an existing baseline. Review each reported site and its lock purpose before
+accepting the updated baseline.
+
 ## What it catches
 
 The inventory reports physical lock sites in the configured scope and compares

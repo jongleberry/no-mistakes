@@ -199,7 +199,9 @@ A private ESM helper may return a guarded metadata row when every call result is
 
 `postgres-no-mutable-sql-registry` also supports `effort: low`. Use it when SQL
 relations are literal: the syntax tier skips cross-file mutation and call-graph
-analysis. Imported registry relations, helpers, and other indirect SQL produce
+analysis. Bounded local helpers can recover static SQL at low effort. See
+[the supported helper shapes](../../../../../docs/postgres-facts/low-helper-recovery.md).
+Imported registry relations and unsupported indirect SQL produce
 an unanalyzable diagnostic under `report` (or an advisory under `advise`).
 `as const` does not freeze runtime registry members. Choose `max` when the
 cross-file registry path needs inspection; see the rule's Effort section.

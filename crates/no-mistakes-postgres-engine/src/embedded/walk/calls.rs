@@ -91,6 +91,7 @@ impl<'a> ScopeVisitor<'a> {
             self.set_variants(&name, values);
         }
         let first_call = self.calls.len();
+        let first_pending = self.pending_calls.len();
         let first_helper = self.imported_lock_helpers.len();
         let ended_transactions = self.record_lock_helper_call(call);
         let helpers = first_helper..self.imported_lock_helpers.len();
@@ -119,11 +120,11 @@ impl<'a> ScopeVisitor<'a> {
         }
         self.invalidate_argument_receivers(
             first_call..after.0,
-            before.1..after.1,
+            first_pending..after.1,
             helpers.clone(),
             ended_before,
         );
-        let direct_ended = super::transaction::end_boundary(self, call, before.0..after.0);
+        let direct_ended = super::transaction::end_boundary(self, call, before, after);
         let state = &mut self.transaction_options;
         state.mutated.extend(ended_transactions.iter().copied());
         state.helper_ended_transactions.extend(ended_transactions);

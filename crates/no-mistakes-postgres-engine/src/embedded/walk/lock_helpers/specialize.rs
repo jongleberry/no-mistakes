@@ -13,32 +13,34 @@ pub(super) fn enabled(call: &CallExpression<'_>, query: &Query) -> Option<bool> 
     }
 }
 
-pub(super) fn annotate(
-    visitor: &ScopeVisitor<'_>,
+pub(super) fn annotate<'a>(
+    visitor: &'a ScopeVisitor<'_>,
     call: &CallExpression<'_>,
     query: &Query,
     fact: &mut EmbeddedSqlCall,
-) {
+) -> &'a [u32] {
     let Some(expression) = call
         .arguments
         .get(query.executor)
         .and_then(|arg| arg.as_expression())
     else {
-        return;
+        return &[];
     };
-    if let Some(property) = &query.option_property {
-        if let Some(Some(receiver)) =
+    let receiver = if let Some(property) = &query.option_property {
+        let Some(Some(receiver)) =
             super::super::transaction::options::receiver(visitor, expression, property)
-        {
-            super::super::transaction::annotate_receiver(visitor, receiver, call.span.start, fact);
-        }
+        else {
+            return &[];
+        };
+        receiver
     } else {
-        let receiver = match unwrap_ts_wrappers(expression) {
+        match unwrap_ts_wrappers(expression) {
             Expression::StaticMemberExpression(member) if member.property.name == "query" => {
                 &member.object
             }
             receiver => receiver,
-        };
-        super::super::transaction::annotate_receiver(visitor, receiver, call.span.start, fact);
-    }
+        }
+    };
+    super::super::transaction::annotate_receiver(visitor, receiver, call.span.start, fact);
+    super::super::transaction::annotate_pending_receiver(visitor, receiver, fact)
 }

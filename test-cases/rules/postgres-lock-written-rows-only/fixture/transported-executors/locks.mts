@@ -7,7 +7,7 @@ const pass = (_executor) => true;
 declare function opaque(executor: unknown): Promise<void>;
 declare const registry: { register(guard: string): void };
 
-export async function run(id: number, other: number, guard: string) {
+export async function run(id: number, guard: string) {
   await runWithTransaction(async (q) => {
     const lock = sql`SELECT id FROM items WHERE id = ${id} FOR UPDATE`;
     await q(lock);
@@ -18,9 +18,9 @@ export async function run(id: number, other: number, guard: string) {
   });
 
   await runWithTransaction(async (q) => {
-    const lock = sql`SELECT id FROM items WHERE id = ${id} FOR UPDATE`;
-    await q(lock); // distinct keys
-    const statement = sql`UPDATE items SET active = true WHERE id = ${other}`;
+    const lock = 'SELECT id FROM items WHERE id = 21 FOR UPDATE';
+    await q(lock); // distinct literal keys
+    const statement = 'UPDATE items SET active = true WHERE id = 22';
     await q(statement);
   });
 
@@ -122,5 +122,31 @@ export async function commitInsideLockArgument(id: number) {
 export async function sameExecutorInMultipleParameters() {
   await relativeTransaction(async (q) => {
     await lockAcrossCommit(q, q);
+  });
+}
+
+export async function directCommitInRelativeCallback() {
+  await relativeTransaction(async (q) => {
+    await q('SELECT id FROM items WHERE id = 14 FOR UPDATE');
+    await q('COMMIT WORK');
+    await q('UPDATE items SET active = true WHERE id = 14');
+    await q('SELECT id FROM items WHERE id = 15 FOR UPDATE');
+  });
+}
+
+async function lockLocally(executor, id) {
+  await executor('SELECT id FROM items WHERE id = $1 FOR UPDATE', [id]);
+}
+
+async function writeLocally(executor, id) {
+  await executor('UPDATE items SET active = true WHERE id = $1', [id]);
+}
+
+export async function sameFileHelpersInsideRelativeCallback() {
+  await relativeTransaction(async (q) => {
+    await lockLocally(q, 16);
+    await writeLocally(q, 16);
+    await lockLocally(q, 17);
+    await writeLocally(q, 18);
   });
 }

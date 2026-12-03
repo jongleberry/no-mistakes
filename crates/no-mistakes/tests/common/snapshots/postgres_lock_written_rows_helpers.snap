@@ -165,10 +165,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 7,
-          "message": "src/query.ts:7: row-lock-unwritten-relation: locked row in users is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock; helper lockUser locks at line 3",
+          "message": "src/query.ts:7: unanalyzable: row key identity is unresolved; use the same immutable binding and equality column for the lock and write; helper lockUser locks at line 3",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await lockUser(tx.query, userId);",
-          "target": "row-lock-unwritten-relation"
+          "target": "unanalyzable"
         }
       ],
       "warnings": []
@@ -551,10 +551,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 10,
-          "message": "src/query.ts:10: row-lock-unwritten-relation: locked row in users is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock; helper acquireUser locks at line 3",
+          "message": "src/query.ts:10: unanalyzable: row key identity is unresolved; use the same immutable binding and equality column for the lock and write; helper acquireUser locks at line 3",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await acquireUser(tx.query, id);",
-          "target": "row-lock-unwritten-relation"
+          "target": "unanalyzable"
         },
         {
           "file": "src/query.ts",

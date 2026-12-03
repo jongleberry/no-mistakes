@@ -155,3 +155,5 @@ fn direct_transaction_end_in_helper_argument_invalidates_helper_only() {
 }
 
 mod escape;
+
+mod local_scalar;

@@ -36,7 +36,9 @@ fn origins(
                 };
                 if let Some(identity) = binding.value_identity {
                     let declaration = identity.get() - 1;
-                    if visitor.stable_primitives.contains(&declaration) {
+                    if visitor.stable_primitives.contains(&declaration)
+                        || (stable && visitor.scalar_literals.contains_key(&identity))
+                    {
                         origins.push((id.span.start, declaration));
                     }
                 }

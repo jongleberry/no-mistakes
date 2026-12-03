@@ -176,3 +176,32 @@ fn forwarded_wrapper_keeps_relative_source_order_without_body_duplicate() {
         ["SELECT confirmed_first", "SELECT relative_second"]
     );
 }
+
+#[test]
+fn same_file_helper_requires_relative_callback_owner() {
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-lock-written-rows-only/fixture/transported-executors",
+    );
+    let path = fixture.join("locks.mts");
+    let source = std::fs::read_to_string(&path).expect("fixture");
+    let mut options = EmbeddedSqlOptions::configured("@example/db", &["query".into()])
+        .with_scoped_executors(&["runWithTransaction".into()], &[]);
+    options.track_transaction_helpers = true;
+    let mut facts = extract_embedded_sql_from_source(&path, &source, &options);
+    let is_local_helper_lock = |call: &EmbeddedSqlCall| {
+        call.lock_helper
+            .as_ref()
+            .is_some_and(|helper| helper.0 == "lockLocally")
+    };
+    assert_eq!(
+        facts
+            .pending_relative
+            .calls
+            .iter()
+            .filter(|pending| is_local_helper_lock(&pending.call))
+            .count(),
+        2
+    );
+    project_relative_scoped_facts(&mut facts, &source, None, |_| panic!("resolver called"));
+    assert!(!facts.calls.iter().any(is_local_helper_lock));
+}

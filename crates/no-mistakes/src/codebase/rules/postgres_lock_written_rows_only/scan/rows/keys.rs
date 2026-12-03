@@ -37,7 +37,10 @@ pub(in super::super) fn compare_keys(
 }
 
 pub(super) fn compare_proven_values(left: &str, right: &str) -> Option<bool> {
-    (left.starts_with("literal:") == right.starts_with("literal:")).then_some(left == right)
+    if left == right {
+        return Some(true);
+    }
+    (left.starts_with("literal:") && right.starts_with("literal:")).then_some(false)
 }
 
 pub(in super::super) fn proven_key<'a>(

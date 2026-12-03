@@ -40,3 +40,18 @@ pub(super) fn clear_unproven_transactions<'a>(
         }
     }
 }
+
+pub(super) fn mark_proven_helper_definitions(
+    facts: &mut EmbeddedSqlFileFacts,
+    promoted: &[(super::PendingRelativeCall, (u32, u32))],
+) {
+    let definitions: crate::fx::FxHashSet<_> = promoted
+        .iter()
+        .filter_map(|(pending, _)| pending.call.local_lock_helper_offset)
+        .collect();
+    if !definitions.is_empty() {
+        for (call, (start, _)) in facts.calls.iter_mut().zip(&facts.call_spans) {
+            call.helper_definition |= definitions.contains(start);
+        }
+    }
+}

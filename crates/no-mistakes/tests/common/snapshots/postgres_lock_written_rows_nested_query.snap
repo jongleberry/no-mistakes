@@ -77,10 +77,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/query.ts",
-          "line": 78,
-          "message": "src/query.ts:78: unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "line": 83,
+          "message": "src/query.ts:83: unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory; helper commitAndLock locks at line 78",
           "rule": "postgres-lock-written-rows-only",
-          "sourceLine": "await query(\"SELECT id FROM claims WHERE id = 1 FOR UPDATE\");",
+          "sourceLine": "await commitAndLock(tx.query);",
           "target": "unanalyzable"
         }
       ],

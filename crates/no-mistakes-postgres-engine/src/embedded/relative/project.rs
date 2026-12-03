@@ -120,6 +120,7 @@ pub fn project_relative_scoped_facts(
     if promoted.is_empty() {
         return;
     }
+    transactions::mark_proven_helper_definitions(facts, &promoted);
     (facts.calls, facts.call_spans) = merge_calls(
         std::mem::take(&mut facts.calls)
             .into_iter()

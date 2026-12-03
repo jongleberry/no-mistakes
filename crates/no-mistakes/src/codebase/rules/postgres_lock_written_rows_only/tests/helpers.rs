@@ -1,11 +1,14 @@
 use super::*;
 #[test]
 fn helper_lock_is_checked_at_each_caller() {
-    for name in ["helper-unwritten", "helper-key-mismatch"] {
+    for (name, target) in [
+        ("helper-unwritten", CHECKS[0]),
+        ("helper-key-mismatch", "unanalyzable"),
+    ] {
         let findings = check(&fixture(name), &config()).unwrap();
         assert_eq!(findings.len(), 1, "{name}: {findings:?}");
         let finding = &findings[0];
-        assert_eq!(finding.target.as_deref(), Some(CHECKS[0]));
+        assert_eq!(finding.target.as_deref(), Some(target));
         assert_eq!(finding.line, 7);
         assert!(finding.message.contains("helper lockUser locks at line 3"));
     }

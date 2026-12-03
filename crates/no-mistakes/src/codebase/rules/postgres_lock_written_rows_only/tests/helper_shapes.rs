@@ -53,7 +53,7 @@ fn reexports_preserve_keys_and_caller_and_helper_locations() {
     assert_eq!(findings.len(), 3, "{findings:?}");
     let mismatch = findings.iter().find(|finding| finding.line == 10).unwrap();
     assert_eq!(mismatch.file, "src/query.ts");
-    assert_eq!(mismatch.target.as_deref(), Some(CHECKS[0]));
+    assert_eq!(mismatch.target.as_deref(), Some("unanalyzable"));
     assert!(mismatch
         .message
         .contains("helper acquireUser locks at line 3"));

@@ -1,4 +1,5 @@
 use super::ScopeVisitor;
+use crate::embedded::relative::PendingRelativeCall;
 use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlKind};
 use crate::fx::{FxHashMap, FxHashSet};
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
@@ -14,6 +15,7 @@ mod query;
 mod specialize;
 mod summary;
 pub(super) use collect::collect;
+pub(super) use query::may_end_transaction;
 pub use summary::{ExecutorAccess, Invocation, Parameter, Summary};
 
 #[derive(Clone)]
@@ -91,7 +93,8 @@ impl<'a> ScopeVisitor<'a> {
                 continue;
             }
             let mut fact = EmbeddedSqlCall::default();
-            specialize::annotate(self, call, &query, &mut fact);
+            let owners = specialize::annotate(self, call, &query, &mut fact).to_vec();
+            let from_transaction = fact.transaction_id.is_some() && enabled.is_some();
             if let Some(identity) = fact
                 .transaction_id
                 .and_then(super::transaction::source_identity)
@@ -105,7 +108,6 @@ impl<'a> ScopeVisitor<'a> {
             if enabled.is_none() {
                 fact.forget_transaction();
             }
-            let from_transaction = fact.transaction_id.is_some() && enabled.is_some();
             fact.sql_text = Some(query.sql.clone());
             fact.kind = EmbeddedSqlKind::Inline;
             fact.lock_scope_analysis = true;
@@ -136,6 +138,18 @@ impl<'a> ScopeVisitor<'a> {
                     Parameter::Unknown => None,
                 })
                 .collect();
+            if !owners.is_empty() {
+                let seq = self.next_seq;
+                self.pending_calls.push(PendingRelativeCall {
+                    seq,
+                    owners,
+                    call: fact,
+                });
+                self.pending_spans
+                    .insert(seq, (call.span.start, call.span.end));
+                self.next_seq += 1;
+                continue;
+            }
             self.lock_helper_applications
                 .entry(query.span)
                 .or_default()

@@ -1,9 +1,9 @@
 use super::{unwrap_ts_wrappers, Expression, ScopeVisitor};
-use crate::embedded::walk::resolve::for_each_bound_name;
+use crate::embedded::walk::resolve::{for_each_bound_name, hoisted_names};
 use oxc_ast::ast::{
-    ArrowFunctionExpression, BlockStatement, CatchClause, ForInStatement, ForOfStatement,
-    ForStatement, FormalParameters, Function, IdentifierReference, ObjectProperty, SwitchStatement,
-    VariableDeclaration,
+    ArrowFunctionBody, ArrowFunctionExpression, BlockStatement, CatchClause, ForInStatement,
+    ForOfStatement, ForStatement, FormalParameters, Function, IdentifierReference, ObjectProperty,
+    SwitchStatement, VariableDeclaration,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
@@ -74,13 +74,31 @@ pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>
         }
         fn visit_function(&mut self, func: &Function<'a>, _flags: ScopeFlags) {
             self.push_function_frame(&func.params);
+            if let Some(name) = &func.id {
+                self.shadowed
+                    .last_mut()
+                    .unwrap()
+                    .push(name.name.to_string());
+            }
+            self.visit_formal_parameters(&func.params);
             if let Some(body) = &func.body {
+                self.shadowed
+                    .last_mut()
+                    .unwrap()
+                    .extend(hoisted_names(&body.statements).into_keys());
                 self.visit_function_body(body);
             }
             self.pop_function_frame();
         }
         fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
             self.push_function_frame(&arrow.params);
+            self.visit_formal_parameters(&arrow.params);
+            if let ArrowFunctionBody::FunctionBody(body) = &arrow.body {
+                self.shadowed
+                    .last_mut()
+                    .unwrap()
+                    .extend(hoisted_names(&body.statements).into_keys());
+            }
             self.visit_arrow_function_body(&arrow.body);
             self.pop_function_frame();
         }

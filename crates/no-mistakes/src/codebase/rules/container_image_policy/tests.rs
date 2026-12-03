@@ -419,6 +419,8 @@ fn modifier_expansion_crlf_dockerhub_cache_and_error_paths() {
     assert!(registry_allowed("myorg/app:1", &["docker.io".into()]));
     assert!(!registry_allowed("myorg/app:1", &["docker.io/library/".into()]));
     assert!(registry_allowed("index.docker.io/library/alpine:3.20", &["docker.io".into()]));
+    assert!(registry_allowed("docker.io/alpine:3.20", &["docker.io/library/".into()]));
+    assert!(registry_allowed("index.docker.io/alpine:3.20", &["docker.io/library/".into()]));
     assert!(registry_allowed("alpine:3.20", &["index.docker.io".into()]));
     assert!(registry_allowed("localhost:5000/app:1", &["localhost:5000".into()]));
 
@@ -437,12 +439,23 @@ fn modifier_expansion_crlf_dockerhub_cache_and_error_paths() {
     let opts = compiled(&["ghcr.io/acme/"], true);
     let mut diag = AnalysisDiagnostics::default();
     let crlf_df = format!(
-        "ARG ESC=\"ghcr.io/acme/app:1\\\"\"\r\nARG BASE=ghcr.io/acme/app:1@sha256:{DIGEST}\r\nFROM \\\r\n${{MISSING:-$BASE}}\r\nFROM $UNSET_BASE\r\n"
+        "ARG ESC=\"ghcr.io/acme/app:1\\\"\"\r\nARG FLAG=\"\\$UNSET\"\r\nARG BASE=ghcr.io/acme/app:1@sha256:{DIGEST}\r\nFROM \\\r\n${{MISSING:-$BASE}}\r\nFROM ${{FLAG:+ghcr.io/acme/app:1@sha256:{DIGEST}}}\r\nFROM $UNSET_BASE\r\n"
     );
     scan_dockerfile_source("Dockerfile.crlf", &crlf_df, &opts, Unanalyzable::Advise, &mut diag);
     assert!(diag.findings.is_empty(), "{:?}", diag.findings);
     assert_eq!(diag.advisories.len(), 1, "{:?}", diag.advisories);
-    assert_eq!(diag.advisories[0].line, 5);
+    assert_eq!(diag.advisories[0].line, 7);
+
+    let no_digest = compiled(&["ghcr.io/acme/"], false);
+    let mut quoted_diag = AnalysisDiagnostics::default();
+    scan_dockerfile_source(
+        "Dockerfile.quoted",
+        "FROM \"ghcr.io/acme/app:1\"\nFROM 'ghcr.io/acme/app:1'\nFROM ghcr.io/acme/app:1\n",
+        &no_digest,
+        Unanalyzable::Advise,
+        &mut quoted_diag,
+    );
+    assert!(quoted_diag.findings.is_empty() && quoted_diag.advisories.is_empty(), "{:?} {:?}", quoted_diag.findings, quoted_diag.advisories);
 
     let big_str = "x".repeat(60_000);
     for src in [

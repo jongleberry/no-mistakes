@@ -252,25 +252,39 @@ fn restricted_action_budget_is_shared_across_aliased_jobs_and_preserves_findings
     }
 
     let rel = format!(".github/workflows/{step_suppression_name}");
-    let scan = scan_workflow_with_budget(
-        &root,
-        &root.join(&rel),
-        &rel,
-        &sources,
-        &opts,
-        Unanalyzable::Report,
-        RestrictedActionBudget::with_limits(usize::MAX, 1),
-    );
-    assert_eq!(
-        scan.diagnostics
-            .findings
-            .iter()
-            .filter(|finding| finding.line == 0)
-            .count(),
-        1,
-        "diagnostic cap emits one workflow-scoped report"
-    );
-    assert!(scan.unresolved_jobs.is_empty());
+    for (policy, name) in [
+        (Unanalyzable::Advise, "advise"),
+        (Unanalyzable::Ignore, "ignore"),
+    ] {
+        let scan = scan_workflow_with_budget(
+            &root,
+            &root.join(&rel),
+            &rel,
+            &sources,
+            &opts,
+            policy,
+            RestrictedActionBudget::with_limits(usize::MAX, 1),
+        );
+        assert_eq!(
+            scan.diagnostics
+                .findings
+                .iter()
+                .filter(|finding| finding.line == 0)
+                .count(),
+            1,
+            "known action overflow is blocking under {name}"
+        );
+        assert!(scan.diagnostics.advisories.is_empty());
+        assert!(scan.unresolved_jobs.is_empty());
+        let mut findings = scan.diagnostics.findings;
+        no_mistakes_rule_kernel::suppression::suppress_rule_findings_with_sources(
+            &root,
+            &mut findings,
+            &sources,
+        );
+        assert_eq!(findings.len(), 1, "only the line-zero blocker remains under {name}");
+        assert_eq!(findings[0].line, 0);
+    }
 }
 
 #[test]

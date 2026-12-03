@@ -86,6 +86,17 @@ test("module mock lint options name the keys each rule reads", () => {
   assert.match(preserve[1], /unanalyzable\?: RuleUnanalyzable;/);
 });
 
+test("openai chat completions lint options are publicly declared", () => {
+  const pluginRoot = join(packageRoot, "..", "eslint-plugin-no-mistakes", "src");
+  const declarations = readFileSync(join(pluginRoot, "index.d.ts"), "utf8");
+  assert.match(declarations, /export type OpenAiNoChatCompletionsOptions = OpenAiChatOptions;/);
+  const options = readFileSync(join(pluginRoot, "openai-no-chat-completions-options.d.ts"), "utf8");
+  assert.match(options, /export interface OpenAiNoChatCompletionsOptions \{/);
+  assert.match(options, /modules: string\[\];/);
+  assert.match(options, /chain\?: string\[\];/);
+  assert.match(options, /message\?: string;/);
+});
+
 test("typed enqueue fake lint options are publicly declared", () => {
   const declarations = readFileSync(
     join(packageRoot, "..", "eslint-plugin-no-mistakes", "src", "index.d.ts"),

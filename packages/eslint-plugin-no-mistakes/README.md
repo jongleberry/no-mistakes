@@ -95,6 +95,10 @@ See [options and examples](../../docs/eslint-rules/require-options-on-imported-c
 `restricted-api-usage` is an opt-in import/export-name and call-name policy.
 See [options and examples](../../docs/eslint-rules/restricted-api-usage.md).
 
+`openai-no-chat-completions` is an opt-in ban on a configured SDK's
+`chat.completions` chain. It is not in the recommended or strict presets.
+See [options and examples](../../docs/eslint-rules/openai-no-chat-completions.md).
+
 Opt-in client contracts: [`no-consecutive-unbatched-reads`](../../docs/eslint-rules/no-consecutive-unbatched-reads.md) configures adjacent awaited read batching; [`require-top-level-registration`](../../docs/eslint-rules/require-top-level-registration.md) configures owner-module lifecycle registration. Both support ESLint/Oxlint and have no product defaults.
 
 `no-top-level-await` is an opt-in rule for asynchronous module evaluation.

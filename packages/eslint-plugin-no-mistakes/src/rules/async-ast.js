@@ -106,12 +106,26 @@ function isUnconditionalBeforeReturn(node, block) {
   return current === block;
 }
 
+function returnValues(context, fn) {
+  const values = [];
+  traverse(
+    context,
+    fn.body,
+    (child) => {
+      if (child.type === "ReturnStatement") values.push(child.argument || null);
+    },
+    fn,
+  );
+  return values;
+}
+
 module.exports = {
   findContainingFunction,
   findContainingRoot,
   isFunction,
   isTransparentExpression,
   isUnconditionalBeforeReturn,
+  returnValues,
   traverse,
   unwrapExpression,
   unwrapSequence,

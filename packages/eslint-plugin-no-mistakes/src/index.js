@@ -6,6 +6,7 @@ const rules = {
   "no-consecutive-unbatched-reads": require("./rules/no-consecutive-unbatched-reads"),
   "require-top-level-registration": require("./rules/require-top-level-registration"),
   "forbidden-member-chains": require("./rules/forbidden-member-chains"),
+  "openai-no-chat-completions": require("./rules/openai-no-chat-completions"),
   "gh-api-argument-safety": require("./rules/gh-api-argument-safety"),
   "no-argv-main-guard": require("./rules/no-argv-main-guard"),
   "no-comment-phrases": require("./rules/no-comment-phrases"),

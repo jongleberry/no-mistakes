@@ -648,6 +648,16 @@ and an optional scoped `message`; a top-level `message` is the fallback.
 reason on this rule's `no-mistakes-disable-*` directives only.
 See [the rule reference](eslint-rules/no-comment-phrases.md).
 
+### `openai-no-chat-completions`
+
+Opt-in ban on a configured SDK package's `chat.completions` chain, off unless
+`modules` names that package. `chain` defaults to `chat` then `completions`.
+`message` replaces the Responses API guidance. An unresolved local receiver (such as
+a parameter or dynamic expression) reports `unanalyzable`; static imports from
+another file stay quiet and imported wrappers are not enforced here. Not part of
+`configs.recommended` or `configs.strict`. See
+[the rule reference](eslint-rules/openai-no-chat-completions.md).
+
 ### `forbidden-member-chains`
 
 Opt-in bans for configured static member chains. Each `chains` entry sets

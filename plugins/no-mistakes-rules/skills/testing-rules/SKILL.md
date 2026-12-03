@@ -52,7 +52,10 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - MUST NOT leak workers, subscriptions, handles, or console output past the test.
 - MUST NOT attach a rejection, event, or response observer after the action that triggers it; register first.
 - MUST NOT raise or remove a timeout to hide slowness; fix the wait condition.
+- SHOULD NOT let a test or CI step use more than half its timeout on a healthy run; normal variance then crosses the limit. Cut or split the work instead of raising the limit.
 - MUST NOT use fixed identities in a shared store, or reset shared state broadly; randomize ids and clean only what the test owns.
+- MUST NOT insert a row whose ordering key is an extreme value (the maximum UUID or timestamp, a date centuries ahead or at the epoch, an all-zero hash) into a table that other tests read in order, unless the test reserves that range for itself and deletes the row afterward; an ordered read returns that row first, so it lands in every test that reads the table.
+- MUST NOT reserve a time or id window for a test that overlaps rows any fixture writes to the same table.
 - SHOULD NOT scan the live repository checkout from a unit test when a saved fixture can cover the behavior.
 - MUST NOT change shared database schema or server settings inside tests; migrate before the suite.
 - MUST NOT hardcode dates a test depends on being in the future or past; derive them from the injected clock.

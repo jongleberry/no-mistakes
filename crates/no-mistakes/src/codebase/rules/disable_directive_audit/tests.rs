@@ -460,6 +460,6 @@ fn unreadable_file_in_scope_emits_read_failure_without_skipping_readable_files()
     let ignored_sources = super::super::source_store_for_files(&files);
     let ignored =
         PreparedDisableDirectives::prepare(&root, &config, &files, &ignored_sources).unwrap();
-    assert_eq!(ignored_sources.physical_read_count(), 1);
+    assert_eq!(ignored_sources.physical_read_count(), 2);
     assert!(ignored.findings(&[]).is_empty());
 }

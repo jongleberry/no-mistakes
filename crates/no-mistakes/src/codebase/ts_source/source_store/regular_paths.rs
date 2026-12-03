@@ -2,6 +2,25 @@ use super::SourceStore;
 use std::path::{Path, PathBuf};
 
 impl SourceStore {
+    pub(crate) fn workflow_in_root(
+        &self,
+        root: &Path,
+        path: &Path,
+    ) -> Result<bool, std::sync::Arc<std::io::Error>> {
+        super::validation::workflow_in_root(&self.workflow_paths, root, path)
+    }
+
+    pub(crate) fn is_workflow_path(root: &Path, path: &Path) -> bool {
+        let Ok(rel) = path.strip_prefix(root.join(".github/workflows")) else {
+            return false;
+        };
+        rel.components().count() == 1
+            && matches!(
+                rel.extension().and_then(|ext| ext.to_str()),
+                Some("yml" | "yaml")
+            )
+    }
+
     /// Validate a lexical candidate once for suppression consumers. Regular
     /// inventory entries and registered snapshot paths need no containment
     /// fallback; symlinks and other supplemental paths do.

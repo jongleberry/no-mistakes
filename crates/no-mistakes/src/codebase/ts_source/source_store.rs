@@ -50,6 +50,7 @@ pub struct SourceStore {
     source_projections: SupplementalReadSlots,
     disable_comments: OnceLock<disable_comments::DisableCommentSlots>,
     validated_regular_paths: ValidatedPathCache,
+    workflow_paths: validation::WorkflowPathCache,
     trusted_regular_paths: DashSet<PathBuf>,
     physical_reads: AtomicUsize,
     json_parse_count: AtomicUsize,
@@ -84,6 +85,7 @@ impl SourceStore {
             source_projections: DashMap::new(),
             disable_comments: OnceLock::new(),
             validated_regular_paths: DashMap::new(),
+            workflow_paths: DashMap::new(),
             trusted_regular_paths: DashSet::new(),
             physical_reads: AtomicUsize::new(0),
             json_parse_count: AtomicUsize::new(0),
@@ -194,6 +196,5 @@ impl SourceStore {
         }
     }
 }
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

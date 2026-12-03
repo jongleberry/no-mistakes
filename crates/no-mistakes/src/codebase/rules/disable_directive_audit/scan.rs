@@ -38,14 +38,21 @@ pub(super) fn scan_scopes(
     let per_file: Vec<_> = scopes
         .par_iter()
         .map(|(path, scope)| {
-            let Some(safe_path) = sources.validated_regular_path(root, path) else {
-                let failure = std::fs::canonicalize(path).err().and_then(|error| {
-                    audit_hygiene
-                        .then(|| read_failure(root, path, UNUSED_DISABLE_DIRECTIVE, &error))
-                });
-                return (Vec::new(), failure);
-            };
-            let source = match sources.read_source_path(&safe_path) {
+            if SourceStore::is_workflow_path(root, path) {
+                match sources.workflow_in_root(root, path) {
+                    Ok(true) => {}
+                    Ok(false) => return (Vec::new(), None),
+                    Err(error) => {
+                        return (
+                            Vec::new(),
+                            audit_hygiene.then(|| {
+                                read_failure(root, path, UNUSED_DISABLE_DIRECTIVE, &error)
+                            }),
+                        )
+                    }
+                }
+            }
+            let source = match sources.read_source_path(path) {
                 Ok(source) => source,
                 Err(error) => {
                     return (

@@ -1,10 +1,12 @@
 use super::Row;
-use crate::codebase::rules::github_actions_runner_policy::matrix::{LookupBudget, LookupError};
 use serde_yaml::Value;
 use std::{collections::BTreeMap, sync::Arc};
 
 const MAX_COMPARISON_WORK: usize = 16 * 1024 * 1024;
 mod nested;
+mod static_axis;
+
+pub(super) use static_axis::static_axis_conflict;
 
 const LIMIT: &str = "`strategy.matrix` exceeds static comparison work limit";
 
@@ -120,50 +122,6 @@ impl ValueWork {
     fn merge(&mut self, child: Self) {
         self.size = self.size.saturating_add(child.size);
         self.uncertain = self.uncertain.or(child.uncertain);
-    }
-}
-
-pub(super) fn static_axis_conflict(
-    left: &Value,
-    right: &Value,
-    lookups: &mut LookupBudget,
-) -> Result<bool, LookupError> {
-    Ok(charge_static(left, lookups, 0)?
-        && charge_static(right, lookups, 0)?
-        && !values_equal(left, right))
-}
-
-fn charge_static(value: &Value, lookups: &mut LookupBudget, depth: usize) -> Result<bool, LookupError> {
-    if depth >= 128 {
-        return Ok(false);
-    }
-    lookups.examine(1)?;
-    match value {
-        Value::String(text) => {
-            lookups.examine(text.len())?;
-            Ok(!text.contains("${{"))
-        }
-        Value::Sequence(items) => {
-            for item in items {
-                if !charge_static(item, lookups, depth + 1)? {
-                    return Ok(false);
-                }
-            }
-            Ok(true)
-        }
-        Value::Mapping(map) => {
-            for (key, item) in map {
-                if !matches!(key, Value::String(name) if name != "<<")
-                    || !charge_static(key, lookups, depth + 1)?
-                    || !charge_static(item, lookups, depth + 1)?
-                {
-                    return Ok(false);
-                }
-            }
-            Ok(true)
-        }
-        Value::Tagged(_) => Ok(false),
-        _ => Ok(true),
     }
 }
 

@@ -169,7 +169,9 @@ fn workflow_loader_reports_missing_paths_and_read_errors() {
         crate::codebase::ts_source::FileInventory::from_paths(&[]),
     ));
     for (root, path) in [(&missing, &missing), (&root, &missing), (&root, &root)] {
-        let error = load(root, path, &sources).err().expect("workflow load must fail");
+        let error = load(root, path, &sources)
+            .err()
+            .expect("workflow load must fail");
         assert!(error.message.contains("cannot read source"), "{error:?}");
     }
 }

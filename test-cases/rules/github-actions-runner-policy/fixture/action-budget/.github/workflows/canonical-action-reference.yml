@@ -1,0 +1,10 @@
+jobs:
+  build:
+    runs-on: fleet
+    steps:
+      - uses: fixture-owner/fixture-action/tools@0123456789abcdef0123456789abcdef01234567
+      - uses: 'fixture-owner//fixture-action\tools@0123456789abcdef0123456789abcdef01234567'
+      - uses: 'fixture-owner//fixture-action\other@0123456789abcdef0123456789abcdef01234567'
+      - uses: './fixture-owner//fixture-action/tools'
+      - uses: 'docker://fixture-owner/fixture-action:latest'
+      - uses: '$/fixture-owner//fixture-action/tools'

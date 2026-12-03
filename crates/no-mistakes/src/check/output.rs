@@ -86,7 +86,7 @@ fn print_check_paths(results: &CheckResults) {
     }
     if let Some(report) = &results.baseline_ratchet {
         for site in &report.new {
-            println!("{}:{}", site.file, site.line);
+            println!("{}", site_location(site));
         }
         for entry in &report.stale {
             println!("{}", entry.file);
@@ -222,15 +222,19 @@ fn print_baseline(report: &no_mistakes::check_ratchet::BaselineReport) {
             "unproven-query" => "Declare the executor or add a no-mistakes-unanalyzable reason",
             _ => site.message.as_deref().unwrap_or_default(),
         };
-        println!(
-            "New {} at {}:{} — {detail}",
-            site.kind, site.file, site.line
-        );
+        println!("New {} at {} — {detail}", site.kind, site_location(site));
     }
     for entry in &report.stale {
         println!(
             "Stale {} in {} ({}); prune with no-mistakes check --write-baseline",
             entry.kind, entry.file, entry.count
         );
+    }
+}
+
+fn site_location(site: &no_mistakes::check_ratchet::BaselineSite) -> std::borrow::Cow<'_, str> {
+    match site.line {
+        Some(line) => std::borrow::Cow::Owned(format!("{}:{line}", site.file)),
+        None => std::borrow::Cow::Borrowed(&site.file),
     }
 }

@@ -115,12 +115,21 @@ pub(super) fn scan(
                     );
                 }
                 for finding in produced {
-                    dedup.push(
+                    dedup.push_and_record(
                         &mut findings,
                         file,
                         site.clone(),
                         physical_source.as_deref(),
                         finding,
+                        |recorded| {
+                            if file_index < native_statement_count {
+                                prepared.prepared().record_baseline_native_finding(
+                                    recorded,
+                                    &file.path,
+                                    (star.line.max(1), star.column.max(1)),
+                                );
+                            }
+                        },
                     );
                 }
             }
@@ -153,12 +162,21 @@ pub(super) fn scan(
                     );
                 }
                 for finding in produced {
-                    dedup.push(
+                    dedup.push_and_record(
                         &mut findings,
                         file,
                         site.clone(),
                         physical_source.as_deref(),
                         finding,
+                        |recorded| {
+                            if file_index < native_statement_count {
+                                prepared.prepared().record_baseline_native_finding(
+                                    recorded,
+                                    &file.path,
+                                    (star.line.max(1), star.column.max(1)),
+                                );
+                            }
+                        },
                     );
                 }
             }

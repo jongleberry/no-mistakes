@@ -49,9 +49,29 @@ fn python_call_fingerprints_trim_nested_call_commas_but_keep_single_tuples() {
     let rust_call = fingerprint_call("sqlx::query(sql)", 0, true, None);
     let rust_call_comma = fingerprint_call("sqlx::query(sql,)", 0, true, None);
     assert_eq!(rust_call, rust_call_comma);
+    let rust_slice = fingerprint_call("client.query(sql, &[&a, &b])", 0, true, None);
+    let rust_slice_comma = fingerprint_call("client.query(sql, &[&a, &b,])", 0, true, None);
+    assert_eq!(rust_slice, rust_slice_comma);
+    let rust_nested = fingerprint_call("client.query(make_sql(a, b), Foo { a, b })", 0, true, None);
+    let rust_nested_comma = fingerprint_call(
+        "client.query(make_sql(a, b,), Foo { a, b, },)",
+        0,
+        true,
+        None,
+    );
+    assert_eq!(rust_nested, rust_nested_comma);
+    let rust_tuple_one = fingerprint_call("client.query(sql, (a,))", 0, true, None);
+    let rust_grouped = fingerprint_call("client.query(sql, (a))", 0, true, None);
+    assert_ne!(rust_tuple_one, rust_grouped);
+    let rust_tuple_two = fingerprint_call("client.query(sql, (a, b))", 0, true, None);
+    let rust_tuple_two_comma = fingerprint_call("client.query(sql, (a, b,))", 0, true, None);
+    assert_eq!(rust_tuple_two, rust_tuple_two_comma);
     let rust_macro = fingerprint_call("sqlx::query!(sql)", 0, true, None);
     let rust_macro_comma = fingerprint_call("sqlx::query!(sql,)", 0, true, None);
     assert_ne!(rust_macro, rust_macro_comma);
+    let rust_brace_macro = fingerprint_call("sqlx::query!{sql}", 0, true, None);
+    let rust_brace_macro_comma = fingerprint_call("sqlx::query!{sql,}", 0, true, None);
+    assert_ne!(rust_brace_macro, rust_brace_macro_comma);
 
     let py_reasons = exemptions(
         "# no-mistakes-unanalyzable: dynamic\ncur.execute(sql)\n",
@@ -59,8 +79,9 @@ fn python_call_fingerprints_trim_nested_call_commas_but_keep_single_tuples() {
     );
     assert_eq!(py_reasons.get(&2).map(String::as_str), Some("dynamic"));
     let rs_reasons = exemptions(
-        "sqlx::query(sql); // no-mistakes-unanalyzable: helper\n",
+        "// plain comment\nsqlx::query(sql); // no-mistakes-unanalyzable: helper\n",
         true,
     );
-    assert_eq!(rs_reasons.get(&1).map(String::as_str), Some("helper"));
+    assert_eq!(rs_reasons.get(&2).map(String::as_str), Some("helper"));
+    assert_eq!(rs_reasons.len(), 1);
 }

@@ -8,6 +8,7 @@ use std::{
 };
 
 mod python;
+mod rust;
 
 pub(super) fn collect(
     root: &Path,
@@ -64,44 +65,9 @@ fn fingerprint_call(
     literals: Option<&BTreeMap<Span, String>>,
 ) -> String {
     if rust {
-        let mut tokens: Vec<_> = rust_tokens(source)
-            .filter_map(|(token, span)| {
-                use ra_ap_rustc_lexer::TokenKind;
-                (!matches!(
-                    token,
-                    TokenKind::Whitespace
-                        | TokenKind::LineComment { .. }
-                        | TokenKind::BlockComment { .. }
-                ))
-                .then_some(slice(source, span))
-            })
-            .collect();
-        trim_rust_call_comma(&mut tokens);
-        crate::check_ratchet::fingerprint(tokens)
+        rust::fingerprint_call(source)
     } else {
         python::fingerprint_call(source, start, literals)
-    }
-}
-
-fn trim_rust_call_comma(tokens: &mut Vec<&str>) {
-    let [.., ",", ")"] = tokens.as_slice() else {
-        return;
-    };
-    let mut depth = 0;
-    for (index, token) in tokens.iter().enumerate().rev() {
-        match *token {
-            ")" => depth += 1,
-            "(" => {
-                depth -= 1;
-                if depth == 0 {
-                    if index > 0 && tokens[index - 1] != "!" {
-                        tokens.remove(tokens.len() - 2);
-                    }
-                    return;
-                }
-            }
-            _ => {}
-        }
     }
 }
 
@@ -126,7 +92,7 @@ fn exemptions(source: &str, rust: bool) -> BTreeMap<usize, String> {
             let before = &source[..start as usize];
             let comment = &source[start as usize + prefix..end as usize];
             let line = line_number(source, start);
-            let leading = before.rsplit('\n').next()?.trim().is_empty();
+            let leading = before.rsplit('\n').next().unwrap_or("").trim().is_empty();
             Some((
                 line + usize::from(leading),
                 super::fingerprint::reason(comment)?.to_owned(),
@@ -135,7 +101,9 @@ fn exemptions(source: &str, rust: bool) -> BTreeMap<usize, String> {
         .collect()
 }
 
-fn rust_tokens(source: &str) -> impl Iterator<Item = (ra_ap_rustc_lexer::TokenKind, Span)> + '_ {
+pub(super) fn rust_tokens(
+    source: &str,
+) -> impl Iterator<Item = (ra_ap_rustc_lexer::TokenKind, Span)> + '_ {
     ra_ap_rustc_lexer::tokenize(source, ra_ap_rustc_lexer::FrontmatterAllowed::No).scan(
         0,
         |start, token| {
@@ -147,7 +115,7 @@ fn rust_tokens(source: &str) -> impl Iterator<Item = (ra_ap_rustc_lexer::TokenKi
     )
 }
 
-fn slice(source: &str, (start, end): Span) -> &str {
+pub(super) fn slice(source: &str, (start, end): Span) -> &str {
     &source[start as usize..end as usize]
 }
 

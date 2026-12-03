@@ -1,6 +1,6 @@
 mod expr;
 pub(in crate::statements) use expr::arg_expr;
-use expr::{span_line, walk_expr};
+use expr::{span_position, walk_expr};
 
 mod dml;
 
@@ -34,7 +34,7 @@ pub(super) fn collect(
     let rels = base_relations(&select.from, ctes);
     let mut out = Vec::new();
     for item in crate::star_projection::visible_items(select, narrowed) {
-        collect_items(std::slice::from_ref(item), &rels, line, &mut out);
+        collect_items(std::slice::from_ref(item), &rels, (line, 1), &mut out);
     }
     out
 }
@@ -42,25 +42,25 @@ pub(super) fn collect(
 fn collect_items(
     items: &[SelectItem],
     rels: &[BaseRel],
-    line: usize,
+    position: (usize, usize),
     out: &mut Vec<SqlStarProjectionFact>,
 ) {
     for item in items {
-        let line = span_line(item.span(), line);
+        let position = span_position(item.span(), position);
         match item {
             SelectItem::Wildcard(_) => {
                 for rel in rels {
-                    push(out, &rel.table, false, None, line);
+                    push(out, &rel.table, false, None, position);
                 }
             }
             SelectItem::QualifiedWildcard(kind, _) => {
                 if let SelectItemQualifiedWildcardKind::ObjectName(name) = kind {
-                    record_qualified(rels, name, None, line, out);
+                    record_qualified(rels, name, None, position, out);
                 }
             }
             SelectItem::UnnamedExpr(expr)
             | SelectItem::ExprWithAlias { expr, .. }
-            | SelectItem::ExprWithAliases { expr, .. } => walk_expr(expr, rels, line, out),
+            | SelectItem::ExprWithAliases { expr, .. } => walk_expr(expr, rels, position, out),
         }
     }
 }
@@ -105,13 +105,13 @@ fn record_qualified(
     rels: &[BaseRel],
     name: &ObjectName,
     within_function: Option<String>,
-    line: usize,
+    position: (usize, usize),
     out: &mut Vec<SqlStarProjectionFact>,
 ) {
     let Some(rel) = resolve(rels, name) else {
         return;
     };
-    push(out, &rel.table, true, within_function, line);
+    push(out, &rel.table, true, within_function, position);
 }
 
 fn resolve<'a>(rels: &'a [BaseRel], name: &ObjectName) -> Option<&'a BaseRel> {
@@ -134,13 +134,14 @@ fn push(
     relation: &str,
     qualified: bool,
     within_function: Option<String>,
-    line: usize,
+    (line, column): (usize, usize),
 ) {
     out.push(SqlStarProjectionFact {
         relation: relation.to_string(),
         qualified,
         within_function,
         line,
+        column: column.max(1),
     });
 }
 

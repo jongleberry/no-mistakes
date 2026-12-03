@@ -275,6 +275,7 @@ fn executed_unresolved_star_records_advisories_and_respects_exemptions() {
         qualified: false,
         within_function: within_function.map(str::to_string),
         line,
+        column: 1,
     };
 
     check_executed_unresolved_star(

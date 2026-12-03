@@ -11,7 +11,7 @@ export interface CheckBaselineEntry {
 export interface CheckBaselineSite {
   kind: CheckBaselineKind;
   file: string;
-  line: number;
+  line?: number;
   fingerprint: string;
   exemption?: string;
   message?: string;

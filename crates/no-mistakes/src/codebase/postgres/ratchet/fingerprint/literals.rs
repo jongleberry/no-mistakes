@@ -16,10 +16,19 @@ pub(super) struct LiteralValues<'a> {
     pub(super) sql_parts: BTreeMap<u32, String>,
 }
 
-pub(super) fn collect<'a>(program: &Program<'a>, calls: &BTreeSet<Span>) -> LiteralValues<'a> {
+pub(super) fn collect<'a>(
+    program: &Program<'a>,
+    calls: &BTreeSet<Span>,
+    extra_ranges: &BTreeSet<Span>,
+) -> LiteralValues<'a> {
+    let all: BTreeSet<Span> = calls
+        .iter()
+        .copied()
+        .chain(extra_ranges.iter().copied())
+        .collect();
     let mut end = 0;
     let mut ranges = Vec::new();
-    for &(start, stop) in calls {
+    for (start, stop) in all {
         if stop > end {
             end = stop;
             ranges.push((start, end));

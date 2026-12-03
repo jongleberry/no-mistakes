@@ -85,4 +85,27 @@ fn directive_reason_extracts_file_inline_next_line_and_rejects_mismatches() {
     );
     assert_eq!(index.line_reason("rule-d", 5, true), None);
     assert_eq!(index.line_reason("rule-missing", 3, true), None);
+    assert_eq!(
+        index.directive_reason(
+            "rule-c",
+            &SuppressionDirective {
+                kind: SuppressionDirectiveKind::Line,
+                line: usize::MAX,
+            },
+            true,
+        ),
+        None
+    );
+    assert_eq!(
+        index.directive_reason(
+            "rule-missing",
+            &SuppressionDirective {
+                kind: SuppressionDirectiveKind::Line,
+                line: 99,
+            },
+            true,
+        ),
+        None
+    );
+    assert_eq!(rule_reason("rule-a", "rule-a"), None);
 }

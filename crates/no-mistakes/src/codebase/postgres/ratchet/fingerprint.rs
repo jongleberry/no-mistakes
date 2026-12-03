@@ -21,7 +21,7 @@ pub(crate) fn fingerprints(
     program: &Program<'_>,
     source: &str,
     embedded: &[(EmbeddedSqlOptions, EmbeddedSqlFileFacts)],
-    low: &Option<FileFacts>,
+    low: Option<&FileFacts>,
 ) -> CallFingerprints {
     let spans = embedded
         .iter()
@@ -56,7 +56,16 @@ pub(crate) fn fingerprints(
     if spans.is_empty() {
         return CallFingerprints::default();
     }
-    let literals = literals::collect(program, &spans);
+    let init_spans: BTreeSet<Span> = low
+        .iter()
+        .flat_map(|facts| {
+            facts
+                .ratchet_call_inits
+                .values()
+                .flat_map(|inits| inits.iter().copied())
+        })
+        .collect();
+    let literals = literals::collect(program, &spans, &init_spans);
     let lines = source_line_starts(source);
     let reasons = program
         .comments
@@ -72,43 +81,52 @@ pub(crate) fn fingerprints(
         })
         .collect();
     let calls = crate::ast::with_cached_tokens(path, program, |tokens| {
+        let canonical_span = |span: Span| -> Vec<String> {
+            let first = tokens.partition_point(|token| token.span().end <= span.0);
+            let end = first + tokens[first..].partition_point(|token| token.span().start < span.1);
+            let selected = &tokens[first..end];
+            selected
+                .iter()
+                .enumerate()
+                .filter_map(|(index, token)| {
+                    let range = token.span();
+                    if token.kind() == Kind::Comma
+                        && selected
+                            .get(index + 1)
+                            .is_some_and(|next| match next.kind() {
+                                Kind::RParen | Kind::RCurly => true,
+                                Kind::RBrack => {
+                                    index > 0
+                                        && !matches!(
+                                            selected[index - 1].kind(),
+                                            Kind::LBrack | Kind::Comma
+                                        )
+                                }
+                                _ => false,
+                            })
+                    {
+                        return None;
+                    }
+                    let text = source.get(range.start as usize..range.end as usize)?;
+                    Some(canonical_js_token(
+                        token.kind(),
+                        text,
+                        range.start,
+                        &literals,
+                    ))
+                })
+                .collect()
+        };
         spans
             .into_iter()
             .map(|span| {
-                let first = tokens.partition_point(|token| token.span().end <= span.0);
-                let end =
-                    first + tokens[first..].partition_point(|token| token.span().start < span.1);
-                let parts = tokens[first..end]
-                    .iter()
-                    .enumerate()
-                    .filter_map(|(index, token)| {
-                        let range = token.span();
-                        let selected = &tokens[first..end];
-                        if token.kind() == Kind::Comma
-                            && selected
-                                .get(index + 1)
-                                .is_some_and(|next| match next.kind() {
-                                    Kind::RParen | Kind::RCurly => true,
-                                    Kind::RBrack => {
-                                        index > 0
-                                            && !matches!(
-                                                selected[index - 1].kind(),
-                                                Kind::LBrack | Kind::Comma
-                                            )
-                                    }
-                                    _ => false,
-                                })
-                        {
-                            return None;
-                        }
-                        let text = source.get(range.start as usize..range.end as usize)?;
-                        Some(canonical_js_token(
-                            token.kind(),
-                            text,
-                            range.start,
-                            &literals,
-                        ))
-                    });
+                let mut parts = canonical_span(span);
+                if let Some(inits) = low.and_then(|facts| facts.ratchet_call_inits.get(&span)) {
+                    for &init in inits {
+                        parts.push("=init=".to_string());
+                        parts.extend(canonical_span(init));
+                    }
+                }
                 (span, crate::check_ratchet::fingerprint(parts))
             })
             .collect()

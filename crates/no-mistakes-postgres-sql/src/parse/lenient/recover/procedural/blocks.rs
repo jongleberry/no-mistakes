@@ -58,16 +58,14 @@ impl BodyState {
         }
         if word(first, "CASE") {
             let header = wrapper::case_header(code);
-            if let Some(simple) = header.map(|(_, simple)| simple).or_else(|| {
-                boundary(code, "WHEN")
-                    .filter(|&when| boundary(&code[when..], "THEN").is_some())
-                    .map(|when| when > 1)
-            }) {
-                self.blocks.push(wrapper::Block::Case {
-                    has_else: false,
-                    simple,
-                });
-            }
+            let simple = header.map_or_else(
+                || boundary(code, "WHEN").is_some_and(|when| when > 1),
+                |(_, simple)| simple,
+            );
+            self.blocks.push(wrapper::Block::Case {
+                has_else: false,
+                simple,
+            });
             return Some(
                 header.is_some_and(|(at, _)| at + 1 == code.len() || self.control(&code[at + 1..])),
             );

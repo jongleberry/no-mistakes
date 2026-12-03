@@ -25,6 +25,31 @@ pub(super) fn expand_matrix(job: &Mapping) -> Result<Vec<BTreeMap<String, Value>
     Ok(rows)
 }
 
+pub(super) fn unoverwritten_base_rows(
+    job: &Mapping,
+    referenced_roots: &[&str],
+) -> Option<Vec<BTreeMap<String, Value>>> {
+    let strategy = job.get("strategy").and_then(Value::as_mapping)?;
+    let matrix = (!strategy.contains_key("<<"))
+        .then(|| strategy.get("matrix").and_then(Value::as_mapping))??;
+    if matrix.contains_key("<<") || matrix.contains_key("exclude") {
+        return None;
+    }
+    if let Some(include) = matrix.get("include") {
+        let touches = include.as_sequence()?.iter().any(|item| {
+            item.as_mapping().is_none_or(|map| {
+                map.keys().any(|k| {
+                    k.as_str().is_none_or(|n| referenced_roots.iter().any(|r| r.eq_ignore_ascii_case(n)))
+                })
+            })
+        });
+        if touches {
+            return None;
+        }
+    }
+    base_matrix_rows(matrix).ok().filter(|rows| !rows.is_empty())
+}
+
 fn base_matrix_rows(matrix: &Mapping) -> Result<Vec<BTreeMap<String, Value>>, String> {
     let mut axes: Vec<(&str, &[Value])> = Vec::new();
     for (key, value) in matrix {

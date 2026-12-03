@@ -502,6 +502,8 @@ ESLint 11:19 no-mistakes/pagination-no-exact-limit-has-next (exactLimit) Fetch l
 ESLint 15:12 no-mistakes/pagination-no-exact-limit-has-next (exactLimit) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
 ESLint 19:12 no-mistakes/pagination-no-exact-limit-has-next (exactLimit) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
 ESLint 24:12 no-mistakes/pagination-no-exact-limit-has-next (exactLimit) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+ESLint 30:12 no-mistakes/pagination-no-exact-limit-has-next (exactLimit) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+ESLint 34:12 no-mistakes/pagination-no-exact-limit-has-next (exactLimit) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
 Oxlint 3:9 no-mistakes(pagination-no-exact-limit-has-next) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
 Oxlint 4:20 no-mistakes(pagination-no-exact-limit-has-next) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
 Oxlint 5:3 no-mistakes(pagination-no-exact-limit-has-next) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
@@ -509,6 +511,8 @@ Oxlint 11:19 no-mistakes(pagination-no-exact-limit-has-next) Fetch limit + 1 row
 Oxlint 15:12 no-mistakes(pagination-no-exact-limit-has-next) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
 Oxlint 19:12 no-mistakes(pagination-no-exact-limit-has-next) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
 Oxlint 24:12 no-mistakes(pagination-no-exact-limit-has-next) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+Oxlint 30:12 no-mistakes(pagination-no-exact-limit-has-next) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+Oxlint 34:12 no-mistakes(pagination-no-exact-limit-has-next) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
 
 ## playwright-assertion-timeout-cap
 eslint-snippets/fixture/playwright-assertion-timeout-cap/branches.spec.ts

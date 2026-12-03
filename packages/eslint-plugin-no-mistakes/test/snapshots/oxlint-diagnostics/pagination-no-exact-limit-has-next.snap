@@ -47,5 +47,19 @@
     "file": "eslint-snippets/fixture/pagination-no-exact-limit-has-next/invalid.mjs",
     "line": 24,
     "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit."
+  },
+  {
+    "code": "no-mistakes(pagination-no-exact-limit-has-next)",
+    "column": 12,
+    "file": "eslint-snippets/fixture/pagination-no-exact-limit-has-next/invalid.mjs",
+    "line": 30,
+    "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit."
+  },
+  {
+    "code": "no-mistakes(pagination-no-exact-limit-has-next)",
+    "column": 12,
+    "file": "eslint-snippets/fixture/pagination-no-exact-limit-has-next/invalid.mjs",
+    "line": 34,
+    "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit."
   }
 ]

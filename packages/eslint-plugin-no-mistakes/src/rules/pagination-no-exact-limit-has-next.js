@@ -43,10 +43,10 @@ function overfetches(rows, limit, context) {
   const fetchFunction = findContainingFunction(init);
   if (
     limitVariable?.references.some((reference) => {
-      if (!reference.isWrite() || reference.init) return false;
+      if (!reference.isWrite()) return false;
       const { identifier } = reference;
       return (
-        findContainingFunction(identifier) !== fetchFunction ||
+        (!reference.init && findContainingFunction(identifier) !== fetchFunction) ||
         (identifier.range[0] >= init.range[0] && identifier.range[0] < limit.range[0])
       );
     })
@@ -73,7 +73,10 @@ function overfetches(rows, limit, context) {
     const callee = unwrapExpression(value.callee);
     const method = memberPropertyName(callee);
     if (method === "limit" || method === "take") return plusOne(value.arguments[0]);
-    if (value.arguments.length === 0 && ["execute", "fetch", "all"].includes(method)) {
+    if (
+      ["offset", "skip", "orderBy"].includes(method) ||
+      (value.arguments.length === 0 && ["execute", "fetch", "all"].includes(method))
+    ) {
       value = unwrapExpression(callee.object);
       continue;
     }

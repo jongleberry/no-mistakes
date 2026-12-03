@@ -24,7 +24,7 @@ async function page(limit) {
 
 ## Options
 
-Enable this rule explicitly. The optional `names` array replaces the default flag names `hasNext` and `hasMore`. The rule checks variable initializers, assignments, and object properties comparing a list's length to the identifier `limit` with strict equality or greater-than-or-equal, including reversed operands. It recognizes a fetch for one extra row when the list is a local constant initialized by a call that takes `limit + 1` directly, via a `limit` or `take` option, or via a corresponding query builder method.
+Enable this rule explicitly. The optional `names` array replaces the default flag names `hasNext` and `hasMore`. The rule checks variable initializers, assignments, and object properties comparing a list's length to the identifier `limit` with strict equality or greater-than-or-equal, including reversed operands. It recognizes a fetch for one extra row when the list is a local constant initialized by a call that takes `limit + 1` directly, via a `limit` or `take` option, or via a corresponding query builder method. It follows `offset`, `skip`, and `orderBy` modifiers while looking for the nearest limit.
 
 ## Fix
 

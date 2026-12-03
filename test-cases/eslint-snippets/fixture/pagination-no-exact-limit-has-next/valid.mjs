@@ -31,3 +31,12 @@ async function normalizedLimit(api, limit) {
   const rows = await api.fetch(limit + 1);
   return { hasNext: rows.length >= limit };
 }
+async function offsetAfterLimit(limit, offset) {
+  const rows = await query.limit(limit + 1).offset(offset).execute();
+  return { hasNext: rows.length >= limit };
+}
+async function previouslyInitialized() {
+  const limit = 10;
+  const rows = await findRows({ limit: limit + 1 });
+  return { hasNext: rows.length >= limit };
+}

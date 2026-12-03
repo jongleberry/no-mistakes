@@ -23,3 +23,13 @@ async function changedLimit(limit) {
   limit += 1;
   return { hasNext: rows.length >= limit };
 }
+async function initializedAgain() {
+  var limit = 10;
+  const rows = await findRows({ limit: limit + 1 });
+  var limit = 11;
+  return { hasNext: rows.length >= limit };
+}
+async function offsetIsNotLimit(limit) {
+  const rows = await query.limit(limit).offset(limit + 1).execute();
+  return { hasMore: rows.length >= limit };
+}

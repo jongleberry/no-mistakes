@@ -31,7 +31,14 @@ impl PreparedDisableDirectives {
             .filter(|(_, file_facts)| file_facts.parse_error.is_some())
             .map(|(path, _)| relative_slash_path(&self.root, path))
             .collect();
-        let mut findings = self.findings_excluding_unparsed(consumed, &unparsed_files);
+        let mut consumed = std::borrow::Cow::Borrowed(consumed);
+        if let Some(sink) = &facts.baseline_sql_gaps {
+            let exemptions = sink.consumed.lock().unwrap();
+            if !exemptions.is_empty() {
+                consumed.to_mut().extend(exemptions.iter().cloned());
+            }
+        }
+        let mut findings = self.findings_excluding_unparsed(&consumed, &unparsed_files);
         if config.report_unused_disable_directives == DisableDirectivePolicy::Ignore {
             return Ok(findings);
         }
@@ -112,7 +119,7 @@ impl PreparedDisableDirectives {
                 comments,
                 read_failures: Vec::new(),
             }
-            .findings_excluding_unparsed(consumed, &unparsed_files),
+            .findings_excluding_unparsed(&consumed, &unparsed_files),
         );
         super::super::sort_findings(&mut findings);
         Ok(findings)

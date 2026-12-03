@@ -26,10 +26,10 @@ pub(in crate::check_ratchet) fn line_at<'a>(
     line: usize,
 ) -> (&'a str, Option<(u32, u32)>) {
     let file = files.entry(file.to_owned()).or_insert_with(|| {
-        let Some(path) = sources.validated_regular_path(root, &root.join(file)) else {
-            return Lines::default();
-        };
-        let Ok(source) = sources.read_source_path(&path) else {
+        let Some(source) = sources
+            .validated_regular_path(root, &root.join(file))
+            .and_then(|path| sources.read_source_path(&path).ok())
+        else {
             return Lines::default();
         };
         let starts = std::iter::once(0)

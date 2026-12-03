@@ -13,7 +13,12 @@ pub(super) fn rule_reason<'a>(part: &'a str, rule: &str) -> Option<&'a str> {
 }
 
 impl<S: AsRef<str>> DisableCommentIndex<S> {
-    pub(crate) fn line_reason(&self, rule: &str, line: u32, track_quotes: bool) -> Option<String> {
+    pub(crate) fn line_reason(
+        &self,
+        rule: &str,
+        line: u32,
+        track_quotes: bool,
+    ) -> Option<(String, SuppressionDirective)> {
         let directive = match self.matching(rule, Some(line), track_quotes)? {
             DisableDirective::File { line } => SuppressionDirective {
                 kind: SuppressionDirectiveKind::File,
@@ -28,7 +33,10 @@ impl<S: AsRef<str>> DisableCommentIndex<S> {
                 line: line as usize,
             },
         };
-        self.directive_reason(rule, &directive, track_quotes)
+        Some((
+            self.directive_reason(rule, &directive, track_quotes)?,
+            directive,
+        ))
     }
 
     pub(crate) fn directive_reason(

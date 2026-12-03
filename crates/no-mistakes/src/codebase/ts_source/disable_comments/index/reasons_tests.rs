@@ -72,15 +72,15 @@ fn directive_reason_extracts_file_inline_next_line_and_rejects_mismatches() {
         None
     );
     assert_eq!(
-        index.line_reason("rule-a", 3, true).as_deref(),
+        index.line_reason("rule-a", 3, true).map(|(reason, _)| reason).as_deref(),
         Some("file reason")
     );
     assert_eq!(
-        index.line_reason("rule-b", 3, true).as_deref(),
+        index.line_reason("rule-b", 3, true).map(|(reason, _)| reason).as_deref(),
         Some("next reason")
     );
     assert_eq!(
-        index.line_reason("rule-c", 4, true).as_deref(),
+        index.line_reason("rule-c", 4, true).map(|(reason, _)| reason).as_deref(),
         Some("inline reason")
     );
     assert_eq!(index.line_reason("rule-d", 5, true), None);

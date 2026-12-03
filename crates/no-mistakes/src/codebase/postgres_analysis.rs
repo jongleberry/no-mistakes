@@ -104,9 +104,13 @@ pub(crate) type SqlAdvisoryKey = (
 );
 type NativeFindingKey = (String, String, usize, String);
 type NativeStatementDigests = std::collections::BTreeMap<(u64, u64), String>;
+type ConsumedDirectives = std::collections::BTreeSet<
+    crate::codebase::rules::disable_directive_audit::ConsumedDisableDirective,
+>;
 
 #[derive(Default)]
 pub(crate) struct BaselineSqlEvidence {
+    pub(crate) consumed: std::sync::Mutex<ConsumedDirectives>,
     pub(crate) gaps: dashmap::DashMap<std::path::PathBuf, SqlGapSites>,
     pub(crate) offsets:
         dashmap::DashMap<(String, usize, String), std::collections::BTreeSet<String>>,

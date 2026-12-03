@@ -9,6 +9,16 @@ fn root() -> PathBuf {
 }
 
 #[test]
+fn invalid_write_path_pattern_selects_no_files() {
+    let root = root();
+    let plan = CheckFactPlan {
+        postgres_write_sql_include: vec!["[".into()],
+        ..Default::default()
+    };
+    assert!(write_sql_paths(&root, &[root.join("sql/locations.sql")], &plan).is_empty());
+}
+
+#[test]
 fn projections_are_prepared_once_and_borrowed_for_repeated_consumers() {
     let root = root();
     let sql = root.join("sql/locations.sql");

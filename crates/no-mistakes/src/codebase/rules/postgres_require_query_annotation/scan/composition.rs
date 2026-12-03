@@ -43,10 +43,20 @@ pub(super) fn diagnostics(
         if let Some(observer) = observer {
             observer.increment("postgres.sql.variants_skipped_invalid", skipped);
         }
-        if facts.prepared().baseline_sql_gaps.is_some() {
+        if let Some(sink) = &facts.prepared().baseline_sql_gaps {
             let exemption = sources
                 .suppressions_for_path(&embedded.path)
-                .and_then(|index| index.line_reason(RULE_ID, call.line, true));
+                .and_then(|index| index.line_reason(RULE_ID, call.line, true))
+                .map(|(reason, directive)| {
+                    sink.consumed.lock().unwrap().insert(
+                        crate::codebase::rules::disable_directive_audit::ConsumedDisableDirective {
+                            source_file: file.into(),
+                            rule: RULE_ID.into(),
+                            directive,
+                        },
+                    );
+                    reason
+                });
             facts.prepared().record_baseline_sql_gap_with_exemption(
                 &embedded.path,
                 *span,

@@ -109,6 +109,8 @@ fn unwrap_package_runner<'a>(name: &str, words: &'a [Word], start: usize) -> Opt
         .flatten()
 }
 
+const TS_NODE_BOOL_FLAGS: &str = "pHTshiv";
+
 fn unwrap_ts_node<'a>(words: &'a [Word], mut index: usize) -> Option<ScriptArg<'a>> {
     let mut dir_flag = None;
     while let Some(word) = words.get(index) {
@@ -118,7 +120,10 @@ fn unwrap_ts_node<'a>(words: &'a [Word], mut index: usize) -> Option<ScriptArg<'
                 .get(index + 1)
                 .map(|next| dir_flag.map_or(ScriptArg::Path(next), ScriptArg::DirectoryFlag));
         }
-        if TSX_INLINE_FLAGS.contains(&text) || text.starts_with("--eval=") {
+        if TSX_INLINE_FLAGS.contains(&text)
+            || text.starts_with("--eval=")
+            || super::shell_cmd::clustered_value_option(text, "e", Some(TS_NODE_BOOL_FLAGS))
+        {
             return None;
         }
         if let Some(skip) = noop_directory_flag(words, index, false) {
@@ -132,7 +137,7 @@ fn unwrap_ts_node<'a>(words: &'a [Word], mut index: usize) -> Option<ScriptArg<'
             continue;
         }
         if TS_NODE_VAL_FLAGS.contains(&text)
-            || super::shell_cmd::clustered_value_option(text, "PrCOID", Some("HTshiv"))
+            || super::shell_cmd::clustered_value_option(text, "PrCOID", Some(TS_NODE_BOOL_FLAGS))
         {
             index += 2;
             continue;

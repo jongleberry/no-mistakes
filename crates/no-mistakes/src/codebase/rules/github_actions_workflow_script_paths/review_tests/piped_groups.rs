@@ -69,3 +69,25 @@ fn dynamic_bash_shopt_flag_and_lastpipe_context_branches() {
         "{enabled_lastpipe:?}"
     );
 }
+
+#[test]
+fn ts_node_clustered_eval_flags_stay_silent_and_option_clusters_keep_advisory() {
+    for inline in [
+        "ts-node --cwd=scripts -pe 'console.log(1)'\n",
+        "ts-node --cwd=scripts -Te 'console.log(1)'\n",
+    ] {
+        let hits = scan_script(inline, WorkingDir::Known(String::new()), &dirs());
+        assert!(hits.is_empty(), "{inline}: {hits:?}");
+    }
+    let clustered_val = scan_script(
+        "ts-node --cwd=scripts -pP tsconfig.json ./build.ts\n",
+        WorkingDir::Known(String::new()),
+        &dirs(),
+    );
+    assert!(
+        clustered_val.iter().any(|hit| {
+            matches!(&hit.kind, ScriptHitKind::Unanalyzable { token, .. } if token == "--cwd=scripts")
+        }),
+        "{clustered_val:?}"
+    );
+}

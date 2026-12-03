@@ -1,9 +1,10 @@
-use super::{empty_results, fact_collection, finite_set_plan, prepared, results, CheckResults};
+use super::{fact_collection, finite_set_plan, prepared, results, CheckResults};
 use crate::check_discovery::{discover_check_file_views_from_snapshot, select_graph_files};
 use crate::check_parallel::{run_domain_checks, DomainCheckInputs};
 use anyhow::Result;
 use no_mistakes::check_ratchet::BaselineCoverage;
 use no_mistakes::codebase::rules::disable_directive_audit::PreparedDisableDirectives;
+use no_mistakes::codebase::rules::rule_selectors::RuleSelection;
 use no_mistakes::diagnostics::{measure_if_enabled, TimingKind};
 use no_mistakes::invocation::{check_timeout, set_timeout_phase};
 use std::{path::PathBuf, sync::Arc};
@@ -15,7 +16,6 @@ pub use entry::{
     run_all_with_evidence, run_all_with_options, run_all_with_sql_verdicts, write_baseline,
     AnalysisOptions,
 };
-
 fn run(
     session: &Arc<no_mistakes::codebase::analysis_session::AnalysisSession>,
     root: PathBuf,
@@ -25,11 +25,7 @@ fn run(
     options: AnalysisOptions,
     (check_discovery_deadline, write_baseline): (fn() -> Result<()>, bool),
 ) -> Result<CheckResults> {
-    let include_sql_verdicts = options.include_sql_verdicts;
-    let selection = no_mistakes::codebase::rules::rule_selectors::RuleSelection::parse(
-        &options.only,
-        &options.skip,
-    )?;
+    let selection = RuleSelection::parse(&options.only, &options.skip)?;
     let session = session.scoped_checks();
     session.enable_partial_checks();
     set_timeout_phase("check.prepare");
@@ -80,17 +76,9 @@ fn run(
         && disable_directives.is_empty()
     {
         fact_collection::release_extract_programs(&session);
-        let mut results = empty_results([None]);
-        results
-            .warnings
-            .extend(config.analysis_warnings.iter().cloned());
-        results.analysis_warning_count = config.analysis_warnings.len();
-        results
-            .analysis_fallbacks
-            .clone_from(&config.analysis_fallbacks);
+        let mut results = CheckResults::empty_with_config(config);
         results.include_suppressed = include_suppressed;
-        results.include_sql_verdicts = include_sql_verdicts;
-        results.skipped_rules.clone_from(&config.skipped_rules);
+        results.include_sql_verdicts = options.include_sql_verdicts;
         results.runner_config_deadlines = runner_deadline_plan
             .as_ref()
             .map(|plan| plan.deadline_evidence(&Default::default()));
@@ -108,7 +96,7 @@ fn run(
     let needs_shared_facts = check_plan.fact_demand.needs_shared_facts();
     let coverage = baseline
         .as_ref()
-        .map_or(Ok(BaselineCoverage::Incomplete), |baseline| {
+        .map(|baseline| {
             baseline.coverage(
                 config,
                 &check_plan.plan,
@@ -116,7 +104,9 @@ fn run(
                 &session,
                 &disable_directives,
             )
-        })?;
+        })
+        .transpose()?
+        .unwrap_or(BaselineCoverage::Incomplete);
     let (discovered, graph_files) = select_graph_files(
         views,
         needs_shared_facts,

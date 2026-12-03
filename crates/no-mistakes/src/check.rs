@@ -5,6 +5,8 @@ use no_mistakes::cli::{resolve_root, Format};
 use std::path::PathBuf;
 use std::process::ExitCode;
 mod output;
+mod run;
+use run::run_selected_checks;
 
 #[derive(Args, Debug)]
 pub(crate) struct CheckArgs {
@@ -95,24 +97,6 @@ pub(crate) fn run(args: CheckArgs) -> Result<ExitCode> {
     } else {
         ExitCode::SUCCESS
     })
-}
-
-fn run_selected_checks(root: PathBuf, args: &CheckArgs) -> Result<check_runner::CheckResults> {
-    let config = args.config.clone();
-    let tsconfig = args.tsconfig.clone();
-    let suppressed = args.include_suppressed;
-    let deadlines = args.include_runner_config_deadlines;
-    let options = check_runner::AnalysisOptions {
-        effort: args.effort,
-        include_sql_verdicts: args.include_sql_verdicts,
-        only: args.only.clone(),
-        skip: args.skip.clone(),
-    };
-    if args.write_baseline {
-        check_runner::write_baseline(root, config, tsconfig, suppressed, deadlines, options)
-    } else {
-        check_runner::run_all_with_options(root, config, tsconfig, suppressed, deadlines, options)
-    }
 }
 
 fn record_missing_check_timings(results: &check_runner::CheckResults) {

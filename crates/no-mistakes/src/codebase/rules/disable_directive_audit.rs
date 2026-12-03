@@ -114,9 +114,17 @@ impl PreparedDisableDirectives {
             && config.report_unused_disable_directives != DisableDirectivePolicy::Report
         {
             let audit_hygiene = config.audits_disable_directives() && !config.rules.is_empty();
+            let exclusions = selector_exclusions::SelectorExclusions::from_config(config);
             paths.extend(
-                scopes::comment_scopes(&self.root, config, deleted, audit_hygiene, Some(session))?
-                    .into_keys(),
+                scopes::comment_scopes(
+                    &self.root,
+                    config,
+                    deleted,
+                    audit_hygiene,
+                    Some(session),
+                    &exclusions,
+                )?
+                .into_keys(),
             );
         }
         Ok(paths)

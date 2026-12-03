@@ -1,6 +1,20 @@
-use super::{BaselineSite, CheckFactMap};
+use super::{relative_slash_path, BaselineSite, CheckFactMap, NoMistakesConfig, Path, RuleFinding};
+use crate::check_ratchet::REQUIRED_PREDICATE_OWNER_PROFILE;
+use std::collections::{BTreeMap, BTreeSet};
 
-pub(super) fn expand(facts: &CheckFactMap, sites: Vec<BaselineSite>) -> Vec<BaselineSite> {
+pub(super) fn allow_profiles(config: &NoMistakesConfig, finding: &RuleFinding) -> BTreeSet<String> {
+    if finding.rule == no_mistakes_rule_kernel::rule_ids::UNUSED_ALLOW_ENTRY {
+        config.unused_allow_policies.profiles(finding)
+    } else {
+        BTreeSet::new()
+    }
+}
+
+pub(super) fn expand(
+    root: &Path,
+    facts: &CheckFactMap,
+    sites: Vec<BaselineSite>,
+) -> Vec<BaselineSite> {
     let Some(sink) = &facts.baseline_sql_gaps else {
         return sites;
     };
@@ -21,8 +35,22 @@ pub(super) fn expand(facts: &CheckFactMap, sites: Vec<BaselineSite>) -> Vec<Base
                     message.clone(),
                 ))
             });
-        let count = owners.map_or(1, |owners| owners.len());
-        expanded.extend(std::iter::repeat_n(site, count));
+        let Some(owners) = owners else {
+            expanded.push(site);
+            continue;
+        };
+        let mut counts = BTreeMap::new();
+        for (path, _) in owners.iter() {
+            *counts.entry(path).or_insert(0) += 1;
+        }
+        for (path, count) in counts {
+            let mut attributed = site.clone();
+            let file = relative_slash_path(root, path);
+            attributed
+                .analysis_profiles
+                .insert(format!("{REQUIRED_PREDICATE_OWNER_PROFILE}{file}"));
+            expanded.extend(std::iter::repeat_n(attributed, count));
+        }
     }
     expanded
 }

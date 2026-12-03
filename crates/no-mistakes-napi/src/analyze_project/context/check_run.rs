@@ -60,7 +60,7 @@ impl SharedCheckContext {
     ) -> Result<no_mistakes::check_runner::CheckResults> {
         use no_mistakes::check_parallel::{run_domain_checks, DomainCheckInputs};
         use no_mistakes::check_ratchet::{BaselineCoverage, BaselineRun};
-        use no_mistakes::check_runner::{empty_results, results};
+        use no_mistakes::check_runner::{results, CheckResults};
         let session = self.session.clone();
         let all_files = self
             .fact_files
@@ -102,13 +102,9 @@ impl SharedCheckContext {
             && self.disable_directives.is_empty()
             && !baseline_checks_enabled
         {
-            let mut empty = empty_results([None]);
-            empty.warnings.extend(config.analysis_warnings.iter().cloned());
-            empty.analysis_warning_count = config.analysis_warnings.len();
-            empty.analysis_fallbacks.clone_from(&config.analysis_fallbacks);
+            let mut empty = CheckResults::empty_with_config(config);
             empty.include_suppressed = include_suppressed;
             empty.include_sql_verdicts = include_sql_verdicts;
-            empty.skipped_rules.clone_from(&config.skipped_rules);
             empty.runner_config_deadlines = runner_config_deadlines;
             empty.finish_baseline(baseline, BaselineCoverage::Incomplete)?;
             return Ok(empty);

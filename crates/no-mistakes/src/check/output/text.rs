@@ -80,3 +80,44 @@ pub(super) fn print_baseline(report: &no_mistakes::check_ratchet::BaselineReport
 
 #[cfg(test)]
 mod tests;
+
+pub(super) fn print_skipped_rules_human(
+    skipped: &[no_mistakes::codebase::rules::rule_selectors::SkippedRule],
+) {
+    if skipped.is_empty() {
+        return;
+    }
+    let noun = if skipped.len() == 1 { "rule" } else { "rules" };
+    let mut selectors = Vec::new();
+    for entry in skipped {
+        let kind = match entry.reason {
+            no_mistakes::codebase::rules::rule_selectors::SkippedRuleReason::MatchedSkip => "skip",
+            no_mistakes::codebase::rules::rule_selectors::SkippedRuleReason::ExcludedByOnly => {
+                "only"
+            }
+        };
+        let label = format!("{kind}: {}", entry.selector);
+        if !selectors.contains(&label) {
+            selectors.push(label);
+        }
+    }
+    let rules = skipped
+        .iter()
+        .map(skipped_rule_label)
+        .collect::<Vec<_>>()
+        .join(", ");
+    println!(
+        "skipped {} {noun} ({}): {rules}",
+        skipped.len(),
+        selectors.join("; ")
+    );
+}
+
+pub(super) fn skipped_rule_label(
+    entry: &no_mistakes::codebase::rules::rule_selectors::SkippedRule,
+) -> String {
+    match entry.application_index {
+        Some(index) => format!("{}#{index}", entry.rule),
+        None => entry.rule.clone(),
+    }
+}

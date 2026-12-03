@@ -30,8 +30,8 @@ Generate the baseline with the same
 configuration and analysis effort as CI.
 
 Each entry records a kind, a repository-relative file, a fingerprint, and an
-occurrence count. SQL entries can include opaque `analysisProfiles` identifiers
-so refresh can preserve debt outside the active SQL scans. A DDL-only run
+occurrence count. Entries can include opaque `analysisProfiles` identifiers so
+refresh can preserve debt outside the active producer scope. A DDL-only run
 preserves allowances for stored routine bodies that require the full SQL
 projection. Identical fingerprints with different profile sets have separate
 occurrence counts.
@@ -94,7 +94,10 @@ directive advisories. Deleting an in-scope file makes its advisory allowance
 stale, so a refresh prunes it. Files excluded by the producer configuration
 keep their allowances. For required-predicate advisories attributed to an
 imported SQL helper, each executor call consumes an allowance while the
-advisory remains grouped at the helper.
+advisory remains grouped at the helper. Refresh uses the executor's path to
+check whether that allowance was observed. For advisory findings about unused rule
+options, refresh uses the application that owned the allowance. Rule selectors preserve
+unverified disable-directive allowances during a partial check.
 
 A rule application with `severity: advisory` can produce a new gate failure
 through its ordinary advisory finding. Fix the finding as you would the same

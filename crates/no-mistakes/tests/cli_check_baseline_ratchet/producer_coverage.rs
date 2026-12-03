@@ -182,3 +182,62 @@ fn baseline_ratchet_refresh_prunes_deleted_advisory_sources_in_scope() {
         );
     }
 }
+
+#[test]
+fn baseline_ratchet_preserves_directive_allowance_when_its_rule_is_skipped() {
+    let saved = super::super::saved_fixture::materialize_path(&fixture("producer-coverage"));
+    let root = saved.path();
+    let config = ["--config", "directive.yml"];
+    let (status, initial) = check(root, &[config[0], config[1], "--write-baseline"]);
+    assert_eq!(status, 0, "{initial}");
+    assert_eq!(
+        initial["baselineRatchet"]["counts"]["advisory:unused-disable-directive"]["baselined"], 1,
+        "{initial}"
+    );
+    let (status, skipped) = check(
+        root,
+        &[
+            config[0],
+            config[1],
+            "--skip",
+            "no-empty-or-comments-only-files",
+        ],
+    );
+    assert_eq!(status, 0, "{skipped}");
+    assert_eq!(
+        skipped["skippedRules"][0]["rule"], "no-empty-or-comments-only-files",
+        "{skipped}"
+    );
+    assert_eq!(skipped["baselineRatchet"]["stale"], json!([]), "{skipped}");
+}
+
+#[test]
+fn baseline_ratchet_prunes_removed_unused_allow_entries() {
+    let original = fixture("unused-allow");
+    let saved = super::super::saved_fixture::materialize_path(&original);
+    let root = saved.path();
+    let kind = "advisory:unused-allow-entry";
+    let (status, initial) = check(root, &["--write-baseline"]);
+    assert_eq!(status, 0, "{initial}");
+    assert_eq!(
+        initial["baselineRatchet"]["counts"][kind]["baselined"], 1,
+        "{initial}"
+    );
+    let config = root.join(".no-mistakes.yml");
+    fs::copy(root.join("resolved.yml"), &config).unwrap();
+    let (status, stale) = check(root, &[]);
+    assert_eq!(status, 1, "{stale}");
+    assert_eq!(
+        stale["baselineRatchet"]["counts"][kind]["stale"], 1,
+        "{stale}"
+    );
+    let (status, refreshed) = check(root, &["--write-baseline"]);
+    assert_eq!(status, 0, "{refreshed}");
+    fs::copy(original.join(".no-mistakes.yml"), &config).unwrap();
+    let (status, restored) = check(root, &[]);
+    assert_eq!(status, 1, "{restored}");
+    assert_eq!(
+        restored["baselineRatchet"]["counts"][kind]["new"], 1,
+        "{restored}"
+    );
+}

@@ -128,7 +128,11 @@ impl BaselineCoverage {
                     deleted,
                     session,
                 ),
-                directives: directives.baseline_paths_with_deleted(config, deleted, session)?,
+                directives: if config.only_rules_selected || !config.skipped_rules.is_empty() {
+                    BTreeSet::new()
+                } else {
+                    directives.baseline_paths_with_deleted(config, deleted, session)?
+                },
                 unused_directives_enabled: config.report_unused_disable_directives
                     == crate::config::v2::DisableDirectivePolicy::Advise,
             };
@@ -161,5 +165,27 @@ impl SqlScopes {
                     && filters.iter().any(|filter| filter.is_match(path))
             }),
         }
+    }
+}
+
+impl SqlScopes {
+    pub(super) fn covers_advisory_profile(&self, profile: &str) -> Option<bool> {
+        if let Some(file) = profile.strip_prefix(super::super::REQUIRED_PREDICATE_OWNER_PROFILE) {
+            let path = no_mistakes_rule_kernel::baseline::relative_baseline_path(
+                "baselineRatchet",
+                "executor file",
+                file,
+            );
+            return Some(path.is_ok_and(|path| {
+                self.embedded_covers(
+                    Some(crate::codebase::rules::postgres_required_predicates::RULE_ID),
+                    &self.root.join(path),
+                    file,
+                )
+            }));
+        }
+        profile
+            .starts_with("allow-audit:")
+            .then(|| self.allow_audits.contains(profile))
     }
 }

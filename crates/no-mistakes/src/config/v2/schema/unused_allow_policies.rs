@@ -1,6 +1,7 @@
 use super::DisableDirectivePolicy;
 use dashmap::DashMap;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use std::collections::BTreeSet;
 use std::sync::{Arc, OnceLock};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -28,7 +29,13 @@ impl UnusedAllowKey {
 ///
 /// Equality ignores recorded findings so two configs compare by declared settings.
 #[derive(Clone, Debug, Default)]
-pub struct UnusedAllowPolicies(Arc<OnceLock<DashMap<UnusedAllowKey, DisableDirectivePolicy>>>);
+pub struct UnusedAllowPolicies(Arc<OnceLock<DashMap<UnusedAllowKey, UnusedAllowEvidence>>>);
+
+#[derive(Debug)]
+struct UnusedAllowEvidence {
+    policy: DisableDirectivePolicy,
+    profiles: BTreeSet<String>,
+}
 
 impl PartialEq for UnusedAllowPolicies {
     fn eq(&self, _other: &Self) -> bool {
@@ -59,13 +66,33 @@ impl UnusedAllowPolicies {
         let map = self.0.get_or_init(DashMap::new);
         let key = UnusedAllowKey::from_finding(finding);
         map.entry(key)
-            .and_modify(|existing| *existing = existing.stricter(policy))
-            .or_insert(policy);
+            .and_modify(|existing| existing.policy = existing.policy.stricter(policy))
+            .or_insert_with(|| UnusedAllowEvidence {
+                policy,
+                profiles: BTreeSet::new(),
+            });
     }
 
     pub(crate) fn policy_for(&self, finding: &RuleFinding) -> Option<DisableDirectivePolicy> {
         let map = self.0.get()?;
         map.get(&UnusedAllowKey::from_finding(finding))
-            .map(|entry| *entry)
+            .map(|entry| entry.policy)
+    }
+
+    pub(crate) fn record_profile(&self, finding: &RuleFinding, profile: &str) {
+        if let Some(mut row) = self
+            .0
+            .get()
+            .and_then(|map| map.get_mut(&UnusedAllowKey::from_finding(finding)))
+        {
+            row.profiles.insert(profile.to_owned());
+        }
+    }
+
+    pub(crate) fn profiles(&self, finding: &RuleFinding) -> BTreeSet<String> {
+        self.0
+            .get()
+            .and_then(|map| map.get(&UnusedAllowKey::from_finding(finding)))
+            .map_or_else(BTreeSet::new, |entry| entry.profiles.clone())
     }
 }

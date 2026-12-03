@@ -4,7 +4,7 @@ rules:
   - rule: postgres-required-predicates
     scope: repository
     severity: advisory
-    include: ['src/*.mts']
+    include: ['src/caller.mts']
     options:
       importSpecifier: "@example/db"
       executorFactoryNames: [beginTransaction]

@@ -7,7 +7,9 @@ use no_mistakes::queue::CheckFinding;
 use no_mistakes::react_traits;
 
 mod text;
-use text::{diagnostic_line, print_baseline, site_location};
+use text::{
+    diagnostic_line, print_baseline, print_skipped_rules_human, site_location, skipped_rule_label,
+};
 
 pub(super) fn print(results: &CheckResults, format: Format) {
     match format {
@@ -169,45 +171,6 @@ fn print_codebase_human(findings: &[UniqueExportFinding]) {
 fn print_advisories_human(findings: &[RuleFinding]) {
     for f in findings {
         path_line!("advisory {} {}:{} {}", f.rule, f.file, f.line, f.message);
-    }
-}
-
-fn print_skipped_rules_human(
-    skipped: &[no_mistakes::codebase::rules::rule_selectors::SkippedRule],
-) {
-    if skipped.is_empty() {
-        return;
-    }
-    let noun = if skipped.len() == 1 { "rule" } else { "rules" };
-    let mut selectors = Vec::new();
-    for entry in skipped {
-        let kind = match entry.reason {
-            no_mistakes::codebase::rules::rule_selectors::SkippedRuleReason::MatchedSkip => "skip",
-            no_mistakes::codebase::rules::rule_selectors::SkippedRuleReason::ExcludedByOnly => {
-                "only"
-            }
-        };
-        let label = format!("{kind}: {}", entry.selector);
-        if !selectors.contains(&label) {
-            selectors.push(label);
-        }
-    }
-    let rules = skipped
-        .iter()
-        .map(skipped_rule_label)
-        .collect::<Vec<_>>()
-        .join(", ");
-    println!(
-        "skipped {} {noun} ({}): {rules}",
-        skipped.len(),
-        selectors.join("; ")
-    );
-}
-
-fn skipped_rule_label(entry: &no_mistakes::codebase::rules::rule_selectors::SkippedRule) -> String {
-    match entry.application_index {
-        Some(index) => format!("{}#{index}", entry.rule),
-        None => entry.rule.clone(),
     }
 }
 

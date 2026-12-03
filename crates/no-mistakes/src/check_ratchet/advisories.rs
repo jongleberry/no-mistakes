@@ -81,7 +81,7 @@ pub fn sites(
         .map(|finding| {
             let file = relative_slash_path(root, Path::new(&finding.file));
             let (source, span) = line_at(&mut files, sources, root, &finding.file, finding.line);
-            site(
+            let mut site = site(
                 &finding.rule,
                 file,
                 Some(finding.line),
@@ -95,7 +95,9 @@ pub fn sites(
                     span,
                     offsets::index(finding),
                 ),
-            )
+            );
+            site.analysis_profiles = merged::allow_profiles(config, finding);
+            site
         })
         .collect();
     for finding in suppressed.iter().filter(|finding| {
@@ -143,7 +145,7 @@ pub fn sites(
             sql_digest,
         ));
     }
-    native::expand_findings(facts, sql.expand_owners(merged::expand(facts, sites)))
+    native::expand_findings(facts, sql.expand_owners(merged::expand(root, facts, sites)))
 }
 fn site(
     rule: &str,

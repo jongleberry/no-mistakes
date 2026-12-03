@@ -18,7 +18,6 @@ pub mod suppression;
 mod suppression_tests;
 mod warnings;
 use no_mistakes::codebase::rules::SuppressedFinding;
-
 pub struct FinalizeInput<'a> {
     pub root: &'a std::path::Path,
     pub facts: &'a no_mistakes::codebase::check_facts::CheckFactMap,

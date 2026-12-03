@@ -58,3 +58,16 @@ pub fn empty_results(warnings: [Option<String>; 1]) -> CheckResults {
         timings: timings([Duration::ZERO; 8]),
     }
 }
+
+impl CheckResults {
+    pub fn empty_with_config(config: &no_mistakes::config::v2::NoMistakesConfig) -> Self {
+        let mut empty = super::empty_results([None]);
+        empty.warnings.clone_from(&config.analysis_warnings);
+        empty.analysis_warning_count = empty.warnings.len();
+        empty
+            .analysis_fallbacks
+            .clone_from(&config.analysis_fallbacks);
+        empty.skipped_rules.clone_from(&config.skipped_rules);
+        empty
+    }
+}

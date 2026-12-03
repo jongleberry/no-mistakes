@@ -36,6 +36,7 @@ pub struct SqlScopes {
     catalogs: BTreeMap<String, BTreeSet<PathBuf>>,
     observed_advisories: advisory_scope::ObservedAdvisories,
     no_empty: advisory_scope::NoEmptyScope,
+    allow_audits: BTreeSet<String>,
 }
 
 mod advisory_scope;
@@ -83,6 +84,7 @@ impl BaselineCoverage {
                 catalogs: advisory_scope::catalogs(root, config, plan)?,
                 observed_advisories: Default::default(),
                 no_empty: advisory_scope::NoEmptyScope::new(root, config)?,
+                allow_audits: crate::codebase::rules::allow_audit::baseline_profiles(root, config),
             }),
         })
     }
@@ -151,6 +153,9 @@ impl BaselineCoverage {
 
 impl SqlScopes {
     fn profile_covers(&self, profile: &str, path: &Path, relative: &str) -> bool {
+        if let Some(covered) = self.covers_advisory_profile(profile) {
+            return covered;
+        }
         if profile == super::NATIVE_FULL_PROFILE {
             return self.native_covers(None, path, relative, true);
         }

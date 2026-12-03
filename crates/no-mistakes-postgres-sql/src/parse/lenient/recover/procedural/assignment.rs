@@ -31,6 +31,7 @@ fn parsed(code: &[&Token]) -> Option<Expr> {
 }
 
 pub(super) fn parse_value(mut tokens: Vec<TokenWithSpan>) -> Option<Expr> {
+    super::super::between::normalize_symmetric(&mut tokens);
     super::super::query_locks::rewrite_located(&mut tokens);
     crate::parse::named_arguments::accept_infix(&mut tokens);
     let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens);

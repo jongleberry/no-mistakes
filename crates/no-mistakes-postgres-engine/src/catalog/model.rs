@@ -193,4 +193,5 @@ pub enum CatalogCoverage {
     #[default]
     Complete,
     Ordering,
+    Partial,
 }

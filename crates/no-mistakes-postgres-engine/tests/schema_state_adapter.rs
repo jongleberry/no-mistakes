@@ -1,4 +1,6 @@
-use no_mistakes_postgres_engine::{GeneratedKind, RelationKind, SchemaCatalog, SchemaState};
+use no_mistakes_postgres_engine::{
+    CatalogCoverage, GeneratedKind, RelationKind, SchemaCatalog, SchemaState,
+};
 use no_mistakes_postgres_sql::extract_migration_facts;
 use std::path::{Path, PathBuf};
 
@@ -65,6 +67,7 @@ fn migration_order_snapshot_pins_number_aware_cmp_sql_rel() {
 fn schema_state_adapts_into_schema_catalog() {
     let state = load_state("pg-dump-baseline", &["schema.sql"]);
     let catalog = SchemaCatalog::from_schema_state(&state, Some("app_diff")).unwrap();
+    assert_eq!(catalog.coverage(), CatalogCoverage::Complete);
     assert_eq!(catalog.declared_schema(), Some("app_diff"));
 
     let accounts = catalog.table("accounts").unwrap();
@@ -102,4 +105,19 @@ fn schema_state_adapts_into_schema_catalog() {
     assert_eq!(inherited.inherited_from, vec!["type_showcase"]);
     let quoted = edge_catalog.table("\"Order\"").unwrap();
     assert_eq!(quoted.unique_constraints[0].columns, vec!["\"user\""]);
+    assert_eq!(edge_catalog.coverage(), CatalogCoverage::Partial);
+}
+
+#[test]
+fn adapter_marks_catalog_partial_when_schema_state_has_unknown_coverage() {
+    let known = load_state("coverage-poisoning", &["01_known_target.sql"]);
+    let known_catalog = SchemaCatalog::from_schema_state(&known, Some("public")).unwrap();
+    assert_eq!(known_catalog.coverage(), CatalogCoverage::Partial);
+
+    let unknown = load_state(
+        "coverage-poisoning",
+        &["01_known_target.sql", "02_unknown_target.sql"],
+    );
+    let unknown_catalog = SchemaCatalog::from_schema_state(&unknown, Some("public")).unwrap();
+    assert_eq!(unknown_catalog.coverage(), CatalogCoverage::Partial);
 }

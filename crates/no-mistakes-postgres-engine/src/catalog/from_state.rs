@@ -15,17 +15,13 @@ use std::collections::BTreeMap;
 mod quote;
 use quote::{format_reference, format_relation_key, pg_quote_ident};
 
-/// Build a `SchemaCatalog` from a replayed `SchemaState`.
-///
-/// When `schema` is `Some`, only relations in that schema are projected and keyed
-/// by bare identifier (matching `no-mistakes postgres catalog --schema <schema>`).
-/// When `schema` is `None`, all persistent relations are projected; `public` tables
-/// use bare keys and non-`public` tables are schema-qualified.
+/// Build a `SchemaCatalog` from `SchemaState`, marking coverage `Partial` when any fact is unknown.
 pub(super) fn from_schema_state(
     state: &SchemaState,
     schema: Option<&str>,
 ) -> Result<SchemaCatalog> {
     let mut tables = BTreeMap::new();
+    let mut all_proven = state.opaque_statements.is_empty();
     for ((rel_schema, rel_name), rel) in &state.relations {
         if rel.temporary
             || rel_schema == "pg_temp"
@@ -33,17 +29,20 @@ pub(super) fn from_schema_state(
                 rel.kind,
                 SchemaRelationKind::Table | SchemaRelationKind::PartitionedTable
             )
+            || schema.is_some_and(|target| rel_schema != target)
         {
             continue;
         }
-        if schema.is_some_and(|target| rel_schema != target) {
-            continue;
-        }
+        all_proven &= rel.coverage.all_proven();
         let table_key = format_relation_key(rel_schema, rel_name, schema);
         tables.insert(table_key, convert_table(state, rel, schema));
     }
     let snapshot = Snapshot {
-        coverage: CatalogCoverage::Complete,
+        coverage: if all_proven {
+            CatalogCoverage::Complete
+        } else {
+            CatalogCoverage::Partial
+        },
         schema: schema.map(str::to_owned),
         tables,
         ..Default::default()

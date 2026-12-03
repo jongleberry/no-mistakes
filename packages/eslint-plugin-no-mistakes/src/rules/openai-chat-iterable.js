@@ -113,12 +113,12 @@ function patternSegment(prop, context) {
   return constString(property, context);
 }
 
-function arrayExpression(node, context, seen) {
+function arrayExpression(node, context, seen, depth = 0) {
   node = unwrap(node);
-  if (!node || seen.has(node)) return null;
+  if (!node || seen.has(node) || depth > MAX_DEPTH) return null;
   if (node.type === "ArrayExpression") return node;
   const init = node.type === "Identifier" ? stableInit(node, context) : null;
-  return init ? arrayExpression(init, context, new Set(seen).add(node)) : null;
+  return init ? arrayExpression(init, context, new Set(seen).add(node), depth + 1) : null;
 }
 
 function arrayElementOrigin(node, context, modules, classify) {

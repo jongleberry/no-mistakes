@@ -51,6 +51,7 @@ function propertyValue(root, name, context) {
   if (!root || typeof name !== "string") return null;
   const found = objectExpression(root, context, new Set());
   if (!found) return null;
+  if (found.hitDepth) return "unresolved";
   const value = lookup(found, name, context);
   if (value === undefined) return "unresolved";
   return value || "missing";

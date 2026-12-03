@@ -19,9 +19,10 @@ function unwrap(node) {
   return unwrapSequence(unwrapExpression(node));
 }
 
-function objectExpression(node, context, seen, variables = [], base = []) {
+function objectExpression(node, context, seen, variables = [], base = [], depth = 0) {
   node = unwrap(node);
   if (!node) return null;
+  if (depth > MAX_DEPTH) return { hitDepth: true };
   if (node.type === "ObjectExpression") return { object: node, variables, base };
   if (seen.has(node) || node.type !== "Identifier") return null;
   const resolved = resolveVariable(node, context);
@@ -29,7 +30,7 @@ function objectExpression(node, context, seen, variables = [], base = []) {
   const def = resolved.defs[0];
   if (def.type !== "Variable" || def.node?.id?.type !== "Identifier") return null;
   const next = new Set(seen).add(node);
-  return objectExpression(def.node.init, context, next, variables.concat(resolved), []);
+  return objectExpression(def.node.init, context, next, variables.concat(resolved), [], depth + 1);
 }
 
 function staticKey(prop) {
@@ -94,6 +95,7 @@ function read(node, segments, index, tools, seen, binding, depth = 0) {
     node.type === "ObjectExpression"
       ? { object: node, variables: binding?.variables ?? [], base: binding?.base ?? [] }
       : objectExpression(node, context, seen);
+  if (found?.hitDepth) return unresolved(segments, true);
   if (!found) {
     const origin = classify(node, context, modules, seen, depth + 1);
     const rest = segments.slice(index);
@@ -125,6 +127,7 @@ function read(node, segments, index, tools, seen, binding, depth = 0) {
 function objectPath(root, segments, context, modules, seen, classify, depth = 0) {
   const found = objectExpression(root, context, seen);
   if (!found) return null;
+  if (found.hitDepth) return unresolved(segments, true);
   return read(found.object, segments, 0, { context, modules, classify }, seen, found, depth);
 }
 

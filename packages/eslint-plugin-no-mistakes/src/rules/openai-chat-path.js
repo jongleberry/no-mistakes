@@ -80,15 +80,9 @@ function pathOf(node, context, includeCalls) {
 }
 
 function moduleOrigin(fact, modules) {
-  if (
-    !fact ||
-    fact.status === "opaque" ||
-    (fact.status !== "export" && fact.status !== "namespace")
-  ) {
-    return unknown();
-  }
-  if (!fact.source) return unknown();
+  if (!fact?.source) return unknown();
   if (!modules.has(fact.source)) return other();
+  if (fact.status !== "export" && fact.status !== "namespace") return unknown();
   // A named export is that member. The default export is the client root.
   if (fact.status === "export" && fact.exported && fact.exported !== "default") {
     return sdk([fact.exported]);

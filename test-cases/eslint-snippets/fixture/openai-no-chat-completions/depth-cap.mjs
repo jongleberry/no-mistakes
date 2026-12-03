@@ -59,3 +59,31 @@ const sdk7 = sdk6;
 const sdk8 = sdk7;
 const sdk9 = sdk8;
 sdk9.chat.completions.create({});
+
+const array0 = [new OpenAI()];
+const array1 = (0, array0);
+const array2 = (0, array1);
+const array3 = (0, array2);
+const array4 = (0, array3);
+const array5 = (0, array4);
+const array6 = (0, array5);
+const array7 = (0, array6);
+const array8 = (0, array7);
+const array9 = (0, array8);
+const [{ chat: { completions: deepArray } }] = array9;
+deepArray.create();
+
+new sdk9().chat.completions.create();
+
+const object0 = { client: new OpenAI() };
+const object1 = (0, object0);
+const object2 = (0, object1);
+const object3 = (0, object2);
+const object4 = (0, object3);
+const object5 = (0, object4);
+const object6 = (0, object5);
+const object7 = (0, object6);
+const object8 = (0, object7);
+const object9 = (0, object8);
+const wrapper = { nested: object9 };
+wrapper.nested.client.chat.completions.create();

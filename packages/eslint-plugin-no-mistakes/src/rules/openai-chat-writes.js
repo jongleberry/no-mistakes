@@ -8,7 +8,7 @@ const {
 } = require("./async-ast");
 const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const { literalString } = require("./ast-property-name");
-const { constString } = require("./openai-chat-path");
+const { MAX_DEPTH, constString } = require("./openai-chat-path");
 
 function unwrap(node) {
   return unwrapSequence(unwrapExpression(node));
@@ -148,11 +148,11 @@ function singleInit(node, context, variable = resolveVariable(node, context)) {
   return def.node.init;
 }
 
-function localCallable(node, context, seen = new Set()) {
+function localCallable(node, context, seen = new Set(), depth = 0) {
   node = unwrap(node);
   if (isFunction(node)) return { kind: "function", node };
   if (node.type === "ClassExpression") return { kind: "class", node };
-  if (node.type !== "Identifier" || seen.has(node)) return null;
+  if (node.type !== "Identifier" || seen.has(node) || depth >= MAX_DEPTH) return null;
   const variable = resolveVariable(node, context);
   if (!variable || variable.defs.length !== 1) return null;
   const def = variable.defs[0];
@@ -169,7 +169,9 @@ function localCallable(node, context, seen = new Set()) {
   const init = unwrap(initNode);
   if (isFunction(init)) return { kind: "function", node: init };
   if (init?.type === "ClassExpression") return { kind: "class", node: init };
-  return init?.type === "Identifier" ? localCallable(init, context, new Set(seen).add(node)) : null;
+  return init?.type === "Identifier"
+    ? localCallable(init, context, new Set(seen).add(node), depth + 1)
+    : null;
 }
 
 module.exports = { hasLaterWrite, localCallable, propertyBlocked, singleInit };

@@ -1,0 +1,12 @@
+BEGIN;
+SET LOCAL search_path TO audit;
+CREATE TABLE visible_case (id int);
+ALTER TABLE visible_case ADD COLUMN derived int GENERATED ALWAYS AS (id + 1) STORED;
+COMMIT;
+CREATE TABLE audit.ambiguous_case (id int);
+SET search_path TO '$user';
+CREATE TABLE IF NOT EXISTS ambiguous_case (id int, derived int GENERATED ALWAYS AS (id + 1) STORED);
+ALTER TABLE ambiguous_case ADD COLUMN IF NOT EXISTS derived int GENERATED ALWAYS AS (id + 2) STORED;
+INSERT INTO ambiguous_case (id) VALUES (1);
+DROP TABLE IF EXISTS extinct;
+ALTER TABLE IF EXISTS extinct ADD COLUMN IF NOT EXISTS derived int;

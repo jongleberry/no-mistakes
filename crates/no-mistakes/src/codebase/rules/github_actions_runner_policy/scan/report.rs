@@ -46,18 +46,19 @@ pub(in crate::codebase::rules::github_actions_runner_policy) fn classify_suppres
 
 impl WorkflowScan {
     pub(super) fn report_restricted_action_budget(&mut self, rel: &str, policy: Unanalyzable) {
-        if !self.restricted_action_budget.exhausted()
+        let dropped = self.restricted_action_budget.dropped_known_action();
+        if (!dropped && !self.restricted_action_budget.exhausted())
             || !self.restricted_action_budget.mark_incomplete_reported()
         {
             return;
         }
-        let detail = if self.restricted_action_budget.dropped_known_action() {
-            "a known disallowed action was omitted after the per-workflow diagnostic limit; remaining actions were not checked."
+        let detail = if dropped {
+            "a known disallowed action was omitted after the per-workflow diagnostic limit."
         } else {
-            "restricted action checks reached their per-workflow work or diagnostic limit; remaining actions were not checked."
+            "restricted action checks reached their per-workflow work limit; remaining actions were not checked."
         };
         let finding = finding(rel, 0, "unanalyzable", detail.into());
-        if self.restricted_action_budget.dropped_known_action() {
+        if dropped {
             self.diagnostics.findings.push(finding);
         } else {
             self.diagnostics.unanalyzable(policy, finding);

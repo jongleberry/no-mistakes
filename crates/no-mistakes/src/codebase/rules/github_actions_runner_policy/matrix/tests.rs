@@ -352,7 +352,7 @@ rules:
         fleet-dynamic: {{ disallowServices: true }}
 "#)).unwrap();
         let report = diagnostics_with_files_and_sources(&root, &config, &files, &sources, false).unwrap();
-        assert_eq!(report.findings.len(), 7, "{mode}: {:?}", report.findings);
+        assert_eq!(report.findings.len(), 8, "{mode}: {:?}", report.findings);
         for file in exclusion_cases {
             assert!(report.findings.iter().any(|item| {
                 item.file.rsplit('/').next() == Some(file)
@@ -363,9 +363,13 @@ rules:
             item.target.as_deref() == Some("verify-object")
                 && item.message.contains("disallowed runner label `fleet-denied`")
         }), "{mode}: {:?}", report.findings);
+        assert!(report.findings.iter().any(|item| {
+            item.target.as_deref() == Some("verify-incompatible-suffix")
+                && item.message.contains("disallowed runner label `fleet-denied`")
+        }), "{mode}: {:?}", report.findings);
         assert!(report.findings.iter().any(|item| item.message.contains("disallowed runner label `fleet-dynamic`")));
         assert!(report.findings.iter().any(|item| item.message.contains("must not declare `services`")));
-        assert_eq!(report.advisories.len(), 4 * usize::from(mode == "advise"));
+        assert_eq!(report.advisories.len(), 5 * usize::from(mode == "advise"));
         if mode == "advise" {
             assert!(report.advisories.iter().any(|item| item.message.contains("static comparison work limit")));
             assert!(report.advisories.iter().any(|item| item.message.contains("missing or not a static mapping")));

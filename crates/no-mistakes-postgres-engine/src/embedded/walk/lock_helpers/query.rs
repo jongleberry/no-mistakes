@@ -2,6 +2,9 @@ use super::{summary::Query, ExecutorAccess};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
 use sqlparser::ast::Statement;
+use sqlparser::dialect::PostgreSqlDialect;
+use sqlparser::keywords::Keyword;
+use sqlparser::tokenizer::{Token, Tokenizer};
 use std::sync::LazyLock;
 
 static TRANSACTION_END: LazyLock<regex::Regex> = LazyLock::new(|| {
@@ -27,16 +30,39 @@ pub(super) fn may_end_transaction(sql: &str) -> bool {
 
 pub(in crate::embedded::walk) fn ends_standalone_transaction(sql: &str) -> bool {
     TRANSACTION_END.is_match(sql)
-        && no_mistakes_postgres_sql::parse_postgres_sql(sql).is_ok_and(|statements| {
-            matches!(
-                statements.as_slice(),
-                [Statement::Commit { .. }]
-                    | [Statement::Rollback {
-                        savepoint: None,
-                        ..
-                    }]
+        && no_mistakes_postgres_sql::parse_postgres_sql(sql).map_or_else(
+            |_| standalone_prepare_transaction(sql),
+            |statements| {
+                matches!(
+                    statements.as_slice(),
+                    [Statement::Commit { .. }]
+                        | [Statement::Rollback {
+                            savepoint: None,
+                            ..
+                        }]
+                )
+            },
+        )
+}
+
+fn standalone_prepare_transaction(sql: &str) -> bool {
+    let Ok(tokens) = Tokenizer::new(&PostgreSqlDialect {}, sql).tokenize() else {
+        return false;
+    };
+    let mut tokens = tokens
+        .iter()
+        .filter(|token| !matches!(token, Token::Whitespace(_)));
+    matches!(tokens.next(), Some(Token::Word(word)) if word.keyword == Keyword::PREPARE)
+        && matches!(tokens.next(), Some(Token::Word(word)) if word.keyword == Keyword::TRANSACTION)
+        && matches!(
+            tokens.next(),
+            Some(
+                Token::SingleQuotedString(_)
+                    | Token::EscapedStringLiteral(_)
+                    | Token::DollarQuotedString(_)
             )
-        })
+        )
+        && tokens.all(|token| matches!(token, Token::SemiColon))
 }
 
 pub(super) fn summarize(call: &CallExpression<'_>, params: &[&str], source: &str) -> Option<Query> {

@@ -104,6 +104,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "locks.mts",
+          "line": 196,
+          "message": "locks.mts:196: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await q(\"PREPARE TRANSACTION 'queued'\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "locks.mts",
+          "line": 197,
+          "message": "locks.mts:197: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await q('SELECT id FROM items WHERE id = 25 FOR UPDATE');",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "locks.mts",
           "line": 33,
           "message": "locks.mts:33: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked",
           "rule": "postgres-lock-written-rows-only",

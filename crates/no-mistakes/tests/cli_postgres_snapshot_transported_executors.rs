@@ -70,6 +70,11 @@ fn postgres_transported_executors_check_json_snapshot() {
                 "await q('SELECT id FROM items WHERE id = 23 FOR UPDATE');",
                 "unanalyzable",
             ),
+            ("await q(\"PREPARE TRANSACTION 'queued'\");", "unanalyzable"),
+            (
+                "await q('SELECT id FROM items WHERE id = 25 FOR UPDATE');",
+                "unanalyzable",
+            ),
             ("await rollBack(q);", "unanalyzable"),
             ("await writeAcrossCommit(q);", "unanalyzable"),
             (
@@ -140,6 +145,11 @@ fn postgres_transported_executors_check_json_snapshot() {
             "transaction membership is unresolved",
         ),
         ("id = 23 FOR UPDATE", "transaction membership is unresolved"),
+        (
+            "PREPARE TRANSACTION 'queued'",
+            "executed SQL cannot be recovered completely",
+        ),
+        ("id = 25 FOR UPDATE", "transaction membership is unresolved"),
         ("await rollBack", "transaction membership is unresolved"),
         ("id = 14 FOR UPDATE", "transaction SQL is unresolved"),
         ("id = 15 FOR UPDATE", "transaction membership is unresolved"),

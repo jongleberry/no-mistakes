@@ -77,7 +77,9 @@ pub(in crate::embedded::walk) fn end_boundary(
             &visitor.calls[before.0..after.0],
             &visitor.pending_calls[before.1..after.1],
         ) {
-            clear_sql_membership(visitor, identity);
+            if !visitor.executor_options.preserve_sql_receiver_identity {
+                clear_sql_membership(visitor, identity);
+            }
             super::super::transaction_flow::note_boundary(visitor, call, true);
             return Some(identity);
         }

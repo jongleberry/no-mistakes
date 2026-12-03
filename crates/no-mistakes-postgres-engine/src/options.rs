@@ -57,6 +57,9 @@ pub struct EmbeddedSqlOptions {
     pub sql_literal_helpers: Vec<String>,
     #[serde(skip)]
     pub track_transaction_helpers: bool,
+    #[doc(hidden)]
+    #[serde(skip)]
+    pub preserve_sql_receiver_identity: bool,
     #[serde(skip)]
     pub track_share_lock_writes: bool,
     #[serde(skip)]
@@ -96,6 +99,7 @@ impl EmbeddedSqlOptions {
             sql_identifier_assertions: Vec::new(),
             sql_literal_helpers: Vec::new(),
             track_transaction_helpers: false,
+            preserve_sql_receiver_identity: false,
             track_share_lock_writes: false,
             track_runtime_loop_appends: false,
             track_lookup_key_bindings: false,

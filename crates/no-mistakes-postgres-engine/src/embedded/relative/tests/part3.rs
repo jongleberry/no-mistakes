@@ -242,7 +242,10 @@ fn local_and_imported_helpers_require_relative_callback_owner() {
 fn deferred_query_does_not_prove_relative_callback_membership() {
     let mut options = scoped("@example/db");
     options.track_transaction_helpers = true;
-    let facts = extract("relative-deferred-helper.ts", &options);
+    let path = crate::test_support::fixture_root("postgres-transaction-callbacks")
+        .join("relative-deferred.ts");
+    let source = std::fs::read_to_string(&path).expect("fixture");
+    let facts = extract_embedded_sql_from_source(&path, &source, &options);
     let deferred: Vec<_> = facts
         .pending_relative
         .calls

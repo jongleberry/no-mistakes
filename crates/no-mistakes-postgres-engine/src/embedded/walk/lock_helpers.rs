@@ -95,9 +95,10 @@ impl<'a> ScopeVisitor<'a> {
                 continue;
             }
             let mut fact = EmbeddedSqlCall::default();
-            let owners = specialize::annotate(self, call, &query, &mut fact).to_vec();
+            let (owners, deferred) = specialize::annotate(self, call, &query, &mut fact);
+            let owners = owners.to_vec();
             let from_transaction_caller = fact.transaction_id.is_some() && enabled.is_some();
-            if !fact.executor_transaction_known {
+            if deferred {
                 fact.forget_transaction();
             }
             if let Some(identity) = fact
@@ -106,7 +107,7 @@ impl<'a> ScopeVisitor<'a> {
             {
                 if ended_transactions.contains(&identity) {
                     fact.forget_transaction();
-                } else if query.ends_transaction {
+                } else if query.ends_transaction && fact.executor_transaction_known {
                     ended_transactions.insert(identity);
                 }
             }

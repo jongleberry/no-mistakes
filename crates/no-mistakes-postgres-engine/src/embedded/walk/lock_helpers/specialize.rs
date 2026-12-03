@@ -18,19 +18,19 @@ pub(super) fn annotate<'a>(
     call: &CallExpression<'_>,
     query: &Query,
     fact: &mut EmbeddedSqlCall,
-) -> &'a [u32] {
+) -> (&'a [u32], bool) {
     let Some(expression) = call
         .arguments
         .get(query.executor)
         .and_then(|arg| arg.as_expression())
     else {
-        return &[];
+        return (&[], false);
     };
     let receiver = if let Some(property) = &query.option_property {
         let Some(Some(receiver)) =
             super::super::transaction::options::receiver(visitor, expression, property)
         else {
-            return &[];
+            return (&[], false);
         };
         receiver
     } else {
@@ -42,5 +42,10 @@ pub(super) fn annotate<'a>(
         }
     };
     super::super::transaction::annotate_receiver(visitor, receiver, call.span.start, fact);
-    super::super::transaction::annotate_pending_receiver(visitor, receiver, fact)
+    let deferred = matches!(unwrap_ts_wrappers(receiver),
+        Expression::Identifier(id) if visitor.append_crosses_function(id.name.as_str()));
+    (
+        super::super::transaction::annotate_pending_receiver(visitor, receiver, fact),
+        deferred,
+    )
 }

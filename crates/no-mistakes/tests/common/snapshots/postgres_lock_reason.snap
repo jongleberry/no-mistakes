@@ -452,14 +452,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
-          "file": "src/imported-lock-helper.ts",
-          "line": 19,
-          "message": "src/imported-lock-helper.ts:19: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "await lockJob(tx.query);",
-          "target": "unanalyzable"
-        },
-        {
           "file": "src/local-helper-reasons.ts",
           "line": 5,
           "message": "src/local-helper-reasons.ts:5: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",

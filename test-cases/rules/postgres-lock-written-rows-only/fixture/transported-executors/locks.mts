@@ -189,3 +189,11 @@ export async function uncalledClosureWithCommitHelper() {
     await q('UPDATE items SET active = true WHERE id = 24');
   });
 }
+
+
+export async function directPrepareTransaction() {
+  await runWithTransaction(async (q) => {
+    await q("PREPARE TRANSACTION 'queued'");
+    await q('SELECT id FROM items WHERE id = 25 FOR UPDATE');
+  });
+}

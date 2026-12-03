@@ -6,7 +6,7 @@ const { propertyName } = require("./ast-property-name");
 const { ARRAY_METHODS } = require("./no-object-mutation-ast");
 const { arrayIndex } = require("./openai-chat-array");
 const { MAX_DEPTH, computedName, segmentName } = require("./openai-chat-path");
-const { isAssigned } = require("./openai-chat-write-target");
+const { arrayHolder, isAssigned } = require("./openai-chat-write-target");
 
 const referenceFactsByContext = new WeakMap();
 
@@ -114,6 +114,7 @@ function referenceFacts(variable, context) {
   const writes = [];
   const aliases = [];
   const mutations = [];
+  const holders = [];
   for (const reference of variable.references) {
     const chain = memberChain(reference.identifier, context);
     if (isAssigned(chain.node)) writes.push({ path: chain.names, rebinding: !chain.member });
@@ -122,10 +123,22 @@ function referenceFacts(variable, context) {
       if (receiver) mutations.push(receiver);
     }
     addAliasReferences(chain, context, aliases);
+    const holder = arrayHolder(valueParent(reference.identifier), context);
+    if (holder) holders.push(holder);
   }
-  const result = { writes, aliases, mutations };
+  const result = { writes, aliases, mutations, holders };
   facts.set(variable, result);
   return result;
+}
+
+function containedArrayWritten(variable, context) {
+  return referenceFacts(variable, context).holders.some(({ variable: holder, key }) => {
+    const { writes, mutations } = referenceFacts(holder, context);
+    return (
+      writes.some(({ path }) => path.length > 1 && path[0] === key) ||
+      mutations.some((path) => path[0] === key)
+    );
+  });
 }
 
 function propertyBlocked(
@@ -202,5 +215,4 @@ function arrayPropertyBlocked(
   );
 }
 
-module.exports = { arrayPropertyBlocked, propertyBlocked };
->>>>>>> 9e5fb802cc (Preserve OpenAI iterable origins through nested writes)
+module.exports = { arrayPropertyBlocked, containedArrayWritten, propertyBlocked };

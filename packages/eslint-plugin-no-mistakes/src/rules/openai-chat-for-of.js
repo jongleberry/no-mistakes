@@ -6,7 +6,11 @@ const { arrayContainer, arraySlot } = require("./openai-chat-array");
 const { bindingPattern, elementOrigin } = require("./openai-chat-iterable");
 const { isExternalBinding } = require("./openai-chat-origin");
 const { MAX_DEPTH, OTHER, SDK, UNKNOWN, merge, other, unknown } = require("./openai-chat-path");
-const { arrayPropertyBlocked, propertyBlocked } = require("./openai-chat-writes");
+const {
+  arrayPropertyBlocked,
+  containedArrayWritten,
+  propertyBlocked,
+} = require("./openai-chat-writes");
 
 const CONCRETE_NON_ARRAY = new Set([
   "Literal",
@@ -86,15 +90,16 @@ function isConstructedRow(node, context, depth = 0) {
 
 function arrayRow(entry, { context, modules, classify }) {
   const { value, tracks } = entry;
-  if (!value) {
+  if (!value)
     return tracks.some(({ variables, base }) =>
       variables.some((variable) => propertyBlocked(variable, base, context)),
     )
       ? undefined
       : value;
-  }
   const container = arrayContainer(value, context);
   if (container) {
+    if (container.variables.some((variable) => containedArrayWritten(variable, context)))
+      return undefined;
     const nextTracks = container.variables.length
       ? tracks.concat({ variables: container.variables, base: [] })
       : tracks;

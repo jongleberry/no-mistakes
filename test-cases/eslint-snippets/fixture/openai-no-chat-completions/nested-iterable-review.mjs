@@ -39,3 +39,13 @@ sparseRows[0] = [[new OpenAI()]];
 for (const [[{ chat: { completions } }]] of sparseRows) {}
 const untouchedSparseRows = [,];
 for (const [[{ chat: { completions } }]] of untouchedSparseRows) {}
+
+const sharedRow = [{}];
+const holders = [sharedRow];
+holders[0][0] = new OpenAI();
+for (const [[{ chat: { completions } }]] of [[sharedRow]]) {}
+
+const localRow = [local];
+const localHolders = [localRow];
+localHolders[0] = [new OpenAI()];
+for (const [[{ chat: { completions } }]] of [[localRow]]) {}

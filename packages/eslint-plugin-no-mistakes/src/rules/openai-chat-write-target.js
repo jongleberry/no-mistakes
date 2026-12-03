@@ -1,6 +1,9 @@
 "use strict";
 
+const { resolveVariable } = require("./async-target-bindings");
+
 const { unwrapExpression, unwrapSequence, unwrapTransparentParent } = require("./async-ast");
+const indicesByArray = new WeakMap();
 
 function isAssigned(node) {
   let current = unwrapTransparentParent(node);
@@ -52,4 +55,29 @@ function isAssigned(node) {
   }
 }
 
-module.exports = { isAssigned };
+function arrayHolder(value, context) {
+  const array = value.parent;
+  const declaration = array?.parent;
+  if (
+    array?.type !== "ArrayExpression" ||
+    declaration?.type !== "VariableDeclarator" ||
+    declaration.init !== array ||
+    declaration.id.type !== "Identifier"
+  )
+    return null;
+  let indices = indicesByArray.get(array);
+  if (!indices) {
+    indices = new Map();
+    for (const [index, element] of array.elements.entries()) {
+      if (element?.type === "SpreadElement") break;
+      if (element) indices.set(element, String(index));
+    }
+    indicesByArray.set(array, indices);
+  }
+  const key = indices.get(value);
+  if (key === undefined) return null;
+  const variable = resolveVariable(declaration.id, context);
+  return variable ? { variable, key } : null;
+}
+
+module.exports = { arrayHolder, isAssigned };

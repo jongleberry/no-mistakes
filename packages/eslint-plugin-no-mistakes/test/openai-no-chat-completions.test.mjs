@@ -41,6 +41,7 @@ const cases = [
       `23:${unknown}`,
       `35:${unknown}`,
       `39:${unknown}`,
+      `46:${unknown}`,
     ],
   ],
   [

@@ -20,7 +20,9 @@ impl UnresolvedContext<'_> {
         match key {
             RequiredJobKey::WorkflowJob(wj) => self.covers_workflow_job(wj),
             RequiredJobKey::AnyWorkflow(job) => {
-                !self.workflows.is_empty() || self.jobs.iter().any(|item| item.job == *job)
+                !self.workflows.is_empty()
+                    || !self.excluded_workflows.is_empty()
+                    || self.jobs.iter().any(|item| item.job == *job)
             }
         }
     }

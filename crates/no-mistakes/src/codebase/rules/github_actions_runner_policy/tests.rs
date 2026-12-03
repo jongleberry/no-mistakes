@@ -438,19 +438,25 @@ steps:
     assert!(matches!(resolve_runs_on(&dyn_base_ex, dyn_base_ex.get("runs-on").unwrap()), RunsOn::Unanalyzable(_)));
     let dyn_base_in = yaml_job("strategy:\n  matrix:\n    gate: [\"${{ inputs.gate }}\"]\n    include: [{gate: skip, runner: fleet-small}]\nruns-on: ${{ matrix.runner }}\n");
     assert!(matches!(resolve_runs_on(&dyn_base_in, dyn_base_in.get("runs-on").unwrap()), RunsOn::Unanalyzable(_)));
+    let arr_with_unrelated_dyn_in = yaml_job("strategy:\n  matrix:\n    runner: [[self-hosted, linux]]\n    include: [{note: \"${{ inputs.note }}\"}]\nruns-on: ${{ matrix.runner }}\n");
+    assert!(matches!(resolve_runs_on(&arr_with_unrelated_dyn_in, arr_with_unrelated_dyn_in.get("runs-on").unwrap()), RunsOn::Array));
 
     let excluded_opts = compile(Options {
         allowed_labels: None,
-        required_jobs: BTreeMap::from([("excluded.yml:legacy".into(), "fleet-small".into())]),
+        required_jobs: BTreeMap::from([
+            ("excluded.yml:legacy".into(), "fleet-small".into()),
+            ("legacy".into(), "fleet-small".into()),
+        ]),
         exact_label_jobs: BTreeMap::from([("fleet-small".into(), vec!["excluded.yml:legacy".into()])]),
         restricted_labels: BTreeMap::new(),
         exclude_paths: vec![".github/workflows/excluded.yml".into()],
     })
     .unwrap();
     let mut excluded_diag = AnalysisDiagnostics::default();
+    let excluded_set = BTreeSet::from(["excluded.yml".to_string()]);
     let unresolved = UnresolvedContext {
         workflows: &empty_wf,
-        excluded_workflows: &empty_wf,
+        excluded_workflows: &excluded_set,
         jobs: &empty_jobs,
     };
     summary::check_missing_required(
